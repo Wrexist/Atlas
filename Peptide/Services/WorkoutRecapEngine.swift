@@ -114,7 +114,7 @@ enum WorkoutRecapEngine {
             let primary = Array(Set(exercise?.primaryMuscles.map { $0.lowercased() } ?? [])).sorted()
             let supporting = Array(Set(exercise?.secondaryMuscles.map { $0.lowercased() } ?? [])
                 .subtracting(primary)).sorted()
-            let name = exercise?.name ?? fallbackName(for: entry.exerciseID)
+            let name = exercise?.displayName ?? fallbackName(for: entry.exerciseID)
             let volumes = sets.compactMap { set -> Double? in
                 // Older cardio/stretching records have no timed/distance schema;
                 // retain the record but do not reinterpret reps as external work.

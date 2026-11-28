@@ -56320,6 +56320,126 @@
           }
         }
       }
+    },
+    "Sets in the 7 days up to this workout, toward each muscle's weekly target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set under de 7 dagarna fram till det här passet, mot varje muskels veckomål"
+          }
+        }
+      }
+    },
+    "%@, %lld of %lld sets in the last 7 days, %lld from this workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld av %3$lld set de senaste 7 dagarna, %4$lld från det här passet"
+          }
+        }
+      }
+    },
+    "Personal records": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personliga rekord"
+          }
+        }
+      }
+    },
+    "Discard %lld selected exercises?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discard %lld selected exercise?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discard %lld selected exercises?"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Släng %lld vald övning?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Släng %lld valda övningar?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Keep choosing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsätt välja"
+          }
+        }
+      }
+    },
+    "Warm-up · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppvärmning · %@"
+          }
+        }
+      }
+    },
+    "Deload week: lighter loads and about a third fewer reps on lifts you have logged before.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avlastningsvecka: lättare vikter och ungefär en tredjedel färre reps på övningar du har loggat förut."
+          }
+        }
+      }
+    },
+    "Nothing logged today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget loggat i dag"
+          }
+        }
+      }
+    },
+    "Nothing logged in the last %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget loggat de senaste %lld dagarna"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

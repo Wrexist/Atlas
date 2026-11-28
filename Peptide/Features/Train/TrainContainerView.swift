@@ -149,17 +149,17 @@ struct TrainContainerView: View {
     }
 
     private var trainRoot: some View {
-        VStack(spacing: 0) {
-            sectionPicker
-            // Keyed on the section so the body moves with the pill
-            // instead of swapping under it. A ZStack, so the outgoing and
-            // incoming panels overlap rather than splitting the height.
-            ZStack {
-                content
-                    .id(section)
-                    .transition(.sectionSwap(forward: sectionMovedForward))
-            }
+        // Keyed on the section so the body moves with the pill instead of
+        // swapping under it. A ZStack, so the outgoing and incoming panels
+        // overlap rather than splitting the height.
+        ZStack {
+            content
+                .id(section)
+                .transition(.sectionSwap(forward: sectionMovedForward))
         }
+        // In the scroll views' safe area rather than above them, so the
+        // large "Train" title collapses inline like the other tabs.
+        .pinnedHeader { sectionPicker }
         .pageBackground()
         .overlay(alignment: .top) {
             SyncToast(

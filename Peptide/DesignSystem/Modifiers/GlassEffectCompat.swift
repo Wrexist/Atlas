@@ -231,4 +231,21 @@ extension View {
             self
         }
     }
+
+    /// Pins `bar` under the navigation bar as part of the scroll views'
+    /// safe area. Stacked above a scroll view in a `VStack` instead, it
+    /// cuts the navigation bar off from the scroll, so the large title
+    /// vanished on scroll and never came back inline. iOS 26 runs the
+    /// scroll edge effect under the bar; earlier systems give it the page
+    /// colour so rows don't show through the pills.
+    @ViewBuilder
+    func pinnedHeader<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .top, spacing: 0, content: bar)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0) {
+                bar().background { AppColor.background.allowsHitTesting(false) }
+            }
+        }
+    }
 }

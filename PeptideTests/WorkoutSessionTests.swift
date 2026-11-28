@@ -3,6 +3,23 @@ import XCTest
 
 final class WorkoutSessionTests: XCTestCase {
 
+    // MARK: - Set numbering
+
+    func test_workingNumberInEntry_afterTwoWarmups_startsAtOne() {
+        let warmups = (1...2).map { SetEntry(index: $0, weightKg: 40, reps: 8, completed: true, isWarmup: true) }
+        let working = (3...5).map { SetEntry(index: $0, weightKg: 80, reps: 5, completed: true) }
+        let entry = WorkoutExerciseEntry(exerciseID: "Barbell_Squat", index: 0, sets: warmups + working)
+        let session = WorkoutSession(exercises: [entry])
+        XCTAssertNil(session.workingNumber(of: warmups[0], inEntry: entry.id))
+        XCTAssertEqual(working.map { session.workingNumber(of: $0, inEntry: entry.id) }, [1, 2, 3])
+    }
+
+    func test_workingNumberInEntry_unknownEntry_isNil() {
+        let set = SetEntry(index: 1, weightKg: 80, reps: 5, completed: true)
+        let session = WorkoutSession(exercises: [WorkoutExerciseEntry(exerciseID: "Barbell_Squat", index: 0, sets: [set])])
+        XCTAssertNil(session.workingNumber(of: set, inEntry: UUID()))
+    }
+
     // MARK: - SetEntry math
 
     func test_setEntry_volume_isWeightTimesReps_whenCompleted() {

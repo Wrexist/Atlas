@@ -18,6 +18,8 @@ struct RoutineBuilderView: View {
     @State private var editingTargets: RoutineExercise?
     @State private var renaming = false
     @State private var nameDraft = ""
+    /// The first-open naming prompt runs once per push, not on every appear.
+    @State private var promptedForName = false
     @State private var pendingStart: Routine?
     @State private var confirmingDelete = false
     @Environment(\.dismiss) private var dismiss
@@ -52,8 +54,11 @@ struct RoutineBuilderView: View {
             }
         }
         .background(AppColor.background.ignoresSafeArea())
-        .navigationTitle(routine?.name ?? String(localized: "Routine"))
+        // An editable title: the editor role puts Rename in the title's own
+        // menu, so naming a new routine doesn't hide behind the overflow.
+        .navigationTitle(nameBinding)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarRole(.editor)
         .toolbar {
             if let routine, !routine.exercises.isEmpty {
                 // Reorder and delete come from the system's edit mode
@@ -66,6 +71,7 @@ struct RoutineBuilderView: View {
             }
         }
         .task { await library.load() }
+        .onAppear(perform: promptForNameIfUntitled)
         .sheet(isPresented: $addingExercise) {
             ExercisePickerSheet(existingIDs: Set(routine?.exercises.map(\.exerciseID) ?? [])) { exercise in
                 add(exercise)
@@ -88,6 +94,7 @@ struct RoutineBuilderView: View {
             TextField("Routine name", text: $nameDraft)
             Button("Cancel", role: .cancel) {}
             Button("Save") { store.rename(id: routineID, to: nameDraft) }
+                .disabled(nameDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .confirmingRoutineStart(pending: $pendingStart) { store.startWorkout(from: $0) }
         .alert("Delete routine?", isPresented: $confirmingDelete) {
@@ -100,6 +107,25 @@ struct RoutineBuilderView: View {
         } message: {
             Text("\"\(routine?.name ?? "")\" will be removed. Workouts you already logged from it are kept.")
         }
+    }
+
+    /// Writes go through the store, whose rename ignores a blank name.
+    private var nameBinding: Binding<String> {
+        Binding(
+            get: { routine?.name ?? String(localized: "Routine") },
+            set: { store.rename(id: routineID, to: $0) }
+        )
+    }
+
+    /// A routine fresh from "New routine" is asked for a name straight
+    /// away; otherwise every new one stays "New routine" and the list fills
+    /// with cards that can't be told apart.
+    private func promptForNameIfUntitled() {
+        guard !promptedForName, let routine,
+              routine.name == RoutineStore.untitledName, routine.exercises.isEmpty else { return }
+        promptedForName = true
+        nameDraft = ""
+        renaming = true
     }
 
     // MARK: - Editor
