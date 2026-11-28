@@ -1741,7 +1741,6 @@ struct HomeView: View {
         var id: String { "\(proto.id.uuidString):\(Int(proto.startDate.timeIntervalSince1970))" }
     }
 
-
     // The "Create your first protocol" empty state moved to the
     // Library tab (PeptideListView) — protocol creation now lives
     // alongside the peptide database there, so Today stays focused

@@ -32,14 +32,14 @@ struct CalendarDoseMark: Identifiable, Hashable {
     /// can distinguish historical from active doses.
     let protocolStatus: ProtocolStatus
 
-    /// Derived from content rather than minted per build, so a rebuilt map
-    /// keeps the same identities and `ForEach` can diff and animate it.
-    /// Unique per day: logged marks differ by entry, and synthetic marks
-    /// are emitted at most once per compound per dose time per day.
     /// True when the day panel can open this dose to log or edit it: a real
     /// entry, or a synthetic one whose slot time is known.
     var canOpen: Bool { entryID != nil || time != nil }
 
+    /// Derived from content rather than minted per build, so a rebuilt map
+    /// keeps the same identities and `ForEach` can diff and animate it.
+    /// Unique per day: logged marks differ by entry, and synthetic marks
+    /// are emitted at most once per compound per dose time per day.
     var id: String {
         "\(kind)-\(day.timeIntervalSinceReferenceDate)-\(peptideID)-\(entryID?.uuidString ?? "")-\(time ?? "")"
     }

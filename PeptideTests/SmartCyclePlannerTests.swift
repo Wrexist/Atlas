@@ -37,9 +37,9 @@ final class SmartCyclePlannerTests: XCTestCase {
     }
 
     func test_idle_weeklyProtocolLoggedEveryWeek_doesNotSuggestPausing() {
-        // Due once a week on the weekday 8 days ago, logged every time.
-        // Today is the dose day; it's past 08:00 and today's dose isn't
-        // logged yet, while last week's 08:00 dose sits just over 7 days back.
+        // Due once a week on today's weekday, logged every time. It's past
+        // 08:00 and today's dose isn't logged yet, while last week's 08:00
+        // dose sits just over 7 days back.
         let weekday = calendar.component(.weekday, from: now)
         let isoDay = weekday == 1 ? 7 : weekday - 1
         let weekly = ProtocolSchedule(daysOfWeek: [isoDay], timesPerDay: 1, preferredTimes: ["8:00 AM"])
