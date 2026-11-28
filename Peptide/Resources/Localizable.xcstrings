@@ -7273,7 +7273,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dosföljsamheten upp %lld procentenheter från förra veckan"
+            "value": "Dosföljsamheten har ökat med %lld procentenheter sedan förra veckan"
           }
         }
       }
@@ -7876,7 +7876,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logga något idag för att starta din poäng."
+            "value": "Logga något idag för att börja samla poäng."
           }
         }
       }
