@@ -208,6 +208,10 @@ struct BioAgeDial: View {
         let y = -cos(radians) * radius
         return Text(Self.yearLabel(value))
             .font(AppFont.scaled(13, weight: .semibold))
+            // Placed at a fixed gap outside the arc, so the label stops
+            // growing before it reaches the stroke; the scale is spoken
+            // in full by the dial's accessibility label.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .foregroundStyle(AppColor.textSecondary)
             .offset(x: x, y: y)
     }
