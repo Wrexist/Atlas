@@ -49341,6 +49341,24 @@
             "state": "translated",
             "value": "Över-/underkropp"
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Previous: %lld rep"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Previous: %lld reps"
+                }
+              }
+            }
+          }
         }
       }
     },
