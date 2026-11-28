@@ -1,13 +1,20 @@
 import SwiftUI
+import UserNotifications
 
 /// Settings toggle for the AI weekly summary. Pro users get a real
 /// `Toggle`, so VoiceOver reads it as a switch with a value; free users get
 /// a button with the Pro badge that opens the paywall.
 ///
 /// Flipping it off cancels the scheduled Sunday push and suppresses the
-/// Today hero card on next render; flipping it back on re-schedules.
+/// Today hero card on next render; flipping it back on asks for
+/// notification permission and re-schedules. Without permission the recap
+/// still lands on Today, and the subtitle says so instead of promising a
+/// push.
 struct WeeklySummaryToggleRow: View {
     @Environment(DataStore.self) private var dataStore
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var canNotify = true
+    @State private var notificationsDenied = false
     @State private var storeService = StoreService.shared
     @State private var showPaywall = false
     @State private var showConsent = false
@@ -26,14 +33,20 @@ struct WeeklySummaryToggleRow: View {
     var body: some View {
         Group {
             if storeService.isProUser {
-                Toggle(isOn: Binding(
-                    get: { dataStore.profile.weeklySummaryEnabled },
-                    set: setEnabled
-                )) {
-                    label(isPro: true)
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    Toggle(isOn: Binding(
+                        get: { dataStore.profile.weeklySummaryEnabled },
+                        set: setEnabled
+                    )) {
+                        label(isPro: true)
+                    }
+                    .tint(AppColor.accentPrimary)
+                    .padding(.vertical, Spacing.xs)
+
+                    if dataStore.profile.weeklySummaryEnabled && notificationsDenied {
+                        NotificationsDeniedRow()
+                    }
                 }
-                .tint(AppColor.accentPrimary)
-                .padding(.vertical, Spacing.xs)
             } else {
                 Button {
                     showPaywall = true
@@ -53,6 +66,11 @@ struct WeeklySummaryToggleRow: View {
                 .accessibilityLabel("Weekly recap, Pro feature")
                 .accessibilityHint("Opens subscription options.")
             }
+        }
+        .task(id: scenePhase) {
+            // Re-checked on return from iOS Settings.
+            guard scenePhase == .active else { return }
+            await refreshNotificationStatus()
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView(source: .weeklyRecap)
@@ -93,9 +111,18 @@ struct WeeklySummaryToggleRow: View {
         if !isPro {
             return Text("Sunday-morning AI recap of your week — Pro feature.")
         }
-        return dataStore.profile.weeklySummaryEnabled
+        guard dataStore.profile.weeklySummaryEnabled else {
+            return Text("Off. Turning it on sends weekly totals and your HRV trend to Anthropic's Claude to write the recap.")
+        }
+        return canNotify
             ? Text("\(Self.deliveryTime, format: .dateTime.weekday(.wide).hour().minute()) — your week in one recap")
-            : Text("Off. Turning it on sends weekly totals and your HRV trend to Anthropic's Claude to write the recap.")
+            : Text("On — open Today to read it. Turn on notifications for the Sunday reminder.")
+    }
+
+    private func refreshNotificationStatus() async {
+        let status = await NotificationService.shared.checkAuthorization()
+        notificationsDenied = status == .denied
+        canNotify = [.authorized, .provisional, .ephemeral].contains(status)
     }
 
     /// The recap sends data to Anthropic, so turning it on goes through
@@ -109,6 +136,10 @@ struct WeeklySummaryToggleRow: View {
         if enabled { dataStore.profile.weeklySummaryOptInConfirmed = true }
         dataStore.persistProfile()
         Task { @MainActor in
+            if enabled {
+                _ = await NotificationService.shared.requestAuthorization()
+                await refreshNotificationStatus()
+            }
             await WeeklySummaryNotificationScheduler.reconcile(
                 dataStore: dataStore,
                 isPro: storeService.isProUser

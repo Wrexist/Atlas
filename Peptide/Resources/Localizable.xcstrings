@@ -7877,6 +7877,16 @@
         }
       }
     },
+    "On — open Today to read it. Turn on notifications for the Sunday reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På – öppna Idag för att läsa den. Slå på aviseringar för söndagspåminnelsen."
+          }
+        }
+      }
+    },
     "Once weekly injection": {
       "localizations": {
         "sv": {
