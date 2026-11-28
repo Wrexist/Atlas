@@ -156,13 +156,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
-        case DailyReminderScheduler.scanMealAction, DailyReminderScheduler.startWorkoutAction:
-            // The button names the thing it does, so open the scanner or
-            // start the session rather than only switching tabs.
-            let quickAction: QuickAction = action == DailyReminderScheduler.scanMealAction ? .scanMeal : .startWorkout
+        case DailyReminderScheduler.startWorkoutAction:
+            // The button names the thing it does, so start the session
+            // rather than only switching tabs.
             Task { @MainActor [appState] in
                 defer { completionHandler() }
-                appState.pendingQuickAction = quickAction
+                appState.pendingQuickAction = .startWorkout
             }
             return
 
