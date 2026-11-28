@@ -313,13 +313,17 @@ struct WorkoutSessionDetailView: View {
             Divider().background(AppColor.glassBorder)
             ForEach(entry.sets) { set in
                 HStack(spacing: Spacing.sm) {
-                    Text("\(set.index)")
+                    // The live workout's numbering: warm-ups don't shift the
+                    // working sets after them, and carry the "W" chip instead.
+                    let number = entry.workingNumber(of: set)
+                    Text(verbatim: number.map(String.init) ?? "")
                         .font(AppFont.caption2.weight(.semibold))
                         .monospacedDigit()
                         .frame(minWidth: setNumberWidth, alignment: .leading)
                         .fixedSize()
                         .foregroundStyle(AppColor.textTertiary)
-                        .accessibilityLabel("Set \(set.index)")
+                        .accessibilityLabel(Text("Set \(number ?? 0)"))
+                        .accessibilityHidden(number == nil)
                     Text(RecapFormat.set(set, unit: unit))
                         .font(AppFont.callout)
                         .foregroundStyle(AppColor.textPrimary)

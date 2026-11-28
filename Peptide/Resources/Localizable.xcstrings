@@ -54348,6 +54348,16 @@
           }
         }
       }
+    },
+    "Warm-up · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppvärmning · %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
