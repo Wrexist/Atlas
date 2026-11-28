@@ -53,13 +53,14 @@ enum DailyReminderScheduler {
         // whole horizon ran one SwiftData fetch per future day.
         let today = calendar.startOfDay(for: Date())
         let trainedDays = dataStore.workoutSummary(for: today).count > 0 ? [today] : []
+        let thisWeek = dataStore.trainedDaysInWeek(of: today, calendar: calendar)
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
             now: Date(),
             calendar: calendar
         ) { kind, day in
-            isAlreadyDone(kind, day: day, profile: profile, trainedDays: trainedDays, calendar: calendar)
+            isAlreadyDone(kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek, calendar: calendar)
         }
 
         for reminder in planned {
@@ -95,17 +96,24 @@ enum DailyReminderScheduler {
     static func isAlreadyDone(requestID: String, on day: Date, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
         guard let reminderKind = Self.kind(forRequestID: requestID) else { return false }
         let trainedDays = dataStore.workoutSummary(for: day).count > 0 ? [day] : []
-        return isAlreadyDone(reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, calendar: calendar)
+        let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
+        return isAlreadyDone(
+            reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek, calendar: calendar
+        )
     }
 
     /// Whether `kind` is already logged on the day containing `day`, so
     /// its reminder would only nag: a weigh-in that day, a trained day,
-    /// or a meal logged under that same category.
+    /// or a meal logged under that same category. With no training
+    /// weekdays picked, a day of a week whose target `thisWeek` already
+    /// meets is recovery, as Today's checklist calls it, so the workout
+    /// reminder stays quiet until the next week.
     static func isAlreadyDone(
         _ kind: DailyReminderKind,
         day: Date,
         profile: UserProfile,
         trainedDays: [Date],
+        thisWeek: (week: DateInterval, count: Int)? = nil,
         calendar: Calendar
     ) -> Bool {
         switch kind {
@@ -113,11 +121,28 @@ enum DailyReminderScheduler {
             profile.weightHistory.contains { calendar.isDate($0.date, inSameDayAs: day) }
         case .workout:
             trainedDays.contains { calendar.isDate($0, inSameDayAs: day) }
+                || isRecoveryDay(day, preferences: profile.trainingPreferences, thisWeek: thisWeek, calendar: calendar)
         case .breakfast, .lunch, .dinner:
             profile.mealHistory.contains {
                 $0.category == kind.mealCategory && calendar.isDate($0.date, inSameDayAs: day)
             }
         }
+    }
+
+    private static func isRecoveryDay(
+        _ day: Date,
+        preferences: TrainingPreferences?,
+        thisWeek: (week: DateInterval, count: Int)?,
+        calendar: Calendar
+    ) -> Bool {
+        guard let thisWeek, thisWeek.week.contains(day) else { return false }
+        return !TodayChecklistEngine.isTrainingDay(
+            preferences: preferences,
+            trainedToday: false,
+            weekTrainedDays: thisWeek.count,
+            now: day,
+            calendar: calendar
+        )
     }
 
     static var categories: Set<UNNotificationCategory> {

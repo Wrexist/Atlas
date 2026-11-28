@@ -2261,6 +2261,16 @@ final class DataStore {
             .map(\.dayAnchor)
     }
 
+    /// Distinct days with a finished workout session in the calendar
+    /// week holding `date`, and that week — what Today's weekly-target
+    /// rule counts.
+    func trainedDaysInWeek(of date: Date, calendar: Calendar = .current) -> (week: DateInterval, count: Int)? {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: date) else { return nil }
+        let range = week.start..<week.end
+        let count = TrainingWeekEngine.trainedDays(repo.loadWorkoutSessions(startedBetween: range), in: range, calendar: calendar)
+        return (week, count)
+    }
+
     /// (count, totalMinutes) for finished workout sessions on `date`'s
     /// calendar day. A session still in progress isn't logged yet.
     func workoutSummary(for date: Date = Date()) -> (count: Int, minutes: Int) {
