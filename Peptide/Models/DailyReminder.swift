@@ -104,5 +104,12 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
     func save(defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(self) else { return }
         defaults.set(data, forKey: Self.defaultsKey)
+        NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
     }
+}
+
+extension Notification.Name {
+    /// Posted after the reminder times are saved. Today's Now card plans
+    /// the day by them.
+    static let dailyRemindersDidChange = Notification.Name("atlas.dailyRemindersDidChange")
 }

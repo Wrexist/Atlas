@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var notificationService = NotificationService.shared
     /// Observed so the Now card swaps to "Resume your workout" and back.
     @State private var sessionService = WorkoutSessionService.shared
+    /// The meal a Now card tap came to log; the scanner opens on it.
+    @State private var nowMealCategory: MealCategory?
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
@@ -709,6 +711,10 @@ struct HomeView: View {
             .onChange(of: sessionService.activeSession?.id) { _, _ in
                 refreshDerived()
             }
+            // Reminder times live outside the store; the Now card plans by them.
+            .onReceive(NotificationCenter.default.publisher(for: .dailyRemindersDidChange)) { _ in
+                refreshDerived()
+            }
             // Refetch steps for a newly browsed day and once Health connects.
             // Today's count keeps moving while the screen stays open, so it
             // is re-read every few minutes; past days are final.
@@ -801,7 +807,8 @@ struct HomeView: View {
                     )
                 }
             }
-            .sheet(item: $quickLogAction, content: quickLogSheet)
+            // Every other way into the scanner opens on the time of day.
+            .sheet(item: $quickLogAction, onDismiss: { nowMealCategory = nil }, content: quickLogSheet)
             .sheet(item: $heroDetailKind) { item in
                 HeroMetricDetailSheet(
                     kind: item.kind,
@@ -1436,8 +1443,12 @@ struct HomeView: View {
         switch kind {
         case .resumeWorkout:
             appState.selectedTab = .train
-        case .eatNow, .meal, .protein:
-            quickLogAction = .meal
+        case .eatNow:
+            openMealScan(.lunch)
+        case .meal(let category, _, _):
+            openMealScan(category)
+        case .protein:
+            openMealScan(nil)
         case .weighIn:
             showWeightSheet = true
         case .checkIn:
@@ -1457,6 +1468,11 @@ struct HomeView: View {
         case .water:
             logWaterGlass()
         }
+    }
+
+    private func openMealScan(_ category: MealCategory?) {
+        nowMealCategory = category
+        quickLogAction = .meal
     }
 
     private func handleChecklistAction(_ item: TodayChecklistEngine.Item) {
@@ -1647,7 +1663,7 @@ struct HomeView: View {
     private func quickLogSheet(for action: QuickLogAction) -> some View {
         switch action {
         case .meal:
-            MealScanFlow(onClose: { quickLogAction = nil })
+            MealScanFlow(initialCategory: nowMealCategory, onClose: { quickLogAction = nil })
                 .environment(dataStore)
                 .liquidGlassPresentation()
         case .dose(let next):
