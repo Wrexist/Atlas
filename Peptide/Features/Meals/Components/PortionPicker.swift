@@ -171,7 +171,7 @@ struct PortionPicker: View {
                 step: Self.gramsStep
             )
             .tint(AppColor.accentPrimary)
-            .accessibilityLabel(isDrink ? "Millilitres" : "Grams")
+            .accessibilityLabel(isDrink ? "Milliliters" : "Grams")
             // A slider's default value is the percentage of its range,
             // which for 5…2000 g turns 120 g into "6 percent".
             .accessibilityValue(isDrink ? Text("\(Int(grams.rounded())) ml") : Text("\(Int(grams.rounded())) g"))

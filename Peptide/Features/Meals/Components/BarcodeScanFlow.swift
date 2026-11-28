@@ -540,7 +540,7 @@ struct BarcodeScanFlow: View {
                     .foregroundStyle(AppColor.textSecondary)
 
                 PortionPicker(product: product, portion: $portion)
-                Button(product.isDrink == true ? "Enter exact millilitres" : "Enter exact grams") { editingExactPortion = true }
+                Button(product.isDrink == true ? "Enter exact milliliters" : "Enter exact grams") { editingExactPortion = true }
                     .minimumHitArea()
                 WaterCreditNote(millilitres: product.waterMillilitres(for: portion), unit: dataStore.profile.bodyMetrics.unit)
             }
