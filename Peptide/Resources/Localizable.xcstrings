@@ -54498,6 +54498,46 @@
           }
         }
       }
+    },
+    "No breakfast logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen frukost loggad den dagen."
+          }
+        }
+      }
+    },
+    "No lunch logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen lunch loggad den dagen."
+          }
+        }
+      }
+    },
+    "No dinner logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen middag loggad den dagen."
+          }
+        }
+      }
+    },
+    "No snacks logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga mellanmål loggade den dagen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
