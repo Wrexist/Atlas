@@ -6339,6 +6339,16 @@
         }
       }
     },
+    "Ask Atlas can't answer that one. Try asking it a different way.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas kan inte svara på det. Försök att fråga på ett annat sätt."
+          }
+        }
+      }
+    },
     "Ask what's moving your Biological Age.": {
       "localizations": {
         "sv": {
@@ -6866,6 +6876,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kärnsömn"
+          }
+        }
+      }
+    },
+    "Couldn't answer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte svara"
           }
         }
       }

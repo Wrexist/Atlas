@@ -54,6 +54,8 @@ final class AIResearchService: Sendable {
         case invalidResponse
         /// The proxy found no verified Pro entitlement on the request.
         case proRequired
+        /// The model declined the question (`stop_reason: "refusal"`).
+        case declined
 
         var errorDescription: String? {
             switch self {
@@ -68,6 +70,7 @@ final class AIResearchService: Sendable {
             case .questionTooLong:      String(localized: "That message is too long for the assistant. Try a shorter question.")
             case .invalidResponse:      String(localized: "The assistant returned an unexpected response.")
             case .proRequired:          String(localized: "This needs Atlas Pro. If you've subscribed, restore your purchase and try again.")
+            case .declined:             String(localized: "Ask Atlas can't answer that one. Try asking it a different way.")
             }
         }
 
@@ -79,6 +82,7 @@ final class AIResearchService: Sendable {
             case .questionTooLong:                    String(localized: "Message too long")
             case .proxyNotConfigured, .unauthorised:  String(localized: "Assistant unavailable")
             case .proRequired:                        String(localized: "Atlas Pro")
+            case .declined:                           String(localized: "Couldn't answer")
             case .offline, .rateLimited, .serviceUnavailable, .invalidResponse:
                 String(localized: "Couldn't reach the assistant")
             }
@@ -88,7 +92,7 @@ final class AIResearchService: Sendable {
         /// Retry would only burn a request into the same error.
         var isRetryable: Bool {
             switch self {
-            case .dailyLimitReached, .questionTooLong, .proxyNotConfigured, .unauthorised, .proRequired: false
+            case .dailyLimitReached, .questionTooLong, .proxyNotConfigured, .unauthorised, .proRequired, .declined: false
             case .offline, .rateLimited, .serviceUnavailable, .invalidResponse: true
             }
         }
@@ -497,6 +501,11 @@ final class AIResearchService: Sendable {
                 "AI research envelope decode failed: \(error.localizedDescription, privacy: .private)"
             )
             throw ChatError.invalidResponse
+        }
+        // A refusal carries no answer, or a partial one that would read
+        // as complete, and asking again gets the same refusal.
+        if let envelope = envelopeObject as? [String: Any], envelope["stop_reason"] as? String == "refusal" {
+            throw ChatError.declined
         }
         guard
             let envelope = envelopeObject as? [String: Any],
