@@ -403,16 +403,6 @@
         }
       }
     },
-    "Entry ID": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post-ID"
-          }
-        }
-      }
-    },
     "Fast ID": {
       "localizations": {
         "sv": {
@@ -1415,6 +1405,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dags"
+          }
+        }
+      }
+    },
+    "Log all": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga alla"
+          }
+        }
+      }
+    },
+    "Entry IDs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post-ID:n"
           }
         }
       }

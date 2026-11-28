@@ -19047,16 +19047,6 @@
         }
       }
     },
-    "Entry ID": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post-ID"
-          }
-        }
-      }
-    },
     "Equipment": {
       "localizations": {
         "sv": {
@@ -54265,6 +54255,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "≈ Uppskattat: totalt fett minus mättat fett. Står inte på etiketten."
+          }
+        }
+      }
+    },
+    "Entry IDs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post-ID:n"
           }
         }
       }
