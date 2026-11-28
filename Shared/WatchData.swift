@@ -84,10 +84,12 @@ struct WatchVitalsSnapshot: Codable, Hashable, Sendable {
     /// When the phone ran the HealthKit queries this snapshot came from.
     let measuredAt: Date
 
-    /// Recovery, resting heart rate and HRV measured this long ago are no
-    /// longer today's: the phone only re-reads them when its app is opened.
-    func isStale(at now: Date) -> Bool {
-        now.timeIntervalSince(measuredAt) > WatchData.vitalsStaleAfter
+    /// Recovery, resting heart rate and HRV measured on an earlier day, or
+    /// over a day ago, are no longer today's: the phone only re-reads them
+    /// when its app is opened, so the morning after they are yesterday's.
+    func isStale(at now: Date, calendar: Calendar = .current) -> Bool {
+        !calendar.isDate(measuredAt, inSameDayAs: now)
+            || now.timeIntervalSince(measuredAt) > WatchData.vitalsStaleAfter
     }
 
     /// The same snapshot without its night, for one too old to pass as
@@ -367,10 +369,6 @@ struct WatchData: Codable, Equatable, Sendable {
     /// push reaching the Watch, so it no longer counts as running.
     static let workoutStaleAfter: TimeInterval = 6 * 3600
 
-    /// A night that ended this long ago is no longer last night: the phone
-    /// only refreshes vitals when its app is opened.
-    static let sleepStaleAfter: TimeInterval = 30 * 3600
-
     /// Vitals measured this long ago are shown as out of date.
     static let vitalsStaleAfter: TimeInterval = 24 * 3600
 
@@ -394,7 +392,9 @@ struct WatchData: Codable, Equatable, Sendable {
         if now.timeIntervalSince(lastUpdated) > Self.workoutStaleAfter {
             copy.workout = nil
         }
-        if let sleep = vitals?.sleep, now.timeIntervalSince(sleep.end) > Self.sleepStaleAfter {
+        // A night that ended before today began is no longer last night:
+        // the phone only refreshes vitals when its app is opened.
+        if let sleep = vitals?.sleep, sleep.end < calendar.startOfDay(for: now) {
             copy.vitals = vitals?.withoutSleep
         }
         if !calendar.isDate(lastUpdated, equalTo: now, toGranularity: .weekOfYear) {

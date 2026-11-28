@@ -1030,6 +1030,16 @@
           }
         }
       }
+    },
+    "Open Atlas on iPhone to load last night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas på iPhone för att hämta nattens sömn"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
