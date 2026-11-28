@@ -54368,6 +54368,26 @@
           }
         }
       }
+    },
+    "Nothing logged today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget loggat i dag"
+          }
+        }
+      }
+    },
+    "Nothing logged in the last %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget loggat de senaste %lld dagarna"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

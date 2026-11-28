@@ -390,18 +390,18 @@ struct TrainOverviewView: View {
                         Text("Muscles trained")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
-                        Text(weekHasTraining
-                             ? "Completed working sets · \(selectedPeriod.detail.lowercased())"
-                             : "Log a workout and watch your body light up.")
+                        mapSubtitle
                             .font(AppFont.subheadline)
                             .foregroundStyle(AppColor.textSecondary)
                     }
                     Spacer(minLength: 0)
-                    if weekHasTraining {
-                        HStack(spacing: Spacing.sm) {
+                    // The info stays put across periods so the header doesn't
+                    // jump; turning the body only helps with muscles lit.
+                    HStack(spacing: Spacing.sm) {
+                        if weekHasTraining {
                             BodyFacingButton(facing: $bodyFacing)
-                            mapInfoButton
                         }
+                        mapInfoButton
                     }
                 }
 
@@ -427,6 +427,18 @@ struct TrainOverviewView: View {
                 }
             }
         }
+    }
+
+    /// The card only shows with training in the last 30 days, so an empty
+    /// period is a quiet stretch, not a first run.
+    private var mapSubtitle: Text {
+        if weekHasTraining {
+            return Text("Completed working sets · \(selectedPeriod.detail.lowercased())")
+        }
+        if selectedPeriod == .today {
+            return Text("Nothing logged today")
+        }
+        return Text("Nothing logged in the last \(selectedPeriod.rawValue) days")
     }
 
     /// The how-to and the scoring note, on demand instead of two
