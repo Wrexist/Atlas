@@ -115,21 +115,25 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case DailyReminderScheduler.scanMealAction, DailyReminderScheduler.startWorkoutAction:
+            // The button names the thing it does, so open the scanner or
+            // start the session rather than only switching tabs.
+            let quickAction: QuickAction = action == DailyReminderScheduler.scanMealAction ? .scanMeal : .startWorkout
+            Task { @MainActor [appState] in
+                defer { completionHandler() }
+                appState.pendingQuickAction = quickAction
+            }
+            return
+
         default:
             break
         }
 
-        // Deep-link routing for a plain tap on the notification body, and
-        // for the foreground actions that only need to land somewhere.
+        // Deep-link routing for a plain tap on the notification body.
         // Local-notification taps never pass through `onOpenURL`, so mirror
         // it: hand the embedded `deeplink` to the same router the widgets
         // and Live Activities use.
-        let opensDeepLink = [
-            UNNotificationDefaultActionIdentifier,
-            DailyReminderScheduler.scanMealAction,
-            DailyReminderScheduler.startWorkoutAction,
-        ].contains(action)
-        if opensDeepLink,
+        if action == UNNotificationDefaultActionIdentifier,
            let deeplink = response.notification.request.content.userInfo["deeplink"] as? String,
            let url = URL(string: deeplink) {
             Task { @MainActor [appState] in

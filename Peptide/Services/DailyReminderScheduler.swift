@@ -123,7 +123,7 @@ enum DailyReminderScheduler {
     static var categories: Set<UNNotificationCategory> {
         let scan = UNNotificationAction(
             identifier: scanMealAction,
-            title: String(localized: "Scan meal", comment: "Meal reminder action — opens the Meals tab"),
+            title: String(localized: "Scan meal", comment: "Meal reminder action — opens the meal scanner"),
             options: [.foreground],
             icon: UNNotificationActionIcon(systemImageName: "camera.viewfinder")
         )
@@ -173,7 +173,10 @@ enum DailyReminderScheduler {
             let unit = profile.bodyMetrics.unit.weightSuffix
             content.body = String(localized: "Step on the scale, then reply with today's weight in \(unit).")
             content.categoryIdentifier = weighInCategoryID
-            content.userInfo = ["deeplink": "peptidex://today"]
+            // A plain tap opens the weight sheet, not just Today.
+            if let link = QuickAction.logWeight.url?.absoluteString {
+                content.userInfo = ["deeplink": link]
+            }
         case .workout:
             content.title = String(localized: "Training day")
             content.body = String(localized: "Your session is on the plan — tap to get started.")
