@@ -15,6 +15,7 @@ struct HomeView: View {
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
     @State private var showTargetsEditor = false
+    @State private var showGoalDateEditor = false
     @State private var showResearchAssistant = false
     @State private var showEditToday = false
     /// 0…1 fade progress for the inline navigation title. Driven
@@ -564,6 +565,10 @@ struct HomeView: View {
             // their host cards live on the Protocols tab now, so
             // chaining the sheets there avoids a cross-tab modal
             // dance.
+            .sheet(isPresented: $showGoalDateEditor) {
+                GoalDateSheet()
+                    .liquidGlassPresentation(detents: [.large])
+            }
             .sheet(isPresented: $showTargetsEditor) {
                 NutritionTargetsEditor(
                     initial: dataStore.profile.nutritionTargets ?? .zero,
@@ -1106,11 +1111,18 @@ struct HomeView: View {
             VStack(spacing: Spacing.sm) {
                 HomeSectionHeader(title: "Your goal")
 
-                GoalCountdownCard(
-                    goalDate: dataStore.profile.goalDate,
-                    primaryGoal: dataStore.profile.primaryGoal,
-                    startDate: dataStore.profile.memberSince
-                )
+                Button {
+                    Haptics.impact(.light)
+                    showGoalDateEditor = true
+                } label: {
+                    GoalCountdownCard(
+                        goalDate: dataStore.profile.goalDate,
+                        primaryGoal: dataStore.profile.primaryGoal,
+                        startDate: dataStore.profile.memberSince
+                    )
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                .accessibilityHint("Changes or clears your goal date")
             }
             .scrollReveal()
         }

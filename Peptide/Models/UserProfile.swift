@@ -578,6 +578,10 @@ struct UserProfile: Codable, Sendable {
     /// decode cleanly and so the field can be edited later without
     /// re-running onboarding.
     var goalDate: Date?
+    /// When `goalDate` was last set or cleared, so a sync keeps the newer
+    /// choice — including a cleared date — instead of the first non-nil.
+    /// Nil on profiles that predate it.
+    var goalDateUpdatedAt: Date?
     /// User-defined habits surfaced on Home (Morning Workout, Read 20
     /// pages, …). New-style data — older profiles decode to an empty
     /// list. See `HabitsService` for the streak / heatmap math.
@@ -663,6 +667,7 @@ struct UserProfile: Codable, Sendable {
         todayLayout: TodayLayout = .default,
         trainingPreferences: TrainingPreferences? = nil,
         goalDate: Date? = nil,
+        goalDateUpdatedAt: Date? = nil,
         habits: [Habit] = [],
         habitEntries: [HabitEntry] = [],
         atlasScore: Int = 0,
@@ -712,6 +717,7 @@ struct UserProfile: Codable, Sendable {
         self.todayLayout = todayLayout
         self.trainingPreferences = trainingPreferences
         self.goalDate = goalDate
+        self.goalDateUpdatedAt = goalDateUpdatedAt
         self.habits = habits
         self.habitEntries = habitEntries
         self.atlasScore = atlasScore
@@ -771,6 +777,7 @@ struct UserProfile: Codable, Sendable {
         todayLayout = try container.decodeIfPresent(TodayLayout.self, forKey: .todayLayout) ?? .default
         trainingPreferences = try container.decodeIfPresent(TrainingPreferences.self, forKey: .trainingPreferences)
         goalDate = try container.decodeIfPresent(Date.self, forKey: .goalDate)
+        goalDateUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .goalDateUpdatedAt)
         habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
         atlasScore = try container.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0

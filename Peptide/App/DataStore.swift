@@ -1245,6 +1245,14 @@ final class DataStore {
 
     // MARK: - Profile
 
+    /// Sets or clears the goal date, stamped so a sync keeps the newer
+    /// choice rather than reviving a cleared date from another device.
+    func setGoalDate(_ date: Date?) {
+        profile.goalDate = date
+        profile.goalDateUpdatedAt = Date()
+        save()
+    }
+
     func updateGoals(_ goals: Set<String>) {
         profile.goals = Array(goals).sorted()
         // A pinned goal that's no longer in the active goal set is meaningless

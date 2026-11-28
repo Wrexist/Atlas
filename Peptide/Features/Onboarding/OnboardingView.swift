@@ -554,7 +554,7 @@ struct OnboardingView: View {
                 primary: primaryGoal
             ))
             dataStore.setPrimaryGoal(raw)
-            dataStore.profile.goalDate = goalDate
+            dataStore.setGoalDate(goalDate)
             dataStore.flushPendingSave()
             // Seed `activityLevel` from the experience answer on the
             // way out, before the body-metrics page derives targets

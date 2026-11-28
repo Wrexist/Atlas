@@ -6158,6 +6158,16 @@
         }
       }
     },
+    "Add a goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till ett måldatum"
+          }
+        }
+      }
+    },
     "AI & privacy": {
       "localizations": {
         "sv": {
@@ -6648,6 +6658,16 @@
         }
       }
     },
+    "Changes or clears your goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar eller rensar ditt måldatum"
+          }
+        }
+      }
+    },
     "Check Health access": {
       "localizations": {
         "sv": {
@@ -6724,6 +6744,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj en GHRP och kombinera den med en GHRH-analog för verklig synergi."
+          }
+        }
+      }
+    },
+    "Clear goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rensa måldatum"
           }
         }
       }
@@ -7307,6 +7337,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nedreglering av ghrelinreceptorn med ökande kortisol/prolaktin"
+          }
+        }
+      }
+    },
+    "Goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måldatum"
+          }
+        }
+      }
+    },
+    "Goal date: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måldatum: %@"
+          }
+        }
+      }
+    },
+    "Goal reached. Set a new goal date.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målet är nått. Sätt ett nytt måldatum."
           }
         }
       }
@@ -8084,6 +8144,16 @@
         }
       }
     },
+    "Pick the day you're working toward. Today counts down to it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj dagen du jobbar mot. Fliken Idag räknar ner till den."
+          }
+        }
+      }
+    },
     "Pick what you're working toward.": {
       "localizations": {
         "sv": {
@@ -8411,6 +8481,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Semax uppreglerar BDNF för neuroplasticitet. Selank modulerar GABA för stresstålighet. TA1 överbryggar neuro-immun samverkan genom att förstärka T-cellsfunktion som stöder immunövervakningen i CNS. Täcker hjärna–immunaxeln."
+          }
+        }
+      }
+    },
+    "Set a new goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätt ett nytt måldatum"
+          }
+        }
+      }
+    },
+    "Sets the date Today counts down to": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anger datumet som fliken Idag räknar ner till"
           }
         }
       }
@@ -20815,16 +20905,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Målet är nått!"
-          }
-        }
-      }
-    },
-    "Goal reached. Time to set your next one.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Målet är nått. Dags att sätta nästa."
           }
         }
       }
@@ -37355,16 +37435,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dags att lyfta"
-          }
-        }
-      }
-    },
-    "Time to set your next one.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dags att sätta nästa."
           }
         }
       }
