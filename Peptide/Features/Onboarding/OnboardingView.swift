@@ -61,6 +61,13 @@ struct OnboardingView: View {
     /// Set once the saved profile has been copied into the step state, so
     /// a later `.onAppear` can't clobber edits the user hasn't saved yet.
     @State private var hasHydratedFromProfile = false
+    /// What an earlier run saved, so a re-run only rewrites the nutrition
+    /// targets when this run changed what they derive from.
+    @State private var hydratedMetrics: BodyMetrics?
+    @State private var hydratedGoalRaw: String?
+    /// Experience is device-local and resets on reinstall, so only a pick
+    /// made in this run may reseed the saved activity level.
+    @State private var experienceTouched = false
     // Refused last-deselect on the equipment grid.
     @State private var keepOneEquipmentHinted = false
     @State private var shakingEquipment: EquipmentKind?
@@ -386,6 +393,8 @@ struct OnboardingView: View {
         let profile = dataStore.profile
         if name.isEmpty { name = profile.name }
         if bodyMetrics == .unspecified { bodyMetrics = profile.bodyMetrics }
+        hydratedMetrics = profile.bodyMetrics
+        hydratedGoalRaw = profile.primaryGoal
         if let prefs = profile.trainingPreferences {
             preferredDays = prefs.preferredDays
             setDaysPerWeek(min(max(prefs.daysPerWeek, Self.daysPerWeekRange.lowerBound), Self.daysPerWeekRange.upperBound))
@@ -559,14 +568,24 @@ struct OnboardingView: View {
             // Seed `activityLevel` from the experience answer on the
             // way out, before the body-metrics page derives targets
             // from it (audit Meals L12).
-            bodyMetrics.activityLevel = OnboardingPlanEngine.activityLevel(forExperience: experienceLevel)
+            // A re-run keeps the saved level unless experience was picked.
+            if experienceTouched || dataStore.profile.nutritionTargets == nil {
+                bodyMetrics.activityLevel = OnboardingPlanEngine.activityLevel(forExperience: experienceLevel)
+            }
         case .bodyMetrics:
             // Untouched wheels save the values they displayed, and the
             // derived targets persist now so the plan page shows — and
             // the Meals tab inherits — the same numbers.
             bodyMetrics = BodyMetricsRanges.filledWithDefaults(bodyMetrics)
             dataStore.updateBodyMetrics(bodyMetrics)
-            if let targets = NutritionMath.recommendedTargets(for: bodyMetrics, goalRaw: primaryGoal.rawValue) {
+            let writesTargets = OnboardingPlanEngine.shouldWriteNutritionTargets(
+                hasSavedTargets: dataStore.profile.nutritionTargets != nil,
+                metrics: bodyMetrics,
+                savedMetrics: hydratedMetrics,
+                goalRaw: primaryGoal.rawValue,
+                savedGoalRaw: hydratedGoalRaw
+            )
+            if writesTargets, let targets = NutritionMath.recommendedTargets(for: bodyMetrics, goalRaw: primaryGoal.rawValue) {
                 dataStore.updateNutritionTargets(targets)
             }
         case .training:
@@ -1045,6 +1064,7 @@ struct OnboardingView: View {
         let selected = experienceLevel == level.rawValue
         return Button {
             Haptics.selection()
+            experienceTouched = true
             AppAnimation.with(AppAnimation.springSnappy) { experienceLevel = level.rawValue }
         } label: {
             HStack(spacing: Spacing.md) {
