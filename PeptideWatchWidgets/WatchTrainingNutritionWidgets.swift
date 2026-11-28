@@ -16,12 +16,12 @@ private enum WatchSnapshotFile {
 
     /// The workout the Watch runs by itself, which the phone's snapshot
     /// never carries. Absent unless one is running.
-    static func readOfflineWorkout() -> WatchWorkoutSnapshot? {
+    static func readOfflineWorkout() -> WatchOfflineWorkoutMirror? {
         guard let url = FileManager.default
                 .containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?
                 .appendingPathComponent(WatchWorkoutSnapshot.offlineFileName),
               let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(WatchWorkoutSnapshot.self, from: data)
+        return try? JSONDecoder().decode(WatchOfflineWorkoutMirror.self, from: data)
     }
 }
 
@@ -75,6 +75,11 @@ struct WatchWorkoutProvider: TimelineProvider {
         if let workout = entries[0].workout, workout.isResting(at: now), let rest = workout.rest {
             entries.append(entry(at: rest.endsAt))
         }
+        // A forgotten Watch-run workout falls back to the weekly glance on
+        // time, even when the Watch app isn't opened to retire it.
+        if let offline = WatchSnapshotFile.readOfflineWorkout(), offline.isShown(at: now) {
+            entries.append(entry(at: offline.hiddenAt))
+        }
         // The week's count resets on the week boundary even if the reload
         // runs late.
         if let weekEnd = Calendar.current.dateInterval(of: .weekOfYear, for: now)?.end {
@@ -84,13 +89,15 @@ struct WatchWorkoutProvider: TimelineProvider {
         completion(Timeline(entries: entries.sorted { $0.date < $1.date }, policy: .after(next)))
     }
 
-    /// A workout the Watch runs by itself comes first: the phone's
-    /// snapshot never carries it.
+    /// A workout the Watch runs by itself comes first, the phone's
+    /// snapshot never carries it, unless it has sat untouched long enough
+    /// to count as abandoned.
     private func entry(at date: Date) -> WatchWorkoutEntry {
         let data = WatchSnapshotFile.read()?.forDisplay(at: date)
+        let offline = WatchSnapshotFile.readOfflineWorkout().flatMap { $0.isShown(at: date) ? $0.snapshot : nil }
         return WatchWorkoutEntry(
             date: date,
-            workout: WatchSnapshotFile.readOfflineWorkout() ?? data?.workout,
+            workout: offline ?? data?.workout,
             training: data?.training,
             synced: data != nil
         )
