@@ -1804,6 +1804,25 @@ final class SwiftDataRepository {
         }
     }
 
+    /// The one exercise's record, for a detail screen that should not
+    /// fetch every row. CloudKit can't enforce a unique `exerciseID`, so
+    /// rows another device synced are merged rather than picked at random.
+    func loadPersonalRecord(exerciseID: String) -> PersonalRecord? {
+        guard let context else { return nil }
+        let id = exerciseID
+        let descriptor = FetchDescriptor<StoredPersonalRecord>(
+            predicate: #Predicate { $0.exerciseID == id }
+        )
+        do {
+            return try context.fetch(descriptor)
+                .map { $0.toPersonalRecord() }
+                .reduce(PersonalRecord?.none) { merged, record in merged?.merged(with: record) ?? record }
+        } catch {
+            AppLog.swiftData.error("Load PR failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
     /// Removes the PR row for a given exercise. Used by tests to
     /// scrub state and (eventually) by a "reset this exercise"
     /// affordance the user might surface if their PR data gets

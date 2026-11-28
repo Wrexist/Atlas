@@ -6,12 +6,14 @@ import SwiftUI
 struct ExerciseDetailView: View {
     let exerciseID: String
     @State private var library = ExerciseLibrary.shared
+    @Environment(DataStore.self) private var dataStore
     /// Follows the in-app language picker, so the steps match the UI.
     @Environment(\.locale) private var locale
     /// Step-number circle, scaled with the text so "10" still fits.
     @ScaledMetric(relativeTo: .headline) private var stepNumberWidth: CGFloat = 26
     @State private var loading = true
     @State private var showsTitle = false
+    @State private var personalRecord: PersonalRecord?
 
     private var exercise: Exercise? {
         library.lookup(id: exerciseID)
@@ -31,8 +33,12 @@ struct ExerciseDetailView: View {
                         .sectionAppear(index: 2)
                     ExerciseHistorySection(exercise: exercise)
                         .sectionAppear(index: 3)
+                    if let bests = personalRecord?.bests, !bests.isEmpty {
+                        PersonalRecordsCard(bests: bests, unit: dataStore.profile.bodyMetrics.unit)
+                            .sectionAppear(index: 4)
+                    }
                     detailsSection(for: exercise)
-                        .sectionAppear(index: 4)
+                        .sectionAppear(index: 5)
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxxl)
@@ -66,6 +72,11 @@ struct ExerciseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .solidTopScrollEdge(showsTitle)
         .task { await loadLibrary() }
+        // Keyed on the training revision so an edit or delete that moves a
+        // record shows here without leaving the screen.
+        .task(id: dataStore.trainingRevision) {
+            personalRecord = SwiftDataRepository.shared.loadPersonalRecord(exerciseID: exerciseID)
+        }
     }
 
     private func loadLibrary() async {

@@ -54288,6 +54288,16 @@
           }
         }
       }
+    },
+    "Personal records": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personliga rekord"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
