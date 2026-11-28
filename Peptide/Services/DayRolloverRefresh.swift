@@ -4,7 +4,9 @@ import Foundation
 /// A background refresh just after midnight, so the widgets, the Watch and
 /// the dose Live Activities carry the new day before Atlas is opened
 /// instead of every glanceable surface asking for it each morning. Best
-/// effort: iOS decides when, or whether, it runs.
+/// effort: iOS decides when, or whether, it runs. A processing task, not
+/// an app refresh: iOS keeps one pending app refresh per app, and the
+/// dose window-close refresh already holds it.
 enum DayRolloverRefresh {
     /// Listed under `BGTaskSchedulerPermittedIdentifiers`.
     static let taskIdentifier = "com.peptidesai.app.dayRollover"
@@ -21,7 +23,7 @@ enum DayRolloverRefresh {
     /// Asks for the refresh after the coming midnight, replacing any
     /// earlier request.
     static func schedule(after now: Date = Date()) {
-        let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
+        let request = BGProcessingTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = earliestBegin(after: now)
         do {
             try BGTaskScheduler.shared.submit(request)
