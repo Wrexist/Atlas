@@ -41,15 +41,8 @@ struct DoseLoggingSheet: View {
                     // Peptide info
                     GlassCard(tinted: true) {
                         HStack(spacing: Spacing.md) {
-                            Image(systemName: entry.peptide.imageSystemName)
-                                .font(AppFont.scaled(24))
-                                .foregroundStyle(entry.peptide.category.color)
-                                .frame(width: 48, height: 48)
-                                .accessibilityHidden(true)              // peptide name + dose alongside carry the label
-                                .background {
-                                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                                        .fill(entry.peptide.category.color.opacity(0.15))
-                                }
+                            // Hidden by IconTile: the name and dose beside it carry the label.
+                            IconTile(entry.peptide.imageSystemName, size: 48)
 
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 Text(entry.peptide.name)
