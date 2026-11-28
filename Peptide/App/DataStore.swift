@@ -3302,6 +3302,18 @@ final class DataStore {
         turnOffDeniedHealthWrites()
         // The unlock notification isn't delivered to a suspended app.
         retryUnreadableCustomPeptides()
+        DayRolloverRefresh.schedule(after: now)
+    }
+
+    /// What the background refresh after midnight runs: the activation
+    /// path, then a Watch push, which a rest day's activation (nothing
+    /// generated to save, Health unreadable while locked) wouldn't send.
+    /// Returns the Live Activity requests the caller must await before
+    /// letting the app be suspended.
+    func handleDayRollover(now: Date = Date()) -> [Task<Void, Never>] {
+        handleAppActivation(now: now)
+        updateWatchData()
+        return reconcileDoseLiveActivities()
     }
 
     /// Write access can be withdrawn in Settings at any time; a toggle

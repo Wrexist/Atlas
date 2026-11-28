@@ -44,6 +44,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.peptidesai.app.doseWindowClose</string>
+		<string>com.peptidesai.app.dayRollover</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

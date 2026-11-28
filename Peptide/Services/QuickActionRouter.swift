@@ -109,6 +109,7 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingFastEndStore.applyInProcess = { FastingActivityActionProcessor.drain() }
             PendingWaterLogStore.applyInProcess = { QuickActionRouter.drainPendingWater(into: IntentDataStore.resolve()) }
             registerDoseWindowCloseTask()
+            registerDayRolloverTask()
             workoutActionToken = WorkoutActivityActionProcessor.startObserving()
             doseLogToken = PendingDoseLogProcessor.startObserving()
             waterToken = QuickActionRouter.observePendingWater()
@@ -142,6 +143,32 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
                 // Out of budget: stop and complete once, so iOS suspends
                 // the app instead of terminating it and throttling later
                 // refreshes.
+                task.expirationHandler = {
+                    work.cancel()
+                    task.setTaskCompleted(success: false)
+                }
+            }
+        }
+    }
+
+    /// Rolls the widgets, the Watch and the dose Live Activities over to
+    /// the new day when iOS wakes the app for the refresh
+    /// `DayRolloverRefresh` scheduled; `handleAppActivation` asks for the
+    /// next one. Must be registered before launch finishes.
+    private func registerDayRolloverTask() {
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: DayRolloverRefresh.taskIdentifier,
+            using: .main
+        ) { task in
+            MainActor.assumeIsolated {
+                let ends = IntentDataStore.resolve().handleDayRollover()
+                // The app may be suspended once the task completes, so
+                // the Live Activity requests have to land first.
+                let work = Task {
+                    for end in ends { await end.value }
+                    guard !Task.isCancelled else { return }
+                    task.setTaskCompleted(success: true)
+                }
                 task.expirationHandler = {
                     work.cancel()
                     task.setTaskCompleted(success: false)

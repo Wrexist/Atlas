@@ -112,10 +112,13 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         # Ends a dose Live Activity when its window closes even if the
-        # app isn't opened (DoseLiveActivityService). App refresh tasks
-        # need the fetch background mode.
+        # app isn't opened (DoseLiveActivityService), and rolls the
+        # widgets and Watch over to the new day after midnight
+        # (DayRolloverRefresh). App refresh tasks need the fetch
+        # background mode.
         BGTaskSchedulerPermittedIdentifiers:
           - com.peptidesai.app.doseWindowClose
+          - com.peptidesai.app.dayRollover
         UIBackgroundModes:
           - fetch
         # The peptidex:// scheme predates this registration — widget and
