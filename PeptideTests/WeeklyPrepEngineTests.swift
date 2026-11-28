@@ -470,4 +470,33 @@ final class WeeklyPrepStoreTests: XCTestCase {
         XCTAssertNil(store.plan(now: date(day: 26, hour: 13), calendar: calendar).preppedAt)
         XCTAssertEqual(store.plans.count, 1)
     }
+
+    func test_removeBatch_thenRestore_putsTheWholeBatchBack() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let batch = try XCTUnwrap(store.boxes.first)
+
+        store.removeBatch(batch.id, now: date(day: 27), calendar: calendar)
+        XCTAssertTrue(store.boxes.isEmpty)
+        store.restoreBatch(batch, now: date(day: 27), calendar: calendar)
+        store.restoreBatch(batch, now: date(day: 27), calendar: calendar)
+
+        XCTAssertEqual(store.boxes, [batch], "a second restore adds nothing")
+    }
+
+    func test_setDishes_bringsBackHandSetBoxCounts() {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = WeeklyPrepStore(defaults: defaults, library: [recipe()])
+        let now = date(day: 27)
+        store.replace(nil, with: recipe(), now: now, calendar: calendar)
+        store.setServings(6, for: "chili", now: now, calendar: calendar)
+        let picked = store.plan(now: now, calendar: calendar).dishes
+
+        store.setDishes([], now: now, calendar: calendar)
+        store.setDishes(picked, now: now, calendar: calendar)
+
+        XCTAssertEqual(store.plan(now: now, calendar: calendar).dishes, [PrepDish(recipeID: "chili", servings: 6)])
+    }
 }

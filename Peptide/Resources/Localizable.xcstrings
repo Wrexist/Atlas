@@ -54318,6 +54318,46 @@
           }
         }
       }
+    },
+    "New dishes suggested": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nya rätter föreslagna"
+          }
+        }
+      }
+    },
+    "Box thrown out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lådan slängd"
+          }
+        }
+      }
+    },
+    "%lld boxes thrown out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lådor slängda"
+          }
+        }
+      }
+    },
+    "Throw out all %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Släng alla %lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
