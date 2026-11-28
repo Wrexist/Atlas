@@ -557,7 +557,14 @@ enum LifestyleDataLogic {
     /// "5 day streak, keep it up" instead of "streak broken, start
     /// over". The streak only breaks if both today and yesterday
     /// are empty.
-    static func mealLoggingStreak(in profile: UserProfile, asOf reference: Date = Date()) -> Int {
+    ///
+    /// `graceToday: false` drops that pass, for a finished day read back
+    /// as a record: a past day with nothing logged had no streak.
+    static func mealLoggingStreak(
+        in profile: UserProfile,
+        asOf reference: Date = Date(),
+        graceToday: Bool = true
+    ) -> Int {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: reference)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
@@ -584,7 +591,7 @@ enum LifestyleDataLogic {
         let anchor: Date
         if isCovered(today) {
             anchor = today
-        } else if isCovered(yesterday) {
+        } else if graceToday, isCovered(yesterday) {
             anchor = yesterday
         } else {
             return 0

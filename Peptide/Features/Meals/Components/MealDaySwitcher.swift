@@ -94,7 +94,7 @@ struct MealDaySwitcher: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(isDisabled ? AppColor.textTertiary : AppColor.accentPrimary)
+                .foregroundStyle(isDisabled ? AppColor.textTertiary.opacity(0.35) : AppColor.accentPrimary)
                 .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.9))

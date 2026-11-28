@@ -758,6 +758,7 @@ final class StoredProfile {
             biometricLockEnabled: biometricLockEnabled,
             bodyMetrics: metrics,
             nutritionTargets: ext.nutritionTargets,
+            checklistGoals: ext.checklistGoals,
             emailSubscription: ext.emailSubscription,
             weightHistory: slice(weightHistoryData, arrays: Self.weightArrays, legacy: ext.weightHistory),
             progressPhotoFilenames: ext.progressPhotoFilenames,
@@ -785,6 +786,7 @@ final class StoredProfile {
             todayLayout: ext.todayLayout,
             trainingPreferences: ext.trainingPreferences,
             goalDate: ext.goalDate,
+            goalDateUpdatedAt: ext.goalDateUpdatedAt,
             habits: habitsSlice.habits,
             habitEntries: habitsSlice.habitEntries,
             atlasScore: momentum.atlasScore,
@@ -1007,6 +1009,8 @@ extension FoodLibrarySlice {
 /// default value).
 private struct ProfileExtension: Codable {
     var nutritionTargets: NutritionTargets? = nil
+    /// Today's checklist water goal and counted meals; nil keeps the defaults.
+    var checklistGoals: DailyChecklistGoals? = nil
     var emailSubscription: EmailSubscription? = nil
     var weightHistory: [WeightEntry] = []
     var progressPhotoFilenames: [String] = []
@@ -1055,6 +1059,8 @@ private struct ProfileExtension: Codable {
     /// User-committed goal completion date from the onboarding "By
     /// when?" step. Optional so older sidecar blobs decode cleanly.
     var goalDate: Date? = nil
+    /// When the goal date was last set or cleared; drives the merge.
+    var goalDateUpdatedAt: Date? = nil
     /// User-defined habits surfaced on Home. Optional in encoded form
     /// (defaults to empty) so legacy sidecar blobs decode cleanly.
     var habits: [Habit] = []
@@ -1094,6 +1100,7 @@ private struct ProfileExtension: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         nutritionTargets = try c.decodeIfPresent(NutritionTargets.self, forKey: .nutritionTargets)
+        checklistGoals = try c.decodeIfPresent(DailyChecklistGoals.self, forKey: .checklistGoals)
         emailSubscription = try c.decodeIfPresent(EmailSubscription.self, forKey: .emailSubscription)
         weightHistory = try c.decodeIfPresent([WeightEntry].self, forKey: .weightHistory) ?? []
         progressPhotoFilenames = try c.decodeIfPresent([String].self, forKey: .progressPhotoFilenames) ?? []
@@ -1117,6 +1124,7 @@ private struct ProfileExtension: Codable {
         weeklySummaryOptInConfirmed = try c.decodeIfPresent(Bool.self, forKey: .weeklySummaryOptInConfirmed) ?? false
         weeklySummaries = try c.decodeIfPresent([String: WeeklySummary].self, forKey: .weeklySummaries)
         goalDate = try c.decodeIfPresent(Date.self, forKey: .goalDate)
+        goalDateUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .goalDateUpdatedAt)
         habits = try c.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try c.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
         atlasScore = try c.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0
@@ -1140,6 +1148,7 @@ private struct ProfileExtension: Codable {
     static func residual(of profile: UserProfile) -> ProfileExtension {
         var ext = ProfileExtension()
         ext.nutritionTargets = profile.nutritionTargets
+        ext.checklistGoals = profile.checklistGoals
         ext.emailSubscription = profile.emailSubscription
         ext.progressPhotoFilenames = profile.progressPhotoFilenames
         ext.workoutHistory = profile.workoutHistory
@@ -1155,6 +1164,7 @@ private struct ProfileExtension: Codable {
         ext.weeklySummaryEnabled = profile.weeklySummaryEnabled
         ext.weeklySummaryOptInConfirmed = profile.weeklySummaryOptInConfirmed
         ext.goalDate = profile.goalDate
+        ext.goalDateUpdatedAt = profile.goalDateUpdatedAt
         ext.supplements = profile.supplements
         ext.workoutTypeOverrides = profile.workoutTypeOverrides
         ext.customPeptides = profile.customPeptides

@@ -72,7 +72,8 @@ struct ProfileView: View {
                     GoalsSectionCard(
                         goalCatalog: goalCatalog,
                         selectedKeys: Set(dataStore.profile.goals),
-                        onToggle: toggleGoal
+                        onToggle: toggleGoal,
+                        goalDate: dataStore.profile.goalDate
                     )
                     .scrollReveal()
 

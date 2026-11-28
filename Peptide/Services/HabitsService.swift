@@ -153,24 +153,25 @@ enum HabitsService {
 
     // MARK: - Streak at risk
 
-    /// True when a day-counted habit streak (2 or more) ran into yesterday,
-    /// yesterday was a due day that was missed, and it isn't frozen yet, so
-    /// freezing yesterday would keep the streak alive. Weekly habits are out:
-    /// every day reads as due for them and their week streak ignores freezes.
-    static func streakAtRisk(
+    /// The habits whose day-counted streak (2 or more) ran into yesterday,
+    /// where yesterday was a due day that was missed and isn't frozen yet,
+    /// so logging or freezing yesterday would keep the streak alive. Weekly
+    /// habits are out: every day reads as due for them and their week
+    /// streak ignores freezes.
+    static func streakAtRiskHabits(
         habits: [Habit],
         entries: [HabitEntry],
         frozenDayKeys: Set<String>,
         on date: Date = Date(),
         calendar: Calendar = .current
-    ) -> Bool {
+    ) -> [Habit] {
         let today = calendar.startOfDay(for: date)
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
               let dayBefore = calendar.date(byAdding: .day, value: -2, to: today)
-        else { return false }
-        if frozenDayKeys.contains(StreakFreezeService.dayKey(for: yesterday, calendar: calendar)) { return false }
+        else { return [] }
+        if frozenDayKeys.contains(StreakFreezeService.dayKey(for: yesterday, calendar: calendar)) { return [] }
 
-        return habits.contains { habit in
+        return habits.filter { habit in
             guard !habit.schedule.countsStreakInWeeks,
                   habit.schedule.isDue(on: yesterday, calendar: calendar)
             else { return false }

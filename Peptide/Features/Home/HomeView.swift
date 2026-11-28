@@ -15,6 +15,7 @@ struct HomeView: View {
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
     @State private var showTargetsEditor = false
+    @State private var showGoalDateEditor = false
     @State private var showResearchAssistant = false
     @State private var showEditToday = false
     /// 0…1 fade progress for the inline navigation title. Driven
@@ -171,27 +172,25 @@ struct HomeView: View {
         return (entries, score, completed, total)
     }
 
-    /// Today's dose adherence for the trio — `nil` on a day with no doses
-    /// scheduled so the ring rests instead of reading 0%.
-    private var adherenceRatio: Double? {
-        let stats = todayStats
-        return stats.total > 0 ? stats.score : nil
-    }
-
     /// The hero card's goals: the day's food, movement and water, then
     /// habits. Doses stay out: protocols are an optional extra with their
-    /// own section at the bottom of Today. Each shows only when
-    /// it has a target, so the ring never counts a goal the user hasn't set.
+    /// own section at the bottom of Today. Calories show with a target,
+    /// steps with Health data, water once the user set a goal or logged
+    /// water this week, habits when any are due — so the ring never waits
+    /// on a goal the user doesn't track. Calories past the target drain
+    /// their bar rather than counting as met.
     private var heroParts: [TodayHeroCard.Part] {
         var parts: [TodayHeroCard.Part] = []
         if let overview = derived.overview, let target = overview.calorieTarget, target > 0 {
-            parts.append(.init(kind: .calories, amount: Double(overview.caloriesToday), goal: Double(target)))
+            parts.append(.calories(amount: Double(overview.caloriesToday), goal: Double(target)))
         }
         if let checklist = derived.checklist {
             if let steps = checklist.steps {
                 parts.append(.init(kind: .steps, amount: steps, goal: Double(checklist.stepGoal)))
             }
-            parts.append(.init(kind: .water, fraction: checklist.waterProgress, value: checklist.waterProgress.formatted(.percent.precision(.fractionLength(0)))))
+            if checklist.tracksWater {
+                parts.append(.init(kind: .water, fraction: checklist.waterProgress, value: checklist.waterProgress.formatted(.percent.precision(.fractionLength(0)))))
+            }
         }
         if derived.habits.dueCount > 0 {
             parts.append(.init(kind: .habits, done: derived.habits.doneCount, total: derived.habits.dueCount))
@@ -393,21 +392,13 @@ struct HomeView: View {
             || derived.workoutsThisWeek > 0
     }
 
-    /// Adherence leads for protocol users; everyone else sees this
-    /// week's training against their days-per-week target, so Today
-    /// doesn't open on a dose metric they never asked for.
-    /// Workouts lead the rings for everyone: protocols are an optional
-    /// extra, so dose adherence no longer takes the first ring.
-    private var heroLeading: HeroLeadingMetric {
-        .workouts(
-            done: derived.workoutsThisWeek,
-            target: max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
-        )
+    /// The trio's first ring: this week's training days against the
+    /// days-per-week target.
+    private var weeklyTrainingTarget: Int {
+        max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
     }
 
     var body: some View {
-        let stats = todayStats
-
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
@@ -549,6 +540,10 @@ struct HomeView: View {
             // their host cards live on the Protocols tab now, so
             // chaining the sheets there avoids a cross-tab modal
             // dance.
+            .sheet(isPresented: $showGoalDateEditor) {
+                GoalDateSheet()
+                    .liquidGlassPresentation(detents: [.large])
+            }
             .sheet(isPresented: $showTargetsEditor) {
                 NutritionTargetsEditor(
                     initial: dataStore.profile.nutritionTargets ?? .zero,
@@ -556,8 +551,9 @@ struct HomeView: View {
                     goalRaw: dataStore.profile.primaryGoal,
                     expenditure: dataStore.expenditureEstimate(),
                     adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                    onSave: { targets, adaptive in
-                        dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                    checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                    onSave: { targets, adaptive, goals in
+                        dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals)
                         showTargetsEditor = false
                     },
                     onCancel: { showTargetsEditor = false }
@@ -627,16 +623,6 @@ struct HomeView: View {
                 }
                 .padding(.top, Spacing.sm)
             }
-            // Single handler for adherence-ratio changes: update only the
-            // trio's Adherence ring so a logged/unlogged dose shows
-            // immediately without re-reading HealthKit. Keyed on the
-            // optional ratio so going from no doses to N untaken (nil → 0)
-            // still reaches the ring.
-            .onChange(of: adherenceRatio) { _, newRatio in
-                AppAnimation.with(AppAnimation.springSmooth) {
-                    heroSnapshot = heroSnapshot.withAdherence(newRatio)
-                }
-            }
             // Recompute the derived Today models once per store mutation.
             // `.task(id:)` cancels and re-runs on each new revision, and fires
             // once on first appear, which covers the initial population too.
@@ -659,7 +645,7 @@ struct HomeView: View {
                 guard phase == .active else { return }
                 // A past day left open would keep habit and supplement
                 // taps disabled as read-only.
-                if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { dayOffset = 0 }
+                if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { backToToday() }
                 backgroundedAt = nil
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
@@ -671,8 +657,11 @@ struct HomeView: View {
                 NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
                     .receive(on: DispatchQueue.main)
             ) { _ in
-                dayOffset = 0
+                backToToday()
                 refreshForCurrentTime()
+                // Saturday → Sunday brings the recap in, Monday → Tuesday
+                // takes it out.
+                Task { await refreshWeeklyRecap() }
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
@@ -702,7 +691,7 @@ struct HomeView: View {
                 checkCompletionPrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
-                Task { await loadWeeklySummary(forceRefresh: false) }
+                Task { await refreshWeeklyRecap() }
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
                 Task { await refreshCheckInSleep() }
@@ -751,11 +740,9 @@ struct HomeView: View {
                     kind: item.kind,
                     snapshot: heroSnapshot,
                     context: .init(
-                        todayEntries: stats.entries,
                         recoveryComponents: heroSnapshot.recoveryComponents,
                         lastSleepHours: heroSnapshot.lastSleepHours
                     ),
-                    onLogDose: { entry in selectedEntry = entry },
                     onConnectHealth: connectHealth
                 )
                 .environment(dataStore)
@@ -830,13 +817,9 @@ struct HomeView: View {
     private func atAGlanceSection(appearIndex: Int) -> some View {
         if showsAtAGlance {
             VStack(spacing: Spacing.sm) {
-                // A heading over a single hint line is a heading for
-                // nothing; it only labels the rings.
-                if HeroMetricTrio.showsRingRow(snapshot: heroSnapshot, leading: heroLeading, isLoading: isHeroLoading) {
-                    HomeSectionHeader(title: "At a glance")
-                }
+                HomeSectionHeader(title: "At a glance")
 
-                // Bevel-style hero trio — Adherence / Recovery /
+                // Bevel-style hero trio — Training days / Recovery /
                 // Sleep. Three at-a-glance numbers mapping to the
                 // user's mental model from Whoop / Oura / Bevel.
                 HeroMetricTrio(
@@ -846,7 +829,8 @@ struct HomeView: View {
                         heroDetailKind = HeroDetailItem(kind: kind)
                     },
                     onConnectHealth: connectHealth,
-                    leading: heroLeading,
+                    workoutsDone: derived.workoutsThisWeek,
+                    workoutsTarget: weeklyTrainingTarget,
                     onTapWorkouts: {
                         Haptics.impact(.light)
                         appState.selectedTab = .train
@@ -1071,11 +1055,18 @@ struct HomeView: View {
             VStack(spacing: Spacing.sm) {
                 HomeSectionHeader(title: "Your goal")
 
-                GoalCountdownCard(
-                    goalDate: dataStore.profile.goalDate,
-                    primaryGoal: dataStore.profile.primaryGoal,
-                    startDate: dataStore.profile.memberSince
-                )
+                Button {
+                    Haptics.impact(.light)
+                    showGoalDateEditor = true
+                } label: {
+                    GoalCountdownCard(
+                        goalDate: dataStore.profile.goalDate,
+                        primaryGoal: dataStore.profile.primaryGoal,
+                        startDate: dataStore.profile.memberSince
+                    )
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                .accessibilityHint("Changes or clears your goal date")
             }
             .scrollReveal()
         }
@@ -1151,6 +1142,12 @@ struct HomeView: View {
             return String(localized: "Needs Atlas Pro")
         case .weeklyRecap where !WeeklySummaryService.shared.isAvailable(profile: dataStore.profile):
             return String(localized: "Turn on Weekly recap in Profile")
+        case .weeklyRecap where !shouldShowWeeklyRecapOnToday:
+            return String(localized: "Shows on Sundays and Mondays")
+        case .momentum where !GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) && dataStore.momentum.score == 0:
+            return String(localized: "Shows once you earn Atlas Score or set a goal date")
+        case .overview where !(derived.overview?.hasAnySignal ?? false):
+            return String(localized: "Shows once you log a meal, water or a check-in, or set a calorie target")
         case .timeline where derived.timeline.isEmpty:
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
@@ -1300,10 +1297,11 @@ struct HomeView: View {
         AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleEntry(entry.id) }
     }
 
-    /// Nil on a past day: its supplement checks are a record, not a control.
-    private var supplementToggle: ((UUID) -> Void)? {
-        guard isViewingToday else { return nil }
-        return toggleSupplement
+    /// Checks a supplement off for the shown day, so one taken but not
+    /// ticked yesterday can still be logged. A past day only lists the
+    /// supplements that already existed then.
+    private var supplementToggle: (UUID) -> Void {
+        toggleSupplement
     }
 
     private var supplementManager: (() -> Void)? {
@@ -1316,7 +1314,7 @@ struct HomeView: View {
     private func toggleSupplement(_ id: UUID) {
         let wasTaken = derived.supplements.first(where: { $0.id == id })?.isTaken ?? false
         if wasTaken { Haptics.impact(.soft) } else { Haptics.success() }
-        AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id) }
+        AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id, on: selectedDay) }
     }
 
     private func handleChecklistAction(_ item: TodayChecklistEngine.Item) {
@@ -1417,7 +1415,10 @@ struct HomeView: View {
     /// consume it without an async hop.
     private func buildCoachingContext() -> CoachingMessageEngine.Context {
         let stats = todayStats
-        let next = dataStore.nextDose
+        // Only a dose still ahead is "next": `nextDose` falls back to an
+        // overdue one, which would read as an instruction for the past.
+        let now = Date()
+        let next = dataStore.nextDose.flatMap { $0.date > now ? $0 : nil }
         let nextTimeDisplay: String? = next.map {
             DateFormatter.localizedString(from: $0.date, dateStyle: .none, timeStyle: .short)
         }
@@ -1452,7 +1453,7 @@ struct HomeView: View {
     ) -> PrimaryReasonEngine.Reason {
         let context = PrimaryReasonEngine.Context(
             coaching: buildCoachingContext(),
-            dailyPlanHeadline: plan.hasAny ? plan.headline : nil,
+            dailyPlanHeadline: plan.hasAny ? plan.headline(now: Date()) : nil,
             habitsDueCount: habits.dueCount,
             habitsDoneCount: habits.doneCount,
             weeklyReviewHeadline: currentWeeklyReviewChangeHeadline()
@@ -1472,9 +1473,8 @@ struct HomeView: View {
         return WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
     }
 
-    /// Rebuilds the hero metric trio snapshot. Adherence is read
-    /// synchronously from `todayStats`; Recovery + Sleep round-trip
-    /// to HealthKit. Cheap to call — the underlying queries are
+    /// Rebuilds the hero metric trio snapshot. Recovery + Sleep
+    /// round-trip to HealthKit. Cheap to call — the underlying queries are
     /// cached for short windows by HealthKit itself.
     private func refreshHeroSnapshot() async {
         // The screenshot simulator has no Apple Watch nights, so the
@@ -1482,14 +1482,9 @@ struct HomeView: View {
         // sleep card does.
         let snapshot = ScreenshotMode.shared.isEnabled
             ? HeroMetricSnapshot.demo
-            : await HeroMetricSnapshot.build(
-                adherenceRatio: adherenceRatio,
-                healthConnected: dataStore.profile.healthConnected
-            )
+            : await HeroMetricSnapshot.build(healthConnected: dataStore.profile.healthConnected)
         AppAnimation.with(AppAnimation.springSmooth) {
-            // A dose toggled while HealthKit answered already moved the
-            // ring; the ratio captured before the await is stale.
-            heroSnapshot = snapshot.withAdherence(adherenceRatio)
+            heroSnapshot = snapshot
             isHeroLoading = false
         }
     }
@@ -1553,14 +1548,64 @@ struct HomeView: View {
         }
     }
 
-    /// Whether to surface the weekly recap card on Today. Always
-    /// true for Pro users with the toggle on — the card's own
-    /// state machine handles the empty/insufficient-data case
-    /// gracefully by rendering its `.empty` branch. View layer
-    /// reads `WeeklySummaryService.isAvailable(...)` separately
-    /// to suppress entirely for free users + opt-outs.
+    /// Whether to surface the weekly recap card on Today: on Sunday for
+    /// the week ending, on Monday for the one just finished
+    /// (`WeeklyRecapScheduleEngine`), and never as the "not enough data
+    /// yet" placeholder. View layer reads
+    /// `WeeklySummaryService.isAvailable(...)` separately to suppress
+    /// entirely for free users + opt-outs.
     private var shouldShowWeeklyRecapOnToday: Bool {
-        weeklySummaryState != nil
+        guard let state = weeklySummaryState,
+              WeeklyRecapScheduleEngine.role(on: Date(), calendar: .current) != nil
+        else { return false }
+        if case .empty = state { return false }
+        return true
+    }
+
+    /// Loads the recap Today shows for the day: Sunday generates or
+    /// refreshes the current week, Monday shows last week's, other days
+    /// show none.
+    private func refreshWeeklyRecap() async {
+        let now = Date()
+        switch WeeklyRecapScheduleEngine.role(on: now, calendar: .current) {
+        case .currentWeek:
+            await loadWeeklySummary(forceRefresh: false)
+        case .lastWeek:
+            await loadLastWeekRecap(dayInWeek: WeeklyRecapScheduleEngine.dayInLastWeek(from: now, calendar: .current))
+        case nil:
+            weeklySummaryState = nil
+        }
+    }
+
+    /// Monday's recap of the week just finished: the cached one, or —
+    /// when Today wasn't opened on Sunday — one generated for that week
+    /// now. Nothing shows if the week had too little to recap.
+    private func loadLastWeekRecap(dayInWeek: Date) async {
+        let service = WeeklySummaryService.shared
+        guard service.isAvailable(profile: dataStore.profile) else {
+            weeklySummaryState = nil
+            return
+        }
+        if let cached = service.cached(in: dataStore.profile, for: dayInWeek) {
+            weeklySummaryState = .ready(cached)
+            return
+        }
+        weeklySummaryState = nil
+        let hrv = dataStore.profile.healthConnected
+            ? await HealthKitService.shared.dailyHRV(days: 21)
+            : []
+        guard let summary = try? await service.generate(
+            profile: dataStore.profile,
+            protocols: dataStore.protocols,
+            entries: dataStore.entries,
+            workoutDates: dataStore.recentWorkoutDates(),
+            hrvSeries: hrv,
+            topInsightCategory: dataStore.topInsightCategory?.rawValue,
+            referenceDate: dayInWeek
+        ) else { return }
+        service.record(summary, in: &dataStore.profile)
+        dataStore.persistProfile()
+        weeklySummaryState = .ready(summary)
     }
 
     /// Builds the binding into `profile.weeklySummaries[weekStart]`
@@ -1637,13 +1682,7 @@ struct HomeView: View {
                 // dose timing / protocol count that the aggregate's
                 // privacy contract says we never send. The proxy
                 // model has the numeric fields to infer the situation.
-                topInsightCategory: dataStore.topInsight.map { insight in
-                    switch insight.type {
-                    case .positive: return "positive"
-                    case .warning:  return "warning"
-                    case .neutral:  return "neutral"
-                    }
-                },
+                topInsightCategory: dataStore.topInsightCategory?.rawValue,
                 forceRefresh: forceRefresh
             )
             WeeklySummaryService.shared.record(summary, in: &dataStore.profile)
@@ -1669,6 +1708,7 @@ struct HomeView: View {
     private func consumeWeeklyDeepLink() {
         guard appState.pendingWeeklyRecap else { return }
         appState.pendingWeeklyRecap = false
+        backToToday()
 
         let latest = dataStore.profile.weeklySummaries
             .values
@@ -1693,6 +1733,7 @@ struct HomeView: View {
     private func consumePendingDoseDeepLink() {
         guard let pendingId = appState.pendingDoseLogEntryId else { return }
         appState.pendingDoseLogEntryId = nil
+        backToToday()
         guard let entry = dataStore.entries.first(where: { $0.id == pendingId })
         else { return }
         selectedEntry = entry

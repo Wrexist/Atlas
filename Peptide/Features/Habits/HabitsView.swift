@@ -47,7 +47,7 @@ struct HabitsView: View {
     private var habits: [Habit] { dataStore.activeHabits }
 
     private var showsFreezeBanner: Bool {
-        dataStore.habitStreakAtRisk && dismissedFreezeBannerDay != StreakFreezeService.dayKey(for: day)
+        !dataStore.habitsWithStreakAtRisk.isEmpty && dismissedFreezeBannerDay != StreakFreezeService.dayKey(for: day)
     }
 
     /// `rows` filtered to habits that still exist. `rows` is rebuilt
@@ -82,7 +82,7 @@ struct HabitsView: View {
                             .padding(.top, Spacing.lg)
                     } else {
                         if showsFreezeBanner {
-                            streakFreezeBanner
+                            streakAtRiskBanner(dataStore.habitsWithStreakAtRisk)
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         // Held until the rows land: built from the empty
@@ -326,34 +326,40 @@ struct HabitsView: View {
         return today + streak
     }
 
-    /// Shown when a streak is at risk and a monthly freeze is available —
-    /// one tap shields yesterday so the streak survives. Reuses the existing
-    /// `DataStore.applyStreakFreeze` (defaults to yesterday).
-    private var streakFreezeBanner: some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
-            Image(systemName: "snowflake")
-                .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(AppColor.accentPrimary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.sm) {
+    /// Shown when a streak is at risk and a monthly freeze is available.
+    /// It names each habit left unticked yesterday and leads with logging
+    /// it: "did it, forgot to tick" is the usual miss, and a freeze spent
+    /// on a day that was actually done is gone for the month.
+    private func streakAtRiskBanner(_ habits: [Habit]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            HStack(alignment: .top, spacing: Spacing.md) {
+                Image(systemName: "snowflake")
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text("Streak at risk")
                         .font(AppFont.subheadline.weight(.semibold))
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("You missed yesterday. Your one freeze a month covers it, and it's shared with your dose streak.")
+                    Text("Not ticked yesterday. Did it anyway? Log it. If not, your monthly freeze keeps the streak alive.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityElement(children: .combine)
+            }
+            .accessibilityElement(children: .combine)
+
+            ForEach(habits) { habit in
                 HStack(spacing: Spacing.md) {
+                    Text(habit.name)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(2)
+                    Spacer(minLength: Spacing.sm)
                     Button {
-                        Haptics.success()
-                        AppAnimation.with(AppAnimation.springSmooth) {
-                            dataStore.applyStreakFreeze()
-                        }
+                        logYesterday(habit)
                     } label: {
-                        Text("Freeze")
+                        Text("I did it")
                             .font(AppFont.subheadline.weight(.bold))
                             .foregroundStyle(AppColor.onAccent)
                             .padding(.horizontal, Spacing.md)
@@ -362,25 +368,50 @@ struct HabitsView: View {
                             .minimumHitArea()
                     }
                     .buttonStyle(ScalePressStyle(pressedScale: 0.95))
-                    Button {
-                        Haptics.impact(.soft)
-                        AppAnimation.with(AppAnimation.springSmooth) {
-                            dismissedFreezeBannerDay = StreakFreezeService.dayKey(for: day)
-                        }
-                    } label: {
-                        Text("Not now")
-                            .font(AppFont.subheadline.weight(.semibold))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .minimumHitArea()
-                    }
-                    .buttonStyle(ScalePressStyle(pressedScale: 0.95))
+                    .fixedSize()
+                    .accessibilityLabel(Text("I did \(habit.name) yesterday"))
                 }
             }
-            Spacer(minLength: 0)
+
+            HStack(spacing: Spacing.lg) {
+                Button {
+                    Haptics.success()
+                    AppAnimation.with(AppAnimation.springSmooth) {
+                        dataStore.applyStreakFreeze()
+                    }
+                } label: {
+                    Label("Use monthly freeze", systemImage: "snowflake")
+                        .font(AppFont.chipText)
+                        .foregroundStyle(AppColor.accentLight)
+                        .minimumHitArea()
+                }
+                .buttonStyle(ScalePressStyle())
+                Button {
+                    Haptics.impact(.soft)
+                    AppAnimation.with(AppAnimation.springSmooth) {
+                        dismissedFreezeBannerDay = StreakFreezeService.dayKey(for: day)
+                    }
+                } label: {
+                    Text("Not now")
+                        .font(AppFont.chipText)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .minimumHitArea()
+                }
+                .buttonStyle(ScalePressStyle())
+            }
         }
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-        .accessibilityElement(children: .contain)
+    }
+
+    /// Records yesterday as done at the habit's full target, the same
+    /// state a tick on the day would have left.
+    private func logYesterday(_ habit: Habit) {
+        guard let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) else { return }
+        Haptics.success()
+        AppAnimation.with(AppAnimation.springSmooth) {
+            dataStore.setHabitEntry(habitId: habit.id, date: yesterday, value: habit.targetValue ?? 1)
+        }
     }
 
     private var progressLink: some View {

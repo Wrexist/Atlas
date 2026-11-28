@@ -132,7 +132,7 @@ final class DataStore {
     @ObservationIgnored private var _smartCycleSuggestions: (version: Int, value: [SmartCyclePlanner.Suggestion])?
     @ObservationIgnored private var _stackCompleteness: (version: Int, value: ProtocolRecommendationEngine.ProtocolCompleteness?)?
     @ObservationIgnored private var _cycleTransitions: (version: Int, value: [ProtocolRecommendationEngine.CycleTransition])?
-    @ObservationIgnored private var _topInsight: (version: Int, value: InsightEngine.Insight?)?
+    @ObservationIgnored private var _topInsightCategory: (version: Int, value: InsightEngine.InsightType?)?
 
     private func bumpVersionIfDayChanged() {
         let today = Calendar.current.startOfDay(for: Date())
@@ -1236,21 +1236,28 @@ final class DataStore {
         return result
     }
 
-    /// Top insight (the one HomeView surfaces). InsightEngine sorts by
-    /// priority; we just take the first because the Home tab only renders
-    /// one insight.
-    var topInsight: InsightEngine.Insight? {
-        if let cached = _topInsight, cached.version == cacheVersion { return cached.value }
-        let result = InsightEngine.generateInsights(
+    /// The most actionable insight category, which the weekly summary
+    /// sends as a stable code instead of free text.
+    var topInsightCategory: InsightEngine.InsightType? {
+        if let cached = _topInsightCategory, cached.version == cacheVersion { return cached.value }
+        let result = InsightEngine.topCategory(of: InsightEngine.generateInsights(
             from: entries,
             protocols: protocols,
             frozenDayKeys: profile.streakFreezeDays
-        ).first
-        _topInsight = (cacheVersion, result)
+        ))
+        _topInsightCategory = (cacheVersion, result)
         return result
     }
 
     // MARK: - Profile
+
+    /// Sets or clears the goal date, stamped so a sync keeps the newer
+    /// choice rather than reviving a cleared date from another device.
+    func setGoalDate(_ date: Date?) {
+        profile.goalDate = date
+        profile.goalDateUpdatedAt = Date()
+        save()
+    }
 
     func updateGoals(_ goals: Set<String>) {
         profile.goals = Array(goals).sorted()
@@ -1308,7 +1315,17 @@ final class DataStore {
     }
 
     /// Saves the targets editor's result together with its adaptive
-    /// switch, so every device honours the one setting.
+    /// switch and Today's checklist goals, so every device honours them.
+    func updateNutritionTargets(
+        _ targets: NutritionTargets,
+        adaptive: AdaptiveTargetsSetting,
+        checklistGoals: DailyChecklistGoals
+    ) {
+        profile.checklistGoals = checklistGoals
+        updateNutritionTargets(targets, adaptive: adaptive)
+    }
+
+    /// Saves targets together with the adaptive switch that produced them.
     func updateNutritionTargets(_ targets: NutritionTargets, adaptive: AdaptiveTargetsSetting) {
         profile.adaptiveTargets = adaptive
         updateNutritionTargets(targets)
@@ -1903,15 +1920,15 @@ final class DataStore {
         return applied
     }
 
-    /// True when a freeze is available AND a meaningful habit streak would be
-    /// lost because yesterday (a due day) was missed and isn't already
-    /// frozen — so spending a freeze on yesterday would save it. Drives the
-    /// Habits tab's "Streak at risk" prompt. The per-habit walk runs only
-    /// when a freeze is actually available (at most once a month), so it
-    /// stays off the common render path.
-    var habitStreakAtRisk: Bool {
-        guard streakFreezeAvailable else { return false }
-        return HabitsService.streakAtRisk(
+    /// The habits whose meaningful streak would be lost because yesterday
+    /// (a due day) was missed and isn't already frozen, while a freeze is
+    /// still available — so logging yesterday, or spending a freeze on it,
+    /// would save them. Drives the Habits tab's "Streak at risk" prompt.
+    /// The per-habit walk runs only when a freeze is actually available
+    /// (at most once a month), so it stays off the common render path.
+    var habitsWithStreakAtRisk: [Habit] {
+        guard streakFreezeAvailable else { return [] }
+        return HabitsService.streakAtRiskHabits(
             habits: activeHabits,
             entries: profile.habitEntries,
             frozenDayKeys: profile.streakFreezeDays
@@ -2679,8 +2696,9 @@ final class DataStore {
     /// Fires the habit-completion celebration on the not-complete → complete
     /// transition only. The bigger "perfect day" burst fires the first time
     /// a day's full slate is cleared (guarded so re-toggling doesn't spam it).
+    /// Back-filling a past day records it quietly: the burst and the
+    /// perfect-day moment belong to the day being lived.
     private func registerHabitCompletionCelebration(habit: Habit, wasCompleted: Bool, on date: Date) {
-        // A backfilled tick on a past day is a correction, not a moment.
         guard !isEphemeral, Calendar.current.isDateInToday(date) else { return }
         let nowCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
         guard !wasCompleted, nowCompleted else { return }
@@ -3024,10 +3042,11 @@ final class DataStore {
     /// so user data on disk stays untouched. Called by
     /// `ScreenshotMode` on every cold launch where the flag is on.
     ///
-    /// Bumps `cacheVersion` so every derived metric (streaks,
-    /// topInsight) recomputes against the new state on the next
-    /// read — without the bump, cached values from before the swap
-    /// would survive and the screenshots would render with stale stats.
+    /// Bumps `cacheVersion` so every derived metric (streak,
+    /// weeklyCompletion, topInsightCategory) recomputes against the new
+    /// state on the next read — without the bump, cached values
+    /// from before the swap would survive and the screenshots
+    /// would render with stale stats.
     func enterEphemeralMode(
         profile newProfile: UserProfile,
         protocols newProtocols: [PeptideProtocol],

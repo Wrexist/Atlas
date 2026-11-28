@@ -1754,16 +1754,6 @@
         }
       }
     },
-    "%@, no doses today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, inga doser idag"
-          }
-        }
-      }
-    },
     "%@, no entries": {
       "localizations": {
         "sv": {
@@ -2003,16 +1993,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@–%2$@ g"
-          }
-        }
-      }
-    },
-    "%d of %d doses logged today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d av %d doser loggade idag"
           }
         }
       }
@@ -4013,26 +3993,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld av %lld den här veckan"
-          }
-        }
-      }
-    },
-    "%lld of 3 logged": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av 3 loggade"
-          }
-        }
-      }
-    },
-    "%lld of 3 logged · %@ next": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av 3 loggade · %@ härnäst"
           }
         }
       }
@@ -7147,16 +7107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bara kraschdetaljer – aldrig hälsodata"
-          }
-        }
-      }
-    },
-    "Creatine, vitamin D, omega-3 — one check a day": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kreatin, D-vitamin, omega-3 – en bock om dagen"
           }
         }
       }
@@ -19667,16 +19617,6 @@
         }
       }
     },
-    "Excellent recovery — %lld%%": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utmärkt återhämtning – %lld%%"
-          }
-        }
-      }
-    },
     "Excellent recovery — 85%": {
       "localizations": {
         "sv": {
@@ -20647,16 +20587,6 @@
         }
       }
     },
-    "Freeze": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frys"
-          }
-        }
-      }
-    },
     "Frequency": {
       "localizations": {
         "sv": {
@@ -21093,16 +21023,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Målet är nått!"
-          }
-        }
-      }
-    },
-    "Goal reached. Time to set your next one.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Målet är nått. Dags att sätta nästa."
           }
         }
       }
@@ -26799,26 +26719,6 @@
         }
       }
     },
-    "No doses scheduled today.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga doser schemalagda idag."
-          }
-        }
-      }
-    },
-    "No doses scheduled.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga doser schemalagda."
-          }
-        }
-      }
-    },
     "No doses today": {
       "localizations": {
         "sv": {
@@ -27795,16 +27695,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hav"
-          }
-        }
-      }
-    },
-    "Of target": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Av målet"
           }
         }
       }
@@ -31717,36 +31607,6 @@
         }
       }
     },
-    "Recovery is up. Your %@ dose is scheduled for %@.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är uppe. Din %@-dos är schemalagd kl. %@."
-          }
-        }
-      }
-    },
-    "Recovery is up. Your BPC-157 dose is scheduled for 8:00 PM.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är uppe. Din BPC-157-dos är schemalagd kl. 20.00."
-          }
-        }
-      }
-    },
-    "Recovery is up. Good day to push and stay consistent.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är uppe. En bra dag att köra på och hålla takten."
-          }
-        }
-      }
-    },
     "Red": {
       "localizations": {
         "sv": {
@@ -34981,16 +34841,6 @@
         }
       }
     },
-    "Slept": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sov"
-          }
-        }
-      }
-    },
     "Smart planner": {
       "localizations": {
         "sv": {
@@ -35891,16 +35741,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sviten är i fara"
-          }
-        }
-      }
-    },
-    "Streak at risk. You missed yesterday. Use your monthly freeze to keep your streak.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sviten är i fara. Du missade igår. Använd månadens frysning för att behålla sviten."
           }
         }
       }
@@ -37777,16 +37617,6 @@
         }
       }
     },
-    "Time to set your next one.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dags att sätta nästa."
-          }
-        }
-      }
-    },
     "Time unavailable": {
       "localizations": {
         "sv": {
@@ -39345,16 +39175,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lås upp Atlas Pro direkt – inget kort, ingen automatisk förnyelse"
-          }
-        }
-      }
-    },
-    "Unlock Recovery and Sleep scores plus per-protocol HRV correlations.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lås upp återhämtnings- och sömnpoäng plus HRV-korrelationer per protokoll."
           }
         }
       }
@@ -41823,16 +41643,6 @@
         }
       }
     },
-    "You missed yesterday — use your monthly freeze to keep your streak alive.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du missade igår – använd månadens frysning för att hålla sviten vid liv."
-          }
-        }
-      }
-    },
     "You own Atlas Pro for life. Nothing renews and there's nothing to cancel.": {
       "localizations": {
         "sv": {
@@ -41869,16 +41679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du loggas också ut."
-          }
-        }
-      }
-    },
-    "You're all caught up!": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du är helt i fas!"
           }
         }
       }
@@ -42623,16 +42423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ditt protokoll kräver ~6 injektioner per dag fördelat på 5 peptider."
-          }
-        }
-      }
-    },
-    "Your protocol works when it's followed consistently — adherence captures how much of today's planned dosing you've actually logged.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ditt protokoll fungerar när det följs konsekvent – följsamheten visar hur mycket av dagens planerade dosering du faktiskt har loggat."
           }
         }
       }
@@ -52176,16 +51966,6 @@
         }
       }
     },
-    "Around midday": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mitt på dagen"
-          }
-        }
-      }
-    },
     "Below your usual range": {
       "localizations": {
         "sv": {
@@ -56437,6 +56217,358 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inget loggat de senaste %lld dagarna"
+          }
+        }
+      }
+    },
+    "%@ from %@ isn't logged yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ från %2$@ är inte loggad än"
+          }
+        }
+      }
+    },
+    "%@ · %@ next": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ härnäst"
+          }
+        }
+      }
+    },
+    "%@, over target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, över målet"
+          }
+        }
+      }
+    },
+    "%lld of %lld logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld loggade"
+          }
+        }
+      }
+    },
+    "%lld-day meal streak": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dags måltidssvit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagars måltidssvit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add a goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till ett måldatum"
+          }
+        }
+      }
+    },
+    "All meals logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla måltider loggade"
+          }
+        }
+      }
+    },
+    "bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slag/min"
+          }
+        }
+      }
+    },
+    "Changes or clears your goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar eller rensar ditt måldatum"
+          }
+        }
+      }
+    },
+    "Clear goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rensa måldatum"
+          }
+        }
+      }
+    },
+    "Creatine, vitamin D, omega-3": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreatin, D-vitamin, omega-3"
+          }
+        }
+      }
+    },
+    "Goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måldatum"
+          }
+        }
+      }
+    },
+    "Goal date: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måldatum: %@"
+          }
+        }
+      }
+    },
+    "Goal reached. Set a new goal date.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målet är nått. Sätt ett nytt måldatum."
+          }
+        }
+      }
+    },
+    "Good day to push and stay consistent.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bra dag att köra på och hålla takten."
+          }
+        }
+      }
+    },
+    "I did %@ yesterday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag gjorde %@ igår"
+          }
+        }
+      }
+    },
+    "I did it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag gjorde det"
+          }
+        }
+      }
+    },
+    "Marks it as taken that day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerar som tagen den dagen"
+          }
+        }
+      }
+    },
+    "Meals to log": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måltider att logga"
+          }
+        }
+      }
+    },
+    "Next: %@ at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa: %1$@ kl. %2$@"
+          }
+        }
+      }
+    },
+    "Not ticked yesterday. Did it anyway? Log it. If not, your monthly freeze keeps the streak alive.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte avbockad igår. Gjorde du den ändå? Logga den. Annars håller månadens frysning sviten vid liv."
+          }
+        }
+      }
+    },
+    "Over target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över målet"
+          }
+        }
+      }
+    },
+    "Pick the day you're working toward. Today counts down to it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj dagen du jobbar mot. Fliken Idag räknar ner till den."
+          }
+        }
+      }
+    },
+    "Recovery is high": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningen är hög"
+          }
+        }
+      }
+    },
+    "Set a new goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätt ett nytt måldatum"
+          }
+        }
+      }
+    },
+    "Sets the date Today counts down to": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anger datumet som fliken Idag räknar ner till"
+          }
+        }
+      }
+    },
+    "Short of target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under målet"
+          }
+        }
+      }
+    },
+    "Shows on Sundays and Mondays": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas på söndagar och måndagar"
+          }
+        }
+      }
+    },
+    "Shows once you earn Atlas Score or set a goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas när du tjänar Atlas Score eller sätter ett måldatum"
+          }
+        }
+      }
+    },
+    "Shows once you log a meal, water or a check-in, or set a calorie target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas när du loggar en måltid, vatten eller en incheckning, eller sätter ett kalorimål"
+          }
+        }
+      }
+    },
+    "Unlock Recovery and Sleep scores and your Biological Age.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp återhämtnings- och sömnpoäng och din biologiska ålder."
+          }
+        }
+      }
+    },
+    "Unlock Recovery and Sleep scores, your Biological Age and per-protocol HRV correlations.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp återhämtnings- och sömnpoäng, din biologiska ålder och HRV-korrelationer per protokoll."
+          }
+        }
+      }
+    },
+    "Use monthly freeze": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd månadens frysning"
+          }
+        }
+      }
+    },
+    "Water goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vattenmål"
           }
         }
       }

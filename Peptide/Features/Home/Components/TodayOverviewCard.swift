@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Today's lifestyle overview: meal streak and check-in tiles, plus a
+/// Today's lifestyle overview: the meal streak (a tile beside calories, a
+/// compact row on its own) and check-in tiles, plus a
 /// calorie tile only while no target is set (with one, calories and
 /// water live in the hero card's bars), and the rotating daily insight. Doses
 /// are deliberately absent — they have one home on Today, the
@@ -44,14 +45,17 @@ struct TodayOverviewCard: View {
 
     // MARK: - Stats grid
 
-    /// One row that splits its width between the tiles shown, so a lone
-    /// meal-streak tile spans the card instead of leaving half of it empty.
+    /// Two tiles share a row. Alone, the meal streak is one number, so it
+    /// takes the compact row layout instead of a tall, mostly empty tile.
+    @ViewBuilder
     private var statsGrid: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
-            if snapshot.calorieTarget == nil {
+        if snapshot.calorieTarget == nil {
+            HStack(alignment: .top, spacing: Spacing.sm) {
                 tileButton(.calories, hint: "Opens your calorie target or Meals") { caloriesTile }
+                tileButton(.mealStreak, hint: "Opens Meals") { mealStreakTile }
             }
-            tileButton(.mealStreak, hint: "Opens Meals") { mealStreakTile }
+        } else {
+            tileButton(.mealStreak, hint: "Opens Meals") { mealStreakRow }
         }
     }
 
@@ -112,6 +116,16 @@ struct TodayOverviewCard: View {
         )
     }
 
+    private var mealStreakRow: some View {
+        let streak = snapshot.mealStreak
+        return compactRow(
+            icon: "flame.fill",
+            title: streak > 0 ? String(localized: "\(streak)-day meal streak") : String(localized: "Meal streak"),
+            body: streak > 0 ? nil : (isToday ? String(localized: "Log to start") : String(localized: "No streak"))
+        )
+        .accessibilityElement(children: .combine)
+    }
+
     // MARK: - Bottom insight
 
     private func bottomInsight(_ insight: TodayOverviewSnapshot.BottomInsight) -> some View {
@@ -119,32 +133,35 @@ struct TodayOverviewCard: View {
             Haptics.impact(.soft)
             onTapInsight(insight)
         } label: {
-            insightRow(insight)
+            compactRow(icon: insight.icon, title: insight.title, body: insight.body)
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityLabel("\(insight.title). \(insight.body)")
     }
 
-    private func insightRow(_ insight: TodayOverviewSnapshot.BottomInsight) -> some View {
+    private func compactRow(icon: String, title: String, body: String?) -> some View {
         HStack(spacing: Spacing.md) {
             ZStack {
                 Circle()
                     .fill(AppColor.accentPrimary.opacity(0.18))
                     .frame(width: 36, height: 36)
-                Image(systemName: insight.icon)
+                Image(systemName: icon)
                     .font(AppFont.scaled(16, weight: .semibold))
                     .foregroundStyle(AppColor.accentPrimary)
             }
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(insight.title)
+                Text(title)
                     .font(AppFont.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(2)
-                Text(insight.body)
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(2)
+                if let body {
+                    Text(body)
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(2)
+                }
             }
             Spacer(minLength: 0)
         }

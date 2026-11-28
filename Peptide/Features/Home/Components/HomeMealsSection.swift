@@ -105,6 +105,7 @@ struct HomeMealsSection: View {
                 targets: targets,
                 consumed: dailyConsumption,
                 unit: dataStore.profile.bodyMetrics.unit,
+                waterTargetOz: dataStore.profile.checklistGoalsOrDefault.waterFluidOunces,
                 onAddWater: logWater,
                 onUndoWater: lastWaterLog == nil ? nil : { undoWater() }
             )
@@ -226,8 +227,9 @@ struct HomeMealsSection: View {
                 goalRaw: dataStore.profile.primaryGoal,
                 expenditure: dataStore.expenditureEstimate(),
                 adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                onSave: { targets, adaptive in
-                    dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                onSave: { targets, adaptive, goals in
+                    dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals)
                     showTargetsEditor = false
                 },
                 onCancel: { showTargetsEditor = false }
@@ -272,8 +274,11 @@ struct HomeMealsSection: View {
         .onChange(of: dayOffset) { _, _ in
             lastWaterLog = nil
         }
-        .onChange(of: appState.pendingFoodLogID) { _, deepLink in
-            // Spotlight tapped a food index entry.
+        .onChange(of: appState.pendingFoodLogID, initial: true) { _, deepLink in
+            // Spotlight tapped a food index entry. `initial` covers the
+            // tap that also builds the Meals tab for the first time: the
+            // link is already set when this view appears, so a plain
+            // onChange never fires and the food was dropped.
             guard let deepLink else { return }
             pendingFoodLogID = deepLink
             appState.pendingFoodLogID = nil

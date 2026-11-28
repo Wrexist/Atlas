@@ -87,7 +87,7 @@ struct TodayChecklistCard: View {
     private func progress(_ item: TodayChecklistEngine.Item) -> Double {
         switch item {
         case .meals:
-            Double(state.loggedMainMealCount) / Double(TodayChecklistEngine.mainMeals.count)
+            Double(state.loggedMainMealCount) / Double(max(state.mainMealCount, 1))
         case .steps:
             state.stepProgress
         case .water:
@@ -104,7 +104,7 @@ struct TodayChecklistCard: View {
     // MARK: - Supplements
 
     /// The supplement rows under a quiet eyebrow, or — on today with none
-    /// set up — one row that offers them.
+    /// set up — a footer link that offers them.
     @ViewBuilder
     private var supplementsBlock: some View {
         if !supplements.isEmpty {
@@ -134,14 +134,13 @@ struct TodayChecklistCard: View {
                 supplementRow(row)
             }
         } else if let onManageSupplements {
-            rowDivider
             Button {
                 Haptics.impact(.light)
                 onManageSupplements()
             } label: {
-                addSupplementsRow
+                addSupplementsLink
             }
-            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+            .buttonStyle(ScalePressStyle())
             .accessibilityElement(children: .combine)
             .accessibilityHint("Opens your supplement list")
         }
@@ -153,30 +152,21 @@ struct TodayChecklistCard: View {
             .padding(.leading, Spacing.minimumHitTarget + Spacing.md)
     }
 
-    private var addSupplementsRow: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: "plus")
-                .font(AppFont.scaled(13, weight: .bold))
+    /// The offer is not a task and isn't counted, so it reads as a quiet
+    /// footer link rather than another row with an icon well.
+    private var addSupplementsLink: some View {
+        HStack(spacing: Spacing.xs) {
+            Text("Add supplements")
+                .font(AppFont.chipText)
                 .foregroundStyle(AppColor.accentLight)
-                .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                .background(Circle().fill(AppColor.surfaceSecondary.opacity(0.6)))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text("Supplements")
-                    .font(AppFont.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColor.textPrimary)
-                Text("Creatine, vitamin D, omega-3 — one check a day")
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textTertiary)
-            }
-            Spacer(minLength: Spacing.sm)
-            Image(systemName: "chevron.right")
-                .font(AppFont.scaled(11, weight: .semibold))
+            Text("Creatine, vitamin D, omega-3")
+                .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textTertiary)
-                .accessibilityHidden(true)
+                .lineLimit(1)
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, Spacing.sm)
+        .padding(.top, Spacing.sm)
+        .minimumHitArea()
         .contentShape(Rectangle())
     }
 
@@ -191,12 +181,17 @@ struct TodayChecklistCard: View {
             .buttonStyle(ScalePressStyle(pressedScale: 0.98))
             .accessibilityElement(children: .combine)
             .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
-            .accessibilityHint(row.isTaken ? Text("Marks it as not taken") : Text("Marks it as taken today"))
+            .accessibilityHint(supplementHint(isTaken: row.isTaken))
         } else {
             supplementRowContent(row)
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
         }
+    }
+
+    private func supplementHint(isTaken: Bool) -> Text {
+        if isTaken { return Text("Marks it as not taken") }
+        return dayTitle == nil ? Text("Marks it as taken today") : Text("Marks it as taken that day")
     }
 
     private func supplementRowContent(_ row: SupplementEngine.Row) -> some View {
@@ -340,13 +335,13 @@ struct TodayChecklistCard: View {
         switch item {
         case .meals:
             if state.isDone(.meals) {
-                return String(localized: "Breakfast, lunch and dinner logged")
+                return state.goals.meals == DailyChecklistGoals.default.meals
+                    ? String(localized: "Breakfast, lunch and dinner logged")
+                    : String(localized: "All meals logged")
             }
-            if isReadOnly { return String(localized: "\(state.loggedMainMealCount) of 3 logged") }
-            guard let next = state.nextMeal else {
-                return String(localized: "\(state.loggedMainMealCount) of 3 logged")
-            }
-            return String(localized: "\(state.loggedMainMealCount) of 3 logged · \(next.displayName) next")
+            let logged = String(localized: "\(state.loggedMainMealCount) of \(state.mainMealCount) logged")
+            guard !isReadOnly, let next = state.nextMeal else { return logged }
+            return String(localized: "\(logged) · \(next.displayName) next")
         case .training:
             if state.trainedToday { return String(localized: "Workout logged") }
             if isReadOnly, state.isTrainingDay { return String(localized: "No workout logged") }
@@ -357,7 +352,7 @@ struct TodayChecklistCard: View {
             let steps = Int(state.steps ?? 0)
             return String(localized: "\(steps.formatted()) of \(state.stepGoal.formatted()) steps")
         case .water:
-            let target = Double(TodayChecklistEngine.waterTargetOz)
+            let target = state.goals.waterFluidOunces
             return String(localized: "\(unit.volumeLabel(state.waterFluidOunces)) of \(unit.volumeLabel(target))")
         case .weight:
             guard let kg = state.weightTodayKg else {
