@@ -6929,6 +6929,16 @@
         }
       }
     },
+    "Doses and reminders start again today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doser och påminnelser börjar igen i dag."
+          }
+        }
+      }
+    },
     "Edit goals": {
       "localizations": {
         "sv": {
@@ -7914,6 +7924,17 @@
         }
       }
     },
+    "Opens this dose to log it with its time.": {
+      "comment": "VoiceOver hint on a pending dose from an earlier day in Recent Logs.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar dosen så att du loggar den med rätt tid."
+          }
+        }
+      }
+    },
     "Oral or intranasal. Morning for cognitive enhancement throughout the day": {
       "localizations": {
         "sv": {
@@ -8341,6 +8362,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Små vinster, varje dag. Se din svit – och din Atlas-poäng – klättra."
+          }
+        }
+      }
+    },
+    "Start a new cycle of %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta en ny cykel av %@?"
+          }
+        }
+      }
+    },
+    "Start new cycle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta ny cykel"
           }
         }
       }

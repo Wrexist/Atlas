@@ -7,6 +7,7 @@ struct ProtocolDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showDeleteConfirmation = false
     @State private var showCompleteConfirmation = false
+    @State private var showRestartConfirmation = false
     @State private var showEditSheet = false
     @State private var showShareCard = false
     @State private var showPaywall = false
@@ -277,6 +278,23 @@ struct ProtocolDetailView: View {
         } message: {
             Text("It moves to Completed and stops scheduling doses. You can restart it later.")
         }
+        .confirmationDialog(
+            "Start a new cycle of \(liveProtocol.name)?",
+            isPresented: $showRestartConfirmation,
+            titleVisibility: .visible
+        ) {
+            // A finished cycle needs a fresh start date, not just a status
+            // flip — otherwise it reads 100% done and auto-completes again
+            // on the next launch.
+            Button("Start new cycle") {
+                applyStatusChange(.active) {
+                    dataStore.restartProtocol(id: protocol_.id)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Doses and reminders start again today.")
+        }
         .onChange(of: dataStore.protocols.contains(where: { $0.id == protocol_.id })) { _, exists in
             if !exists { dismiss() }
         }
@@ -374,24 +392,27 @@ struct ProtocolDetailView: View {
         }
     }
 
-    /// A pending dose logs in one tap. A logged one opens for editing, and
-    /// removing it — which clears its notes, site and amount — sits behind
-    /// a confirmation, as on the calendar's day panel.
+    /// Today's pending dose logs in one tap. A logged one, or a pending
+    /// one from an earlier day, opens the logging sheet so its time is
+    /// confirmed rather than stamped with now. Removing a log — which
+    /// clears its notes, site and amount — sits behind a confirmation, as
+    /// on the calendar's day panel.
     private func recentLogRow(_ entry: ProtocolEntry) -> some View {
-        Button {
-            if entry.completed {
-                editingEntry = entry
-            } else {
+        let logsInOneTap = !entry.completed && Calendar.current.isDateInToday(entry.date)
+        return Button {
+            if logsInOneTap {
                 AppAnimation.with(AppAnimation.springSnappy) {
-                    dataStore.markEntryComplete(entry.id, at: Date())
+                    dataStore.markEntryComplete(entry.id, at: entry.defaultLoggedTime())
                 }
                 Haptics.success()
+            } else {
+                editingEntry = entry
             }
         } label: {
             DoseLogRow(entry: entry)
         }
         .buttonStyle(.plain)
-        .accessibilityHint(entry.completed ? Text("Edits this log.") : Text("Logs this dose as taken."))
+        .accessibilityHint(recentLogHint(entry, logsInOneTap: logsInOneTap))
         .contextMenu {
             if entry.completed {
                 Button("Remove log", systemImage: "arrow.uturn.backward", role: .destructive) {
@@ -404,6 +425,12 @@ struct ProtocolDetailView: View {
                 Button("Remove log") { pendingUnlog = entry }
             }
         }
+    }
+
+    private func recentLogHint(_ entry: ProtocolEntry, logsInOneTap: Bool) -> Text {
+        if entry.completed { return Text("Edits this log.") }
+        if logsInOneTap { return Text("Logs this dose as taken.") }
+        return Text("Opens this dose to log it with its time.", comment: "VoiceOver hint on a pending dose from an earlier day in Recent Logs.")
     }
 
     private var peptidesTitle: some View {
@@ -543,12 +570,7 @@ struct ProtocolDetailView: View {
             }
         case .completed:
             GlassButton(title: "Restart", icon: "arrow.counterclockwise", style: .primary) {
-                // A finished cycle needs a fresh start date, not just a
-                // status flip — otherwise it reads 100% done and
-                // auto-completes again on the next launch.
-                applyStatusChange(.active) {
-                    dataStore.restartProtocol(id: protocol_.id)
-                }
+                showRestartConfirmation = true
             }
         }
     }
