@@ -54,7 +54,8 @@ struct BodyMetricsCard: View {
             BodyMetricsEditSheet(
                 metrics: $draft,
                 onSave: {
-                    onUpdate(draft)
+                    // Wheels left untouched show a default; save what they showed.
+                    onUpdate(BodyMetricsRanges.filledWithDefaults(draft))
                     isEditing = false
                 },
                 onCancel: { isEditing = false }
