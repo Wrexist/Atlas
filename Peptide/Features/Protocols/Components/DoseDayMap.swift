@@ -103,7 +103,10 @@ enum DoseDayMap {
         // dot row doesn't show two of the same colour.
         for day in grid {
             for proto in protocols where proto.status == .active {
-                guard CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: cal) else { continue }
+                // A day it sat paused had nothing due, so it isn't missed.
+                guard CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: cal),
+                      !proto.wasPaused(on: day, calendar: cal)
+                else { continue }
                 for peptide in proto.peptides {
                     let schedule = proto.schedule(for: peptide.id)
                     guard schedule.isActive(on: day, protocolStart: proto.startDate, calendar: cal)

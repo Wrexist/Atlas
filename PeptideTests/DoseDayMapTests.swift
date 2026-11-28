@@ -69,6 +69,18 @@ final class DoseDayMapTests: XCTestCase {
         XCTAssertEqual(scheduleMap()[day(offset: -1)]?.map(\.kind), [.missed])
     }
 
+    func test_build_pastDayWhileProtocolWasPaused_isNotMissed() {
+        var proto = dailyProtocol(times: ["8:00 AM"])
+        proto.pausedIntervals = [DateInterval(start: day(offset: -4), end: day(offset: -2))]
+
+        let map = DoseDayMap.build(
+            for: referenceDay, entries: [], protocols: [proto], today: referenceDay, calendar: calendar
+        )
+
+        XCTAssertNil(map[day(offset: -3)])
+        XCTAssertEqual(map[day(offset: -1)]?.map(\.kind), [.missed])
+    }
+
     func test_build_todayAndFutureWithoutEntry_areScheduled() {
         let map = scheduleMap()
         XCTAssertEqual(map[day(offset: 0)]?.map(\.kind), [.scheduled])

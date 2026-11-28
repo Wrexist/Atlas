@@ -115,7 +115,8 @@ final class StoredProtocol {
         let schedule: ProtocolSchedule
         let overrides: [UUID: ProtocolSchedule]
         let washoutWeeks: Int
-        if let wrapped = try? sdDecoder.decode(EncodedSchedule.self, from: scheduleData) {
+        let wrapped = try? sdDecoder.decode(EncodedSchedule.self, from: scheduleData)
+        if let wrapped {
             schedule = wrapped.defaultSchedule
             overrides = wrapped.decodedOverrides
             washoutWeeks = wrapped.decodedWashoutWeeks
@@ -141,7 +142,9 @@ final class StoredProtocol {
             forkedFromStackId: forkedFromStackIdString.flatMap(UUID.init(uuidString:)),
             // Legacy rows predate `createdAt`; `startDate` is the same on
             // every device, so the backfill written by `update` agrees.
-            createdAt: createdAt ?? startDate
+            createdAt: createdAt ?? startDate,
+            pausedIntervals: wrapped?.pausedIntervals ?? [],
+            pausedSince: wrapped?.pausedSince
         )
     }
 }
@@ -158,6 +161,10 @@ private struct EncodedSchedule: Codable {
     /// single-cycle behaviour exactly. Encoded only when non-zero
     /// so the blob stays compact for the typical non-cycling case.
     let washoutWeeks: Int?
+    /// Pause history, carried in the blob like the wash-out so adding it
+    /// needs no SwiftData migration. Absent on rows written before it.
+    let pausedIntervals: [DateInterval]?
+    let pausedSince: Date?
 
     init(from proto: PeptideProtocol) {
         self.defaultSchedule = proto.schedule
@@ -169,6 +176,8 @@ private struct EncodedSchedule: Codable {
             )
         }
         self.washoutWeeks = proto.washoutWeeks > 0 ? proto.washoutWeeks : nil
+        self.pausedIntervals = proto.pausedIntervals.isEmpty ? nil : proto.pausedIntervals
+        self.pausedSince = proto.pausedSince
     }
 
     var decodedOverrides: [UUID: ProtocolSchedule] {

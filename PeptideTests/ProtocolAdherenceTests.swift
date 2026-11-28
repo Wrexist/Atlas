@@ -97,4 +97,45 @@ final class ProtocolAdherenceTests: XCTestCase {
 
         XCTAssertEqual(ratio ?? -1, 1.0, accuracy: 0.0001)
     }
+
+    func test_adherence_daysPausedBeforeResuming_areNotMissed() {
+        var proto = makeProtocol(startDaysAgo: 10)
+        let pauseStart = calendar.date(byAdding: .day, value: -7, to: now)!
+        let resume = calendar.date(byAdding: .day, value: -1, to: now)!
+        proto.pausedIntervals = [DateInterval(start: pauseStart, end: resume)]
+        let entries = [10, 9, 8, 0].map { entry(for: proto, daysAgo: $0, completed: true) }
+
+        let ratio = proto.adherence(entries: entries, days: 14, now: now, calendar: calendar)
+
+        XCTAssertEqual(ratio ?? -1, 1.0, accuracy: 0.0001)
+    }
+
+    func test_recordStatusChange_pauseThenResume_recordsOnePause() {
+        var proto = makeProtocol(startDaysAgo: 10)
+        let pausedAt = calendar.date(byAdding: .day, value: -5, to: now)!
+
+        proto.status = .paused
+        proto.recordStatusChange(from: .active, at: pausedAt)
+        XCTAssertEqual(proto.pausedSince, pausedAt)
+        XCTAssertTrue(proto.wasPaused(on: now, calendar: calendar))
+
+        proto.status = .active
+        proto.recordStatusChange(from: .paused, at: now)
+
+        XCTAssertNil(proto.pausedSince)
+        XCTAssertEqual(proto.pausedIntervals, [DateInterval(start: pausedAt, end: now)])
+        XCTAssertTrue(proto.wasPaused(on: calendar.date(byAdding: .day, value: -3, to: now)!, calendar: calendar))
+        XCTAssertFalse(proto.wasPaused(on: calendar.date(byAdding: .day, value: -6, to: now)!, calendar: calendar))
+    }
+
+    func test_pauseHistory_survivesCodableRoundTrip() throws {
+        var proto = makeProtocol(startDaysAgo: 10)
+        let pauseStart = calendar.date(byAdding: .day, value: -7, to: now)!
+        proto.pausedIntervals = [DateInterval(start: pauseStart, end: now)]
+
+        let decoded = try JSONDecoder().decode(PeptideProtocol.self, from: JSONEncoder().encode(proto))
+
+        XCTAssertEqual(decoded.pausedIntervals, proto.pausedIntervals)
+        XCTAssertNil(decoded.pausedSince)
+    }
 }

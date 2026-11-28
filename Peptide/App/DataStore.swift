@@ -609,13 +609,19 @@ final class DataStore {
         if status == .active, protocols[index].status != .active, activationExceedsFreeCap(id: id) {
             return false
         }
-        let wasActive = protocols[index].status == .active
+        let previous = protocols[index].status
         protocols[index].status = status
-        if status == .active {
-            if !wasActive {
-                CycleCompletionService.shared.restartGraceWindow(for: protocols[index])
-            }
+        protocols[index].recordStatusChange(from: previous)
+        if status == .active, previous != .active {
+            CycleCompletionService.shared.restartGraceWindow(for: protocols[index])
+            // Regenerate rather than append: pausing dropped today's
+            // upcoming doses, and a dose already logged today would
+            // stop `appendTodayEntries` from bringing them back.
+            regenerateTodayEntriesPreservingLogs(for: protocols[index])
+        } else if status == .active {
             appendTodayEntries(for: protocols[index])
+        } else {
+            removeUpcomingUnloggedEntries(for: id)
         }
         save()
         rescheduleNotificationsIfEnabled()
@@ -651,11 +657,28 @@ final class DataStore {
         else { return false }
         protocols[index].startDate = Calendar.current.startOfDay(for: Date())
         protocols[index].status = .active
+        // A fresh cycle starts after any earlier pause, so the old
+        // record can't excuse a day of it.
+        protocols[index].pausedIntervals = []
+        protocols[index].pausedSince = nil
         appendTodayEntries(for: protocols[index])
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
         return true
+    }
+
+    /// Drops today's doses for a protocol that stopped running before
+    /// their time, so they don't linger as missed marks or count as due.
+    /// Past-due ones stay: those were genuinely due before it stopped.
+    private func removeUpcomingUnloggedEntries(for protocolId: UUID, now: Date = Date()) {
+        let calendar = Calendar.current
+        let isUpcoming: (ProtocolEntry) -> Bool = { entry in
+            entry.protocolId == protocolId && !entry.isLogged
+                && entry.date > now && calendar.isDate(entry.date, inSameDayAs: now)
+        }
+        pendingEntryDeletions.formUnion(entries.filter(isUpcoming).map(\.id))
+        entries.removeAll(where: isUpcoming)
     }
 
     private func activationExceedsFreeCap(id: UUID) -> Bool {
@@ -932,7 +955,9 @@ final class DataStore {
             authorName: existing.authorName,
             authorHandle: existing.authorHandle,
             forkedFromStackId: existing.forkedFromStackId,
-            createdAt: existing.createdAt
+            createdAt: existing.createdAt,
+            pausedIntervals: existing.pausedIntervals,
+            pausedSince: existing.pausedSince
         )
         protocols[index] = updated
         if updated.status == .active, updated.cycleEndDay != existing.cycleEndDay {

@@ -209,6 +209,12 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     let authorHandle: String?
     let forkedFromStackId: UUID?
     let createdAt: Date
+    /// Finished pauses. Nothing is generated while a protocol is paused,
+    /// so without this record its paused days would read as missed doses
+    /// once it resumes.
+    var pausedIntervals: [DateInterval]
+    /// When the current pause began; nil unless the protocol is paused.
+    var pausedSince: Date?
 
     init(
         id: UUID,
@@ -224,7 +230,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         authorName: String? = nil,
         authorHandle: String? = nil,
         forkedFromStackId: UUID? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        pausedIntervals: [DateInterval] = [],
+        pausedSince: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -240,6 +248,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         self.authorHandle = authorHandle
         self.forkedFromStackId = forkedFromStackId
         self.createdAt = createdAt
+        self.pausedIntervals = pausedIntervals
+        self.pausedSince = pausedSince
     }
 
     /// A copy with its dosing content replaced. Identity, attribution,
@@ -264,8 +274,30 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
             authorName: authorName,
             authorHandle: authorHandle,
             forkedFromStackId: forkedFromStackId,
-            createdAt: createdAt
+            createdAt: createdAt,
+            pausedIntervals: pausedIntervals,
+            pausedSince: pausedSince
         )
+    }
+
+    /// Opens a pause when the protocol moves to `.paused` and closes it
+    /// when it leaves, so `wasPaused(on:)` knows which days had nothing due.
+    mutating func recordStatusChange(from previous: ProtocolStatus, at date: Date = Date()) {
+        if status == .paused, previous != .paused {
+            pausedSince = date
+        } else if status != .paused, let since = pausedSince {
+            pausedIntervals.append(DateInterval(start: since, end: max(since, date)))
+            pausedSince = nil
+        }
+    }
+
+    /// True when any part of `day` fell inside a pause.
+    func wasPaused(on day: Date, calendar: Calendar = .current) -> Bool {
+        let target = calendar.startOfDay(for: day)
+        if let pausedSince, target >= calendar.startOfDay(for: pausedSince) { return true }
+        return pausedIntervals.contains {
+            calendar.startOfDay(for: $0.start) <= target && target <= calendar.startOfDay(for: $0.end)
+        }
     }
 
     /// Returns the override schedule for a peptide, falling back to the protocol default.
@@ -281,7 +313,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     /// today included. Entries are only generated on days the app is
     /// opened, so past days take their due count from the schedule — a
     /// day the app never saw counts as missed rather than vanishing.
-    /// Wash-out days and days past the cycle's end have nothing due.
+    /// Wash-out days, paused days and days past the cycle's end have
+    /// nothing due.
     /// Today only counts doses already due or already taken. Nil when
     /// nothing was due in the window.
     func adherence(
@@ -313,7 +346,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         var day = firstDay
         while day < today {
             let dayEntries = windowEntries.filter { calendar.isDate($0.date, inSameDayAs: day) }
-            let scheduled = status == .active && CyclePhaseEngine.isOnCycle(day, protocol: self, calendar: calendar)
+            let scheduled = status == .active
+                && !wasPaused(on: day, calendar: calendar)
+                && CyclePhaseEngine.isOnCycle(day, protocol: self, calendar: calendar)
                 ? scheduledDoseCount(on: day, calendar: calendar)
                 : 0
             due += max(scheduled, dayEntries.count)
@@ -454,6 +489,7 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         case id, name, peptides, schedule, peptideSchedules
         case cycleLengthWeeks, washoutWeeks, startDate, status, notes
         case authorName, authorHandle, forkedFromStackId, createdAt
+        case pausedIntervals, pausedSince
     }
 
     init(from decoder: Decoder) throws {
@@ -485,6 +521,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         self.authorHandle = try c.decodeIfPresent(String.self, forKey: .authorHandle)
         self.forkedFromStackId = try c.decodeIfPresent(UUID.self, forKey: .forkedFromStackId)
         self.createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        self.pausedIntervals = try c.decodeIfPresent([DateInterval].self, forKey: .pausedIntervals) ?? []
+        self.pausedSince = try c.decodeIfPresent(Date.self, forKey: .pausedSince)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -510,5 +548,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         try c.encodeIfPresent(authorHandle, forKey: .authorHandle)
         try c.encodeIfPresent(forkedFromStackId, forKey: .forkedFromStackId)
         try c.encode(createdAt, forKey: .createdAt)
+        if !pausedIntervals.isEmpty {
+            try c.encode(pausedIntervals, forKey: .pausedIntervals)
+        }
+        try c.encodeIfPresent(pausedSince, forKey: .pausedSince)
     }
 }
