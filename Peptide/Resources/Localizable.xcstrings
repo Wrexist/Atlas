@@ -54268,6 +54268,26 @@
           }
         }
       }
+    },
+    "See what's missing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se vad som saknas"
+          }
+        }
+      }
+    },
+    "Lists each signal and the step that adds it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar varje signal och steget som lägger till den"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
