@@ -134,4 +134,30 @@ struct MealDaySwitcher: View {
         }
         return title(for: day, calendar: calendar)
     }
+
+    /// Log-button title for food going to `day`. Each kind of day has its
+    /// own key: Swedish says "för igår" / "för fre 27 nov.", which the
+    /// generic "Add to %@" (shared with "Add to <protocol>") can't.
+    static func addTitle(for day: Date, calendar: Calendar = .current) -> String {
+        if calendar.isDateInToday(day) {
+            return String(localized: "Add to today")
+        }
+        if calendar.isDateInYesterday(day) {
+            return String(localized: "Add to yesterday", comment: "Meal log button for the previous day")
+        }
+        let title = title(for: day, calendar: calendar)
+        return String(localized: "Add to day \(title)", comment: "Meal log button, value is a day title such as “Fri 27 Nov”")
+    }
+
+    /// Confirmation that pairs with `addTitle(for:)`.
+    static func addedTitle(for day: Date, calendar: Calendar = .current) -> String {
+        if calendar.isDateInToday(day) {
+            return String(localized: "Added to today")
+        }
+        if calendar.isDateInYesterday(day) {
+            return String(localized: "Added to yesterday", comment: "Meal logged confirmation for the previous day")
+        }
+        let title = title(for: day, calendar: calendar)
+        return String(localized: "Added to day \(title)", comment: "Meal logged confirmation, value is a day title such as “Fri 27 Nov”")
+    }
 }

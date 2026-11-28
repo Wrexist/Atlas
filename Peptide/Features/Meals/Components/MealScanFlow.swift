@@ -1122,9 +1122,7 @@ struct MealScanFlow: View {
         case .error:
             return errorText ?? String(localized: "Something went wrong. Check your connection and retry.")
         case .logged:
-            return Calendar.current.isDateInToday(logDate)
-                ? String(localized: "Added to today")
-                : String(localized: "Added to \(MealDaySwitcher.inlineTitle(for: logDate))")
+            return MealDaySwitcher.addedTitle(for: logDate)
         case .saveError:
             return String(localized: "Meal save needs attention")
         case .pickImage, .analyzing, .saving:
@@ -1132,11 +1130,7 @@ struct MealScanFlow: View {
         }
     }
 
-    private var addedTitle: LocalizedStringKey {
-        Calendar.current.isDateInToday(logDate)
-            ? "Added to today"
-            : "Added to \(MealDaySwitcher.inlineTitle(for: logDate))"
-    }
+    private var addedTitle: String { MealDaySwitcher.addedTitle(for: logDate) }
 
     private var loggedCard: some View {
         VStack(spacing: Spacing.lg) {

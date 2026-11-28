@@ -6148,6 +6148,58 @@
         }
       }
     },
+    "Add to day %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till för %@"
+          }
+        }
+      }
+    },
+    "Add to yesterday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till för igår"
+          }
+        }
+      }
+    },
+    "Added to day %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillagd för %@"
+          }
+        }
+      }
+    },
+    "Added to yesterday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillagd för igår"
+          }
+        }
+      }
+    },
     "AI & privacy": {
       "localizations": {
         "sv": {
@@ -10439,16 +10491,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tillagd"
-          }
-        }
-      }
-    },
-    "Added to %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tillagd i %@"
           }
         }
       }
