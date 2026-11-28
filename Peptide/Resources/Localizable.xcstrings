@@ -7090,12 +7090,12 @@
         }
       }
     },
-    "Every day — set days in your plan": {
+    "Every day — pick your training days below": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varje dag – välj dagar i din plan"
+            "value": "Varje dag – välj dina träningsdagar nedan"
           }
         }
       }
