@@ -60,13 +60,13 @@ extension DataStore {
     }
 
     /// Logs one serving of a library recipe to `day`'s diary (now's clock
-    /// time on a past day) and returns the meal slot it landed in.
+    /// time on a past day) and returns the logged entry, for an Undo.
     @discardableResult
-    func logServing(of recipe: LibraryRecipe, locale: Locale, on day: Date = Date()) -> MealCategory {
+    func logServing(of recipe: LibraryRecipe, locale: Locale, on day: Date = Date()) -> MealEntry {
         let date = LifestyleDataLogic.logTimestamp(on: day)
         let entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: date, calendar: .current)
         logMealEntry(entry)
         Haptics.success()
-        return entry.category
+        return entry
     }
 }
