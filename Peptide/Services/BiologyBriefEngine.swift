@@ -57,8 +57,10 @@ enum BiologyBriefEngine {
         case .unlocked(let estimate):
             let confidence = Int((estimate.confidence * 100).rounded())
             return "Biological Age: \(BioAgeFormat.age(estimate.biologicalAge)), chronological age \(age), confidence \(confidence)%."
-        case .building(let days, _):
-            return "No Biological Age yet: \(days) of \(BiologicalAgeEngine.windowDays) days of heart and sleep data so far. Chronological age \(age)."
+        case .building(let days, let requiredDays?):
+            return "No Biological Age yet: \(min(days, requiredDays)) of \(requiredDays) days needed for a first estimate. Chronological age \(age)."
+        case .building(let days, nil):
+            return "No Biological Age yet: more signals are needed for a first estimate (\(days) days of heart and sleep data so far). Chronological age \(age)."
         case .locked, .needsAge:
             return "No Biological Age available."
         }

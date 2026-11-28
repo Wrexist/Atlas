@@ -31,8 +31,19 @@ final class BiologyBriefEngineTests: XCTestCase {
 
         let brief = BiologyBriefEngine.brief(resolved, unit: .metric)
 
-        XCTAssertTrue(brief.hasPrefix("No Biological Age yet: 9 of 30 days"))
+        XCTAssertTrue(brief.hasPrefix("No Biological Age yet: 9 of 15 days needed for a first estimate"))
         XCTAssertTrue(brief.contains("- Resting heart rate: 52 bpm"))
+    }
+
+    func test_brief_buildingWithoutDayTarget_saysMoreSignalsAreNeeded() {
+        let resolved = BioAgeStateResolver.Resolved(
+            state: .building(days: 9, requiredDays: nil), chronologicalAge: 40, inputs: inputs
+        )
+
+        let brief = BiologyBriefEngine.brief(resolved, unit: .metric)
+
+        XCTAssertTrue(brief.hasPrefix("No Biological Age yet: more signals are needed for a first estimate"))
+        XCTAssertFalse(brief.contains("of 30 days"))
     }
 
     func test_brief_trend_namesFirstAndLastPoints() throws {
