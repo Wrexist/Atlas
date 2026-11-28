@@ -171,7 +171,7 @@ struct WatchAccessoryCircularView: View {
             : entry.totalToday == 0
             ? String(localized: "No doses today")
             : entry.isOverdue
-            ? String(localized: "\(entry.completedToday) of \(entry.totalToday) doses taken, one overdue")
+            ? String(localized: "\(entry.completedToday) of \(entry.totalToday) doses taken, next one overdue")
             : String(localized: "\(entry.completedToday) of \(entry.totalToday) doses taken")
     }
 }

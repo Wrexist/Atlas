@@ -1051,12 +1051,12 @@
         }
       }
     },
-    "%lld of %lld doses taken, one overdue": {
+    "%lld of %lld doses taken, next one overdue": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld av %lld doser tagna, en försenad"
+            "value": "%lld av %lld doser tagna, nästa försenad"
           }
         }
       }
