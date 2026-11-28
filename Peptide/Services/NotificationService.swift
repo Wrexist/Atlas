@@ -424,6 +424,7 @@ final class NotificationService {
         currentIDs = currentIDs.filter { !$0.hasPrefix(Self.habitIDPrefix) }
 
         let calendar = Calendar.current
+        await withdrawFinishedHabitDeliveries(habits: habits, entries: entries, calendar: calendar)
         let planned = HabitReminderEngine.plan(
             habits: habits,
             entries: entries,
@@ -447,6 +448,26 @@ final class NotificationService {
             } catch {
                 AppLog.notifications.error("Habit reminder add failed: \(error.localizedDescription, privacy: .public)")
             }
+        }
+    }
+
+    /// Clears delivered habit reminders that no longer ask for anything:
+    /// the habit is done since, archived or deleted, or the reminder is
+    /// from an earlier day.
+    private func withdrawFinishedHabitDeliveries(habits: [Habit], entries: [HabitEntry], calendar: Calendar) async {
+        let now = Date()
+        let finished = await center.deliveredNotifications()
+            .filter { $0.request.identifier.hasPrefix(Self.habitIDPrefix) }
+            .filter { delivered in
+                guard calendar.isDate(delivered.date, inSameDayAs: now),
+                      let id = delivered.request.content.userInfo["habitId"] as? String,
+                      let habit = habits.first(where: { $0.id.uuidString == id })
+                else { return true }
+                return HabitReminderEngine.isDone(habit, on: delivered.date, entries: entries, calendar: calendar)
+            }
+            .map(\.request.identifier)
+        if !finished.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: finished)
         }
     }
 

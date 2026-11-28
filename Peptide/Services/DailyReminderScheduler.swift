@@ -43,6 +43,7 @@ enum DailyReminderScheduler {
 
         let profile = dataStore.profile
         let calendar = Calendar.current
+        await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         let supplementReminders = SupplementEngine.reminderPlan(profile.supplements, now: Date(), calendar: calendar)
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
@@ -72,6 +73,31 @@ enum DailyReminderScheduler {
             await add(reminder.id, content: supplementContent(for: reminder.supplements), trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
+    }
+
+    /// Clears delivered reminders that no longer ask for anything, so
+    /// Notification Center shows only what is still open: one done since
+    /// it arrived, or one from an earlier day.
+    private static func withdrawFinishedDeliveries(dataStore: DataStore, calendar: Calendar) async {
+        let center = UNUserNotificationCenter.current()
+        let now = Date()
+        let finished = await center.deliveredNotifications()
+            .filter { $0.request.identifier.hasPrefix(NotificationService.dailyIDPrefix) }
+            .filter { delivered in
+                let day = delivered.date
+                guard calendar.isDate(day, inSameDayAs: now) else { return true }
+                if kind(forRequestID: delivered.request.identifier) != nil {
+                    return isAlreadyDone(requestID: delivered.request.identifier, on: day, dataStore: dataStore, calendar: calendar)
+                }
+                let ids = delivered.request.content.userInfo["supplementIds"] as? [String] ?? []
+                return !ids.isEmpty && dataStore.profile.supplements
+                    .filter { ids.contains($0.id.uuidString) }
+                    .allSatisfy { SupplementEngine.isTaken($0, on: day, calendar: calendar) }
+            }
+            .map(\.request.identifier)
+        if !finished.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: finished)
+        }
     }
 
     private static func add(_ id: String, content: UNMutableNotificationContent, trigger planned: ReminderTriggerEngine.Trigger) async {
