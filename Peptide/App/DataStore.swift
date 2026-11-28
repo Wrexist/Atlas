@@ -618,6 +618,7 @@ final class DataStore {
             // upcoming doses, and a dose already logged today would
             // stop `appendTodayEntries` from bringing them back.
             regenerateTodayEntriesPreservingLogs(for: protocols[index])
+            removeUnloggedEntriesInLastPause(for: protocols[index])
         } else if status == .active {
             appendTodayEntries(for: protocols[index])
         } else {
@@ -678,6 +679,19 @@ final class DataStore {
         }
         pendingEntryDeletions.formUnion(entries.filter(isUpcoming).map(\.id))
         entries.removeAll(where: isUpcoming)
+    }
+
+    /// Regenerating on resume brings back today's slots that fell while the
+    /// protocol sat paused; nothing was due then, so they'd read as missed.
+    private func removeUnloggedEntriesInLastPause(for proto: PeptideProtocol) {
+        guard let pause = proto.pausedIntervals.last else { return }
+        let calendar = Calendar.current
+        let fellInPause: (ProtocolEntry) -> Bool = { entry in
+            entry.protocolId == proto.id && !entry.isLogged
+                && calendar.isDateInToday(entry.date) && pause.contains(entry.date)
+        }
+        pendingEntryDeletions.formUnion(entries.filter(fellInPause).map(\.id))
+        entries.removeAll(where: fellInPause)
     }
 
     /// A start moved later leaves pending doses generated under the old

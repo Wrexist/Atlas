@@ -85,6 +85,32 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(resumed?.pausedIntervals.count, 1)
     }
 
+    func test_resume_todaysSlotThatFellInThePause_isNotBroughtBackAsMissed() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Midnight",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["12:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -3, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.updateProtocolStatus(id: proto.id, to: .paused)
+        // The pause began before today's 00:00 slot, so that dose was never due.
+        let index = store.protocols.firstIndex { $0.id == proto.id }!
+        store.protocols[index].pausedSince = calendar.date(byAdding: .day, value: -1, to: today)!
+
+        store.updateProtocolStatus(id: proto.id, to: .active)
+
+        XCTAssertFalse(store.entries.contains {
+            $0.protocolId == proto.id && calendar.isDateInToday($0.date) && !$0.isLogged
+        })
+    }
+
     func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
         let proto = PeptideProtocol(
             id: UUID(),
