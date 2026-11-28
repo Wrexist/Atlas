@@ -302,9 +302,13 @@ final class ProgramGeneratorEngineTests: XCTestCase {
         let program = generate(days: 4)
         let day = program.days[0]
         let slot = try XCTUnwrap(day.routine.exercises.first)
+        // Same side of the loaded/bodyweight line, so the scheme's reps
+        // carry over unchanged; crossing it is covered below.
+        let slotIsBodyweight = byID[slot.exerciseID]?.equipmentKind == .bodyweight
         let replacement = try XCTUnwrap(
             ProgramGeneratorEngine.alternatives(forSlot: slot.id, in: day,
-                                                request: program.request, catalog: catalog).first
+                                                request: program.request, catalog: catalog)
+                .first { (byID[$0]?.equipmentKind == .bodyweight) == slotIsBodyweight }
         )
 
         let swapped = ProgramGeneratorEngine.swapping(slotID: slot.id, to: replacement, in: program, catalog: catalog)
