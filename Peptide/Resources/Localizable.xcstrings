@@ -6939,12 +6939,12 @@
         }
       }
     },
-    "Creatine, vitamin D, omega-3 — one check a day": {
+    "Creatine, vitamin D, omega-3": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kreatin, D-vitamin, omega-3 – en bock om dagen"
+            "value": "Kreatin, D-vitamin, omega-3"
           }
         }
       }
