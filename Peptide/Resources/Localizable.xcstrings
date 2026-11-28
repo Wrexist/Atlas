@@ -54348,6 +54348,46 @@
           }
         }
       }
+    },
+    "Already saved": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redan sparad"
+          }
+        }
+      }
+    },
+    "No draw date found on the report. Set the date the blood was taken.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget provtagningsdatum hittades i rapporten. Ange datumet då blodet togs."
+          }
+        }
+      }
+    },
+    "Added the first page of %lld. Scan the rest in a second pass.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade till den första av %lld sidor. Skanna resten i en andra omgång."
+          }
+        }
+      }
+    },
+    "Added the first %lld of %lld pages. Scan the rest in a second pass.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade till de första %1$lld av %2$lld sidor. Skanna resten i en andra omgång."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
