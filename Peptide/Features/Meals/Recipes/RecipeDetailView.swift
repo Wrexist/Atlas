@@ -20,8 +20,8 @@ struct RecipeDetailView: View {
     @State private var showsTitle = false
     @State private var heartBurst = false
     @State private var steps: [RecipeStepEngine.Step]
-    @State private var doneSteps: Set<Int> = []
-    /// Outlives the page, so leaving it doesn't drop a running timer.
+    /// Outlives the page, so leaving it doesn't drop a running timer or
+    /// the steps ticked off.
     @State private var timers: CookingTimers
     @State private var showsCookingMode = false
 
@@ -100,7 +100,7 @@ struct RecipeDetailView: View {
             CookingModeView(
                 recipeName: recipe.displayName(locale: locale),
                 steps: steps,
-                done: $doneSteps,
+                done: $timers.doneSteps,
                 timers: timers
             )
         }
@@ -374,7 +374,7 @@ struct RecipeDetailView: View {
     private var methodCard: some View {
         RecipeMethodCard(
             steps: steps,
-            done: $doneSteps,
+            done: $timers.doneSteps,
             timers: timers,
             startCooking: { showsCookingMode = true }
         )

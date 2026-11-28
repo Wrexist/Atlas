@@ -45,6 +45,18 @@ final class CookingTimersTests: XCTestCase {
         first.cancel(key)
     }
 
+    func test_leavingARecipeWithTickedSteps_keepsThemForTheReopenedPage() {
+        let store = CookingTimerStore()
+        let first = store.timers(for: "kalops", recipeName: "Kalops")
+        first.doneSteps = [0, 1, 2]
+
+        store.release(first)
+        let reopened = store.timers(for: "kalops", recipeName: "Kalops")
+
+        XCTAssertTrue(first === reopened)
+        XCTAssertEqual(reopened.doneSteps, [0, 1, 2])
+    }
+
     func test_reopeningInAnotherLanguage_namesTheDishInIt() {
         let store = CookingTimerStore()
         _ = store.timers(for: "kalops", recipeName: "Beef stew")
