@@ -111,6 +111,17 @@
         }
       }
     },
+    "%@ wraps up tomorrow": {
+      "comment": "Smart planner — a single-cycle protocol's last day is today.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ avslutas i morgon"
+          }
+        }
+      }
+    },
     "%@ ± %@": {
       "localizations": {
         "sv": {

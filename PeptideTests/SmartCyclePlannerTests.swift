@@ -36,6 +36,51 @@ final class SmartCyclePlannerTests: XCTestCase {
         XCTAssertFalse(result.contains { if case .considerPausing = $0.kind { return true } else { return false } })
     }
 
+    func test_idle_weeklyProtocolLoggedEveryWeek_doesNotSuggestPausing() {
+        // Due once a week on the weekday 8 days ago, logged every time.
+        // Today is the dose day; it's past 08:00 and today's dose isn't
+        // logged yet, while last week's 08:00 dose sits just over 7 days back.
+        let weekday = calendar.component(.weekday, from: now)
+        let isoDay = weekday == 1 ? 7 : weekday - 1
+        let weekly = ProtocolSchedule(daysOfWeek: [isoDay], timesPerDay: 1, preferredTimes: ["8:00 AM"])
+        let proto = makeProtocol(daysAgo: 28, weeks: 12, schedule: weekly, today: now, calendar: calendar)
+        let entries = [28, 21, 14, 7].map {
+            entry(for: proto, daysAgo: $0, completed: true, hour: 8, today: now, calendar: calendar)
+        }
+
+        let result = SmartCyclePlanner.suggestions(protocols: [proto], entries: entries, today: now, calendar: calendar)
+
+        XCTAssertFalse(result.contains { if case .considerPausing = $0.kind { return true } else { return false } })
+    }
+
+    func test_idle_tenDayIntervalBetweenDoses_doesNotSuggestPausing() {
+        let interval = ProtocolSchedule(daysOfWeek: [], timesPerDay: 1, preferredTimes: ["8:00 AM"], intervalDays: 10)
+        let proto = makeProtocol(daysAgo: 28, weeks: 12, schedule: interval, today: now, calendar: calendar)
+        // Due 28, 18 and 8 days ago; each logged.
+        let entries = [28, 18, 8].map {
+            entry(for: proto, daysAgo: $0, completed: true, hour: 8, today: now, calendar: calendar)
+        }
+
+        let result = SmartCyclePlanner.suggestions(protocols: [proto], entries: entries, today: now, calendar: calendar)
+
+        XCTAssertFalse(result.contains { if case .considerPausing = $0.kind { return true } else { return false } })
+    }
+
+    // MARK: - Wrapping-up boundaries
+
+    // `cycleEndDay` is measured in the device calendar, so these use it too.
+    func test_wrappingUp_onTheCycleEndDay_isNotSuggested() {
+        let proto = makeProtocol(daysAgo: 8 * 7, weeks: 8)
+        let result = SmartCyclePlanner.suggestions(protocols: [proto], entries: [])
+        XCTAssertFalse(result.contains { if case .cycleWrappingUp = $0.kind { return true } else { return false } })
+    }
+
+    func test_wrappingUp_dayBeforeTheEnd_saysTomorrow() {
+        let proto = makeProtocol(daysAgo: 8 * 7 - 1, weeks: 8)
+        let result = SmartCyclePlanner.suggestions(protocols: [proto], entries: [])
+        XCTAssertTrue(result.contains { $0.kind == .cycleWrappingUp(daysRemaining: 1) })
+    }
+
     func test_idle_washoutWeekTwo_doesNotSuggestPausing() {
         // 4 on / 4 off, started 6 weeks ago: day 15 of the wash-out, with
         // the last dose logged at the end of the on-phase.
@@ -138,22 +183,36 @@ final class SmartCyclePlannerTests: XCTestCase {
 
     // MARK: - Helpers
 
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        return c
+    }
+
+    /// Wednesday 14 Jan 2026, 12:00 Stockholm time.
+    private var now: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 1, day: 14, hour: 12))!
+    }
+
     private func makeProtocol(
         daysAgo: Int,
         weeks: Int,
         washoutWeeks: Int = 0,
-        status: ProtocolStatus = .active
+        status: ProtocolStatus = .active,
+        schedule: ProtocolSchedule = ProtocolSchedule(
+            daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+            timesPerDay: 1,
+            preferredTimes: ["8:00 AM"]
+        ),
+        today: Date = Date(),
+        calendar: Calendar = .current
     ) -> PeptideProtocol {
-        let start = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+        let start = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
         return PeptideProtocol(
             id: UUID(),
             name: "Test \(weeks)w",
-            peptides: [],
-            schedule: ProtocolSchedule(
-                daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
-                timesPerDay: 1,
-                preferredTimes: ["8:00 AM"]
-            ),
+            peptides: [MockPeptides.bpc157],
+            schedule: schedule,
             cycleLengthWeeks: weeks,
             washoutWeeks: washoutWeeks,
             startDate: start,
@@ -165,9 +224,13 @@ final class SmartCyclePlannerTests: XCTestCase {
     private func entry(
         for proto: PeptideProtocol,
         daysAgo: Int,
-        completed: Bool
+        completed: Bool,
+        hour: Int? = nil,
+        today: Date = Date(),
+        calendar: Calendar = .current
     ) -> ProtocolEntry {
-        let date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+        let reference = hour.flatMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: today) } ?? today
+        let date = calendar.date(byAdding: .day, value: -daysAgo, to: reference) ?? reference
         let peptide = Peptide(
             name: "Test",
             abbreviation: "TST",
