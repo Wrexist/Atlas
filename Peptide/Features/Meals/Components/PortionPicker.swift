@@ -128,7 +128,8 @@ struct PortionPicker: View {
             .font(AppFont.title2)
             .monospacedDigit()
             .foregroundStyle(AppColor.textPrimary)
-        return Text(count == 1 ? "\(number) serving" : "\(number) servings")
+        let phrase: LocalizedStringKey = count == 1 ? "\(number) serving" : "\(number) servings"
+        return Text(phrase)
             .font(AppFont.subheadline)
             .foregroundStyle(AppColor.textSecondary)
             .contentTransition(.numericText(value: count))
