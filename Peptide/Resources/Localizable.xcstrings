@@ -6739,6 +6739,16 @@
         }
       }
     },
+    "Compounds, protocols and Ask Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substanser, protokoll och Fråga Atlas"
+          }
+        }
+      }
+    },
     "Connect Apple Health so Atlas can read your heart rate, HRV and sleep.": {
       "localizations": {
         "sv": {
@@ -7973,6 +7983,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppnar grafen"
+          }
+        }
+      }
+    },
+    "Opens the compound library, protocols, and Ask Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar substansbiblioteket, protokoll och Fråga Atlas"
           }
         }
       }
@@ -9218,6 +9238,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du fastar redan – %@ hittills."
+          }
+        }
+      }
+    },
+    "You've reached today's Ask Atlas limit. It resets tomorrow.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har nått dagens gräns för Fråga Atlas. Den nollställs i morgon."
           }
         }
       }
@@ -11343,16 +11373,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga om träning, kost, återhämtning eller en substans du följer."
-          }
-        }
-      }
-    },
-    "Ask the AI research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga AI-researchassistenten"
           }
         }
       }
@@ -16597,16 +16617,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kunde inte ansluta till måltidsskannern. Uppdatera Atlas till den senaste versionen, eller kontakta supporten om du redan har den."
-          }
-        }
-      }
-    },
-    "Couldn't connect to the research assistant. Update Atlas to the latest version, or contact support if you're already up to date.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kunde inte ansluta till researchassistenten. Uppdatera Atlas till den senaste versionen, eller kontakta supporten om du redan har den."
           }
         }
       }
@@ -27737,16 +27747,6 @@
         }
       }
     },
-    "Open AI research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna AI-researchassistenten"
-          }
-        }
-      }
-    },
     "Open Apple Health": {
       "localizations": {
         "sv": {
@@ -28039,16 +28039,6 @@
         }
       }
     },
-    "Opens the AI research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppnar AI-researchassistenten"
-          }
-        }
-      }
-    },
     "Opens the calculator for converting vial size, bacteriostatic water, and an amount into U-100 syringe units.": {
       "localizations": {
         "sv": {
@@ -28105,16 +28095,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppnar incheckningen för att redigera dagens värden."
-          }
-        }
-      }
-    },
-    "Opens the compound library, protocols, and AI research": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppnar substansbiblioteket, protokoll och AI-research"
           }
         }
       }
@@ -31965,26 +31945,6 @@
         }
       }
     },
-    "Research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistent"
-          }
-        }
-      }
-    },
-    "Research assistant. Ask about a compound or a study and get answers with citations.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistent. Fråga om en substans eller en studie och få svar med källhänvisningar."
-          }
-        }
-      }
-    },
     "Research chat, meal photo and text logging, package scans, Fill with AI and barcode price estimates send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it.": {
       "localizations": {
         "sv": {
@@ -32001,16 +31961,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forskningssammanfattning i utbildningssyfte, inte en rekommendation eller medicinsk rådgivning. Prata med en läkare innan du använder någon peptid."
-          }
-        }
-      }
-    },
-    "Research, protocols and AI answers": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Research, protokoll och AI-svar"
           }
         }
       }
@@ -34811,16 +34761,6 @@
         }
       }
     },
-    "Something went wrong reaching the research assistant. Check your connection and try again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Något gick fel när researchassistenten skulle nås. Kontrollera anslutningen och försök igen."
-          }
-        }
-      }
-    },
     "Something went wrong signing in. You can try again or continue without signing in — all features work without an account.": {
       "localizations": {
         "sv": {
@@ -36051,16 +35991,6 @@
         }
       }
     },
-    "The research assistant isn't available right now. Update Atlas or try again later.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistenten är inte tillgänglig just nu. Uppdatera Atlas eller försök igen senare."
-          }
-        }
-      }
-    },
     "The scanner couldn't analyze this report. Try a different photo.": {
       "localizations": {
         "sv": {
@@ -36959,16 +36889,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotot av förpackningen som du tar eller väljer."
-          }
-        }
-      }
-    },
-    "The research assistant is temporarily offline. Try again in a few minutes.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistenten är tillfälligt offline. Försök igen om några minuter."
           }
         }
       }
@@ -41403,16 +41323,6 @@
         }
       }
     },
-    "You're offline — the research assistant needs an internet connection. Reconnect and try again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du är offline – researchassistenten kräver internetanslutning. Anslut igen och försök på nytt."
-          }
-        }
-      }
-    },
     "You're on a %lld-day streak — your best is %lld.": {
       "localizations": {
         "sv": {
@@ -41533,16 +41443,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du har loggat över %lld doser. Imponerande engagemang."
-          }
-        }
-      }
-    },
-    "You've reached today's research limit. It resets tomorrow.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du har nått dagens gräns för research. Den nollställs i morgon."
           }
         }
       }

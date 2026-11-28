@@ -63,7 +63,7 @@ final class AIResearchService: Sendable {
             case .unauthorised:         String(localized: "Couldn't connect to Ask Atlas. Update Atlas to the latest version, or contact support if you're already up to date.")
             case .offline:              String(localized: "You're offline — Ask Atlas needs an internet connection. Reconnect and try again.")
             case .rateLimited:          String(localized: "You're sending questions faster than the assistant can answer. Wait a minute and try again.")
-            case .dailyLimitReached:    String(localized: "You've reached today's research limit. It resets tomorrow.")
+            case .dailyLimitReached:    String(localized: "You've reached today's Ask Atlas limit. It resets tomorrow.")
             case .serviceUnavailable:   String(localized: "Ask Atlas is temporarily offline. Try again in a few minutes.")
             case .questionTooLong:      String(localized: "That message is too long for the assistant. Try a shorter question.")
             case .invalidResponse:      String(localized: "The assistant returned an unexpected response.")
