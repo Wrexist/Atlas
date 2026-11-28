@@ -107,6 +107,9 @@ struct HomeView: View {
     /// model `MealDaySwitcher` speaks, so the screen still means "today"
     /// after midnight and never reaches into the future.
     @State private var dayOffset = 0
+    /// Set when the app goes to the background; coming back resets the
+    /// browsed day to today.
+    @State private var wasBackgrounded = false
     @State private var summaryService = OnDeviceSummaryService.shared
     @Environment(\.scenePhase) private var scenePhase
 
@@ -705,7 +708,15 @@ struct HomeView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background { wasBackgrounded = true }
                 guard phase == .active else { return }
+                // Coming back means "today" again: a browsed day left on
+                // screen would also drift to another date after midnight,
+                // since the offset is relative to now.
+                if wasBackgrounded {
+                    wasBackgrounded = false
+                    backToToday()
+                }
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
                 checkMilestonePrompt()
@@ -715,6 +726,7 @@ struct HomeView: View {
                 NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
                     .receive(on: DispatchQueue.main)
             ) { _ in
+                backToToday()
                 refreshForCurrentTime()
             }
             .onReceive(
@@ -1708,6 +1720,7 @@ struct HomeView: View {
     private func consumeWeeklyDeepLink() {
         guard appState.pendingWeeklyRecap else { return }
         appState.pendingWeeklyRecap = false
+        backToToday()
 
         let latest = dataStore.profile.weeklySummaries
             .values
@@ -1732,6 +1745,7 @@ struct HomeView: View {
     private func consumePendingDoseDeepLink() {
         guard let pendingId = appState.pendingDoseLogEntryId else { return }
         appState.pendingDoseLogEntryId = nil
+        backToToday()
         guard let entry = dataStore.entries.first(where: { $0.id == pendingId })
         else { return }
         selectedEntry = entry
