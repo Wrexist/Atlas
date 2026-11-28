@@ -103,4 +103,14 @@ final class HabitTargetHistoryTests: XCTestCase {
         XCTAssertEqual(result.currentStreak, 1)
         XCTAssertEqual(result.bestStreak, 1)
     }
+
+    func test_canLog_lastWeek_isAllowed() {
+        XCTAssertTrue(HabitsService.canLog(on: day(0), now: today, calendar: calendar))
+        XCTAssertTrue(HabitsService.canLog(on: day(HabitsService.backfillDays), now: today, calendar: calendar))
+    }
+
+    func test_canLog_olderOrFutureDay_isRefused() {
+        XCTAssertFalse(HabitsService.canLog(on: day(HabitsService.backfillDays + 1), now: today, calendar: calendar))
+        XCTAssertFalse(HabitsService.canLog(on: day(-1), now: today, calendar: calendar))
+    }
 }

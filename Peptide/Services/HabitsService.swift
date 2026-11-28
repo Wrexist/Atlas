@@ -115,6 +115,18 @@ enum HabitsService {
         entry.value >= entryTarget(entry, habit: habit)
     }
 
+    /// How many days back a habit can still be ticked, so one forgotten
+    /// tick before midnight doesn't cost the streak.
+    static let backfillDays = 7
+
+    /// True for today and the `backfillDays` days before it.
+    static func canLog(on day: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        guard let earliest = calendar.date(byAdding: .day, value: -backfillDays, to: today) else { return false }
+        let shown = calendar.startOfDay(for: day)
+        return shown >= earliest && shown <= today
+    }
+
     /// Entries after a habit's target moves from `old` to `new`: past days
     /// logged without a stamp keep the verdict they had under `old`, and
     /// today is judged against `new`, since it's still being logged.

@@ -54268,6 +54268,26 @@
           }
         }
       }
+    },
+    "Reset count": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nollställ antal"
+          }
+        }
+      }
+    },
+    "%lld of %lld today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld idag"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
