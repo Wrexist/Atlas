@@ -124,18 +124,34 @@ struct ExportSection: View {
             Divider().overlay(AppColor.glassBorder)
             // Folded by default: the one-slice CSVs are for the odd
             // hand-off, so they shouldn't lengthen Settings for everyone.
-            DisclosureGroup(isExpanded: $showsSliceExports) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    sliceButtons(hasLabs: hasLabs, hasMeals: hasMeals, hasOutcomes: hasOutcomes)
+            // A plain row rather than a DisclosureGroup, whose heavier
+            // system chevron and trailing inset matched no other row.
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Button {
+                    AppAnimation.with(AppAnimation.quick) { showsSliceExports.toggle() }
+                } label: {
+                    HStack {
+                        Text("Export one section")
+                            .font(AppFont.subheadline)
+                            .foregroundStyle(AppColor.textPrimary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(AppFont.scaled(11, weight: .semibold))
+                            .foregroundStyle(AppColor.textTertiary)
+                            .rotationEffect(.degrees(showsSliceExports ? 90 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: Spacing.minimumHitTarget)
+                    .contentShape(Rectangle())
                 }
-                .padding(.top, Spacing.sm)
-            } label: {
-                Text("Export one section")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textPrimary)
-                    .frame(minHeight: Spacing.minimumHitTarget, alignment: .leading)
+                .buttonStyle(.plain)
+                .accessibilityValue(showsSliceExports ? Text("Expanded") : Text("Collapsed"))
+
+                if showsSliceExports {
+                    sliceButtons(hasLabs: hasLabs, hasMeals: hasMeals, hasOutcomes: hasOutcomes)
+                        .transition(.opacity)
+                }
             }
-            .tint(AppColor.textSecondary)
         }
     }
 
