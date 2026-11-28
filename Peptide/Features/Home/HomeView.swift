@@ -34,14 +34,6 @@ struct HomeView: View {
     /// derived models; `checkInSleep` is the Health part, fetched apart.
     @State private var weeklyCheckIn: WeeklyCheckIn?
     @State private var checkInSleep: [(date: Date, value: Double)] = []
-    /// Cycle-milestone prompt state. Both are nil unless the
-    /// CycleMilestoneService has surfaced a pending (protocol,
-    /// milestone) pair on appear; the prompt sheet routes into the
-    /// share preview by setting `milestoneShareProtocol`, which drives
-    /// a separate `.sheet(item:)` so SwiftUI cleanly chains the two
-    /// modals across runloop ticks.
-    @State private var milestonePrompt: MilestonePromptItem?
-    @State private var milestoneShareProtocol: PeptideProtocol?
     /// Drives the cycle-completion sheet (Plan A). Set when a user's
     /// active protocol has passed its cycle end and they haven't
     /// already dismissed past the threshold. Cleared via the four
@@ -574,30 +566,6 @@ struct HomeView: View {
                 )
                 .liquidGlassPresentation()
             }
-            .sheet(item: $milestonePrompt) { item in
-                CycleMilestonePromptSheet(
-                    proto: item.proto,
-                    milestone: item.milestone,
-                    onShare: {
-                        let proto = item.proto
-                        milestonePrompt = nil
-                        // Defer one runloop tick so the prompt sheet has
-                        // finished dismissing before the share sheet mounts —
-                        // SwiftUI can't chain two sheets in the same tick.
-                        Task { @MainActor in
-                            try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
-                            milestoneShareProtocol = proto
-                        }
-                    },
-                    onDismiss: { milestonePrompt = nil }
-                )
-                .liquidGlassPresentation(detents: [.medium])
-                // Every exit — share, dismiss or swipe-down — marks the
-                // milestone shown so it doesn't re-fire on the next appear.
-                .onDisappear {
-                    CycleMilestoneService.shared.markShown(item.milestone, for: item.proto)
-                }
-            }
             .sheet(item: $completionPrompt) { item in
                 CycleCompletionPromptSheet(
                     proto: item.proto,
@@ -644,11 +612,6 @@ struct HomeView: View {
                     }
                     completionPromptResolved = false
                 }
-            }
-            .sheet(item: $milestoneShareProtocol) { proto in
-                ShareCardSheet(subject: .singleProtocol(proto))
-                    .environment(dataStore)
-                    .liquidGlassPresentation()
             }
             .overlay(alignment: .top) {
                 // Bevel-style sync-complete pill. The toast manages
@@ -697,7 +660,7 @@ struct HomeView: View {
                 guard phase == .active else { return }
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
-                checkMilestonePrompt()
+                checkCompletionPrompt()
             }
             // Neither notification promises main-thread delivery.
             .onReceive(
@@ -731,7 +694,7 @@ struct HomeView: View {
                 }
             }
             .onAppear {
-                checkMilestonePrompt()
+                checkCompletionPrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
                 Task { await loadWeeklySummary(forceRefresh: false) }
@@ -1715,23 +1678,18 @@ struct HomeView: View {
         selectedEntry = entry
     }
 
-    /// Surfaces the next pending Day-7 / Day-30 / cycle-complete prompt
-    /// when Home becomes visible. Skipped when another sheet is already
-    /// up so we never stack modals on top of each other.
-    ///
-    /// Cycle-completion prompts (Plan A: an `.active` protocol whose
-    /// cycle window ended) take priority over share milestones — the
-    /// user has to resolve state-transition decisions before we ask
-    /// them to share. Only one prompt fires per Home appear.
-    private func checkMilestonePrompt() {
+    /// Surfaces the cycle-completion prompt (Plan A: an `.active`
+    /// protocol whose cycle window ended) when Home becomes visible.
+    /// Skipped when another sheet is already up so we never stack modals
+    /// on top of each other. Sharing is never prompted here: it stays on
+    /// the protocol detail's share button.
+    private func checkCompletionPrompt() {
         // TabView can call onAppear for retained, off-screen tabs during
         // modal transitions. A Today prompt must never replace Train's
         // workout cover or completion summary. Screenshot runs stay
         // clear of prompts so captures and tab taps aren't covered.
         guard !ScreenshotMode.shared.isEnabled,
               appState.selectedTab == .today,
-              milestonePrompt == nil,
-              milestoneShareProtocol == nil,
               completionPrompt == nil
         else { return }
 
@@ -1744,27 +1702,16 @@ struct HomeView: View {
         // sweep here too keeps the two surfaces consistent.
         dataStore.performCycleAutoCompletion()
         CycleCompletionService.shared.pruneState(keeping: dataStore.protocols)
-        CycleMilestoneService.shared.pruneSuppression(keeping: dataStore.protocols)
 
-        // Completion prompt wins when present.
-        if let pending = CycleCompletionService.shared.pendingCompletion(in: dataStore.protocols) {
-            let days = max(0, daysPastCycleEnd(of: pending))
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(800))
-                guard appState.selectedTab == .today, completionPrompt == nil, !Self.isAnotherPromptShowing else { return }
-                completionPrompt = CompletionPromptItem(proto: pending, daysPastEnd: days)
-            }
+        guard let pending = CycleCompletionService.shared.pendingCompletion(in: dataStore.protocols) else {
             return
         }
-
-        guard let pending = CycleMilestoneService.shared.pendingMilestone(in: dataStore.protocols) else {
-            return
-        }
+        let days = max(0, daysPastCycleEnd(of: pending))
         // Defer slightly so the home tab's appear animation lands first.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(800))
-            guard appState.selectedTab == .today, milestonePrompt == nil, !Self.isAnotherPromptShowing else { return }
-            milestonePrompt = MilestonePromptItem(proto: pending.proto, milestone: pending.milestone)
+            guard appState.selectedTab == .today, completionPrompt == nil, !Self.isAnotherPromptShowing else { return }
+            completionPrompt = CompletionPromptItem(proto: pending, daysPastEnd: days)
         }
     }
 
@@ -1794,11 +1741,6 @@ struct HomeView: View {
         var id: String { "\(proto.id.uuidString):\(Int(proto.startDate.timeIntervalSince1970))" }
     }
 
-    private struct MilestonePromptItem: Identifiable {
-        let proto: PeptideProtocol
-        let milestone: CycleMilestoneService.Milestone
-        var id: String { "\(proto.id.uuidString):\(milestone.rawValue)" }
-    }
 
     // The "Create your first protocol" empty state moved to the
     // Library tab (PeptideListView) — protocol creation now lives

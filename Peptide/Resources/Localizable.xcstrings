@@ -745,16 +745,6 @@
         }
       }
     },
-    "%@ is complete. Drop the wrap-up into a story.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ är klar. Dela sammanfattningen i en story."
-          }
-        }
-      }
-    },
     "%@ is ready in Routines.": {
       "localizations": {
         "sv": {
@@ -5738,16 +5728,6 @@
         }
       }
     },
-    "30 days in on %@. Share your progress.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "30 dagar in i %@. Dela dina framsteg."
-          }
-        }
-      }
-    },
     "30 seconds. Helps Atlas spot what's working.": {
       "localizations": {
         "sv": {
@@ -9581,16 +9561,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En kalkylator för enhetsomvandling i utbildningssyfte. Den rekommenderar ingen mängd. Följ din läkares instruktioner."
-          }
-        }
-      }
-    },
-    "A week of consistency on %@ — show off the streak.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En vecka av kontinuitet med %@ – visa upp din svit."
           }
         }
       }
@@ -33955,16 +33925,6 @@
         }
       }
     },
-    "Share now": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dela nu"
-          }
-        }
-      }
-    },
     "Share onboarding diagnostics": {
       "localizations": {
         "sv": {
@@ -34001,26 +33961,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dela pass"
-          }
-        }
-      }
-    },
-    "Share your 30-day protocol card?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dela ditt 30-dagarskort för protokollet?"
-          }
-        }
-      }
-    },
-    "Share your week 1 snapshot?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dela din ögonblicksbild från vecka 1?"
           }
         }
       }
@@ -41237,16 +41177,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du har kommit in i en ny tidszon"
-          }
-        }
-      }
-    },
-    "You finished a cycle! Share your results?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du har slutfört en cykel! Vill du dela resultatet?"
           }
         }
       }

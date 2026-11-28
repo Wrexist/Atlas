@@ -645,9 +645,8 @@ final class DataStore {
     /// Starts a fresh cycle for an existing protocol — same compounds,
     /// same schedule, `startDate` reset to today, status flipped back
     /// to `.active`. Used by the cycle-completion prompt's "Start new
-    /// cycle" action. CycleMilestoneService keys on `startDate` so
-    /// Day-7 / Day-30 / Complete prompts fire fresh for the new
-    /// cycle without manual reset. Returns false, changing nothing, when
+    /// cycle" action. CycleCompletionService keys on `startDate`, so the
+    /// new cycle's end prompts afresh. Returns false, changing nothing, when
     /// re-activating an inactive protocol would exceed the free-tier cap
     /// — callers surface the paywall, as with `updateProtocolStatus`.
     @discardableResult
