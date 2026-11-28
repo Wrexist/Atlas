@@ -5408,6 +5408,17 @@
         }
       }
     },
+    "1 low, 5 great": {
+      "comment": "Caption under the protocol journal's 1-5 mood picker.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 lågt, 5 toppen"
+          }
+        }
+      }
+    },
     "1 month": {
       "localizations": {
         "sv": {
@@ -7712,6 +7723,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minuter per pass"
+          }
+        }
+      }
+    },
+    "Mood 1 of 5, low": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humör 1 av 5, lågt"
+          }
+        }
+      }
+    },
+    "Mood 5 of 5, great": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humör 5 av 5, toppen"
           }
         }
       }
