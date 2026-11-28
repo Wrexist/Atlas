@@ -54298,6 +54298,56 @@
           }
         }
       }
+    },
+    "Discard %lld selected exercises?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discard %lld selected exercise?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discard %lld selected exercises?"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Släng %lld vald övning?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Släng %lld valda övningar?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Keep choosing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsätt välja"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
