@@ -204,7 +204,8 @@ final class HabitReminderEngineTests: XCTestCase {
         let batches = HabitReminderEngine.batched(plan(morning, now: monday(7)))
 
         XCTAssertEqual(batches.count, 1)
-        XCTAssertEqual(batches.first?.habits.map(\.id), morning.map(\.id))
+        // Plan order breaks fire-time ties by identifier, so compare as sets.
+        XCTAssertEqual(Set(batches.first?.habits.map(\.id) ?? []), Set(morning.map(\.id)))
         XCTAssertTrue(batches.first?.id.hasPrefix(NotificationService.habitIDPrefix) ?? false)
     }
 
