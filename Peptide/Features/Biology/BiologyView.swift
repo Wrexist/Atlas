@@ -504,7 +504,8 @@ struct BiologyView: View {
                 text: BiologyBriefEngine.brief(
                     $0,
                     unit: dataStore.profile.bodyMetrics.unit,
-                    journal: HealthJournalStore.shared.entries
+                    journal: HealthJournalStore.shared.entries,
+                    outcomes: dataStore.profile.outcomeHistory
                 )
             )
         }

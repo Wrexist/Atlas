@@ -4,8 +4,9 @@ import Foundation
 /// estimate, its trend, and each signal's reading, reference and pull.
 /// Signals are worded with the same presentation the drivers card uses,
 /// so the model reads what the user sees, in the user's language and units.
-/// The last two weeks of the health journal ride along, so the chat can
-/// connect how the user felt to what the signals did.
+/// The last two weeks of the health journal ride along, with each day's
+/// mood from the daily check-in, so the chat can connect how the user
+/// felt to what the signals did.
 enum BiologyBriefEngine {
 
     static let journalDays = 14
@@ -16,7 +17,9 @@ enum BiologyBriefEngine {
         _ resolved: BioAgeStateResolver.Resolved,
         unit: MeasurementUnit,
         journal: [HealthJournalEntry] = [],
-        now: Date = .now
+        outcomes: [OutcomeEntry] = [],
+        now: Date = .now,
+        calendar: Calendar = .current
     ) -> String {
         var lines = [headline(resolved)]
         if let trend = trendLine(resolved.trend) {
@@ -32,11 +35,11 @@ enum BiologyBriefEngine {
         if !missing.isEmpty {
             lines.append("Not available: " + missing.map(\.displayName).joined(separator: ", ") + ".")
         }
-        let recent = journal
+        let recent = HealthJournalEntry.withCheckInMoods(journal, outcomes: outcomes, addingCheckInDays: true, calendar: calendar)
             .filter { now.timeIntervalSince($0.day) < Double(journalDays) * 86_400 }
             .sorted { $0.day < $1.day }
         if !recent.isEmpty {
-            lines.append("Health journal (mood 1–5, the user's own words):")
+            lines.append("Health journal (mood 1–5 from the daily check-in; notes in the user's own words):")
             lines += recent.map(journalLine)
         }
         return lines.joined(separator: "\n")

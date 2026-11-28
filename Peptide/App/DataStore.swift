@@ -1744,6 +1744,12 @@ final class DataStore {
         save()
     }
 
+    /// Sets the day's check-in mood from the Biology journal, so the
+    /// check-in stays the one record of how the user felt.
+    func logMood(_ mood: Int, on date: Date = Date()) {
+        logOutcome(LifestyleDataLogic.outcome(settingMood: mood, on: date, in: profile))
+    }
+
     /// Today's check-in if the user has filled one in already, else
     /// nil — drives the prompt-vs-summary state of the daily card.
     func outcome(for date: Date = Date()) -> OutcomeEntry? {

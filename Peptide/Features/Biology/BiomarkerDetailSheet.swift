@@ -323,7 +323,15 @@ struct BiomarkerDetailSheet: View {
     /// Journal days in the range, drawn as dots along the time axis so a
     /// dip can be read against the day the user wrote about.
     private var journalMarkers: [JournalChartMarkerEngine.Marker] {
-        JournalChartMarkerEngine.markers(from: journal.entries, in: rangeDomain, calendar: .current)
+        JournalChartMarkerEngine.markers(
+            from: HealthJournalEntry.withCheckInMoods(
+                journal.entries,
+                outcomes: dataStore.profile.outcomeHistory,
+                addingCheckInDays: false
+            ),
+            in: rangeDomain,
+            calendar: .current
+        )
     }
     private var chartSecondarySamples: [BiomarkerSnapshot.Sample] { inRange(snapshot.secondarySamples) }
 

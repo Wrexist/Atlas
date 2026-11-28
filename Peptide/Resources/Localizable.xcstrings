@@ -54298,6 +54298,16 @@
           }
         }
       }
+    },
+    "Anything worth noting today?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Något värt att notera idag?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
