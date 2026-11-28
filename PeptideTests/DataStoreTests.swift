@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import Peptide
 
@@ -908,19 +909,49 @@ final class DataStoreTests: XCTestCase {
         )
         store.addProtocol(proto)
         // Entry generated before the flight: 8:00 in the old zone reads
-        // as 13:00 here.
+        // as 13:00 here, and carries the slot id the old zone gave it,
+        // which is the id the regenerated 8:00 dose gets here.
         let oldZoneTime = try XCTUnwrap(Calendar.current.date(bySettingHour: 13, minute: 0, second: 0, of: Date()))
+        var oldZoneCalendar = Calendar(identifier: .gregorian)
+        oldZoneCalendar.timeZone = try XCTUnwrap(
+            TimeZone(secondsFromGMT: TimeZone.current.secondsFromGMT(for: oldZoneTime) - 5 * 3600)
+        )
+        let slotID = ProtocolEntry.scheduledID(
+            protocolId: proto.id, peptideId: MockPeptides.bpc157.id,
+            date: oldZoneTime, calendar: oldZoneCalendar
+        )
         store.entries.removeAll { $0.protocolId == proto.id }
         store.entries.append(ProtocolEntry(
-            id: UUID(), protocolId: proto.id, peptide: MockPeptides.bpc157,
+            id: slotID, protocolId: proto.id, peptide: MockPeptides.bpc157,
             date: oldZoneTime, dose: "250 mcg", notes: "", completed: false
         ))
+        store.flushPendingSave()
 
         store.acknowledgeTimezone(TimeZone.current.identifier)
+        store.flushPendingSave()
+        store.reloadFromDisk()
 
         let todays = store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) }
         XCTAssertEqual(todays.map { Calendar.current.component(.hour, from: $0.date) }, [8],
-                       "Keep must put today's dose at the wall-clock time its reminder fires")
+                       "Keep must put today's dose at the wall-clock time its reminder fires, on disk too")
+    }
+
+    func test_toggleOneEntry_otherEntryEditedOnDisk_keepsDiskEdit() throws {
+        store.flushPendingSave()
+        let toggled = try XCTUnwrap(store.entries.first)
+        let untouched = try XCTUnwrap(store.entries.first { $0.id != toggled.id })
+        let context = try XCTUnwrap(SwiftDataRepository.shared.contextForTesting)
+        let untouchedID = untouched.id
+        let rows = try context.fetch(FetchDescriptor<StoredEntry>(predicate: #Predicate { $0.id == untouchedID }))
+        let row = try XCTUnwrap(rows.first)
+        row.notes = "Edited on another device"
+        try context.save()
+
+        store.toggleEntry(toggled.id)
+        store.flushPendingSave()
+
+        XCTAssertEqual(row.notes, "Edited on another device",
+                       "A save must write only the doses this device changed")
     }
 
     // MARK: - Persistence failure must not update projections

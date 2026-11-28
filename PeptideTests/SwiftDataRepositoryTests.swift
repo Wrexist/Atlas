@@ -204,6 +204,21 @@ final class SwiftDataRepositoryTests: XCTestCase {
         XCTAssertEqual(rows.map(\.completed), [entry.completed, entry.completed])
     }
 
+    func test_upsertEntries_sameIDAtShiftedDate_storesNewDate() throws {
+        let entry = try XCTUnwrap(sampleEntries().first)
+        repo.upsertEntries([entry])
+        let shifted = ProtocolEntry(
+            id: entry.id, protocolId: entry.protocolId, peptide: entry.peptide,
+            date: entry.date.addingTimeInterval(5 * 3600), dose: entry.dose,
+            notes: entry.notes, completed: entry.completed
+        )
+
+        repo.upsertEntries([shifted])
+
+        XCTAssertEqual(repo.loadEntries().map(\.date), [shifted.date],
+                       "A dose moved to a new absolute time must keep that time on disk")
+    }
+
     func test_loadProtocols_withDuplicateStoredRows_returnsOneProtocol() throws {
         let proto = MockProtocols.recoveryStack
         let context = try XCTUnwrap(repo.contextForTesting)

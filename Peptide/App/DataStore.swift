@@ -109,6 +109,11 @@ final class DataStore {
     @ObservationIgnored private var entriesNeedSave = false
     @ObservationIgnored private var profileNeedsSave = false
 
+    /// Entries as this device last read them from, or wrote them to, the
+    /// store. A save upserts only the entries that differ from it, so one
+    /// dose toggle doesn't fetch and rewrite the whole dose history.
+    @ObservationIgnored private var persistedEntries: [UUID: ProtocolEntry] = [:]
+
     /// The profile as this device last read it from, or wrote it to, the
     /// store. Saves pass it as the baseline so a column this device
     /// didn't edit keeps whatever another device synced into it, rather
@@ -230,7 +235,7 @@ final class DataStore {
             // row for it yet, so it stays dirty until the first save
             // writes one.
             protocolsNeedSave = false
-            entriesNeedSave = false
+            markEntriesPersisted()
             profileNeedsSave = savedProfile == nil
             regenerateTodayEntries()
             // Plan C — drain the legacy `profile.workoutHistory` array
@@ -2816,6 +2821,7 @@ final class DataStore {
             let wasDirty = self.entriesNeedSave
             self.entries.append(contentsOf: missing)
             self.entriesNeedSave = wasDirty
+            for entry in missing { self.persistedEntries[entry.id] = entry }
         }
     }
 
@@ -2858,7 +2864,7 @@ final class DataStore {
         if protocolsNeedSave || entriesNeedSave { dropProtocolsDeletedElsewhere() }
         if protocolsNeedSave { repo.upsertProtocols(protocols) }
         if entriesNeedSave {
-            let deletedElsewhere = repo.upsertEntries(entries)
+            let deletedElsewhere = repo.upsertEntries(entriesChangedSinceSave)
             if !deletedElsewhere.isEmpty { entries.removeAll { deletedElsewhere.contains($0.id) } }
         }
         for id in pendingProtocolDeletions {
@@ -2902,7 +2908,7 @@ final class DataStore {
         // drained here rather than above so a failed batch re-attempts
         // them too; deleting an already-deleted row is a no-op.
         protocolsNeedSave = false
-        entriesNeedSave = false
+        markEntriesPersisted()
         profileNeedsSave = false
         persistedProfile = profile
         pendingProtocolDeletions.removeAll()
@@ -2914,6 +2920,18 @@ final class DataStore {
 
         updateWidgetData()
         updateWatchData()
+    }
+
+    private var entriesChangedSinceSave: [ProtocolEntry] {
+        entries.filter { entry in
+            guard let persisted = persistedEntries[entry.id] else { return true }
+            return !persisted.storesSameRow(as: entry)
+        }
+    }
+
+    private func markEntriesPersisted() {
+        entriesNeedSave = false
+        persistedEntries = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     }
 
     /// A protocol another device deleted, whose CloudKit import landed
@@ -3380,7 +3398,7 @@ final class DataStore {
         // `regenerateTodayEntries`, which can legitimately add today's
         // rows and re-dirties `entries` when it does.
         protocolsNeedSave = false
-        entriesNeedSave = false
+        markEntriesPersisted()
         regenerateTodayEntries()
         // Routines and fasts from another device (or the new iCloud
         // account) would otherwise show only once their screen next
@@ -3543,7 +3561,7 @@ final class DataStore {
         // Everything assigned above is now on disk; left dirty, the next
         // save would upsert the whole restore a second time.
         protocolsNeedSave = false
-        entriesNeedSave = false
+        markEntriesPersisted()
         profileNeedsSave = false
         persistedProfile = newProfile
 

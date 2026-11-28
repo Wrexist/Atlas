@@ -244,6 +244,10 @@ final class StoredEntry {
     }
 
     func update(from entry: ProtocolEntry) throws {
+        // A scheduled dose's id is its local wall-clock slot, so the same
+        // id can come back at a new absolute time after a zone change.
+        assignIfChanged(self, \.date, entry.date)
+        assignIfChanged(self, \.protocolId, entry.protocolId)
         assignIfChanged(self, \.completed, entry.completed)
         assignIfChanged(self, \.actualDose, entry.actualDose)
         assignIfChanged(self, \.actualTime, entry.actualTime)
