@@ -33,6 +33,10 @@ struct WorkoutFocusView: View {
             VStack(spacing: Spacing.md) {
                 adjustmentBanner
                 if let entry {
+                    WorkoutProgressHeader(session: session, unit: unit) { exerciseID in
+                        service.previousSessionSets(forExerciseID: exerciseID)
+                    }
+                    .padding(.top, Spacing.sm)
                     WorkoutExerciseHero(exercise: exercise)
                         .id(exercise?.id)
                         .transition(.opacity)
@@ -41,6 +45,7 @@ struct WorkoutFocusView: View {
                         .padding(.top, Spacing.sm)
                     exerciseStrip
                     setPanel(entry)
+                    WorkoutMuscleProgressCard(session: session)
                 } else {
                     EmptyStateView(
                         icon: "dumbbell", title: "Your workout starts here",
