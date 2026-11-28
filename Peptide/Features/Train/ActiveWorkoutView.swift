@@ -237,6 +237,21 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: Spacing.lg) {
                         if let liveSession = sessionService.activeSession {
                             heroHeader(for: liveSession)
+                            // A set checked here starts a rest; without this
+                            // it would run unseen until the haptic.
+                            if let rest = liveSession.focus?.rest, !liveSession.isPaused {
+                                GlassCard {
+                                    WorkoutFocusRestHeader(
+                                        rest: rest,
+                                        target: WorkoutFocusView.restTitle(
+                                            rest, in: liveSession, currentEntryID: nil, library: library
+                                        ),
+                                        onSkip: { Haptics.selection(); sessionService.skipRest() },
+                                        onAdjust: { Haptics.selection(); sessionService.adjustRest(by: $0) },
+                                        onUndo: { Haptics.selection(); sessionService.undoRestSourceSet() }
+                                    )
+                                }
+                            }
                             SessionMuscleCard(session: liveSession)
                             if liveSession.isPaused {
                                 // Says why the sets' checks don't respond.
