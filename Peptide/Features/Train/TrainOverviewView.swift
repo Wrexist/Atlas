@@ -479,11 +479,13 @@ struct TrainOverviewView: View {
         .accessibilityLabel("View workout history")
     }
 
+    /// Quick start is hidden while a workout runs: `sessions` is finished
+    /// history only, so before the first save it would otherwise sit under
+    /// the Resume banner, and starting from it discards the active session.
+    @ViewBuilder
     private var recentWorkoutsCard: some View {
-        GlassCard {
-            if sessions.isEmpty {
-                quickStartCard
-            } else {
+        if !sessions.isEmpty {
+            GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     latestWorkoutHeader
                     VStack(spacing: 0) {
@@ -493,6 +495,8 @@ struct TrainOverviewView: View {
                     }
                 }
             }
+        } else if sessionService.activeSession == nil {
+            GlassCard { quickStartCard }
         }
     }
 
