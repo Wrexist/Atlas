@@ -71,15 +71,11 @@ struct ProtocolAdjustmentSheet: View {
         ProtocolAdjustmentEngine.diff(original: originalPeptides, proposed: proposedPeptides)
     }
 
-    private var sideEffectKey: String? {
-        ProtocolAdjustmentEngine.sideEffectKey(from: warning.title)
-    }
-
     private var relocations: [ProtocolAdjustmentEngine.Relocation] {
         ProtocolAdjustmentEngine.relocations(
             for: diff.removed,
             sourceProtocolId: selectedProtocolId,
-            sideEffectKey: sideEffectKey,
+            sideEffectKey: warning.sideEffect,
             in: allActiveProtocols
         )
     }

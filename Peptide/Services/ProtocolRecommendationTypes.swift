@@ -81,6 +81,10 @@ extension ProtocolRecommendationEngine {
         let peptides: [String]
         let icon: String
         var kind: Kind = .general
+        /// The normalized side effect a compounding warning is about, in
+        /// English; nil for every other warning. Read this, never the
+        /// localized title, to know which effect is in play.
+        var sideEffect: String? = nil
 
         enum Severity: Comparable {
             case info, caution, danger

@@ -297,6 +297,19 @@ final class ProtocolRecommendationEngineTests: XCTestCase {
         XCTAssertTrue(hasCompounding, "3+ peptides sharing nausea side effect should trigger compounding warning")
     }
 
+    /// The adjustment sheet reads the effect from the warning, not from
+    /// its translated title, whose quotes differ by language.
+    func test_compoundingSideEffects_carriesTheEffectKey() {
+        let nauseaPeptides = database.filter {
+            $0.sideEffects.contains(where: { $0.lowercased().contains("nausea") })
+        }
+        let stack = Array(nauseaPeptides.prefix(4))
+        guard stack.count >= 3 else { return XCTFail("Fixture peptides missing from the database") }
+        let warnings = ProtocolRecommendationEngine.warnings(for: stack)
+        XCTAssertTrue(warnings.contains { $0.sideEffect == "nausea" })
+        XCTAssertTrue(warnings.filter { !$0.title.contains("Compounding") }.allSatisfy { $0.sideEffect == nil })
+    }
+
     func test_categoryOverload_triggersAt4() {
         // Need 4+ peptides in same category (growth)
         let growthPeptides = database.filter { $0.category == .growth }.prefix(5)

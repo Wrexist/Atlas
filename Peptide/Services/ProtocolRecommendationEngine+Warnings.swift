@@ -43,11 +43,12 @@ extension ProtocolRecommendationEngine {
         for (effect, names) in sideEffectPeptides where names.count >= 3 {
             warnings.append(Warning(
                 severity: .caution,
-                title: String(localized: "Compounding \"\(effect)\" risk"),
+                title: String(localized: "Compounding \"\(localizedSideEffect(effect))\" risk"),
                 detail: String(localized: "\(names.count) peptides in your protocol share this side effect, which may intensify."),
                 suggestion: String(localized: "Discuss this overlap with a qualified clinician before continuing the protocol."),
                 peptides: names.sorted(),
-                icon: "waveform.path.ecg"
+                icon: "waveform.path.ecg",
+                sideEffect: effect
             ))
         }
 
@@ -349,6 +350,30 @@ extension ProtocolRecommendationEngine {
         }
 
         return warnings
+    }
+
+    /// The display name of a normalized side effect. Keywords have catalog
+    /// entries; anything else is the database's own wording.
+    static func localizedSideEffect(_ key: String) -> String {
+        switch key {
+        case "injection site": String(localized: "injection site", comment: "Side effect, in a warning title")
+        case "blood pressure": String(localized: "blood pressure", comment: "Side effect, in a warning title")
+        case "blood sugar": String(localized: "blood sugar", comment: "Side effect, in a warning title")
+        case "water retention": String(localized: "water retention", comment: "Side effect, in a warning title")
+        case "joint pain": String(localized: "joint pain", comment: "Side effect, in a warning title")
+        case "nausea": String(localized: "nausea", comment: "Side effect, in a warning title")
+        case "headache": String(localized: "headache", comment: "Side effect, in a warning title")
+        case "fatigue": String(localized: "fatigue", comment: "Side effect, in a warning title")
+        case "dizziness": String(localized: "dizziness", comment: "Side effect, in a warning title")
+        case "flushing": String(localized: "flushing", comment: "Side effect, in a warning title")
+        case "appetite": String(localized: "appetite", comment: "Side effect, in a warning title")
+        case "cortisol": String(localized: "cortisol", comment: "Side effect, in a warning title")
+        case "insulin": String(localized: "insulin", comment: "Side effect, in a warning title")
+        case "numbness": String(localized: "numbness", comment: "Side effect, in a warning title")
+        case "tingling": String(localized: "tingling", comment: "Side effect, in a warning title")
+        case "swelling": String(localized: "swelling", comment: "Side effect, in a warning title")
+        default: key
+        }
     }
 
     private static func normalizedSideEffect(_ raw: String) -> String {

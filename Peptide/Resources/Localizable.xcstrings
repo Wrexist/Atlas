@@ -6328,6 +6328,16 @@
         }
       }
     },
+    "appetite": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aptit"
+          }
+        }
+      }
+    },
     "Ask Atlas": {
       "localizations": {
         "sv": {
@@ -6454,6 +6464,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "BDNF-uppregleringen kvarstår under uppehållet; förhindrar receptoranpassning"
+          }
+        }
+      }
+    },
+    "blood pressure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodtryck"
+          }
+        }
+      }
+    },
+    "blood sugar": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodsocker"
           }
         }
       }
@@ -6899,6 +6929,16 @@
         }
       }
     },
+    "cortisol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kortisol"
+          }
+        }
+      }
+    },
     "Crash details only — never health data": {
       "localizations": {
         "sv": {
@@ -6975,6 +7015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diastoliskt"
+          }
+        }
+      }
+    },
+    "dizziness": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yrsel"
           }
         }
       }
@@ -7181,6 +7231,16 @@
         }
       }
     },
+    "fatigue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trötthet"
+          }
+        }
+      }
+    },
     "Fewer": {
       "localizations": {
         "sv": {
@@ -7207,6 +7267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flexibel tidpunkt. Topikalt på huden; subkutant för systemisk verkan"
+          }
+        }
+      }
+    },
+    "flushing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rodnad"
           }
         }
       }
@@ -7421,6 +7491,16 @@
         }
       }
     },
+    "headache": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "huvudvärk"
+          }
+        }
+      }
+    },
     "How has it moved over the last 90 days?": {
       "localizations": {
         "sv": {
@@ -7501,6 +7581,26 @@
         }
       }
     },
+    "injection site": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reaktion vid injektionsstället"
+          }
+        }
+      }
+    },
+    "insulin": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "insulin"
+          }
+        }
+      }
+    },
     "Intranasal. Evening use provides anxiolytic benefit for sleep": {
       "localizations": {
         "sv": {
@@ -7517,6 +7617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intranasalt. Håll 15+ min mellan doserna om du även använder Selank"
+          }
+        }
+      }
+    },
+    "joint pain": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ledsmärta"
           }
         }
       }
@@ -7824,6 +7934,16 @@
         }
       }
     },
+    "nausea": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "illamående"
+          }
+        }
+      }
+    },
     "Needs Watch": {
       "localizations": {
         "sv": {
@@ -7960,6 +8080,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inget loggat den dagen."
+          }
+        }
+      }
+    },
+    "numbness": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "domningar"
           }
         }
       }
@@ -8585,6 +8715,16 @@
         }
       }
     },
+    "swelling": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "svullnad"
+          }
+        }
+      }
+    },
     "Systemic action — injection site less important than BPC-157": {
       "localizations": {
         "sv": {
@@ -8661,6 +8801,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dessa använder olika vägar och kombineras generellt utan överlappning. Alla främjar dock angiogenes — var försiktig vid tidigare cancersjukdom."
+          }
+        }
+      }
+    },
+    "tingling": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stickningar"
           }
         }
       }
@@ -8841,6 +8991,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vattenmål"
+          }
+        }
+      }
+    },
+    "water retention": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vätskeansamling"
           }
         }
       }
