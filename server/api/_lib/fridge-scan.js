@@ -90,7 +90,7 @@ brand: the brand when it is legible, else null.
 amount: the package size when printed or obvious ("1 l", "500 g", "6-pack"), in the user's language, else null.
 place: where it belongs — freezer for frozen goods, pantry for dry goods, tins and unopened shelf-stable items on a counter, fridge for everything else. Use what the photo shows when it shows a fridge or freezer.
 shelf_days: how many days it typically keeps from today if stored as in the photo, assuming it was just bought. Fresh meat and fish 2–3, minced meat 1–2, milk 7, yoghurt 10, hard cheese 30, fresh produce by kind, frozen goods 90. Null for shelf-stable goods that keep for many months.
-printed_expiry: only when a use-by or best-before date is clearly legible on the pack, as YYYY-MM-DD; never guess.
+printed_expiry: only when a use-by or best-before date is clearly legible on the pack, as YYYY-MM-DD; never guess. When the printed date has no year, use the year that puts it soonest on or after today; if that is impossible, return null.
 pantry_key: the one key from the user's ingredient list that this product is; for example "Arla mellanmjölk" is "milk", "Kycklingfilé" is "chicken breast". Null when nothing in the list is the same food. Never invent a key.
 box: where the product (or the group) sits in the photo, as fractions of the image width and height from the top-left corner (0 to 1). Tight around the product.
 kcal_100g, protein_100g, carbs_100g, fat_100g: typical values per 100 g for this product, from the label when legible; null when you cannot estimate sensibly.
@@ -110,8 +110,24 @@ function pantryKeysOf(raw) {
   return raw.pantry_keys;
 }
 
+const DAY_MS = 86_400_000;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The user's calendar day, so a printed date without a year lands in the
+ * right one. The app sends its local day; anything malformed, or more
+ * than a day from the server's UTC date, falls back to that UTC date.
+ */
+export function todayOf(raw, now = new Date()) {
+  const serverDay = now.toISOString().slice(0, 10);
+  if (typeof raw !== 'string' || !ISO_DAY.test(raw)) return serverDay;
+  const time = Date.parse(`${raw}T00:00:00Z`);
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== raw) return serverDay;
+  return Math.abs(time - Date.parse(`${serverDay}T00:00:00Z`)) <= DAY_MS ? raw : serverDay;
+}
+
 /** Builds the Anthropic request, or null for a payload the app doesn't send. */
-export function buildFridgeScanRequest(raw) {
+export function buildFridgeScanRequest(raw, now = new Date()) {
   if (!raw || typeof raw !== 'object') return null;
   const image = imageContent(raw.image);
   const keys = pantryKeysOf(raw);
@@ -119,6 +135,7 @@ export function buildFridgeScanRequest(raw) {
 
   const effort = EFFORTS.has(process.env.FRIDGE_SCAN_EFFORT) ? process.env.FRIDGE_SCAN_EFFORT : 'low';
   const lines = [
+    `Today is ${todayOf(raw.today, now)}.`,
     `User locale: ${localeTag(raw.locale)}. Write names and amounts in this locale's language.`,
     keys.length ? `Ingredient keys: ${keys.join(', ')}` : 'Ingredient keys: none; pantry_key is always null.',
   ];
