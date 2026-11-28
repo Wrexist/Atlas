@@ -54268,6 +54268,26 @@
           }
         }
       }
+    },
+    "Sets in the 7 days up to this workout, toward each muscle's weekly target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set under de 7 dagarna fram till det här passet, mot varje muskels veckomål"
+          }
+        }
+      }
+    },
+    "%@, %lld of %lld sets in the last 7 days, %lld from this workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld av %3$lld set de senaste 7 dagarna, %4$lld från det här passet"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
