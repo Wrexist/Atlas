@@ -122,10 +122,12 @@ enum FridgeScanService {
         )
     }
 
-    /// Days either side of today a printed date may fall: a misread one
-    /// outside it, such as a yearless date read into last year, falls
-    /// back to the shelf-life guess.
-    static let printedExpiryWindow = -60...1100
+    /// Days either side of today a printed date may fall; outside it the
+    /// date is a misread and the shelf-life guess stands in. The past side
+    /// is wide on purpose: a guess there would show long-expired food as
+    /// fresh, while a yearless date read into last year shows as expired,
+    /// which the user sees and corrects.
+    static let printedExpiryWindow = -730...1100
 
     /// `now` as the Gregorian yyyy-MM-dd day in `calendar`'s time zone,
     /// the anchor the model resolves a printed date without a year from.

@@ -102,8 +102,8 @@ final class FridgeScanServiceTests: XCTestCase {
         XCTAssertNotNil(FridgeScanService.day(from: "2027-06-01", calendar: calendar, now: now))
     }
 
-    func test_day_yearlessDateReadIntoLastYear_isNoDate() {
-        XCTAssertNil(FridgeScanService.day(from: "2025-11-15", calendar: calendar, now: now))
+    func test_day_clearlyExpiredMonthsAgo_keepsThePrintedDate() {
+        XCTAssertNotNil(FridgeScanService.day(from: "2025-11-15", calendar: calendar, now: now))
         XCTAssertNotNil(FridgeScanService.day(from: "2026-10-01", calendar: calendar, now: now))
     }
 
