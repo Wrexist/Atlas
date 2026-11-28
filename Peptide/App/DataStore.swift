@@ -3296,11 +3296,14 @@ final class DataStore {
     func handleAppActivation(now: Date = Date()) {
         bumpVersionIfDayChanged()
         // Views keyed on `revision` ("Workout logged today") must redraw
-        // the morning after even when nothing else changed.
+        // the morning after even when nothing else changed, and so must
+        // the Train overview's week and 7-day muscle map, keyed on
+        // `trainingRevision`.
         let today = Calendar.current.startOfDay(for: now)
         if today != revisionDay {
             revisionDay = today
             revision &+= 1
+            trainingRevision &+= 1
         }
         // Flip any `.active` protocols past the soft auto-complete
         // threshold to `.completed`. Runs BEFORE regenerateTodayEntries

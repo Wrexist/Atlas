@@ -457,6 +457,26 @@ final class DataStoreTests: XCTestCase {
                              "Strips keyed on revision must redraw after midnight")
     }
 
+    func test_handleAppActivation_afterDayChange_incrementsTrainingRevision() throws {
+        store.handleAppActivation()
+        let before = store.trainingRevision
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+
+        store.handleAppActivation(now: tomorrow)
+
+        XCTAssertNotEqual(store.trainingRevision, before,
+                          "The Train overview's week and 7-day map must refresh on a new day")
+    }
+
+    func test_handleAppActivation_sameDay_keepsTrainingRevision() {
+        store.handleAppActivation()
+        let before = store.trainingRevision
+
+        store.handleAppActivation()
+
+        XCTAssertEqual(store.trainingRevision, before)
+    }
+
     func test_handleAppActivation_withNothingToSave_stillPushesWidget() {
         store.handleAppActivation()
         let baseline = store.widgetUpdateCountForTesting
