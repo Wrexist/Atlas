@@ -85,12 +85,28 @@ final class PeptideProtocolCycleTests: XCTestCase {
         XCTAssertEqual(proto.daysRemaining, 56)
     }
 
-    func test_cycleNumber_handlesProtocolWithoutWashout() {
-        // A protocol with no washout simply repeats every
-        // `cycleLengthWeeks`. After 9 weeks of an 8-week cycle the
-        // user is in cycle 2.
-        let proto = makeProtocol(startDate: date(weeksAgo: 9), cycleLengthWeeks: 8, washoutWeeks: 0)
-        XCTAssertEqual(proto.cycleNumber, 2)
+    func test_singleCycleOnItsLastDay_staysCycleOneFinalWeek() {
+        // A protocol without a wash-out runs one cycle and ends. On day
+        // 56 of an 8-week cycle it must not read "C2 · W1".
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 1, day: 5, hour: 9))!
+        let proto = makeProtocol(startDate: start, cycleLengthWeeks: 8, washoutWeeks: 0)
+        let now = calendar.date(byAdding: .day, value: 56, to: start)!
+
+        XCTAssertEqual(proto.weekNumber(now: now, calendar: calendar), 8)
+        XCTAssertEqual(proto.cycleNumber(now: now, calendar: calendar), 1)
+    }
+
+    func test_singleCyclePastItsEnd_staysCycleOneFinalWeek() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 1, day: 5, hour: 9))!
+        let proto = makeProtocol(startDate: start, cycleLengthWeeks: 8, washoutWeeks: 0)
+        let now = calendar.date(byAdding: .day, value: 63, to: start)!
+
+        XCTAssertEqual(proto.weekNumber(now: now, calendar: calendar), 8)
+        XCTAssertEqual(proto.cycleNumber(now: now, calendar: calendar), 1)
     }
 
     func test_cycleNumber_defaultsToOne_forZeroCycleLength() {

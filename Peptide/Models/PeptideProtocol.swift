@@ -375,12 +375,11 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     /// math. `weekOfYear` counts calendar-week boundaries crossed — a
     /// Friday start ticks to "week 2" after only 2 days — so it's
     /// wrong for cycle math. Consistent with `CyclePhaseEngine`.
-    private var elapsedWeeksSinceStart: Int {
-        let cal = Calendar.current
-        let days = cal.dateComponents(
+    private func elapsedWeeksSinceStart(now: Date, calendar: Calendar) -> Int {
+        let days = calendar.dateComponents(
             [.day],
-            from: cal.startOfDay(for: startDate),
-            to: cal.startOfDay(for: Date())
+            from: calendar.startOfDay(for: startDate),
+            to: calendar.startOfDay(for: now)
         ).day ?? 0
         return max(0, days) / 7
     }
@@ -407,32 +406,35 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         return max(days, 0)
     }
 
-    var weekNumber: Int {
-        let weeks = elapsedWeeksSinceStart
-        let totalCycleWeeks = cycleLengthWeeks + washoutWeeks
+    var weekNumber: Int { weekNumber(now: Date()) }
+
+    /// Week of the current on-phase, 1-indexed and clamped to the cycle
+    /// length. Only wash-out protocols repeat: a single-cycle protocol on
+    /// or past its last day stays on its final week instead of wrapping
+    /// back to week 1.
+    func weekNumber(now: Date, calendar: Calendar = .current) -> Int {
         guard cycleLengthWeeks > 0 else { return 1 }
-        if totalCycleWeeks > 0 {
-            // Wrap into the current cycle so a user partway through a
-            // second cycle reads "Week 2" of the new cycle rather than
-            // staying clamped at the first cycle's final week. The
-            // cycle index itself is on `cycleNumber`.
-            let weekInCycle = (weeks % totalCycleWeeks) + 1
-            return max(1, min(weekInCycle, cycleLengthWeeks))
-        }
-        return max(1, min(weeks + 1, cycleLengthWeeks))
+        let weeks = elapsedWeeksSinceStart(now: now, calendar: calendar)
+        guard washoutWeeks > 0 else { return max(1, min(weeks + 1, cycleLengthWeeks)) }
+        // Wrap into the current cycle so a user partway through a second
+        // cycle reads "Week 2" of the new cycle rather than staying
+        // clamped at the first cycle's final week. The cycle index
+        // itself is on `cycleNumber`.
+        let weekInCycle = (weeks % (cycleLengthWeeks + washoutWeeks)) + 1
+        return max(1, min(weekInCycle, cycleLengthWeeks))
     }
 
-    /// Which cycle the user is currently in, 1-indexed. Increments
-    /// every `cycleLengthWeeks + washoutWeeks` weeks since `startDate`,
-    /// so an 8-on / 4-off protocol on its 13th calendar week reads as
-    /// "Cycle 2 · Week 1" (audit Library P2.14). Returns 1 for
-    /// protocols without a defined cycle length.
-    var cycleNumber: Int {
-        guard cycleLengthWeeks > 0 else { return 1 }
-        let totalCycleWeeks = cycleLengthWeeks + washoutWeeks
-        guard totalCycleWeeks > 0 else { return 1 }
-        let weeks = elapsedWeeksSinceStart
-        return max(1, (weeks / totalCycleWeeks) + 1)
+    var cycleNumber: Int { cycleNumber(now: Date()) }
+
+    /// Which cycle the user is in, 1-indexed. Increments every
+    /// `cycleLengthWeeks + washoutWeeks` weeks since `startDate`, so an
+    /// 8-on / 4-off protocol on its 13th calendar week reads as
+    /// "Cycle 2 · Week 1" (audit Library P2.14). A protocol without a
+    /// wash-out runs a single cycle, so it always reads 1.
+    func cycleNumber(now: Date, calendar: Calendar = .current) -> Int {
+        guard cycleLengthWeeks > 0, washoutWeeks > 0 else { return 1 }
+        let weeks = elapsedWeeksSinceStart(now: now, calendar: calendar)
+        return max(1, (weeks / (cycleLengthWeeks + washoutWeeks)) + 1)
     }
 
     /// Floor for `cycleLengthWeeks`. The raw value can be 0 on
