@@ -81,16 +81,18 @@ struct HabitsHeroSnapshot: Equatable {
 /// "what do I do today, and how am I doing?" surface — the first thing the
 /// user sees and acts on.
 ///
-/// Given a past `day` it shows how that day stood, read-only: the chips
-/// stop toggling and the streak line describes the day instead of
-/// inviting a tap.
+/// Given a past `day` it shows how that day stood, and the chips still
+/// toggle — for that day — so a habit done but not ticked can be logged
+/// after the fact. Only habits created after the day stay read-only. The
+/// streak line describes the day instead of inviting a tap, and the ring
+/// doesn't celebrate a back-filled day.
 struct TodayHabitsHero: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(AppState.self) private var appState
     /// Built by HomeView once per store revision, day rollover and
     /// browsed day.
     let snapshot: HabitsHeroSnapshot
-    /// The day shown. Nil follows the live clock — today, read-write.
+    /// The day shown. Nil follows the live clock — today.
     var day: Date?
     @State private var addingNew = false
     @ScaledMetric(relativeTo: .headline) private var emptyIconSize: CGFloat = 40
@@ -114,7 +116,14 @@ struct TodayHabitsHero: View {
         }
     }
 
-    private var isReadOnly: Bool { day != nil }
+    private var isPastDay: Bool { day != nil }
+
+    /// A habit can't have been done on a day before it existed.
+    private func existed(_ habit: Habit, on day: Date?) -> Bool {
+        guard let day else { return true }
+        let calendar = Calendar.current
+        return calendar.startOfDay(for: habit.createdAt) <= calendar.startOfDay(for: day)
+    }
 
     // MARK: - Populated
 
@@ -132,7 +141,7 @@ struct TodayHabitsHero: View {
         HStack(spacing: Spacing.md) {
             ring
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                (isReadOnly ? Text("Habits") : Text("Today's habits"))
+                (isPastDay ? Text("Habits") : Text("Today's habits"))
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                 streakLine
@@ -150,7 +159,7 @@ struct TodayHabitsHero: View {
             strokeWidth: 7,
             gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
             appearAnimated: true,
-            celebrateAtCompletion: !isReadOnly,
+            celebrateAtCompletion: !isPastDay,
             raised: true
         ) {
             if snapshot.dueCount > 0 {
@@ -185,7 +194,7 @@ struct TodayHabitsHero: View {
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
             }
-        } else if isReadOnly {
+        } else if isPastDay {
             (snapshot.dueCount > 0 ? Text("No streak running") : Text("Nothing was due"))
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
@@ -210,9 +219,9 @@ struct TodayHabitsHero: View {
                         currentStreak: item.currentStreak,
                         weeklyCount: item.weeklyCount,
                         weeklyTarget: item.weeklyTarget,
-                        onTap: { dataStore.toggleHabitEntry(habitId: item.habit.id) }
+                        onTap: { dataStore.toggleHabitEntry(habitId: item.habit.id, on: day ?? Date()) }
                     )
-                    .disabled(isReadOnly)
+                    .disabled(!existed(item.habit, on: day))
                 }
             }
         }
@@ -238,10 +247,10 @@ struct TodayHabitsHero: View {
 
     private var summaryAccessibilityLabel: String {
         let progress = snapshot.dueCount > 0
-            ? (isReadOnly
+            ? (isPastDay
                 ? String(localized: "\(snapshot.doneCount) of \(snapshot.dueCount) habits done that day")
                 : String(localized: "\(snapshot.doneCount) of \(snapshot.dueCount) habits done today"))
-            : (isReadOnly ? String(localized: "No habits due that day") : String(localized: "No habits due today"))
+            : (isPastDay ? String(localized: "No habits due that day") : String(localized: "No habits due today"))
         let streak = snapshot.bestCurrentStreak > 0
             ? String(localized: ", \(snapshot.bestCurrentStreak) day streak")
             : ""

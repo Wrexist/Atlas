@@ -1329,10 +1329,11 @@ struct HomeView: View {
         AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleEntry(entry.id) }
     }
 
-    /// Nil on a past day: its supplement checks are a record, not a control.
-    private var supplementToggle: ((UUID) -> Void)? {
-        guard isViewingToday else { return nil }
-        return toggleSupplement
+    /// Checks a supplement off for the shown day, so one taken but not
+    /// ticked yesterday can still be logged. A past day only lists the
+    /// supplements that already existed then.
+    private var supplementToggle: (UUID) -> Void {
+        toggleSupplement
     }
 
     private var supplementManager: (() -> Void)? {
@@ -1345,7 +1346,7 @@ struct HomeView: View {
     private func toggleSupplement(_ id: UUID) {
         let wasTaken = derived.supplements.first(where: { $0.id == id })?.isTaken ?? false
         if wasTaken { Haptics.impact(.soft) } else { Haptics.success() }
-        AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id) }
+        AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id, on: selectedDay) }
     }
 
     private func handleChecklistAction(_ item: TodayChecklistEngine.Item) {

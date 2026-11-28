@@ -7341,6 +7341,26 @@
         }
       }
     },
+    "I did %@ yesterday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag gjorde %@ igår"
+          }
+        }
+      }
+    },
+    "I did it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag gjorde den"
+          }
+        }
+      }
+    },
     "IGF-1 Receptor": {
       "localizations": {
         "sv": {
@@ -7540,6 +7560,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loggar dagens kroppsvikt i den enhet du använder i Atlas."
+          }
+        }
+      }
+    },
+    "Marks it as taken that day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerar som tagen den dagen"
           }
         }
       }
@@ -7800,6 +7830,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anges inte"
+          }
+        }
+      }
+    },
+    "Not ticked yesterday. Did it anyway? Log it. If not, your monthly freeze keeps the streak alive.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte avbockad igår. Gjorde du den ändå? Logga den. Annars håller månadens frysning sviten vid liv."
           }
         }
       }
@@ -8521,6 +8561,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Använd Ipamorelin ensamt (selektivt, ingen höjning av kortisol/prolaktin) tillsammans med en GHRH-analog som CJC-1295 i stället."
+          }
+        }
+      }
+    },
+    "Use monthly freeze": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd månadens frysning"
           }
         }
       }
@@ -20283,16 +20333,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fritt testosteron"
-          }
-        }
-      }
-    },
-    "Freeze": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frys"
           }
         }
       }
@@ -35413,16 +35453,6 @@
         }
       }
     },
-    "Streak at risk. You missed yesterday. Use your monthly freeze to keep your streak.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sviten är i fara. Du missade igår. Använd månadens frysning för att behålla sviten."
-          }
-        }
-      }
-    },
     "Streak paused": {
       "localizations": {
         "sv": {
@@ -41225,16 +41255,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du missar %lld%% av kvällsdoserna. Prova att koppla dem till en rutin."
-          }
-        }
-      }
-    },
-    "You missed yesterday — use your monthly freeze to keep your streak alive.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du missade igår – använd månadens frysning för att hålla sviten vid liv."
           }
         }
       }

@@ -191,12 +191,17 @@ struct TodayChecklistCard: View {
             .buttonStyle(ScalePressStyle(pressedScale: 0.98))
             .accessibilityElement(children: .combine)
             .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
-            .accessibilityHint(row.isTaken ? Text("Marks it as not taken") : Text("Marks it as taken today"))
+            .accessibilityHint(supplementHint(isTaken: row.isTaken))
         } else {
             supplementRowContent(row)
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
         }
+    }
+
+    private func supplementHint(isTaken: Bool) -> Text {
+        if isTaken { return Text("Marks it as not taken") }
+        return dayTitle == nil ? Text("Marks it as taken today") : Text("Marks it as taken that day")
     }
 
     private func supplementRowContent(_ row: SupplementEngine.Row) -> some View {

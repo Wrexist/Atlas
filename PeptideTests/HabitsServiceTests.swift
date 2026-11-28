@@ -554,9 +554,9 @@ final class HabitsServiceTests: XCTestCase {
 
     private func streakAtRisk(_ habit: Habit, doneOn days: [Int], on today: Int) -> Bool {
         let entries = days.map { HabitEntry(habitId: habit.id, date: october($0), value: 1, calendar: mondayFirstUTC) }
-        return HabitsService.streakAtRisk(
+        return !HabitsService.streakAtRiskHabits(
             habits: [habit], entries: entries, frozenDayKeys: [], on: october(today), calendar: mondayFirstUTC
-        )
+        ).isEmpty
     }
 
     func test_streakAtRisk_dailyStreakMissedYesterday_isTrue() {
@@ -567,9 +567,9 @@ final class HabitsServiceTests: XCTestCase {
         let habit = makeHabit()
         let entries = [15, 16, 17].map { HabitEntry(habitId: habit.id, date: october($0), value: 1, calendar: mondayFirstUTC) }
         let frozen: Set<String> = [StreakFreezeService.dayKey(for: october(18), calendar: mondayFirstUTC)]
-        XCTAssertFalse(HabitsService.streakAtRisk(
+        XCTAssertTrue(HabitsService.streakAtRiskHabits(
             habits: [habit], entries: entries, frozenDayKeys: frozen, on: october(19), calendar: mondayFirstUTC
-        ))
+        ).isEmpty)
     }
 
     func test_streakAtRisk_lastTwoDueDaysMissed_isFalse() {
@@ -579,5 +579,16 @@ final class HabitsServiceTests: XCTestCase {
     func test_streakAtRisk_ignoresTimesPerWeekRestDay() {
         let habit = makeHabit(schedule: .timesPerWeek(3))
         XCTAssertFalse(streakAtRisk(habit, doneOn: [5, 7, 9, 12, 14, 16], on: 20))
+    }
+
+    func test_streakAtRiskHabits_twoHabitsOneMissedYesterday_namesOnlyTheMissedOne() {
+        let missed = makeHabit()
+        let kept = makeHabit()
+        let entries = [15, 16, 17].map { HabitEntry(habitId: missed.id, date: october($0), value: 1, calendar: mondayFirstUTC) }
+            + [15, 16, 17, 18].map { HabitEntry(habitId: kept.id, date: october($0), value: 1, calendar: mondayFirstUTC) }
+        let atRisk = HabitsService.streakAtRiskHabits(
+            habits: [missed, kept], entries: entries, frozenDayKeys: [], on: october(19), calendar: mondayFirstUTC
+        )
+        XCTAssertEqual(atRisk.map(\.id), [missed.id])
     }
 }

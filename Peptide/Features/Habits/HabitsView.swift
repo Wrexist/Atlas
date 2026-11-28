@@ -73,8 +73,9 @@ struct HabitsView: View {
                         emptyState
                             .padding(.top, Spacing.lg)
                     } else {
-                        if dataStore.habitStreakAtRisk {
-                            streakFreezeBanner
+                        let atRisk = dataStore.habitsWithStreakAtRisk
+                        if !atRisk.isEmpty {
+                            streakAtRiskBanner(atRisk)
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         habitsSummaryHeader(rows: visibleRows)
@@ -123,7 +124,7 @@ struct HabitsView: View {
                 .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
                 // The freeze banner and the first-habit swap from the
                 // empty state slide in rather than popping.
-                .appAnimation(AppAnimation.toast, value: dataStore.habitStreakAtRisk)
+                .appAnimation(AppAnimation.toast, value: dataStore.habitsWithStreakAtRisk.map(\.id))
                 .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxl)
@@ -311,45 +312,78 @@ struct HabitsView: View {
         return today + streak
     }
 
-    /// Shown when a streak is at risk and a monthly freeze is available —
-    /// one tap shields yesterday so the streak survives. Reuses the existing
-    /// `DataStore.applyStreakFreeze` (defaults to yesterday).
-    private var streakFreezeBanner: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: "snowflake")
-                .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(AppColor.accentPrimary)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text("Streak at risk")
-                    .font(AppFont.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                Text("You missed yesterday — use your monthly freeze to keep your streak alive.")
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    /// Shown when a streak is at risk and a monthly freeze is available.
+    /// It names each habit left unticked yesterday and leads with logging
+    /// it: "did it, forgot to tick" is the usual miss, and a freeze spent
+    /// on a day that was actually done is gone for the month.
+    private func streakAtRiskBanner(_ habits: [Habit]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            HStack(alignment: .top, spacing: Spacing.md) {
+                Image(systemName: "snowflake")
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Streak at risk")
+                        .font(AppFont.subheadline.weight(.semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("Not ticked yesterday. Did it anyway? Log it. If not, your monthly freeze keeps the streak alive.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Spacer(minLength: 0)
+            .accessibilityElement(children: .combine)
+
+            ForEach(habits) { habit in
+                HStack(spacing: Spacing.md) {
+                    Text(habit.name)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(2)
+                    Spacer(minLength: Spacing.sm)
+                    Button {
+                        logYesterday(habit)
+                    } label: {
+                        Text("I did it")
+                            .font(AppFont.subheadline.weight(.bold))
+                            .foregroundStyle(AppColor.onAccent)
+                            .padding(.horizontal, Spacing.md)
+                            .padding(.vertical, Spacing.sm)
+                            .background(Capsule().fill(AppColor.accentFill))
+                            .minimumHitArea()
+                    }
+                    .buttonStyle(ScalePressStyle(pressedScale: 0.95))
+                    .fixedSize()
+                    .accessibilityLabel(Text("I did \(habit.name) yesterday"))
+                }
+            }
+
             Button {
                 Haptics.success()
                 AppAnimation.with(AppAnimation.springSmooth) {
                     dataStore.applyStreakFreeze()
                 }
             } label: {
-                Text("Freeze")
-                    .font(AppFont.subheadline.weight(.bold))
-                    .foregroundStyle(AppColor.onAccent)
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.vertical, Spacing.sm)
-                    .background(Capsule().fill(AppColor.accentFill))
+                Label("Use monthly freeze", systemImage: "snowflake")
+                    .font(AppFont.chipText)
+                    .foregroundStyle(AppColor.accentLight)
                     .minimumHitArea()
             }
-            .buttonStyle(ScalePressStyle(pressedScale: 0.95))
-            .fixedSize()
+            .buttonStyle(ScalePressStyle())
         }
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Streak at risk. You missed yesterday. Use your monthly freeze to keep your streak.")
+    }
+
+    /// Records yesterday as done at the habit's full target, the same
+    /// state a tick on the day would have left.
+    private func logYesterday(_ habit: Habit) {
+        guard let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) else { return }
+        Haptics.success()
+        AppAnimation.with(AppAnimation.springSmooth) {
+            dataStore.setHabitEntry(habitId: habit.id, date: yesterday, value: habit.targetValue ?? 1)
+        }
     }
 
     private var progressLink: some View {

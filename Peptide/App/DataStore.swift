@@ -1858,15 +1858,15 @@ final class DataStore {
         return applied
     }
 
-    /// True when a freeze is available AND a meaningful habit streak would be
-    /// lost because yesterday (a due day) was missed and isn't already
-    /// frozen — so spending a freeze on yesterday would save it. Drives the
-    /// Habits tab's "Streak at risk" prompt. The per-habit walk runs only
-    /// when a freeze is actually available (at most once a month), so it
-    /// stays off the common render path.
-    var habitStreakAtRisk: Bool {
-        guard streakFreezeAvailable else { return false }
-        return HabitsService.streakAtRisk(
+    /// The habits whose meaningful streak would be lost because yesterday
+    /// (a due day) was missed and isn't already frozen, while a freeze is
+    /// still available — so logging yesterday, or spending a freeze on it,
+    /// would save them. Drives the Habits tab's "Streak at risk" prompt.
+    /// The per-habit walk runs only when a freeze is actually available
+    /// (at most once a month), so it stays off the common render path.
+    var habitsWithStreakAtRisk: [Habit] {
+        guard streakFreezeAvailable else { return [] }
+        return HabitsService.streakAtRiskHabits(
             habits: activeHabits,
             entries: profile.habitEntries,
             frozenDayKeys: profile.streakFreezeDays
@@ -2606,8 +2606,10 @@ final class DataStore {
     /// Fires the habit-completion celebration on the not-complete → complete
     /// transition only. The bigger "perfect day" burst fires the first time
     /// a day's full slate is cleared (guarded so re-toggling doesn't spam it).
+    /// Back-filling a past day records it quietly: the burst and the
+    /// perfect-day moment belong to the day being lived.
     private func registerHabitCompletionCelebration(habit: Habit, wasCompleted: Bool, on date: Date) {
-        guard !isEphemeral else { return }
+        guard !isEphemeral, Calendar.current.isDateInToday(date) else { return }
         let nowCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
         guard !wasCompleted, nowCompleted else { return }
 
