@@ -54278,6 +54278,46 @@
           }
         }
       }
+    },
+    "Stop this timer?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppa timern?"
+          }
+        }
+      }
+    },
+    "Stop timer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppa timern"
+          }
+        }
+      }
+    },
+    "Keep running": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt den gå"
+          }
+        }
+      }
+    },
+    "The countdown and its alert are cancelled and can't be resumed.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedräkningen och dess påminnelse avbryts och kan inte återupptas."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
