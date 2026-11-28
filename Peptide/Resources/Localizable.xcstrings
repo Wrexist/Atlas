@@ -1670,6 +1670,16 @@
         }
       }
     },
+    "%@, over target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, över målet"
+          }
+        }
+      }
+    },
     "%@, ^[%lld workout](inflect: true)": {
       "localizations": {
         "sv": {

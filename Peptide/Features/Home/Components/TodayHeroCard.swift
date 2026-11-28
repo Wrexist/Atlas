@@ -144,7 +144,10 @@ struct TodayHeroCard: View {
 
     private var accessibilityValue: String {
         let percent = progress.formatted(.percent.precision(.fractionLength(0)))
-        let lines = parts.map { "\(String(localized: $0.title)) \($0.value)" }
+        let lines = parts.map { part in
+            let line = "\(String(localized: part.title)) \(part.value)"
+            return part.isOverTarget ? String(localized: "\(line), over target") : line
+        }
         return ([percent] + lines).joined(separator: ", ")
     }
 }
