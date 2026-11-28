@@ -10,7 +10,9 @@ struct ProductInsightCard: View {
     let isLoading: Bool
     /// Grams in the portion currently selected, for the price line.
     let portionGrams: Double?
-    let onPickPortion: (Double) -> Void
+    /// Nil while the portion is paused (typed values are active), which
+    /// hides the chips so a tap can't change the hidden portion.
+    let onPickPortion: ((Double) -> Void)?
 
     private var item: MealScannerService.ScannedFoodItem? { scan?.items.first }
 
@@ -53,8 +55,8 @@ struct ProductInsightCard: View {
                             .foregroundStyle(AppColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let options = item?.portionOptions, !options.isEmpty {
-                        portionChips(options)
+                    if let onPickPortion, let options = item?.portionOptions, !options.isEmpty {
+                        portionChips(options, onPick: onPickPortion)
                     }
                     ForEach(scan.insight.tips, id: \.self) { tip in
                         HStack(alignment: .top, spacing: Spacing.xs) {
@@ -74,14 +76,14 @@ struct ProductInsightCard: View {
         .appAnimation(AppAnimation.springSnappy, value: isLoading)
     }
 
-    private func portionChips(_ options: [FoodPortionOption]) -> some View {
+    private func portionChips(_ options: [FoodPortionOption], onPick: @escaping (Double) -> Void) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.chipSpacing) {
                 ForEach(options) { option in
                     let isActive = portionGrams.map { abs($0 - option.grams) < 0.5 } ?? false
                     Button {
                         Haptics.selection()
-                        onPickPortion(option.grams)
+                        onPick(option.grams)
                     } label: {
                         Text(option.label)
                             .font(AppFont.scaled(11, weight: .semibold))
