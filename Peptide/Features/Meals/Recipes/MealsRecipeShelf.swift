@@ -8,6 +8,10 @@ struct MealsRecipeShelf: View {
     var logDay = Date()
 
     @Environment(DataStore.self) private var dataStore
+    @State private var loggedEntry: MealEntry?
+    @State private var toastMessage: LocalizedStringResource = ""
+    @State private var isToastShowing = false
+    @State private var toastID = 0
 
     private var favorites: [LibraryRecipe] {
         let ids = dataStore.profile.favoriteRecipeIDs
@@ -42,7 +46,7 @@ struct MealsRecipeShelf: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Spacing.md) {
                     ForEach(favorites.isEmpty ? forNow : favorites) { recipe in
-                        RecipeShelfCard(recipe: recipe, logDay: logDay)
+                        RecipeShelfCard(recipe: recipe, logDay: logDay, onLogged: showUndo)
                     }
                 }
                 .scrollTargetLayout()
@@ -55,6 +59,31 @@ struct MealsRecipeShelf: View {
             .scrollClipDisabled()
         }
         .appAnimation(AppAnimation.springSnappy, value: favorites.map(\.id))
+        .overlay(alignment: .top) {
+            SyncToast(
+                isShowing: $isToastShowing,
+                message: toastMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undoLog),
+                presentationID: toastID
+            )
+        }
+    }
+
+    /// The plus logs from a corner of a scrolling card, so a stray tap
+    /// gets an Undo rather than a meal to hunt down in the diary.
+    private func showUndo(_ entry: MealEntry) {
+        loggedEntry = entry
+        toastMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        toastID += 1
+        AppAnimation.with(AppAnimation.toast) { isToastShowing = true }
+    }
+
+    private func undoLog() {
+        guard let loggedEntry else { return }
+        self.loggedEntry = nil
+        AppAnimation.with(AppAnimation.springSnappy) { dataStore.unlogMealEntry(id: loggedEntry.id) }
+        Haptics.impact(.light)
     }
 }
 
@@ -63,6 +92,7 @@ struct MealsRecipeShelf: View {
 private struct RecipeShelfCard: View {
     let recipe: LibraryRecipe
     let logDay: Date
+    let onLogged: (MealEntry) -> Void
 
     @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
@@ -92,9 +122,11 @@ private struct RecipeShelfCard: View {
                         .monospacedDigit()
                         .foregroundStyle(AppColor.textSecondary)
                         .lineLimit(2, reservesSpace: true)
+                        // Room for the log button, which floats beside
+                        // this line only; the title takes the full width.
+                        .padding(.trailing, Spacing.minimumHitTarget)
                 }
-                // Room for the log button, which floats over this corner.
-                .padding(.trailing, Spacing.minimumHitTarget)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, Spacing.xs)
                 .padding(.bottom, Spacing.xs)
             }
@@ -109,8 +141,10 @@ private struct RecipeShelfCard: View {
                 .padding(Spacing.md)
         }
         .overlay(alignment: .bottomTrailing) {
+            // Kept within the macros line's two rows, clear of the title.
             logButton
-                .padding(Spacing.md)
+                .padding(.horizontal, Spacing.md)
+                .padding(.bottom, Spacing.sm)
         }
         .contextMenu { RecipeFavoriteMenuItem(recipe: recipe) }
     }
@@ -118,7 +152,7 @@ private struct RecipeShelfCard: View {
     private var logButton: some View {
         Button {
             guard !justLogged else { return }
-            dataStore.logServing(of: recipe, locale: locale, on: logDay)
+            onLogged(dataStore.logServing(of: recipe, locale: locale, on: logDay))
             AppAnimation.with(AppAnimation.springBouncy) { justLogged = true }
             Task {
                 try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)

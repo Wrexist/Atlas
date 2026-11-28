@@ -18,6 +18,8 @@ struct WeeklyPrepView: View {
     private enum ToastUndo {
         case meal(UUID)
         case prep
+        case dishes([PrepDish])
+        case batch(PrepBoxBatch)
     }
 
     private var calendar: Calendar { .current }
@@ -62,7 +64,8 @@ struct WeeklyPrepView: View {
                         now: now,
                         eat: eat,
                         freeze: freeze,
-                        discard: discard
+                        discard: discard,
+                        discardAll: discardAll
                     )
                     .scrollReveal()
                 }
@@ -204,11 +207,15 @@ struct WeeklyPrepView: View {
         )
     }
 
+    /// "Suggest again" replaces dishes picked and box counts set by hand,
+    /// so it can be undone.
     private func suggest() {
+        let previous = prep.plan(now: Date(), calendar: calendar).dishes
         AppAnimation.with(AppAnimation.springSmooth) {
             prep.suggestWeek(context: context(now: Date()))
         }
         Haptics.impact(.medium)
+        if !previous.isEmpty { presentToast("New dishes suggested", undo: .dishes(previous)) }
     }
 
     private func choose(_ recipe: LibraryRecipe, for target: DishPickerTarget) {
@@ -281,6 +288,8 @@ struct WeeklyPrepView: View {
             switch toastUndo {
             case .meal(let mealID): dataStore.unlogMealEntry(id: mealID)
             case .prep: prep.unfinishPrep(calendar: calendar)
+            case .dishes(let dishes): prep.setDishes(dishes, calendar: calendar)
+            case .batch(let batch): prep.restoreBatch(batch, calendar: calendar)
             }
         }
         Haptics.impact(.light)
@@ -294,6 +303,13 @@ struct WeeklyPrepView: View {
     private func discard(_ batch: PrepBoxBatch) {
         AppAnimation.with(AppAnimation.springSnappy) { prep.removeOne(batch.id) }
         Haptics.impact(.light)
+    }
+
+    private func discardAll(_ batch: PrepBoxBatch) {
+        AppAnimation.with(AppAnimation.springSnappy) { prep.removeBatch(batch.id, calendar: calendar) }
+        Haptics.impact(.light)
+        let message: LocalizedStringResource = batch.count == 1 ? "Box thrown out" : "\(batch.count) boxes thrown out"
+        presentToast(message, undo: .batch(batch))
     }
 }
 

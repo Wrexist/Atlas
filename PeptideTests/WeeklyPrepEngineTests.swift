@@ -108,6 +108,56 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(plan.weekStart, saved.weekStart, "keeps its stored start, so writing it back replaces it")
     }
 
+    /// Last week's plan, prepped at `preppedAt`; 2026-10-19 starts week 43.
+    private func lastWeek(preppedAt: Date?) -> PrepWeek {
+        PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(day: 21), calendar: calendar),
+            dishes: [PrepDish(recipeID: "a", servings: 4)],
+            preppedAt: preppedAt
+        )
+    }
+
+    func test_plan_preppedLastSunday_isThisWeeksPlanMondayToThursday() {
+        let prepped = lastWeek(preppedAt: date(day: 25, hour: 15))
+
+        let monday = WeeklyPrepEngine.plan(for: date(day: 26, hour: 8), in: [prepped], calendar: calendar)
+        let thursday = WeeklyPrepEngine.plan(for: date(day: 29, hour: 21), in: [prepped], calendar: calendar)
+
+        XCTAssertEqual(monday.recipeIDs, ["a"])
+        XCTAssertEqual(monday.preppedAt, prepped.preppedAt)
+        XCTAssertEqual(monday.weekStart, prepped.weekStart, "writing it back replaces last week's plan")
+        XCTAssertEqual(thursday.recipeIDs, ["a"])
+    }
+
+    func test_plan_fridayAfterAWeekendPrep_isFreeToPlanTheNextOne() {
+        let prepped = lastWeek(preppedAt: date(day: 25, hour: 15))
+
+        let friday = WeeklyPrepEngine.plan(for: date(day: 30, hour: 9), in: [prepped], calendar: calendar)
+
+        XCTAssertTrue(friday.dishes.isEmpty)
+        XCTAssertEqual(friday.weekStart, WeeklyPrepEngine.weekStart(for: date(), calendar: calendar))
+    }
+
+    func test_plan_lastWeekPreppedMidweek_isNotCarriedForward() {
+        let prepped = lastWeek(preppedAt: date(day: 21, hour: 18))
+
+        let plan = WeeklyPrepEngine.plan(for: date(day: 26, hour: 8), in: [prepped], calendar: calendar)
+
+        XCTAssertTrue(plan.dishes.isEmpty)
+    }
+
+    func test_plan_thisWeeksOwnPlan_winsOverLastWeekendsPrep() {
+        let prepped = lastWeek(preppedAt: date(day: 25, hour: 15))
+        let own = PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(), calendar: calendar),
+            dishes: [PrepDish(recipeID: "b", servings: 2)]
+        )
+
+        let plan = WeeklyPrepEngine.plan(for: date(day: 27), in: [prepped, own], calendar: calendar)
+
+        XCTAssertEqual(plan.recipeIDs, ["b"])
+    }
+
     func test_recentRecipeIDs_threeWeeksAgo_isForgotten() {
         let old = PrepWeek(
             weekStart: WeeklyPrepEngine.weekStart(for: date(day: 7), calendar: calendar),
@@ -419,5 +469,34 @@ final class WeeklyPrepStoreTests: XCTestCase {
         XCTAssertTrue(store.boxes.isEmpty)
         XCTAssertNil(store.plan(now: date(day: 26, hour: 13), calendar: calendar).preppedAt)
         XCTAssertEqual(store.plans.count, 1)
+    }
+
+    func test_removeBatch_thenRestore_putsTheWholeBatchBack() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let batch = try XCTUnwrap(store.boxes.first)
+
+        store.removeBatch(batch.id, now: date(day: 27), calendar: calendar)
+        XCTAssertTrue(store.boxes.isEmpty)
+        store.restoreBatch(batch, now: date(day: 27), calendar: calendar)
+        store.restoreBatch(batch, now: date(day: 27), calendar: calendar)
+
+        XCTAssertEqual(store.boxes, [batch], "a second restore adds nothing")
+    }
+
+    func test_setDishes_bringsBackHandSetBoxCounts() {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = WeeklyPrepStore(defaults: defaults, library: [recipe()])
+        let now = date(day: 27)
+        store.replace(nil, with: recipe(), now: now, calendar: calendar)
+        store.setServings(6, for: "chili", now: now, calendar: calendar)
+        let picked = store.plan(now: now, calendar: calendar).dishes
+
+        store.setDishes([], now: now, calendar: calendar)
+        store.setDishes(picked, now: now, calendar: calendar)
+
+        XCTAssertEqual(store.plan(now: now, calendar: calendar).dishes, [PrepDish(recipeID: "chili", servings: 6)])
     }
 }
