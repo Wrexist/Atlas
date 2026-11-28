@@ -92,9 +92,11 @@ private struct RecipeShelfCard: View {
                         .monospacedDigit()
                         .foregroundStyle(AppColor.textSecondary)
                         .lineLimit(2, reservesSpace: true)
+                        // Room for the log button, which floats beside
+                        // this line only; the title takes the full width.
+                        .padding(.trailing, Spacing.minimumHitTarget)
                 }
-                // Room for the log button, which floats over this corner.
-                .padding(.trailing, Spacing.minimumHitTarget)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, Spacing.xs)
                 .padding(.bottom, Spacing.xs)
             }
@@ -109,8 +111,10 @@ private struct RecipeShelfCard: View {
                 .padding(Spacing.md)
         }
         .overlay(alignment: .bottomTrailing) {
+            // Kept within the macros line's two rows, clear of the title.
             logButton
-                .padding(Spacing.md)
+                .padding(.horizontal, Spacing.md)
+                .padding(.bottom, Spacing.sm)
         }
         .contextMenu { RecipeFavoriteMenuItem(recipe: recipe) }
     }
