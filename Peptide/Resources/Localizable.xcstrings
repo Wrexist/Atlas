@@ -54348,6 +54348,78 @@
           }
         }
       }
+    },
+    "%lld day habit streak.": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dags vanesvit."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagars vanesvit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Habit streak paused, best was %lld days.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Habit streak paused, best was %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Habit streak paused, best was %lld days."
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vanesviten är pausad, bästa var %lld dag."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vanesviten är pausad, bästa var %lld dagar."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Reads back your current habit, dose-logging and meal-logging streaks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser upp dina aktuella sviter för vanor, dosloggning och måltidsloggning."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
