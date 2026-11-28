@@ -39,7 +39,9 @@ struct HabitTemplate: Identifiable {
 
 /// Horizontal row of one-tap "quick start" habit chips for the habits
 /// empty state. Presentational — the parent supplies `onPick` (which
-/// creates the habit via `DataStore.addHabit`).
+/// creates the habit via `DataStore.addHabit`). Sits inside a card with
+/// `Spacing.cardPadding` insets: the scroller bleeds to the card's edges
+/// and clips there, so chips scroll under the edge instead of over it.
 struct StarterHabitSuggestions: View {
     var templates: [HabitTemplate] = HabitTemplate.starters
     let onPick: (HabitTemplate) -> Void
@@ -59,7 +61,8 @@ struct StarterHabitSuggestions: View {
                     }
                 }
             }
-            .scrollClipDisabled()
+            .contentMargins(.horizontal, Spacing.cardPadding, for: .scrollContent)
+            .padding(.horizontal, -Spacing.cardPadding)
         }
     }
 
@@ -107,14 +110,13 @@ struct StarterHabitList: View {
                 .textCase(.uppercase)
                 .tracking(1.2)
                 .foregroundStyle(AppColor.textTertiary)
-                .padding(.leading, Spacing.xs)
 
             VStack(spacing: 0) {
                 ForEach(Array(templates.enumerated()), id: \.element.id) { index, template in
                     if index > 0 {
                         Divider()
                             .overlay(AppColor.glassBorder)
-                            .padding(.leading, Spacing.cardPadding)
+                            .padding(.horizontal, Spacing.cardPadding)
                     }
                     row(template)
                 }
