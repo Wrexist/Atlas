@@ -1,17 +1,24 @@
 import SwiftUI
 
 /// One tappable habit pill — completion ring/checkmark + name + optional
-/// weekly progress + streak flame. Presentational: the parent supplies the
-/// current state and the tap handler, which routes through
+/// count or weekly progress + streak flame. Presentational: the parent
+/// supplies the current state and the handlers, which route through
 /// `DataStore.toggleHabitEntry` where the completion celebration fires.
 struct HabitCompletionChip: View {
     let habit: Habit
     let isCompleted: Bool
     let currentStreak: Int
+    let todayValue: Int
+    /// Set only for countable habits — the count the day is judged against.
+    let target: Int?
     /// Set only for `.timesPerWeek` habits — shows "X/N" for the week.
     let weeklyCount: Int?
     let weeklyTarget: Int?
     let onTap: () -> Void
+    /// Takes one off a countable habit's count.
+    let onRemoveOne: () -> Void
+    /// Clears a countable habit's count for the day.
+    let onReset: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,6 +26,13 @@ struct HabitCompletionChip: View {
 
     var body: some View {
         Button {
+            // A tap past the target would reset the count to zero, so a
+            // finished count only acknowledges the tap; Remove one and
+            // Reset count live in the context menu.
+            guard !isCountAtTarget else {
+                Haptics.impact(.soft)
+                return
+            }
             withAnimation(AppAnimation.motionAware(AppAnimation.springSnappy, reduceMotion: reduceMotion)) { onTap() }
         } label: {
             HStack(spacing: Spacing.xs) {
@@ -28,6 +42,13 @@ struct HabitCompletionChip: View {
                     .font(AppFont.scaled(13, weight: .semibold))
                     .foregroundStyle(isCompleted ? AppColor.textSecondary : AppColor.textPrimary)
                     .lineLimit(1)
+                if let target {
+                    Text("\(todayValue)/\(target)")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(habit.tint)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
                 if let weeklyCount, let weeklyTarget {
                     Text("\(weeklyCount)/\(weeklyTarget)")
                         .font(AppFont.scaled(11, weight: .semibold))
@@ -58,9 +79,38 @@ struct HabitCompletionChip: View {
         .buttonStyle(ScalePressStyle(pressedScale: 0.95))
         .accessibilityLabel(habit.name)
         .accessibilityValue(accessibilityValue)
+        .contextMenu {
+            if canRemoveOne {
+                Button(action: onRemoveOne) {
+                    Label("Remove one", systemImage: "minus.circle")
+                }
+                Button(role: .destructive, action: onReset) {
+                    Label("Reset count", systemImage: "arrow.counterclockwise")
+                }
+            }
+        }
+        .accessibilityActions {
+            if canRemoveOne {
+                Button("Remove one", action: onRemoveOne)
+            }
+        }
         .onChange(of: isCompleted) { _, completed in
             if completed { completionTrigger &+= 1 }
         }
+    }
+
+    private var isCountAtTarget: Bool {
+        target.map { todayValue >= $0 } ?? false
+    }
+
+    private var canRemoveOne: Bool {
+        target != nil && todayValue > 0
+    }
+
+    /// How far a countable habit is toward its target, for the marker arc.
+    private var countProgress: Double {
+        guard let target, target > 0 else { return 0 }
+        return min(1, Double(todayValue) / Double(target))
     }
 
     /// The marker's circles are fixed, so its glyphs stop growing at
@@ -81,6 +131,13 @@ struct HabitCompletionChip: View {
                     .foregroundStyle(AppColor.background)
                     .symbolEffect(.bounce, value: completionTrigger)
             } else {
+                if countProgress > 0 {
+                    Circle()
+                        .trim(from: 0, to: countProgress)
+                        .stroke(habit.tint, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                        .frame(width: 16.5, height: 16.5)
+                        .rotationEffect(.degrees(-90))
+                }
                 Image(systemName: habit.iconSymbol)
                     .font(AppFont.scaled(8, weight: .semibold, in: markerTypeSize))
                     .foregroundStyle(habit.tint)
@@ -90,6 +147,9 @@ struct HabitCompletionChip: View {
 
     private var accessibilityValue: String {
         var parts = [isCompleted ? String(localized: "completed today") : String(localized: "not yet completed")]
+        if let target {
+            parts.append(String(localized: "\(todayValue) of \(target) today"))
+        }
         if let weeklyCount, let weeklyTarget {
             parts.append(String(localized: "\(weeklyCount) of \(weeklyTarget) this week"))
         }

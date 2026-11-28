@@ -352,7 +352,12 @@ enum ProfileMergeEngine {
         var indexByKey = Dictionary(primary.indices.map { (key(primary[$0]), $0) }, uniquingKeysWith: { first, _ in first })
         for entry in other {
             if let index = indexByKey[key(entry)] {
-                merged[index].value = max(merged[index].value, entry.value)
+                // The larger count stays with the target it was logged against.
+                if entry.value > merged[index].value {
+                    merged[index].value = entry.value
+                    merged[index].target = entry.target
+                }
+                merged[index].target = merged[index].target ?? entry.target
             } else {
                 indexByKey[key(entry)] = merged.count
                 merged.append(entry)

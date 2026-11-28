@@ -9,6 +9,9 @@ struct HabitsHeroSnapshot: Equatable {
         let isCompleted: Bool
         let isDueToday: Bool
         let currentStreak: Int
+        let todayValue: Int
+        /// Set only for countable habits.
+        let target: Int?
         let weeklyCount: Int?
         let weeklyTarget: Int?
         var id: UUID { habit.id }
@@ -59,6 +62,8 @@ struct HabitsHeroSnapshot: Equatable {
                     isCompleted: summary.isCompletedToday,
                     isDueToday: summary.isDueToday,
                     currentStreak: summary.currentStreak,
+                    todayValue: summary.todayValue,
+                    target: habit.isCountable ? summary.todayTarget : nil,
                     weeklyCount: weekly?.count,
                     weeklyTarget: weekly?.target
                 )
@@ -81,9 +86,10 @@ struct HabitsHeroSnapshot: Equatable {
 /// "what do I do today, and how am I doing?" surface — the first thing the
 /// user sees and acts on.
 ///
-/// Given a past `day` it shows how that day stood, read-only: the chips
-/// stop toggling and the streak line describes the day instead of
-/// inviting a tap.
+/// Given a past `day` it shows how that day stood: the streak line
+/// describes the day instead of inviting a tap, and the chips log onto
+/// that day while it's within `HabitsService.backfillDays`, so a tick
+/// forgotten before midnight can still be made.
 struct TodayHabitsHero: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(AppState.self) private var appState
@@ -115,6 +121,12 @@ struct TodayHabitsHero: View {
     }
 
     private var isReadOnly: Bool { day != nil }
+
+    private var logDay: Date { day ?? Date() }
+
+    private var canLog: Bool {
+        day.map { HabitsService.canLog(on: $0) } ?? true
+    }
 
     // MARK: - Populated
 
@@ -208,11 +220,15 @@ struct TodayHabitsHero: View {
                         habit: item.habit,
                         isCompleted: item.isCompleted,
                         currentStreak: item.currentStreak,
+                        todayValue: item.todayValue,
+                        target: item.target,
                         weeklyCount: item.weeklyCount,
                         weeklyTarget: item.weeklyTarget,
-                        onTap: { dataStore.toggleHabitEntry(habitId: item.habit.id) }
+                        onTap: { dataStore.toggleHabitEntry(habitId: item.habit.id, on: logDay) },
+                        onRemoveOne: { dataStore.removeOneHabitCount(habitId: item.habit.id, on: logDay) },
+                        onReset: { dataStore.setHabitEntry(habitId: item.habit.id, date: logDay, value: 0) }
                     )
-                    .disabled(isReadOnly)
+                    .disabled(!canLog)
                 }
             }
         }

@@ -54648,6 +54648,228 @@
           }
         }
       }
+    },
+    "Reset count": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nollställ antal"
+          }
+        }
+      }
+    },
+    "%lld of %lld today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld idag"
+          }
+        }
+      }
+    },
+    "Done for this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar för den här veckan"
+          }
+        }
+      }
+    },
+    "Not due today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget att göra idag"
+          }
+        }
+      }
+    },
+    "You missed yesterday. Your one freeze a month covers it, and it's shared with your dose streak.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du missade igår. Månadens enda svitfrysning täcker det, och den delas med din dossvit."
+          }
+        }
+      }
+    },
+    "Morning habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgonvanor"
+          }
+        }
+      }
+    },
+    "Afternoon habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eftermiddagsvanor"
+          }
+        }
+      }
+    },
+    "Evening habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kvällsvanor"
+          }
+        }
+      }
+    },
+    "%lld day habit streak.": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dags vanesvit."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagars vanesvit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Habit streak paused, best was %lld days.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Habit streak paused, best was %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Habit streak paused, best was %lld days."
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vanesviten är pausad, bästa var %lld dag."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vanesviten är pausad, bästa var %lld dagar."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Reads back your current habit, dose-logging and meal-logging streaks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser upp dina aktuella sviter för vanor, dosloggning och måltidsloggning."
+          }
+        }
+      }
+    },
+    "End at": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta kl."
+          }
+        }
+      }
+    },
+    "Ended": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avslutades"
+          }
+        }
+      }
+    },
+    "Fasted %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastade %@"
+          }
+        }
+      }
+    },
+    "Edit fast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera fasta"
+          }
+        }
+      }
+    },
+    "Edits when the fast started and ended": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar när fastan började och slutade"
+          }
+        }
+      }
+    },
+    "If you've eaten, end the fast at the time you ate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du har ätit, avsluta fastan vid tiden du åt."
+          }
+        }
+      }
+    },
+    "Still fasting?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastar du fortfarande?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

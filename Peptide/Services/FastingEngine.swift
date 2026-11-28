@@ -86,6 +86,33 @@ enum FastingEngine {
         }
     }
 
+    // MARK: - Editing times
+
+    /// Where `fast` may start: not before the fast before it ended, so
+    /// history never overlaps, and not after it ended (or `now`).
+    static func startRange(of fast: FastSession, in fasts: [FastSession], now: Date) -> ClosedRange<Date> {
+        let upper = fast.endedAt ?? now
+        let previousEnd = fasts
+            .filter { $0.id != fast.id && $0.startedAt < fast.startedAt }
+            .compactMap(\.endedAt)
+            .max() ?? .distantPast
+        return min(previousEnd, upper)...upper
+    }
+
+    /// Where `fast` may end: not before it started, not in the future, and
+    /// not after the next fast started.
+    static func endRange(of fast: FastSession, in fasts: [FastSession], now: Date) -> ClosedRange<Date> {
+        let nextStart = fasts
+            .filter { $0.id != fast.id && $0.startedAt > fast.startedAt }
+            .map(\.startedAt)
+            .min() ?? now
+        return fast.startedAt...max(fast.startedAt, min(now, nextStart))
+    }
+
+    static func clamp(_ date: Date, to range: ClosedRange<Date>) -> Date {
+        min(max(date, range.lowerBound), range.upperBound)
+    }
+
     // MARK: - One fast
 
     /// Seconds fasted so far — or in total, once the fast has ended.

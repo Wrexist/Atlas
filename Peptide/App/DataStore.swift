@@ -2356,7 +2356,16 @@ final class DataStore {
 
     func updateHabit(_ habit: Habit) {
         guard let idx = profile.habits.firstIndex(where: { $0.id == habit.id }) else { return }
+        let oldTarget = profile.habits[idx].targetValue
         profile.habits[idx] = habit
+        if oldTarget != habit.targetValue {
+            profile.habitEntries = HabitsService.restampingTargets(
+                profile.habitEntries,
+                habitId: habit.id,
+                from: oldTarget,
+                to: habit.targetValue
+            )
+        }
         save()
         Task { await rescheduleHabitReminders() }
     }
@@ -2381,8 +2390,11 @@ final class DataStore {
         // Capture completion state BEFORE the mutation so the celebration
         // fires only on the not-complete → complete transition.
         let wasCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
-        let target = habit.targetValue ?? 1
         let existingIdx = habitEntryIndex(habitId: habitId, day: day)
+        // A day already logged keeps the target it was logged against, so a
+        // backfilled tick after a goal change can't reset or re-judge it.
+        let target = existingIdx.map { HabitsService.entryTarget(profile.habitEntries[$0], habit: habit) }
+            ?? habit.targetValue ?? 1
         if habit.isCountable {
             // Countable habit: increment by one toward the target. If
             // the user has already hit target, the next tap RESETS to
@@ -2395,9 +2407,10 @@ final class DataStore {
                     profile.habitEntries.remove(at: idx)
                 } else {
                     profile.habitEntries[idx].value = min(target, current + 1)
+                    profile.habitEntries[idx].target = target
                 }
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1))
+                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
             }
         } else {
             // Boolean habit: tap once to complete, again to un-complete.
@@ -2407,7 +2420,7 @@ final class DataStore {
             if let idx = existingIdx {
                 profile.habitEntries.remove(at: idx)
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1))
+                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
             }
         }
         save()
@@ -2438,12 +2451,14 @@ final class DataStore {
             HabitsService.summary(for: $0, entries: profile.habitEntries, on: date).isCompletedToday
         } ?? false
         let existingIdx = habitEntryIndex(habitId: habitId, day: day)
+        let target = habit.map { $0.targetValue ?? 1 }
         if value <= 0 {
             if let idx = existingIdx { profile.habitEntries.remove(at: idx) }
         } else if let idx = existingIdx {
             profile.habitEntries[idx].value = value
+            profile.habitEntries[idx].target = profile.habitEntries[idx].target ?? target
         } else {
-            profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value))
+            profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: target))
         }
         save()
         if let habit {
@@ -2462,7 +2477,10 @@ final class DataStore {
         }
         guard let first = indices.first else { return nil }
         guard indices.count > 1 else { return first }
-        profile.habitEntries[first].value = indices.map { profile.habitEntries[$0].value }.max() ?? 0
+        if let best = indices.max(by: { profile.habitEntries[$0].value < profile.habitEntries[$1].value }) {
+            profile.habitEntries[first].value = profile.habitEntries[best].value
+            profile.habitEntries[first].target = profile.habitEntries[best].target
+        }
         for index in indices.dropFirst().reversed() {
             profile.habitEntries.remove(at: index)
         }
@@ -2580,7 +2598,8 @@ final class DataStore {
     /// transition only. The bigger "perfect day" burst fires the first time
     /// a day's full slate is cleared (guarded so re-toggling doesn't spam it).
     private func registerHabitCompletionCelebration(habit: Habit, wasCompleted: Bool, on date: Date) {
-        guard !isEphemeral else { return }
+        // A backfilled tick on a past day is a correction, not a moment.
+        guard !isEphemeral, Calendar.current.isDateInToday(date) else { return }
         let nowCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
         guard !wasCompleted, nowCompleted else { return }
 
