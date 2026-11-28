@@ -2417,8 +2417,11 @@ final class DataStore {
         // Capture completion state BEFORE the mutation so the celebration
         // fires only on the not-complete → complete transition.
         let wasCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
-        let target = habit.targetValue ?? 1
         let existingIdx = habitEntryIndex(habitId: habitId, day: day)
+        // A day already logged keeps the target it was logged against, so a
+        // backfilled tick after a goal change can't reset or re-judge it.
+        let target = existingIdx.map { HabitsService.entryTarget(profile.habitEntries[$0], habit: habit) }
+            ?? habit.targetValue ?? 1
         if habit.isCountable {
             // Countable habit: increment by one toward the target. If
             // the user has already hit target, the next tap RESETS to
@@ -2480,7 +2483,7 @@ final class DataStore {
             if let idx = existingIdx { profile.habitEntries.remove(at: idx) }
         } else if let idx = existingIdx {
             profile.habitEntries[idx].value = value
-            profile.habitEntries[idx].target = target
+            profile.habitEntries[idx].target = profile.habitEntries[idx].target ?? target
         } else {
             profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: target))
         }
@@ -2501,7 +2504,10 @@ final class DataStore {
         }
         guard let first = indices.first else { return nil }
         guard indices.count > 1 else { return first }
-        profile.habitEntries[first].value = indices.map { profile.habitEntries[$0].value }.max() ?? 0
+        if let best = indices.max(by: { profile.habitEntries[$0].value < profile.habitEntries[$1].value }) {
+            profile.habitEntries[first].value = profile.habitEntries[best].value
+            profile.habitEntries[first].target = profile.habitEntries[best].target
+        }
         for index in indices.dropFirst().reversed() {
             profile.habitEntries.remove(at: index)
         }
