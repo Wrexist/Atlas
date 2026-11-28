@@ -25,14 +25,21 @@ struct NutritionFactsCard: View {
     /// reads in millilitres like its portion picker.
     init(product: ScannedProduct, grams: Double) {
         let label = product.isDrink == true
-            ? "\(Int(grams.rounded())) ml"
+            ? "\(Int(grams.rounded())) mL"
             : Engine.formatted(grams, unit: .grams)
         self.init(per100g: product.per100g, grams: grams, portionLabel: label)
     }
 
+    /// A logged meal's label; a meal of drinks only reads in millilitres
+    /// like its portion editor.
     init(components: [MealFoodComponent]) {
         let grams = components.map(\.grams).reduce(0, +)
-        portionLabel = grams.isFinite && grams > 0 ? Engine.formatted(grams, unit: .grams) : nil
+        let allDrinks = !components.isEmpty && components.allSatisfy { $0.isDrink == true }
+        if grams.isFinite, grams > 0 {
+            portionLabel = allDrinks ? "\(Int(grams.rounded())) mL" : Engine.formatted(grams, unit: .grams)
+        } else {
+            portionLabel = nil
+        }
         amounts = Self.collect { Engine.amount($0, in: components) }
         estimates = Set(Engine.Nutrient.allCases.filter { nutrient in
             components.contains { Engine.isEstimate(nutrient, in: $0.per100g) }

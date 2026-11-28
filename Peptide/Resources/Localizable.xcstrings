@@ -52047,16 +52047,6 @@
         }
       }
     },
-    "%lld ml": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ml"
-          }
-        }
-      }
-    },
     "Groceries found. Review before putting them in.": {
       "localizations": {
         "sv": {
@@ -54275,6 +54265,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Portioner i mL; lätta drycker räknas också som vatten."
+          }
+        }
+      }
+    },
+    "Saving typed values removes the food list, fiber, sugar and vitamins from this meal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du sparar inskrivna värden tas livsmedelslistan, fibrer, socker och vitaminer bort från måltiden."
+          }
+        }
+      }
+    },
+    "%@ mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ml"
+          }
+        }
+      }
+    },
+    "%lld mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ml"
           }
         }
       }
