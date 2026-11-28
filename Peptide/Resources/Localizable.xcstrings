@@ -47975,7 +47975,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bäst före-datum"
+            "value": "Sista förbrukningsdag"
           }
         }
       }
@@ -47985,7 +47985,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bäst före"
+            "value": "Ät senast"
           }
         }
       }
@@ -52265,7 +52265,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Förbi bäst före"
+            "value": "Har gått ut"
           }
         }
       }
