@@ -47,6 +47,11 @@ final class DailyScheduleEngineTests: XCTestCase {
         )
     }
 
+    /// Today at `hour`, on the same clock `entry` uses.
+    private func at(_ hour: Int, minute: Int = 0) -> Date {
+        Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
+    }
+
     // MARK: - Empty state
 
     func test_plan_emptyEntries_returnsEmptyPlan() {
@@ -225,8 +230,9 @@ final class DailyScheduleEngineTests: XCTestCase {
 
     func test_dailyPlan_headline_promptsFastedPeptideFirst() {
         let plan = DailyScheduleEngine.plan(for: [entry("AOD-9604", hour: 7)])
-        XCTAssertTrue(plan.headline.contains("AOD-9604"))
-        XCTAssertTrue(plan.headline.lowercased().contains("fasted"))
+        let headline = plan.headline(now: at(6))
+        XCTAssertTrue(headline.contains("AOD-9604"))
+        XCTAssertTrue(headline.lowercased().contains("fasted"))
     }
 
     // MARK: - Clock-derived slots don't claim fasting
@@ -234,7 +240,8 @@ final class DailyScheduleEngineTests: XCTestCase {
     func test_plan_unknownPeptideAtEight_landsInMorningWithoutFastedHeadline() {
         let plan = DailyScheduleEngine.plan(for: [entry("UnknownXYZ", hour: 8)])
         XCTAssertEqual(plan.slots.first?.slot, .morning)
-        XCTAssertFalse(plan.headline.lowercased().contains("fasted"), plan.headline)
+        let headline = plan.headline(now: at(7))
+        XCTAssertFalse(headline.lowercased().contains("fasted"), headline)
     }
 
     func test_plan_morningPreferredPeptideAtTwoPM_staysInMiddayInClockOrder() {
@@ -260,12 +267,41 @@ final class DailyScheduleEngineTests: XCTestCase {
             entry("AOD-9604", hour: 7, completed: true),
             entry("Epitalon", hour: 22)
         ])
-        XCTAssertTrue(plan.headline.contains("Epitalon"), plan.headline)
+        let headline = plan.headline(now: at(8))
+        XCTAssertTrue(headline.contains("Epitalon"), headline)
     }
 
     func test_dailyPlan_headline_allCompleted_saysAllLogged() {
         let plan = DailyScheduleEngine.plan(for: [entry("AOD-9604", hour: 7, completed: true)])
-        XCTAssertEqual(plan.headline, "All doses logged today")
+        XCTAssertEqual(plan.headline(now: at(8)), "All doses logged today")
+    }
+
+    func test_headline_morningDoseSkippedAndEveningAhead_leadsWithTheEveningDose() {
+        let plan = DailyScheduleEngine.plan(for: [entry("AOD-9604", hour: 7), entry("UnknownXYZ", hour: 18)])
+        let headline = plan.headline(now: at(15))
+        XCTAssertTrue(headline.contains("UnknownXYZ"), headline)
+        XCTAssertFalse(headline.lowercased().contains("waking"), headline)
+    }
+
+    func test_headline_onlyOverdueDosesLeft_saysNotLoggedYet() {
+        let plan = DailyScheduleEngine.plan(for: [entry("AOD-9604", hour: 7)])
+        let headline = plan.headline(now: at(21))
+        XCTAssertTrue(headline.contains("AOD-9604"), headline)
+        XCTAssertTrue(headline.contains("isn't logged yet"), headline)
+    }
+
+    func test_headline_doseWithinTheGraceHour_isStillNext() {
+        let plan = DailyScheduleEngine.plan(for: [entry("UnknownXYZ", hour: 14)])
+        XCTAssertTrue(plan.headline(now: at(14, minute: 45)).hasPrefix("Begin with UnknownXYZ"))
+    }
+
+    func test_headline_someDosesTaken_saysNextInsteadOfBegin() {
+        let plan = DailyScheduleEngine.plan(for: [
+            entry("UnknownXYZ", hour: 8, completed: true),
+            entry("UnknownQRS", hour: 14)
+        ])
+        let headline = plan.headline(now: at(13))
+        XCTAssertTrue(headline.hasPrefix("Next: UnknownQRS"), headline)
     }
 
     // MARK: - Past-day record headline

@@ -1441,7 +1441,10 @@ struct HomeView: View {
     /// consume it without an async hop.
     private func buildCoachingContext() -> CoachingMessageEngine.Context {
         let stats = todayStats
-        let next = dataStore.nextDose
+        // Only a dose still ahead is "next": `nextDose` falls back to an
+        // overdue one, which would read as an instruction for the past.
+        let now = Date()
+        let next = dataStore.nextDose.flatMap { $0.date > now ? $0 : nil }
         let nextTimeDisplay: String? = next.map {
             DateFormatter.localizedString(from: $0.date, dateStyle: .none, timeStyle: .short)
         }
@@ -1476,7 +1479,7 @@ struct HomeView: View {
     ) -> PrimaryReasonEngine.Reason {
         let context = PrimaryReasonEngine.Context(
             coaching: buildCoachingContext(),
-            dailyPlanHeadline: plan.hasAny ? plan.headline : nil,
+            dailyPlanHeadline: plan.hasAny ? plan.headline(now: Date()) : nil,
             habitsDueCount: habits.dueCount,
             habitsDoneCount: habits.doneCount,
             weeklyReviewHeadline: currentWeeklyReviewChangeHeadline()

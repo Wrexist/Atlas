@@ -122,10 +122,10 @@ enum CoachingMessageEngine {
             return welcomeMessage()
         }
         if !context.healthConnected {
-            return connectHealthMessage()
+            return connectHealthMessage(context: context)
         }
         if let recovery = context.recoveryScore, recovery >= strongRecoveryFloor {
-            return strongRecoveryMessage(context: context, recovery: recovery)
+            return strongRecoveryMessage()
         }
         if let recovery = context.recoveryScore, recovery <= weakRecoveryCeiling {
             return weakRecoveryMessage(context: context, recovery: recovery)
@@ -162,29 +162,29 @@ enum CoachingMessageEngine {
         )
     }
 
-    private static func connectHealthMessage() -> CoachingMessage {
+    /// Pitches the per-protocol HRV read-out only to someone running a
+    /// protocol; everyone else hears about what Health unlocks for them.
+    private static func connectHealthMessage(context: Context) -> CoachingMessage {
         CoachingMessage(
             icon: "heart.text.square.fill",
             eyebrow: String(localized: "GET STARTED"),
             title: String(localized: "Connect Apple Health"),
-            body: String(localized: "Unlock Recovery and Sleep scores plus per-protocol HRV correlations."),
+            body: context.hasProtocols
+                ? String(localized: "Unlock Recovery and Sleep scores, your Biological Age and per-protocol HRV correlations.")
+                : String(localized: "Unlock Recovery and Sleep scores and your Biological Age."),
             tone: .neutral,
             kind: .connectHealth
         )
     }
 
-    private static func strongRecoveryMessage(context: Context, recovery: Int) -> CoachingMessage {
-        let body: String
-        if let dose = context.nextDoseAbbreviation, let time = context.nextDoseTimeDisplay {
-            body = String(localized: "Recovery is up. Your \(dose) dose is scheduled for \(time).")
-        } else {
-            body = String(localized: "Recovery is up. Good day to push and stay consistent.")
-        }
-        return CoachingMessage(
+    /// The Recovery ring above already shows the score and the doses
+    /// card the next dose time, so this says only what to do with it.
+    private static func strongRecoveryMessage() -> CoachingMessage {
+        CoachingMessage(
             icon: "bolt.heart.fill",
             eyebrow: String(localized: "COACHING"),
-            title: String(localized: "Excellent recovery — \(recovery)%"),
-            body: body,
+            title: String(localized: "Recovery is high"),
+            body: String(localized: "Good day to push and stay consistent."),
             tone: .positive,
             kind: .strongRecovery
         )
@@ -249,7 +249,9 @@ enum CoachingMessageEngine {
     /// recovery when there's a score, or the day's logging otherwise.
     private static func onTrackBody(context: Context) -> String {
         if context.hasProtocols {
-            return String(localized: "No pending doses right now — enjoy the gap.")
+            return context.pendingDoseCount > 0
+                ? String(localized: "Tap a dose below to log it.")
+                : String(localized: "No pending doses right now — enjoy the gap.")
         }
         if context.recoveryScore != nil {
             return String(localized: "Recovery is steady — a normal training day.")

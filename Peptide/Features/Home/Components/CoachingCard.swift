@@ -98,8 +98,8 @@ struct CoachingCard: View {
             CoachingCard(message: .init(
                 icon: "bolt.heart.fill",
                 eyebrow: "COACHING",
-                title: "Excellent recovery — 85%",
-                body: "Recovery is up. Your BPC-157 dose is scheduled for 8:00 PM.",
+                title: "Recovery is high",
+                body: "Good day to push and stay consistent.",
                 tone: .positive,
                 kind: .strongRecovery
             ))
@@ -115,7 +115,7 @@ struct CoachingCard: View {
                 icon: "heart.text.square.fill",
                 eyebrow: "GET STARTED",
                 title: "Connect Apple Health",
-                body: "Unlock Recovery and Sleep scores plus per-protocol HRV correlations.",
+                body: "Unlock Recovery and Sleep scores and your Biological Age.",
                 tone: .neutral,
                 kind: .connectHealth
             ), onAction: { _ in })

@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ from %@ isn't logged yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ från %2$@ är inte loggad än"
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "sv": {
@@ -7311,6 +7321,16 @@
         }
       }
     },
+    "Good day to push and stay consistent.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bra dag att köra på och hålla takten."
+          }
+        }
+      }
+    },
     "Great": {
       "localizations": {
         "sv": {
@@ -7804,6 +7824,16 @@
         }
       }
     },
+    "Next: %@ at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa: %1$@ kl. %2$@"
+          }
+        }
+      }
+    },
     "No doses are scheduled today.": {
       "localizations": {
         "sv": {
@@ -8204,6 +8234,16 @@
         }
       }
     },
+    "Recovery is high": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningen är hög"
+          }
+        }
+      }
+    },
     "Redundant GHS-R1a activation. Both have unfavorable side effect profiles (cortisol, prolactin). Combining them worsens these without proportional efficacy gain.": {
       "localizations": {
         "sv": {
@@ -8551,6 +8591,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Träningsdagar den här veckan, %lld av %lld"
+          }
+        }
+      }
+    },
+    "Unlock Recovery and Sleep scores and your Biological Age.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp återhämtnings- och sömnpoäng och din biologiska ålder."
+          }
+        }
+      }
+    },
+    "Unlock Recovery and Sleep scores, your Biological Age and per-protocol HRV correlations.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp återhämtnings- och sömnpoäng, din biologiska ålder och HRV-korrelationer per protokoll."
           }
         }
       }
@@ -19383,26 +19443,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exempel"
-          }
-        }
-      }
-    },
-    "Excellent recovery — %lld%%": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utmärkt återhämtning – %lld%%"
-          }
-        }
-      }
-    },
-    "Excellent recovery — 85%": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utmärkt återhämtning – 85 %"
           }
         }
       }
@@ -31301,36 +31341,6 @@
         }
       }
     },
-    "Recovery is up. Your %@ dose is scheduled for %@.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är uppe. Din %@-dos är schemalagd kl. %@."
-          }
-        }
-      }
-    },
-    "Recovery is up. Your BPC-157 dose is scheduled for 8:00 PM.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är uppe. Din BPC-157-dos är schemalagd kl. 20.00."
-          }
-        }
-      }
-    },
-    "Recovery is up. Good day to push and stay consistent.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är uppe. En bra dag att köra på och hålla takten."
-          }
-        }
-      }
-    },
     "Red": {
       "localizations": {
         "sv": {
@@ -38837,16 +38847,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lås upp Atlas Pro direkt – inget kort, ingen automatisk förnyelse"
-          }
-        }
-      }
-    },
-    "Unlock Recovery and Sleep scores plus per-protocol HRV correlations.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lås upp återhämtnings- och sömnpoäng plus HRV-korrelationer per protokoll."
           }
         }
       }

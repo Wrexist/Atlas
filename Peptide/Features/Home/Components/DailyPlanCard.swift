@@ -49,7 +49,7 @@ struct DailyPlanCard: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.sm) {
-                Text(isReadOnly ? plan.recordHeadline : plan.headline)
+                Text(isReadOnly ? plan.recordHeadline : plan.headline(now: Date()))
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                 Spacer(minLength: 0)
