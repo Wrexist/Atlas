@@ -137,7 +137,7 @@ extension TodayOverviewSnapshot {
         let lab = latestLab(in: dataStore, now: now)
         let mealStreak = Calendar.current.isDateInToday(now)
             ? dataStore.mealLoggingStreak
-            : LifestyleDataLogic.mealLoggingStreak(in: dataStore.profile, asOf: now)
+            : LifestyleDataLogic.mealLoggingStreak(in: dataStore.profile, asOf: now, graceToday: false)
         let bottom = includesInsight
             ? pickBottomInsight(
                 latestLab: lab,
