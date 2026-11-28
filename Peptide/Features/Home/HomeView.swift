@@ -1680,13 +1680,7 @@ struct HomeView: View {
                 // dose timing / protocol count that the aggregate's
                 // privacy contract says we never send. The proxy
                 // model has the numeric fields to infer the situation.
-                topInsightCategory: dataStore.topInsight.map { insight in
-                    switch insight.type {
-                    case .positive: return "positive"
-                    case .warning:  return "warning"
-                    case .neutral:  return "neutral"
-                    }
-                },
+                topInsightCategory: dataStore.topInsightCategory?.rawValue,
                 forceRefresh: forceRefresh
             )
             WeeklySummaryService.shared.record(summary, in: &dataStore.profile)

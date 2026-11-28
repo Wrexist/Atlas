@@ -129,7 +129,7 @@ final class DataStore {
     @ObservationIgnored private var _smartCycleSuggestions: (version: Int, value: [SmartCyclePlanner.Suggestion])?
     @ObservationIgnored private var _stackCompleteness: (version: Int, value: ProtocolRecommendationEngine.ProtocolCompleteness?)?
     @ObservationIgnored private var _cycleTransitions: (version: Int, value: [ProtocolRecommendationEngine.CycleTransition])?
-    @ObservationIgnored private var _topInsight: (version: Int, value: InsightEngine.Insight?)?
+    @ObservationIgnored private var _topInsightCategory: (version: Int, value: InsightEngine.InsightType?)?
 
     private func bumpVersionIfDayChanged() {
         let today = Calendar.current.startOfDay(for: Date())
@@ -1229,17 +1229,16 @@ final class DataStore {
         return result
     }
 
-    /// Top insight (the one HomeView surfaces). InsightEngine sorts by
-    /// priority; we just take the first because the Home tab only renders
-    /// one insight.
-    var topInsight: InsightEngine.Insight? {
-        if let cached = _topInsight, cached.version == cacheVersion { return cached.value }
-        let result = InsightEngine.generateInsights(
+    /// The most actionable insight category, which the weekly summary
+    /// sends as a stable code instead of free text.
+    var topInsightCategory: InsightEngine.InsightType? {
+        if let cached = _topInsightCategory, cached.version == cacheVersion { return cached.value }
+        let result = InsightEngine.topCategory(of: InsightEngine.generateInsights(
             from: entries,
             protocols: protocols,
             frozenDayKeys: profile.streakFreezeDays
-        ).first
-        _topInsight = (cacheVersion, result)
+        ))
+        _topInsightCategory = (cacheVersion, result)
         return result
     }
 
@@ -2954,7 +2953,7 @@ final class DataStore {
     /// `ScreenshotMode` on every cold launch where the flag is on.
     ///
     /// Bumps `cacheVersion` so every derived metric (streak,
-    /// weeklyCompletion, topInsight) recomputes against the new
+    /// weeklyCompletion, topInsightCategory) recomputes against the new
     /// state on the next read — without the bump, cached values
     /// from before the swap would survive and the screenshots
     /// would render with stale stats.
