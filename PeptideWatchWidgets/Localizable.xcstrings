@@ -1040,6 +1040,36 @@
           }
         }
       }
+    },
+    "Overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad"
+          }
+        }
+      }
+    },
+    "Overdue · %@ · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad · %@ · %@"
+          }
+        }
+      }
+    },
+    "%lld of %lld doses taken, one overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld doser tagna, en försenad"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

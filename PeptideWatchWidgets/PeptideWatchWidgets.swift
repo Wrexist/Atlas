@@ -18,6 +18,12 @@ struct WatchDoseEntry: TimelineEntry {
         totalToday > 0 ? Double(completedToday) / Double(totalToday) : 0
     }
 
+    /// The next open dose is past its time plus the grace the iPhone
+    /// Protocol widgets give, so it reads as missed rather than next.
+    var isOverdue: Bool {
+        nextDoseTime.map { WatchData.doseOverdueAt($0) <= date } ?? false
+    }
+
     static let placeholder = WatchDoseEntry(
         date: .now,
         nextPeptide: "BPC-157",
@@ -45,14 +51,22 @@ struct WatchDoseProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchDoseEntry>) -> Void) {
-        // Nothing shown changes with the clock before midnight; new data
-        // reloads the timeline from `WatchStore.apply`. The midnight entry
-        // empties the day even when the refresh runs late.
+        // Only the next dose turning overdue changes with the clock before
+        // midnight; new data reloads the timeline from `WatchStore.apply`.
+        // The midnight entry empties the day even when the refresh runs late.
+        let now = Date.now
         let calendar = Calendar.current
         let midnight = calendar.startOfDay(
-            for: calendar.date(byAdding: .day, value: 1, to: .now) ?? .now
+            for: calendar.date(byAdding: .day, value: 1, to: now) ?? now
         )
-        completion(Timeline(entries: [entry(at: .now), entry(at: midnight)], policy: .after(midnight)))
+        let current = entry(at: now)
+        var entries = [current]
+        if let due = current.nextDoseTime {
+            let overdueAt = WatchData.doseOverdueAt(due)
+            if overdueAt > now, overdueAt < midnight { entries.append(entry(at: overdueAt)) }
+        }
+        entries.append(entry(at: midnight))
+        completion(Timeline(entries: entries, policy: .after(midnight)))
     }
 
     /// Reads the same `watch_data.json` the watch app already syncs to via
@@ -97,7 +111,7 @@ struct WatchAccessoryRectangularView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Next Dose")
+            Text(entry.isOverdue ? "Overdue" : "Next Dose")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
             if let time = entry.nextDoseTime {
@@ -156,6 +170,8 @@ struct WatchAccessoryCircularView: View {
         entry.awaitsToday ? String(localized: "Open Atlas on iPhone")
             : entry.totalToday == 0
             ? String(localized: "No doses today")
+            : entry.isOverdue
+            ? String(localized: "\(entry.completedToday) of \(entry.totalToday) doses taken, one overdue")
             : String(localized: "\(entry.completedToday) of \(entry.totalToday) doses taken")
     }
 }
@@ -165,7 +181,9 @@ struct WatchAccessoryInlineView: View {
 
     var body: some View {
         if let time = entry.nextDoseTime, !entry.nextPeptide.isEmpty {
-            Text("\(entry.nextPeptide) · \(time.formatted(.dateTime.hour().minute()))")
+            Text(entry.isOverdue
+                 ? "Overdue · \(entry.nextPeptide) · \(time.formatted(.dateTime.hour().minute()))"
+                 : "\(entry.nextPeptide) · \(time.formatted(.dateTime.hour().minute()))")
                 .privacySensitive()
         } else if entry.totalToday > 0 {
             Text("\(entry.completedToday)/\(entry.totalToday) doses today")

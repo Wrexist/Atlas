@@ -271,6 +271,13 @@ final class WatchDataTests: XCTestCase {
         XCTAssertEqual(shown.vitals?.measuredAt, measured)
     }
 
+    /// The Watch Next Dose complication flags a missed dose with the same
+    /// five-minute grace as the iPhone Protocol widgets.
+    func test_doseOverdueAt_fiveMinutesAfterTheDose_isTheOverdueInstant() {
+        let due = stockholmDate(day: 13, hour: 8)
+        XCTAssertEqual(WatchData.doseOverdueAt(due), stockholmDate(day: 13, hour: 8, minute: 5))
+    }
+
     // MARK: - Push change detection
 
     func test_hasSameContent_differentStampOnly_isTrue() {

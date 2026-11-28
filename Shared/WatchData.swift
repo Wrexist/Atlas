@@ -369,6 +369,14 @@ struct WatchData: Codable, Equatable, Sendable {
     /// push reaching the Watch, so it no longer counts as running.
     static let workoutStaleAfter: TimeInterval = 6 * 3600
 
+    /// A dose this long past its time is overdue, the grace the iPhone
+    /// Protocol widgets give (`WidgetData.overdueGrace`, not in the Watch
+    /// targets).
+    static let doseOverdueGrace: TimeInterval = 5 * 60
+
+    /// When a dose due at `due` turns overdue.
+    static func doseOverdueAt(_ due: Date) -> Date { due.addingTimeInterval(doseOverdueGrace) }
+
     /// Vitals measured this long ago are shown as out of date.
     static let vitalsStaleAfter: TimeInterval = 24 * 3600
 
