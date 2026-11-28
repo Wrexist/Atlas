@@ -670,9 +670,13 @@ final class WorkoutSessionServiceTests: XCTestCase {
         let session = service.startWorkout(now: now)
         XCTAssertEqual(service.activeAdjustment, .deload)
         XCTAssertNil(session.adjustment, "Nothing has been lightened yet")
+        XCTAssertFalse(service.adjustmentAffectsSession, "No banner over a workout with nothing to lighten")
 
         service.addExercise(bench())
         XCTAssertEqual(service.activeSession?.adjustment, .deload)
+        XCTAssertTrue(service.adjustmentAffectsSession)
+        service.useNormalSuggestions(true)
+        XCTAssertTrue(service.adjustmentAffectsSession, "The banner stays so the user can switch back")
     }
 
     func test_deloadWeekWithAutoProgressionOff_recordsNoAdjustment() throws {

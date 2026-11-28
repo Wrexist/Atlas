@@ -82,7 +82,7 @@ struct WorkoutFocusView: View {
 
     @ViewBuilder
     private var adjustmentBanner: some View {
-        if let proposed = service.proposedAdjustment {
+        if let proposed = service.proposedAdjustment, service.adjustmentAffectsSession {
             let applied = service.activeAdjustment != nil
             TrainingAdjustmentBanner(
                 adjustment: proposed, readiness: service.readiness.reason, deload: service.deload,

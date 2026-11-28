@@ -883,6 +883,14 @@ final class WorkoutSessionService {
         return proposedAdjustment
     }
 
+    /// Whether today's adjustment would lower any set in the workout, so
+    /// the banner doesn't claim lighter suggestions over sets it can't move.
+    /// Reads the proposed adjustment, so the banner stays after "Use normal".
+    var adjustmentAffectsSession: Bool {
+        guard let session = activeSession else { return false }
+        return appliedAdjustment(proposedAdjustment, to: session.exercises, routine: activeRoutine) != nil
+    }
+
     /// The banner's toggle. Only suggestions move: logged sets and sets the
     /// user edited keep their values.
     func useNormalSuggestions(_ normal: Bool) {
