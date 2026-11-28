@@ -24077,16 +24077,6 @@
         }
       }
     },
-    "Logs this meal again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loggar måltiden igen."
-          }
-        }
-      }
-    },
     "Logs this recipe": {
       "localizations": {
         "sv": {
@@ -54435,6 +54425,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Den tas bort från historiken, snittet och dina sviter."
+          }
+        }
+      }
+    },
+    "Log this meal again?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga måltiden igen?"
+          }
+        }
+      }
+    },
+    "Asks before logging this meal again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar innan måltiden loggas igen."
+          }
+        }
+      }
+    },
+    "%lld kcal/100 g": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal/100 g"
+          }
+        }
+      }
+    },
+    "%lld kcal/100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal/100 ml"
+          }
+        }
+      }
+    },
+    "Quick log %lld g of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabblogga %1$lld g %2$@"
+          }
+        }
+      }
+    },
+    "Quick log %lld mL of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabblogga %1$lld ml %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %lld kcal · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld kcal · %3$@"
           }
         }
       }
