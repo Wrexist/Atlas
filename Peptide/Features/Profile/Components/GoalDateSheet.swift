@@ -15,26 +15,29 @@ struct GoalDateSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                Text("Pick the day you're working toward. Today counts down to it.")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Scrolls so the calendar and Clear stay reachable at large
+            // Dynamic Type sizes.
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    Text("Pick the day you're working toward. Today counts down to it.")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                DatePicker("Goal date", selection: $date, in: earliest..., displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .tint(AppColor.accentPrimary)
+                    DatePicker("Goal date", selection: $date, in: earliest..., displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .tint(AppColor.accentPrimary)
 
-                if dataStore.profile.goalDate != nil {
-                    GlassButton(title: "Clear goal date", icon: "xmark.circle", style: .destructive, isFullWidth: true) {
-                        Haptics.impact(.soft)
-                        dataStore.setGoalDate(nil)
-                        dismiss()
+                    if dataStore.profile.goalDate != nil {
+                        GlassButton(title: "Clear goal date", icon: "xmark.circle", style: .destructive, isFullWidth: true) {
+                            Haptics.impact(.soft)
+                            dataStore.setGoalDate(nil)
+                            dismiss()
+                        }
                     }
                 }
-                Spacer(minLength: 0)
+                .padding(Spacing.screenPadding)
             }
-            .padding(Spacing.screenPadding)
             .navigationTitle("Goal date")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
