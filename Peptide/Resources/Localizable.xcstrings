@@ -35694,7 +35694,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drar av %lld kcal från dagens summa."
+            "value": "Drar av %lld kcal från summan för den dagen."
           }
         }
       }
@@ -35704,7 +35704,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drar av %lld kcal från dagens summa. Det går inte att ångra."
+            "value": "Drar av %lld kcal från summan för den dagen. Det går inte att ångra."
           }
         }
       }
