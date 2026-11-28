@@ -33,6 +33,7 @@ const BASE_ENV = {
   FRIDGE_SCAN_MODEL: undefined,
   FRIDGE_SCAN_EFFORT: undefined,
   PRO_GATE_MODE: undefined,
+  PAYWALL_ENABLED: '1',
 };
 
 const JPEG = '/9j/4AAQSkZJRgABAQ==';
