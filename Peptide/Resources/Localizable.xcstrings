@@ -117,7 +117,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ loggades inte i går. Tryck för att logga nu."
+            "value": "%@ loggades inte igår. Tryck för att logga nu."
           }
         }
       }
@@ -7312,6 +7312,17 @@
         }
       }
     },
+    "Goal today: %lld. Tap to log it.": {
+      "comment": "Habit reminder body — countable habits, value is the target.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens mål: %lld. Tryck för att logga."
+          }
+        }
+      }
+    },
     "Good": {
       "localizations": {
         "sv": {
@@ -8453,6 +8464,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "TA1 stärker det adaptiva immunförsvaret (T-cellsmognad). LL-37 ger direkt medfödd antimikrobiell verkan (bryter ned bakterie- och virusmembran). KPV dämpar överdriven inflammation via NF-κB-hämning. Tre försvarslager med minimal överlappning."
+          }
+        }
+      }
+    },
+    "Tap to tick it off for today.": {
+      "comment": "Habit reminder body — yes/no habits.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att bocka av den för idag."
           }
         }
       }
@@ -37321,16 +37343,6 @@
         }
       }
     },
-    "Time to check in.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dags att checka in."
-          }
-        }
-      }
-    },
     "Time to lift": {
       "localizations": {
         "sv": {
@@ -37517,16 +37529,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dagens doser"
-          }
-        }
-      }
-    },
-    "Today's goal: %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagens mål: %lld"
           }
         }
       }

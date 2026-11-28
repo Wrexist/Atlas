@@ -475,9 +475,9 @@ final class NotificationService {
         let content = UNMutableNotificationContent()
         content.title = habit.name
         if let target = habit.targetValue {
-            content.body = String(localized: "Today's goal: \(target)", comment: "Habit reminder body — countable habits, value is the target.")
+            content.body = String(localized: "Goal today: \(target). Tap to log it.", comment: "Habit reminder body — countable habits, value is the target.")
         } else {
-            content.body = String(localized: "Time to check in.", comment: "Habit reminder body — boolean habits.")
+            content.body = String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
             content.categoryIdentifier = Self.habitCategoryID
         }
         content.sound = .default
