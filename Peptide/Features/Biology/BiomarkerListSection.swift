@@ -82,11 +82,6 @@ struct BiomarkerListSection: View {
         }
     }
 
-    /// One calm line when every waiting metric waits for the same thing;
-    /// identical ghost tiles in a row only repeated it. Per-tile ghosts
-    /// stay when the reasons differ.
-    @ViewBuilder
-
     @ViewBuilder
     private var editButton: some View {
         if onEditTapped != nil {
@@ -111,6 +106,10 @@ struct BiomarkerListSection: View {
         }
     }
 
+    /// One calm line when every waiting metric waits for the same thing;
+    /// identical ghost tiles in a row only repeated it. Per-tile ghosts
+    /// stay when the reasons differ.
+    @ViewBuilder
     private func awaitingWearableTiles(_ biomarkers: [Biomarker]) -> some View {
         let reasons = Set(biomarkers.map { awaitingReason(for: $0) })
         if biomarkers.count > 1, reasons.count == 1, let reason = reasons.first {
