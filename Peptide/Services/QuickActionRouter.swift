@@ -18,9 +18,10 @@ enum QuickActionRouter {
         case .logWeight:
             appState.afterRoutingDismissals { appState.presentedQuickSheet = .logWeight }
         case .logWater:
-            logGlass(at: Date(), into: dataStore)
+            let log = logGlass(at: Date(), into: dataStore)
             Haptics.success()
             appState.selectedTab = .today
+            appState.afterRoutingDismissals { appState.pendingWaterToast = log }
         case .startWorkout:
             appState.selectedTab = .train
             if WorkoutSessionService.shared.activeSession == nil {
@@ -73,9 +74,11 @@ enum QuickActionRouter {
         return token
     }
 
-    private static func logGlass(at date: Date, into dataStore: DataStore) {
+    @discardableResult
+    private static func logGlass(at date: Date, into dataStore: DataStore) -> WaterGlassLog {
         let glass = TodayChecklistEngine.glassFluidOunces(for: dataStore.profile.bodyMetrics.unit)
         dataStore.logWater(fluidOunces: glass, date: date)
+        return WaterGlassLog(fluidOunces: glass, date: date)
     }
 }
 

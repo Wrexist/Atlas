@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// One glass logged with a single tap, kept so its toast can undo it.
+struct WaterGlassLog: Equatable {
+    let id = UUID()
+    let fluidOunces: Double
+    let date: Date
+}
+
 enum AppTab: String, CaseIterable {
     /// Daily action hub — doses, meals, check-in. Was `.home`
     /// (renamed in Phase 32 to be verb-forward). `selectedTab`
@@ -90,6 +97,9 @@ final class AppState {
     /// Set by `peptidex://quick/<action>` links; `PeptideApp` performs it
     /// through `QuickActionRouter` and clears it.
     var pendingQuickAction: QuickAction?
+    /// A glass the home-screen "Log water" shortcut logged; Today shows
+    /// its confirmation with Undo and clears it.
+    var pendingWaterToast: WaterGlassLog?
     /// The meal scanner or weight entry, opened by a quick action and
     /// presented from the root over whichever tab is active.
     var presentedQuickSheet: QuickActionSheet?

@@ -86,7 +86,7 @@ struct HomeView: View {
     /// and folded into the checklist rather than read from `DataStore`.
     @State private var stepBuckets: [(date: Date, value: Double)] = []
     /// The last one-tap water glass, kept so its toast can undo it.
-    @State private var lastWaterLog: WaterLog?
+    @State private var lastWaterLog: WaterGlassLog?
     @State private var showWaterToast = false
     @State private var waterToastMessage: LocalizedStringResource = ""
     @State private var waterToastID = 0
@@ -155,11 +155,6 @@ struct HomeView: View {
     private struct HeroDetailItem: Identifiable {
         let kind: HeroMetricKind
         var id: HeroMetricKind { kind }
-    }
-
-    private struct WaterLog {
-        let fluidOunces: Double
-        let date: Date
     }
 
     private enum QuickLogAction: Identifiable {
@@ -747,6 +742,9 @@ struct HomeView: View {
             }
             .onChange(of: appState.pendingWeeklyRecap) { _, _ in
                 consumeWeeklyDeepLink()
+            }
+            .onChange(of: appState.pendingWaterToast, initial: true) { _, _ in
+                consumePendingWaterToast()
             }
             .navigationDestination(item: $detailWeekStart) { weekStart in
                 if let binding = bindingForWeeklySummary(weekStart: weekStart) {
@@ -1371,13 +1369,25 @@ struct HomeView: View {
         let glass = TodayChecklistEngine.glassFluidOunces(for: dataStore.profile.bodyMetrics.unit)
         let date = Date()
         dataStore.logWater(fluidOunces: glass, date: date)
-        lastWaterLog = WaterLog(fluidOunces: glass, date: date)
+        confirmWaterGlass(WaterGlassLog(fluidOunces: glass, date: date))
+    }
+
+    /// Shows the "Added" toast with Undo for a glass logged here or by
+    /// the home-screen shortcut.
+    private func confirmWaterGlass(_ log: WaterGlassLog) {
+        lastWaterLog = log
         waterToastMessage = LocalizedStringResource(
-            "Added \(dataStore.profile.bodyMetrics.unit.volumeLabel(glass))",
+            "Added \(dataStore.profile.bodyMetrics.unit.volumeLabel(log.fluidOunces))",
             comment: "Toast after a one-tap water log on Today. The value is the amount with its unit."
         )
         waterToastID += 1
         showWaterToast = true
+    }
+
+    private func consumePendingWaterToast() {
+        guard let log = appState.pendingWaterToast else { return }
+        appState.pendingWaterToast = nil
+        confirmWaterGlass(log)
     }
 
     private func undoWaterGlass() {
