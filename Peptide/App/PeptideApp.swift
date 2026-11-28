@@ -330,7 +330,7 @@ struct PeptideApp: App {
             // (the meals section's `.onChange`) doesn't race the
             // mirror mount still on Today.
             appState.dismissModalsForRouting()
-            appState.selectedTab = .meals
+            appState.openOnToday(.meals)
             appState.afterRoutingDismissals { appState.pendingFoodLogID = deepLink }
         }
         .onReceive(NotificationCenter.default.publisher(

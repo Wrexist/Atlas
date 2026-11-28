@@ -180,4 +180,32 @@ final class TodayDayEngineTests: XCTestCase {
         XCTAssertEqual(browsed.bestCurrentStreak, 0)
         XCTAssertEqual(live.bestCurrentStreak, 2)
     }
+
+    // MARK: - Returning to today
+
+    private var stockholm: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        return calendar
+    }
+
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        stockholm.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute))!
+    }
+
+    func test_returnsToToday_neverBackgrounded_staysOnBrowsedDay() {
+        XCTAssertFalse(TodayDayEngine.returnsToToday(backgroundedAt: nil, now: at(27, 9), calendar: stockholm))
+    }
+
+    func test_returnsToToday_briefSwitchAway_staysOnBrowsedDay() {
+        XCTAssertFalse(TodayDayEngine.returnsToToday(backgroundedAt: at(27, 9), now: at(27, 9, 4), calendar: stockholm))
+    }
+
+    func test_returnsToToday_awayOverFiveMinutes_showsToday() {
+        XCTAssertTrue(TodayDayEngine.returnsToToday(backgroundedAt: at(27, 9), now: at(27, 9, 6), calendar: stockholm))
+    }
+
+    func test_returnsToToday_acrossMidnight_showsTodayEvenWhenBrief() {
+        XCTAssertTrue(TodayDayEngine.returnsToToday(backgroundedAt: at(27, 23, 58), now: at(28, 0, 1), calendar: stockholm))
+    }
 }

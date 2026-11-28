@@ -20,7 +20,7 @@ enum QuickActionRouter {
         case .logWater:
             logGlass(at: Date(), into: dataStore)
             Haptics.success()
-            appState.selectedTab = .today
+            appState.openOnToday(.today)
         case .startWorkout:
             appState.selectedTab = .train
             if WorkoutSessionService.shared.activeSession == nil {

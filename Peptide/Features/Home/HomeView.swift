@@ -108,6 +108,9 @@ struct HomeView: View {
     @State private var dayOffset = 0
     @State private var summaryService = OnDeviceSummaryService.shared
     @Environment(\.scenePhase) private var scenePhase
+    /// When the app last left the foreground, so a past day browsed
+    /// before then gives way to today on a later return.
+    @State private var backgroundedAt: Date?
 
     /// What `refreshDerived()` reruns on: any store mutation, or a
     /// different day picked in the switcher.
@@ -694,16 +697,23 @@ struct HomeView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background { backgroundedAt = Date() }
                 guard phase == .active else { return }
+                // A past day left open would keep habit and supplement
+                // taps disabled as read-only.
+                if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { dayOffset = 0 }
+                backgroundedAt = nil
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
                 checkMilestonePrompt()
             }
+            .onChange(of: appState.todayRequest) { dayOffset = 0 }
             // Neither notification promises main-thread delivery.
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
                     .receive(on: DispatchQueue.main)
             ) { _ in
+                dayOffset = 0
                 refreshForCurrentTime()
             }
             .onReceive(
