@@ -10,6 +10,9 @@ final class WorkoutRecapStore {
     /// XP and level this workout earned. Only for a fresh save: a recap
     /// reopened from history doesn't replay the level-up.
     private(set) var levelGain: TrainingLevelEngine.Gain?
+    /// The session `levelGain` was worked out for, so a scene or day
+    /// refresh that changed nothing doesn't recount the XP.
+    @ObservationIgnored private var levelGainSession: WorkoutSession?
     /// Set once the user saves an edit, so the summary stops celebrating
     /// records the edit may have removed.
     private(set) var wasEdited = false
@@ -47,8 +50,13 @@ final class WorkoutRecapStore {
         summary = WorkoutRecapEngine.derive(session, catalog: catalog)
         week = historyUnavailable ? nil : WorkoutRecapEngine.week(
             sessions: history, catalog: catalog, anchor: anchor, now: now, calendar: calendar)
-        if !anchorsWeekOnSession {
-            levelGain = TrainingLevelEngine.gain(for: session, history: repo.loadAllWorkoutSessions())
+        if !anchorsWeekOnSession, levelGainSession != session {
+            // The revision-cached history, not a fresh full decode on the
+            // main actor while the ring animates. A cache from before this
+            // save still works: `gain` counts only earlier sessions.
+            let history = DataStore.current?.finishedWorkoutHistory() ?? repo.loadAllWorkoutSessions()
+            levelGain = TrainingLevelEngine.gain(for: session, history: history)
+            levelGainSession = session
         }
     }
 
