@@ -104,10 +104,9 @@ struct ProfileView: View {
                     NavigationLink {
                         ProfileProtocolToolsView(dismissProfile: dismiss)
                     } label: {
-                        GlassEntryRowLabel(icon: "flask.fill", title: "Protocols")
+                        GlassEntryRowLabel(icon: "flask.fill", title: "Protocols", surface: .card)
                     }
                     .buttonStyle(.cardPress)
-                    .padding(.top, Spacing.lg)
                     .scrollReveal()
                 }
                 .padding(.horizontal, Spacing.screenPadding)
