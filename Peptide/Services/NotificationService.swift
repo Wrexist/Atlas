@@ -77,6 +77,12 @@ final class NotificationService {
     /// 7 weekday slots, kept distinct from the protocol/snooze namespaces.
     nonisolated static let habitIDPrefix = "habit-"
 
+    /// Yes/no habit reminders carry a "Done" action that ticks the habit
+    /// off from the lock screen. A countable habit needs a number, so its
+    /// reminder only opens Habits.
+    nonisolated static let habitCategoryID = "HABIT_REMINDER"
+    nonisolated static let habitDoneAction = "HABIT_DONE"
+
     /// Prefix for one-shot local notifications scheduled outside the dose
     /// and habit calendar schedulers — the workout rest timer's "Rest's
     /// up" buzz and the fasting tracker's end-of-fast reminder. Before
@@ -451,6 +457,7 @@ final class NotificationService {
             content.body = String(localized: "Today's goal: \(target)", comment: "Habit reminder body — countable habits, value is the target.")
         } else {
             content.body = String(localized: "Time to check in.", comment: "Habit reminder body — boolean habits.")
+            content.categoryIdentifier = Self.habitCategoryID
         }
         content.sound = .default
         content.userInfo = ["habitId": habit.id.uuidString, "deeplink": "peptidex://habits"]
@@ -600,7 +607,18 @@ final class NotificationService {
             actions: [markAction, snooze15, snooze30, snooze60],
             intentIdentifiers: []
         )
-        center.setNotificationCategories(DailyReminderScheduler.categories.union([category]))
+        let habitDone = UNNotificationAction(
+            identifier: Self.habitDoneAction,
+            title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark")
+        )
+        let habitCategory = UNNotificationCategory(
+            identifier: Self.habitCategoryID,
+            actions: [habitDone],
+            intentIdentifiers: []
+        )
+        center.setNotificationCategories(DailyReminderScheduler.categories.union([category, habitCategory]))
     }
 
     /// Replaces the tracked daily-reminder IDs with the set

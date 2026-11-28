@@ -115,6 +115,37 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case DailyReminderScheduler.supplementTakenAction:
+            let ids = (response.notification.request.content.userInfo["supplementIds"] as? [String] ?? [])
+                .compactMap(UUID.init(uuidString:))
+            let firedAt = response.notification.date
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                let calendar = Calendar.current
+                for supplement in dataStore.profile.supplements
+                where ids.contains(supplement.id) && !SupplementEngine.isTaken(supplement, on: firedAt, calendar: calendar) {
+                    dataStore.toggleSupplement(id: supplement.id, on: firedAt)
+                }
+                dataStore.flushPendingSave()
+                await DailyReminderScheduler.reconcile(dataStore: dataStore)
+            }
+            return
+
+        case NotificationService.habitDoneAction:
+            let habitID = (response.notification.request.content.userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
+            let firedAt = response.notification.date
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                guard let habitID,
+                      let habit = dataStore.profile.habits.first(where: { $0.id == habitID }),
+                      !HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: firedAt).isCompletedToday
+                else { return }
+                dataStore.toggleHabitEntry(habitId: habitID, on: firedAt)
+                dataStore.flushPendingSave()
+                await dataStore.rescheduleHabitReminders()
+            }
+            return
+
         case DailyReminderScheduler.scanMealAction, DailyReminderScheduler.startWorkoutAction:
             // The button names the thing it does, so open the scanner or
             // start the session rather than only switching tabs.

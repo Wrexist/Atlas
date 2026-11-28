@@ -12,11 +12,13 @@ enum DailyReminderScheduler {
     nonisolated static let mealRepeatCategoryID = "MEAL_REMINDER_REPEAT"
     nonisolated static let workoutCategoryID = "WORKOUT_REMINDER"
     nonisolated static let weighInCategoryID = "WEIGH_IN_REMINDER"
+    nonisolated static let supplementCategoryID = "SUPPLEMENT_REMINDER"
 
     nonisolated static let scanMealAction = "SCAN_MEAL"
     nonisolated static let repeatMealAction = "REPEAT_MEAL"
     nonisolated static let startWorkoutAction = "START_WORKOUT"
     nonisolated static let logWeightAction = "LOG_WEIGHT"
+    nonisolated static let supplementTakenAction = "SUPPLEMENT_TAKEN"
 
     private static var inFlight: Task<Void, Never>?
 
@@ -67,7 +69,7 @@ enum DailyReminderScheduler {
             await add(reminder.id, content: content(for: reminder, profile: profile, calendar: calendar), trigger: reminder.trigger)
         }
         for reminder in supplementReminders {
-            await add(reminder.id, content: supplementContent(for: reminder.supplement), trigger: reminder.trigger)
+            await add(reminder.id, content: supplementContent(for: reminder.supplements), trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
     }
@@ -172,7 +174,14 @@ enum DailyReminderScheduler {
             textInputButtonTitle: String(localized: "Save"),
             textInputPlaceholder: String(localized: "Today's weight", comment: "Weigh-in reply field placeholder")
         )
+        let supplementTaken = UNNotificationAction(
+            identifier: supplementTakenAction,
+            title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark")
+        )
         return [
+            UNNotificationCategory(identifier: supplementCategoryID, actions: [supplementTaken], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealCategoryID, actions: [scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealRepeatCategoryID, actions: [repeatMeal, scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: workoutCategoryID, actions: [startWorkout], intentIdentifiers: []),
@@ -236,15 +245,28 @@ enum DailyReminderScheduler {
         return content
     }
 
-    private static func supplementContent(for supplement: Supplement) -> UNMutableNotificationContent {
+    /// One supplement keeps its name as the title; several due at the
+    /// same time share one notification listing each with its dose.
+    private static func supplementContent(for supplements: [Supplement]) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.sound = .default
         content.threadIdentifier = NotificationService.dailyIDPrefix + "supplement"
-        content.title = supplement.name
-        content.body = supplement.dose.isEmpty
-            ? String(localized: "Time for today's supplement.", comment: "Supplement reminder body without a dose")
-            : String(localized: "Time for today's dose: \(supplement.dose)", comment: "Supplement reminder body. The value is the dose, e.g. 5 g.")
-        content.userInfo = ["deeplink": "peptidex://today"]
+        if supplements.count == 1, let supplement = supplements.first {
+            content.title = supplement.name
+            content.body = supplement.dose.isEmpty
+                ? String(localized: "Time for today's supplement.", comment: "Supplement reminder body without a dose")
+                : String(localized: "Time for today's dose: \(supplement.dose)", comment: "Supplement reminder body. The value is the dose, e.g. 5 g.")
+        } else {
+            content.title = String(localized: "Supplements", comment: "Title of a reminder for several supplements due at the same time")
+            content.body = supplements
+                .map { $0.dose.isEmpty ? $0.name : "\($0.name) \($0.dose)" }
+                .joined(separator: ", ")
+        }
+        content.categoryIdentifier = supplementCategoryID
+        content.userInfo = [
+            "deeplink": "peptidex://today",
+            "supplementIds": supplements.map(\.id.uuidString),
+        ]
         return content
     }
 

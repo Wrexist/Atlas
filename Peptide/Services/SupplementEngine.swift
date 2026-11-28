@@ -25,8 +25,10 @@ enum SupplementEngine {
         var id: Date { day }
     }
 
+    /// One reminder for every supplement due at the same minute, so
+    /// three at 08:00 buzz once.
     struct PlannedReminder: Equatable, Sendable {
-        let supplement: Supplement
+        let supplements: [Supplement]
         let trigger: ReminderTriggerEngine.Trigger
         let id: String
 
@@ -116,32 +118,40 @@ enum SupplementEngine {
 
     // MARK: - Reminders
 
-    /// Repeating daily reminders (see `ReminderTriggerEngine`), skipping
-    /// a day the supplement is already taken. Soonest first; supplements
-    /// are kept whole, in the given order, while they fit in `limit`.
+    /// Repeating daily reminders (see `ReminderTriggerEngine`), one per
+    /// reminder time covering every supplement due then, skipping a day
+    /// they are all taken. Soonest first; times are kept whole, in the
+    /// order their first supplement is given, while they fit in `limit`.
     static func reminderPlan(
         _ supplements: [Supplement],
         now: Date,
         calendar: Calendar,
         limit: Int = reminderLimit
     ) -> [PlannedReminder] {
-        var groups: [(owner: Supplement, triggers: [ReminderTriggerEngine.Trigger])] = []
+        var byMinute: [(minuteOfDay: Int, supplements: [Supplement])] = []
         for supplement in supplements where supplement.reminderEnabled {
             guard let minuteOfDay = supplement.minuteOfDay else { continue }
+            if let index = byMinute.firstIndex(where: { $0.minuteOfDay == minuteOfDay }) {
+                byMinute[index].supplements.append(supplement)
+            } else {
+                byMinute.append((minuteOfDay: minuteOfDay, supplements: [supplement]))
+            }
+        }
+        let groups = byMinute.map { group -> (owner: (minuteOfDay: Int, supplements: [Supplement]), triggers: [ReminderTriggerEngine.Trigger]) in
             let slots = (1...7).map {
-                ReminderTriggerEngine.Slot(weekday: $0, hour: minuteOfDay / 60, minute: minuteOfDay % 60)
+                ReminderTriggerEngine.Slot(weekday: $0, hour: group.minuteOfDay / 60, minute: group.minuteOfDay % 60)
             }
-            let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) {
-                isTaken(supplement, on: $0, calendar: calendar)
+            let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) { day in
+                group.supplements.allSatisfy { isTaken($0, on: day, calendar: calendar) }
             }
-            groups.append((owner: supplement, triggers: triggers))
+            return (owner: group, triggers: triggers)
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map {
                 PlannedReminder(
-                    supplement: $0.owner,
+                    supplements: $0.owner.supplements,
                     trigger: $0.trigger,
-                    id: reminderIdentifier(supplementID: $0.owner.id, triggerKey: $0.trigger.key)
+                    id: reminderIdentifier(minuteOfDay: $0.owner.minuteOfDay, triggerKey: $0.trigger.key)
                 )
             }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
@@ -149,7 +159,7 @@ enum SupplementEngine {
 
     /// Lives in the daily-reminder namespace, so `DailyReminderScheduler`
     /// replaces it on every pass and the dose scheduler leaves it alone.
-    static func reminderIdentifier(supplementID: UUID, triggerKey: String) -> String {
-        "\(NotificationService.dailyIDPrefix)supplement-\(supplementID.uuidString)-\(triggerKey)"
+    static func reminderIdentifier(minuteOfDay: Int, triggerKey: String) -> String {
+        "\(NotificationService.dailyIDPrefix)supplement-\(minuteOfDay)-\(triggerKey)"
     }
 }
