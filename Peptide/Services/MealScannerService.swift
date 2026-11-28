@@ -102,6 +102,21 @@ final class MealScannerService: Sendable {
             }
         }
 
+        /// The same refusal for a typed meal, where advice about the
+        /// photo would make no sense. Nil for failures that read the same
+        /// either way.
+        var describedMealDescription: String? {
+            switch self {
+            case .noFoodDetected:
+                String(localized: "Couldn't find a food in that description. Name what you ate and roughly how much.")
+            case .declined:
+                String(localized: "The scanner couldn't analyze that description. Name the foods you ate and roughly how much.")
+            case .implausibleResult:
+                String(localized: "The scanner returned values outside a realistic range. Check the amounts in your description.")
+            default: nil
+            }
+        }
+
         /// Sending the same photo again can't change the answer.
         var needsDifferentPhoto: Bool {
             switch self {

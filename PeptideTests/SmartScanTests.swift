@@ -251,6 +251,43 @@ final class SmartScanTests: XCTestCase {
         XCTAssertEqual(memory.recent.first?.loggedAs, "mine \(ScanCorrectionMemory.maxStored + 4)")
     }
 
+    @MainActor
+    func test_correctionMemoryRevert_undoneLog_restoresReplacedFix() throws {
+        let memory = ScanCorrectionMemory(defaults: freshDefaults())
+        memory.record(seen: "spaghetti", seenGrams: 250, loggedAs: "Pasta", grams: 250, brand: nil,
+                      now: Date(timeIntervalSince1970: 1))
+        let recorded = try XCTUnwrap(memory.record(seen: "spaghetti", seenGrams: 250, loggedAs: "Rice", grams: 120,
+                                                   brand: nil, now: Date(timeIntervalSince1970: 2)))
+        memory.revert([recorded])
+        XCTAssertEqual(memory.corrections.map(\.loggedAs), ["Pasta"])
+    }
+
+    @MainActor
+    func test_correctionMemoryRevert_sameFoodTwiceInOneLog_unwindsToFixBeforeLog() {
+        let memory = ScanCorrectionMemory(defaults: freshDefaults())
+        memory.record(seen: "oats", seenGrams: 100, loggedAs: "Porridge", grams: 100, brand: nil,
+                      now: Date(timeIntervalSince1970: 1))
+        let recorded = [
+            memory.record(seen: "oats", seenGrams: 100, loggedAs: "Muesli", grams: 100, brand: nil,
+                          now: Date(timeIntervalSince1970: 2)),
+            memory.record(seen: "oats", seenGrams: 100, loggedAs: "Granola", grams: 100, brand: nil,
+                          now: Date(timeIntervalSince1970: 3)),
+        ].compactMap { $0 }
+        memory.revert(recorded)
+        XCTAssertEqual(memory.corrections.map(\.loggedAs), ["Porridge"])
+    }
+
+    @MainActor
+    func test_correctionMemoryRevert_overwrittenByLaterScan_keepsLaterFix() throws {
+        let memory = ScanCorrectionMemory(defaults: freshDefaults())
+        let undone = try XCTUnwrap(memory.record(seen: "tea", seenGrams: 250, loggedAs: "Green tea", grams: 250,
+                                                 brand: nil, now: Date(timeIntervalSince1970: 1)))
+        memory.record(seen: "tea", seenGrams: 250, loggedAs: "Rooibos", grams: 250, brand: nil,
+                      now: Date(timeIntervalSince1970: 2))
+        memory.revert([undone])
+        XCTAssertEqual(memory.corrections.map(\.loggedAs), ["Rooibos"])
+    }
+
     // MARK: - Mapping
 
     func test_customFoodFromScan_usesPackageServing_andPricePer100g() throws {

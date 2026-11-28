@@ -54288,6 +54288,56 @@
           }
         }
       }
+    },
+    "Logs to %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggas för %@"
+          }
+        }
+      }
+    },
+    "Edit description": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera beskrivning"
+          }
+        }
+      }
+    },
+    "Couldn't find a food in that description. Name what you ate and roughly how much.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittade ingen mat i beskrivningen. Skriv vad du åt och ungefär hur mycket."
+          }
+        }
+      }
+    },
+    "The scanner couldn't analyze that description. Name the foods you ate and roughly how much.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skannern kunde inte analysera beskrivningen. Skriv vilka livsmedel du åt och ungefär hur mycket."
+          }
+        }
+      }
+    },
+    "The scanner returned values outside a realistic range. Check the amounts in your description.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skannern gav värden utanför ett rimligt intervall. Kontrollera mängderna i din beskrivning."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
