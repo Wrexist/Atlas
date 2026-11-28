@@ -48,13 +48,12 @@ struct SessionBuilderSheet: View {
     private typealias Target = SessionBuilderEngine.Target
     private static let minuteOptions = [30, 45, 60, 75]
     private static let focusAnchor = "focus"
-    /// The map's two fills, shared with its key so the dots match the
-    /// muscles they label in both modes.
+    /// The map's two fills: multiply tints, which only read on the figure.
     private static let focusColor = AppColor.trainingPrimaryMuscleTint
     private static let companionColor = AppColor.trainingSecondaryMuscleTint
     /// The same orange and blue at ink weight, for the selected muscle
-    /// chips: the multiply tints are too pale to fill under
-    /// `AppColor.background` ink in light mode.
+    /// chips and the key's dots: the multiply tints are too pale to fill
+    /// under `AppColor.background` ink in light mode.
     private static let focusChipColor = AppColor.trainingPrimaryMuscle
     private static let companionChipColor = AppColor.trainingSecondaryMuscle
     private static let pictureHeight: CGFloat = 132
@@ -673,13 +672,14 @@ struct SessionBuilderSheet: View {
         }
     }
 
-    /// What the map's two colours mean once a muscle is picked. The
-    /// selected chips below fill in the same orange and blue, so chip,
-    /// figure and key all say which muscle plays which role.
+    /// What the map's two colours mean once a muscle is picked. Drawn in
+    /// the chips' ink-weight orange and blue: in light mode the figure's
+    /// multiply tints are much paler, and a pale dot beside a rust chip
+    /// didn't read as labelling it.
     private var roleKey: some View {
         HStack(spacing: Spacing.lg) {
-            roleKeyItem("Focus", color: Self.focusColor)
-            roleKeyItem("Train with it", color: Self.companionColor)
+            roleKeyItem("Focus", color: Self.focusChipColor)
+            roleKeyItem("Train with it", color: Self.companionChipColor)
         }
         .font(AppFont.caption2)
         .frame(maxWidth: .infinity)
