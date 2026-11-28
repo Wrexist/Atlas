@@ -1242,13 +1242,15 @@ final class SwiftDataRepository {
 
     /// False when a column this build can't read kept an edit out.
     private func write(_ profile: UserProfile, into row: StoredProfile, since baseline: UserProfile?) throws -> Bool {
-        guard let baseline else { return try row.update(from: profile) }
+        guard let baseline else { return try row.update(from: profile, writeLog: profileWriteLog) }
         var rebased = profile
         if ProfileMergeEngine.needsRebase(from: baseline, to: profile) {
             rebased = ProfileMergeEngine.rebasing(local: profile, baseline: baseline, remote: try row.toUserProfile())
         }
-        return try row.update(from: rebased, since: baseline)
+        return try row.update(from: rebased, since: baseline, writeLog: profileWriteLog)
     }
+
+    private let profileWriteLog = ProfileColumnWriteLog()
 
     /// Whether the last profile `loadProfile` returned had its whole meal
     /// diary readable (`StoredProfile.mealsDecodeCleanly`).

@@ -415,8 +415,16 @@ final class StoredProfile {
     /// also skips encoding the slices a save didn't touch. Without a
     /// baseline every column is written. Returns false when a column this
     /// build can't read kept an edit from being written.
+    ///
+    /// `writeLog` lets a column still holding exactly this build's last
+    /// clean write skip the readability check and the merge with stored
+    /// records, which decode and parse the whole column.
     @discardableResult
-    func update(from profile: UserProfile, since baseline: UserProfile? = nil) throws -> Bool {
+    func update(
+        from profile: UserProfile,
+        since baseline: UserProfile? = nil,
+        writeLog: ProfileColumnWriteLog? = nil
+    ) throws -> Bool {
         // Assign only what actually changed. Every property assignment
         // marks its CloudKit record field dirty and ships it on the next
         // sync — and an untouched field is exactly what lets CloudKit
@@ -450,15 +458,18 @@ final class StoredProfile {
         } ?? true
         var residualWritten = true
         if residualEdited {
-            if holdsUnreadable(ProfileExtension.self, at: \.extensionData, arrays: Self.residualArrays, replacingWith: residual) {
+            if writeLog?.holdsCleanWrite(extensionData, at: \.extensionData) == true {
+                assign(\.extensionData, residual)
+                writeLog?.record(residual, encoded: residual, at: \.extensionData)
+            } else if holdsUnreadable(ProfileExtension.self, at: \.extensionData, arrays: Self.residualArrays, replacingWith: residual) {
                 residualWritten = false
             } else {
-                assign(\.extensionData, ProfileColumnCompat.preserving(
-                    residual, stored: extensionData, arrays: Self.residualArrays
-                ))
+                let merged = ProfileColumnCompat.preserving(residual, stored: extensionData, arrays: Self.residualArrays)
+                assign(\.extensionData, merged)
+                writeLog?.record(merged, encoded: residual, at: \.extensionData)
             }
         }
-        let slicesWritten = try writeSlices(from: profile, since: baseline, assign: { keyPath, value in
+        let slicesWritten = try writeSlices(from: profile, since: baseline, writeLog: writeLog, assign: { keyPath, value in
             assign(keyPath, value)
         })
         assign(\.singletonKey, Self.canonicalSingletonKey)
@@ -475,6 +486,7 @@ final class StoredProfile {
     private func writeSlices(
         from profile: UserProfile,
         since baseline: UserProfile? = nil,
+        writeLog: ProfileColumnWriteLog? = nil,
         assign: ((ReferenceWritableKeyPath<StoredProfile, Data?>, Data?) -> Void)? = nil
     ) throws -> Bool {
         let set: (ReferenceWritableKeyPath<StoredProfile, Data?>, Data?) -> Void =
@@ -489,11 +501,18 @@ final class StoredProfile {
             if let baseline, slice(baseline) == value { return }
             let data = try sdEncoder.encode(value)
             guard assign != nil else { return set(keyPath, data) }
+            if writeLog?.holdsCleanWrite(self[keyPath: keyPath], at: keyPath) == true {
+                set(keyPath, data)
+                writeLog?.record(data, encoded: data, at: keyPath)
+                return
+            }
             if holdsUnreadable(T.self, at: keyPath, arrays: arrays, replacingWith: data) {
                 wroteAll = false
                 return
             }
-            set(keyPath, ProfileColumnCompat.preserving(data, stored: self[keyPath: keyPath], arrays: arrays))
+            let merged = ProfileColumnCompat.preserving(data, stored: self[keyPath: keyPath], arrays: arrays)
+            set(keyPath, merged)
+            writeLog?.record(merged, encoded: data, at: keyPath)
         }
         try write(\.mealsData, arrays: Self.mealsArrays) {
             MealsSlice(mealHistory: $0.mealHistory, dailyConsumption: $0.dailyConsumption)
@@ -790,6 +809,28 @@ struct ProfileArrayField {
                 return left == right
             }
         )
+    }
+}
+
+/// Profile columns whose stored bytes are exactly what this build last
+/// encoded, with nothing a newer build or another device wrote kept in
+/// them. Such a column is readable and holds no foreign records, so the
+/// next save can write over it without decoding it first or merging the
+/// stored records back, both of which parse the whole column (a year of
+/// meals on every water tap). Any other change to the bytes, such as a
+/// CloudKit import, no longer matches and takes the full path.
+final class ProfileColumnWriteLog {
+    private var cleanBytes: [ReferenceWritableKeyPath<StoredProfile, Data?>: Data] = [:]
+
+    func holdsCleanWrite(_ stored: Data?, at keyPath: ReferenceWritableKeyPath<StoredProfile, Data?>) -> Bool {
+        guard let stored, let clean = cleanBytes[keyPath] else { return false }
+        return stored == clean
+    }
+
+    /// `written` is what went into the column, `encoded` this build's own
+    /// encoding; they differ when stored records were kept.
+    func record(_ written: Data, encoded: Data, at keyPath: ReferenceWritableKeyPath<StoredProfile, Data?>) {
+        cleanBytes[keyPath] = written == encoded ? written : nil
     }
 }
 
