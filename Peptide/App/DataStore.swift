@@ -766,14 +766,13 @@ final class DataStore {
         }
     }
 
-    /// A dose just became taken. Pushes that into any open lock-screen
-    /// activity so the countdown stops and the "Logged" badge appears
-    /// before auto-dismiss. One reminder covers every peptide a protocol
-    /// doses at that minute, so its snoozes, its copy in Notification
-    /// Center and a reminder still to come today are withdrawn only once
-    /// the whole slot is logged.
+    /// A dose just became taken. One reminder and one lock-screen
+    /// activity cover every peptide a protocol doses at that minute, so
+    /// only once the whole slot is logged does the activity show its
+    /// "Logged" badge before auto-dismiss, and are the reminder's
+    /// snoozes, its copy in Notification Center and a reminder still to
+    /// come today withdrawn.
     private func doseWasTaken(_ entry: ProtocolEntry) {
-        DoseLiveActivityService.shared.markCompleted(entry.id)
         let slotLogged = entries
             .filter {
                 $0.protocolId == entry.protocolId
@@ -781,6 +780,7 @@ final class DataStore {
             }
             .allSatisfy(\.completed)
         guard slotLogged else { return }
+        DoseLiveActivityService.shared.markCompleted(entry.id)
         Task { await NotificationService.shared.clearReminders(for: entry) }
         rescheduleNotificationsIfEnabled()
     }
@@ -3394,6 +3394,18 @@ final class DataStore {
         turnOffDeniedHealthWrites()
         // The unlock notification isn't delivered to a suspended app.
         retryUnreadableCustomPeptides()
+        DayRolloverRefresh.schedule(after: now)
+    }
+
+    /// What the background refresh after midnight runs: the activation
+    /// path, then a Watch push, which a rest day's activation (nothing
+    /// generated to save, Health unreadable while locked) wouldn't send.
+    /// Returns the Live Activity requests the caller must await before
+    /// letting the app be suspended.
+    func handleDayRollover(now: Date = Date()) -> [Task<Void, Never>] {
+        handleAppActivation(now: now)
+        updateWatchData()
+        return reconcileDoseLiveActivities()
     }
 
     /// Write access can be withdrawn in Settings at any time; a toggle

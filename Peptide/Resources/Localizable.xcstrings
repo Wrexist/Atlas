@@ -19417,16 +19417,6 @@
         }
       }
     },
-    "Entry ID": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post-ID"
-          }
-        }
-      }
-    },
     "Equipment": {
       "localizations": {
         "sv": {
@@ -56317,6 +56307,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Entry IDs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post-ID:n"
           }
         }
       }

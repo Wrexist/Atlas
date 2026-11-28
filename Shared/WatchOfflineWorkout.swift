@@ -45,6 +45,12 @@ struct WatchOfflineWorkout: Codable, Hashable, Identifiable, Sendable {
     /// still training.
     var lastActivity: Date { completedAt.values.max() ?? startedAt }
 
+    /// What the Workout complication is handed, since it can't decide on
+    /// its own when this workout was last trained.
+    var complicationMirror: WatchOfflineWorkoutMirror {
+        WatchOfflineWorkoutMirror(snapshot: snapshot, lastActivity: lastActivity)
+    }
+
     /// Forgotten: nothing logged for as long as a phone workout may sit
     /// before the Watch drops it (`WatchData.workoutStaleAfter`).
     func isAbandoned(at now: Date) -> Bool {

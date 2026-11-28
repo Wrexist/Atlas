@@ -225,11 +225,13 @@ struct WatchSleepEntryView: View {
         .containerBackground(for: .widget) { Color.clear }
     }
 
-    /// Matches Recovery: not synced, not connected, or connected with no
-    /// night recorded.
+    /// Matches Recovery: not synced, not connected, vitals from an earlier
+    /// day (last night isn't loaded yet, not missing), or connected with
+    /// no night recorded.
     private var emptyMessage: String {
         !entry.synced ? String(localized: "Open Atlas on iPhone")
             : !entry.healthConnected ? String(localized: "Connect Apple Health in Atlas")
+            : entry.vitals?.isStale(at: entry.date) == true ? String(localized: "Open Atlas on iPhone to load last night")
             : String(localized: "No sleep recorded last night")
     }
 

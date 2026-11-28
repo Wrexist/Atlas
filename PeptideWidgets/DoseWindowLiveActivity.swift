@@ -35,7 +35,7 @@ struct DoseWindowLiveActivity: Widget {
             )
             // Tapping anywhere outside the Log button deep-links
             // into the matching dose row in the app.
-            .widgetURL(deepLink(for: context.attributes.entryId))
+            .widgetURL(deepLink(for: context.attributes))
         } dynamicIsland: { context in
             buildDynamicIsland(context: context)
         }
@@ -79,7 +79,7 @@ struct DoseWindowLiveActivity: Widget {
             }
             DynamicIslandExpandedRegion(.bottom) {
                 IslandBottomBar(
-                    entryId: context.attributes.entryId,
+                    entryIds: context.attributes.entryIds,
                     state: context.state,
                     tint: statusAccent(for: context.state, tint: tint)
                 )
@@ -100,15 +100,19 @@ struct DoseWindowLiveActivity: Widget {
                 state: context.state
             )
         }
-        .widgetURL(deepLink(for: context.attributes.entryId))
+        .widgetURL(deepLink(for: context.attributes))
         .keylineTint(statusAccent(for: context.state, tint: tint))
     }
 
     /// Custom deep link scheme for tapping into the matching dose
     /// row. `PeptideApp.onOpenURL` parses the host + entry UUID
-    /// and surfaces the logging sheet.
-    private func deepLink(for entryId: UUID) -> URL? {
-        URL(string: "peptidex://dose/\(entryId.uuidString)")
+    /// and surfaces the logging sheet. A card for several doses has no
+    /// one sheet to open, so it lands on Today, where they are listed.
+    private func deepLink(for attributes: DoseWindowAttributes) -> URL? {
+        guard attributes.entryIds.count == 1, let entryId = attributes.entryIds.first else {
+            return URL(string: "peptidex://today")
+        }
+        return URL(string: "peptidex://dose/\(entryId.uuidString)")
     }
 }
 
@@ -212,13 +216,19 @@ private struct DoseWindowLockView: View {
                         Text(attributes.doseDisplay)
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(.secondary)
-                        Text("·")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
                     }
-                    Text(attributes.peptideAbbreviation)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(accent)
+                    // A card for several doses already lists their
+                    // abbreviations as its name.
+                    if attributes.peptideAbbreviation != attributes.peptideName {
+                        if !attributes.doseDisplay.isEmpty {
+                            Text("·")
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                        Text(attributes.peptideAbbreviation)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(accent)
+                    }
                 }
                 .lineLimit(1)
                 .privacySensitive()
@@ -304,7 +314,7 @@ private struct DoseWindowLockView: View {
         if state.completed {
             EmptyView()
         } else {
-            Button(intent: LogDoseLiveActivityIntent(entryId: attributes.entryId)) {
+            Button(intent: LogDoseLiveActivityIntent(entryIds: attributes.entryIds)) {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .heavy))
@@ -390,9 +400,11 @@ private struct StatusPill: View {
     let accent: Color
 
     /// The dose time is already under the lock-screen countdown, so the
-    /// pill doesn't repeat it.
+    /// pill doesn't repeat it. The activity only redraws at its stale
+    /// date, so the upcoming layout is still showing at the dose time with
+    /// the countdown at 0:00: "Due" stays true then, "Upcoming" doesn't.
     private var label: String {
-        if case .upcoming = state.status() { return String(localized: "Upcoming") }
+        if case .upcoming = state.status() { return String(localized: "Due") }
         return statusShortLabel(for: state)
     }
 
@@ -569,7 +581,7 @@ private struct IslandTrailingTimer: View {
 
 @available(iOS 16.1, *)
 private struct IslandBottomBar: View {
-    let entryId: UUID
+    let entryIds: [UUID]
     let state: DoseWindowAttributes.ContentState
     let tint: Color
     @Environment(\.colorScheme) private var colorScheme
@@ -596,12 +608,12 @@ private struct IslandBottomBar: View {
             }
             .foregroundStyle(WidgetPalette.done)
         } else {
-            Button(intent: LogDoseLiveActivityIntent(entryId: entryId)) {
+            Button(intent: LogDoseLiveActivityIntent(entryIds: entryIds)) {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 13, weight: .heavy))
                         .accessibilityHidden(true)
-                    Text("Log dose")
+                    Text(entryIds.count > 1 ? "Log all" : "Log dose")
                         .font(.system(size: 13, weight: .heavy))
                 }
                 .foregroundStyle(labelColor(on: tint, in: colorScheme))

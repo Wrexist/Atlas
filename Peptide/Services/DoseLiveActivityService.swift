@@ -37,12 +37,14 @@ final class DoseLiveActivityService {
 
     // MARK: - Public surface
 
-    /// Reconciles the user's open Activities against `entries`. Starts
-    /// new activities for any entry currently in the active window
-    /// without one, moves an open activity's countdown when its entry
-    /// was rescheduled, and ends activities whose entries are no longer
-    /// in the window, have been deleted, or had their peptide or dose
-    /// edited (static attributes can't be updated, so those restart).
+    /// Reconciles the user's open Activities against `entries`, one per
+    /// dose slot (every peptide a protocol doses at the same minute, as
+    /// one dose reminder covers them). Starts an activity for any slot
+    /// with a dose in the active window and none open, moves an open
+    /// activity's countdown when its slot was rescheduled, and ends
+    /// activities whose slots are no longer in the window, lost or
+    /// gained an entry, or had a peptide or dose edited (static
+    /// attributes can't be updated, so those restart).
     /// Ending runs even with Live Activities switched off, so a card
     /// left up when the user disabled them still clears. Call on app
     /// foreground + after every entry mutation. Returns the end
@@ -53,27 +55,26 @@ final class DoseLiveActivityService {
         let inWindow = entries.filter { entry in
             Self.isInActiveWindow(entry, at: now)
         }
-        let inWindowByID = Dictionary(inWindow.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let slots = Self.openSlots(in: entries, at: now)
 
-        var openIDs = Set<UUID>()
+        var matchedSlots = Set<Int>()
         var ends: [Task<Void, Never>] = []
         // An ended activity still showing its Logged badge already has a
         // system-owned dismissal; ending it again would cut the badge.
         for activity in Activity<DoseWindowAttributes>.activities
         where [.active, .stale].contains(activity.activityState) {
-            guard let entry = inWindowByID[activity.attributes.entryId],
-                  Self.attributesMatch(activity.attributes, entry) else {
+            guard let index = slots.firstIndex(where: { Self.attributesMatch(activity.attributes, $0) }),
+                  matchedSlots.insert(index).inserted else {
                 ends.append(Task { await activity.end(nil, dismissalPolicy: .immediate) })
                 continue
             }
-            openIDs.insert(entry.id)
             // Status is read from the clock at draw time, and the only
             // scheduled redraw is the late boundary, so the due-now beat
             // shows only if something redraws inside it: this pass does
             // whenever the app happens to run then.
-            if activity.content.state.doseTime != entry.date
+            let state = Self.initialState(for: slots[index])
+            if activity.content.state.doseTime != state.doseTime
                 || activity.content.state.status(at: now) == .dueNow {
-                let state = Self.initialState(for: entry)
                 Task { await activity.update(ActivityContent(state: state, staleDate: state.lateBoundary)) }
             }
         }
@@ -84,22 +85,24 @@ final class DoseLiveActivityService {
         // Start activities for in-window entries that don't have one
         // yet. A start the system refuses is logged by `startActivity`.
         guard areLiveActivitiesEnabled else { return ends }
-        for entry in inWindow where !openIDs.contains(entry.id) {
-            startActivity(for: entry)
+        for (index, slot) in slots.enumerated() where !matchedSlots.contains(index) {
+            startActivity(for: slot)
         }
         return ends
     }
 
-    /// Ends the matching activity on its `completed = true` state. The
-    /// system keeps the "Logged" badge up briefly, then dismisses it —
-    /// no app-side timer, so it clears even if the app is suspended.
+    /// Ends the activity of the slot holding `entryId` on its
+    /// `completed = true` state. Call once every dose in the slot is
+    /// logged. The system keeps the "Logged" badge up briefly, then
+    /// dismisses it — no app-side timer, so it clears even if the app
+    /// is suspended.
     func markCompleted(_ entryId: UUID) {
         guard areLiveActivitiesEnabled else { return }
         // An activity already ended with its Logged badge stays listed
         // until dismissal; skip it so a log, undo, log sequence ends the
         // live one started by the undo.
         guard let activity = Activity<DoseWindowAttributes>.activities.first(where: {
-            $0.attributes.entryId == entryId && [.active, .stale].contains($0.activityState)
+            $0.attributes.entryIds.contains(entryId) && [.active, .stale].contains($0.activityState)
         }) else { return }
 
         let currentState = activity.content.state
@@ -157,16 +160,11 @@ final class DoseLiveActivityService {
         ActivityAuthorizationInfo().areActivitiesEnabled
     }
 
-    private func startActivity(for entry: ProtocolEntry) {
-        let palette = VialPalette.colors(for: entry.peptide.name, category: entry.peptide.category)
-        let attributes = DoseWindowAttributes(
-            entryId: entry.id,
-            peptideAbbreviation: entry.peptide.abbreviation,
-            peptideName: entry.peptide.name,
-            doseDisplay: entry.dose,
-            tintHex: Self.hex(of: palette.fill)
-        )
-        let initialState = Self.initialState(for: entry)
+    private func startActivity(for slot: [ProtocolEntry]) {
+        guard let first = slot.first else { return }
+        let palette = VialPalette.colors(for: first.peptide.name, category: first.peptide.category)
+        let attributes = Self.attributes(for: slot, tintHex: Self.hex(of: palette.fill))
+        let initialState = Self.initialState(for: slot)
         do {
             _ = try Activity<DoseWindowAttributes>.request(
                 attributes: attributes,
@@ -180,27 +178,61 @@ final class DoseLiveActivityService {
         }
     }
 
-    private static func initialState(for entry: ProtocolEntry) -> DoseWindowAttributes.ContentState {
+    /// The slot's entries share a minute; the earliest stands for it.
+    private static func initialState(for slot: [ProtocolEntry]) -> DoseWindowAttributes.ContentState {
+        let doseTime = slot.map(\.date).min() ?? Date()
         let windowStart = Calendar.current.date(
             byAdding: .minute,
             value: -startLeadMinutes,
-            to: entry.date
-        ) ?? entry.date
+            to: doseTime
+        ) ?? doseTime
         return DoseWindowAttributes.ContentState(
-            doseTime: entry.date,
+            doseTime: doseTime,
             windowStart: windowStart,
-            completed: entry.completed
+            completed: slot.allSatisfy(\.completed)
         )
     }
 
-    /// Whether an open activity still describes `entry`. The tint is
-    /// left out: it is derived from the peptide, and resolving it
-    /// against the current trait collection could differ between
-    /// passes and restart the activity for nothing.
-    static func attributesMatch(_ attributes: DoseWindowAttributes, _ entry: ProtocolEntry) -> Bool {
-        attributes.peptideAbbreviation == entry.peptide.abbreviation
-            && attributes.peptideName == entry.peptide.name
-            && attributes.doseDisplay == entry.dose
+    /// Dose slots with a dose still open in its window, each with every
+    /// entry its protocol doses at that minute, logged ones included, so
+    /// logging one of them in the app leaves the card as it is. Entries
+    /// are in display order, by peptide name.
+    static func openSlots(in entries: [ProtocolEntry], at now: Date, calendar: Calendar = .current) -> [[ProtocolEntry]] {
+        func slotKey(_ entry: ProtocolEntry) -> String {
+            NotificationService.doseSlotKey(protocolID: entry.protocolId, date: entry.date, calendar: calendar)
+        }
+        let openKeys = Set(entries.filter { isInActiveWindow($0, at: now) }.map(slotKey))
+        let grouped = Dictionary(grouping: entries.filter { openKeys.contains(slotKey($0)) }, by: slotKey)
+        return grouped.keys.sorted().compactMap { key in
+            grouped[key]?.sorted { ($0.peptide.name, $0.id.uuidString) < ($1.peptide.name, $1.id.uuidString) }
+        }
+    }
+
+    /// One card for the slot: a single dose reads as before, several
+    /// join their abbreviations and doses in display order.
+    static func attributes(for slot: [ProtocolEntry], tintHex: UInt) -> DoseWindowAttributes {
+        let abbreviations = slot.map(\.peptide.abbreviation).joined(separator: " · ")
+        return DoseWindowAttributes(
+            entryIds: slot.map(\.id),
+            peptideAbbreviation: abbreviations,
+            peptideName: slot.count == 1 ? slot[0].peptide.name : abbreviations,
+            doseDisplay: slot.map(\.dose).filter { !$0.isEmpty }.joined(separator: " · "),
+            tintHex: tintHex
+        )
+    }
+
+    /// Whether an open activity still describes `slot`: the same entries
+    /// with the same peptides and doses. The tint is left out: it is
+    /// derived from the peptide, and resolving it against the current
+    /// trait collection could differ between passes and restart the
+    /// activity for nothing.
+    static func attributesMatch(_ attributes: DoseWindowAttributes, _ slot: [ProtocolEntry]) -> Bool {
+        let expected = Self.attributes(for: slot, tintHex: attributes.tintHex)
+        return attributes.entryIds.sorted { $0.uuidString < $1.uuidString }
+                == expected.entryIds.sorted { $0.uuidString < $1.uuidString }
+            && attributes.peptideAbbreviation == expected.peptideAbbreviation
+            && attributes.peptideName == expected.peptideName
+            && attributes.doseDisplay == expected.doseDisplay
     }
 
     /// Pure window math — internal (not private) so the unit tests
