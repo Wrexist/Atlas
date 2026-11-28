@@ -1,0 +1,208 @@
+import Foundation
+
+/// Today's Now row: the one thing to do next, picked from the clock and
+/// what is still open, plus the two after it. It only reads what Today
+/// already knows (the checklist, reminder times, routines, prep boxes,
+/// doses), so nothing new has to be set up. Pure so every time of day is
+/// pinned by a test.
+enum NowActionEngine {
+    enum Kind: Equatable, Sendable {
+        case resumeWorkout
+        /// Lunch is still open at 14:00. Stimulant medication blunts
+        /// appetite, and this is where the day's protein usually goes.
+        case eatNow(box: String?)
+        case weighIn
+        case checkIn
+        case meal(MealCategory, box: String?, beforeDose: Bool)
+        case dose(name: String, entryID: UUID)
+        /// Nil plans a workout instead.
+        case workout(Routine?)
+        case protein(grams: Int)
+        case water
+
+        /// Breaks ties between actions at the same minute.
+        fileprivate var rank: Int {
+            switch self {
+            case .resumeWorkout: 0
+            case .eatNow:        1
+            case .weighIn:       2
+            case .checkIn:       3
+            case .meal:          4
+            case .dose:          5
+            case .workout:       6
+            case .protein:       7
+            case .water:         8
+            }
+        }
+    }
+
+    struct Action: Equatable, Sendable {
+        let kind: Kind
+        /// True when it's for now. A later action shows `minute` as its time.
+        let isDue: Bool
+        /// Minute of the day it's planned for; nil for the ones with no
+        /// set time (protein, water), which show no time.
+        let minute: Int?
+    }
+
+    struct Routine: Equatable, Sendable {
+        let id: UUID
+        let name: String
+    }
+
+    struct Dose: Equatable, Sendable {
+        let name: String
+        let entryID: UUID
+        let minute: Int
+    }
+
+    /// Everything but the clock, so Today can build it once per store
+    /// change and re-pick every minute.
+    struct Input: Equatable, Sendable {
+        var checkedIn = false
+        var weighedIn = false
+        var loggedMeals: Set<MealCategory> = []
+        /// Planned minute of each main meal, from the meal reminder times.
+        var mealMinutes: [MealCategory: Int] = [:]
+        var weighInMinute = 7 * 60 + 30
+        var isTrainingDay = false
+        var trainedToday = false
+        var workoutActive = false
+        /// Planned start, from the workout reminder time.
+        var workoutMinute = 17 * 60
+        /// The routine next in the rotation; nil plans a workout instead.
+        var nextRoutine: Routine?
+        /// Nil without a protein target.
+        var proteinRemainingG: Int?
+        var waterDone = false
+        /// Today's doses not yet taken.
+        var openDoses: [Dose] = []
+        /// The prep box to eat next, if one is in the fridge.
+        var box: String?
+    }
+
+    /// Lead time before a planned minute at which an action counts as due.
+    static let leadMinutes = 30
+    static let workoutLeadMinutes = 60
+    /// Lunch still unlogged at this minute becomes "Eat something now".
+    static let eatNowMinute = 14 * 60
+    /// The evening protein reminder is due from here.
+    static let proteinDueMinute = 20 * 60
+    /// Protein left below this isn't worth a row.
+    static let proteinMinimumG = 15
+    static let maxActions = 3
+
+    /// Each meal's window closes when the next one opens, the same hours
+    /// `MealCategory.auto(for:)` files a meal under.
+    private static let mealWindowEnd: [MealCategory: Int] = [
+        .breakfast: 11 * 60, .lunch: 16 * 60, .dinner: 23 * 60,
+    ]
+    /// A reminder set late still gets this long after its time before
+    /// its window closes, so it can't fall outside its own window.
+    private static let windowGraceMinutes = 60
+    private static let morningEnd = 12 * 60
+    private static let weighInEnd = 11 * 60
+    private static let workoutEnd = 22 * 60
+    private static let afternoonStart = 12 * 60
+
+    /// Up to three actions, the first one being "now". Empty when the
+    /// day has nothing left.
+    static func actions(_ input: Input, minute now: Int) -> [Action] {
+        var candidates: [(action: Action, sortMinute: Int)] = []
+        func add(_ kind: Kind, planned: Int?, dueFrom: Int, sortMinute: Int? = nil) {
+            let due = now >= dueFrom
+            let action = Action(kind: kind, isDue: due, minute: planned)
+            candidates.append((action, sortMinute ?? planned ?? Int.max))
+        }
+
+        if input.workoutActive {
+            add(.resumeWorkout, planned: nil, dueFrom: 0, sortMinute: -1)
+        }
+
+        // A morning dose wants food first, so breakfast moves up to it.
+        let morningDose = input.openDoses
+            .filter { $0.minute < weighInEnd }
+            .map(\.minute)
+            .min()
+        let breakfastMinute = min(
+            input.mealMinutes[.breakfast] ?? 8 * 60 + 30,
+            morningDose ?? .max
+        )
+        let breakfastOpen = !input.loggedMeals.contains(.breakfast)
+            && now < windowEnd(.breakfast, planned: breakfastMinute)
+
+        if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
+            let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
+            add(.weighIn, planned: planned, dueFrom: planned - leadMinutes)
+        }
+        if !input.checkedIn {
+            let planned = input.weighInMinute
+            // Due through the morning; after that it waits at the end.
+            if now < morningEnd {
+                add(.checkIn, planned: planned, dueFrom: planned - leadMinutes)
+            } else {
+                add(.checkIn, planned: nil, dueFrom: .max)
+            }
+        }
+
+        for meal in TodayChecklistEngine.mainMeals where !input.loggedMeals.contains(meal) {
+            let planned = meal == .breakfast
+                ? breakfastMinute
+                : input.mealMinutes[meal] ?? defaultMealMinute(meal)
+            guard now < windowEnd(meal, planned: planned) else { continue }
+            if meal == .lunch, now >= max(eatNowMinute, planned + windowGraceMinutes) {
+                add(.eatNow(box: input.box), planned: nil, dueFrom: 0, sortMinute: -1)
+                continue
+            }
+            let beforeDose = meal == .breakfast && morningDose != nil
+            let box = meal == .breakfast ? nil : input.box
+            add(.meal(meal, box: box, beforeDose: beforeDose), planned: planned, dueFrom: planned - leadMinutes)
+        }
+
+        for dose in input.openDoses {
+            add(.dose(name: dose.name, entryID: dose.entryID), planned: dose.minute, dueFrom: dose.minute - leadMinutes)
+        }
+
+        if input.isTrainingDay, !input.trainedToday, !input.workoutActive, now < workoutEnd {
+            add(
+                .workout(input.nextRoutine),
+                planned: input.workoutMinute,
+                dueFrom: input.workoutMinute - workoutLeadMinutes
+            )
+        }
+
+        if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
+            add(.protein(grams: grams), planned: nil, dueFrom: proteinDueMinute, sortMinute: proteinDueMinute)
+        }
+
+        if !input.waterDone, now >= afternoonStart {
+            add(.water, planned: nil, dueFrom: .max)
+        }
+
+        return candidates
+            .sorted { lhs, rhs in
+                if lhs.action.isDue != rhs.action.isDue { return lhs.action.isDue }
+                if lhs.sortMinute != rhs.sortMinute { return lhs.sortMinute < rhs.sortMinute }
+                return lhs.action.kind.rank < rhs.action.kind.rank
+            }
+            .prefix(maxActions)
+            .map(\.action)
+    }
+
+    static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    private static func windowEnd(_ meal: MealCategory, planned: Int) -> Int {
+        max(mealWindowEnd[meal] ?? 0, planned + windowGraceMinutes)
+    }
+
+    private static func defaultMealMinute(_ meal: MealCategory) -> Int {
+        switch meal {
+        case .breakfast: 8 * 60 + 30
+        case .lunch:     12 * 60 + 30
+        default:         19 * 60
+        }
+    }
+}

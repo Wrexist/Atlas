@@ -11,6 +11,8 @@ struct HomeView: View {
     /// but a computed read from a non-observed singleton wouldn't re-render
     /// the View on its own.
     @State private var notificationService = NotificationService.shared
+    /// Observed so the Now card swaps to "Resume your workout" and back.
+    @State private var sessionService = WorkoutSessionService.shared
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
@@ -109,6 +111,7 @@ struct HomeView: View {
     @State private var dayOffset = 0
     @State private var summaryService = OnDeviceSummaryService.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
 
     /// What `refreshDerived()` reruns on: any store mutation, or a
     /// different day picked in the switcher.
@@ -151,6 +154,8 @@ struct HomeView: View {
         var checklist: TodayChecklistEngine.State?
         /// The shown day's supplements with their checks, under the checklist.
         var supplements: [SupplementEngine.Row] = []
+        /// What the Now card picks from. Nil on a past day.
+        var now: NowActionEngine.Input?
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -260,6 +265,14 @@ struct HomeView: View {
             minutes: (daySessions.reduce(0) { $0 + $1.elapsedSeconds() } + 30) / 60
         )
         let reason = isViewingToday ? buildPrimaryReason(plan: plan, habits: habits) : nil
+        let checklist = TodayChecklistEngine.state(
+            profile: dataStore.profile,
+            consumption: dataStore.consumption(for: day),
+            trainedToday: workoutSummary.count > 0,
+            weekTrainedDays: shownDay.weekTrainedDays,
+            steps: steps(on: day),
+            now: reference
+        )
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -274,15 +287,9 @@ struct HomeView: View {
             coachingFacts: reason.flatMap { coachingFacts(for: $0) },
             workoutsThisWeek: TrainingWeekEngine.trainedDaysThisWeek(weekSessions),
             workoutSummary: workoutSummary,
-            checklist: TodayChecklistEngine.state(
-                profile: dataStore.profile,
-                consumption: dataStore.consumption(for: day),
-                trainedToday: workoutSummary.count > 0,
-                weekTrainedDays: shownDay.weekTrainedDays,
-                steps: steps(on: day),
-                now: reference
-            ),
-            supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current)
+            checklist: checklist,
+            supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
+            now: isViewingToday ? buildNowInput(checklist: checklist) : nil
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -451,6 +458,11 @@ struct HomeView: View {
                         }
                     }
                     .sectionAppear(index: 0)
+
+                    if let nowInput = derived.now {
+                        NowCard(input: nowInput, onAction: handleNowAction)
+                            .sectionAppear(index: 1)
+                    }
 
                     if !heroParts.isEmpty {
                         TodayHeroCard(parts: heroParts)
@@ -690,6 +702,11 @@ struct HomeView: View {
             // `.task(id:)` cancels and re-runs on each new revision, and fires
             // once on first appear, which covers the initial population too.
             .task(id: DerivedKey(revision: dataStore.revision, dayOffset: dayOffset)) {
+                refreshDerived()
+            }
+            // Starting or finishing a workout doesn't bump the store's
+            // revision, and the Now card has to follow it.
+            .onChange(of: sessionService.activeSession?.id) { _, _ in
                 refreshDerived()
             }
             // Refetch steps for a newly browsed day and once Health connects.
@@ -1356,6 +1373,90 @@ struct HomeView: View {
         let wasTaken = derived.supplements.first(where: { $0.id == id })?.isTaken ?? false
         if wasTaken { Haptics.impact(.soft) } else { Haptics.success() }
         AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id) }
+    }
+
+    // MARK: - Now card
+
+    /// Everything the Now card picks from, read once per store change.
+    /// The clock is applied in the card, every minute.
+    private func buildNowInput(checklist: TodayChecklistEngine.State) -> NowActionEngine.Input {
+        let profile = dataStore.profile
+        let now = Date()
+        // The reminder times are the day's plan whether or not the
+        // reminder itself is on; with none set they're the defaults.
+        let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
+        func minute(_ kind: DailyReminderKind) -> Int {
+            let slot = reminders.slot(kind)
+            return slot.hour * 60 + slot.minute
+        }
+        let protein = profile.nutritionTargets.map { max(0, $0.proteinG - dataStore.consumption(for: now).proteinG) }
+        let prep = WeeklyPrepStore.shared
+        // Visible boxes include expired ones kept to be thrown out;
+        // those are never suggested as a meal.
+        let box = prep.visibleBoxes(now: now)
+            .first { batch in
+                guard !batch.isFrozen else { return false }
+                let eatBy = WeeklyPrepEngine.eatBy(batch, fridgeDays: prep.recipes[batch.recipeID]?.fridgeDays, calendar: .current)
+                return WeeklyPrepEngine.freshness(eatBy: eatBy, now: now, calendar: .current) != .expired
+            }
+            .flatMap { prep.recipes[$0.recipeID]?.displayName(locale: locale) }
+        return NowActionEngine.Input(
+            checkedIn: dataStore.outcome(for: now) != nil,
+            weighedIn: checklist.weightTodayKg != nil,
+            loggedMeals: checklist.loggedMeals,
+            mealMinutes: [
+                .breakfast: minute(.breakfast),
+                .lunch: minute(.lunch),
+                .dinner: minute(.dinner),
+            ],
+            weighInMinute: minute(.weighIn),
+            isTrainingDay: checklist.isTrainingDay,
+            trainedToday: checklist.trainedToday,
+            workoutActive: sessionService.activeSession != nil,
+            workoutMinute: minute(.workout),
+            nextRoutine: checklist.isTrainingDay
+                ? nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
+                : nil,
+            proteinRemainingG: protein,
+            waterDone: checklist.waterProgress >= 1,
+            openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
+                NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
+            },
+            box: box
+        )
+    }
+
+    /// The routine next in the rotation: the same pick, from the same
+    /// cached history, as Train's start button.
+    private func nextRoutine() -> Routine? {
+        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory())
+    }
+
+    private func handleNowAction(_ kind: NowActionEngine.Kind) {
+        switch kind {
+        case .resumeWorkout:
+            appState.selectedTab = .train
+        case .eatNow, .meal, .protein:
+            quickLogAction = .meal
+        case .weighIn:
+            showWeightSheet = true
+        case .checkIn:
+            showCheckIn = true
+        case .dose(_, let entryID):
+            selectedEntry = dataStore.todayEntries.first { $0.id == entryID }
+        case .workout(let shown):
+            // Starts exactly the routine the card named, looked up by id.
+            // "Plan today's workout", or a routine since deleted or
+            // emptied, only opens Train.
+            if sessionService.activeSession == nil,
+               let id = shown?.id,
+               let routine = RoutineStore.shared.routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
+                RoutineStore.shared.startWorkout(from: routine)
+            }
+            appState.selectedTab = .train
+        case .water:
+            logWaterGlass()
+        }
     }
 
     private func handleChecklistAction(_ item: TodayChecklistEngine.Item) {

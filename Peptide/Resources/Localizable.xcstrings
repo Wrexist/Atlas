@@ -161,6 +161,16 @@
         }
       }
     },
+    "%lld g protein left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld g protein kvar"
+          }
+        }
+      }
+    },
     "%lld mg/dL": {
       "localizations": {
         "sv": {
@@ -5728,6 +5738,16 @@
         }
       }
     },
+    "20 seconds": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 sekunder"
+          }
+        }
+      }
+    },
     "27 panels across 7 categories": {
       "localizations": {
         "sv": {
@@ -6460,6 +6480,16 @@
         }
       }
     },
+    "At %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kl. %@"
+          }
+        }
+      }
+    },
     "Atlas sees your Biological Age, its 90-day trend and the 30-day readings behind it — not your raw Health data.": {
       "localizations": {
         "sv": {
@@ -6536,6 +6566,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "BDNF-uppregleringen kvarstår under uppehållet; förhindrar receptoranpassning"
+          }
+        }
+      }
+    },
+    "Before breakfast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före frukost"
           }
         }
       }
@@ -6726,6 +6766,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bygg pass"
+          }
+        }
+      }
+    },
+    "Built for the time you have": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byggt efter tiden du har"
           }
         }
       }
@@ -7061,6 +7111,16 @@
         }
       }
     },
+    "Do the check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör incheckningen"
+          }
+        }
+      }
+    },
     "Do the daily check-in": {
       "localizations": {
         "sv": {
@@ -7077,6 +7137,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör minimum så räknas dagen"
+          }
+        }
+      }
+    },
+    "Drink a glass of water": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drick ett glas vatten"
+          }
+        }
+      }
+    },
+    "Eat something now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät något nu"
           }
         }
       }
@@ -7227,6 +7307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Varje dag – välj dagar i din plan"
+          }
+        }
+      }
+    },
+    "Everything that was planned is done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt som var planerat är gjort."
           }
         }
       }
@@ -7645,6 +7735,36 @@
         }
       }
     },
+    "Log breakfast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga frukost"
+          }
+        }
+      }
+    },
+    "Log dinner": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga middag"
+          }
+        }
+      }
+    },
+    "Log lunch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga lunch"
+          }
+        }
+      }
+    },
     "Log something you ate": {
       "localizations": {
         "sv": {
@@ -7702,6 +7822,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loggar dagens kroppsvikt i den enhet du använder i Atlas."
+          }
+        }
+      }
+    },
+    "Lunch isn't logged yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunchen är inte loggad än"
           }
         }
       }
@@ -8026,6 +8156,16 @@
         }
       }
     },
+    "Next in your rotation": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näst på tur i ditt schema"
+          }
+        }
+      }
+    },
     "No doses are scheduled today.": {
       "localizations": {
         "sv": {
@@ -8086,12 +8226,32 @@
         }
       }
     },
+    "Nothing left for today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget kvar för idag"
+          }
+        }
+      }
+    },
     "Nothing logged that day.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Inget loggat den dagen."
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu"
           }
         }
       }
@@ -8306,6 +8466,16 @@
         }
       }
     },
+    "Plan today's workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera dagens pass"
+          }
+        }
+      }
+    },
     "Plates and bar weights": {
       "localizations": {
         "sv": {
@@ -8362,6 +8532,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Före träning"
+          }
+        }
+      }
+    },
+    "Prep box: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matlåda: %@"
           }
         }
       }
@@ -8482,6 +8662,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återställningspunkter"
+          }
+        }
+      }
+    },
+    "Resume your workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsätt passet"
           }
         }
       }
@@ -8757,6 +8947,16 @@
         }
       }
     },
+    "Take %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta %@"
+          }
+        }
+      }
+    },
     "Telomerase activation persists well after cessation; short courses are standard": {
       "localizations": {
         "sv": {
@@ -8967,6 +9167,16 @@
         }
       }
     },
+    "Weigh in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Väg dig"
+          }
+        }
+      }
+    },
     "What counts": {
       "localizations": {
         "sv": {
@@ -8983,6 +9193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vad kändes fel, eller vad saknas?"
+          }
+        }
+      }
+    },
+    "With protein, before your dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med protein, före dosen"
           }
         }
       }
@@ -54787,16 +55007,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Varje set fyller stapeln."
-          }
-        }
-      }
-    },
-    "%lld sets to go": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld set kvar"
           }
         }
       }
