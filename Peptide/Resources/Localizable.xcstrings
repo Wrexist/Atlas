@@ -54358,6 +54358,16 @@
           }
         }
       }
+    },
+    "Plan logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planen loggad"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

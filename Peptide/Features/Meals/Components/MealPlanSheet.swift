@@ -3,7 +3,9 @@ import SwiftUI
 /// "Plan my day": a breakfast / lunch / dinner / snack plan built by
 /// `MealPlanEngine` from the user's own foods, with totals against their
 /// targets. Each meal logs to today's diary in one tap; Swap replaces
-/// one meal, Regenerate the whole day.
+/// one meal, Regenerate the whole day. Slots already in today's diary,
+/// from this sheet or anywhere else, stay as eaten and count toward the
+/// targets, so nothing is planned or logged twice.
 struct MealPlanSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(DataStore.self) private var dataStore
@@ -12,11 +14,21 @@ struct MealPlanSheet: View {
     /// Foods earlier plans in this sheet used, so Regenerate keeps moving
     /// to new ones until the library is exhausted.
     @State private var seenFoodIDs: Set<String> = []
-    @State private var loggedSlots: Set<MealCategory> = []
+    /// What "Log whole plan" just added, for its Undo.
+    @State private var lastLoggedIDs: [UUID] = []
+    @State private var isToastShowing = false
+    @State private var toastID = 0
 
     private var targets: NutritionTargets {
         dataStore.profile.nutritionTargets ?? .placeholder
     }
+
+    /// Today's diary, slot by slot.
+    private var loggedToday: [MealPlanEngine.PlannedMeal] {
+        MealPlanEngine.loggedMeals(in: dataStore.profile.mealHistory, on: Date(), calendar: .current)
+    }
+
+    private var loggedSlots: Set<MealCategory> { Set(loggedToday.map(\.slot)) }
 
     private var plan: MealPlanEngine.Plan? {
         if case .plan(let plan) = outcome { return plan }
@@ -55,6 +67,16 @@ struct MealPlanSheet: View {
                     .disabled(plan == nil)
                 }
             }
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $isToastShowing,
+                    message: "Plan logged",
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo", perform: undoLogPlan),
+                    presentationID: toastID
+                )
+                .padding(.top, Spacing.sm)
+            }
             .task { build() }
         }
     }
@@ -62,7 +84,8 @@ struct MealPlanSheet: View {
     // MARK: - Plan
 
     private func planContent(_ plan: MealPlanEngine.Plan) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        let loggedSlots = self.loggedSlots
+        return VStack(alignment: .leading, spacing: Spacing.lg) {
             totals(plan)
             ForEach(plan.meals) { meal in
                 MealPlanRow(
@@ -73,9 +96,7 @@ struct MealPlanSheet: View {
                 )
             }
             PrimaryCTAButton(title: "Log whole plan", icon: "checkmark.circle.fill") {
-                for meal in plan.meals where !loggedSlots.contains(meal.slot) {
-                    log(meal)
-                }
+                logWholePlan(plan)
             }
             .disabled(plan.meals.allSatisfy { loggedSlots.contains($0.slot) })
             shoppingListLink(plan)
@@ -199,9 +220,8 @@ struct MealPlanSheet: View {
     private func build() {
         let profile = dataStore.profile
         foods = MealPlanEngine.foods(customFoods: profile.customFoods, mealHistory: profile.mealHistory, now: Date())
-        outcome = MealPlanEngine.generate(targets: targets, foods: foods)
+        outcome = MealPlanEngine.generate(targets: targets, foods: foods, pinned: loggedToday)
         seenFoodIDs = plan?.foodIDs ?? []
-        loggedSlots = []
     }
 
     private func regenerate() {
@@ -210,8 +230,7 @@ struct MealPlanSheet: View {
         // Every food has had a turn: start the rotation over from here.
         if seenFoodIDs.count >= foods.count { seenFoodIDs = current.foodIDs }
         AppAnimation.with(AppAnimation.springSnappy) {
-            outcome = MealPlanEngine.generate(targets: targets, foods: foods, avoiding: seenFoodIDs)
-            loggedSlots = []
+            outcome = MealPlanEngine.generate(targets: targets, foods: foods, avoiding: seenFoodIDs, pinned: loggedToday)
         }
         Haptics.selection()
     }
@@ -219,16 +238,35 @@ struct MealPlanSheet: View {
     private func swap(_ slot: MealCategory) {
         guard let current = plan else { return }
         AppAnimation.with(AppAnimation.springSnappy) {
-            outcome = .plan(MealPlanEngine.swapping(slot, in: current, foods: foods, targets: targets))
-            loggedSlots.remove(slot)
+            outcome = .plan(MealPlanEngine.swapping(slot, in: current, foods: foods, targets: targets, fixed: loggedSlots))
         }
         Haptics.selection()
     }
 
     private func log(_ meal: MealPlanEngine.PlannedMeal) {
+        guard !loggedSlots.contains(meal.slot) else { return }
         dataStore.logMealEntry(meal.entry(at: Date()))
-        loggedSlots.insert(meal.slot)
         Haptics.success()
+    }
+
+    private func logWholePlan(_ plan: MealPlanEngine.Plan) {
+        let logged = loggedSlots
+        let entries = plan.meals.filter { !logged.contains($0.slot) }.map { $0.entry(at: Date()) }
+        guard !entries.isEmpty else { return }
+        for entry in entries { dataStore.logMealEntry(entry) }
+        Haptics.success()
+        lastLoggedIDs = entries.map(\.id)
+        toastID += 1
+        AppAnimation.with(AppAnimation.toast) { isToastShowing = true }
+    }
+
+    private func undoLogPlan() {
+        let ids = lastLoggedIDs
+        lastLoggedIDs = []
+        AppAnimation.with(AppAnimation.springSnappy) {
+            for id in ids { dataStore.unlogMealEntry(id: id) }
+        }
+        Haptics.impact(.light)
     }
 }
 
@@ -278,6 +316,9 @@ private struct MealPlanRow: View {
                     .minimumHitArea()
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.9))
+            // A logged meal is in the diary; swapping it would plan the
+            // slot a second time.
+            .disabled(isLogged)
             .accessibilityLabel("Swap \(meal.slot.displayName)")
             GlassButton(
                 title: isLogged ? "Logged" : "Log",

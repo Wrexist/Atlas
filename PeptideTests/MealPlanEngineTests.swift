@@ -179,4 +179,66 @@ final class MealPlanEngineTests: XCTestCase {
         XCTAssertEqual(entry.components?.first?.grams, 150)
         XCTAssertEqual(entry.sourceID, "custom:x")
     }
+
+    // MARK: - Meals already logged today
+
+    private var stockholm: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        return calendar
+    }
+
+    private func at(day: Int, hour: Int) -> Date {
+        stockholm.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour))!
+    }
+
+    func test_loggedMeals_todaysEntries_addUpPerSlotAndSkipOtherDays() {
+        let history = [
+            MealEntry(date: at(day: 28, hour: 7), category: .breakfast, name: "Oats",
+                      calories: 300, proteinG: 10, carbsG: 50, fatG: 6, source: .manual),
+            MealEntry(date: at(day: 28, hour: 8), category: .breakfast, name: "Coffee",
+                      calories: 20, proteinG: 1, carbsG: 2, fatG: 1, source: .manual),
+            MealEntry(date: at(day: 27, hour: 12), category: .lunch, name: "Yesterday's lunch",
+                      calories: 600, proteinG: 40, carbsG: 60, fatG: 20, source: .manual),
+        ]
+
+        let logged = MealPlanEngine.loggedMeals(in: history, on: at(day: 28, hour: 13), calendar: stockholm)
+
+        XCTAssertEqual(logged.map(\.slot), [.breakfast])
+        XCTAssertEqual(logged.first?.calories, 320)
+        XCTAssertEqual(logged.first?.proteinG, 11)
+    }
+
+    func test_generate_pinnedBreakfast_isKeptAndCountedTowardTheDay() {
+        let eaten = MealPlanEngine.PlannedMeal(slot: .breakfast, food: food("pancakes", kcal: 700, protein: 20), portion: 1)
+
+        guard let result = plan(MealPlanEngine.generate(targets: targets(2000, 150), foods: library, pinned: [eaten])) else { return }
+
+        XCTAssertEqual(result.meals.first { $0.slot == .breakfast }, eaten)
+        XCTAssertTrue(result.isWithinCalorieTolerance, "the rest of the day shrinks around the big breakfast")
+        XCTAssertEqual(result.meals.filter { $0.slot == .breakfast }.count, 1)
+    }
+
+    func test_generate_avoidingWithPinnedSlot_regeneratesOnlyTheOthers() {
+        let eaten = MealPlanEngine.PlannedMeal(slot: .breakfast, food: food("oats", kcal: 300, protein: 10), portion: 1.5)
+        guard let original = plan(MealPlanEngine.generate(targets: targets(2000, 150), foods: library, pinned: [eaten])) else { return }
+
+        guard let regenerated = plan(MealPlanEngine.generate(
+            targets: targets(2000, 150), foods: library, avoiding: original.foodIDs, pinned: [eaten]
+        )) else { return }
+
+        XCTAssertEqual(regenerated.meals.first { $0.slot == .breakfast }, eaten)
+    }
+
+    func test_swapping_fixedSlot_keepsLoggedMealsAsTheyAre() {
+        guard let original = plan(MealPlanEngine.generate(targets: targets(2000, 150), foods: library)),
+              let breakfast = original.meals.first(where: { $0.slot == .breakfast })
+        else { return XCTFail("Expected a breakfast") }
+
+        let swappedLunch = MealPlanEngine.swapping(.lunch, in: original, foods: library, targets: targets(2000, 150), fixed: [.breakfast])
+        let swappedBreakfast = MealPlanEngine.swapping(.breakfast, in: original, foods: library, targets: targets(2000, 150), fixed: [.breakfast])
+
+        XCTAssertEqual(swappedLunch.meals.first { $0.slot == .breakfast }, breakfast)
+        XCTAssertEqual(swappedBreakfast, original, "a logged slot can't be swapped")
+    }
 }
