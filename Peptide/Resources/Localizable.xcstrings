@@ -54318,6 +54318,36 @@
           }
         }
       }
+    },
+    "Morning habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgonvanor"
+          }
+        }
+      }
+    },
+    "Afternoon habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eftermiddagsvanor"
+          }
+        }
+      }
+    },
+    "Evening habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kvällsvanor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

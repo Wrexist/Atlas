@@ -425,14 +425,14 @@ final class NotificationService {
             calendar: calendar,
             occupied: doseReminderSlots
         )
-        for reminder in planned {
+        for reminder in HabitReminderEngine.batched(planned) {
             let trigger = UNCalendarNotificationTrigger(
                 dateMatching: reminder.trigger.components,
                 repeats: reminder.trigger.repeats
             )
             let request = UNNotificationRequest(
                 identifier: reminder.id,
-                content: habitReminderContent(for: reminder.habit),
+                content: habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0),
                 trigger: trigger
             )
             do {
@@ -444,17 +444,34 @@ final class NotificationService {
         }
     }
 
-    private func habitReminderContent(for habit: Habit) -> UNMutableNotificationContent {
+    /// One habit reads as itself; several due at once share one banner
+    /// that names them. All habit reminders stack in one thread.
+    private func habitReminderContent(for habits: [Habit], hour: Int) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = habit.name
-        if let target = habit.targetValue {
-            content.body = String(localized: "Today's goal: \(target)", comment: "Habit reminder body — countable habits, value is the target.")
+        if habits.count == 1, let habit = habits.first {
+            content.title = habit.name
+            if let target = habit.targetValue {
+                content.body = String(localized: "Today's goal: \(target)", comment: "Habit reminder body — countable habits, value is the target.")
+            } else {
+                content.body = String(localized: "Time to check in.", comment: "Habit reminder body — boolean habits.")
+            }
+            content.userInfo = ["habitId": habit.id.uuidString, "deeplink": "peptidex://habits"]
         } else {
-            content.body = String(localized: "Time to check in.", comment: "Habit reminder body — boolean habits.")
+            content.title = Self.habitBatchTitle(hour: hour)
+            content.body = habits.map(\.name).formatted(.list(type: .and))
+            content.userInfo = ["deeplink": "peptidex://habits"]
         }
         content.sound = .default
-        content.userInfo = ["habitId": habit.id.uuidString, "deeplink": "peptidex://habits"]
+        content.threadIdentifier = "atlas.habits"
         return content
+    }
+
+    private static func habitBatchTitle(hour: Int) -> String {
+        switch hour {
+        case ..<12: String(localized: "Morning habits", comment: "Title of one reminder for several habits due in the morning.")
+        case ..<17: String(localized: "Afternoon habits", comment: "Title of one reminder for several habits due in the afternoon.")
+        default:    String(localized: "Evening habits", comment: "Title of one reminder for several habits due in the evening.")
+        }
     }
 
     /// Withdraws what still nags about a dose the user just logged: any

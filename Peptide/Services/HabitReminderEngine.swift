@@ -61,6 +61,45 @@ enum HabitReminderEngine {
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
     }
 
+    /// Reminders that fire at the same moment, delivered as one
+    /// notification so five morning habits don't ring five times.
+    struct Batch: Equatable, Sendable {
+        let habits: [Habit]
+        let trigger: ReminderTriggerEngine.Trigger
+        let id: String
+    }
+
+    /// Folds planned reminders with the same trigger into one batch, in
+    /// plan order. A lone reminder keeps its per-habit id; a shared one
+    /// takes an id from the slot, so a habit ticked off drops out of the
+    /// batch on the next re-plan. Only merges, so it never needs more
+    /// requests than `plan` was capped to.
+    static func batched(_ planned: [Planned]) -> [Batch] {
+        struct Moment: Hashable {
+            let components: DateComponents
+            let repeats: Bool
+        }
+        var order: [Moment] = []
+        var byMoment: [Moment: [Planned]] = [:]
+        for reminder in planned {
+            let moment = Moment(components: reminder.trigger.components, repeats: reminder.trigger.repeats)
+            if byMoment[moment] == nil { order.append(moment) }
+            byMoment[moment, default: []].append(reminder)
+        }
+        return order.compactMap { moment in
+            guard let group = byMoment[moment], let first = group.first else { return nil }
+            let id = group.count == 1 ? first.id : batchIdentifier(for: first.trigger)
+            return Batch(habits: group.map(\.habit), trigger: first.trigger, id: id)
+        }
+    }
+
+    private static func batchIdentifier(for trigger: ReminderTriggerEngine.Trigger) -> String {
+        let hour = trigger.components.hour ?? 0
+        let minute = trigger.components.minute ?? 0
+        let once = trigger.repeats ? "" : "-once"
+        return "\(NotificationService.habitIDPrefix)batch-\(hour)-\(minute)-\(trigger.key)\(once)"
+    }
+
     static func identifier(habitID: UUID, triggerKey: String) -> String {
         "\(NotificationService.habitIDPrefix)\(habitID.uuidString)-\(triggerKey)"
     }
