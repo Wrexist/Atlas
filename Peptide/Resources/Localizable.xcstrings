@@ -54388,6 +54388,56 @@
           }
         }
       }
+    },
+    "Discard this fast?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slänga den här fastan?"
+          }
+        }
+      }
+    },
+    "Discard fast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Släng fastan"
+          }
+        }
+      }
+    },
+    "It won't appear in your history or count toward your streak.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den visas inte i historiken och räknas inte till din svit."
+          }
+        }
+      }
+    },
+    "Delete this fast?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera den här fastan?"
+          }
+        }
+      }
+    },
+    "It's removed from your history, average and streaks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den tas bort från historiken, snittet och dina sviter."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
