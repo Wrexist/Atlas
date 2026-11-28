@@ -1247,7 +1247,7 @@ struct FoodLibraryFlow: View {
     private func reviewActions(_ product: ScannedProduct) -> some View {
         // One full-width action: "Back" already sits in the toolbar, and a
         // second copy here squeezed both buttons until their words broke.
-        GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
+        GlassButton(title: LocalizedStringKey(addButtonTitle), style: .primary, isFullWidth: true) {
             confirmLog(for: product)
         }
         // Block logging an OFF product without usable nutrition despite
@@ -1298,15 +1298,9 @@ struct FoodLibraryFlow: View {
 
     private var profile: UserProfile { dataStore.profile }
 
-    private var isLoggingToday: Bool { Calendar.current.isDateInToday(logDay) }
+    private var addButtonTitle: String { MealDaySwitcher.addTitle(for: logDay) }
 
-    private var addButtonTitle: LocalizedStringKey {
-        isLoggingToday ? "Add to today" : "Add to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
-
-    private var addedTitle: LocalizedStringKey {
-        isLoggingToday ? "Added to today" : "Added to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
+    private var addedTitle: String { MealDaySwitcher.addedTitle(for: logDay) }
 
     /// Timestamp for a log made now from this sheet — see `logDay`.
     private func logTimestamp() -> Date {

@@ -615,7 +615,7 @@ struct BarcodeScanFlow: View {
             resetForRescan()
         }
 
-        GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
+        GlassButton(title: LocalizedStringKey(addButtonTitle), style: .primary, isFullWidth: true) {
             confirm()
         }
         .disabled(!canLog(product))
@@ -1063,15 +1063,9 @@ struct BarcodeScanFlow: View {
         }
     }
 
-    private var isLoggingToday: Bool { Calendar.current.isDateInToday(logDay) }
+    private var addButtonTitle: String { MealDaySwitcher.addTitle(for: logDay) }
 
-    private var addButtonTitle: LocalizedStringKey {
-        isLoggingToday ? "Add to today" : "Add to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
-
-    private var addedTitle: LocalizedStringKey {
-        isLoggingToday ? "Added to today" : "Added to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
+    private var addedTitle: String { MealDaySwitcher.addedTitle(for: logDay) }
 
     // MARK: - Actions
 
