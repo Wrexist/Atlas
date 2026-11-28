@@ -245,7 +245,7 @@ struct LabPanelDetailView: View {
                     x: .value("Date", entry.date),
                     y: .value("Value", entry.value)
                 )
-                .foregroundStyle(panel.tint)
+                .foregroundStyle(AppColor.textPrimary.opacity(0.85))
                 .interpolationMethod(.monotone)
                 // Same draw as the point — VoiceOver would read it twice.
                 .accessibilityHidden(true)
@@ -312,7 +312,7 @@ struct LabPanelDetailView: View {
     /// Colours a draw by where it sits against the typical range, so an
     /// out-of-range point reads at a glance.
     private func pointTint(for entry: LabValue) -> Color {
-        LabRangeStatus(value: entry.value, panel: panel, sex: userSex)?.tint ?? panel.tint
+        LabRangeStatus(value: entry.value, panel: panel, sex: userSex)?.tint ?? AppColor.textSecondary
     }
 
     /// The draw nearest the scrubbed date.
