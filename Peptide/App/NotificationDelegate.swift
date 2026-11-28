@@ -84,10 +84,15 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let categoryRaw, let category = MealCategory(rawValue: categoryRaw) else { return }
-                dataStore.repeatMeals(category, from: firedAt)
+                let copies = dataStore.repeatMeals(category, from: firedAt)
                 // A background action: iOS may suspend the moment the
                 // completion handler runs, before the debounced save lands.
                 dataStore.flushPendingSave()
+                if !copies.isEmpty {
+                    await Self.reportRepeatedMeals(copies, category: category)
+                } else if !dataStore.mealEntries(for: firedAt).contains(where: { $0.category == category }) {
+                    await Self.reportNothingToRepeat(category)
+                }
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
             }
             return
@@ -168,22 +173,64 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// otherwise believe it was saved. Says so at once, and a tap opens
     /// the weight sheet.
     private static func reportUnreadableWeight() async {
+        await postNotice(
+            id: "weigh-in-unread",
+            title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
+            body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
+            deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
+    /// "Same as yesterday" ran from the lock screen, so confirm what it
+    /// logged. Quiet: the user just asked for it.
+    private static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
+        let names = copies.map(\.name).joined(separator: ", ")
+        let calories = copies.reduce(0) { $0 + $1.calories }
+        await postNotice(
+            id: "meal-repeat-done",
+            title: String(localized: "\(category.displayName) logged", comment: "Notification title after 'Same as yesterday' copied a meal. The value is the meal slot, e.g. Lunch."),
+            body: String(localized: "\(names) · \(calories) kcal", comment: "Notification body after 'Same as yesterday': the meals copied, then their total calories."),
+            deeplink: "peptidex://meals",
+            sound: nil
+        )
+    }
+
+    /// Yesterday had nothing in that slot, so the action logged nothing;
+    /// without this the user would believe the meal is in.
+    private static func reportNothingToRepeat(_ category: MealCategory) async {
+        await postNotice(
+            id: "meal-repeat-empty",
+            title: String(localized: "Nothing to repeat", comment: "Notification title when 'Same as yesterday' found no meal to copy"),
+            body: String(localized: "\(category.displayName) wasn't logged yesterday. Tap to log it now.", comment: "Notification body when 'Same as yesterday' found no meal to copy. The value is the meal slot, e.g. Lunch."),
+            deeplink: QuickAction.scanMeal.url?.absoluteString
+        )
+    }
+
+    /// An immediate local notice reporting the outcome of an action taken
+    /// from a notification, which otherwise completes without a trace.
+    private static func postNotice(
+        id: String,
+        title: String,
+        body: String,
+        deeplink: String?,
+        sound: UNNotificationSound? = .default
+    ) async {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read")
-        content.body = String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read")
-        content.sound = .default
-        if let link = QuickAction.logWeight.url?.absoluteString {
-            content.userInfo = ["deeplink": link]
+        content.title = title
+        content.body = body
+        content.sound = sound
+        if let deeplink {
+            content.userInfo = ["deeplink": deeplink]
         }
         let request = UNNotificationRequest(
-            identifier: NotificationService.adHocIDPrefix + "weigh-in-unread",
+            identifier: NotificationService.adHocIDPrefix + id,
             content: content,
             trigger: nil
         )
         do {
             try await UNUserNotificationCenter.current().add(request)
         } catch {
-            AppLog.notifications.error("Weigh-in failure notice failed: \(error.localizedDescription, privacy: .public)")
+            AppLog.notifications.error("Action notice failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

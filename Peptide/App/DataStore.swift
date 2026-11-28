@@ -1477,11 +1477,13 @@ final class DataStore {
     /// reminder fired, not when it was tapped: Monday's reminder tapped on
     /// Tuesday fills Monday from Sunday. A no-op when that meal is already
     /// logged on the reminder's day, so a second tap can't double it.
-    func repeatMeals(_ category: MealCategory, from reminderDate: Date) {
+    /// Returns the copies logged, empty when nothing was.
+    @discardableResult
+    func repeatMeals(_ category: MealCategory, from reminderDate: Date) -> [MealEntry] {
         guard !mealEntries(for: reminderDate).contains(where: { $0.category == category }),
               let previousDay = Calendar.current.date(byAdding: .day, value: -1, to: reminderDate)
-        else { return }
-        copyMeals(from: previousDay, to: reminderDate, category: category)
+        else { return [] }
+        return copyMeals(from: previousDay, to: reminderDate, category: category)
     }
 
     /// Logs copies of `sourceDay`'s meals — one `category`, or the whole

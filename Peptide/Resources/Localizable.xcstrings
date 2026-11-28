@@ -111,6 +111,17 @@
         }
       }
     },
+    "%@ wasn't logged yesterday. Tap to log it now.": {
+      "comment": "Notification body when 'Same as yesterday' found no meal to copy. The value is the meal slot, e.g. Lunch.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ loggades inte i går. Tryck för att logga nu."
+          }
+        }
+      }
+    },
     "%@ ± %@": {
       "localizations": {
         "sv": {
@@ -7810,6 +7821,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inget loggat den dagen."
+          }
+        }
+      }
+    },
+    "Nothing to repeat": {
+      "comment": "Notification title when 'Same as yesterday' found no meal to copy",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget att upprepa"
           }
         }
       }
