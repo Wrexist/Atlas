@@ -9167,7 +9167,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uppvakning"
+            "value": "Uppvakningstid"
           }
         }
       }
@@ -36138,7 +36138,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total sömntid per natt. Den påverkar både ditt återhämtningsvärde och din biologiska ålder."
+            "value": "Total sömntid per natt. Den påverkar både din återhämtningspoäng och din biologiska ålder."
           }
         }
       }
@@ -40134,7 +40134,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vecka från %@"
+            "value": "Veckan från %@"
           }
         }
       }
@@ -50124,7 +50124,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stäng laga-läget"
+            "value": "Stäng matlagningsläget"
           }
         }
       }
@@ -54024,7 +54024,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Natten före i natt mot ditt normala"
+            "value": "Förrförra natten mot ditt normala"
           }
         }
       }
