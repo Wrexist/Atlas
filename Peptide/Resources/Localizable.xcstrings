@@ -8685,6 +8685,26 @@
         }
       }
     },
+    "Shows once you earn Atlas Score or set a goal date": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas när du tjänar Atlas Score eller sätter ett måldatum"
+          }
+        }
+      }
+    },
+    "Shows once you log a meal, water or a check-in, or set a calorie target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas när du loggar en måltid, vatten eller en incheckning, eller sätter ett kalorimål"
+          }
+        }
+      }
+    },
     "Similar timing to BPC-157 for tissue repair applications": {
       "localizations": {
         "sv": {

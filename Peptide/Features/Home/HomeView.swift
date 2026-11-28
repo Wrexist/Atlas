@@ -1212,6 +1212,10 @@ struct HomeView: View {
             return String(localized: "Turn on Weekly recap in Profile")
         case .weeklyRecap:
             return String(localized: "Shows on Sundays and Mondays")
+        case .momentum where !GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) && dataStore.momentum.score == 0:
+            return String(localized: "Shows once you earn Atlas Score or set a goal date")
+        case .overview where !(derived.overview?.hasAnySignal ?? false):
+            return String(localized: "Shows once you log a meal, water or a check-in, or set a calorie target")
         case .timeline where derived.timeline.isEmpty:
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
