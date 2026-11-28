@@ -43573,26 +43573,6 @@
         }
       }
     },
-    "serving": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "portion"
-          }
-        }
-      }
-    },
-    "servings": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "portioner"
-          }
-        }
-      }
-    },
     "stable": {
       "localizations": {
         "sv": {
@@ -54295,6 +54275,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld ml"
+          }
+        }
+      }
+    },
+    "%@ serving": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ portion"
           }
         }
       }
