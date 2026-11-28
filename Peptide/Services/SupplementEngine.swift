@@ -125,7 +125,7 @@ enum SupplementEngine {
         calendar: Calendar,
         limit: Int = reminderLimit
     ) -> [PlannedReminder] {
-        var groups: [[PlannedReminder]] = []
+        var groups: [(owner: Supplement, triggers: [ReminderTriggerEngine.Trigger])] = []
         for supplement in supplements where supplement.reminderEnabled {
             guard let minuteOfDay = supplement.minuteOfDay else { continue }
             let slots = (1...7).map {
@@ -134,15 +134,16 @@ enum SupplementEngine {
             let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) {
                 isTaken(supplement, on: $0, calendar: calendar)
             }
-            groups.append(triggers.map {
-                PlannedReminder(
-                    supplement: supplement,
-                    trigger: $0,
-                    id: reminderIdentifier(supplementID: supplement.id, triggerKey: $0.key)
-                )
-            })
+            groups.append((owner: supplement, triggers: triggers))
         }
-        return ReminderTriggerEngine.capped(groups, limit: limit)
+        return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
+            .map {
+                PlannedReminder(
+                    supplement: $0.owner,
+                    trigger: $0.trigger,
+                    id: reminderIdentifier(supplementID: $0.owner.id, triggerKey: $0.trigger.key)
+                )
+            }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
     }
 

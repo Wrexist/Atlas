@@ -101,7 +101,7 @@ final class HabitReminderEngineTests: XCTestCase {
         XCTAssertEqual(planned.map(\.fireDate), [monday(10), monday(11), monday(12), monday(13)])
     }
 
-    func test_overBudget_dropsWholeHabitsNeverSomeOfTheirWeekdays() {
+    func test_overBudget_habitThatDoesNotFitWhole_keepsItsNextOccurrence() {
         let first = habit(at: 20)
         let second = habit(at: 21)
         let third = habit(at: 22)
@@ -110,9 +110,22 @@ final class HabitReminderEngineTests: XCTestCase {
         // Done today, the first two take seven slots each.
         let planned = plan([first, second, third], entries: done, now: monday(8), limit: 10)
 
-        XCTAssertEqual(Set(planned.map(\.habit.id)), [first.id, third.id])
+        XCTAssertEqual(Set(planned.map(\.habit.id)), [first.id, second.id, third.id])
         let firstDates = fired(planned.filter { $0.habit.id == first.id }, after: monday(8), days: 14)
         XCTAssertEqual(firstDates.count, 13)
+        let secondPlanned = planned.filter { $0.habit.id == second.id }
+        XCTAssertEqual(secondPlanned.map(\.trigger.repeats), [false])
+        XCTAssertEqual(secondPlanned.map(\.fireDate), [october(20, 21)])
+    }
+
+    func test_overBudget_noRoomLeft_dropsTheHabit() {
+        let first = habit(at: 20)
+        let second = habit(at: 21)
+        let done = [HabitEntry(habitId: first.id, date: monday(7), calendar: calendar)]
+
+        let planned = plan([first, second], entries: done, now: monday(8), limit: 7)
+
+        XCTAssertEqual(Set(planned.map(\.habit.id)), [first.id])
     }
 
     func test_identifiers_areUniquePerHabitAndSlot_andInHabitNamespace() {

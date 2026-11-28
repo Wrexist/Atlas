@@ -176,6 +176,20 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(planned.map(\.fireDate), (8..<13).map { october(28, $0) })
     }
 
+    func test_reminderPlan_twoTakenEarlyOverTheLimit_eachKeepsAPendingTrigger() {
+        // Taken at 20:30, both turn their daily repeat into seven triggers.
+        let early = supplement(taken: [28], minuteOfDay: 21 * 60, reminder: true)
+        let later = supplement(taken: [28], minuteOfDay: 21 * 60 + 30, reminder: true)
+
+        let planned = SupplementEngine.reminderPlan([early, later], now: october(28, 20, 30), calendar: calendar)
+
+        XCTAssertLessThanOrEqual(planned.count, SupplementEngine.reminderLimit)
+        let laterPlanned = planned.filter { $0.trigger.nextFireDate == october(29, 21, 30) }
+        XCTAssertEqual(laterPlanned.count, 1)
+        XCTAssertEqual(laterPlanned.first?.trigger.repeats, false)
+        XCTAssertEqual(planned.filter { $0.trigger.nextFireDate == october(29, 21) }.count, 1)
+    }
+
     func test_reminderIdentifier_isInTheDailyNamespaceAndUniquePerSlot() {
         let id = UUID()
         let monday = SupplementEngine.reminderIdentifier(supplementID: id, triggerKey: "w2")
