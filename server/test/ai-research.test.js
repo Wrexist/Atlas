@@ -35,6 +35,7 @@ const BASE_ENV = {
   STOREKIT_ROOT_CA_FINGERPRINT: chain.rootFingerprint,
   STOREKIT_BUNDLE_ID: undefined,
   PRO_GATE_MODE: undefined,
+  PAYWALL_ENABLED: '1',
 };
 
 function stubUpstream(t) {
@@ -104,6 +105,15 @@ test('test_aiResearch_proGateReportMode_letsUnverifiedQuestionThrough', async (t
   const calls = stubUpstream(t);
   const res = makeRes();
   await handler(makeReq('10.3.0.3'), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(calls.length, 1);
+});
+
+test('test_aiResearch_paywallDisabled_letsUnverifiedQuestionThrough', async (t) => {
+  setEnv(t, { ...BASE_ENV, PAYWALL_ENABLED: undefined });
+  const calls = stubUpstream(t);
+  const res = makeRes();
+  await handler(makeReq('10.3.0.4'), res);
   assert.equal(res.statusCode, 200);
   assert.equal(calls.length, 1);
 });

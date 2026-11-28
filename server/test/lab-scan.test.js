@@ -37,6 +37,7 @@ const BASE_ENV = {
   STOREKIT_ROOT_CA_FINGERPRINT: chain.rootFingerprint,
   STOREKIT_BUNDLE_ID: undefined,
   PRO_GATE_MODE: undefined,
+  PAYWALL_ENABLED: '1',
 };
 
 const JPEG = '/9j/4AAQSkZJRgABAQ==';

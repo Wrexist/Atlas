@@ -480,7 +480,7 @@ final class HabitsServiceTests: XCTestCase {
     func test_displayName_tuesdayThursday_listsDistinguishableDays() {
         let label = HabitSchedule.weekdays([.thursday, .tuesday]).displayName
         let parts = label.components(separatedBy: ", ")
-        XCTAssertEqual(parts.count, 2)
+        guard parts.count == 2 else { return XCTFail("expected 2 parts, got \(parts.count): \(label)") }
         XCTAssertNotEqual(parts[0], parts[1], "Tue/Thu must not both read 'T'")
     }
 

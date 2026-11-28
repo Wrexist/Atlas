@@ -54,7 +54,7 @@ final class TodayTimelineEventTests: XCTestCase {
         let events = TodayTimelineEvent.build(
             meals: [], checkIn: entry, workouts: []
         )
-        XCTAssertEqual(events.count, 1)
+        guard events.count == 1 else { return XCTFail("expected 1 event, got \(events.count)") }
         XCTAssertTrue(events[0].subtitle?.contains("3.8") ?? false)
     }
 

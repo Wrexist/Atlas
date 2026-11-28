@@ -44,9 +44,20 @@ final class PeptideUITests: XCTestCase {
         try auditAllTabs()
     }
 
+    /// Swedish labels run longer than English, so clipping that only
+    /// shows in sv needs its own audit pass.
+    func test_accessibilityAudit_allTabs_inSwedish() throws {
+        app.terminate()
+        app.launchArguments += ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        app.launch()
+        app.dismissOverlaysIfNeeded()
+        try auditAllTabs()
+    }
+
+    /// Taps tabs by position, not title, so the audit runs in any language.
     private func auditAllTabs() throws {
-        for tab in Self.tabs {
-            let button = app.tabBars.buttons[tab]
+        for (index, tab) in Self.tabs.enumerated() {
+            let button = app.tabBars.buttons.element(boundBy: index)
             XCTAssertTrue(button.waitForExistence(timeout: 5), "\(tab) tab missing")
             button.tap()
             app.dismissOverlaysIfNeeded()

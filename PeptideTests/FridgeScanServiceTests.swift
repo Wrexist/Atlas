@@ -101,4 +101,18 @@ final class FridgeScanServiceTests: XCTestCase {
         XCTAssertNil(FridgeScanService.day(from: "2024-11-03", calendar: calendar, now: now))
         XCTAssertNotNil(FridgeScanService.day(from: "2027-06-01", calendar: calendar, now: now))
     }
+
+    func test_day_yearlessDateReadIntoLastYear_isNoDate() {
+        XCTAssertNil(FridgeScanService.day(from: "2025-11-15", calendar: calendar, now: now))
+        XCTAssertNotNil(FridgeScanService.day(from: "2026-10-01", calendar: calendar, now: now))
+    }
+
+    func test_isoDay_lateEveningInStockholm_isTheLocalDay() {
+        var stockholm = Calendar(identifier: .buddhist)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let lateEvening = calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23, minute: 30))!
+
+        XCTAssertEqual(FridgeScanService.isoDay(lateEvening, calendar: stockholm), "2027-01-01")
+        XCTAssertEqual(FridgeScanService.isoDay(lateEvening, calendar: calendar), "2026-12-31")
+    }
 }

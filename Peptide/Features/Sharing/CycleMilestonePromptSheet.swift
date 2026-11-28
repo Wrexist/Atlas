@@ -52,6 +52,7 @@ struct CycleMilestonePromptSheet: View {
                     isFullWidth: true,
                     action: onDismiss
                 )
+                .accessibilityIdentifier("overlay-not-now")
             }
             .padding(.horizontal, Spacing.screenPadding)
             .staggeredAppear(index: 3)

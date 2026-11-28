@@ -241,7 +241,7 @@ final class CardioWorkoutEngineTests: XCTestCase {
         let summary = CardioWorkoutEngine.summary(of: full, unit: .metric, locale: Locale(identifier: "en_US"))
         let parts = summary.components(separatedBy: " · ")
 
-        XCTAssertEqual(parts.count, 3, summary)
+        guard parts.count == 3 else { return XCTFail("expected 3 parts, got \(parts.count): \(summary)") }
         XCTAssertTrue(parts[0].contains("5.00"), summary)
         XCTAssertTrue(parts[1].contains("313"), summary)
         XCTAssertEqual(parts[2], "Strava")
