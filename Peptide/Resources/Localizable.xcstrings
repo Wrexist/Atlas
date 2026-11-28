@@ -54268,6 +54268,16 @@
           }
         }
       }
+    },
+    "Portions in mL; light drinks also count as water.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portioner i mL; lätta drycker räknas också som vatten."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
