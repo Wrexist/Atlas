@@ -130,3 +130,22 @@ enum OutcomeDimension: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+extension OutcomeEntry {
+    /// Days back an earlier check-in may pre-fill today's. Older ratings
+    /// say nothing about today, and one tap on Save would log them.
+    static let prefillMaxAgeDays = 2
+
+    /// The latest check-in from before `now`'s day and within
+    /// `prefillMaxAgeDays` of it; nil opens the sheet at neutral values.
+    static func prefillSource(in history: [OutcomeEntry], now: Date, calendar: Calendar) -> OutcomeEntry? {
+        let today = calendar.startOfDay(for: now)
+        return history
+            .filter { entry in
+                let day = calendar.startOfDay(for: entry.date)
+                guard day < today else { return false }
+                return (calendar.dateComponents([.day], from: day, to: today).day ?? .max) <= prefillMaxAgeDays
+            }
+            .max { $0.date < $1.date }
+    }
+}
