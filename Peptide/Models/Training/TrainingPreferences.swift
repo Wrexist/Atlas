@@ -29,6 +29,11 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// reads as `BarKind.standardWeight(for:)`.
     var barWeightsKg: [String: Double]?
     var barWeightsLb: [String: Double]?
+    /// Load steps the user changed, by `LoadStepKind` raw value, one map
+    /// per unit like the bar weights; an absent kind reads as
+    /// `LoadStepKind.standardStep(for:)`.
+    var loadStepsKg: [String: Double]?
+    var loadStepsLb: [String: Double]?
     /// When true, sessions that hit the routine's target reps on every
     /// set auto-bump the recommended working weight on the next
     /// occurrence of the exercise.
@@ -86,6 +91,22 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
             barWeightsKg = (barWeightsKg ?? [:]).merging([bar.rawValue: weight]) { _, new in new }
         } else {
             barWeightsLb = (barWeightsLb ?? [:]).merging([bar.rawValue: weight]) { _, new in new }
+        }
+    }
+}
+
+extension TrainingPreferences {
+    /// The step between loads of `kind`, in `unit`.
+    func loadStep(_ kind: LoadStepKind, unit: MeasurementUnit) -> Double {
+        let custom = unit == .metric ? loadStepsKg : loadStepsLb
+        return custom?[kind.rawValue] ?? kind.standardStep(for: unit)
+    }
+
+    mutating func setLoadStep(_ step: Double, for kind: LoadStepKind, unit: MeasurementUnit) {
+        if unit == .metric {
+            loadStepsKg = (loadStepsKg ?? [:]).merging([kind.rawValue: step]) { _, new in new }
+        } else {
+            loadStepsLb = (loadStepsLb ?? [:]).merging([kind.rawValue: step]) { _, new in new }
         }
     }
 }

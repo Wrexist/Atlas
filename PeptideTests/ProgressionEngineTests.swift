@@ -122,6 +122,46 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertNil(ProgressionEngine.incrementKg(for: .medicineBall, unit: .metric, plates: [25, 5]))
     }
 
+    func test_dumbbellAndStackIncrement_useTheUsersStep() throws {
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .dumbbell, unit: .metric, loadStep: 2.5), 2.5)
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .kettlebell, unit: .metric, loadStep: 1), 1)
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .cable, unit: .metric, loadStep: 5), 5)
+        let pounds = try XCTUnwrap(ProgressionEngine.incrementKg(for: .machine, unit: .imperial, loadStep: 10))
+        XCTAssertEqual(MeasurementUnit.imperial.weightForDisplay(pounds), 10, accuracy: 0.001)
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .barbell, unit: .metric, loadStep: 5), 2.5,
+                       "A bar moves by its plates, not a rack step")
+    }
+
+    func test_addWeightOnARackStep_offTheGrid_landsOnTheNextStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(14.5, 12), (14.5, 12)]), repRange: 8...12, incrementKg: 2.5, snapsToStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 15)
+    }
+
+    func test_addWeightOnARackStep_onTheGrid_addsOneStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(12.5, 12), (12.5, 12)]), repRange: 8...12, incrementKg: 2.5, snapsToStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 15)
+    }
+
+    func test_addWeightOnAPoundRack_convertedLoad_addsOneStepNotZero() throws {
+        let unit = MeasurementUnit.imperial
+        let step = unit.kilograms(fromDisplayed: 5)
+        let suggestion = try XCTUnwrap(ProgressionEngine.suggestion(
+            previous: sets([(unit.kilograms(fromDisplayed: 50), 12)]), repRange: 8...12, incrementKg: step, snapsToStep: true
+        ))
+        XCTAssertEqual(unit.weightForDisplay(suggestion.weightKg), 55, accuracy: 0.001)
+    }
+
+    func test_addWeightOnABar_offTheStepGrid_addsTheStepWithoutSnapping() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(15, 10)]), repRange: 6...10, incrementKg: 10
+        )
+        XCTAssertEqual(suggestion?.weightKg, 25, "A 15 kg Smith bar loads 25, not the grid's 20")
+    }
+
     // MARK: - Apply
 
     func test_apply_fillsOnlyPendingWorkingSets() {

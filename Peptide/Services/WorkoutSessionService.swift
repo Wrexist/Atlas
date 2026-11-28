@@ -816,20 +816,28 @@ final class WorkoutSessionService {
         guard let suggestion = ProgressionEngine.suggestion(
             previous: progressionBaselineSets(forExerciseID: id),
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
-            incrementKg: increment
+            incrementKg: increment,
+            snapsToStep: exercise?.equipmentKind.loadStepKind != nil
         ) else { return nil }
         guard let adjustment, let increment else { return suggestion }
         return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)
     }
 
-    /// The exercise's smallest load jump in kilograms, from its equipment
-    /// and the user's lightest plates; nil where load isn't comparable.
+    /// The exercise's smallest load jump in kilograms, from its equipment,
+    /// the user's lightest plates and their dumbbell and stack steps; nil
+    /// where load isn't comparable.
     func incrementKg(forExerciseID id: String) -> Double? {
+        incrementKg(for: ExerciseLibrary.shared.lookup(id: id)?.equipmentKind ?? .other)
+    }
+
+    private func incrementKg(for equipment: EquipmentKind) -> Double? {
         let profile = DataStore.current?.profile
         let unit = profile?.bodyMetrics.unit ?? .metric
-        let plates = (profile?.trainingPreferences ?? TrainingPreferences()).plates(for: unit)
-        let equipment = ExerciseLibrary.shared.lookup(id: id)?.equipmentKind ?? .other
-        return ProgressionEngine.incrementKg(for: equipment, unit: unit, plates: plates)
+        let preferences = profile?.trainingPreferences ?? TrainingPreferences()
+        return ProgressionEngine.incrementKg(
+            for: equipment, unit: unit, plates: preferences.plates(for: unit),
+            loadStep: equipment.loadStepKind.map { preferences.loadStep($0, unit: unit) }
+        )
     }
 
     /// A planned set missed or beaten by two reps moves the exercise's

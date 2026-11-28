@@ -8274,12 +8274,12 @@
         }
       }
     },
-    "Plates and bar weights": {
+    "Plates, bars and load steps": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viktskivor och stångvikter"
+            "value": "Viktskivor, stänger och viktsteg"
           }
         }
       }
@@ -12329,6 +12329,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stångvikter"
+          }
+        }
+      }
+    },
+    "Load steps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viktsteg"
+          }
+        }
+      }
+    },
+    "How far apart your dumbbells and machine plates are": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur långt det är mellan hantlarna och mellan maskinernas viktplattor"
           }
         }
       }
@@ -18707,6 +18727,16 @@
         }
       }
     },
+    "Dumbbells": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hantlar"
+          }
+        }
+      }
+    },
     "Duplicate": {
       "localizations": {
         "sv": {
@@ -24693,6 +24723,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maskin"
+          }
+        }
+      }
+    },
+    "Machines & cables": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maskiner och kabel"
           }
         }
       }
@@ -49301,6 +49341,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Previous: %lld rep"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Previous: %lld reps"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -49340,24 +49398,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Över-/underkropp"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Previous: %lld rep"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Previous: %lld reps"
-                }
-              }
-            }
           }
         }
       }

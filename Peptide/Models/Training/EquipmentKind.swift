@@ -83,6 +83,16 @@ enum EquipmentKind: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// The fixed-step kit this kind moves in; nil for plate-loaded bars
+    /// and everything without a comparable load.
+    var loadStepKind: LoadStepKind? {
+        switch self {
+        case .dumbbell, .kettlebell: return .dumbbell
+        case .machine, .cable:       return .stack
+        default:                     return nil
+        }
+    }
+
     /// Kinds offered in onboarding's equipment grid. `.plate` comes with
     /// any bar and `.other` is a catch-all, so neither is a choice.
     static let accessChoices: [EquipmentKind] = allCases.filter { $0 != .plate && $0 != .other }
@@ -197,6 +207,43 @@ enum BarKind: String, CaseIterable, Codable, Identifiable, Sendable {
         case (.trapBar, .imperial): return 55
         case (.smith, .metric):     return 15
         case (.smith, .imperial):   return 35
+        }
+    }
+}
+
+/// Kit that moves in steps the gym decides: the spacing of its dumbbell
+/// rack, the plates on a machine or cable stack. Raw values are persisted
+/// (`TrainingPreferences.loadStepsKg`).
+enum LoadStepKind: String, CaseIterable, Identifiable, Sendable {
+    case dumbbell
+    case stack
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .dumbbell: return String(localized: "Dumbbells")
+        case .stack:    return String(localized: "Machines & cables")
+        }
+    }
+
+    /// A typical step in each unit, in that unit.
+    func standardStep(for unit: MeasurementUnit) -> Double {
+        switch (self, unit) {
+        case (.dumbbell, .metric):   return 2
+        case (.dumbbell, .imperial): return 5
+        case (.stack, .metric):      return 2.5
+        case (.stack, .imperial):    return 5
+        }
+    }
+
+    /// The steps Settings offers, in `unit`.
+    func choices(for unit: MeasurementUnit) -> [Double] {
+        switch (self, unit) {
+        case (.dumbbell, .metric):   return [1, 2, 2.5]
+        case (.dumbbell, .imperial): return [2.5, 5]
+        case (.stack, .metric):      return [2.5, 5]
+        case (.stack, .imperial):    return [5, 10]
         }
     }
 }

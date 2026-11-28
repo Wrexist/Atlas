@@ -48,16 +48,19 @@ enum ProgressionEngine {
     /// for bodyweight (progress by reps); nil where load isn't comparable
     /// session to session (bands, balls, rollers, loose plates, unknown
     /// kit). A plate-loaded bar moves by one of the user's lightest
-    /// plates a side when `plates` (in `unit`) is given.
-    static func incrementKg(for equipment: EquipmentKind, unit: MeasurementUnit, plates: [Double]? = nil) -> Double? {
+    /// plates a side when `plates` (in `unit`) is given; dumbbells and
+    /// stacks by the user's `loadStep` (in `unit`) for their kind.
+    static func incrementKg(
+        for equipment: EquipmentKind, unit: MeasurementUnit, plates: [Double]? = nil, loadStep: Double? = nil
+    ) -> Double? {
         if equipment.bar != nil, let plates, let jump = PlateCalculatorEngine.smallestJump(plates: plates) {
             return unit.kilograms(fromDisplayed: jump)
         }
         switch equipment {
-        case .barbell, .smith, .ezBar, .trapBar, .machine, .cable:
+        case .barbell, .smith, .ezBar, .trapBar:
             return unit == .metric ? 2.5 : unit.kilograms(fromDisplayed: 5)
-        case .dumbbell, .kettlebell:
-            return unit == .metric ? 2 : unit.kilograms(fromDisplayed: 5)
+        case .dumbbell, .kettlebell, .machine, .cable:
+            return equipment.loadStepKind.map { unit.kilograms(fromDisplayed: loadStep ?? $0.standardStep(for: unit)) }
         case .bodyweight:
             return 0
         case .band, .plate, .medicineBall, .swissBall, .foamRoller, .other:
@@ -65,10 +68,14 @@ enum ProgressionEngine {
         }
     }
 
+    /// `snapsToStep` is for kit that only comes in multiples of the step
+    /// (a dumbbell rack, a pin stack): adding weight lands on the next
+    /// multiple, so a load logged off the grid moves to a real one.
     static func suggestion(
         previous: [SetEntry],
         repRange: ClosedRange<Int>,
-        incrementKg: Double?
+        incrementKg: Double?,
+        snapsToStep: Bool = false
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
         let working = previous.filter {
@@ -83,8 +90,9 @@ enum ProgressionEngine {
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
         }
         if fewestReps >= repRange.upperBound && hardestRPE < grindRPE {
+            let next = snapsToStep ? nextStep(above: topWeight, stepKg: incrementKg) : topWeight + incrementKg
             return Suggestion(
-                weightKg: SetEntryLimits.clampWeightKg(topWeight + incrementKg),
+                weightKg: SetEntryLimits.clampWeightKg(next),
                 reps: repRange.lowerBound,
                 reason: .addWeight
             )
@@ -95,6 +103,13 @@ enum ProgressionEngine {
         }
         let reps = min(max(fewestReps + 1, repRange.lowerBound), repRange.upperBound)
         return Suggestion(weightKg: topWeight, reps: reps, reason: reps == fewestReps + 1 ? .addRep : .reachRange)
+    }
+
+    /// The next multiple of `stepKg` above `weightKg`. The tolerance keeps
+    /// a load already on the grid, stored as a converted pound value, from
+    /// flooring one step short.
+    static func nextStep(above weightKg: Double, stepKg: Double) -> Double {
+        ((weightKg / stepKg) + 1e-6).rounded(.down) * stepKg + stepKg
     }
 
     static let reducedLoadFactor = 0.9
