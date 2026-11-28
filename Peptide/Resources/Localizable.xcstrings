@@ -745,16 +745,6 @@
         }
       }
     },
-    "%@ is complete. Drop the wrap-up into a story.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ är klar. Dela sammanfattningen i en story."
-          }
-        }
-      }
-    },
     "%@ is ready in Routines.": {
       "localizations": {
         "sv": {
@@ -5762,16 +5752,6 @@
         }
       }
     },
-    "30 days in on %@. Share your progress.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "30 dagar in i %@. Dela dina framsteg."
-          }
-        }
-      }
-    },
     "30 seconds. Helps Atlas spot what's working.": {
       "localizations": {
         "sv": {
@@ -9543,16 +9523,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En kalkylator för enhetsomvandling i utbildningssyfte. Den rekommenderar ingen mängd. Följ din läkares instruktioner."
-          }
-        }
-      }
-    },
-    "A week of consistency on %@ — show off the streak.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En vecka av kontinuitet med %@ – visa upp din svit."
           }
         }
       }
@@ -33907,16 +33877,6 @@
         }
       }
     },
-    "Share now": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dela nu"
-          }
-        }
-      }
-    },
     "Share onboarding diagnostics": {
       "localizations": {
         "sv": {
@@ -33953,26 +33913,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dela pass"
-          }
-        }
-      }
-    },
-    "Share your 30-day protocol card?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dela ditt 30-dagarskort för protokollet?"
-          }
-        }
-      }
-    },
-    "Share your week 1 snapshot?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dela din ögonblicksbild från vecka 1?"
           }
         }
       }
@@ -36281,16 +36221,6 @@
         }
       }
     },
-    "Tap a peptide to give it its own days and frequency.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tryck på en peptid för att ge den egna dagar och egen frekvens."
-          }
-        }
-      }
-    },
     "Tap a row to adjust the portion, untick anything that isn't yours, or save an item to your food library for next time.": {
       "localizations": {
         "sv": {
@@ -36407,16 +36337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tryck för att tillåta. Du kan ändra det när du vill."
-          }
-        }
-      }
-    },
-    "Tap to edit schedule": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tryck för att redigera schemat"
           }
         }
       }
@@ -41203,16 +41123,6 @@
         }
       }
     },
-    "You finished a cycle! Share your results?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du har slutfört en cykel! Vill du dela resultatet?"
-          }
-        }
-      }
-    },
     "You have a workout in progress": {
       "localizations": {
         "sv": {
@@ -41329,16 +41239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allt är klart!"
-          }
-        }
-      }
-    },
-    "You're highly compliant with %@ peptides": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du är mycket följsam med %@-peptider"
           }
         }
       }
@@ -54867,6 +54767,346 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fastar du fortfarande?"
+          }
+        }
+      }
+    },
+    "%@ wraps up tomorrow": {
+      "comment": "Smart planner — a single-cycle protocol's last day is today.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ avslutas i morgon"
+          }
+        }
+      }
+    },
+    "1 low, 5 great": {
+      "comment": "Caption under the protocol journal's 1-5 mood picker.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 lågt, 5 toppen"
+          }
+        }
+      }
+    },
+    "appetite": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aptit"
+          }
+        }
+      }
+    },
+    "blood pressure": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodtryck"
+          }
+        }
+      }
+    },
+    "blood sugar": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodsocker"
+          }
+        }
+      }
+    },
+    "cortisol": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kortisol"
+          }
+        }
+      }
+    },
+    "Days to Start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar till start"
+          }
+        }
+      }
+    },
+    "dizziness": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yrsel"
+          }
+        }
+      }
+    },
+    "Dosage range (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doseringsintervall (valfritt)"
+          }
+        }
+      }
+    },
+    "Doses and reminders begin on this day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doser och påminnelser börjar den här dagen."
+          }
+        }
+      }
+    },
+    "Doses and reminders start again today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doser och påminnelser börjar igen i dag."
+          }
+        }
+      }
+    },
+    "fatigue": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trötthet"
+          }
+        }
+      }
+    },
+    "flushing": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rodnad"
+          }
+        }
+      }
+    },
+    "headache": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "huvudvärk"
+          }
+        }
+      }
+    },
+    "injection site": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reaktion vid injektionsstället"
+          }
+        }
+      }
+    },
+    "insulin": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "insulin"
+          }
+        }
+      }
+    },
+    "joint pain": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ledvärk"
+          }
+        }
+      }
+    },
+    "Mood 1 of 5, low": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humör 1 av 5, lågt"
+          }
+        }
+      }
+    },
+    "Mood 5 of 5, great": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Humör 5 av 5, toppen"
+          }
+        }
+      }
+    },
+    "nausea": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "illamående"
+          }
+        }
+      }
+    },
+    "numbness": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "domningar"
+          }
+        }
+      }
+    },
+    "Opens this dose to log it with its time.": {
+      "comment": "VoiceOver hint on a pending dose from an earlier day in Recent Logs.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar dosen så att du loggar den med rätt tid."
+          }
+        }
+      }
+    },
+    "Shared side effect across %lld peptides": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemensam biverkning hos %lld peptider"
+          }
+        }
+      }
+    },
+    "Start a new cycle of %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta en ny cykel av %@?"
+          }
+        }
+      }
+    },
+    "Start new cycle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta ny cykel"
+          }
+        }
+      }
+    },
+    "Starts": {
+      "comment": "Protocol builder — label on the date picker for the protocol's first day.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startar"
+          }
+        }
+      }
+    },
+    "swelling": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "svullnad"
+          }
+        }
+      }
+    },
+    "Tap a peptide to set its dose and schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en peptid för att ange dos och schema"
+          }
+        }
+      }
+    },
+    "Tap a peptide to set its dose or give it its own days and frequency.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en peptid för att ange dosen eller ge den egna dagar och egen frekvens."
+          }
+        }
+      }
+    },
+    "tingling": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stickningar"
+          }
+        }
+      }
+    },
+    "water retention": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vätskeansamling"
+          }
+        }
+      }
+    },
+    "You stick closely to your %@ peptides": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du är mycket följsam med %@-peptider"
           }
         }
       }

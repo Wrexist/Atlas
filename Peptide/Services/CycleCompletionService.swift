@@ -3,9 +3,7 @@ import Foundation
 /// Manages the active → completed state transition for protocols whose
 /// cycle window (`startDate + cycleLengthWeeks` weeks) has elapsed.
 ///
-/// Distinct from `CycleMilestoneService` (which is about celebrating
-/// milestones — share cards, social moments). This service exists to
-/// **prevent stale state**: an `.active` protocol past its cycle end
+/// This service exists to **prevent stale state**: an `.active` protocol past its cycle end
 /// keeps emitting scheduled dose dots on the calendar and firing
 /// notifications forever. The cycle-ended protocol should either flip
 /// to `.completed` (the user is done), get extended (the user is
@@ -200,9 +198,8 @@ final class CycleCompletionService {
         Set(defaults.stringArray(forKey: Self.autoCompletedKey) ?? [])
     }
 
-    /// Suppression key. Same shape as `CycleMilestoneService.key` —
-    /// includes `startDate` so a stop + restart of the same protocol
-    /// gets a fresh slate.
+    /// Suppression key. Includes `startDate` so a stop + restart of the
+    /// same protocol gets a fresh slate.
     private func key(for proto: PeptideProtocol) -> String {
         let stamp = Int(proto.startDate.timeIntervalSince1970)
         return "\(proto.id.uuidString):\(stamp)"

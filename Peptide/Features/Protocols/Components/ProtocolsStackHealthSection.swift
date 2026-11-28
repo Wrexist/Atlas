@@ -133,7 +133,8 @@ struct ProtocolsStackHealthSection: View {
                 dataStore.addPeptide(
                     move.peptide,
                     toProtocolId: protocolId,
-                    schedule: source.schedule(for: move.peptide.id)
+                    schedule: source.schedule(for: move.peptide.id),
+                    dose: source.dose(for: move.peptide.id)
                 )
             case .createStack:
                 if StoreService.shared.requiresPro(activeProtocolCount: dataStore.activeProtocols.count) {
@@ -145,6 +146,7 @@ struct ProtocolsStackHealthSection: View {
                     name: String(localized: "\(move.peptide.abbreviation) Solo"),
                     peptides: [move.peptide],
                     schedule: source.schedule(for: move.peptide.id),
+                    peptideDoses: source.peptideDoses.filter { $0.key == move.peptide.id },
                     cycleLengthWeeks: source.cycleLengthWeeks,
                     washoutWeeks: source.washoutWeeks,
                     startDate: Date(),

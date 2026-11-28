@@ -72,6 +72,132 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(updated?.status, .paused)
     }
 
+    func test_pauseThenResume_recordsThePause() {
+        guard let proto = store.protocols.first(where: { $0.status == .active }) else {
+            XCTFail("No active protocols")
+            return
+        }
+        store.updateProtocolStatus(id: proto.id, to: .paused)
+        XCTAssertNotNil(store.protocols.first { $0.id == proto.id }?.pausedSince)
+
+        store.updateProtocolStatus(id: proto.id, to: .active)
+        let resumed = store.protocols.first { $0.id == proto.id }
+        XCTAssertNil(resumed?.pausedSince)
+        XCTAssertEqual(resumed?.pausedIntervals.count, 1)
+    }
+
+    func test_resume_todaysSlotThatFellInThePause_isNotBroughtBackAsMissed() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Midnight",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["12:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -3, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.updateProtocolStatus(id: proto.id, to: .paused)
+        // The pause began before today's 00:00 slot, so that dose was never due.
+        let index = store.protocols.firstIndex { $0.id == proto.id }!
+        store.protocols[index].pausedSince = calendar.date(byAdding: .day, value: -1, to: today)!
+
+        store.updateProtocolStatus(id: proto.id, to: .active)
+
+        XCTAssertFalse(store.entries.contains {
+            $0.protocolId == proto.id && calendar.isDateInToday($0.date) && !$0.isLogged
+        })
+    }
+
+    func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Dose",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.startOfDay(for: Date()),
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+
+        store.setPeptideSchedule(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, schedule: nil, dose: " 300 mcg ")
+
+        let updated = store.protocols.first { $0.id == proto.id }
+        XCTAssertEqual(updated?.peptideSchedules.isEmpty, true, "A dose alone must not fork the schedule")
+        XCTAssertEqual(updated?.dose(for: MockPeptides.bpc157.id), "300 mcg")
+        let today = store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) }
+        XCTAssertFalse(today.isEmpty)
+        XCTAssertTrue(today.allSatisfy { $0.dose == "300 mcg" })
+    }
+
+    func test_materializeEntry_pastDayTheAppWasNotOpened_createsTheSlotOnce() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Backfill",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -5, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        let day = calendar.date(byAdding: .day, value: -3, to: today)!
+
+        let entry = store.materializeEntry(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, day: day, time: "8:00 AM")
+        let again = store.materializeEntry(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, day: day, time: "8:00 AM")
+
+        XCTAssertEqual(entry?.date, calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day))
+        XCTAssertEqual(entry?.completed, false)
+        XCTAssertEqual(again?.id, entry?.id)
+        XCTAssertEqual(store.entries.filter { $0.protocolId == proto.id && calendar.isDate($0.date, inSameDayAs: day) }.count, 1)
+    }
+
+    func test_materializeEntry_futureDay_createsNothing() {
+        let calendar = Calendar.current
+        guard let proto = store.protocols.first(where: { $0.status == .active }),
+              let peptide = proto.peptides.first else {
+            XCTFail("No active protocol with peptides")
+            return
+        }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+
+        XCTAssertNil(store.materializeEntry(protocolId: proto.id, peptideId: peptide.id, day: tomorrow, time: "8:00 AM"))
+    }
+
+    func test_updateProtocol_startMovedLater_dropsDosesThatWereNeverDue() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Moved",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -3, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.entries.append(fixtureEntry(proto, daysAgo: 2, completed: false))
+        let newStart = calendar.date(byAdding: .day, value: 7, to: today)!
+
+        store.updateProtocol(
+            id: proto.id, name: proto.name, peptides: proto.peptides, schedule: proto.schedule,
+            cycleLengthWeeks: proto.cycleLengthWeeks, startDate: newStart, notes: proto.notes
+        )
+
+        XCTAssertEqual(store.protocols.first { $0.id == proto.id }?.startDate, newStart)
+        XCTAssertFalse(store.entries.contains { $0.protocolId == proto.id && !$0.isLogged })
+    }
+
     func test_restartProtocol_completedCycle_resetsStartDateAndActivates() {
         for other in store.protocols {
             store.updateProtocolStatus(id: other.id, to: .paused)

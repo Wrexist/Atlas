@@ -5,19 +5,11 @@ struct PeptideRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.md) {
-            ZStack {
-                RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                    .fill(peptide.category.color.opacity(0.15))
-                    .frame(width: 48, height: 48)
-
-                Image(systemName: peptide.imageSystemName)
-                    .font(AppFont.scaled(20))
-                    .foregroundStyle(peptide.category.color)
-            }
-            .accessibilityHidden(true)
-
-            // The coloured tile already names the category (and VoiceOver
-            // reads it as the value), so the row stays two lines tall.
+            // Ink like every other icon: a hue per category turned the
+            // list into a patchwork. The glyph still marks the category,
+            // and VoiceOver reads it as the value, so the row stays two
+            // lines tall.
+            IconTile(peptide.imageSystemName, size: 48)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(peptide.abbreviation)
                     .font(AppFont.headline)

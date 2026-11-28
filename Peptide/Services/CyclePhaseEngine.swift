@@ -142,6 +142,19 @@ enum CyclePhaseEngine {
         return elapsedDays % (onDays + washDays) < onDays
     }
 
+    /// The status of an active protocol that hasn't started yet, or has
+    /// passed the end of its single cycle (it stays active through the
+    /// completion grace window) — when its week and days-left counters
+    /// mean nothing. Nil otherwise.
+    static func outsideCycleStatus(for proto: PeptideProtocol, at referenceDate: Date = Date()) -> Status? {
+        guard proto.status == .active else { return nil }
+        let status = status(for: proto, at: referenceDate)
+        switch status.phase {
+        case .upcoming, .completed: return status
+        case .onCycle, .washout: return nil
+        }
+    }
+
     // MARK: - Render helpers
 
     /// User-facing label for the phase. Splits into title + subtitle

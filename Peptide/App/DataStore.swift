@@ -611,13 +611,20 @@ final class DataStore {
         if status == .active, protocols[index].status != .active, activationExceedsFreeCap(id: id) {
             return false
         }
-        let wasActive = protocols[index].status == .active
+        let previous = protocols[index].status
         protocols[index].status = status
-        if status == .active {
-            if !wasActive {
-                CycleCompletionService.shared.restartGraceWindow(for: protocols[index])
-            }
+        protocols[index].recordStatusChange(from: previous)
+        if status == .active, previous != .active {
+            CycleCompletionService.shared.restartGraceWindow(for: protocols[index])
+            // Regenerate rather than append: pausing dropped today's
+            // upcoming doses, and a dose already logged today would
+            // stop `appendTodayEntries` from bringing them back.
+            regenerateTodayEntriesPreservingLogs(for: protocols[index])
+            removeUnloggedEntriesInLastPause(for: protocols[index])
+        } else if status == .active {
             appendTodayEntries(for: protocols[index])
+        } else {
+            removeUpcomingUnloggedEntries(for: id)
         }
         save()
         rescheduleNotificationsIfEnabled()
@@ -641,9 +648,8 @@ final class DataStore {
     /// Starts a fresh cycle for an existing protocol — same compounds,
     /// same schedule, `startDate` reset to today, status flipped back
     /// to `.active`. Used by the cycle-completion prompt's "Start new
-    /// cycle" action. CycleMilestoneService keys on `startDate` so
-    /// Day-7 / Day-30 / Complete prompts fire fresh for the new
-    /// cycle without manual reset. Returns false, changing nothing, when
+    /// cycle" action. CycleCompletionService keys on `startDate`, so the
+    /// new cycle's end prompts afresh. Returns false, changing nothing, when
     /// re-activating an inactive protocol would exceed the free-tier cap
     /// — callers surface the paywall, as with `updateProtocolStatus`.
     @discardableResult
@@ -653,11 +659,52 @@ final class DataStore {
         else { return false }
         protocols[index].startDate = Calendar.current.startOfDay(for: Date())
         protocols[index].status = .active
+        // A fresh cycle starts after any earlier pause, so the old
+        // record can't excuse a day of it.
+        protocols[index].pausedIntervals = []
+        protocols[index].pausedSince = nil
         appendTodayEntries(for: protocols[index])
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
         return true
+    }
+
+    /// Drops today's doses for a protocol that stopped running before
+    /// their time, so they don't linger as missed marks or count as due.
+    /// Past-due ones stay: those were genuinely due before it stopped.
+    private func removeUpcomingUnloggedEntries(for protocolId: UUID, now: Date = Date()) {
+        let calendar = Calendar.current
+        let isUpcoming: (ProtocolEntry) -> Bool = { entry in
+            entry.protocolId == protocolId && !entry.isLogged
+                && entry.date > now && calendar.isDate(entry.date, inSameDayAs: now)
+        }
+        pendingEntryDeletions.formUnion(entries.filter(isUpcoming).map(\.id))
+        entries.removeAll(where: isUpcoming)
+    }
+
+    /// Regenerating on resume brings back today's slots that fell while the
+    /// protocol sat paused; nothing was due then, so they'd read as missed.
+    private func removeUnloggedEntriesInLastPause(for proto: PeptideProtocol) {
+        guard let pause = proto.pausedIntervals.last else { return }
+        let calendar = Calendar.current
+        let fellInPause: (ProtocolEntry) -> Bool = { entry in
+            entry.protocolId == proto.id && !entry.isLogged
+                && calendar.isDateInToday(entry.date) && pause.contains(entry.date)
+        }
+        pendingEntryDeletions.formUnion(entries.filter(fellInPause).map(\.id))
+        entries.removeAll(where: fellInPause)
+    }
+
+    /// A start moved later leaves pending doses generated under the old
+    /// one; they were never due and would read as missed.
+    private func removeUnloggedEntries(for protocolId: UUID, before start: Date) {
+        let firstDay = Calendar.current.startOfDay(for: start)
+        let isStale: (ProtocolEntry) -> Bool = { entry in
+            entry.protocolId == protocolId && !entry.isLogged && entry.date < firstDay
+        }
+        pendingEntryDeletions.formUnion(entries.filter(isStale).map(\.id))
+        entries.removeAll(where: isStale)
     }
 
     private func activationExceedsFreeCap(id: UUID) -> Bool {
@@ -836,16 +883,17 @@ final class DataStore {
         }
     }
 
-    /// `schedule` keeps a moved peptide's own dose, times and cadence;
-    /// it's stored as an override only when it differs from the
-    /// destination's default.
+    /// `schedule` and `dose` keep a moved peptide's own times, cadence and
+    /// dose; the schedule is stored as an override only when it differs
+    /// from the destination's default.
     @discardableResult
     func addPeptide(
         _ peptide: Peptide,
         toProtocolId protocolId: UUID,
-        schedule: ProtocolSchedule? = nil
+        schedule: ProtocolSchedule? = nil,
+        dose: String = ""
     ) -> Bool {
-        guard insertPeptide(peptide, toProtocolId: protocolId, schedule: schedule) else { return false }
+        guard insertPeptide(peptide, toProtocolId: protocolId, schedule: schedule, dose: dose) else { return false }
         commitPeptideAddition()
         return true
     }
@@ -856,7 +904,7 @@ final class DataStore {
     @discardableResult
     func addPeptides(_ peptides: [Peptide], toProtocolId protocolId: UUID) -> Int {
         var added = 0
-        for peptide in peptides where insertPeptide(peptide, toProtocolId: protocolId, schedule: nil) {
+        for peptide in peptides where insertPeptide(peptide, toProtocolId: protocolId, schedule: nil, dose: "") {
             added += 1
         }
         if added > 0 { commitPeptideAddition() }
@@ -873,7 +921,8 @@ final class DataStore {
     private func insertPeptide(
         _ peptide: Peptide,
         toProtocolId protocolId: UUID,
-        schedule: ProtocolSchedule?
+        schedule: ProtocolSchedule?,
+        dose: String
     ) -> Bool {
         guard let index = protocols.firstIndex(where: { $0.id == protocolId }) else { return false }
         if protocols[index].peptides.contains(where: { $0.id == peptide.id }) { return false }
@@ -883,7 +932,13 @@ final class DataStore {
         if let schedule, schedule != existing.schedule {
             overrides[peptide.id] = schedule
         }
-        let updated = existing.with(peptides: existing.peptides + [peptide], peptideSchedules: overrides)
+        var doses = existing.peptideDoses
+        if !dose.isEmpty { doses[peptide.id] = dose }
+        let updated = existing.with(
+            peptides: existing.peptides + [peptide],
+            peptideSchedules: overrides,
+            peptideDoses: doses
+        )
         protocols[index] = updated
 
         if updated.status == .active {
@@ -909,8 +964,10 @@ final class DataStore {
         peptides: [Peptide],
         schedule: ProtocolSchedule,
         peptideSchedules: [UUID: ProtocolSchedule] = [:],
+        peptideDoses: [UUID: String]? = nil,
         cycleLengthWeeks: Int,
         washoutWeeks: Int = 0,
+        startDate: Date? = nil,
         notes: String
     ) {
         guard let index = protocols.firstIndex(where: { $0.id == id }) else { return }
@@ -920,25 +977,34 @@ final class DataStore {
         let cleanedOverrides = peptideSchedules.filter { remainingIds.contains($0.key) }
 
         let existing = protocols[index]
+        // Nil keeps the stored doses: callers that only reshape the
+        // compounds must not wipe what the user entered.
+        let cleanedDoses = (peptideDoses ?? existing.peptideDoses).filter { remainingIds.contains($0.key) }
         let updated = PeptideProtocol(
             id: id,
             name: name,
             peptides: peptides,
             schedule: schedule,
             peptideSchedules: cleanedOverrides,
+            peptideDoses: cleanedDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
-            startDate: existing.startDate,
+            startDate: startDate ?? existing.startDate,
             status: existing.status,
             notes: notes,
             authorName: existing.authorName,
             authorHandle: existing.authorHandle,
             forkedFromStackId: existing.forkedFromStackId,
-            createdAt: existing.createdAt
+            createdAt: existing.createdAt,
+            pausedIntervals: existing.pausedIntervals,
+            pausedSince: existing.pausedSince
         )
         protocols[index] = updated
         if updated.status == .active, updated.cycleEndDay != existing.cycleEndDay {
             CycleCompletionService.shared.restartGraceWindow(for: updated)
+        }
+        if startDate != nil {
+            removeUnloggedEntries(for: id, before: updated.startDate)
         }
 
         // Regenerate today's entries, preserving any the user already
@@ -994,9 +1060,10 @@ final class DataStore {
         entries.append(contentsOf: merged)
     }
 
-    /// Sets a per-peptide schedule override. Pass `nil` to remove it (peptide reverts to the
-    /// protocol's default schedule). Regenerates today's entries and notifications.
-    func setPeptideSchedule(protocolId: UUID, peptideId: UUID, schedule: ProtocolSchedule?) {
+    /// Sets a peptide's dose and schedule override. Pass a `nil` schedule to remove the
+    /// override (peptide reverts to the protocol's default schedule) and an empty dose to
+    /// clear it. Regenerates today's entries and notifications.
+    func setPeptideSchedule(protocolId: UUID, peptideId: UUID, schedule: ProtocolSchedule?, dose: String) {
         guard let index = protocols.firstIndex(where: { $0.id == protocolId }) else { return }
 
         let existing = protocols[index]
@@ -1006,8 +1073,11 @@ final class DataStore {
         } else {
             overrides.removeValue(forKey: peptideId)
         }
+        var doses = existing.peptideDoses
+        let trimmedDose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
+        doses[peptideId] = trimmedDose.isEmpty ? nil : trimmedDose
 
-        let updated = existing.with(peptideSchedules: overrides)
+        let updated = existing.with(peptideSchedules: overrides, peptideDoses: doses)
         protocols[index] = updated
 
         // Regenerate today's entries for this protocol so the change
@@ -3614,32 +3684,65 @@ final class DataStore {
         else { return [] }
 
         return schedule.preferredTimes.compactMap { timeString in
-            guard let time = timeStringParser.date(from: timeString) else { return nil }
-            let hour = calendar.component(.hour, from: time)
-            let minute = calendar.component(.minute, from: time)
-            let entryDate: Date
-            if let resolved = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) {
-                entryDate = resolved
-            } else {
-                // The wall-clock time doesn't exist today (DST gap) —
-                // fall back to a deterministic offset from start-of-day
-                // rather than `Date()`, which would mis-time the dose
-                // to the current moment.
-                entryDate = calendar.startOfDay(for: Date())
-                    .addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
-            }
-            return ProtocolEntry(
-                id: ProtocolEntry.scheduledID(
-                    protocolId: proto.id, peptideId: peptide.id, date: entryDate, calendar: calendar
-                ),
-                protocolId: proto.id,
-                peptide: peptide,
-                date: entryDate,
-                dose: schedule.resolvedDose,
-                notes: "",
-                completed: false
-            )
+            scheduledEntry(for: peptide, in: proto, time: timeString, on: Date(), calendar: calendar)
         }
+    }
+
+    /// The pending dose for one schedule slot — `time` is a stored
+    /// "h:mm a" key — on `day`, with the deterministic id every device
+    /// derives for that slot. Nil when the key doesn't parse.
+    private static func scheduledEntry(
+        for peptide: Peptide,
+        in proto: PeptideProtocol,
+        time timeString: String,
+        on day: Date,
+        calendar: Calendar
+    ) -> ProtocolEntry? {
+        guard let time = timeStringParser.date(from: timeString) else { return nil }
+        let hour = calendar.component(.hour, from: time)
+        let minute = calendar.component(.minute, from: time)
+        let entryDate: Date
+        if let resolved = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) {
+            entryDate = resolved
+        } else {
+            // The wall-clock time doesn't exist that day (DST gap) —
+            // fall back to a deterministic offset from start-of-day
+            // rather than `Date()`, which would mis-time the dose
+            // to the current moment.
+            entryDate = calendar.startOfDay(for: day)
+                .addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
+        }
+        return ProtocolEntry(
+            id: ProtocolEntry.scheduledID(
+                protocolId: proto.id, peptideId: peptide.id, date: entryDate, calendar: calendar
+            ),
+            protocolId: proto.id,
+            peptide: peptide,
+            date: entryDate,
+            dose: proto.dose(for: peptide.id),
+            notes: "",
+            completed: false
+        )
+    }
+
+    /// Creates the entry for a scheduled dose on a past day the app was
+    /// never opened — entries are only generated for days it is — so a
+    /// dose taken then can still be logged. Returns the existing entry
+    /// when that slot already has one, and nil when the protocol, the
+    /// peptide or the time can't be resolved or the day is still ahead.
+    @discardableResult
+    func materializeEntry(protocolId: UUID, peptideId: UUID, day: Date, time: String) -> ProtocolEntry? {
+        let calendar = Calendar.current
+        guard calendar.startOfDay(for: day) <= calendar.startOfDay(for: Date()),
+              let proto = protocols.first(where: { $0.id == protocolId }),
+              let peptide = proto.peptides.first(where: { $0.id == peptideId }),
+              let entry = Self.scheduledEntry(for: peptide, in: proto, time: time, on: day, calendar: calendar)
+        else { return nil }
+        if let existing = entries.first(where: { $0.id == entry.id }) { return existing }
+        pendingEntryDeletions.remove(entry.id)
+        entries.append(entry)
+        save()
+        return entry
     }
 
     private func appendTodayEntries(for proto: PeptideProtocol) {

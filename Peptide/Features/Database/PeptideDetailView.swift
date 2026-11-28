@@ -49,20 +49,9 @@ struct PeptideDetailView: View {
                 GlassCard(tinted: true) {
                     VStack(spacing: Spacing.lg) {
                         VStack(spacing: Spacing.lg) {
-                            ZStack {
-                                Circle()
-                                    .fill(peptide.category.color.opacity(0.15))
-                                    .frame(width: 80, height: 80)
-                                    .overlay {
-                                        Circle()
-                                            .strokeBorder(peptide.category.color.opacity(0.3), lineWidth: 1)
-                                    }
-
-                                Image(systemName: peptide.imageSystemName)
-                                    .font(AppFont.scaled(32, relativeTo: .title1))
-                                    .foregroundStyle(peptide.category.color)
-                            }
-                            .accessibilityHidden(true)
+                            // Ink, as on every other peptide surface: a hue per
+                            // category repainted the page from one peptide to the next.
+                            IconTile(peptide.imageSystemName, size: 80, silhouette: .circle)
 
                             VStack(spacing: Spacing.sm) {
                                 Text(peptide.abbreviation)
@@ -106,14 +95,14 @@ struct PeptideDetailView: View {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "info.circle.fill")
-                                    .foregroundStyle(peptide.category.color)
+                                    .foregroundStyle(AppColor.accentPrimary)
                                     .accessibilityHidden(true)
                                 Text("About")
                                     .font(AppFont.headline)
                                     .foregroundStyle(AppColor.textPrimary)
                             }
 
-                            ExpandableText(text: peptide.description, accentColor: peptide.category.color)
+                            ExpandableText(text: peptide.description, accentColor: AppColor.accentPrimary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -126,14 +115,14 @@ struct PeptideDetailView: View {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "gearshape.2.fill")
-                                    .foregroundStyle(peptide.category.color)
+                                    .foregroundStyle(AppColor.accentPrimary)
                                     .accessibilityHidden(true)
                                 Text("Mechanism of action")
                                     .font(AppFont.headline)
                                     .foregroundStyle(AppColor.textPrimary)
                             }
 
-                            ExpandableText(text: peptide.mechanism, accentColor: peptide.category.color)
+                            ExpandableText(text: peptide.mechanism, accentColor: AppColor.accentPrimary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -146,17 +135,14 @@ struct PeptideDetailView: View {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "star.fill")
-                                    .foregroundStyle(peptide.category.color)
+                                    .foregroundStyle(AppColor.accentPrimary)
                                     .accessibilityHidden(true)
                                 Text("Benefits")
                                     .font(AppFont.headline)
                                     .foregroundStyle(AppColor.textPrimary)
                             }
 
-                            BenefitTagFlow(
-                                benefits: peptide.benefits,
-                                color: peptide.category.color
-                            )
+                            BenefitTagFlow(benefits: peptide.benefits)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -243,7 +229,7 @@ struct PeptideDetailView: View {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "square.stack.3d.up.fill")
-                                    .foregroundStyle(peptide.category.color)
+                                    .foregroundStyle(AppColor.accentPrimary)
                                     .accessibilityHidden(true)
                                 Text("Often paired with")
                                     .font(AppFont.headline)
@@ -267,14 +253,14 @@ struct PeptideDetailView: View {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             HStack(spacing: Spacing.sm) {
                                 Image(systemName: "building.columns.fill")
-                                    .foregroundStyle(peptide.category.color)
+                                    .foregroundStyle(AppColor.accentPrimary)
                                     .accessibilityHidden(true)
                                 Text("Regulatory status")
                                     .font(AppFont.headline)
                                     .foregroundStyle(AppColor.textPrimary)
                             }
 
-                            ExpandableText(text: peptide.regulatoryStatus, accentColor: peptide.category.color)
+                            ExpandableText(text: peptide.regulatoryStatus, accentColor: AppColor.accentPrimary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -285,14 +271,14 @@ struct PeptideDetailView: View {
                 // medical info are always paired with verifiable sources
                 // (Apple Guideline 1.4.1).
                 if !peptide.researchLinks.isEmpty {
-                    ResearchLinksSection(links: peptide.researchLinks, categoryColor: peptide.category.color)
+                    ResearchLinksSection(links: peptide.researchLinks)
                         .id(Section.research)
                         .sectionAppear(index: staggerIndex(.research))
                 }
 
                 // Molecular Data
                 if let mol = peptide.molecular, !mol.formula.isEmpty {
-                    MolecularInfoSection(molecular: mol, categoryColor: peptide.category.color)
+                    MolecularInfoSection(molecular: mol)
                         .sectionAppear(index: staggerIndex(.molecular))
                 }
 
@@ -439,7 +425,6 @@ struct PeptideDetailView: View {
 
 struct MolecularInfoSection: View {
     let molecular: MolecularData
-    var categoryColor: Color = AppColor.accentPrimary
 
     private var showsFormula: Bool {
         !molecular.formula.isEmpty && !molecular.formula.hasPrefix("Complex peptide")
@@ -450,7 +435,7 @@ struct MolecularInfoSection: View {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 HStack(spacing: Spacing.sm) {
                     Image(systemName: "atom")
-                        .foregroundStyle(categoryColor)
+                        .foregroundStyle(AppColor.accentPrimary)
                         .accessibilityHidden(true)
                     Text("Molecular data")
                         .font(AppFont.headline)

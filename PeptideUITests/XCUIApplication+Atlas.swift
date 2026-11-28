@@ -31,8 +31,8 @@ extension XCUIApplication {
     /// that overlay is actually present.
     ///
     /// - A system permission alert (notifications, HealthKit, camera).
-    /// - `HomeView`'s `CycleMilestonePromptSheet`, whose "Not now" button
-    ///   sits low enough to overlap the tab bar.
+    /// - A sheet with a "Not now" button (the AI consent sheet), which
+    ///   can sit low enough to overlap the tab bar.
     /// - The screenshot-mode reminder, which overlaps the tab bar on
     ///   compact phones.
     ///

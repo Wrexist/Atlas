@@ -43,11 +43,12 @@ extension ProtocolRecommendationEngine {
         for (effect, names) in sideEffectPeptides where names.count >= 3 {
             warnings.append(Warning(
                 severity: .caution,
-                title: String(localized: "Compounding \"\(effect)\" risk"),
+                title: compoundingTitle(effect: effect, peptideCount: names.count),
                 detail: String(localized: "\(names.count) peptides in your protocol share this side effect, which may intensify."),
                 suggestion: String(localized: "Discuss this overlap with a qualified clinician before continuing the protocol."),
                 peptides: names.sorted(),
-                icon: "waveform.path.ecg"
+                icon: "waveform.path.ecg",
+                kind: .compoundingSideEffect(key: effect)
             ))
         }
 
@@ -351,16 +352,49 @@ extension ProtocolRecommendationEngine {
         return warnings
     }
 
+    private static let sideEffectKeywords = [
+        "injection site", "blood pressure", "blood sugar", "water retention",
+        "joint pain", "nausea", "headache", "fatigue", "dizziness",
+        "flushing", "appetite", "cortisol", "insulin", "numbness",
+        "tingling", "swelling"
+    ]
+
     private static func normalizedSideEffect(_ raw: String) -> String {
-        let keywords = [
-            "injection site", "blood pressure", "blood sugar", "water retention",
-            "joint pain", "nausea", "headache", "fatigue", "dizziness",
-            "flushing", "appetite", "cortisol", "insulin", "numbness",
-            "tingling", "swelling"
-        ]
-        for keyword in keywords where raw.contains(keyword) {
+        for keyword in sideEffectKeywords where raw.contains(keyword) {
             return keyword
         }
         return String(raw.prefix(40))
+    }
+
+    /// Names a known side effect in the user's language. An effect outside
+    /// the keyword list is a fragment of the database's English prose, so
+    /// it gets a title that doesn't quote it.
+    static func compoundingTitle(effect: String, peptideCount: Int) -> String {
+        guard let name = sideEffectDisplayName(effect) else {
+            return String(localized: "Shared side effect across \(peptideCount) peptides")
+        }
+        return String(localized: "Compounding \"\(name)\" risk")
+    }
+
+    private static func sideEffectDisplayName(_ keyword: String) -> String? {
+        switch keyword {
+        case "injection site": String(localized: "injection site", comment: "Side effect quoted in a compounding warning title.")
+        case "blood pressure": String(localized: "blood pressure", comment: "Side effect quoted in a compounding warning title.")
+        case "blood sugar": String(localized: "blood sugar", comment: "Side effect quoted in a compounding warning title.")
+        case "water retention": String(localized: "water retention", comment: "Side effect quoted in a compounding warning title.")
+        case "joint pain": String(localized: "joint pain", comment: "Side effect quoted in a compounding warning title.")
+        case "nausea": String(localized: "nausea", comment: "Side effect quoted in a compounding warning title.")
+        case "headache": String(localized: "headache", comment: "Side effect quoted in a compounding warning title.")
+        case "fatigue": String(localized: "fatigue", comment: "Side effect quoted in a compounding warning title.")
+        case "dizziness": String(localized: "dizziness", comment: "Side effect quoted in a compounding warning title.")
+        case "flushing": String(localized: "flushing", comment: "Side effect quoted in a compounding warning title.")
+        case "appetite": String(localized: "appetite", comment: "Side effect quoted in a compounding warning title.")
+        case "cortisol": String(localized: "cortisol", comment: "Side effect quoted in a compounding warning title.")
+        case "insulin": String(localized: "insulin", comment: "Side effect quoted in a compounding warning title.")
+        case "numbness": String(localized: "numbness", comment: "Side effect quoted in a compounding warning title.")
+        case "tingling": String(localized: "tingling", comment: "Side effect quoted in a compounding warning title.")
+        case "swelling": String(localized: "swelling", comment: "Side effect quoted in a compounding warning title.")
+        default: nil
+        }
     }
 }

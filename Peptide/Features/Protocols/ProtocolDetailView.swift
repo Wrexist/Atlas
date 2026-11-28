@@ -7,6 +7,7 @@ struct ProtocolDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showDeleteConfirmation = false
     @State private var showCompleteConfirmation = false
+    @State private var showRestartConfirmation = false
     @State private var showEditSheet = false
     @State private var showShareCard = false
     @State private var showPaywall = false
@@ -50,6 +51,8 @@ struct ProtocolDetailView: View {
                     value: "\(CyclePhaseEngine.daysUntilPhaseEnd(washout))",
                     label: String(localized: "To Next Cycle")
                 )
+            } else if let outside = CyclePhaseEngine.outsideCycleStatus(for: liveProtocol) {
+                outsideCycleStats(outside)
             } else if liveProtocol.status == .active {
                 // Once a user rolls into their second cycle the bare
                 // "Week 2" loses the cycle context; prefix with "C2 ·"
@@ -67,6 +70,19 @@ struct ProtocolDetailView: View {
             } else {
                 MiniStat(value: "\(liveProtocol.peptides.count)", label: String(localized: "Peptides"))
             }
+        }
+    }
+
+    /// Before the start date the count that matters is days to go; past
+    /// the end of the cycle, what was logged.
+    @ViewBuilder
+    private func outsideCycleStats(_ status: CyclePhaseEngine.Status) -> some View {
+        switch status.phase {
+        case .upcoming(let days):
+            MiniStat(value: "\(days)", label: String(localized: "Days to Start"))
+        case .completed, .onCycle, .washout:
+            MiniStat(value: CyclePhaseEngine.labels(for: status).title, label: String(localized: "Current"))
+            MiniStat(value: "\(dosesLogged)", label: String(localized: "Doses Logged"))
         }
     }
 
@@ -277,6 +293,23 @@ struct ProtocolDetailView: View {
         } message: {
             Text("It moves to Completed and stops scheduling doses. You can restart it later.")
         }
+        .confirmationDialog(
+            "Start a new cycle of \(liveProtocol.name)?",
+            isPresented: $showRestartConfirmation,
+            titleVisibility: .visible
+        ) {
+            // A finished cycle needs a fresh start date, not just a status
+            // flip — otherwise it reads 100% done and auto-completes again
+            // on the next launch.
+            Button("Start new cycle") {
+                applyStatusChange(.active) {
+                    dataStore.restartProtocol(id: protocol_.id)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Doses and reminders start again today.")
+        }
         .onChange(of: dataStore.protocols.contains(where: { $0.id == protocol_.id })) { _, exists in
             if !exists { dismiss() }
         }
@@ -327,12 +360,14 @@ struct ProtocolDetailView: View {
             PeptideScheduleSheet(
                 peptide: peptide,
                 defaultSchedule: liveProtocol.schedule,
-                initialOverride: liveProtocol.peptideSchedules[peptide.id]
-            ) { updated in
+                initialOverride: liveProtocol.peptideSchedules[peptide.id],
+                initialDose: liveProtocol.dose(for: peptide.id)
+            ) { updated, dose in
                 dataStore.setPeptideSchedule(
                     protocolId: liveProtocol.id,
                     peptideId: peptide.id,
-                    schedule: updated
+                    schedule: updated,
+                    dose: dose
                 )
             }
             .liquidGlassPresentation()
@@ -374,24 +409,27 @@ struct ProtocolDetailView: View {
         }
     }
 
-    /// A pending dose logs in one tap. A logged one opens for editing, and
-    /// removing it — which clears its notes, site and amount — sits behind
-    /// a confirmation, as on the calendar's day panel.
+    /// Today's pending dose logs in one tap. A logged one, or a pending
+    /// one from an earlier day, opens the logging sheet so its time is
+    /// confirmed rather than stamped with now. Removing a log — which
+    /// clears its notes, site and amount — sits behind a confirmation, as
+    /// on the calendar's day panel.
     private func recentLogRow(_ entry: ProtocolEntry) -> some View {
-        Button {
-            if entry.completed {
-                editingEntry = entry
-            } else {
+        let logsInOneTap = !entry.completed && Calendar.current.isDateInToday(entry.date)
+        return Button {
+            if logsInOneTap {
                 AppAnimation.with(AppAnimation.springSnappy) {
-                    dataStore.markEntryComplete(entry.id, at: Date())
+                    dataStore.markEntryComplete(entry.id, at: entry.defaultLoggedTime())
                 }
                 Haptics.success()
+            } else {
+                editingEntry = entry
             }
         } label: {
             DoseLogRow(entry: entry)
         }
         .buttonStyle(.plain)
-        .accessibilityHint(entry.completed ? Text("Edits this log.") : Text("Logs this dose as taken."))
+        .accessibilityHint(recentLogHint(entry, logsInOneTap: logsInOneTap))
         .contextMenu {
             if entry.completed {
                 Button("Remove log", systemImage: "arrow.uturn.backward", role: .destructive) {
@@ -406,6 +444,12 @@ struct ProtocolDetailView: View {
         }
     }
 
+    private func recentLogHint(_ entry: ProtocolEntry, logsInOneTap: Bool) -> Text {
+        if entry.completed { return Text("Edits this log.") }
+        if logsInOneTap { return Text("Logs this dose as taken.") }
+        return Text("Opens this dose to log it with its time.", comment: "VoiceOver hint on a pending dose from an earlier day in Recent Logs.")
+    }
+
     private var peptidesTitle: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
             Label("Peptides", systemImage: "flask.fill")
@@ -418,7 +462,7 @@ struct ProtocolDetailView: View {
     }
 
     private var editScheduleHint: some View {
-        Text("Tap to edit schedule")
+        Text("Tap a peptide to set its dose and schedule")
             .font(AppFont.caption2)
             .foregroundStyle(AppColor.textTertiary)
     }
@@ -427,6 +471,7 @@ struct ProtocolDetailView: View {
     private func peptideRow(_ peptide: Peptide, in proto: PeptideProtocol) -> some View {
         let schedule = proto.schedule(for: peptide.id)
         let isCustom = proto.hasCustomSchedule(for: peptide.id)
+        let dose = proto.dose(for: peptide.id)
 
         // Sibling buttons (not nested) so SwiftUI routes taps cleanly:
         // most of the row edits the schedule; the trailing info icon navigates to peptide details.
@@ -448,15 +493,17 @@ struct ProtocolDetailView: View {
                             }
                         }
                         HStack(spacing: Spacing.xs) {
-                            if let custom = schedule.customDose, !custom.isEmpty {
-                                Text(custom)
+                            if !dose.isEmpty {
+                                Text(dose)
                                     .font(AppFont.caption2)
                                     .fontWeight(.semibold)
                                     .foregroundStyle(AppColor.accentPrimary)
-                                Text("(\(peptide.dosageRange))")
-                                    .font(AppFont.caption2)
-                                    .foregroundStyle(AppColor.textTertiary)
-                                    .lineLimit(1)
+                                if !peptide.dosageRange.isEmpty {
+                                    Text("(\(peptide.dosageRange))")
+                                        .font(AppFont.caption2)
+                                        .foregroundStyle(AppColor.textTertiary)
+                                        .lineLimit(1)
+                                }
                             } else {
                                 Text(peptide.dosageRange)
                                     .font(AppFont.caption2)
@@ -543,12 +590,7 @@ struct ProtocolDetailView: View {
             }
         case .completed:
             GlassButton(title: "Restart", icon: "arrow.counterclockwise", style: .primary) {
-                // A finished cycle needs a fresh start date, not just a
-                // status flip — otherwise it reads 100% done and
-                // auto-completes again on the next launch.
-                applyStatusChange(.active) {
-                    dataStore.restartProtocol(id: protocol_.id)
-                }
+                showRestartConfirmation = true
             }
         }
     }
