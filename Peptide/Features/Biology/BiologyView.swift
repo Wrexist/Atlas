@@ -141,6 +141,7 @@ struct BiologyView: View {
                     unit: dataStore.profile.bodyMetrics.unit,
                     onReadingLogged: { reloadID &+= 1 }
                 )
+                .environment(dataStore)
                 .liquidGlassPresentation()
             }
             .sheet(isPresented: $showLabs) {

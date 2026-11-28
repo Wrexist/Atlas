@@ -54288,6 +54288,16 @@
           }
         }
       }
+    },
+    "No weigh-in in the last %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen vägning de senaste %lld dagarna"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

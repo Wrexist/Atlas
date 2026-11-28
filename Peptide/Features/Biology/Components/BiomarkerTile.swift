@@ -15,6 +15,9 @@ struct BiomarkerTile: View {
     /// Whether this device reads Apple Health, so an empty card asks
     /// for the step still missing rather than one already taken.
     let healthConnected: Bool
+    /// Readings exist, just none inside the card's window, so an empty
+    /// card says the log went quiet instead of asking for a first one.
+    var hasEarlierReadings = false
     var onTap: () -> Void
     var onResize: (BiomarkerTileSize) -> Void
 
@@ -168,7 +171,16 @@ struct BiomarkerTile: View {
         switch biomarker {
         case .latestLabPanel:
             return EmptyStep(icon: "plus.circle.fill", title: "Add lab results", hint: "In Labs, further down this page", isAction: true)
-        case .weight, .bodyFat, .waist, .bloodPressure, .bodyTemperature:
+        case .weight:
+            return EmptyStep(
+                icon: "plus.circle.fill",
+                title: "Log weight",
+                hint: hasEarlierReadings
+                    ? "No weigh-in in the last \(BiomarkerSeriesService.windowDays) days"
+                    : "Your trend starts with the first one",
+                isAction: true
+            )
+        case .bodyFat, .waist, .bloodPressure, .bodyTemperature:
             return EmptyStep(icon: "plus.circle.fill", title: "Log a reading", hint: "Your trend starts with the first one", isAction: true)
         case .hrvBaseline, .rhrBaseline, .sleepBaseline, .stepsBaseline:
             guard healthConnected else {
