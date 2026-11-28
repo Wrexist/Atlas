@@ -485,7 +485,8 @@ final class MealScannerService: Sendable {
         return MealScanQuota.serverHeaders(
             installID: InstallIdentifier.current,
             weekID: MealScanQuota.weekID(for: Date(), calendar: .current),
-            entitlementJWS: entitlementJWS
+            entitlementJWS: entitlementJWS,
+            paywallEnabled: StoreService.paywallEnabled
         )
     }
 

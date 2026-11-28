@@ -314,8 +314,10 @@ The app gives free users `FREE_SCANS_PER_WEEK` AI meal scans (photo or
 described meal) per week and counts them in UserDefaults for instant UI —
 which a reinstall wipes. The proxy keeps the authoritative count:
 
-- The app sends `X-Atlas-Scan-Metered: 1` on those scans only (barcode
-  and package reads stay free), plus `X-Atlas-Install-Id`, a UUID kept
+- The app sends `X-Atlas-Scan-Metered: 1` on every AI vision read
+  (meal photos and typed meals, a package photo for an unknown barcode,
+  a custom-food label fill, fridge and grocery scans; barcode lookups
+  stay free), and only while the app's paywall is on, plus `X-Atlas-Install-Id`, a UUID kept
   in the Keychain so it survives deleting the app, and
   `X-Atlas-Scan-Week`, its local ISO week so both counters turn over at
   the user's Monday midnight.
