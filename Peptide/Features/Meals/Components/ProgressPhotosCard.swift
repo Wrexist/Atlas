@@ -316,7 +316,10 @@ struct ProgressPhotosCard: View {
             }
             // Decode, downscale and encode happen off the main actor —
             // a 48 MP pick used to do all three here, mid-gesture.
-            let filename = try await ProgressPhotoStorage.save(imageData: data)
+            // Dated by the photo's own capture time, so a shot imported
+            // weeks later still lands on the day it was taken.
+            let takenAt = PhotoCaptureDate.captureDate(fromImageData: data) ?? Date()
+            let filename = try await ProgressPhotoStorage.save(imageData: data, takenAt: takenAt)
             dataStore.addProgressPhotoFilename(filename)
             Haptics.success()
         } catch {

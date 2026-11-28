@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import Peptide
 
@@ -298,10 +299,39 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.bestStreak, 5)
     }
 
-    func test_averageCompliance_isBetweenZeroAndOne() {
-        let avg = store.averageCompliance
-        XCTAssertGreaterThanOrEqual(avg, 0)
-        XCTAssertLessThanOrEqual(avg, 1)
+    // MARK: - Adaptive target notice
+
+    private func kcalTargets(_ kcal: Int) -> NutritionTargets {
+        NutritionTargets(calories: kcal, proteinG: 150, carbsG: 200, fatG: 70, fiberG: 30)
+    }
+
+    private func applyAutomaticChange(from previous: Int, to next: Int) {
+        store.updateNutritionTargets(kcalTargets(next), adaptive: AdaptiveTargetsSetting(
+            isEnabled: true,
+            followedTargets: kcalTargets(next),
+            lastAutomaticChange: AdaptiveTargetChange(previous: kcalTargets(previous), date: Date())
+        ))
+    }
+
+    func test_undoAdaptiveTargetChange_targetsStillFollowed_restoresPrevious() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+
+        store.undoAdaptiveTargetChange()
+
+        XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(2_000))
+        XCTAssertNil(store.unacknowledgedAdaptiveTargetChange)
+    }
+
+    func test_undoAdaptiveTargetChange_targetsReplacedSince_keepsNewTargets() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+        store.updateNutritionTargets(kcalTargets(1_800))
+
+        XCTAssertNil(store.unacknowledgedAdaptiveTargetChange,
+                     "The note must not name a target that is no longer saved")
+        store.undoAdaptiveTargetChange()
+
+        XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(1_800),
+                       "Undo must not overwrite targets set after the automatic change")
     }
 
     // MARK: - Profile
@@ -454,6 +484,26 @@ final class DataStoreTests: XCTestCase {
 
         XCTAssertGreaterThan(store.revision, before,
                              "Strips keyed on revision must redraw after midnight")
+    }
+
+    func test_handleAppActivation_afterDayChange_incrementsTrainingRevision() throws {
+        store.handleAppActivation()
+        let before = store.trainingRevision
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+
+        store.handleAppActivation(now: tomorrow)
+
+        XCTAssertNotEqual(store.trainingRevision, before,
+                          "The Train overview's week and 7-day map must refresh on a new day")
+    }
+
+    func test_handleAppActivation_sameDay_keepsTrainingRevision() {
+        store.handleAppActivation()
+        let before = store.trainingRevision
+
+        store.handleAppActivation()
+
+        XCTAssertEqual(store.trainingRevision, before)
     }
 
     func test_handleAppActivation_withNothingToSave_stillPushesWidget() {
@@ -908,19 +958,49 @@ final class DataStoreTests: XCTestCase {
         )
         store.addProtocol(proto)
         // Entry generated before the flight: 8:00 in the old zone reads
-        // as 13:00 here.
+        // as 13:00 here, and carries the slot id the old zone gave it,
+        // which is the id the regenerated 8:00 dose gets here.
         let oldZoneTime = try XCTUnwrap(Calendar.current.date(bySettingHour: 13, minute: 0, second: 0, of: Date()))
+        var oldZoneCalendar = Calendar(identifier: .gregorian)
+        oldZoneCalendar.timeZone = try XCTUnwrap(
+            TimeZone(secondsFromGMT: TimeZone.current.secondsFromGMT(for: oldZoneTime) - 5 * 3600)
+        )
+        let slotID = ProtocolEntry.scheduledID(
+            protocolId: proto.id, peptideId: MockPeptides.bpc157.id,
+            date: oldZoneTime, calendar: oldZoneCalendar
+        )
         store.entries.removeAll { $0.protocolId == proto.id }
         store.entries.append(ProtocolEntry(
-            id: UUID(), protocolId: proto.id, peptide: MockPeptides.bpc157,
+            id: slotID, protocolId: proto.id, peptide: MockPeptides.bpc157,
             date: oldZoneTime, dose: "250 mcg", notes: "", completed: false
         ))
+        store.flushPendingSave()
 
         store.acknowledgeTimezone(TimeZone.current.identifier)
+        store.flushPendingSave()
+        store.reloadFromDisk()
 
         let todays = store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) }
         XCTAssertEqual(todays.map { Calendar.current.component(.hour, from: $0.date) }, [8],
-                       "Keep must put today's dose at the wall-clock time its reminder fires")
+                       "Keep must put today's dose at the wall-clock time its reminder fires, on disk too")
+    }
+
+    func test_toggleOneEntry_otherEntryEditedOnDisk_keepsDiskEdit() throws {
+        store.flushPendingSave()
+        let toggled = try XCTUnwrap(store.entries.first)
+        let untouched = try XCTUnwrap(store.entries.first { $0.id != toggled.id })
+        let context = try XCTUnwrap(SwiftDataRepository.shared.contextForTesting)
+        let untouchedID = untouched.id
+        let rows = try context.fetch(FetchDescriptor<StoredEntry>(predicate: #Predicate { $0.id == untouchedID }))
+        let row = try XCTUnwrap(rows.first)
+        row.notes = "Edited on another device"
+        try context.save()
+
+        store.toggleEntry(toggled.id)
+        store.flushPendingSave()
+
+        XCTAssertEqual(row.notes, "Edited on another device",
+                       "A save must write only the doses this device changed")
     }
 
     // MARK: - Persistence failure must not update projections

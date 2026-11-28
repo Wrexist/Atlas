@@ -73,8 +73,7 @@ final class DataStore {
     // Each cached field stores the cacheVersion it was computed at. didSet on
     // `protocols`/`entries` increments cacheVersion automatically — readers
     // recompute when their stored version is stale. `bumpVersionIfDayChanged`
-    // covers caches that depend on "today" (todayEntries, weeklyCompletion,
-    // streaks) so they invalidate on midnight rollover.
+    // covers caches that depend on "today" (todayEntries, streaks) so they invalidate on midnight rollover.
     @ObservationIgnored private var cacheVersion: Int = 0
     @ObservationIgnored private var versionedDay: Date = Calendar.current.startOfDay(for: Date())
     /// The day `revision` last moved for a rollover. Separate from
@@ -109,6 +108,11 @@ final class DataStore {
     @ObservationIgnored private var entriesNeedSave = false
     @ObservationIgnored private var profileNeedsSave = false
 
+    /// Entries as this device last read them from, or wrote them to, the
+    /// store. A save upserts only the entries that differ from it, so one
+    /// dose toggle doesn't fetch and rewrite the whole dose history.
+    @ObservationIgnored private var persistedEntries: [UUID: ProtocolEntry] = [:]
+
     /// The profile as this device last read it from, or wrote it to, the
     /// store. Saves pass it as the baseline so a column this device
     /// didn't edit keeps whatever another device synced into it, rather
@@ -120,7 +124,6 @@ final class DataStore {
     @ObservationIgnored private var _totalDaysLogged: (version: Int, value: Int)?
     @ObservationIgnored private var _bestStreak: (version: Int, value: Int)?
     @ObservationIgnored private var _nextDose: (version: Int, value: ProtocolEntry?)?
-    @ObservationIgnored private var _weeklyCompletion: (version: Int, value: [WeekDayStatus])?
     @ObservationIgnored private var _entriesByDay: (version: Int, value: [Date: [ProtocolEntry]])?
     @ObservationIgnored private var _activeEntriesByDay: (version: Int, value: [Date: [ProtocolEntry]])?
     @ObservationIgnored private var _stackPeptides: (version: Int, value: [Peptide])?
@@ -140,7 +143,7 @@ final class DataStore {
     }
 
     /// Entries keyed by start-of-day. Cached against `cacheVersion`, so all
-    /// the per-day stats (currentStreak, totalDaysLogged, weeklyCompletion)
+    /// the per-day stats (currentStreak, totalDaysLogged, bestStreak)
     /// share one O(n) group pass per mutation instead of re-filtering the
     /// entries array per day.
     var entriesByDay: [Date: [ProtocolEntry]] {
@@ -153,8 +156,7 @@ final class DataStore {
     /// `entriesByDay` filtered down to entries that belong to a currently
     /// active protocol. Streak math uses this so a user who paused a
     /// protocol mid-cycle isn't credited for days that no longer count,
-    /// and historical views (e.g. `weeklyCompletion`) keep using the full
-    /// `entriesByDay`.
+    /// while historical counts keep using the full `entriesByDay`.
     var activeEntriesByDay: [Date: [ProtocolEntry]] {
         // Cached against cacheVersion like `entriesByDay` — both
         // `currentStreak` and `bestStreak` call this, and they're
@@ -230,7 +232,7 @@ final class DataStore {
             // row for it yet, so it stays dirty until the first save
             // writes one.
             protocolsNeedSave = false
-            entriesNeedSave = false
+            markEntriesPersisted()
             profileNeedsSave = savedProfile == nil
             regenerateTodayEntries()
             // Plan C — drain the legacy `profile.workoutHistory` array
@@ -406,7 +408,7 @@ final class DataStore {
         // Clear first so any UI binding that runs between the clear
         // and the reload doesn't see a mix of the two identities'
         // data. didSet on protocols/entries auto-bumps cacheVersion
-        // so every derived metric (streak, weeklyCompletion, etc.)
+        // so every derived metric (streaks, insights, etc.)
         // recomputes against the cleared state.
         protocols = []
         entries = []
@@ -1065,74 +1067,9 @@ final class DataStore {
         return best
     }
 
-    var weeklyCompletion: [WeekDayStatus] {
-        bumpVersionIfDayChanged()
-        if let cached = _weeklyCompletion, cached.version == cacheVersion { return cached.value }
-        let calendar = Calendar.current
-        let today = Date()
-        let todayStart = calendar.startOfDay(for: today)
-
-        let weekday = calendar.component(.weekday, from: today)
-        let mondayOffset = weekday == 1 ? -6 : -(weekday - 2)
-        guard let monday = calendar.date(byAdding: .day, value: mondayOffset, to: todayStart) else { return [] }
-
-        let dayLabels = [String(localized: "Mon"), String(localized: "Tue"), String(localized: "Wed"), String(localized: "Thu"), String(localized: "Fri"), String(localized: "Sat"), String(localized: "Sun")]
-        let grouped = entriesByDay
-
-        let result = (0..<7).map { offset -> WeekDayStatus in
-            let dayDate = calendar.date(byAdding: .day, value: offset, to: monday) ?? monday
-            let dayStart = calendar.startOfDay(for: dayDate)
-            let isToday = dayStart == todayStart
-            let isFuture = dayStart > todayStart
-
-            let dayEntries = grouped[dayStart] ?? []
-
-            let status: DayCompletionStatus
-            if isFuture {
-                status = .future
-            } else if dayEntries.isEmpty {
-                status = .noSchedule
-            } else if isToday {
-                let allDone = dayEntries.allSatisfy(\.completed)
-                status = allDone ? .completed : .today
-            } else {
-                let completedCount = dayEntries.filter(\.completed).count
-                if completedCount == dayEntries.count {
-                    status = .completed
-                } else if completedCount > 0 {
-                    status = .partial
-                } else {
-                    status = .missed
-                }
-            }
-
-            return WeekDayStatus(id: offset + 1, dayLabel: dayLabels[offset], status: status)
-        }
-
-        _weeklyCompletion = (cacheVersion, result)
-        return result
-    }
-
-    var averageCompliance: Double {
-        let now = Date()
-        let pastEntries = entries.filter { $0.date <= now }
-        let grouped = pastEntries.groupedByDay
-        guard !grouped.isEmpty else { return 0 }
-
-        let dailyCompliance = grouped.map { _, dayEntries in
-            let completed = dayEntries.filter(\.completed).count
-            return Double(completed) / Double(dayEntries.count)
-        }
-
-        return dailyCompliance.reduce(0, +) / Double(dailyCompliance.count)
-    }
-
     /// Adherence (0…1) limited to a single protocol's entries. Used
     /// by the per-protocol share card so the "75%" figure on a
-    /// shareable artifact actually reflects that protocol — the
-    /// previous implementation used the global averageCompliance and
-    /// shipped a misleading number when the user had multiple stacks
-    /// (audit Sharing P1.6).
+    /// shareable artifact reflects that protocol, not every stack.
     ///
     /// Same definition as the protocol screen (`PeptideProtocol.adherence`),
     /// over the whole run since the protocol's start.
@@ -1332,6 +1269,7 @@ final class DataStore {
         let setting = adaptiveTargetsSetting
         guard
             setting.isEnabled,
+            AdaptiveTDEEEngine.mayUpdateAutomatically(setting, now: now),
             let current = profile.nutritionTargets,
             let estimate = expenditureEstimate(asOf: now),
             estimate.source == .adaptive,
@@ -1346,7 +1284,36 @@ final class DataStore {
                 next: next
             )
         else { return }
-        updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(isEnabled: true, followedTargets: next))
+        updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(
+            isEnabled: true,
+            followedTargets: next,
+            lastAutomaticChange: AdaptiveTargetChange(previous: current, date: now)
+        ))
+    }
+
+    /// The automatic target update the Meals note reports, while the saved
+    /// targets are still the ones it set: once anything else replaced them
+    /// (onboarding, or another device's merged edit) the note would name
+    /// the wrong number and Undo would overwrite numbers entered since.
+    var unacknowledgedAdaptiveTargetChange: AdaptiveTargetChange? {
+        let setting = adaptiveTargetsSetting
+        guard profile.nutritionTargets == setting.followedTargets else { return nil }
+        return setting.unacknowledgedChange
+    }
+
+    /// Undo on the Meals note for an automatic target update.
+    func undoAdaptiveTargetChange() {
+        guard unacknowledgedAdaptiveTargetChange != nil,
+              let undo = adaptiveTargetsSetting.undoingLastChange()
+        else { return }
+        updateNutritionTargets(undo.targets, adaptive: undo.setting)
+    }
+
+    /// Closes the Meals note for an automatic target update.
+    func acknowledgeAdaptiveTargetChange() {
+        guard adaptiveTargetsSetting.unacknowledgedChange != nil else { return }
+        profile.adaptiveTargets = adaptiveTargetsSetting.acknowledgingLastChange()
+        save()
     }
 
     // MARK: - Lifestyle data
@@ -2816,6 +2783,7 @@ final class DataStore {
             let wasDirty = self.entriesNeedSave
             self.entries.append(contentsOf: missing)
             self.entriesNeedSave = wasDirty
+            for entry in missing { self.persistedEntries[entry.id] = entry }
         }
     }
 
@@ -2858,7 +2826,7 @@ final class DataStore {
         if protocolsNeedSave || entriesNeedSave { dropProtocolsDeletedElsewhere() }
         if protocolsNeedSave { repo.upsertProtocols(protocols) }
         if entriesNeedSave {
-            let deletedElsewhere = repo.upsertEntries(entries)
+            let deletedElsewhere = repo.upsertEntries(entriesChangedSinceSave)
             if !deletedElsewhere.isEmpty { entries.removeAll { deletedElsewhere.contains($0.id) } }
         }
         for id in pendingProtocolDeletions {
@@ -2902,7 +2870,7 @@ final class DataStore {
         // drained here rather than above so a failed batch re-attempts
         // them too; deleting an already-deleted row is a no-op.
         protocolsNeedSave = false
-        entriesNeedSave = false
+        markEntriesPersisted()
         profileNeedsSave = false
         persistedProfile = profile
         pendingProtocolDeletions.removeAll()
@@ -2914,6 +2882,18 @@ final class DataStore {
 
         updateWidgetData()
         updateWatchData()
+    }
+
+    private var entriesChangedSinceSave: [ProtocolEntry] {
+        entries.filter { entry in
+            guard let persisted = persistedEntries[entry.id] else { return true }
+            return !persisted.storesSameRow(as: entry)
+        }
+    }
+
+    private func markEntriesPersisted() {
+        entriesNeedSave = false
+        persistedEntries = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     }
 
     /// A protocol another device deleted, whose CloudKit import landed
@@ -2937,11 +2917,10 @@ final class DataStore {
     /// so user data on disk stays untouched. Called by
     /// `ScreenshotMode` on every cold launch where the flag is on.
     ///
-    /// Bumps `cacheVersion` so every derived metric (streak,
-    /// weeklyCompletion, topInsight) recomputes against the new
-    /// state on the next read — without the bump, cached values
-    /// from before the swap would survive and the screenshots
-    /// would render with stale stats.
+    /// Bumps `cacheVersion` so every derived metric (streaks,
+    /// topInsight) recomputes against the new state on the next
+    /// read — without the bump, cached values from before the swap
+    /// would survive and the screenshots would render with stale stats.
     func enterEphemeralMode(
         profile newProfile: UserProfile,
         protocols newProtocols: [PeptideProtocol],
@@ -3278,11 +3257,14 @@ final class DataStore {
     func handleAppActivation(now: Date = Date()) {
         bumpVersionIfDayChanged()
         // Views keyed on `revision` ("Workout logged today") must redraw
-        // the morning after even when nothing else changed.
+        // the morning after even when nothing else changed, and so must
+        // the Train overview's week and 7-day muscle map, keyed on
+        // `trainingRevision`.
         let today = Calendar.current.startOfDay(for: now)
         if today != revisionDay {
             revisionDay = today
             revision &+= 1
+            trainingRevision &+= 1
         }
         // Flip any `.active` protocols past the soft auto-complete
         // threshold to `.completed`. Runs BEFORE regenerateTodayEntries
@@ -3380,7 +3362,7 @@ final class DataStore {
         // `regenerateTodayEntries`, which can legitimately add today's
         // rows and re-dirties `entries` when it does.
         protocolsNeedSave = false
-        entriesNeedSave = false
+        markEntriesPersisted()
         regenerateTodayEntries()
         // Routines and fasts from another device (or the new iCloud
         // account) would otherwise show only once their screen next
@@ -3543,7 +3525,7 @@ final class DataStore {
         // Everything assigned above is now on disk; left dirty, the next
         // save would upsert the whole restore a second time.
         protocolsNeedSave = false
-        entriesNeedSave = false
+        markEntriesPersisted()
         profileNeedsSave = false
         persistedProfile = newProfile
 

@@ -54588,6 +54588,26 @@
           }
         }
       }
+    },
+    "Calorie target updated to %lld kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorimålet har ändrats till %lld kcal"
+          }
+        }
+      }
+    },
+    "Moved from %lld kcal to follow your logged intake and weight trend.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrat från %lld kcal efter ditt loggade intag och din vikttrend."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

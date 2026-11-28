@@ -32,7 +32,7 @@ struct HomeMealsSection: View {
     /// Owned by the Meals tab so the recipe shelf logs onto the same day.
     @Binding var dayOffset: Int
     /// Most recent water quick-add, kept briefly so it can be undone.
-    @State private var lastWaterLog: WaterLog?
+    @State private var lastWaterLog: WaterGlassLog?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
     /// The entries the last copy logged, kept so its toast can undo it.
@@ -53,12 +53,6 @@ struct HomeMealsSection: View {
     private enum PendingLibraryHandoff {
         case barcode
         case photo
-    }
-
-    private struct WaterLog: Equatable {
-        let id = UUID()
-        let fluidOunces: Double
-        let date: Date
     }
 
     private var selectedDay: Date {
@@ -86,6 +80,24 @@ struct HomeMealsSection: View {
 
             if dataStore.profile.nutritionTargets == nil {
                 targetsPrompt
+            }
+
+            if dayOffset == 0, let change = dataStore.unacknowledgedAdaptiveTargetChange {
+                AdaptiveTargetNote(
+                    change: change,
+                    currentCalories: targets.calories,
+                    onUndo: {
+                        Haptics.impact(.light)
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.undoAdaptiveTargetChange() }
+                    },
+                    onDetails: {
+                        dataStore.acknowledgeAdaptiveTargetChange()
+                        showTargetsEditor = true
+                    },
+                    onDismiss: {
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.acknowledgeAdaptiveTargetChange() }
+                    }
+                )
             }
 
             let dailyConsumption = dataStore.consumption(for: selectedDay)
@@ -318,7 +330,7 @@ struct HomeMealsSection: View {
         let date = LifestyleDataLogic.logTimestamp(on: selectedDay)
         dataStore.logWater(fluidOunces: fluidOunces, date: date)
         AppAnimation.with(AppAnimation.fadeIn) {
-            lastWaterLog = WaterLog(fluidOunces: fluidOunces, date: date)
+            lastWaterLog = WaterGlassLog(fluidOunces: fluidOunces, date: date)
         }
     }
 
