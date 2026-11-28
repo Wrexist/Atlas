@@ -121,6 +121,16 @@
         }
       }
     },
+    "%@ · %@ next": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ härnäst"
+          }
+        }
+      }
+    },
     "%@ — your week in one recap": {
       "localizations": {
         "sv": {
@@ -3761,6 +3771,16 @@
         }
       }
     },
+    "%lld of %lld logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld loggade"
+          }
+        }
+      }
+    },
     "%lld of %lld reminders active (iOS limit: %lld)": {
       "localizations": {
         "sv": {
@@ -3807,26 +3827,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld av %lld den här veckan"
-          }
-        }
-      }
-    },
-    "%lld of 3 logged": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av 3 loggade"
-          }
-        }
-      }
-    },
-    "%lld of 3 logged · %@ next": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av 3 loggade · %@ härnäst"
           }
         }
       }
@@ -6158,6 +6158,16 @@
         }
       }
     },
+    "All meals logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla måltider loggade"
+          }
+        }
+      }
+    },
     "AOD-9604 activates beta-3 adrenergic fat metabolism. Tesamorelin specifically reduces visceral adipose tissue via pulsatile GH release. Different pathways: AOD targets adipocyte lipolysis directly; Tesamorelin works through the GHRH receptor.": {
       "localizations": {
         "sv": {
@@ -7584,6 +7594,16 @@
         }
       }
     },
+    "Meals to log": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måltider att logga"
+          }
+        }
+      }
+    },
     "Minutes per session": {
       "localizations": {
         "sv": {
@@ -8661,6 +8681,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mycket kortverkande — använd kring träningen för akuta pulser"
+          }
+        }
+      }
+    },
+    "Water goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vattenmål"
           }
         }
       }

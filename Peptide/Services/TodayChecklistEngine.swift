@@ -1,21 +1,19 @@
 import Foundation
 
-/// The things that make a day "logged" — the three main meals, the
-/// day's training (or rest), the step goal, water, and the morning
+/// The things that make a day "logged" — the main meals the user eats,
+/// the day's training (or rest), the step goal, water, and the morning
 /// weigh-in — reduced to one value Today's checklist renders. Pure so the
-/// done-rules live in one tested place.
+/// done-rules live in one tested place. The meals and the water goal
+/// come from the profile's `DailyChecklistGoals`.
 enum TodayChecklistEngine {
     enum Item: String, CaseIterable, Identifiable, Sendable {
         case meals, training, steps, water, weight
         var id: String { rawValue }
     }
 
-    /// The meals the checklist counts. Snacks are a bonus, not a gap.
-    static let mainMeals: [MealCategory] = [.breakfast, .lunch, .dinner]
-
-    /// Daily water goal in fluid ounces — the same target the Meals tab's
-    /// water ring fills toward.
-    static let waterTargetOz = 100
+    /// The meals a user can count toward the checklist. Snacks stay a
+    /// bonus, never a gap.
+    static let countableMeals: [MealCategory] = [.breakfast, .lunch, .dinner]
 
     struct State: Equatable, Sendable {
         var loggedMeals: Set<MealCategory>
@@ -31,6 +29,13 @@ enum TodayChecklistEngine {
         /// unreachable.
         var steps: Double? = nil
         var stepGoal: Int = StepGoalEngine.defaultGoal
+        /// The meals counted and the water goal. Snacks are a bonus, not
+        /// a gap, unless the user counts them.
+        var goals: DailyChecklistGoals = .default
+        /// False for a user who neither set a water goal nor logged water
+        /// in the past week, so Today's goal ring doesn't wait on a goal
+        /// they don't track.
+        var tracksWater = true
         /// Rows another Today card already shows — the Training card, the
         /// Steps card — so the checklist doesn't ask the same question
         /// twice. Hiding that card in Edit Today brings its row back.
@@ -47,17 +52,22 @@ enum TodayChecklistEngine {
         /// once every remaining window has passed, so a skipped
         /// breakfast isn't pitched as "next" in the evening.
         var nextMeal: MealCategory? {
-            let mains = TodayChecklistEngine.mainMeals
-            guard let current = mains.firstIndex(of: currentMeal) else { return nil }
-            return mains[current...].first { !loggedMeals.contains($0) }
+            let order = MealCategory.allCases
+            guard let current = order.firstIndex(of: currentMeal) else { return nil }
+            return goals.meals.first { meal in
+                (order.firstIndex(of: meal) ?? 0) >= current && !loggedMeals.contains(meal)
+            }
         }
 
         var loggedMainMealCount: Int {
-            TodayChecklistEngine.mainMeals.filter(loggedMeals.contains).count
+            goals.meals.filter(loggedMeals.contains).count
         }
 
+        var mainMealCount: Int { goals.meals.count }
+
         var waterProgress: Double {
-            min(1, waterFluidOunces / Double(TodayChecklistEngine.waterTargetOz))
+            guard goals.waterFluidOunces > 0 else { return 0 }
+            return min(1, waterFluidOunces / goals.waterFluidOunces)
         }
 
         var stepProgress: Double {
@@ -66,7 +76,7 @@ enum TodayChecklistEngine {
 
         func isDone(_ item: Item) -> Bool {
             switch item {
-            case .meals:    loggedMainMealCount == TodayChecklistEngine.mainMeals.count
+            case .meals:    loggedMainMealCount == mainMealCount
             // A rest day is a planned outcome, so it counts as done.
             case .training: trainedToday || !isTrainingDay
             case .steps:    steps.map { StepGoalEngine.isMet(steps: $0, goal: stepGoal) } ?? false
@@ -108,8 +118,25 @@ enum TodayChecklistEngine {
                 .kg,
             currentMeal: MealCategory.auto(for: now, calendar: calendar),
             steps: steps,
-            stepGoal: (profile.trainingPreferences ?? TrainingPreferences()).stepGoal
+            stepGoal: (profile.trainingPreferences ?? TrainingPreferences()).stepGoal,
+            goals: profile.checklistGoalsOrDefault,
+            tracksWater: tracksWater(profile: profile, now: now, calendar: calendar)
         )
+    }
+
+    /// Days back a water log keeps water among Today's goals.
+    static let waterTrackingLookbackDays = 7
+
+    /// True once the user set a water goal, or logged water on the day or
+    /// in the week before it.
+    static func tracksWater(profile: UserProfile, now: Date, calendar: Calendar) -> Bool {
+        if profile.checklistGoals != nil { return true }
+        let end = calendar.startOfDay(for: now)
+        guard let start = calendar.date(byAdding: .day, value: -waterTrackingLookbackDays, to: end) else { return false }
+        return profile.dailyConsumption.values.contains { day in
+            let dayStart = calendar.startOfDay(for: day.date)
+            return dayStart >= start && dayStart <= end && day.waterFluidOunces > 0
+        }
     }
 
     /// A picked weekday is a training day. With no weekdays picked, the

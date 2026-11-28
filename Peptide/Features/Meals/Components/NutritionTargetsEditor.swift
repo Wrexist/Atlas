@@ -35,8 +35,12 @@ struct NutritionTargetsEditor: View {
     var expenditure: AdaptiveTDEEEngine.Estimate? = nil
     /// The saved adaptive switch, from `DataStore.adaptiveTargetsSetting`.
     var adaptiveEnabled: Bool = true
-    /// The targets, and the adaptive switch with what it may follow.
-    let onSave: (NutritionTargets, AdaptiveTargetsSetting) -> Void
+    /// Today's checklist water goal and counted meals, edited here beside
+    /// the calories they sit next to on Today.
+    var checklistGoals: DailyChecklistGoals = .default
+    /// The targets, the adaptive switch with what it may follow, and the
+    /// checklist goals.
+    let onSave: (NutritionTargets, AdaptiveTargetsSetting, DailyChecklistGoals) -> Void
     let onCancel: () -> Void
 
     @State private var calories: String = ""
@@ -52,6 +56,7 @@ struct NutritionTargetsEditor: View {
     /// only on Save so Cancel really discards it. Seeded from
     /// `adaptiveEnabled` on appear.
     @State private var useAdaptiveDraft = true
+    @State private var goalsDraft: DailyChecklistGoals = .default
 
     private enum Field: Hashable { case calories, protein, carbs, fat, fiber }
 
@@ -95,6 +100,7 @@ struct NutritionTargetsEditor: View {
                         presetsCard
                         caloriesCard
                         macrosCard
+                        checklistGoalsCard
                     }
                     .padding(.horizontal, Spacing.screenPadding)
                     .padding(.top, Spacing.md)
@@ -125,6 +131,7 @@ struct NutritionTargetsEditor: View {
         .interactiveDismissDisabled(hasChanges)
         .onAppear {
             useAdaptiveDraft = adaptiveEnabled
+            goalsDraft = checklistGoals
             hydrate()
             openedFields = fields
         }
@@ -472,6 +479,86 @@ struct NutritionTargetsEditor: View {
         }
     }
 
+    // MARK: - Checklist goals
+
+    private var volumeUnit: MeasurementUnit { bodyMetrics.unit }
+
+    /// The water goal and the meals Today's checklist waits for, so a
+    /// user who drinks 2 L or eats twice a day can still finish the day.
+    private var checklistGoalsCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                Text("Daily checklist")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+
+                Stepper(
+                    value: $goalsDraft.waterFluidOunces,
+                    in: DailyChecklistGoals.waterRange(for: volumeUnit),
+                    step: TodayChecklistEngine.glassFluidOunces(for: volumeUnit)
+                ) {
+                    HStack(spacing: Spacing.md) {
+                        Image(systemName: "drop.fill")
+                            .font(AppFont.scaled(13, weight: .semibold))
+                            .foregroundStyle(AppColor.macroWater)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text("Water goal")
+                                .font(AppFont.body)
+                                .foregroundStyle(AppColor.textPrimary)
+                            Text(verbatim: volumeUnit.volumeLabel(goalsDraft.waterFluidOunces))
+                                .font(AppFont.scaled(16, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(AppColor.textPrimary)
+                                .contentTransition(.numericText())
+                        }
+                    }
+                }
+                .accessibilityValue(Text(verbatim: volumeUnit.volumeLabel(goalsDraft.waterFluidOunces)))
+
+                rowDivider
+
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    Text("Meals to log")
+                        .font(AppFont.body)
+                        .foregroundStyle(AppColor.textPrimary)
+                    HStack(spacing: Spacing.sm) {
+                        ForEach(TodayChecklistEngine.countableMeals) { meal in
+                            mealChip(meal)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func mealChip(_ meal: MealCategory) -> some View {
+        let isOn = goalsDraft.meals.contains(meal)
+        // The last counted meal stays: a checklist with no meals can't fill.
+        let isLocked = isOn && goalsDraft.meals.count == 1
+        return Button {
+            Haptics.selection()
+            goalsDraft.meals = TodayChecklistEngine.countableMeals.filter {
+                $0 == meal ? !isOn : goalsDraft.meals.contains($0)
+            }
+        } label: {
+            Text(meal.displayName)
+                .font(AppFont.chipText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(isOn ? AppColor.onAccent : AppColor.textPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.sm)
+                .background {
+                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+                        .fill(isOn ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.10))
+                }
+        }
+        .buttonStyle(.plain)
+        .disabled(isLocked)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
     private var rowDivider: some View {
         Divider()
             .overlay(AppColor.glassBorder)
@@ -585,7 +672,9 @@ struct NutritionTargetsEditor: View {
 
     private var fields: [String] { [calories, protein, carbs, fat, fiber] }
 
-    private var hasChanges: Bool { fields != openedFields || useAdaptiveDraft != adaptiveEnabled }
+    private var hasChanges: Bool {
+        fields != openedFields || useAdaptiveDraft != adaptiveEnabled || goalsDraft != checklistGoals
+    }
 
     private var isValid: Bool {
         [Field.calories, .protein, .carbs, .fat, .fiber].allSatisfy { value(for: $0) != nil }
@@ -605,7 +694,7 @@ struct NutritionTargetsEditor: View {
         onSave(targets, AdaptiveTargetsSetting(
             isEnabled: useAdaptiveDraft,
             followedTargets: matchesDraft(recommended) ? targets : nil
-        ))
+        ), goalsDraft)
     }
 }
 

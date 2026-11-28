@@ -190,18 +190,23 @@ struct HomeView: View {
 
     /// The hero card's goals: the day's food, movement and water, then
     /// habits. Doses stay out: protocols are an optional extra with their
-    /// own section at the bottom of Today. Each shows only when
-    /// it has a target, so the ring never counts a goal the user hasn't set.
+    /// own section at the bottom of Today. Calories show with a target,
+    /// steps with Health data, water once the user set a goal or logged
+    /// water this week, habits when any are due — so the ring never waits
+    /// on a goal the user doesn't track. Calories past the target drain
+    /// their bar rather than counting as met.
     private var heroParts: [TodayHeroCard.Part] {
         var parts: [TodayHeroCard.Part] = []
         if let overview = derived.overview, let target = overview.calorieTarget, target > 0 {
-            parts.append(.init(kind: .calories, amount: Double(overview.caloriesToday), goal: Double(target)))
+            parts.append(.calories(amount: Double(overview.caloriesToday), goal: Double(target)))
         }
         if let checklist = derived.checklist {
             if let steps = checklist.steps {
                 parts.append(.init(kind: .steps, amount: steps, goal: Double(checklist.stepGoal)))
             }
-            parts.append(.init(kind: .water, fraction: checklist.waterProgress, value: checklist.waterProgress.formatted(.percent.precision(.fractionLength(0)))))
+            if checklist.tracksWater {
+                parts.append(.init(kind: .water, fraction: checklist.waterProgress, value: checklist.waterProgress.formatted(.percent.precision(.fractionLength(0)))))
+            }
         }
         if derived.habits.dueCount > 0 {
             parts.append(.init(kind: .habits, done: derived.habits.doneCount, total: derived.habits.dueCount))
@@ -566,8 +571,9 @@ struct HomeView: View {
                     goalRaw: dataStore.profile.primaryGoal,
                     expenditure: dataStore.expenditureEstimate(),
                     adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                    onSave: { targets, adaptive in
-                        dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                    checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                    onSave: { targets, adaptive, goals in
+                        dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals)
                         showTargetsEditor = false
                     },
                     onCancel: { showTargetsEditor = false }

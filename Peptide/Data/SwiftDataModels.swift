@@ -722,6 +722,7 @@ final class StoredProfile {
             biometricLockEnabled: biometricLockEnabled,
             bodyMetrics: metrics,
             nutritionTargets: ext.nutritionTargets,
+            checklistGoals: ext.checklistGoals,
             emailSubscription: ext.emailSubscription,
             weightHistory: slice(weightHistoryData, arrays: Self.weightArrays, legacy: ext.weightHistory),
             progressPhotoFilenames: ext.progressPhotoFilenames,
@@ -949,6 +950,8 @@ extension FoodLibrarySlice {
 /// default value).
 private struct ProfileExtension: Codable {
     var nutritionTargets: NutritionTargets? = nil
+    /// Today's checklist water goal and counted meals; nil keeps the defaults.
+    var checklistGoals: DailyChecklistGoals? = nil
     var emailSubscription: EmailSubscription? = nil
     var weightHistory: [WeightEntry] = []
     var progressPhotoFilenames: [String] = []
@@ -1036,6 +1039,7 @@ private struct ProfileExtension: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         nutritionTargets = try c.decodeIfPresent(NutritionTargets.self, forKey: .nutritionTargets)
+        checklistGoals = try c.decodeIfPresent(DailyChecklistGoals.self, forKey: .checklistGoals)
         emailSubscription = try c.decodeIfPresent(EmailSubscription.self, forKey: .emailSubscription)
         weightHistory = try c.decodeIfPresent([WeightEntry].self, forKey: .weightHistory) ?? []
         progressPhotoFilenames = try c.decodeIfPresent([String].self, forKey: .progressPhotoFilenames) ?? []
@@ -1082,6 +1086,7 @@ private struct ProfileExtension: Codable {
     static func residual(of profile: UserProfile) -> ProfileExtension {
         var ext = ProfileExtension()
         ext.nutritionTargets = profile.nutritionTargets
+        ext.checklistGoals = profile.checklistGoals
         ext.emailSubscription = profile.emailSubscription
         ext.progressPhotoFilenames = profile.progressPhotoFilenames
         ext.workoutHistory = profile.workoutHistory

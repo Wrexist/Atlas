@@ -93,6 +93,7 @@ struct HomeMealsSection: View {
                 targets: targets,
                 consumed: dailyConsumption,
                 unit: dataStore.profile.bodyMetrics.unit,
+                waterTargetOz: dataStore.profile.checklistGoalsOrDefault.waterFluidOunces,
                 onAddWater: logWater,
                 onUndoWater: lastWaterLog == nil ? nil : { undoWater() }
             )
@@ -214,8 +215,9 @@ struct HomeMealsSection: View {
                 goalRaw: dataStore.profile.primaryGoal,
                 expenditure: dataStore.expenditureEstimate(),
                 adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                onSave: { targets, adaptive in
-                    dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                onSave: { targets, adaptive, goals in
+                    dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals)
                     showTargetsEditor = false
                 },
                 onCancel: { showTargetsEditor = false }

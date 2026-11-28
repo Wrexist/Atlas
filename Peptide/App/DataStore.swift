@@ -1301,9 +1301,14 @@ final class DataStore {
     }
 
     /// Saves the targets editor's result together with its adaptive
-    /// switch, so every device honours the one setting.
-    func updateNutritionTargets(_ targets: NutritionTargets, adaptive: AdaptiveTargetsSetting) {
+    /// switch and Today's checklist goals, so every device honours them.
+    func updateNutritionTargets(
+        _ targets: NutritionTargets,
+        adaptive: AdaptiveTargetsSetting,
+        checklistGoals: DailyChecklistGoals
+    ) {
         profile.adaptiveTargets = adaptive
+        profile.checklistGoals = checklistGoals
         updateNutritionTargets(targets)
     }
 
@@ -1346,7 +1351,8 @@ final class DataStore {
                 next: next
             )
         else { return }
-        updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(isEnabled: true, followedTargets: next))
+        profile.adaptiveTargets = AdaptiveTargetsSetting(isEnabled: true, followedTargets: next)
+        updateNutritionTargets(next)
     }
 
     // MARK: - Lifestyle data

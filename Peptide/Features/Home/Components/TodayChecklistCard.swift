@@ -87,7 +87,7 @@ struct TodayChecklistCard: View {
     private func progress(_ item: TodayChecklistEngine.Item) -> Double {
         switch item {
         case .meals:
-            Double(state.loggedMainMealCount) / Double(TodayChecklistEngine.mainMeals.count)
+            Double(state.loggedMainMealCount) / Double(max(state.mainMealCount, 1))
         case .steps:
             state.stepProgress
         case .water:
@@ -345,13 +345,13 @@ struct TodayChecklistCard: View {
         switch item {
         case .meals:
             if state.isDone(.meals) {
-                return String(localized: "Breakfast, lunch and dinner logged")
+                return state.goals.meals == DailyChecklistGoals.default.meals
+                    ? String(localized: "Breakfast, lunch and dinner logged")
+                    : String(localized: "All meals logged")
             }
-            if isReadOnly { return String(localized: "\(state.loggedMainMealCount) of 3 logged") }
-            guard let next = state.nextMeal else {
-                return String(localized: "\(state.loggedMainMealCount) of 3 logged")
-            }
-            return String(localized: "\(state.loggedMainMealCount) of 3 logged · \(next.displayName) next")
+            let logged = String(localized: "\(state.loggedMainMealCount) of \(state.mainMealCount) logged")
+            guard !isReadOnly, let next = state.nextMeal else { return logged }
+            return String(localized: "\(logged) · \(next.displayName) next")
         case .training:
             if state.trainedToday { return String(localized: "Workout logged") }
             if isReadOnly, state.isTrainingDay { return String(localized: "No workout logged") }
@@ -362,7 +362,7 @@ struct TodayChecklistCard: View {
             let steps = Int(state.steps ?? 0)
             return String(localized: "\(steps.formatted()) of \(state.stepGoal.formatted()) steps")
         case .water:
-            let target = Double(TodayChecklistEngine.waterTargetOz)
+            let target = state.goals.waterFluidOunces
             return String(localized: "\(unit.volumeLabel(state.waterFluidOunces)) of \(unit.volumeLabel(target))")
         case .weight:
             guard let kg = state.weightTodayKg else {
