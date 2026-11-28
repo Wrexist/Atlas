@@ -164,9 +164,10 @@ enum MealPlanEngine {
     /// Today's diary as fixed meals, one per slot that already has
     /// entries, so a plan fills only the empty slots and counts what was
     /// eaten toward the targets. Several entries in a slot add up to one.
+    /// A zero-calorie entry (water, black coffee) doesn't make a slot eaten.
     static func loggedMeals(in history: [MealEntry], on day: Date, calendar: Calendar) -> [PlannedMeal] {
         let today = history
-            .filter { calendar.isDate($0.date, inSameDayAs: day) }
+            .filter { $0.calories > 0 && calendar.isDate($0.date, inSameDayAs: day) }
             .sorted { $0.date < $1.date }
         return slots.compactMap { slot in
             let entries = today.filter { $0.category == slot }
@@ -182,11 +183,22 @@ enum MealPlanEngine {
                 slots: [slot],
                 source: single ? first.source : .manual,
                 sourceID: single ? first.sourceID : nil,
-                components: nil,
+                components: eatenComponents(of: entries),
                 servingLabel: nil
             )
             return PlannedMeal(slot: slot, food: food, portion: 1)
         }
+    }
+
+    /// Every entry's ingredients, so the shopping list names what was
+    /// eaten; nil when any entry has none, which the list then names whole.
+    private static func eatenComponents(of entries: [MealEntry]) -> [MealFoodComponent]? {
+        var components: [MealFoodComponent] = []
+        for entry in entries {
+            guard let parts = entry.components, !parts.isEmpty else { return nil }
+            components += parts
+        }
+        return components
     }
 
     private static func key(for entry: MealEntry) -> String {

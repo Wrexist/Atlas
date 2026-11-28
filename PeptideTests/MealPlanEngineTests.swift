@@ -209,6 +209,43 @@ final class MealPlanEngineTests: XCTestCase {
         XCTAssertEqual(logged.first?.proteinG, 11)
     }
 
+    func test_loggedMeals_zeroCalorieDrinkOnly_leavesTheSlotToPlan() {
+        let history = [
+            MealEntry(date: at(day: 28, hour: 7), category: .breakfast, name: "Water",
+                      calories: 0, proteinG: 0, carbsG: 0, fatG: 0, source: .manual),
+        ]
+
+        let logged = MealPlanEngine.loggedMeals(in: history, on: at(day: 28, hour: 9), calendar: stockholm)
+
+        XCTAssertTrue(logged.isEmpty)
+    }
+
+    func test_loggedMeals_entriesWithIngredients_keepThemForTheShoppingList() {
+        let oats = MealFoodComponent(
+            id: "custom:oats", name: "Oats", grams: 60, servingGrams: nil, servingLabel: nil,
+            per100g: ScannedProduct.Nutriments(calories: 380, proteinG: 13, carbsG: 60, fatG: 7, fiberG: nil, sugarsG: nil),
+            sourceID: "custom:oats"
+        )
+        let milk = MealFoodComponent(
+            id: "custom:milk", name: "Milk", grams: 200, servingGrams: nil, servingLabel: nil,
+            per100g: ScannedProduct.Nutriments(calories: 40, proteinG: 3, carbsG: 5, fatG: 1, fiberG: nil, sugarsG: nil),
+            sourceID: "custom:milk"
+        )
+        let history = [
+            MealEntry(date: at(day: 28, hour: 7), category: .breakfast, name: "Oats",
+                      calories: 228, proteinG: 8, carbsG: 36, fatG: 4, source: .custom, components: [oats]),
+            MealEntry(date: at(day: 28, hour: 8), category: .breakfast, name: "Milk",
+                      calories: 80, proteinG: 6, carbsG: 10, fatG: 2, source: .custom, components: [milk]),
+            MealEntry(date: at(day: 28, hour: 12), category: .lunch, name: "Sandwich",
+                      calories: 450, proteinG: 20, carbsG: 50, fatG: 15, source: .manual),
+        ]
+
+        let logged = MealPlanEngine.loggedMeals(in: history, on: at(day: 28, hour: 13), calendar: stockholm)
+
+        XCTAssertEqual(logged.first { $0.slot == .breakfast }?.food.components?.map(\.name), ["Oats", "Milk"])
+        XCTAssertNil(logged.first { $0.slot == .lunch }?.food.components)
+    }
+
     func test_generate_pinnedBreakfast_isKeptAndCountedTowardTheDay() {
         let eaten = MealPlanEngine.PlannedMeal(slot: .breakfast, food: food("pancakes", kcal: 700, protein: 20), portion: 1)
 

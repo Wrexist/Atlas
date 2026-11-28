@@ -313,6 +313,7 @@ private struct MealPlanRow: View {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(AppFont.scaled(16, weight: .semibold))
                     .foregroundStyle(AppColor.accentLight)
+                    .opacity(isLogged ? 0.35 : 1)
                     .minimumHitArea()
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.9))
