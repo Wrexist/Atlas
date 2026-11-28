@@ -74,7 +74,9 @@ struct ActiveWorkoutView: View {
         // with the summary. A sheet attached to content(for:) vanished with
         // that branch and its dismiss action could close the workout cover.
         .sheet(isPresented: $showFinishSheet) {
-            FinishWorkoutSheet { effort, note in
+            // Seeded with what a failed save carried back, so returning to
+            // the workout doesn't lose the rating and note.
+            FinishWorkoutSheet(initialEffort: pendingEffort, initialNote: pendingNote) { effort, note in
                 finish(perceivedEffort: effort, note: note)
             }
         }
@@ -159,6 +161,8 @@ struct ActiveWorkoutView: View {
             if let finished = sessionService.finishWorkout(perceivedEffort: perceivedEffort, note: note) {
                 finishedSession = finished.session
                 finishedPRs = finished.detectedPRs
+                pendingEffort = nil
+                pendingNote = nil
             } else {
                 saveError = sessionService.lastFinishError ?? String(localized: "Could not save workout. Return to your workout and try again.")
                 AccessibilityNotification.Announcement(String(localized: "Could not save workout")).post()
@@ -282,6 +286,8 @@ struct ActiveWorkoutView: View {
         .alert("Discard this workout?", isPresented: $showDiscardConfirm) {
             Button("Discard", role: .destructive) {
                 discarding = true
+                pendingEffort = nil
+                pendingNote = nil
                 sessionService.discardWorkout()
                 dismiss()
             }
@@ -430,13 +436,19 @@ private struct FinishWorkoutSheet: View {
     let onFinish: (_ perceivedEffort: Int?, _ note: String?) -> Void
 
     @State private var effort: Int?
-    @State private var note = ""
+    @State private var note: String
     @FocusState private var noteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     /// `WorkoutSession.perceivedEffort` is a 1–5 rating; label n names n.
     private static let effortLabels = [String(localized: "Easy"), String(localized: "effort.moderate", defaultValue: "Moderate"), String(localized: "Hard"), String(localized: "Very hard"), String(localized: "Max")]
     private static let noteLimit = 500
+
+    init(initialEffort: Int?, initialNote: String?, onFinish: @escaping (_ perceivedEffort: Int?, _ note: String?) -> Void) {
+        self.onFinish = onFinish
+        _effort = State(initialValue: initialEffort)
+        _note = State(initialValue: initialNote ?? "")
+    }
 
     var body: some View {
         NavigationStack {
