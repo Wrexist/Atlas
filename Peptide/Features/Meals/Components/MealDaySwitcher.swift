@@ -112,7 +112,7 @@ struct MealDaySwitcher: View {
     }
 
     /// "Today", "Yesterday", or a short weekday + date. Shared with the
-    /// log buttons (via `inlineTitle`) so "Add to yesterday" names the
+    /// log buttons (via `addTitle`) so "Add to Fri 27 Nov" names the
     /// same day the switcher does.
     static func title(for day: Date, calendar: Calendar = .current) -> String {
         if calendar.isDateInToday(day) {
@@ -145,8 +145,8 @@ struct MealDaySwitcher: View {
         if calendar.isDateInYesterday(day) {
             return String(localized: "Add to yesterday", comment: "Meal log button for the previous day")
         }
-        let title = title(for: day, calendar: calendar)
-        return String(localized: "Add to day \(title)", comment: "Meal log button, value is a day title such as “Fri 27 Nov”")
+        let dayTitle = Self.title(for: day, calendar: calendar)
+        return String(localized: "Add to day \(dayTitle)", comment: "Meal log button, value is a day title such as “Fri 27 Nov”")
     }
 
     /// Confirmation that pairs with `addTitle(for:)`.
@@ -157,7 +157,7 @@ struct MealDaySwitcher: View {
         if calendar.isDateInYesterday(day) {
             return String(localized: "Added to yesterday", comment: "Meal logged confirmation for the previous day")
         }
-        let title = title(for: day, calendar: calendar)
-        return String(localized: "Added to day \(title)", comment: "Meal logged confirmation, value is a day title such as “Fri 27 Nov”")
+        let dayTitle = Self.title(for: day, calendar: calendar)
+        return String(localized: "Added to day \(dayTitle)", comment: "Meal logged confirmation, value is a day title such as “Fri 27 Nov”")
     }
 }
