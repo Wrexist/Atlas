@@ -6358,12 +6358,12 @@
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of journal entries — not your raw Health data.": {
+    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of check-in moods and journal notes — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
+            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den och ditt humör från incheckningarna och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
           }
         }
       }
@@ -9198,12 +9198,12 @@
         }
       }
     },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results, plus your last two weeks of health journal entries.": {
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results, plus your last two weeks of daily check-in moods and health journal notes.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden, samt dina dagboksanteckningar från de senaste två veckorna."
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden, samt ditt humör från de dagliga incheckningarna och dina dagboksanteckningar från de senaste två veckorna."
           }
         }
       }
