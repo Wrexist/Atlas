@@ -156,8 +156,8 @@ private struct RecoveryDetailView: View {
                 row("HRV", value: "\(hrv) ms", baseline: vitals.hrvBaseline.map { "\($0) ms" })
             }
             if let rhr = vitals.restingHeartRate {
-                row("Resting heart rate", value: "\(rhr) bpm",
-                    baseline: vitals.restingHeartRateBaseline.map { "\($0) bpm" })
+                row("Resting heart rate", value: String(localized: "\(rhr) bpm"),
+                    baseline: vitals.restingHeartRateBaseline.map { String(localized: "\($0) bpm") })
             }
             if let sleep = vitals.sleep {
                 row("Sleep", value: WatchFormat.duration(minutes: sleep.asleepMinutes), baseline: nil)

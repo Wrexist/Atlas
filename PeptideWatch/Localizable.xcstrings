@@ -71,6 +71,16 @@
         }
       }
     },
+    "%lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld slag/min"
+          }
+        }
+      }
+    },
     "%lld calories": {
       "localizations": {
         "sv": {
@@ -442,7 +452,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "SPM"
+            "value": "SLAG/MIN"
           }
         }
       }

@@ -6668,6 +6668,16 @@
         }
       }
     },
+    "bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slag/min"
+          }
+        }
+      }
+    },
     "Build workout": {
       "localizations": {
         "sv": {
