@@ -132,6 +132,7 @@ final class StoredProtocol {
             peptides: peptides,
             schedule: schedule,
             peptideSchedules: overrides,
+            peptideDoses: PeptideProtocol.dosesByID(wrapped?.doses ?? [:]),
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: startDate,
@@ -165,6 +166,8 @@ private struct EncodedSchedule: Codable {
     /// needs no SwiftData migration. Absent on rows written before it.
     let pausedIntervals: [DateInterval]?
     let pausedSince: Date?
+    /// Per-peptide doses keyed by UUID string; absent on older rows.
+    let doses: [String: String]?
 
     init(from proto: PeptideProtocol) {
         self.defaultSchedule = proto.schedule
@@ -178,6 +181,7 @@ private struct EncodedSchedule: Codable {
         self.washoutWeeks = proto.washoutWeeks > 0 ? proto.washoutWeeks : nil
         self.pausedIntervals = proto.pausedIntervals.isEmpty ? nil : proto.pausedIntervals
         self.pausedSince = proto.pausedSince
+        self.doses = proto.peptideDoses.isEmpty ? nil : PeptideProtocol.dosesByKey(proto.peptideDoses)
     }
 
     var decodedOverrides: [UUID: ProtocolSchedule] {

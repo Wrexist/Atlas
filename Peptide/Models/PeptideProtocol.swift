@@ -193,6 +193,10 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     let peptides: [Peptide]
     let schedule: ProtocolSchedule
     let peptideSchedules: [UUID: ProtocolSchedule]
+    /// The user's own dose per peptide. Kept apart from the schedule
+    /// overrides so setting a dose doesn't fork a peptide off the
+    /// protocol's days and times. Read through `dose(for:)`.
+    let peptideDoses: [UUID: String]
     var cycleLengthWeeks: Int
     /// Wash-out duration between repeated cycles, in weeks. `0`
     /// (default) means the protocol runs a single cycle and ends —
@@ -222,6 +226,7 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         peptides: [Peptide],
         schedule: ProtocolSchedule,
         peptideSchedules: [UUID: ProtocolSchedule] = [:],
+        peptideDoses: [UUID: String] = [:],
         cycleLengthWeeks: Int,
         washoutWeeks: Int = 0,
         startDate: Date,
@@ -239,6 +244,7 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         self.peptides = peptides
         self.schedule = schedule
         self.peptideSchedules = peptideSchedules
+        self.peptideDoses = peptideDoses
         self.cycleLengthWeeks = cycleLengthWeeks
         self.washoutWeeks = washoutWeeks
         self.startDate = startDate
@@ -258,7 +264,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     func with(
         peptides: [Peptide]? = nil,
         schedule: ProtocolSchedule? = nil,
-        peptideSchedules: [UUID: ProtocolSchedule]? = nil
+        peptideSchedules: [UUID: ProtocolSchedule]? = nil,
+        peptideDoses: [UUID: String]? = nil
     ) -> PeptideProtocol {
         PeptideProtocol(
             id: id,
@@ -266,6 +273,7 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
             peptides: peptides ?? self.peptides,
             schedule: schedule ?? self.schedule,
             peptideSchedules: peptideSchedules ?? self.peptideSchedules,
+            peptideDoses: peptideDoses ?? self.peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: startDate,
@@ -303,6 +311,13 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     /// Returns the override schedule for a peptide, falling back to the protocol default.
     func schedule(for peptideId: UUID) -> ProtocolSchedule {
         peptideSchedules[peptideId] ?? schedule
+    }
+
+    /// The user's own dose for a peptide, or empty when unset. Falls
+    /// back to a dose stored on a custom schedule by earlier builds.
+    func dose(for peptideId: UUID) -> String {
+        let dose = peptideDoses[peptideId]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return dose.isEmpty ? schedule(for: peptideId).resolvedDose : dose
     }
 
     func hasCustomSchedule(for peptideId: UUID) -> Bool {
@@ -483,10 +498,24 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         max(1, cycleLengthWeeks)
     }
 
+    /// `peptideDoses` keyed by UUID string, the shape JSON and the
+    /// SwiftData blob store it in.
+    static func dosesByKey(_ doses: [UUID: String]) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: doses.map { ($0.key.uuidString, $0.value) })
+    }
+
+    /// Inverse of `dosesByKey`. Case-insensitive UUID parsing can map two
+    /// keys to one id; keep the first rather than trap.
+    static func dosesByID(_ raw: [String: String]) -> [UUID: String] {
+        Dictionary(raw.compactMap { key, value in
+            UUID(uuidString: key).map { ($0, value) }
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
     // MARK: - Codable (backwards-compatible: peptideSchedules is optional)
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, peptides, schedule, peptideSchedules
+        case id, name, peptides, schedule, peptideSchedules, peptideDoses
         case cycleLengthWeeks, washoutWeeks, startDate, status, notes
         case authorName, authorHandle, forkedFromStackId, createdAt
         case pausedIntervals, pausedSince
@@ -508,6 +537,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         } else {
             self.peptideSchedules = [:]
         }
+        let rawDoses = try c.decodeIfPresent([String: String].self, forKey: .peptideDoses) ?? [:]
+        self.peptideDoses = Self.dosesByID(rawDoses)
         self.cycleLengthWeeks = try c.decode(Int.self, forKey: .cycleLengthWeeks)
         // `washoutWeeks` is new — decode-if-present so protocols
         // persisted before this shipped still decode (they default
@@ -534,6 +565,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         if !peptideSchedules.isEmpty {
             let raw = Dictionary(uniqueKeysWithValues: peptideSchedules.map { ($0.key.uuidString, $0.value) })
             try c.encode(raw, forKey: .peptideSchedules)
+        }
+        if !peptideDoses.isEmpty {
+            try c.encode(Self.dosesByKey(peptideDoses), forKey: .peptideDoses)
         }
         try c.encode(cycleLengthWeeks, forKey: .cycleLengthWeeks)
         // Skip encoding when zero so the on-disk shape stays

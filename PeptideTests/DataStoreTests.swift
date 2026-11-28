@@ -71,6 +71,43 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(updated?.status, .paused)
     }
 
+    func test_pauseThenResume_recordsThePause() {
+        guard let proto = store.protocols.first(where: { $0.status == .active }) else {
+            XCTFail("No active protocols")
+            return
+        }
+        store.updateProtocolStatus(id: proto.id, to: .paused)
+        XCTAssertNotNil(store.protocols.first { $0.id == proto.id }?.pausedSince)
+
+        store.updateProtocolStatus(id: proto.id, to: .active)
+        let resumed = store.protocols.first { $0.id == proto.id }
+        XCTAssertNil(resumed?.pausedSince)
+        XCTAssertEqual(resumed?.pausedIntervals.count, 1)
+    }
+
+    func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Dose",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.startOfDay(for: Date()),
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+
+        store.setPeptideSchedule(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, schedule: nil, dose: " 300 mcg ")
+
+        let updated = store.protocols.first { $0.id == proto.id }
+        XCTAssertEqual(updated?.peptideSchedules.isEmpty, true, "A dose alone must not fork the schedule")
+        XCTAssertEqual(updated?.dose(for: MockPeptides.bpc157.id), "300 mcg")
+        let today = store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) }
+        XCTAssertFalse(today.isEmpty)
+        XCTAssertTrue(today.allSatisfy { $0.dose == "300 mcg" })
+    }
+
     func test_restartProtocol_completedCycle_resetsStartDateAndActivates() {
         for other in store.protocols {
             store.updateProtocolStatus(id: other.id, to: .paused)

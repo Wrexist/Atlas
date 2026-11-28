@@ -24,6 +24,7 @@ struct ProtocolBuilderView: View {
     @State private var currentStep = 0
     @State private var navigationPath = NavigationPath()
     @State private var peptideOverrides: [UUID: ProtocolSchedule] = [:]
+    @State private var peptideDoses: [UUID: String] = [:]
     @State private var editingOverridePeptide: Peptide?
     @State private var appendTargetProtocolId: UUID?
     /// The library template this protocol was started from, so the saved
@@ -70,6 +71,7 @@ struct ProtocolBuilderView: View {
         let intervalAnchor: Date
         let preferredTimes: [String]
         let peptideOverrides: [UUID: ProtocolSchedule]
+        let peptideDoses: [UUID: String]
         let appendTargetProtocolId: UUID?
     }
 
@@ -87,6 +89,7 @@ struct ProtocolBuilderView: View {
             intervalAnchor: intervalAnchor,
             preferredTimes: preferredTimes,
             peptideOverrides: peptideOverrides,
+            peptideDoses: peptideDoses,
             appendTargetProtocolId: appendTargetProtocolId
         )
     }
@@ -194,6 +197,7 @@ struct ProtocolBuilderView: View {
             peptides: orderedSelectedPeptides,
             schedule: defaultSchedule,
             peptideSchedules: peptideOverrides,
+            peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: editingProtocol?.startDate ?? previewDate,
@@ -331,6 +335,7 @@ struct ProtocolBuilderView: View {
             .onChange(of: selectedPeptides) { _, newValue in
                 // Drop overrides for peptides that have been deselected.
                 peptideOverrides = peptideOverrides.filter { newValue.contains($0.key) }
+                peptideDoses = peptideDoses.filter { newValue.contains($0.key) }
                 // Clearing every compound abandons the template, so the
                 // saved protocol must not count as its fork.
                 if newValue.isEmpty { templateSource = nil }
@@ -339,13 +344,15 @@ struct ProtocolBuilderView: View {
                 PeptideScheduleSheet(
                     peptide: peptide,
                     defaultSchedule: defaultSchedule,
-                    initialOverride: peptideOverrides[peptide.id]
-                ) { updated in
+                    initialOverride: peptideOverrides[peptide.id],
+                    initialDose: peptideDoses[peptide.id] ?? ""
+                ) { updated, dose in
                     if let updated {
                         peptideOverrides[peptide.id] = updated
                     } else {
                         peptideOverrides.removeValue(forKey: peptide.id)
                     }
+                    peptideDoses[peptide.id] = dose.isEmpty ? nil : dose
                 }
                 .liquidGlassPresentation()
             }
@@ -445,6 +452,12 @@ struct ProtocolBuilderView: View {
         notes = proto.notes
         selectedDays = Set(proto.schedule.daysOfWeek)
         peptideOverrides = proto.peptideSchedules
+        // Resolved per peptide so a dose an earlier build kept on a
+        // custom schedule carries into the dose field.
+        peptideDoses = Dictionary(proto.peptides.compactMap { peptide -> (UUID, String)? in
+            let dose = proto.dose(for: peptide.id)
+            return dose.isEmpty ? nil : (peptide.id, dose)
+        }, uniquingKeysWith: { first, _ in first })
         preferredTimes = proto.schedule.preferredTimes
         if proto.schedule.isInterval, let n = proto.schedule.intervalDays {
             cadenceMode = .interval
@@ -651,7 +664,7 @@ struct ProtocolBuilderView: View {
                                 .font(AppFont.headline)
                                 .foregroundStyle(AppColor.textPrimary)
 
-                            Text("Tap a peptide to give it its own days and frequency.")
+                            Text("Tap a peptide to set its dose or give it its own days and frequency.")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textTertiary)
 
@@ -660,6 +673,7 @@ struct ProtocolBuilderView: View {
                                     PeptideScheduleRow(
                                         peptide: peptide,
                                         schedule: peptideOverrides[peptide.id] ?? defaultSchedule,
+                                        dose: peptideDoses[peptide.id] ?? "",
                                         isCustom: peptideOverrides[peptide.id] != nil
                                     ) {
                                         editingOverridePeptide = peptide
@@ -805,6 +819,7 @@ struct ProtocolBuilderView: View {
             peptides: peptides,
             schedule: defaultSchedule,
             peptideSchedules: peptideOverrides,
+            peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: Date(),
@@ -831,6 +846,7 @@ struct ProtocolBuilderView: View {
             peptides: peptides,
             schedule: defaultSchedule,
             peptideSchedules: peptideOverrides,
+            peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -843,6 +859,7 @@ struct ProtocolBuilderView: View {
 private struct PeptideScheduleRow: View {
     let peptide: Peptide
     let schedule: ProtocolSchedule
+    let dose: String
     let isCustom: Bool
     let onTap: () -> Void
 
@@ -865,7 +882,7 @@ private struct PeptideScheduleRow: View {
                         Text(schedule.summary)
                             .font(AppFont.caption2)
                             .foregroundStyle(isCustom ? AppColor.accentPrimary : AppColor.textTertiary)
-                        if let dose = schedule.customDose, !dose.isEmpty {
+                        if !dose.isEmpty {
                             Text("·")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textTertiary)

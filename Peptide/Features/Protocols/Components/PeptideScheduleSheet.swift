@@ -10,13 +10,15 @@ struct PeptideScheduleSheet: View {
     let defaultSchedule: ProtocolSchedule
     /// `nil` means "follow the protocol default". Non-nil is a custom override.
     let initialOverride: ProtocolSchedule?
-    /// Called with `nil` to clear the override (revert to default), or a schedule to set one.
-    let onSave: (ProtocolSchedule?) -> Void
+    /// Called with the schedule override — `nil` to clear it (revert to
+    /// default) — and the dose, empty when unset. The dose is saved on
+    /// its own, so a peptide that follows the default can still have one.
+    let onSave: (ProtocolSchedule?, String) -> Void
 
     @State private var useCustom: Bool
     @State private var selectedDays: Set<Int>
     @State private var timesPerDay: Int
-    @State private var customDose: String
+    @State private var dose: String
     @State private var cadenceMode: ScheduleCadenceMode
     @State private var intervalDays: Int
     @State private var intervalAnchor: Date
@@ -26,7 +28,8 @@ struct PeptideScheduleSheet: View {
         peptide: Peptide,
         defaultSchedule: ProtocolSchedule,
         initialOverride: ProtocolSchedule?,
-        onSave: @escaping (ProtocolSchedule?) -> Void
+        initialDose: String,
+        onSave: @escaping (ProtocolSchedule?, String) -> Void
     ) {
         self.peptide = peptide
         self.defaultSchedule = defaultSchedule
@@ -36,7 +39,7 @@ struct PeptideScheduleSheet: View {
         _useCustom = State(initialValue: initialOverride != nil)
         _selectedDays = State(initialValue: Set(starting.daysOfWeek))
         _timesPerDay = State(initialValue: starting.timesPerDay)
-        _customDose = State(initialValue: initialOverride?.customDose ?? "")
+        _dose = State(initialValue: initialDose)
         _cadenceMode = State(initialValue: starting.isInterval ? .interval : .weekly)
         _intervalDays = State(initialValue: starting.intervalDays ?? 3)
         _intervalAnchor = State(initialValue: starting.intervalAnchor ?? Date())
@@ -62,6 +65,8 @@ struct PeptideScheduleSheet: View {
                     VStack(spacing: Spacing.lg) {
                         peptideHeader
 
+                        doseSection
+
                         modeToggle
 
                         if useCustom {
@@ -84,9 +89,6 @@ struct PeptideScheduleSheet: View {
                                 }
                             }
                             .transition(.opacity.combined(with: .move(edge: .top)))
-
-                            doseSection
-                                .transition(.opacity.combined(with: .move(edge: .top)))
                         } else {
                             defaultScheduleSummary
                                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -205,7 +207,7 @@ struct PeptideScheduleSheet: View {
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                GlassTextField(placeholder: "e.g., 300 mcg", text: $customDose, icon: nil)
+                GlassTextField(placeholder: "e.g., 300 mcg", text: $dose, icon: nil)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
@@ -213,6 +215,7 @@ struct PeptideScheduleSheet: View {
     }
 
     private func save() {
+        let trimmedDose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
         if useCustom {
             var times = preferredTimes
             while times.count < timesPerDay {
@@ -220,18 +223,16 @@ struct PeptideScheduleSheet: View {
             }
             times = ProtocolSchedule.normalizedTimes(Array(times.prefix(timesPerDay)))
 
-            let trimmedDose = customDose.trimmingCharacters(in: .whitespacesAndNewlines)
             let schedule = ProtocolSchedule(
                 daysOfWeek: cadenceMode == .weekly ? selectedDays.sorted() : [1, 2, 3, 4, 5, 6, 7],
                 timesPerDay: times.count,
                 preferredTimes: times,
-                customDose: trimmedDose.isEmpty ? nil : trimmedDose,
                 intervalDays: cadenceMode == .interval ? intervalDays : nil,
                 intervalAnchor: cadenceMode == .interval ? intervalAnchor : nil
             )
-            onSave(schedule)
+            onSave(schedule, trimmedDose)
         } else {
-            onSave(nil)
+            onSave(nil, trimmedDose)
         }
         Haptics.success()
         dismiss()
@@ -247,7 +248,8 @@ struct PeptideScheduleSheet: View {
             preferredTimes: ["8:00 AM"]
         ),
         initialOverride: nil,
-        onSave: { _ in }
+        initialDose: "",
+        onSave: { _, _ in }
     )
     .preferredColorScheme(.dark)
 }

@@ -30,6 +30,28 @@ final class PeptideProtocolCycleTests: XCTestCase {
         Calendar.current.date(byAdding: .weekOfYear, value: -weeks, to: Date()) ?? Date()
     }
 
+    // MARK: - Dose
+
+    func test_dose_setOnProtocol_winsOverLegacyCustomScheduleDose() {
+        let peptideID = UUID()
+        let legacy = ProtocolSchedule(daysOfWeek: [1], timesPerDay: 1, preferredTimes: ["8:00 AM"], customDose: "250 mcg")
+        let proto = makeProtocol(startDate: Date(timeIntervalSince1970: 0))
+            .with(peptideSchedules: [peptideID: legacy], peptideDoses: [peptideID: "300 mcg"])
+
+        XCTAssertEqual(proto.dose(for: peptideID), "300 mcg")
+        XCTAssertEqual(proto.with(peptideDoses: [:]).dose(for: peptideID), "250 mcg")
+        XCTAssertEqual(proto.dose(for: UUID()), "")
+    }
+
+    func test_peptideDoses_surviveCodableRoundTrip() throws {
+        let peptideID = UUID()
+        let proto = makeProtocol(startDate: Date(timeIntervalSince1970: 0)).with(peptideDoses: [peptideID: "2 mg"])
+
+        let decoded = try JSONDecoder().decode(PeptideProtocol.self, from: JSONEncoder().encode(proto))
+
+        XCTAssertEqual(decoded.peptideDoses, [peptideID: "2 mg"])
+    }
+
     // MARK: - Equality
 
     func test_equality_sameIdWithEditedCycleLength_isNotEqual() {

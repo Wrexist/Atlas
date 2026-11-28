@@ -8466,6 +8466,26 @@
         }
       }
     },
+    "Tap a peptide to set its dose and schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en peptid för att ange dos och schema"
+          }
+        }
+      }
+    },
+    "Tap a peptide to set its dose or give it its own days and frequency.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en peptid för att ange dosen eller ge den egna dagar och egen frekvens."
+          }
+        }
+      }
+    },
     "Telomerase activation persists well after cessation; short courses are standard": {
       "localizations": {
         "sv": {
@@ -36278,16 +36298,6 @@
         }
       }
     },
-    "Tap a peptide to give it its own days and frequency.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tryck på en peptid för att ge den egna dagar och egen frekvens."
-          }
-        }
-      }
-    },
     "Tap a row to adjust the portion, untick anything that isn't yours, or save an item to your food library for next time.": {
       "localizations": {
         "sv": {
@@ -36404,16 +36414,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tryck för att tillåta. Du kan ändra det när du vill."
-          }
-        }
-      }
-    },
-    "Tap to edit schedule": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tryck för att redigera schemat"
           }
         }
       }

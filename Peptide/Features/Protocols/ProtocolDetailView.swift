@@ -345,12 +345,14 @@ struct ProtocolDetailView: View {
             PeptideScheduleSheet(
                 peptide: peptide,
                 defaultSchedule: liveProtocol.schedule,
-                initialOverride: liveProtocol.peptideSchedules[peptide.id]
-            ) { updated in
+                initialOverride: liveProtocol.peptideSchedules[peptide.id],
+                initialDose: liveProtocol.dose(for: peptide.id)
+            ) { updated, dose in
                 dataStore.setPeptideSchedule(
                     protocolId: liveProtocol.id,
                     peptideId: peptide.id,
-                    schedule: updated
+                    schedule: updated,
+                    dose: dose
                 )
             }
             .liquidGlassPresentation()
@@ -445,7 +447,7 @@ struct ProtocolDetailView: View {
     }
 
     private var editScheduleHint: some View {
-        Text("Tap to edit schedule")
+        Text("Tap a peptide to set its dose and schedule")
             .font(AppFont.caption2)
             .foregroundStyle(AppColor.textTertiary)
     }
@@ -454,6 +456,7 @@ struct ProtocolDetailView: View {
     private func peptideRow(_ peptide: Peptide, in proto: PeptideProtocol) -> some View {
         let schedule = proto.schedule(for: peptide.id)
         let isCustom = proto.hasCustomSchedule(for: peptide.id)
+        let dose = proto.dose(for: peptide.id)
 
         // Sibling buttons (not nested) so SwiftUI routes taps cleanly:
         // most of the row edits the schedule; the trailing info icon navigates to peptide details.
@@ -475,8 +478,8 @@ struct ProtocolDetailView: View {
                             }
                         }
                         HStack(spacing: Spacing.xs) {
-                            if let custom = schedule.customDose, !custom.isEmpty {
-                                Text(custom)
+                            if !dose.isEmpty {
+                                Text(dose)
                                     .font(AppFont.caption2)
                                     .fontWeight(.semibold)
                                     .foregroundStyle(AppColor.accentPrimary)

@@ -125,6 +125,7 @@ enum DoseDayMap {
 
                     // One mark per daily dose, so a twice-daily compound
                     // shows two dots and both times, like today's entries.
+                    let dose = proto.dose(for: peptide.id)
                     let times: [String?] = schedule.preferredTimes.isEmpty
                         ? [nil]
                         : schedule.preferredTimes.map(Optional.some)
@@ -138,7 +139,7 @@ enum DoseDayMap {
                             peptideAbbreviation: peptide.abbreviation,
                             // Never the database research range: that would present a
                             // reference figure as the user's own dose (Guideline 1.4.1).
-                            dose: schedule.customDose ?? String(localized: "Dose not set"),
+                            dose: dose.isEmpty ? String(localized: "Dose not set") : dose,
                             time: time,
                             injectionSite: nil,
                             entryID: nil,

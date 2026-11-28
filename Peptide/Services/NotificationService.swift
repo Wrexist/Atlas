@@ -720,7 +720,7 @@ final class NotificationService {
                 localized: "Time for \(peptide.abbreviation)",
                 comment: "Dose reminder title — value is the compound's abbreviation."
             )
-            let dose = proto.schedule(for: peptide.id).resolvedDose
+            let dose = proto.dose(for: peptide.id)
             content.body = dose.isEmpty ? peptide.name : "\(peptide.name) \u{2022} \(dose)"
         } else {
             let names = peptides.map(\.abbreviation).joined(separator: ", ")

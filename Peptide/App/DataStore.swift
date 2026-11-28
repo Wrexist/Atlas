@@ -857,16 +857,17 @@ final class DataStore {
         }
     }
 
-    /// `schedule` keeps a moved peptide's own dose, times and cadence;
-    /// it's stored as an override only when it differs from the
-    /// destination's default.
+    /// `schedule` and `dose` keep a moved peptide's own times, cadence and
+    /// dose; the schedule is stored as an override only when it differs
+    /// from the destination's default.
     @discardableResult
     func addPeptide(
         _ peptide: Peptide,
         toProtocolId protocolId: UUID,
-        schedule: ProtocolSchedule? = nil
+        schedule: ProtocolSchedule? = nil,
+        dose: String = ""
     ) -> Bool {
-        guard insertPeptide(peptide, toProtocolId: protocolId, schedule: schedule) else { return false }
+        guard insertPeptide(peptide, toProtocolId: protocolId, schedule: schedule, dose: dose) else { return false }
         commitPeptideAddition()
         return true
     }
@@ -877,7 +878,7 @@ final class DataStore {
     @discardableResult
     func addPeptides(_ peptides: [Peptide], toProtocolId protocolId: UUID) -> Int {
         var added = 0
-        for peptide in peptides where insertPeptide(peptide, toProtocolId: protocolId, schedule: nil) {
+        for peptide in peptides where insertPeptide(peptide, toProtocolId: protocolId, schedule: nil, dose: "") {
             added += 1
         }
         if added > 0 { commitPeptideAddition() }
@@ -894,7 +895,8 @@ final class DataStore {
     private func insertPeptide(
         _ peptide: Peptide,
         toProtocolId protocolId: UUID,
-        schedule: ProtocolSchedule?
+        schedule: ProtocolSchedule?,
+        dose: String
     ) -> Bool {
         guard let index = protocols.firstIndex(where: { $0.id == protocolId }) else { return false }
         if protocols[index].peptides.contains(where: { $0.id == peptide.id }) { return false }
@@ -904,7 +906,13 @@ final class DataStore {
         if let schedule, schedule != existing.schedule {
             overrides[peptide.id] = schedule
         }
-        let updated = existing.with(peptides: existing.peptides + [peptide], peptideSchedules: overrides)
+        var doses = existing.peptideDoses
+        if !dose.isEmpty { doses[peptide.id] = dose }
+        let updated = existing.with(
+            peptides: existing.peptides + [peptide],
+            peptideSchedules: overrides,
+            peptideDoses: doses
+        )
         protocols[index] = updated
 
         if updated.status == .active {
@@ -930,6 +938,7 @@ final class DataStore {
         peptides: [Peptide],
         schedule: ProtocolSchedule,
         peptideSchedules: [UUID: ProtocolSchedule] = [:],
+        peptideDoses: [UUID: String]? = nil,
         cycleLengthWeeks: Int,
         washoutWeeks: Int = 0,
         notes: String
@@ -941,12 +950,16 @@ final class DataStore {
         let cleanedOverrides = peptideSchedules.filter { remainingIds.contains($0.key) }
 
         let existing = protocols[index]
+        // Nil keeps the stored doses: callers that only reshape the
+        // compounds must not wipe what the user entered.
+        let cleanedDoses = (peptideDoses ?? existing.peptideDoses).filter { remainingIds.contains($0.key) }
         let updated = PeptideProtocol(
             id: id,
             name: name,
             peptides: peptides,
             schedule: schedule,
             peptideSchedules: cleanedOverrides,
+            peptideDoses: cleanedDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: existing.startDate,
@@ -1017,9 +1030,10 @@ final class DataStore {
         entries.append(contentsOf: merged)
     }
 
-    /// Sets a per-peptide schedule override. Pass `nil` to remove it (peptide reverts to the
-    /// protocol's default schedule). Regenerates today's entries and notifications.
-    func setPeptideSchedule(protocolId: UUID, peptideId: UUID, schedule: ProtocolSchedule?) {
+    /// Sets a peptide's dose and schedule override. Pass a `nil` schedule to remove the
+    /// override (peptide reverts to the protocol's default schedule) and an empty dose to
+    /// clear it. Regenerates today's entries and notifications.
+    func setPeptideSchedule(protocolId: UUID, peptideId: UUID, schedule: ProtocolSchedule?, dose: String) {
         guard let index = protocols.firstIndex(where: { $0.id == protocolId }) else { return }
 
         let existing = protocols[index]
@@ -1029,8 +1043,11 @@ final class DataStore {
         } else {
             overrides.removeValue(forKey: peptideId)
         }
+        var doses = existing.peptideDoses
+        let trimmedDose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
+        doses[peptideId] = trimmedDose.isEmpty ? nil : trimmedDose
 
-        let updated = existing.with(peptideSchedules: overrides)
+        let updated = existing.with(peptideSchedules: overrides, peptideDoses: doses)
         protocols[index] = updated
 
         // Regenerate today's entries for this protocol so the change
@@ -3653,7 +3670,7 @@ final class DataStore {
                 protocolId: proto.id,
                 peptide: peptide,
                 date: entryDate,
-                dose: schedule.resolvedDose,
+                dose: proto.dose(for: peptide.id),
                 notes: "",
                 completed: false
             )
