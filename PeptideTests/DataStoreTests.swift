@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class DataStoreTests: XCTestCase {
 
-    private var store: DataStore!
+    private var store: AppDataStore!
 
     override func setUp() {
         super.setUp()
