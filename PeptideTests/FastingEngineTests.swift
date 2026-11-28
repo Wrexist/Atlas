@@ -200,6 +200,32 @@ final class FastingEngineTests: XCTestCase {
         XCTAssertEqual(FastingProtocol(storedRaw: "16:8"), .sixteen)
         XCTAssertEqual(FastingProtocol.omad.defaultFastingHours, 23)
     }
+
+    // MARK: - Editing times (D009)
+
+    func test_endRange_endedFast_stopsAtNextFastStart() {
+        let first = fast(start: date(2026, 10, 20, 20), hours: 22)
+        let second = fast(start: date(2026, 10, 21, 20), hours: nil)
+        let range = FastingEngine.endRange(of: first, in: [second, first], now: date(2026, 10, 22, 9))
+
+        XCTAssertEqual(range.lowerBound, first.startedAt)
+        XCTAssertEqual(range.upperBound, second.startedAt)
+    }
+
+    func test_endRange_openFast_stopsAtNow() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        let now = date(2026, 10, 21, 18)
+        XCTAssertEqual(FastingEngine.endRange(of: open, in: [open], now: now).upperBound, now)
+    }
+
+    func test_startRange_stopsAtPreviousFastEnd() {
+        let first = fast(start: date(2026, 10, 19, 20), hours: 16)
+        let second = fast(start: date(2026, 10, 20, 20), hours: 16)
+        let range = FastingEngine.startRange(of: second, in: [second, first], now: date(2026, 10, 22, 9))
+
+        XCTAssertEqual(range.lowerBound, first.endedAt)
+        XCTAssertEqual(range.upperBound, second.endedAt)
+    }
 }
 
 /// Store-level round trip against the in-memory SwiftData container.
@@ -294,5 +320,39 @@ final class FastingStoreTests: XCTestCase {
     func test_lastPlan_defaultsToSixteenEight() {
         XCTAssertEqual(store.lastPlan.plan, .sixteen)
         XCTAssertEqual(store.lastPlan.hours, 16)
+    }
+
+    func test_endAtEarlierTime_savesTheRealLength() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false, at: start)
+        let ate = start.addingTimeInterval(12 * 3600)
+        store.end(at: ate, now: start.addingTimeInterval(18 * 3600))
+
+        XCTAssertEqual(store.ended.first?.endedAt, ate)
+        XCTAssertFalse(store.ended.first.map(FastingEngine.metGoal) ?? true)
+    }
+
+    func test_updateEnded_movesEndEarlier() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false, at: start)
+        store.end(at: start.addingTimeInterval(22 * 3600))
+        guard let id = store.ended.first?.id else { return XCTFail("Expected an ended fast") }
+
+        store.updateEnded(id: id, startedAt: start, endedAt: start.addingTimeInterval(14 * 3600))
+
+        XCTAssertEqual(store.ended.first?.endedAt, start.addingTimeInterval(14 * 3600))
+    }
+
+    func test_updateEnded_pastNextFastStart_clampsToThatStart() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false, at: start)
+        store.end(at: start.addingTimeInterval(16 * 3600))
+        guard let id = store.ended.first?.id else { return XCTFail("Expected an ended fast") }
+        let nextStart = start.addingTimeInterval(20 * 3600)
+        store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false, at: nextStart)
+
+        store.updateEnded(id: id, startedAt: start, endedAt: start.addingTimeInterval(30 * 3600))
+
+        XCTAssertEqual(store.sessions.first { $0.id == id }?.endedAt, nextStart)
     }
 }

@@ -54420,6 +54420,76 @@
           }
         }
       }
+    },
+    "End at": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta kl."
+          }
+        }
+      }
+    },
+    "Ended": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avslutades"
+          }
+        }
+      }
+    },
+    "Fasted %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastade %@"
+          }
+        }
+      }
+    },
+    "Edit fast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera fasta"
+          }
+        }
+      }
+    },
+    "Edits when the fast started and ended": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar när fastan började och slutade"
+          }
+        }
+      }
+    },
+    "If you've eaten, end the fast at the time you ate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du har ätit, avsluta fastan vid tiden du åt."
+          }
+        }
+      }
+    },
+    "Still fasting?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastar du fortfarande?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

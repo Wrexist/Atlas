@@ -10,6 +10,10 @@ struct FastingSheet: View {
     @State private var customHours: Double = FastingProtocol.custom.defaultFastingHours
     @State private var remindsAtEnd = false
     @State private var confirmsEarlyEnd = false
+    /// When the fast actually ended, if earlier than the tap on End.
+    /// Nil follows the clock.
+    @State private var endsAt: Date?
+    @State private var editingFast: FastSession?
 
     private var targetHours: Double {
         plan == .custom ? customHours : plan.defaultFastingHours
@@ -57,6 +61,9 @@ struct FastingSheet: View {
             }
             .onAppear(perform: seedFromHistory)
             .endFastEarlyConfirmation(isPresented: $confirmsEarlyEnd) { endFast() }
+            .sheet(item: $editingFast) { fast in
+                FastTimesEditor(fast: fast, store: store)
+            }
         }
     }
 
@@ -184,9 +191,22 @@ struct FastingSheet: View {
             )
             .font(AppFont.body)
             .foregroundStyle(AppColor.textPrimary)
+            // Remembered to tap End hours after eating: end it then
+            // instead, so the fast isn't saved hours too long.
+            DatePicker(
+                "End at",
+                selection: Binding(
+                    get: { endsAt ?? now },
+                    set: { endsAt = $0 }
+                ),
+                in: FastingEngine.endRange(of: active, in: store.sessions, now: now),
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .font(AppFont.body)
+            .foregroundStyle(AppColor.textPrimary)
             reminderToggle
             PrimaryCTAButton(title: "End fast", icon: "stop.fill") {
-                if FastingEngine.remaining(active, at: Date()) > 0 {
+                if FastingEngine.remaining(active, at: endsAt ?? Date()) > 0 {
                     confirmsEarlyEnd = true
                 } else {
                     endFast()
@@ -237,8 +257,14 @@ struct FastingSheet: View {
                     .foregroundStyle(AppColor.textSecondary)
             } else {
                 ForEach(ended.prefix(20)) { fast in
-                    FastHistoryRow(fast: fast)
-                        .contextMenu {
+                    Button {
+                        editingFast = fast
+                    } label: {
+                        FastHistoryRow(fast: fast)
+                    }
+                    .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                    .accessibilityHint("Edits when the fast started and ended")
+                    .contextMenu {
                             Button("Delete", systemImage: "trash", role: .destructive) {
                                 store.delete(id: fast.id)
                             }
@@ -270,7 +296,8 @@ struct FastingSheet: View {
     }
 
     private func endFast() {
-        store.end()
+        store.end(at: endsAt ?? Date())
+        endsAt = nil
         Haptics.success()
     }
 
@@ -320,6 +347,77 @@ private struct FastingStageRow: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+/// Start and end of a finished fast, for one ended hours after the user
+/// ate. The pickers hold the bounds `FastingStore.updateEnded` clamps to,
+/// so history never overlaps or runs into the future.
+private struct FastTimesEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    let fast: FastSession
+    let store: FastingStore
+    @State private var startedAt: Date
+    @State private var endedAt: Date
+
+    init(fast: FastSession, store: FastingStore) {
+        self.fast = fast
+        self.store = store
+        _startedAt = State(initialValue: fast.startedAt)
+        _endedAt = State(initialValue: fast.endedAt ?? fast.startedAt)
+    }
+
+    var body: some View {
+        NavigationStack {
+            TimelineView(.everyMinute) { context in
+                pickers(now: context.date)
+            }
+            .padding(Spacing.screenPadding)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(AppColor.background.ignoresSafeArea())
+            .navigationTitle("Edit fast")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func pickers(now: Date) -> some View {
+        let earliest = FastingEngine.startRange(of: fast, in: store.sessions, now: now).lowerBound
+        let latest = FastingEngine.endRange(of: fast, in: store.sessions, now: now).upperBound
+        return VStack(alignment: .leading, spacing: Spacing.md) {
+            DatePicker(
+                "Started",
+                selection: $startedAt,
+                in: min(earliest, endedAt)...endedAt,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            DatePicker(
+                "Ended",
+                selection: $endedAt,
+                in: startedAt...max(startedAt, latest),
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            Text("Fasted \(FastingEngine.clock(max(0, endedAt.timeIntervalSince(startedAt))))")
+                .font(AppFont.caption2)
+                .monospacedDigit()
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .font(AppFont.body)
+        .foregroundStyle(AppColor.textPrimary)
+    }
+
+    private func save() {
+        store.updateEnded(id: fast.id, startedAt: startedAt, endedAt: endedAt)
+        Haptics.success()
+        dismiss()
     }
 }
 
