@@ -170,3 +170,8 @@ test('test_todayOf_malformedOrFarOffDay_fallsBackToServerUTCDate', () => {
   }
   assert.equal(todayOf('2027-01-04', now), '2027-01-04');
 });
+
+test('test_system_yearlessPrintedDate_resolvesToTheNearestYear', () => {
+  const { system } = buildFridgeScanRequest({ image: JPEG });
+  assert.match(system, /no year, use the year that puts it closest to today/);
+});
