@@ -3302,6 +3302,9 @@ final class DataStore {
         // scheduled entries before the status change lands.
         performCycleAutoCompletion()
         regenerateTodayEntries()
+        // Meals or doses logged on another device, or before a new day's
+        // ledger, would otherwise wait for the next local edit to count.
+        accrueMomentumIfNeeded()
         // Today, the widget and the Watch read the saved targets, so they
         // follow the estimate without waiting for the Meals view to appear.
         refreshAdaptiveTargets(asOf: now)

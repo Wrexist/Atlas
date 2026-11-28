@@ -7525,6 +7525,16 @@
         }
       }
     },
+    "Log anything today to start your score.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga något idag för att starta din poäng."
+          }
+        }
+      }
+    },
     "Log Weight": {
       "localizations": {
         "sv": {

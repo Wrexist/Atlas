@@ -468,6 +468,23 @@ final class DataStoreTests: XCTestCase {
 
     // MARK: - Atlas Score day boundary
 
+    /// A meal that reached the profile without a local save (a sync pull)
+    /// still counts once Atlas comes to the foreground.
+    func test_handleAppActivation_mealInProfileNotYetBanked_banksTodaysPoints() {
+        store.profile.atlasScore = 0
+        store.profile.momentumAwardedToday = 0
+        store.profile.lastMomentumAwardDay = nil
+        store.profile.mealHistory = [MealEntry(
+            date: Date(), category: .lunch, name: "Salad",
+            calories: 500, proteinG: 30, carbsG: 40, fatG: 20, source: .manual
+        )]
+
+        store.handleAppActivation()
+
+        XCTAssertGreaterThan(store.profile.atlasScore, 0)
+        XCTAssertEqual(store.momentum.todayEarned, store.profile.momentumAwardedToday)
+    }
+
     func test_momentumSnapshot_dayAfterAward_reportsNothingEarnedToday() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
