@@ -224,9 +224,11 @@ struct DailyPlanCard: View {
                 .font(AppFont.caption2)
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColor.textSecondary)
-            Text(slot.caption)
-                .font(AppFont.caption2)
-                .foregroundStyle(AppColor.textTertiary)
+            if let caption = slot.caption {
+                Text(caption)
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)

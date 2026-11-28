@@ -332,4 +332,9 @@ final class DailyScheduleEngineTests: XCTestCase {
         XCTAssertEqual(notes.count, 1)
         XCTAssertEqual(plan.conflictCount, 0)
     }
+
+    func test_caption_midday_isNilBecauseTitleSaysIt() {
+        XCTAssertNil(DailyScheduleEngine.DaySlot.midday.caption)
+        XCTAssertNotNil(DailyScheduleEngine.DaySlot.preBed.caption)
+    }
 }

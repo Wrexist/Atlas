@@ -51928,16 +51928,6 @@
         }
       }
     },
-    "Around midday": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mitt på dagen"
-          }
-        }
-      }
-    },
     "Below your usual range": {
       "localizations": {
         "sv": {

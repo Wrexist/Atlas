@@ -50,12 +50,14 @@ enum DailyScheduleEngine {
             }
         }
 
-        var caption: String {
+        /// Nil when the title already says it: "Midday" needs no
+        /// "Around midday" beside it.
+        var caption: String? {
             switch self {
             case .morningFasted:    return String(localized: "On waking, empty stomach")
             case .morning:          return String(localized: "Early in the day")
             case .morningWithFood:  return String(localized: "After breakfast")
-            case .midday:           return String(localized: "Around midday")
+            case .midday:           return nil
             case .preWorkout:       return String(localized: "30–45 min before training")
             case .postWorkout:      return String(localized: "Within 30 min of training")
             case .evening:          return String(localized: "Late afternoon / evening")
