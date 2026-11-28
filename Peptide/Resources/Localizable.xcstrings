@@ -6370,7 +6370,7 @@
         }
       }
     },
-    "<1 min": {
+    "<1m": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -14290,6 +14290,16 @@
         }
       }
     },
+    "Chronological age %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kronologisk ålder %lld"
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "sv": {
@@ -17693,6 +17703,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dagar"
+          }
+        }
+      }
+    },
+    "Days logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggade dagar"
           }
         }
       }
@@ -56010,12 +56030,12 @@
         }
       }
     },
-    "On — open Today to read it. Turn on notifications for the Sunday reminder.": {
+    "On — it shows on Today on Sundays and Mondays. Turn on notifications for the Sunday reminder.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "På – öppna Idag för att läsa den. Slå på aviseringar för söndagspåminnelsen."
+            "value": "På – den visas på Idag på söndagar och måndagar. Slå på aviseringar för söndagspåminnelsen."
           }
         }
       }

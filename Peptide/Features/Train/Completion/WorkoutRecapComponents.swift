@@ -14,6 +14,7 @@ struct RecapInfoButton<Notes: View>: View {
             Label(title, systemImage: "info.circle")
                 .labelStyle(InfoLabelStyle(showsTitle: showsTitle))
                 .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.accentPrimary)
                 .frame(minHeight: Spacing.minimumHitTarget)
                 .contentShape(Rectangle())
         }
@@ -153,8 +154,11 @@ struct RecapMetrics: View {
             // and labels sit on the same lines.
             Image(systemName: icon).foregroundStyle(AppColor.accentPrimary).accessibilityHidden(true)
                 .frame(height: iconRowHeight, alignment: .bottomLeading)
+            // One line, number and unit together: a narrow column shrinks
+            // the pair rather than leaving the unit alone on a second line.
             valueText(value).monospacedDigit().contentTransition(.numericText())
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             Text(title).font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -169,7 +173,7 @@ struct RecapMetrics: View {
         let parts = value.split(separator: " ", maxSplits: 1)
         if parts.count == 2, String(parts[1]) == unit.weightSuffix {
             return Text(String(parts[0])).font(AppFont.title)
-                + Text(" " + String(parts[1])).font(AppFont.subheadline)
+                + Text("\u{00A0}" + String(parts[1])).font(AppFont.subheadline)
         }
         return Text(value).font(AppFont.title)
     }

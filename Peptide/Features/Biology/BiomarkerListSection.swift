@@ -33,27 +33,18 @@ struct BiomarkerListSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline) {
-                HomeSectionHeader(title: "Biomarkers")
-                if onEditTapped != nil {
-                    Button {
-                        onEditTapped?()
-                    } label: {
-                        Text("Edit")
-                            .font(AppFont.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(AppColor.accentPrimary)
-                            // Trailing, so the word ends on the card edge
-                            // instead of centring inside a 44 pt target.
-                            .frame(
-                                minWidth: Spacing.minimumHitTarget,
-                                minHeight: Spacing.minimumHitTarget,
-                                alignment: .trailing
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .fixedSize()
+            // Title and Edit share a row while the word fits whole; at
+            // the largest text sizes Edit drops below rather than
+            // hyphenating the title.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    HomeSectionHeader(title: "Biomarkers").fixedSize()
+                    Spacer(minLength: Spacing.sm)
+                    editButton
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    HomeSectionHeader(title: "Biomarkers")
+                    editButton
                 }
             }
 
@@ -95,6 +86,31 @@ struct BiomarkerListSection: View {
     /// identical ghost tiles in a row only repeated it. Per-tile ghosts
     /// stay when the reasons differ.
     @ViewBuilder
+
+    @ViewBuilder
+    private var editButton: some View {
+        if onEditTapped != nil {
+            Button {
+                onEditTapped?()
+            } label: {
+                Text("Edit")
+                    .font(AppFont.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColor.accentPrimary)
+                    // Trailing, so the word ends on the card edge
+                    // instead of centring inside a 44 pt target.
+                    .frame(
+                        minWidth: Spacing.minimumHitTarget,
+                        minHeight: Spacing.minimumHitTarget,
+                        alignment: .trailing
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
+    }
+
     private func awaitingWearableTiles(_ biomarkers: [Biomarker]) -> some View {
         let reasons = Set(biomarkers.map { awaitingReason(for: $0) })
         if biomarkers.count > 1, reasons.count == 1, let reason = reasons.first {

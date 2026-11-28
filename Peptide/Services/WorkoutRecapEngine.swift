@@ -9,7 +9,7 @@ enum WorkoutRecapEngine {
             case .notTracked: return String(localized: "Not tracked")
             case .unavailable: return "—"
             case .tracked(let seconds):
-                if seconds < 60 { return String(localized: "<1 min") }
+                if seconds < 60 { return String(localized: "<1m") }
                 let formatter = DateComponentsFormatter()
                 formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute]
                 formatter.unitsStyle = .abbreviated

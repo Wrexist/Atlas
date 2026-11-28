@@ -329,17 +329,21 @@ struct BioAgeHeroSection: View {
     private func unlockedSummary(estimate: BiologicalAgeEngine.Estimate) -> some View {
         VStack(spacing: Spacing.sm) {
             deltaBadge(for: estimate)
-            Text(contextLine(for: estimate))
-                .font(AppFont.scaled(13, weight: .medium))
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.center)
+            // One line when it fits; otherwise age and confidence stack,
+            // so a wrap never leaves the separator dangling.
+            ViewThatFits(in: .horizontal) {
+                Text("Chronological age \(chronologicalAge) · \(confidence(of: estimate))")
+                Text(verbatim: String(localized: "Chronological age \(chronologicalAge)") + "\n" + confidence(of: estimate))
+            }
+            .font(AppFont.scaled(13, weight: .medium))
+            .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(.center)
             explainButton
         }
     }
 
-    private func contextLine(for estimate: BiologicalAgeEngine.Estimate) -> String {
-        let confidence = Self.confidenceLabel(estimate.confidence)
-        return String(localized: "Chronological age \(chronologicalAge) · \(confidence)")
+    private func confidence(of estimate: BiologicalAgeEngine.Estimate) -> String {
+        Self.confidenceLabel(estimate.confidence)
     }
 
     /// Three words for a 0…1 score. Deliberately coarse — a percentage

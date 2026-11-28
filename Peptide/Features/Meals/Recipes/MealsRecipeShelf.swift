@@ -100,6 +100,7 @@ private struct RecipeShelfCard: View {
 
     private static let width: CGFloat = 196
     private static let photoHeight: CGFloat = 148
+    private static let logButtonSize: CGFloat = 32
 
     var body: some View {
         NavigationLink {
@@ -117,14 +118,18 @@ private struct RecipeShelfCard: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
-                    Text("\(recipe.calories) kcal · \(Int(recipe.proteinG.rounded())) g protein")
-                        .font(AppFont.caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(2, reservesSpace: true)
-                        // Room for the log button, which floats beside
-                        // this line only; the title takes the full width.
-                        .padding(.trailing, Spacing.minimumHitTarget)
+                    // The log button floats over the slot beside this
+                    // line (a button can't sit inside the link), so the
+                    // slot gives it its own row, clear of the title.
+                    HStack(alignment: .center, spacing: Spacing.xs) {
+                        Text("\(recipe.calories) kcal · \(Int(recipe.proteinG.rounded())) g protein")
+                            .font(AppFont.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                            .lineLimit(2, reservesSpace: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Color.clear.frame(width: Self.logButtonSize, height: Self.logButtonSize)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, Spacing.xs)
@@ -141,10 +146,11 @@ private struct RecipeShelfCard: View {
                 .padding(Spacing.md)
         }
         .overlay(alignment: .bottomTrailing) {
-            // Kept within the macros line's two rows, clear of the title.
+            // Over the macros row's slot: the card's padding plus the
+            // text block's bottom inset.
             logButton
-                .padding(.horizontal, Spacing.md)
-                .padding(.bottom, Spacing.sm)
+                .padding(.trailing, Spacing.sm)
+                .padding(.bottom, Spacing.sm + Spacing.xs)
         }
         .contextMenu { RecipeFavoriteMenuItem(recipe: recipe) }
     }
@@ -165,7 +171,7 @@ private struct RecipeShelfCard: View {
                 // with the ink made for it.
                 .foregroundStyle(justLogged ? AppColor.onAccent : AppColor.accentInkOnWash)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 32)
+                .frame(width: Self.logButtonSize, height: Self.logButtonSize)
                 .background(Circle().fill(justLogged ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.18)))
                 .minimumHitArea()
         }

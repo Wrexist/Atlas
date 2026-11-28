@@ -41,7 +41,7 @@ final class WorkoutRecapTests: XCTestCase {
     func test_durationBranchesAndPauses() {
         var s = WorkoutRecapFixture.push()
         s.finishedAt = s.startedAt.addingTimeInterval(59)
-        XCTAssertEqual(WorkoutRecapEngine.duration(of: s).label, "<1 min")
+        XCTAssertEqual(WorkoutRecapEngine.duration(of: s).label, "<1m")
         s.focus?.timing = .notTracked
         XCTAssertEqual(WorkoutRecapEngine.duration(of: s), .notTracked)
         s.focus?.timing = .tracked

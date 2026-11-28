@@ -115,13 +115,21 @@ struct BiomarkerTile: View {
         }
     }
 
+    /// One line joined by " · " when it fits; otherwise each part on its
+    /// own line, so a wrap never leaves the separator dangling.
     private var footer: some View {
-        Text(footerText)
-            .font(AppFont.scaled(11, weight: .medium))
-            .foregroundStyle(AppColor.textSecondary)
-            // Small cards pair up: both footers keep two lines so the two
-            // trend lines above them sit on one level.
-            .lineLimit(2, reservesSpace: size == .small)
+        ViewThatFits(in: .horizontal) {
+            footerLine(footerParts.joined(separator: " · "))
+            footerLine(footerParts.joined(separator: "\n"))
+        }
+        .font(AppFont.scaled(11, weight: .medium))
+        .foregroundStyle(AppColor.textSecondary)
+    }
+
+    private func footerLine(_ text: String) -> some View {
+        // Small cards pair up: both footers keep two lines so the two
+        // trend lines above them sit on one level.
+        Text(text).lineLimit(2, reservesSpace: size == .small)
     }
 
     /// An empty card names the next step, not the missing data: "No
@@ -205,13 +213,13 @@ struct BiomarkerTile: View {
         return BiomarkerSeriesService.formatValue(biomarker.displayValue(latest, for: unit), for: biomarker)
     }
 
-    /// "14-day avg 58 ms · Steady", or the stale note once the reading is
+    /// "14-day avg 58 ms" and "Steady", or the stale note once the reading is
     /// old. The window is named because the detail sheet opens on 30 days.
     /// A lab reading always leads with its panel name, so the number
     /// never stands alone.
-    private var footerText: String {
+    private var footerParts: [String] {
         if let context = snapshot.contextLabel {
-            return [context, snapshot.staleNote()].compactMap { $0 }.joined(separator: " · ")
+            return [context, snapshot.staleNote()].compactMap { $0 }
         }
         let verb = snapshot.changeText.components(separatedBy: " · ").first ?? ""
         var parts: [String] = []
@@ -226,7 +234,7 @@ struct BiomarkerTile: View {
         } else if !verb.isEmpty {
             parts.append(verb)
         }
-        return parts.joined(separator: " · ")
+        return parts
     }
 
     private var trendArrow: String? {
