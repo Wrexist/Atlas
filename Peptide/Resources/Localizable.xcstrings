@@ -4829,6 +4829,28 @@
         }
       }
     },
+    "%lld-day meal streak": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dags måltidssvit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagars måltidssvit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld-day streak · next: %@": {
       "localizations": {
         "sv": {
