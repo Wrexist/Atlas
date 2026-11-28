@@ -2212,9 +2212,21 @@
     "%lld custom": {
       "localizations": {
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld egna"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld eget"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld egna"
+                }
+              }
+            }
           }
         }
       }
@@ -3953,6 +3965,46 @@
         }
       }
     },
+    "%lld peptides selected": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld peptide selected"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld peptides selected"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld peptid vald"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld peptider valda"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld peptides targeting %@. Diminishing returns likely.": {
       "localizations": {
         "sv": {
@@ -4220,9 +4272,21 @@
     "%lld selected": {
       "localizations": {
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld valda"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld valt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld valda"
+                }
+              }
+            }
           }
         }
       }
@@ -42243,7 +42307,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Din vecka i sammandrag – %lld daglig incheckning loggade."
+                  "value": "Din vecka i sammandrag – %lld daglig incheckning loggad."
                 }
               },
               "other": {
@@ -52387,9 +52451,21 @@
     "%lld not logged": {
       "localizations": {
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld inte loggade"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld inte loggad"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld inte loggade"
+                }
+              }
+            }
           }
         }
       }
@@ -53884,9 +53960,21 @@
     "%lld taken": {
       "localizations": {
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld tagna"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tagen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tagna"
+                }
+              }
+            }
           }
         }
       }
