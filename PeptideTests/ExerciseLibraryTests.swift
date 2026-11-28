@@ -76,6 +76,14 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(library.steps(for: squat, locale: Locale(identifier: "en_US")), squat.instructions)
     }
 
+    func test_stepsAfterWarmup_decodeNothingMore() async throws {
+        await library.warmTranslations(for: "sv")
+        let decodes = library.translationDecodeCount
+        let squat = try XCTUnwrap(library.lookup(id: "Barbell_Squat"))
+        XCTAssertNotEqual(library.steps(for: squat, locale: Locale(identifier: "sv_SE")), squat.instructions)
+        XCTAssertEqual(library.translationDecodeCount, decodes)
+    }
+
     func test_translatedSteps_withoutFile_isEmpty() {
         XCTAssertTrue(ExerciseLibrary.translatedSteps(language: "en").isEmpty)
     }

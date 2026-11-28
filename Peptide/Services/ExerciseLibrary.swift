@@ -46,6 +46,8 @@ final class ExerciseLibrary {
     /// How many times the bundled catalog has been decoded, so a test can
     /// tell concurrent `load()` calls apart from coalesced ones.
     @ObservationIgnored private(set) var decodeCount = 0
+    /// How many times a translations file has been decoded, on either path.
+    @ObservationIgnored private(set) var translationDecodeCount = 0
 
     private init() {}
 
@@ -60,11 +62,24 @@ final class ExerciseLibrary {
         return translations(for: language)[exercise.id] ?? exercise.instructions
     }
 
+    /// Synchronous on a miss, which only an in-app language switch or a
+    /// tap before `warmTranslations` finishes should hit.
     private func translations(for language: String) -> [String: [String]] {
         if let cached = stepsByLanguage[language] { return cached }
+        translationDecodeCount += 1
         let loaded = Self.translatedSteps(language: language)
         stepsByLanguage[language] = loaded
         return loaded
+    }
+
+    /// Decodes `language`'s steps off the main actor. The Swedish file is
+    /// ~580 KB, and decoded lazily from the detail view's body it stalled
+    /// the push of the first exercise opened after each launch.
+    func warmTranslations(for language: String) async {
+        guard language != "en", stepsByLanguage[language] == nil else { return }
+        translationDecodeCount += 1
+        let steps = await Task.detached(priority: .utility) { Self.translatedSteps(language: language) }.value
+        if stepsByLanguage[language] == nil { stepsByLanguage[language] = steps }
     }
 
     /// `exercise-instructions.<language>.json`: bundled exercise id to its
@@ -130,6 +145,9 @@ final class ExerciseLibrary {
         // happens to open a recap or create another one.
         reloadCustomExercises()
         isLoaded = true
+        // Not awaited: callers of `load()` need the catalog, not the steps.
+        let language = AppLanguage.current?.rawValue ?? "en"
+        Task { await warmTranslations(for: language) }
         AppLog.training.info(
             "ExerciseLibrary loaded \(decoded.count, privacy: .public) exercises in \(Int(Date().timeIntervalSince(started) * 1000), privacy: .public)ms"
         )
