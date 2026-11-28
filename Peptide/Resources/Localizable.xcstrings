@@ -54538,6 +54538,16 @@
           }
         }
       }
+    },
+    "Your own numbers stay fixed. Tap Use these targets to let them follow your expenditure.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina egna värden ligger fast. Tryck på Använd de här målen så följer de din förbrukning."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
