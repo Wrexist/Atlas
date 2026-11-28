@@ -21,6 +21,16 @@ struct HealthJournalCard: View {
         return HealthJournalEntry.withCheckInMoods(entries, outcomes: outcomes, addingCheckInDays: true).first
     }
 
+    /// Days Ask Atlas can reflect on: noted days and check-in days alike,
+    /// since a mood picked here is stored as the check-in, not a note.
+    private var reflectableDayCount: Int {
+        HealthJournalEntry.withCheckInMoods(
+            store.entries,
+            outcomes: dataStore.profile.outcomeHistory,
+            addingCheckInDays: true
+        ).count
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(alignment: .firstTextBaseline) {
@@ -42,7 +52,7 @@ struct HealthJournalCard: View {
                     if let today {
                         noteRow(today)
                     }
-                    if store.entries.count >= 3 {
+                    if reflectableDayCount >= 3 {
                         Button(action: onReflect) {
                             Label("Find patterns in your journal", systemImage: "sparkles")
                                 .font(AppFont.scaled(16, weight: .semibold))
