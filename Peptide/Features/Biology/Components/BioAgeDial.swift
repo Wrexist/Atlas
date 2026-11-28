@@ -30,6 +30,7 @@ struct BioAgeDial: View {
     var showsScale = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The pulse clock stops while the dial is scrolled out of view.
     @State private var isOnScreen = true
 
@@ -207,11 +208,10 @@ struct BioAgeDial: View {
         let x = sin(radians) * radius
         let y = -cos(radians) * radius
         return Text(Self.yearLabel(value))
-            .font(AppFont.scaled(13, weight: .semibold))
             // Placed at a fixed gap outside the arc, so the label stops
             // growing before it reaches the stroke; the scale is spoken
             // in full by the dial's accessibility label.
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .font(AppFont.scaled(13, weight: .semibold, in: min(typeSize, .xLarge)))
             .foregroundStyle(AppColor.textSecondary)
             .offset(x: x, y: y)
     }
