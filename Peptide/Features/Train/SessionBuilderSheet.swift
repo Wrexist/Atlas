@@ -184,7 +184,7 @@ struct SessionBuilderSheet: View {
                     section("Train with it") {
                         VStack(alignment: .leading, spacing: Spacing.sm) {
                             chips(focus.companions.filter { !resting.contains($0) },
-                                  tint: Self.companionChipColor,
+                                  tint: { _ in Self.companionChipColor },
                                   isSelected: { companions.contains($0) },
                                   action: toggleCompanion)
                             if !resting.isEmpty {
@@ -701,8 +701,12 @@ struct SessionBuilderSheet: View {
                 .font(AppFont.scaled(13, weight: .semibold))
                 .foregroundStyle(AppColor.textSecondary)
                 .accessibilityAddTraits(.isHeader)
-            chips(category.targets, tint: Self.focusChipColor,
-                  isSelected: { $0 == focus }) { target in
+            // Companions read selected here too, in their own blue: plain
+            // chips below the filled ones above said the same muscle was
+            // both in and out of the workout.
+            chips(category.targets,
+                  tint: { $0 != focus && companions.contains($0) ? Self.companionChipColor : Self.focusChipColor },
+                  isSelected: { $0 == focus || companions.contains($0) }) { target in
                 select(target)
                 listPicks += 1
             }
@@ -711,13 +715,13 @@ struct SessionBuilderSheet: View {
 
     private func chips(
         _ targets: [Target],
-        tint: Color,
+        tint: @escaping (Target) -> Color,
         isSelected: @escaping (Target) -> Bool,
         action: @escaping (Target) -> Void
     ) -> some View {
         FlowLayout(spacing: Spacing.chipSpacing) {
             ForEach(targets, id: \.self) { target in
-                GlassChip(LocalizedStringKey(target.displayName), tint: tint, style: .prominent,
+                GlassChip(LocalizedStringKey(target.displayName), tint: tint(target), style: .prominent,
                           isSelected: isSelected(target)) {
                     action(target)
                 }
