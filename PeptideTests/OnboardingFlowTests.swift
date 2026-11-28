@@ -291,4 +291,43 @@ final class OnboardingFlowTests: XCTestCase {
     func test_programSummary_nonTrainingGoal_hidesTheRow() {
         XCTAssertNil(OnboardingPlanEngine.programSummary(goal: .betterSleep, daysPerWeek: 4))
     }
+
+    // MARK: - Nutrition targets on a re-run
+
+    private var savedMetrics: BodyMetrics {
+        BodyMetrics(
+            weightKg: 82, heightCm: 180, age: 35, sex: .male, activityLevel: .moderate, unit: .metric,
+            ageRecordedAt: Date(timeIntervalSince1970: 1_760_000_000)
+        )
+    }
+
+    func test_rerunWithUnchangedMetrics_keepsSavedTargets() {
+        XCTAssertFalse(OnboardingPlanEngine.shouldWriteNutritionTargets(
+            hasSavedTargets: true, metrics: savedMetrics, savedMetrics: savedMetrics,
+            goalRaw: "buildMuscle", savedGoalRaw: "buildMuscle"
+        ))
+    }
+
+    func test_rerunWithChangedWeight_rewritesTargets() {
+        var changed = savedMetrics
+        changed.weightKg = 78
+        XCTAssertTrue(OnboardingPlanEngine.shouldWriteNutritionTargets(
+            hasSavedTargets: true, metrics: changed, savedMetrics: savedMetrics,
+            goalRaw: "buildMuscle", savedGoalRaw: "buildMuscle"
+        ))
+    }
+
+    func test_rerunWithChangedGoal_rewritesTargets() {
+        XCTAssertTrue(OnboardingPlanEngine.shouldWriteNutritionTargets(
+            hasSavedTargets: true, metrics: savedMetrics, savedMetrics: savedMetrics,
+            goalRaw: "loseFat", savedGoalRaw: "buildMuscle"
+        ))
+    }
+
+    func test_firstRunWithoutTargets_writesTargets() {
+        XCTAssertTrue(OnboardingPlanEngine.shouldWriteNutritionTargets(
+            hasSavedTargets: false, metrics: savedMetrics, savedMetrics: savedMetrics,
+            goalRaw: "buildMuscle", savedGoalRaw: "buildMuscle"
+        ))
+    }
 }

@@ -12,11 +12,13 @@ enum DailyReminderScheduler {
     nonisolated static let mealRepeatCategoryID = "MEAL_REMINDER_REPEAT"
     nonisolated static let workoutCategoryID = "WORKOUT_REMINDER"
     nonisolated static let weighInCategoryID = "WEIGH_IN_REMINDER"
+    nonisolated static let supplementCategoryID = "SUPPLEMENT_REMINDER"
 
     nonisolated static let scanMealAction = "SCAN_MEAL"
     nonisolated static let repeatMealAction = "REPEAT_MEAL"
     nonisolated static let startWorkoutAction = "START_WORKOUT"
     nonisolated static let logWeightAction = "LOG_WEIGHT"
+    nonisolated static let supplementTakenAction = "SUPPLEMENT_TAKEN"
 
     private static var inFlight: Task<Void, Never>?
 
@@ -41,6 +43,7 @@ enum DailyReminderScheduler {
 
         let profile = dataStore.profile
         let calendar = Calendar.current
+        await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         let supplementReminders = SupplementEngine.reminderPlan(profile.supplements, now: Date(), calendar: calendar)
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
@@ -53,22 +56,48 @@ enum DailyReminderScheduler {
         // whole horizon ran one SwiftData fetch per future day.
         let today = calendar.startOfDay(for: Date())
         let trainedDays = dataStore.workoutSummary(for: today).count > 0 ? [today] : []
+        let thisWeek = dataStore.trainedDaysInWeek(of: today, calendar: calendar)
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
             now: Date(),
             calendar: calendar
         ) { kind, day in
-            isAlreadyDone(kind, day: day, profile: profile, trainedDays: trainedDays, calendar: calendar)
+            isAlreadyDone(kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek, calendar: calendar)
         }
 
         for reminder in planned {
             await add(reminder.id, content: content(for: reminder, profile: profile, calendar: calendar), trigger: reminder.trigger)
         }
         for reminder in supplementReminders {
-            await add(reminder.id, content: supplementContent(for: reminder.supplement), trigger: reminder.trigger)
+            await add(reminder.id, content: supplementContent(for: reminder.supplements), trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
+    }
+
+    /// Clears delivered reminders that no longer ask for anything, so
+    /// Notification Center shows only what is still open: one done since
+    /// it arrived, or one from an earlier day.
+    private static func withdrawFinishedDeliveries(dataStore: DataStore, calendar: Calendar) async {
+        let center = UNUserNotificationCenter.current()
+        let now = Date()
+        let finished = await center.deliveredNotifications()
+            .filter { $0.request.identifier.hasPrefix(NotificationService.dailyIDPrefix) }
+            .filter { delivered in
+                let day = delivered.date
+                guard calendar.isDate(day, inSameDayAs: now) else { return true }
+                if kind(forRequestID: delivered.request.identifier) != nil {
+                    return isAlreadyDone(requestID: delivered.request.identifier, on: day, dataStore: dataStore, calendar: calendar)
+                }
+                let ids = delivered.request.content.userInfo["supplementIds"] as? [String] ?? []
+                return !ids.isEmpty && dataStore.profile.supplements
+                    .filter { ids.contains($0.id.uuidString) }
+                    .allSatisfy { SupplementEngine.isTaken($0, on: day, calendar: calendar) }
+            }
+            .map(\.request.identifier)
+        if !finished.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: finished)
+        }
     }
 
     private static func add(_ id: String, content: UNMutableNotificationContent, trigger planned: ReminderTriggerEngine.Trigger) async {
@@ -95,17 +124,24 @@ enum DailyReminderScheduler {
     static func isAlreadyDone(requestID: String, on day: Date, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
         guard let reminderKind = Self.kind(forRequestID: requestID) else { return false }
         let trainedDays = dataStore.workoutSummary(for: day).count > 0 ? [day] : []
-        return isAlreadyDone(reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, calendar: calendar)
+        let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
+        return isAlreadyDone(
+            reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek, calendar: calendar
+        )
     }
 
     /// Whether `kind` is already logged on the day containing `day`, so
     /// its reminder would only nag: a weigh-in that day, a trained day,
-    /// or a meal logged under that same category.
+    /// or a meal logged under that same category. With no training
+    /// weekdays picked, a day of a week whose target `thisWeek` already
+    /// meets is recovery, as Today's checklist calls it, so the workout
+    /// reminder stays quiet until the next week.
     static func isAlreadyDone(
         _ kind: DailyReminderKind,
         day: Date,
         profile: UserProfile,
         trainedDays: [Date],
+        thisWeek: (week: DateInterval, count: Int)? = nil,
         calendar: Calendar
     ) -> Bool {
         switch kind {
@@ -113,6 +149,7 @@ enum DailyReminderScheduler {
             profile.weightHistory.contains { calendar.isDate($0.date, inSameDayAs: day) }
         case .workout:
             trainedDays.contains { calendar.isDate($0, inSameDayAs: day) }
+                || isRecoveryDay(day, preferences: profile.trainingPreferences, thisWeek: thisWeek, calendar: calendar)
         case .breakfast, .lunch, .dinner:
             profile.mealHistory.contains {
                 $0.category == kind.mealCategory && calendar.isDate($0.date, inSameDayAs: day)
@@ -120,10 +157,26 @@ enum DailyReminderScheduler {
         }
     }
 
+    private static func isRecoveryDay(
+        _ day: Date,
+        preferences: TrainingPreferences?,
+        thisWeek: (week: DateInterval, count: Int)?,
+        calendar: Calendar
+    ) -> Bool {
+        guard let thisWeek, thisWeek.week.contains(day) else { return false }
+        return !TodayChecklistEngine.isTrainingDay(
+            preferences: preferences,
+            trainedToday: false,
+            weekTrainedDays: thisWeek.count,
+            now: day,
+            calendar: calendar
+        )
+    }
+
     static var categories: Set<UNNotificationCategory> {
         let scan = UNNotificationAction(
             identifier: scanMealAction,
-            title: String(localized: "Scan meal", comment: "Meal reminder action — opens the Meals tab"),
+            title: String(localized: "Scan meal", comment: "Meal reminder action — opens the meal scanner"),
             options: [.foreground],
             icon: UNNotificationActionIcon(systemImageName: "camera.viewfinder")
         )
@@ -147,7 +200,14 @@ enum DailyReminderScheduler {
             textInputButtonTitle: String(localized: "Save"),
             textInputPlaceholder: String(localized: "Today's weight", comment: "Weigh-in reply field placeholder")
         )
+        let supplementTaken = UNNotificationAction(
+            identifier: supplementTakenAction,
+            title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark")
+        )
         return [
+            UNNotificationCategory(identifier: supplementCategoryID, actions: [supplementTaken], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealCategoryID, actions: [scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealRepeatCategoryID, actions: [repeatMeal, scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: workoutCategoryID, actions: [startWorkout], intentIdentifiers: []),
@@ -173,7 +233,10 @@ enum DailyReminderScheduler {
             let unit = profile.bodyMetrics.unit.weightSuffix
             content.body = String(localized: "Step on the scale, then reply with today's weight in \(unit).")
             content.categoryIdentifier = weighInCategoryID
-            content.userInfo = ["deeplink": "peptidex://today"]
+            // A plain tap opens the weight sheet, not just Today.
+            if let link = QuickAction.logWeight.url?.absoluteString {
+                content.userInfo = ["deeplink": link]
+            }
         case .workout:
             content.title = String(localized: "Training day")
             content.body = String(localized: "Your session is on the plan — tap to get started.")
@@ -208,15 +271,28 @@ enum DailyReminderScheduler {
         return content
     }
 
-    private static func supplementContent(for supplement: Supplement) -> UNMutableNotificationContent {
+    /// One supplement keeps its name as the title; several due at the
+    /// same time share one notification listing each with its dose.
+    private static func supplementContent(for supplements: [Supplement]) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.sound = .default
         content.threadIdentifier = NotificationService.dailyIDPrefix + "supplement"
-        content.title = supplement.name
-        content.body = supplement.dose.isEmpty
-            ? String(localized: "Time for today's supplement.", comment: "Supplement reminder body without a dose")
-            : String(localized: "Time for today's dose: \(supplement.dose)", comment: "Supplement reminder body. The value is the dose, e.g. 5 g.")
-        content.userInfo = ["deeplink": "peptidex://today"]
+        if supplements.count == 1, let supplement = supplements.first {
+            content.title = supplement.name
+            content.body = supplement.dose.isEmpty
+                ? String(localized: "Time for today's supplement.", comment: "Supplement reminder body without a dose")
+                : String(localized: "Time for today's dose: \(supplement.dose)", comment: "Supplement reminder body. The value is the dose, e.g. 5 g.")
+        } else {
+            content.title = String(localized: "Supplements", comment: "Title of a reminder for several supplements due at the same time")
+            content.body = supplements
+                .map { $0.dose.isEmpty ? $0.name : "\($0.name) \($0.dose)" }
+                .joined(separator: ", ")
+        }
+        content.categoryIdentifier = supplementCategoryID
+        content.userInfo = [
+            "deeplink": "peptidex://today",
+            "supplementIds": supplements.map(\.id.uuidString),
+        ]
         return content
     }
 

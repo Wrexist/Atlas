@@ -77,6 +77,12 @@ final class NotificationService {
     /// 7 weekday slots, kept distinct from the protocol/snooze namespaces.
     nonisolated static let habitIDPrefix = "habit-"
 
+    /// Yes/no habit reminders carry a "Done" action that ticks the habit
+    /// off from the lock screen. A countable habit needs a number, so its
+    /// reminder only opens Habits.
+    nonisolated static let habitCategoryID = "HABIT_REMINDER"
+    nonisolated static let habitDoneAction = "HABIT_DONE"
+
     /// Prefix for one-shot local notifications scheduled outside the dose
     /// and habit calendar schedulers — the workout rest timer's "Rest's
     /// up" buzz and the fasting tracker's end-of-fast reminder. Before
@@ -418,6 +424,7 @@ final class NotificationService {
         currentIDs = currentIDs.filter { !$0.hasPrefix(Self.habitIDPrefix) }
 
         let calendar = Calendar.current
+        await withdrawFinishedHabitDeliveries(habits: habits, entries: entries, calendar: calendar)
         let planned = HabitReminderEngine.plan(
             habits: habits,
             entries: entries,
@@ -444,22 +451,45 @@ final class NotificationService {
         }
     }
 
+    /// Clears delivered habit reminders that no longer ask for anything:
+    /// every habit it names is done since, archived or deleted, or the
+    /// reminder is from an earlier day.
+    private func withdrawFinishedHabitDeliveries(habits: [Habit], entries: [HabitEntry], calendar: Calendar) async {
+        let now = Date()
+        let finished = await center.deliveredNotifications()
+            .filter { $0.request.identifier.hasPrefix(Self.habitIDPrefix) }
+            .filter { delivered in
+                guard calendar.isDate(delivered.date, inSameDayAs: now) else { return true }
+                let named = delivered.request.content.userInfo["habitIds"] as? [String] ?? []
+                let open = habits.filter { named.contains($0.id.uuidString) }
+                return open.allSatisfy {
+                    HabitReminderEngine.isDone($0, on: delivered.date, entries: entries, calendar: calendar)
+                }
+            }
+            .map(\.request.identifier)
+        if !finished.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: finished)
+        }
+    }
+
     /// One habit reads as itself; several due at once share one banner
     /// that names them. All habit reminders stack in one thread.
     private func habitReminderContent(for habits: [Habit], hour: Int) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
+        let ids = habits.map(\.id.uuidString)
         if habits.count == 1, let habit = habits.first {
             content.title = habit.name
             if let target = habit.targetValue {
-                content.body = String(localized: "Today's goal: \(target)", comment: "Habit reminder body — countable habits, value is the target.")
+                content.body = String(localized: "Goal today: \(target). Tap to log it.", comment: "Habit reminder body — countable habits, value is the target.")
             } else {
-                content.body = String(localized: "Time to check in.", comment: "Habit reminder body — boolean habits.")
+                content.body = String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
+                content.categoryIdentifier = Self.habitCategoryID
             }
-            content.userInfo = ["habitId": habit.id.uuidString, "deeplink": "peptidex://habits"]
+            content.userInfo = ["habitId": habit.id.uuidString, "habitIds": ids, "deeplink": "peptidex://habits"]
         } else {
             content.title = Self.habitBatchTitle(hour: hour)
             content.body = habits.map(\.name).formatted(.list(type: .and))
-            content.userInfo = ["deeplink": "peptidex://habits"]
+            content.userInfo = ["habitIds": ids, "deeplink": "peptidex://habits"]
         }
         content.sound = .default
         content.threadIdentifier = "atlas.habits"
@@ -617,7 +647,18 @@ final class NotificationService {
             actions: [markAction, snooze15, snooze30, snooze60],
             intentIdentifiers: []
         )
-        center.setNotificationCategories(DailyReminderScheduler.categories.union([category]))
+        let habitDone = UNNotificationAction(
+            identifier: Self.habitDoneAction,
+            title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "checkmark")
+        )
+        let habitCategory = UNNotificationCategory(
+            identifier: Self.habitCategoryID,
+            actions: [habitDone],
+            intentIdentifiers: []
+        )
+        center.setNotificationCategories(DailyReminderScheduler.categories.union([category, habitCategory]))
     }
 
     /// Replaces the tracked daily-reminder IDs with the set

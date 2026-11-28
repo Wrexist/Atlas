@@ -1514,11 +1514,13 @@ final class DataStore {
     /// reminder fired, not when it was tapped: Monday's reminder tapped on
     /// Tuesday fills Monday from Sunday. A no-op when that meal is already
     /// logged on the reminder's day, so a second tap can't double it.
-    func repeatMeals(_ category: MealCategory, from reminderDate: Date) {
+    /// Returns the copies logged, empty when nothing was.
+    @discardableResult
+    func repeatMeals(_ category: MealCategory, from reminderDate: Date) -> [MealEntry] {
         guard !mealEntries(for: reminderDate).contains(where: { $0.category == category }),
               let previousDay = Calendar.current.date(byAdding: .day, value: -1, to: reminderDate)
-        else { return }
-        copyMeals(from: previousDay, to: reminderDate, category: category)
+        else { return [] }
+        return copyMeals(from: previousDay, to: reminderDate, category: category)
     }
 
     /// Logs copies of `sourceDay`'s meals — one `category`, or the whole
@@ -2300,6 +2302,16 @@ final class DataStore {
         return repo.loadWorkoutSessions(startedBetween: start..<now)
             .filter { !$0.isActive }
             .map(\.dayAnchor)
+    }
+
+    /// Distinct days with a finished workout session in the calendar
+    /// week holding `date`, and that week — what Today's weekly-target
+    /// rule counts.
+    func trainedDaysInWeek(of date: Date, calendar: Calendar = .current) -> (week: DateInterval, count: Int)? {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: date) else { return nil }
+        let range = week.start..<week.end
+        let count = TrainingWeekEngine.trainedDays(repo.loadWorkoutSessions(startedBetween: range), in: range, calendar: calendar)
+        return (week, count)
     }
 
     /// (count, totalMinutes) for finished workout sessions on `date`'s
@@ -3367,6 +3379,9 @@ final class DataStore {
         // scheduled entries before the status change lands.
         performCycleAutoCompletion()
         regenerateTodayEntries()
+        // Meals or doses logged on another device, or before a new day's
+        // ledger, would otherwise wait for the next local edit to count.
+        accrueMomentumIfNeeded()
         // Today, the widget and the Watch read the saved targets, so they
         // follow the estimate without waiting for the Meals view to appear.
         refreshAdaptiveTargets(asOf: now)

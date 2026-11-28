@@ -75,6 +75,22 @@ enum OnboardingPlanEngine {
             .union([primary.rawValue])
     }
 
+    // MARK: - Nutrition targets
+
+    /// Whether the body-metrics step writes formula targets. Onboarding
+    /// replays on every reinstall over the synced profile, so targets
+    /// already saved (often tuned in Meals) are kept unless an answer they
+    /// derive from changed in this run: the metrics or the primary goal.
+    static func shouldWriteNutritionTargets(
+        hasSavedTargets: Bool,
+        metrics: BodyMetrics,
+        savedMetrics: BodyMetrics?,
+        goalRaw: String,
+        savedGoalRaw: String?
+    ) -> Bool {
+        !hasSavedTargets || metrics != savedMetrics || goalRaw != savedGoalRaw
+    }
+
     // MARK: - Schedule
 
     /// The training step's answers written over the saved preferences, so

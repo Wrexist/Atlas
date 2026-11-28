@@ -460,6 +460,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ active for %#@weeks@. %3$@ typically begins around week %4$lld."
+          },
+          "substitutions": {
+            "weeks": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weeks"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -546,6 +574,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg dagar"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ average %2$@ over %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
                     }
                   }
                 }
@@ -1198,6 +1254,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %#@exercises@"
+          },
+          "substitutions": {
+            "exercises": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg exercise"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg exercises"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1839,6 +1923,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@. %3$lld day streak, %#@total@ total."
+          },
+          "substitutions": {
+            "total": {
+              "argNum": 4,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1980,6 +2092,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld dagar gratis"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Day Free"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Days Free"
                 }
               }
             }
@@ -2314,6 +2444,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld day meal-logging streak. Best %#@best@."
+          },
+          "substitutions": {
+            "best": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2426,6 +2584,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg dagar"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld day streak. Best streak %#@best@."
+          },
+          "substitutions": {
+            "best": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
                     }
                   }
                 }
@@ -2692,6 +2878,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld dagar per vecka"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day per week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days per week"
                 }
               }
             }
@@ -4144,6 +4348,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reminder scheduled"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reminders scheduled"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -4304,6 +4526,54 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg veckor"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@sessions@\nin %#@weeks@"
+          },
+          "substitutions": {
+            "sessions": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg session"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sessions"
+                    }
+                  }
+                }
+              }
+            },
+            "weeks": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weeks"
                     }
                   }
                 }
@@ -5056,6 +5326,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg veckor"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%1$@ in %#@weeks@"
+          },
+          "substitutions": {
+            "weeks": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weeks"
                     }
                   }
                 }
@@ -7083,16 +7381,6 @@
         }
       }
     },
-    "Every day — set days in your plan": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varje dag – välj dagar i din plan"
-          }
-        }
-      }
-    },
     "Export one section": {
       "localizations": {
         "sv": {
@@ -7480,6 +7768,24 @@
                       "value": "%arg nätterna"
                     }
                   }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last %lld night from Apple Health"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last %lld nights from Apple Health"
                 }
               }
             }
@@ -9567,26 +9873,6 @@
         }
       }
     },
-    "Adherence down %lld points from last week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Följsamheten ner %lld procentenheter från förra veckan"
-          }
-        }
-      }
-    },
-    "Adherence up %lld points from last week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Följsamheten upp %lld procentenheter från förra veckan"
-          }
-        }
-      }
-    },
     "Adjust protocol": {
       "localizations": {
         "sv": {
@@ -11267,16 +11553,6 @@
         }
       }
     },
-    "Ask the AI research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga AI-researchassistenten"
-          }
-        }
-      }
-    },
     "Ask the assistant": {
       "localizations": {
         "sv": {
@@ -12196,6 +12472,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Based on %lld session per week and your starting weight."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Based on %lld sessions per week and your starting weight."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -12384,6 +12678,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Bästa: %lld dagar"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Best: %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Best: %lld days"
                 }
               }
             }
@@ -12984,6 +13296,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Build strength\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Build strength\nover %lld weeks"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -13555,6 +13885,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Kondition, HRV och vilopuls väger tyngst för säkerheten, eftersom de följer åldrandet närmast. Säkerheten ökar också för varje dag med hjärt- och sömndata, upp till %lld dagar."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cardio fitness, HRV and resting heart rate count most toward confidence, because they track aging most closely. Confidence also grows with each day of heart and sleep data, up to %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cardio fitness, HRV and resting heart rate count most toward confidence, because they track aging most closely. Confidence also grows with each day of heart and sleep data, up to %lld days."
                 }
               }
             }
@@ -15084,6 +15432,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Syringe diagram. Equivalent volume: %lld unit, more than one full 100-unit syringe."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Syringe diagram. Equivalent volume: %lld units, more than one full 100-unit syringe."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -16517,16 +16883,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kunde inte ansluta till måltidsskannern. Uppdatera Atlas till den senaste versionen, eller kontakta supporten om du redan har den."
-          }
-        }
-      }
-    },
-    "Couldn't connect to the research assistant. Update Atlas to the latest version, or contact support if you're already up to date.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kunde inte ansluta till researchassistenten. Uppdatera Atlas till den senaste versionen, eller kontakta supporten om du redan har den."
           }
         }
       }
@@ -20390,6 +20746,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %1$@ to %2$@ years over %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -21872,6 +22256,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "How your %lld free day works"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "How your %lld free days work"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -22434,6 +22836,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's been %#@days@ off-cycle — past the typical %2$lld-day rest window for this protocol length."
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -22512,6 +22942,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Behåll %lld rätter"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Keep %lld dish"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Keep %lld dishes"
                 }
               }
             }
@@ -23462,6 +23910,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg objekt"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log %#@items@ · %2$lld kcal"
+          },
+          "substitutions": {
+            "items": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg item"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg items"
                     }
                   }
                 }
@@ -26042,6 +26518,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No active streak. Best streak %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No active streak. Best streak %lld days."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -27134,6 +27628,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrition stayed on target — %1$lld kcal average across %#@days@."
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -27647,16 +28169,6 @@
         }
       }
     },
-    "Open AI research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna AI-researchassistenten"
-          }
-        }
-      }
-    },
     "Open Apple Health": {
       "localizations": {
         "sv": {
@@ -27949,16 +28461,6 @@
         }
       }
     },
-    "Opens the AI research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppnar AI-researchassistenten"
-          }
-        }
-      }
-    },
     "Opens the calculator for converting vial size, bacteriostatic water, and an amount into U-100 syringe units.": {
       "localizations": {
         "sv": {
@@ -28015,16 +28517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppnar incheckningen för att redigera dagens värden."
-          }
-        }
-      }
-    },
-    "Opens the compound library, protocols, and AI research": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppnar substansbiblioteket, protokoll och AI-research"
           }
         }
       }
@@ -31875,26 +32367,6 @@
         }
       }
     },
-    "Research assistant": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistent"
-          }
-        }
-      }
-    },
-    "Research assistant. Ask about a compound or a study and get answers with citations.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistent. Fråga om en substans eller en studie och få svar med källhänvisningar."
-          }
-        }
-      }
-    },
     "Research chat, meal photo and text logging, package scans, Fill with AI and barcode price estimates send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it.": {
       "localizations": {
         "sv": {
@@ -31911,16 +32383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forskningssammanfattning i utbildningssyfte, inte en rekommendation eller medicinsk rådgivning. Prata med en läkare innan du använder någon peptid."
-          }
-        }
-      }
-    },
-    "Research, protocols and AI answers": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Research, protokoll och AI-svar"
           }
         }
       }
@@ -34108,6 +34570,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld workout"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show all %lld workouts"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -34691,16 +35171,6 @@
         }
       }
     },
-    "Something went wrong reaching the research assistant. Check your connection and try again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Något gick fel när researchassistenten skulle nås. Kontrollera anslutningen och försök igen."
-          }
-        }
-      }
-    },
     "Something went wrong signing in. You can try again or continue without signing in — all features work without an account.": {
       "localizations": {
         "sv": {
@@ -35066,6 +35536,54 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg tomma set"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting this routine seeds %#@sets@, each aiming for %#@reps@ at the weight you last lifted."
+          },
+          "substitutions": {
+            "sets": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg empty set"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg empty sets"
+                    }
+                  }
+                }
+              }
+            },
+            "reps": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg rep"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reps"
                     }
                   }
                 }
@@ -35847,6 +36365,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Syringe diagram. Equivalent volume: %lld unit on a 100-unit syringe."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Syringe diagram. Equivalent volume: %lld units on a 100-unit syringe."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -35927,16 +36463,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Receptet har saknade livsmedel eller ogiltiga portioner – öppna Atlas för att rätta ingredienslistan."
-          }
-        }
-      }
-    },
-    "The research assistant isn't available right now. Update Atlas or try again later.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistenten är inte tillgänglig just nu. Uppdatera Atlas eller försök igen senare."
           }
         }
       }
@@ -36720,6 +37246,54 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The estimate never drifts more than %#@years@ from your chronological age, and Atlas won't show a number at all until it has at least %#@days@ of data and enough signals behind it. One good week shouldn't be able to claim a decade."
+          },
+          "substitutions": {
+            "years": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg year"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg years"
+                    }
+                  }
+                }
+              }
+            },
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -36809,16 +37383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotot av förpackningen som du tar eller väljer."
-          }
-        }
-      }
-    },
-    "The research assistant is temporarily offline. Try again in a few minutes.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forskningsassistenten är tillfälligt offline. Försök igen om några minuter."
           }
         }
       }
@@ -37213,16 +37777,6 @@
         }
       }
     },
-    "Time to check in.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dags att checka in."
-          }
-        }
-      }
-    },
     "Time to lift": {
       "localizations": {
         "sv": {
@@ -37409,16 +37963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dagens doser"
-          }
-        }
-      }
-    },
-    "Today's goal: %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagens mål: %lld"
           }
         }
       }
@@ -37642,6 +38186,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track how you look & feel\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track how you look & feel\nover %lld weeks"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -37714,6 +38276,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your biomarkers\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your biomarkers\nover %lld weeks"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -37746,6 +38326,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your energy\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your energy\nover %lld weeks"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -37768,6 +38366,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your recovery\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your recovery\nover %lld weeks"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -37786,6 +38402,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Följ din sömn\nunder %lld veckor"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your sleep\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Track your sleep\nover %lld weeks"
                 }
               }
             }
@@ -40576,6 +41210,24 @@
               }
             }
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Work on conditioning\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Work on conditioning\nover %lld weeks"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -40604,6 +41256,24 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Arbeta mot en omformning\nunder %lld veckor"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Work toward a recomp\nover %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Work toward a recomp\nover %lld weeks"
                 }
               }
             }
@@ -41253,16 +41923,6 @@
         }
       }
     },
-    "You're offline — the research assistant needs an internet connection. Reconnect and try again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du är offline – researchassistenten kräver internetanslutning. Anslut igen och försök på nytt."
-          }
-        }
-      }
-    },
     "You're on a %lld-day streak — your best is %lld.": {
       "localizations": {
         "sv": {
@@ -41383,16 +42043,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du har loggat över %lld doser. Imponerande engagemang."
-          }
-        }
-      }
-    },
-    "You've reached today's research limit. It resets tomorrow.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du har nått dagens gräns för research. Den nollställs i morgon."
           }
         }
       }
@@ -42043,46 +42693,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina set och PR sparas."
-          }
-        }
-      }
-    },
-    "Your streak grew by %lld days this week": {
-      "localizations": {
-        "sv": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Din svit växte med %lld dag den här veckan"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Din svit växte med %lld dagar den här veckan"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Your streak grew by %lld day this week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Your streak grew by %lld days this week"
-                }
-              }
-            }
           }
         }
       }
@@ -43074,6 +43684,34 @@
               }
             }
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS allows %#@reminders@. Reminders for %2$@ won't fire — pause a protocol or trim dose times."
+          },
+          "substitutions": {
+            "reminders": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg scheduled reminder"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg scheduled reminders"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -43760,6 +44398,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg veckor"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−%1$@ in %#@weeks@"
+          },
+          "substitutions": {
+            "weeks": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weeks"
                     }
                   }
                 }
@@ -55477,6 +56143,180 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina egna värden ligger fast. Tryck på Använd de här målen så följer de din förbrukning."
+          }
+        }
+      }
+    },
+    "%@ wasn't logged yesterday. Tap to log it now.": {
+      "comment": "Notification body when 'Same as yesterday' found no meal to copy. The value is the meal slot, e.g. Lunch.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ loggades inte igår. Tryck för att logga nu."
+          }
+        }
+      }
+    },
+    "Ask Atlas can't answer that one. Try asking it a different way.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas kan inte svara på det. Försök att fråga på ett annat sätt."
+          }
+        }
+      }
+    },
+    "Compounds, protocols and Ask Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substanser, protokoll och Fråga Atlas"
+          }
+        }
+      }
+    },
+    "Couldn't answer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte svara"
+          }
+        }
+      }
+    },
+    "Dose adherence up %lld points from last week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosföljsamheten har ökat med %lld procentenheter sedan förra veckan"
+          }
+        }
+      }
+    },
+    "Every day — pick your training days below": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje dag – välj dina träningsdagar nedan"
+          }
+        }
+      }
+    },
+    "Goal today: %lld. Tap to log it.": {
+      "comment": "Habit reminder body — countable habits, value is the target.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens mål: %lld. Tryck för att logga."
+          }
+        }
+      }
+    },
+    "Log anything today to start your score.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga något idag för att börja samla poäng."
+          }
+        }
+      }
+    },
+    "Nothing to repeat": {
+      "comment": "Notification title when 'Same as yesterday' found no meal to copy",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget att upprepa"
+          }
+        }
+      }
+    },
+    "On — open Today to read it. Turn on notifications for the Sunday reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På – öppna Idag för att läsa den. Slå på aviseringar för söndagspåminnelsen."
+          }
+        }
+      }
+    },
+    "Opens the compound library, protocols, and Ask Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar substansbiblioteket, protokoll och Fråga Atlas"
+          }
+        }
+      }
+    },
+    "Tap to tick it off for today.": {
+      "comment": "Habit reminder body — yes/no habits.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att bocka av den för idag."
+          }
+        }
+      }
+    },
+    "You've reached today's Ask Atlas limit. It resets tomorrow.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har nått dagens gräns för Fråga Atlas. Den nollställs i morgon."
+          }
+        }
+      }
+    },
+    "Your dose streak grew by %lld days this week": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your dose streak grew by %lld day this week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your dose streak grew by %lld days this week"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Din dossvit växte med %lld dag den här veckan"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Din dossvit växte med %lld dagar den här veckan"
+                }
+              }
+            }
           }
         }
       }

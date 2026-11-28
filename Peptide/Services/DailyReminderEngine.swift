@@ -28,7 +28,8 @@ enum DailyReminderEngine {
     ///   - isDone: whether `kind` is already logged on the day containing
     ///     the date. Only consulted for reminders still in the future.
     ///   - limit: kinds are kept whole, in `DailyReminderKind.allCases`
-    ///     order, while they fit (see `ReminderTriggerEngine.capped`).
+    ///     order, while they fit, else cut to their next occurrence (see
+    ///     `ReminderTriggerEngine.capped`).
     static func plan(
         settings: DailyReminderSettings,
         trainingWeekdays: Set<Int>,
@@ -37,16 +38,17 @@ enum DailyReminderEngine {
         limit: Int = requestLimit,
         isDone: (DailyReminderKind, Date) -> Bool
     ) -> [Planned] {
-        var groups: [[Planned]] = []
+        var groups: [(owner: DailyReminderKind, triggers: [ReminderTriggerEngine.Trigger])] = []
         for kind in DailyReminderKind.allCases {
             let slot = settings.slot(kind)
             guard slot.isEnabled else { continue }
             let weekdays = kind == .workout && !trainingWeekdays.isEmpty ? Array(trainingWeekdays) : Array(1...7)
             let slots = weekdays.map { ReminderTriggerEngine.Slot(weekday: $0, hour: slot.hour, minute: slot.minute) }
             let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) { isDone(kind, $0) }
-            groups.append(triggers.map { Planned(kind: kind, trigger: $0, id: identifier(kind: kind, triggerKey: $0.key)) })
+            groups.append((owner: kind, triggers: triggers))
         }
-        return ReminderTriggerEngine.capped(groups, limit: limit)
+        return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
+            .map { Planned(kind: $0.owner, trigger: $0.trigger, id: identifier(kind: $0.owner, triggerKey: $0.trigger.key)) }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
     }
 

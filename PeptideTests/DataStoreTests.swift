@@ -644,6 +644,23 @@ final class DataStoreTests: XCTestCase {
 
     // MARK: - Atlas Score day boundary
 
+    /// A meal that reached the profile without a local save (a sync pull)
+    /// still counts once Atlas comes to the foreground.
+    func test_handleAppActivation_mealInProfileNotYetBanked_banksTodaysPoints() {
+        store.profile.atlasScore = 0
+        store.profile.momentumAwardedToday = 0
+        store.profile.lastMomentumAwardDay = nil
+        store.profile.mealHistory = [MealEntry(
+            date: Date(), category: .lunch, name: "Salad",
+            calories: 500, proteinG: 30, carbsG: 40, fatG: 20, source: .manual
+        )]
+
+        store.handleAppActivation()
+
+        XCTAssertGreaterThan(store.profile.atlasScore, 0)
+        XCTAssertEqual(store.momentum.todayEarned, store.profile.momentumAwardedToday)
+    }
+
     func test_momentumSnapshot_dayAfterAward_reportsNothingEarnedToday() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
@@ -674,9 +691,30 @@ final class DataStoreTests: XCTestCase {
             calories: 600, proteinG: 45, carbsG: 50, fatG: 20, source: .manual
         ))
 
-        store.repeatMeals(.dinner, from: reminder)
+        let copies = store.repeatMeals(.dinner, from: reminder)
 
+        XCTAssertEqual(copies.map(\.name), ["Salmon bowl"])
         XCTAssertEqual(store.mealEntries(for: yesterday).map(\.name), ["Salmon bowl"])
+        XCTAssertTrue(store.mealEntries(for: today).isEmpty)
+    }
+
+    /// The notification reports "Nothing to repeat" off this empty result,
+    /// so a day before with no meal in the slot must come back empty.
+    func test_repeatMeals_previousDayHasNoMealInSlot_returnsNoCopies() throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: today))
+        let reminder = try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 30, second: 0, of: today))
+        let yesterdayBreakfast = try XCTUnwrap(calendar.date(bySettingHour: 8, minute: 0, second: 0, of: yesterday))
+        store.profile.mealHistory = []
+        LifestyleDataLogic.logMealEntry(into: &store.profile, entry: MealEntry(
+            date: yesterdayBreakfast, category: .breakfast, name: "Oats",
+            calories: 400, proteinG: 15, carbsG: 60, fatG: 10, source: .manual
+        ))
+
+        let copies = store.repeatMeals(.lunch, from: reminder)
+
+        XCTAssertTrue(copies.isEmpty)
         XCTAssertTrue(store.mealEntries(for: today).isEmpty)
     }
 

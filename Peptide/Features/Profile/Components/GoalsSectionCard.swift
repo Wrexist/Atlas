@@ -38,11 +38,22 @@ struct GoalsSectionCard: View {
 
                     Spacer()
 
-                    Button("Edit") { isEditing = true }
-                        .font(AppFont.subheadline.weight(.semibold))
-                        .foregroundStyle(AppColor.accentPrimary)
-                        .accessibilityLabel("Edit goals")
-                        .minimumHitArea()
+                    Button {
+                        isEditing = true
+                    } label: {
+                        Text("Edit")
+                            .font(AppFont.subheadline.weight(.semibold))
+                            .foregroundStyle(AppColor.accentPrimary)
+                            // Trailing, so the word ends on the card edge
+                            // instead of centring inside a 44 pt target.
+                            .frame(
+                                minWidth: Spacing.minimumHitTarget,
+                                minHeight: Spacing.minimumHitTarget,
+                                alignment: .trailing
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Edit goals")
                 }
 
                 if selectedEntries.isEmpty {

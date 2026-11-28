@@ -34,7 +34,7 @@ enum HabitReminderEngine {
         let week = (0..<ReminderTriggerEngine.horizonDays).compactMap {
             calendar.date(byAdding: .day, value: $0, to: today)
         }
-        var groups: [[Planned]] = []
+        var groups: [(owner: Habit, triggers: [ReminderTriggerEngine.Trigger])] = []
 
         for habit in habits where !habit.archived {
             guard let clock = habit.reminderClock(calendar: calendar) else { continue }
@@ -53,11 +53,10 @@ enum HabitReminderEngine {
             let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) {
                 isDone(habit, on: $0, entries: entries, calendar: calendar)
             }
-            groups.append(triggers.map {
-                Planned(habit: habit, trigger: $0, id: identifier(habitID: habit.id, triggerKey: $0.key))
-            })
+            groups.append((owner: habit, triggers: triggers))
         }
-        return ReminderTriggerEngine.capped(groups, limit: limit)
+        return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
+            .map { Planned(habit: $0.owner, trigger: $0.trigger, id: identifier(habitID: $0.owner.id, triggerKey: $0.trigger.key)) }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
     }
 
@@ -107,7 +106,7 @@ enum HabitReminderEngine {
     /// Done that day, or — for a times-per-week habit — done often
     /// enough that week already, so the rest of the week stays quiet and
     /// the next week starts nudging again.
-    private static func isDone(_ habit: Habit, on day: Date, entries: [HabitEntry], calendar: Calendar) -> Bool {
+    static func isDone(_ habit: Habit, on day: Date, entries: [HabitEntry], calendar: Calendar) -> Bool {
         let own = entries.filter { $0.habitId == habit.id }
         if own.contains(where: { HabitsService.isComplete($0, habit: habit) && calendar.isDate($0.date, inSameDayAs: day) }) {
             return true
