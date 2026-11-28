@@ -140,7 +140,7 @@ struct ExercisePickerSheet: View {
                             .background(AppColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: Spacing.chipCornerRadius))
                         }
                         .buttonStyle(ScalePressStyle())
-                        .accessibilityLabel("Remove \(exercise.name) from selection")
+                        .accessibilityLabel("Remove \(exercise.displayName) from selection")
                         .transition(.scale.combined(with: .opacity))
                     }
                 }

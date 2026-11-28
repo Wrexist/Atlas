@@ -373,7 +373,7 @@ struct WorkoutSessionDetailView: View {
             // The count sits under the name so it never squeezes the name
             // into a narrow column.
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(exercise?.name ?? String(localized: "Unknown exercise"))
+                Text(exercise?.displayName ?? String(localized: "Unknown exercise"))
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
