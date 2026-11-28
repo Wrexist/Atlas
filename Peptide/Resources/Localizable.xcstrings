@@ -54338,6 +54338,16 @@
           }
         }
       }
+    },
+    "Adding to %@, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggs till i %@, %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
