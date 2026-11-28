@@ -74,6 +74,13 @@ struct MealEntryEditorSheet: View {
         return LoggableMeal(calories: kcal, proteinG: protein, carbsG: carbs, fatG: fat)
     }
 
+    /// Typed macros on a meal of several foods can't be spread back
+    /// over them, so saving drops the food list; say so before it does.
+    private var dropsFoodList: Bool {
+        guard let editedMacros, let components, components.count > 1 else { return false }
+        return editedMacros != appliedMacros
+    }
+
     private var originalMacros: LoggableMeal {
         LifestyleDataLogic.scaledMacros(of: initial, by: 1)
     }
@@ -117,7 +124,9 @@ struct MealEntryEditorSheet: View {
                                                 .foregroundStyle(AppColor.textPrimary)
                                                 .lineLimit(1)
                                             Spacer(minLength: 0)
-                                            Text("\(component.grams.formatted()) g")
+                                            Text(component.isDrink == true
+                                                 ? "\(component.grams.formatted()) mL"
+                                                 : "\(component.grams.formatted()) g")
                                                 .font(AppFont.scaled(13))
                                                 .monospacedDigit()
                                                 .foregroundStyle(AppColor.textSecondary)
@@ -242,6 +251,10 @@ struct MealEntryEditorSheet: View {
                     Text("Enter whole numbers from 0 to 100,000 in every field.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
+                } else if dropsFoodList {
+                    Text("Saving typed values removes the food list, fiber, sugar and vitamins from this meal.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.warning)
                 }
                 Divider().overlay(AppColor.glassBorder)
                 DatePicker("Logged at", selection: $date, in: dateRange, displayedComponents: [.date, .hourAndMinute])
@@ -356,7 +369,7 @@ struct MealEntryEditorSheet: View {
         guard let macros = editedMacros, !trimmedName.isEmpty else { return }
         var updated = initial
         updated.name = trimmedName
-        updated.components = macros == appliedMacros ? components : nil
+        updated.components = Self.savedComponents(components, typed: macros, applied: appliedMacros)
         updated.category = category
         updated.calories = macros.calories
         updated.proteinG = macros.proteinG
@@ -364,5 +377,23 @@ struct MealEntryEditorSheet: View {
         updated.fatG = macros.fatG
         updated.date = date
         onSave(updated)
+    }
+
+    /// The foods to keep with the saved entry. Values the sheet filled in
+    /// itself still match them. Typed values rescale a single food, so its
+    /// fibre, sugar, micronutrients, drink flag and grams survive; several
+    /// foods can't be split back, so the list is dropped.
+    nonisolated static func savedComponents(
+        _ components: [MealFoodComponent]?, typed: LoggableMeal, applied: LoggableMeal
+    ) -> [MealFoodComponent]? {
+        guard typed != applied else { return components }
+        guard let components, components.count == 1 else { return nil }
+        let asFilled = LoggableMeal(
+            calories: applied.calories, proteinG: applied.proteinG, carbsG: applied.carbsG,
+            fatG: applied.fatG, components: components
+        )
+        return EditNutritionSheet.corrected(
+            asFilled, calories: typed.calories, proteinG: typed.proteinG, carbsG: typed.carbsG, fatG: typed.fatG
+        ).components
     }
 }

@@ -108,6 +108,7 @@ struct LabsView: View {
             .sheet(isPresented: $scanningReport) {
                 LabScanFlow(
                     sex: dataStore.profile.bodyMetrics.sex,
+                    history: dataStore.profile.labHistory,
                     onSave: { values in
                         AppAnimation.with(AppAnimation.springSnappy) {
                             for value in values { dataStore.saveLabValue(value) }

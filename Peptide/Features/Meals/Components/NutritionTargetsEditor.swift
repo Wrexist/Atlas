@@ -320,6 +320,15 @@ struct NutritionTargetsEditor: View {
                     }
                 }
                 .tint(AppColor.accentPrimary)
+                // Only accepted recommendations are moved later, so a switch
+                // that is on over custom numbers would otherwise do nothing
+                // without saying so.
+                if useAdaptiveDraft && !matchesDraft(recommended) {
+                    Text("Your own numbers stay fixed. Tap Use these targets to let them follow your expenditure.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }

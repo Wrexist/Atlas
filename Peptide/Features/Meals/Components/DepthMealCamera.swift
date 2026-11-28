@@ -41,6 +41,8 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
     /// Keeps the photo and viewfinder upright however the phone is held.
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private let shutter = UIButton(type: .custom)
+    /// Says a shot was lost, so a failed capture isn't just a buzz.
+    private let failureLabel = UILabel()
     /// Removed in `deinit`, which can't be main-actor isolated.
     nonisolated(unsafe) private var sessionObservers: [NSObjectProtocol] = []
 
@@ -134,9 +136,22 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
         cancel.titleLabel?.adjustsFontForContentSizeCategory = true
         cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
 
+        failureLabel.translatesAutoresizingMaskIntoConstraints = false
+        failureLabel.font = .preferredFont(forTextStyle: .footnote)
+        failureLabel.adjustsFontForContentSizeCategory = true
+        failureLabel.textColor = .white
+        failureLabel.textAlignment = .center
+        failureLabel.numberOfLines = 0
+        failureLabel.isHidden = true
+
         view.addSubview(shutter)
         view.addSubview(cancel)
+        view.addSubview(failureLabel)
         NSLayoutConstraint.activate([
+            failureLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            failureLabel.bottomAnchor.constraint(equalTo: shutter.topAnchor, constant: -16),
+            failureLabel.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
+            failureLabel.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
             shutter.widthAnchor.constraint(equalToConstant: 72),
             shutter.heightAnchor.constraint(equalToConstant: 72),
             shutter.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -166,6 +181,7 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
             return
         }
         shutter.isEnabled = false
+        failureLabel.isHidden = true
         let settings = AVCapturePhotoSettings()
         settings.isDepthDataDeliveryEnabled = output.isDepthDataDeliveryEnabled
         if let rotation, let connection = output.connection(with: .video),
@@ -173,6 +189,13 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
             connection.videoRotationAngle = rotation.videoRotationAngleForHorizonLevelCapture
         }
         output.capturePhoto(with: settings, delegate: self)
+    }
+
+    private func showCaptureFailure() {
+        let message = String(localized: "Couldn't take the photo. Try again.")
+        failureLabel.text = message
+        failureLabel.isHidden = false
+        UIAccessibility.post(notification: .announcement, argument: message)
     }
 
     @objc private func cancelTapped() {
@@ -190,9 +213,11 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
                 // The shot is gone; say so rather than leave the user
                 // waiting for an analysis that never starts.
                 Haptics.error()
+                self.showCaptureFailure()
                 self.refreshShutter()
                 return
             }
+            self.failureLabel.isHidden = true
             var scale: PhotoScale?
             if let distance, let fov = self.fieldOfView {
                 scale = PhotoScale(distanceMeters: distance, longEdgeFOVDegrees: fov, aspect: 0.75)

@@ -20,7 +20,7 @@ enum QuickActionRouter {
         case .logWater:
             let log = logGlass(at: Date(), into: dataStore)
             Haptics.success()
-            appState.selectedTab = .today
+            appState.openOnToday(.today)
             appState.afterRoutingDismissals { appState.pendingWaterToast = log }
         case .startWorkout:
             appState.selectedTab = .train

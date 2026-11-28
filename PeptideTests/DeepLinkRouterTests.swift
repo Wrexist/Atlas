@@ -31,6 +31,19 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertEqual(state.pendingDoseLogEntryId, id)
     }
 
+    func test_mealsAndTodayHosts_requestToday() {
+        let (_, meals) = route("peptidex://meals")
+        XCTAssertEqual(meals.selectedTab, .meals)
+        XCTAssertEqual(meals.todayRequest, 1)
+        let (_, today) = route("peptidex://today")
+        XCTAssertEqual(today.selectedTab, .today)
+        XCTAssertEqual(today.todayRequest, 1)
+    }
+
+    func test_trainHost_leavesBrowsedDayAlone() {
+        XCTAssertEqual(route("peptidex://train").state.todayRequest, 0)
+    }
+
     func test_doseHost_withWorkoutCoverUp_requestsMinimize() {
         let state = AppState()
         state.isActiveWorkoutVisible = true

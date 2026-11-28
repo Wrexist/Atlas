@@ -92,6 +92,16 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case DailyReminderScheduler.scanMealAction:
+            // Straight into the root scanner, which logs to now — not the
+            // Meals tab's own, which logs to whatever day the tab shows.
+            Task { @MainActor [appState] in
+                defer { completionHandler() }
+                appState.openOnToday(.meals)
+                appState.pendingQuickAction = .scanMeal
+            }
+            return
+
         case DailyReminderScheduler.logWeightAction:
             let typed = (response as? UNTextInputNotificationResponse)?.userText ?? ""
             Task { @MainActor [dataStore] in
@@ -121,7 +131,6 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         // and Live Activities use.
         let opensDeepLink = [
             UNNotificationDefaultActionIdentifier,
-            DailyReminderScheduler.scanMealAction,
             DailyReminderScheduler.startWorkoutAction,
         ].contains(action)
         if opensDeepLink,

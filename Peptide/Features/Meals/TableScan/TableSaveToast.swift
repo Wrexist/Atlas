@@ -10,7 +10,8 @@ struct TableSaveToast: View {
     @Environment(DataStore.self) private var dataStore
     private var store: TableMomentStore { TableMomentStore.shared }
 
-    static let doneDuration: Duration = .milliseconds(2_400)
+    /// Long enough to reach Undo after an accidental keep.
+    static let doneDuration: Duration = .seconds(5)
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -62,6 +63,15 @@ struct TableSaveToast: View {
             Spacer(minLength: 0)
             if progress.outcome == .failed {
                 failureActions
+            } else if progress.outcome == .done, store.canUndoLastKeep {
+                Button("Undo") {
+                    AppAnimation.with(AppAnimation.toast) { _ = store.undoLastKeep(in: dataStore) }
+                }
+                .buttonStyle(.plain)
+                .font(AppFont.subheadline)
+                .fontWeight(.semibold)
+                .foregroundStyle(AppColor.accentLight)
+                .minimumHitArea()
             }
         }
         .padding(.horizontal, Spacing.md)
@@ -69,7 +79,7 @@ struct TableSaveToast: View {
         .frame(maxWidth: .infinity)
         .glassControl(.rect(cornerRadius: Spacing.cardCornerRadius), interactive: false)
         .appShadow(AppShadow.toast)
-        .accessibilityElement(children: progress.outcome == .failed ? .contain : .combine)
+        .accessibilityElement(children: progress.outcome == nil ? .combine : .contain)
         .accessibilityAddTraits(.updatesFrequently)
     }
 
@@ -119,6 +129,8 @@ struct TableSaveToast: View {
 
     private func message(_ progress: TableMomentStore.Progress) -> String {
         switch progress.outcome {
+        case .done where !Calendar.current.isDateInToday(progress.date):
+            String(localized: "Added to \(MealDaySwitcher.inlineTitle(for: progress.date))")
         case .done:
             progress.total == 1
                 ? String(localized: "1 dish added")

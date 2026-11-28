@@ -408,7 +408,7 @@ struct BarcodeScanFlow: View {
                             scan: insight,
                             isLoading: isLoadingInsight,
                             portionGrams: manualOverride == nil ? product.grams(for: portion) : nil,
-                            onPickPortion: { grams in portion = .grams(grams) }
+                            onPickPortion: manualOverride == nil ? { (grams: Double) in portion = .grams(grams) } : nil
                         )
                     }
                     MealCategoryPicker(selection: $category)

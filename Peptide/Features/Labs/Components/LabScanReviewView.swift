@@ -11,6 +11,8 @@ import SwiftUI
 /// in the catalog unit.
 struct LabScanReviewView: View {
     let sex: BiologicalSex
+    /// Saved results; a row already among them starts skipped.
+    let history: [LabValue]
     let onSave: ([LabValue]) -> Void
 
     @State private var rows: [LabReportEngine.Row]
@@ -18,18 +20,52 @@ struct LabScanReviewView: View {
     /// to "5" mid-edit.
     @State private var valueTexts: [UUID: String]
     @State private var reportDate: Date
+    /// Once the user sets "Drawn on", it applies to every row, as the
+    /// footer says, over any per-row date the report printed.
+    @State private var reportDateEdited = false
     @State private var source: String
+    /// False when the report printed no readable draw date, so the
+    /// date shown is only a placeholder the user must set.
+    private let dateWasRead: Bool
 
-    init(scan: LabReportEngine.Scan, sex: BiologicalSex, onSave: @escaping ([LabValue]) -> Void) {
+    init(scan: LabReportEngine.Scan, sex: BiologicalSex, history: [LabValue], onSave: @escaping ([LabValue]) -> Void) {
         self.sex = sex
+        self.history = history
         self.onSave = onSave
-        let rows = LabReportEngine.rows(from: scan)
+        let readDate = LabReportEngine.date(from: scan.collectedOn, notAfter: Date())
+        let reportDate = readDate ?? Date()
+        let rows = LabReportEngine.rows(from: scan).map { row in
+            Self.skippingSaved(row, reportDate: reportDate, history: history)
+        }
         _rows = State(initialValue: rows)
         _valueTexts = State(initialValue: Dictionary(
             uniqueKeysWithValues: rows.map { ($0.id, $0.value.map(LabValueFormat.string) ?? "") }
         ))
-        _reportDate = State(initialValue: LabReportEngine.date(from: scan.collectedOn, notAfter: Date()) ?? Date())
+        _reportDate = State(initialValue: reportDate)
+        dateWasRead = readDate != nil
         _source = State(initialValue: scan.labName ?? "")
+    }
+
+    /// Unticks a row whose result is already saved for its draw day.
+    private static func skippingSaved(
+        _ row: LabReportEngine.Row, reportDate: Date, history: [LabValue]
+    ) -> LabReportEngine.Row {
+        guard let panel = row.panel, let value = row.value,
+              LabReportEngine.isAlreadySaved(panel: panel, value: value, on: row.date ?? reportDate, in: history)
+        else { return row }
+        var skipped = row
+        skipped.isIncluded = false
+        return skipped
+    }
+
+    /// The day a row is saved under.
+    private func drawDate(for row: LabReportEngine.Row) -> Date {
+        reportDateEdited ? reportDate : (row.date ?? reportDate)
+    }
+
+    private func isAlreadySaved(_ row: LabReportEngine.Row, value: Double?) -> Bool {
+        guard let panel = row.panel, let value else { return false }
+        return LabReportEngine.isAlreadySaved(panel: panel, value: value, on: drawDate(for: row), in: history)
     }
 
     private static let decimalParser: NumberFormatter = {
@@ -40,9 +76,13 @@ struct LabScanReviewView: View {
     }()
 
     private func parsedValue(for row: LabReportEngine.Row) -> Double? {
-        let text = (valueTexts[row.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        Self.parse(valueTexts[row.id] ?? "")
+    }
+
+    private static func parse(_ input: String) -> Double? {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
-        let value = Self.decimalParser.number(from: text)?.doubleValue ?? Double(text)
+        let value = decimalParser.number(from: text)?.doubleValue ?? Double(text)
         return value.flatMap { $0 >= 0 && $0.isFinite ? $0 : nil }
     }
 
@@ -52,7 +92,7 @@ struct LabScanReviewView: View {
         return rows.compactMap { row in
             guard row.isIncluded, let panel = row.panel, let value = parsedValue(for: row) else { return nil }
             return LabValue(
-                date: row.date ?? reportDate,
+                date: drawDate(for: row),
                 panel: panel,
                 value: value,
                 source: trimmedSource.isEmpty ? nil : trimmedSource
@@ -69,7 +109,12 @@ struct LabScanReviewView: View {
             } header: {
                 Text("Report")
             } footer: {
-                Text("Check the date — it's read from the report and applies to every result below.")
+                if dateWasRead {
+                    Text("Check the date — it's read from the report and applies to every result below.")
+                } else {
+                    Text("No draw date found on the report. Set the date the blood was taken.")
+                        .foregroundStyle(AppColor.warning)
+                }
             }
 
             Section {
@@ -84,6 +129,15 @@ struct LabScanReviewView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .glassFormStyle()
+        .onChange(of: reportDate) {
+            reportDateEdited = true
+            rows = rows.map { row in
+                guard isAlreadySaved(row, value: parsedValue(for: row)) else { return row }
+                var skipped = row
+                skipped.isIncluded = false
+                return skipped
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save \(confirmedValues.count)") {
@@ -135,7 +189,7 @@ struct LabScanReviewView: View {
 
             if let panel = current.panel {
                 HStack {
-                    TextField("Value", text: valueTextBinding(current.id))
+                    TextField("Value", text: valueTextBinding(row))
                         .keyboardType(.decimalPad)
                         .monospacedDigit()
                     Text(panel.canonicalUnit)
@@ -147,9 +201,14 @@ struct LabScanReviewView: View {
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
                 }
+                if isAlreadySaved(current, value: value) {
+                    Label("Already saved", systemImage: "checkmark.circle")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
             }
 
-            if let date = current.date {
+            if !reportDateEdited, let date = current.date {
                 Text("Drawn \(date.formatted(date: .abbreviated, time: .omitted))")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
@@ -207,10 +266,20 @@ struct LabScanReviewView: View {
         )
     }
 
-    private func valueTextBinding(_ id: UUID) -> Binding<String> {
-        Binding(
+    /// Typing the value an unconvertible row asked for ticks it, so
+    /// following the warning doesn't leave the result out of Save.
+    private func valueTextBinding(_ row: Binding<LabReportEngine.Row>) -> Binding<String> {
+        let id = row.wrappedValue.id
+        return Binding(
             get: { valueTexts[id] ?? "" },
-            set: { valueTexts[id] = $0 }
+            set: { text in
+                let current = row.wrappedValue
+                let wasEmpty = (valueTexts[id] ?? "").isEmpty
+                valueTexts[id] = text
+                if current.value == nil, wasEmpty, current.marker.valueQualifier == nil, Self.parse(text) != nil {
+                    row.wrappedValue.isIncluded = true
+                }
+            }
         )
     }
 }

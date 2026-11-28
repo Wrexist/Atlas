@@ -109,6 +109,21 @@ enum LabReportEngine {
         }
     }
 
+    /// Same-day values within this share are one result entered twice.
+    static let duplicateTolerance = 0.005
+
+    /// True when `history` already holds this result: the same panel, on
+    /// the same calendar day, at a value within `duplicateTolerance`.
+    /// Saving it again would chart one draw as two.
+    static func isAlreadySaved(
+        panel: LabPanel, value: Double, on day: Date, in history: [LabValue], calendar: Calendar = .current
+    ) -> Bool {
+        history.contains { saved in
+            saved.panel == panel && calendar.isDate(saved.date, inSameDayAs: day)
+                && abs(saved.value - value) <= max(abs(saved.value), abs(value)) * duplicateTolerance
+        }
+    }
+
     /// The marker's value in `panel`'s canonical unit, or nil.
     static func convertedValue(_ marker: Marker, to panel: LabPanel) -> Double? {
         guard let value = marker.value else { return nil }

@@ -211,4 +211,26 @@ final class LabReportEngineTests: XCTestCase {
         XCTAssertFalse(LabReportEngine.looksLikeUnitSlip(97, panel: .fastingGlucose, sex: .male))
         XCTAssertFalse(LabReportEngine.looksLikeUnitSlip(5, panel: .totalTestosterone, sex: .unspecified), "no range, no flag")
     }
+
+    // MARK: - Already saved
+
+    private func day(_ y: Int, _ m: Int, _ d: Int, hour: Int = 8) -> Date {
+        utc.date(from: DateComponents(year: y, month: m, day: d, hour: hour))!
+    }
+
+    func test_isAlreadySaved_sameDayWithinHalfPercent_isDuplicate() {
+        let saved = [LabValue(date: day(2026, 9, 14, hour: 7), panel: .totalTestosterone, value: 600)]
+        XCTAssertTrue(LabReportEngine.isAlreadySaved(
+            panel: .totalTestosterone, value: 602, on: day(2026, 9, 14, hour: 20), in: saved, calendar: utc))
+    }
+
+    func test_isAlreadySaved_otherDayValueOrPanel_isNotDuplicate() {
+        let saved = [LabValue(date: day(2026, 9, 14), panel: .totalTestosterone, value: 600)]
+        XCTAssertFalse(LabReportEngine.isAlreadySaved(
+            panel: .totalTestosterone, value: 600, on: day(2026, 9, 15), in: saved, calendar: utc))
+        XCTAssertFalse(LabReportEngine.isAlreadySaved(
+            panel: .totalTestosterone, value: 610, on: day(2026, 9, 14), in: saved, calendar: utc))
+        XCTAssertFalse(LabReportEngine.isAlreadySaved(
+            panel: .freeTestosterone, value: 600, on: day(2026, 9, 14), in: saved, calendar: utc))
+    }
 }

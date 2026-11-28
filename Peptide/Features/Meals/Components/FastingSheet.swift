@@ -14,6 +14,12 @@ struct FastingSheet: View {
     /// Nil follows the clock.
     @State private var endsAt: Date?
     @State private var editingFast: FastSession?
+    @State private var confirmsDiscard = false
+    @State private var pendingDelete: FastSession?
+
+    /// How long after Start a fast can be thrown away as a mis-tap;
+    /// after that it ends, or is deleted from the history.
+    private static let discardWindow: TimeInterval = 15 * 60
 
     private var targetHours: Double {
         plan == .custom ? customHours : plan.defaultFastingHours
@@ -63,6 +69,23 @@ struct FastingSheet: View {
             .endFastEarlyConfirmation(isPresented: $confirmsEarlyEnd) { endFast() }
             .sheet(item: $editingFast) { fast in
                 FastTimesEditor(fast: fast, store: store)
+            }
+            .confirmationDialog("Discard this fast?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                Button("Discard fast", role: .destructive, action: discardFast)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("It won't appear in your history or count toward your streak.")
+            }
+            .confirmationDialog(
+                "Delete this fast?",
+                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                titleVisibility: .visible,
+                presenting: pendingDelete
+            ) { fast in
+                Button("Delete", role: .destructive) { store.delete(id: fast.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("It's removed from your history, average and streaks.")
             }
         }
     }
@@ -212,6 +235,11 @@ struct FastingSheet: View {
                     endFast()
                 }
             }
+            if now.timeIntervalSince(active.startedAt) < Self.discardWindow {
+                Button("Discard fast", role: .destructive) { confirmsDiscard = true }
+                    .font(AppFont.subheadline)
+                    .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+            }
         }
     }
 
@@ -257,16 +285,10 @@ struct FastingSheet: View {
                     .foregroundStyle(AppColor.textSecondary)
             } else {
                 ForEach(ended.prefix(20)) { fast in
-                    Button {
-                        editingFast = fast
-                    } label: {
-                        FastHistoryRow(fast: fast)
-                    }
-                    .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-                    .accessibilityHint("Edits when the fast started and ended")
-                    .contextMenu {
+                    FastHistoryRow(fast: fast, onEdit: { editingFast = fast }) { pendingDelete = fast }
+                        .contextMenu {
                             Button("Delete", systemImage: "trash", role: .destructive) {
-                                store.delete(id: fast.id)
+                                pendingDelete = fast
                             }
                         }
                 }
@@ -299,6 +321,13 @@ struct FastingSheet: View {
         store.end(at: endsAt ?? Date())
         endsAt = nil
         Haptics.success()
+    }
+
+    /// A mis-tapped Start leaves no "Ended early" row behind.
+    private func discardFast() {
+        guard let active = store.active else { return }
+        store.delete(id: active.id)
+        Haptics.impact(.light)
     }
 
     private func setReminder(_ enabled: Bool) {
@@ -423,8 +452,29 @@ private struct FastTimesEditor: View {
 
 private struct FastHistoryRow: View {
     let fast: FastSession
+    let onEdit: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
+        HStack(spacing: Spacing.xs) {
+            Button(action: onEdit) { summary }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                .accessibilityHint("Edits when the fast started and ended")
+            Menu {
+                Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .minimumHitArea()
+            }
+            .accessibilityLabel("More options")
+        }
+        .padding(Spacing.md)
+        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
+    }
+
+    private var summary: some View {
         HStack(spacing: Spacing.md) {
             Image(systemName: FastingEngine.metGoal(fast) ? "checkmark.circle.fill" : "circle.dashed")
                 .font(AppFont.scaled(16, weight: .semibold))
@@ -446,8 +496,6 @@ private struct FastHistoryRow: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityLabel(FastingIntentEngine.spokenDuration(fasted))
         }
-        .padding(Spacing.md)
-        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
         .accessibilityElement(children: .combine)
         .accessibilityValue(FastingEngine.metGoal(fast) ? "Goal reached" : "Ended early")
     }

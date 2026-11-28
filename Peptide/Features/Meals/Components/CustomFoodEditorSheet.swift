@@ -48,8 +48,9 @@ struct CustomFoodEditorSheet: View {
     @State private var pricePer100g: FoodPriceEstimate?
     /// Carried from the label or an AI fill; the editor has no fields for it.
     @State private var micros: Micronutrients?
-    /// Whether the food is a drink — from the food being edited, or from
-    /// an Atlas AI fill that recognised one — so it saves with mL portions.
+    /// Whether the food is a drink — from the food being edited, an Atlas
+    /// AI fill that recognised one, or the Drink toggle — so it saves
+    /// with mL portions.
     @State private var isDrink: Bool?
     @State private var aiQuery = ""
     @State private var aiPhoto: PhotosPickerItem?
@@ -139,7 +140,16 @@ struct CustomFoodEditorSheet: View {
         [name, brand, calories, protein, carbs, fat, fiber, sugars, servingGrams, servingLabel]
     }
 
-    private var hasChanges: Bool { fields != openedFields || pricePer100g != initial.pricePer100g }
+    private var hasChanges: Bool {
+        fields != openedFields || pricePer100g != initial.pricePer100g
+            || (isDrink == true) != (initial.isDrink == true)
+    }
+
+    /// A hand-made food is a solid until the user says otherwise; off
+    /// stores nil, the same as a food that was never marked.
+    private var drinkBinding: Binding<Bool> {
+        Binding(get: { isDrink == true }, set: { isDrink = $0 ? true : nil })
+    }
 
     /// Locale-aware decimal parser. `Double("1,5")` returns nil on
     /// devices set to a comma-decimal locale (fr_FR, de_DE, es_ES,
@@ -179,13 +189,18 @@ struct CustomFoodEditorSheet: View {
             Form {
                 aiFillSection
 
-                Section("Identity") {
+                Section {
                     TextField("Name (e.g. Mum's lasagna)", text: $name)
                         .focused($focused, equals: .name)
                         .textInputAutocapitalization(.words)
                     TextField("Brand or source (optional)", text: $brand)
                         .focused($focused, equals: .brand)
                         .textInputAutocapitalization(.words)
+                    Toggle("Drink", isOn: drinkBinding)
+                } header: {
+                    Text("Identity")
+                } footer: {
+                    Text("Portions in mL; light drinks also count as water.")
                 }
 
                 Section {
@@ -495,16 +510,18 @@ struct CustomFoodEditorSheet: View {
         brand = food.brand ?? ""
         // For required macro fields, show "0" rather than "" so a
         // legitimate zero-fat food (e.g. plain whey isolate) reads
-        // as "0g fat" instead of empty-with-placeholder. Optional
-        // fields (fiber, sugars, servingGrams) still collapse to ""
-        // so a "Optional" placeholder hint can guide the user.
+        // as "0g fat" instead of empty-with-placeholder. Unknown
+        // fiber and sugars, and a zero serving, collapse to "" so the
+        // "Optional" placeholder can guide the user.
         let format = showZeros ? formatRequired : formatOrEmpty
         calories = format(food.per100g.calories)
         protein = format(food.per100g.proteinG)
         carbs = format(food.per100g.carbsG)
         fat = format(food.per100g.fatG)
-        fiber = formatOrEmptyOptional(food.per100g.fiberG)
-        sugars = formatOrEmptyOptional(food.per100g.sugarsG)
+        // A stated 0 g is label data, not "unknown": blanking it would
+        // save it back as nil and mark every later log as partial.
+        fiber = optionalText(food.per100g.fiberG, showZeros: showZeros)
+        sugars = optionalText(food.per100g.sugarsG, showZeros: showZeros)
         servingGrams = formatOrEmptyOptional(food.servingGrams)
         servingLabel = food.servingLabel ?? ""
         pricePer100g = food.pricePer100g
@@ -554,6 +571,11 @@ struct CustomFoodEditorSheet: View {
     private func formatOrEmpty(_ value: Double) -> String {
         guard value > 0 else { return "" }
         return Self.formatDecimal(value)
+    }
+
+    private func optionalText(_ value: Double?, showZeros: Bool) -> String {
+        guard let value else { return "" }
+        return showZeros ? Self.formatDecimal(value) : formatOrEmpty(value)
     }
 
     private func formatOrEmptyOptional(_ value: Double?) -> String {

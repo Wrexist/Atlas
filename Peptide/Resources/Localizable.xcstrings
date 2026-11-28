@@ -24091,16 +24091,6 @@
         }
       }
     },
-    "Logs this meal again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loggar måltiden igen."
-          }
-        }
-      }
-    },
     "Logs this recipe": {
       "localizations": {
         "sv": {
@@ -43507,26 +43497,6 @@
         }
       }
     },
-    "serving": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "portion"
-          }
-        }
-      }
-    },
-    "servings": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "portioner"
-          }
-        }
-      }
-    },
     "stable": {
       "localizations": {
         "sv": {
@@ -51951,16 +51921,6 @@
         }
       }
     },
-    "%lld ml": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ml"
-          }
-        }
-      }
-    },
     "Groceries found. Review before putting them in.": {
       "localizations": {
         "sv": {
@@ -55207,6 +55167,316 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planen loggad"
+          }
+        }
+      }
+    },
+    "Portions in mL; light drinks also count as water.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portioner i ml. Lätta drycker räknas också som vatten."
+          }
+        }
+      }
+    },
+    "Saving typed values removes the food list, fiber, sugar and vitamins from this meal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du sparar inskrivna värden tas livsmedelslistan, fibrer, socker och vitaminer bort från måltiden."
+          }
+        }
+      }
+    },
+    "%@ mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ml"
+          }
+        }
+      }
+    },
+    "%@ serving": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ portion"
+          }
+        }
+      }
+    },
+    "Logs to %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggas för %@"
+          }
+        }
+      }
+    },
+    "Edit description": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera beskrivning"
+          }
+        }
+      }
+    },
+    "Couldn't find a food in that description. Name what you ate and roughly how much.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittade ingen mat i beskrivningen. Skriv vad du åt och ungefär hur mycket."
+          }
+        }
+      }
+    },
+    "The scanner couldn't analyze that description. Name the foods you ate and roughly how much.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skannern kunde inte analysera beskrivningen. Skriv vilka livsmedel du åt och ungefär hur mycket."
+          }
+        }
+      }
+    },
+    "The scanner returned values outside a realistic range. Check the amounts in your description.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skannern gav värden utanför ett rimligt intervall. Kontrollera mängderna i din beskrivning."
+          }
+        }
+      }
+    },
+    "Adding to %@, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggs till i %@, %@"
+          }
+        }
+      }
+    },
+    "Already saved": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redan sparad"
+          }
+        }
+      }
+    },
+    "No draw date found on the report. Set the date the blood was taken.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget provtagningsdatum hittades i rapporten. Ange datumet då blodet togs."
+          }
+        }
+      }
+    },
+    "Added the first page of %lld. Scan the rest in a second pass.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade till den första av %lld sidor. Skanna resten i en andra omgång."
+          }
+        }
+      }
+    },
+    "Added the first %lld of %lld pages. Scan the rest in a second pass.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade till de första %1$lld av %2$lld sidor. Skanna resten i en andra omgång."
+          }
+        }
+      }
+    },
+    "Discard this fast?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slänga den här fastan?"
+          }
+        }
+      }
+    },
+    "Discard fast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Släng fastan"
+          }
+        }
+      }
+    },
+    "It won't appear in your history or count toward your streak.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den visas inte i historiken och räknas inte till din svit."
+          }
+        }
+      }
+    },
+    "Delete this fast?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera den här fastan?"
+          }
+        }
+      }
+    },
+    "It's removed from your history, average and streaks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den tas bort från historiken, snittet och dina sviter."
+          }
+        }
+      }
+    },
+    "Log this meal again?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga måltiden igen?"
+          }
+        }
+      }
+    },
+    "Asks before logging this meal again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar innan måltiden loggas igen."
+          }
+        }
+      }
+    },
+    "%lld kcal/100 g": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal/100 g"
+          }
+        }
+      }
+    },
+    "%lld kcal/100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal/100 ml"
+          }
+        }
+      }
+    },
+    "Quick log %lld g of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabblogga %1$lld g %2$@"
+          }
+        }
+      }
+    },
+    "Quick log %lld mL of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabblogga %1$lld ml %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %lld kcal · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld kcal · %3$@"
+          }
+        }
+      }
+    },
+    "No breakfast logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen frukost loggad den dagen."
+          }
+        }
+      }
+    },
+    "No lunch logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen lunch loggad den dagen."
+          }
+        }
+      }
+    },
+    "No dinner logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen middag loggad den dagen."
+          }
+        }
+      }
+    },
+    "No snacks logged that day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga mellanmål loggade den dagen."
+          }
+        }
+      }
+    },
+    "Your own numbers stay fixed. Tap Use these targets to let them follow your expenditure.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina egna värden ligger fast. Tryck på Använd de här målen så följer de din förbrukning."
           }
         }
       }
