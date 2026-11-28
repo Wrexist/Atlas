@@ -7,6 +7,8 @@ import SwiftUI
 struct HabitRowCard: View {
     let habit: Habit
     let summary: HabitsService.Summary
+    /// Set only for `.timesPerWeek` habits: this week's ticks and target.
+    let weekly: (count: Int, target: Int)?
     let onToggleToday: () -> Void
     /// Takes one off a countable habit's count for today.
     let onRemoveOne: () -> Void
@@ -43,7 +45,7 @@ struct HabitRowCard: View {
         .accessibilityAddTraits(.isButton)
         // The combined card swallows `todayButton`, so expose its toggle
         // as a custom action or VoiceOver can only open the editor.
-        .accessibilityAction(named: summary.isCompletedToday ? Text("Mark incomplete") : Text("Mark complete")) {
+        .accessibilityAction(named: toggleActionName) {
             onToggleToday()
         }
         .accessibilityActions {
@@ -93,10 +95,36 @@ struct HabitRowCard: View {
         habit.isCountable && summary.todayValue > 0
     }
 
+    private var toggleActionName: Text {
+        if summary.isCompletedToday { return Text("Mark incomplete") }
+        return habit.isCountable ? Text("Add one") : Text("Mark complete")
+    }
+
     private var todayStatus: String {
-        summary.isCompletedToday
-            ? String(localized: "Done today")
-            : String(localized: "Not done today")
+        let done: String
+        if summary.isCompletedToday {
+            done = String(localized: "Done today")
+        } else if habit.isCountable {
+            done = String(localized: "\(summary.todayValue) of \(summary.todayTarget) today")
+        } else {
+            done = String(localized: "Not done today")
+        }
+        return [done, dueStatus].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    /// Off-day and weekly-target state, so a row that needs nothing today
+    /// doesn't read like one still waiting.
+    private var dueStatus: String? {
+        if let weekly {
+            return weekly.count >= weekly.target
+                ? String(localized: "Done for this week")
+                : String(localized: "\(weekly.count) of \(weekly.target) this week")
+        }
+        return isRestDay ? String(localized: "Not due today") : nil
+    }
+
+    private var isRestDay: Bool {
+        !summary.isDueToday && !summary.isCompletedToday
     }
 
     private var streakLabel: String {
@@ -109,27 +137,29 @@ struct HabitRowCard: View {
         String(localized: "\(summary.totalCompletedDays) days total")
     }
 
-    /// "Daily · 5 day streak" — the schedule as plain text instead of a
-    /// tinted badge, with the streak only once there is one.
+    /// "3/8 · Daily · 5 day streak" — today's count for a countable habit,
+    /// the schedule as plain text instead of a tinted badge, the week's
+    /// progress or off-day, and the streak only once there is one.
     private var detailLine: String {
-        guard summary.currentStreak > 0 else { return habit.schedule.displayName }
-        return "\(habit.schedule.displayName) · \(streakLabel)"
+        var parts: [String] = []
+        if habit.isCountable { parts.append("\(summary.todayValue)/\(summary.todayTarget)") }
+        parts.append(habit.schedule.displayName)
+        if let dueStatus { parts.append(dueStatus) }
+        if summary.currentStreak > 0 { parts.append(streakLabel) }
+        return parts.joined(separator: " · ")
     }
 
     private var todayButton: some View {
         Button {
             // The completing tap gets DataStore's success haptic instead.
-            if summary.isCompletedToday || summary.todayValue + 1 < (habit.targetValue ?? 1) {
+            if summary.isCompletedToday || summary.todayValue + 1 < summary.todayTarget {
                 Haptics.impact(.soft)
             }
             withAnimation(AppAnimation.motionAware(AppAnimation.springSnappy, reduceMotion: reduceMotion)) { onToggleToday() }
         } label: {
             ZStack {
                 Circle()
-                    .strokeBorder(
-                        summary.isCompletedToday ? habit.tint : AppColor.glassBorderActive,
-                        lineWidth: 1.5
-                    )
+                    .strokeBorder(checkRingColor, lineWidth: 1.5)
                     .frame(width: Self.todayButtonSize, height: Self.todayButtonSize)
                 if summary.isCompletedToday {
                     Circle()
@@ -159,6 +189,11 @@ struct HabitRowCard: View {
         .accessibilityValue(todayButtonValue)
     }
 
+    private var checkRingColor: Color {
+        if summary.isCompletedToday { return habit.tint }
+        return isRestDay ? AppColor.textTertiary : AppColor.glassBorderActive
+    }
+
     /// A tap on a countable habit adds one toward the target rather than
     /// completing it, so say so.
     private var todayButtonLabel: Text {
@@ -167,8 +202,8 @@ struct HabitRowCard: View {
     }
 
     private var todayButtonValue: Text {
-        guard let target = habit.targetValue else { return Text("") }
-        return Text("\(summary.todayValue) of \(target)")
+        guard habit.isCountable else { return Text("") }
+        return Text("\(summary.todayValue) of \(summary.todayTarget)")
     }
 }
 

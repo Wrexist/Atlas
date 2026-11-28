@@ -18,6 +18,9 @@ struct HabitsView: View {
     @State private var rows: [Row] = []
     @State private var showProgress = false
     @State private var pendingDelete: Habit?
+    /// Day key of the day the freeze prompt was waved off, so "Not now"
+    /// holds until tomorrow instead of the prompt riding the top all day.
+    @AppStorage("habitFreezeBannerDismissedDay") private var dismissedFreezeBannerDay = ""
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
@@ -35,12 +38,17 @@ struct HabitsView: View {
     private struct Row: Identifiable {
         let habit: Habit
         let summary: HabitsService.Summary
+        let weekly: (count: Int, target: Int)?
         let columns: [[HabitsService.HeatmapStatus?]]
         let heatmapStart: Date?
         var id: UUID { habit.id }
     }
 
     private var habits: [Habit] { dataStore.activeHabits }
+
+    private var showsFreezeBanner: Bool {
+        dataStore.habitStreakAtRisk && dismissedFreezeBannerDay != StreakFreezeService.dayKey(for: day)
+    }
 
     /// `rows` filtered to habits that still exist. `rows` is rebuilt
     /// asynchronously via `.task(id:)`, so for one frame after a
@@ -73,15 +81,21 @@ struct HabitsView: View {
                         emptyState
                             .padding(.top, Spacing.lg)
                     } else {
-                        if dataStore.habitStreakAtRisk {
+                        if showsFreezeBanner {
                             streakFreezeBanner
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
-                        habitsSummaryHeader(rows: visibleRows)
+                        // Held until the rows land: built from the empty
+                        // first frame, the ring would go 0 to 1 and replay
+                        // the completion pulse for a day finished hours ago.
+                        if !visibleRows.isEmpty {
+                            habitsSummaryHeader(rows: visibleRows)
+                        }
                         ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
                             HabitRowCard(
                                 habit: row.habit,
                                 summary: row.summary,
+                                weekly: row.weekly,
                                 onToggleToday: {
                                     dataStore.toggleHabitEntry(habitId: row.habit.id)
                                 },
@@ -123,7 +137,7 @@ struct HabitsView: View {
                 .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
                 // The freeze banner and the first-habit swap from the
                 // empty state slide in rather than popping.
-                .appAnimation(AppAnimation.toast, value: dataStore.habitStreakAtRisk)
+                .appAnimation(AppAnimation.toast, value: showsFreezeBanner)
                 .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxl)
@@ -228,9 +242,10 @@ struct HabitsView: View {
         let entries = dataStore.profile.habitEntries
         let next = habits.map { habit in
             let summary = HabitsService.summary(for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays)
+            let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
             let days = HabitsService.heatmap(for: habit, entries: entries, dayCount: 182)
             let columns = HabitsService.heatmapColumns(from: days)
-            return Row(habit: habit, summary: summary, columns: columns, heatmapStart: days.first?.date)
+            return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)
         }
         // Rows land a transaction after the toggle that changed them, so the
         // stats only roll and the heatmap only fades if this one animates.
@@ -315,41 +330,57 @@ struct HabitsView: View {
     /// one tap shields yesterday so the streak survives. Reuses the existing
     /// `DataStore.applyStreakFreeze` (defaults to yesterday).
     private var streakFreezeBanner: some View {
-        HStack(spacing: Spacing.md) {
+        HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: "snowflake")
                 .font(AppFont.scaled(16, weight: .semibold))
                 .foregroundStyle(AppColor.accentPrimary)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text("Streak at risk")
-                    .font(AppFont.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                Text("You missed yesterday — use your monthly freeze to keep your streak alive.")
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Streak at risk")
+                        .font(AppFont.subheadline.weight(.semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("You missed yesterday. Your one freeze a month covers it, and it's shared with your dose streak.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                HStack(spacing: Spacing.md) {
+                    Button {
+                        Haptics.success()
+                        AppAnimation.with(AppAnimation.springSmooth) {
+                            dataStore.applyStreakFreeze()
+                        }
+                    } label: {
+                        Text("Freeze")
+                            .font(AppFont.subheadline.weight(.bold))
+                            .foregroundStyle(AppColor.onAccent)
+                            .padding(.horizontal, Spacing.md)
+                            .padding(.vertical, Spacing.sm)
+                            .background(Capsule().fill(AppColor.accentFill))
+                            .minimumHitArea()
+                    }
+                    .buttonStyle(ScalePressStyle(pressedScale: 0.95))
+                    Button {
+                        Haptics.impact(.soft)
+                        AppAnimation.with(AppAnimation.springSmooth) {
+                            dismissedFreezeBannerDay = StreakFreezeService.dayKey(for: day)
+                        }
+                    } label: {
+                        Text("Not now")
+                            .font(AppFont.subheadline.weight(.semibold))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .minimumHitArea()
+                    }
+                    .buttonStyle(ScalePressStyle(pressedScale: 0.95))
+                }
             }
             Spacer(minLength: 0)
-            Button {
-                Haptics.success()
-                AppAnimation.with(AppAnimation.springSmooth) {
-                    dataStore.applyStreakFreeze()
-                }
-            } label: {
-                Text("Freeze")
-                    .font(AppFont.subheadline.weight(.bold))
-                    .foregroundStyle(AppColor.onAccent)
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.vertical, Spacing.sm)
-                    .background(Capsule().fill(AppColor.accentFill))
-                    .minimumHitArea()
-            }
-            .buttonStyle(ScalePressStyle(pressedScale: 0.95))
-            .fixedSize()
         }
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Streak at risk. You missed yesterday. Use your monthly freeze to keep your streak.")
+        .accessibilityElement(children: .contain)
     }
 
     private var progressLink: some View {

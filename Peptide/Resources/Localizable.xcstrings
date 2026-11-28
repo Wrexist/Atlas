@@ -54288,6 +54288,36 @@
           }
         }
       }
+    },
+    "Done for this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar för den här veckan"
+          }
+        }
+      }
+    },
+    "Not due today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget att göra idag"
+          }
+        }
+      }
+    },
+    "You missed yesterday. Your one freeze a month covers it, and it's shared with your dose streak.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du missade igår. Månadens enda svitfrysning täcker det, och den delas med din dossvit."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
