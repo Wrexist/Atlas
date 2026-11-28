@@ -570,7 +570,10 @@ struct PeptideApp: App {
         }
         guard let change = TimezoneChangeDetector.detect(previousIdentifier: stored) else { return }
         // Both answers only differ in protocol times; with none to move,
-        // the new zone becomes the baseline without asking.
+        // the new zone becomes the baseline without asking. Not while the
+        // store waits on an iCloud account decision: its protocols aren't
+        // loaded yet, so an empty list there says nothing.
+        guard !dataStore.isAwaitingCloudAccountDecision else { return }
         guard TravelModeLogic.hasShiftableTimes(in: dataStore.protocols) else {
             dataStore.acknowledgeTimezone(TimeZone.current.identifier)
             return
