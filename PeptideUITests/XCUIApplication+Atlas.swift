@@ -50,12 +50,14 @@ extension XCUIApplication {
             }
         }
 
-        let notNow = buttons["Not now"]
+        // Matched by identifier, not label, so this works in every
+        // language the app is launched in.
+        let notNow = buttons["overlay-not-now"]
         if notNow.waitForExistence(timeout: 0.5) {
             notNow.tap()
         }
         // Hide only the reminder; tapping its main body would exit demo mode.
-        let hideReminder = buttons["Hide screenshot mode reminder"]
+        let hideReminder = buttons["screenshot-mode-reminder-hide"]
         if hideReminder.waitForExistence(timeout: 0.5) {
             hideReminder.tap()
         }

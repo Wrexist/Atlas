@@ -88,6 +88,7 @@ struct ScreenshotModeBanner: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Hide screenshot mode reminder")
+                .accessibilityIdentifier("screenshot-mode-reminder-hide")
             }
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
