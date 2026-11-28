@@ -20,6 +20,9 @@ struct ProtocolBuilderView: View {
     @State private var cadenceMode: ScheduleCadenceMode = .weekly
     @State private var intervalDays: Int = 3
     @State private var intervalAnchor: Date = Date()
+    /// First day of the cycle. Doses, reminders and the cycle clock all
+    /// count from it, so a protocol can be set up ahead of its start.
+    @State private var startDate: Date = Calendar.current.startOfDay(for: Date())
     @State private var preferredTimes: [String] = ["8:00 AM"]
     @State private var currentStep = 0
     @State private var navigationPath = NavigationPath()
@@ -70,6 +73,7 @@ struct ProtocolBuilderView: View {
         let intervalDays: Int
         let intervalAnchor: Date
         let preferredTimes: [String]
+        let startDate: Date
         let peptideOverrides: [UUID: ProtocolSchedule]
         let peptideDoses: [UUID: String]
         let appendTargetProtocolId: UUID?
@@ -88,6 +92,7 @@ struct ProtocolBuilderView: View {
             intervalDays: intervalDays,
             intervalAnchor: intervalAnchor,
             preferredTimes: preferredTimes,
+            startDate: startDate,
             peptideOverrides: peptideOverrides,
             peptideDoses: peptideDoses,
             appendTargetProtocolId: appendTargetProtocolId
@@ -200,7 +205,7 @@ struct ProtocolBuilderView: View {
             peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
-            startDate: editingProtocol?.startDate ?? previewDate,
+            startDate: startDate,
             status: .active,
             notes: notes,
             authorName: editingProtocol?.authorName ?? templateSource?.authorName ?? attributionName,
@@ -448,6 +453,7 @@ struct ProtocolBuilderView: View {
         selectedPeptides = Set(proto.peptides.map(\.id))
         cycleLengthWeeks = proto.cycleLengthWeeks
         washoutWeeks = proto.washoutWeeks
+        startDate = Calendar.current.startOfDay(for: proto.startDate)
         timesPerDay = proto.schedule.timesPerDay
         notes = proto.notes
         selectedDays = Set(proto.schedule.daysOfWeek)
@@ -653,6 +659,12 @@ struct ProtocolBuilderView: View {
                         Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
 
                         WashoutPicker(washoutWeeks: $washoutWeeks)
+
+                        if canEditStartDate {
+                            Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
+
+                            startDatePicker
+                        }
                     }
                 }
                 .sectionAppear(index: 1)
@@ -776,6 +788,44 @@ struct ProtocolBuilderView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// A start can move until a dose has been logged against it; after
+    /// that the cycle clock has history to keep.
+    private var canEditStartDate: Bool {
+        guard let editingProtocol else { return true }
+        return !dataStore.entries.contains { $0.protocolId == editingProtocol.id && $0.isLogged }
+    }
+
+    /// Today through 90 days out, widened back to an edited protocol's
+    /// own start so an earlier one stays selectable.
+    private var startDateRange: ClosedRange<Date> {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let lower = min(today, editingProtocol.map { calendar.startOfDay(for: $0.startDate) } ?? today)
+        let upper = calendar.date(byAdding: .day, value: 90, to: today) ?? today
+        return lower...upper
+    }
+
+    private var startDatePicker: some View {
+        DatePicker(selection: $startDate, in: startDateRange, displayedComponents: .date) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Starts")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Doses and reminders begin on this day.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(AppColor.accentPrimary)
+        .onChange(of: startDate) { old, new in
+            // An every-N-days cadence anchored on the start moves with it.
+            if Calendar.current.isDate(intervalAnchor, inSameDayAs: old) {
+                intervalAnchor = new
+            }
+        }
+    }
+
     private var schedulePresetChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             presetChipRow
@@ -822,7 +872,7 @@ struct ProtocolBuilderView: View {
             peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
-            startDate: Date(),
+            startDate: Calendar.current.startOfDay(for: startDate),
             status: .active,
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
             authorName: templateSource?.authorName ?? attributionName,
@@ -840,6 +890,8 @@ struct ProtocolBuilderView: View {
         let peptides = orderedSelectedPeptides
         guard !peptides.isEmpty else { return }
 
+        let calendar = Calendar.current
+        let movedStart = canEditStartDate && !calendar.isDate(startDate, inSameDayAs: proto.startDate)
         dataStore.updateProtocol(
             id: proto.id,
             name: resolvedName,
@@ -849,6 +901,7 @@ struct ProtocolBuilderView: View {
             peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
+            startDate: movedStart ? calendar.startOfDay(for: startDate) : nil,
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         Haptics.success()

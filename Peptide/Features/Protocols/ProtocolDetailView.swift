@@ -51,6 +51,8 @@ struct ProtocolDetailView: View {
                     value: "\(CyclePhaseEngine.daysUntilPhaseEnd(washout))",
                     label: String(localized: "To Next Cycle")
                 )
+            } else if let outside = CyclePhaseEngine.outsideCycleStatus(for: liveProtocol) {
+                outsideCycleStats(outside)
             } else if liveProtocol.status == .active {
                 // Once a user rolls into their second cycle the bare
                 // "Week 2" loses the cycle context; prefix with "C2 ·"
@@ -68,6 +70,19 @@ struct ProtocolDetailView: View {
             } else {
                 MiniStat(value: "\(liveProtocol.peptides.count)", label: String(localized: "Peptides"))
             }
+        }
+    }
+
+    /// Before the start date the count that matters is days to go; past
+    /// the end of the cycle, what was logged.
+    @ViewBuilder
+    private func outsideCycleStats(_ status: CyclePhaseEngine.Status) -> some View {
+        switch status.phase {
+        case .upcoming(let days):
+            MiniStat(value: "\(days)", label: String(localized: "Days to Start"))
+        case .completed, .onCycle, .washout:
+            MiniStat(value: CyclePhaseEngine.labels(for: status).title, label: String(localized: "Current"))
+            MiniStat(value: "\(dosesLogged)", label: String(localized: "Doses Logged"))
         }
     }
 

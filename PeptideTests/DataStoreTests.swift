@@ -145,6 +145,32 @@ final class DataStoreTests: XCTestCase {
         XCTAssertNil(store.materializeEntry(protocolId: proto.id, peptideId: peptide.id, day: tomorrow, time: "8:00 AM"))
     }
 
+    func test_updateProtocol_startMovedLater_dropsDosesThatWereNeverDue() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Moved",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -3, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.entries.append(fixtureEntry(proto, daysAgo: 2, completed: false))
+        let newStart = calendar.date(byAdding: .day, value: 7, to: today)!
+
+        store.updateProtocol(
+            id: proto.id, name: proto.name, peptides: proto.peptides, schedule: proto.schedule,
+            cycleLengthWeeks: proto.cycleLengthWeeks, startDate: newStart, notes: proto.notes
+        )
+
+        XCTAssertEqual(store.protocols.first { $0.id == proto.id }?.startDate, newStart)
+        XCTAssertFalse(store.entries.contains { $0.protocolId == proto.id && !$0.isLogged })
+    }
+
     func test_restartProtocol_completedCycle_resetsStartDateAndActivates() {
         for other in store.protocols {
             store.updateProtocolStatus(id: other.id, to: .paused)

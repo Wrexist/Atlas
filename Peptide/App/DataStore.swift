@@ -681,6 +681,17 @@ final class DataStore {
         entries.removeAll(where: isUpcoming)
     }
 
+    /// A start moved later leaves pending doses generated under the old
+    /// one; they were never due and would read as missed.
+    private func removeUnloggedEntries(for protocolId: UUID, before start: Date) {
+        let firstDay = Calendar.current.startOfDay(for: start)
+        let isStale: (ProtocolEntry) -> Bool = { entry in
+            entry.protocolId == protocolId && !entry.isLogged && entry.date < firstDay
+        }
+        pendingEntryDeletions.formUnion(entries.filter(isStale).map(\.id))
+        entries.removeAll(where: isStale)
+    }
+
     private func activationExceedsFreeCap(id: UUID) -> Bool {
         let currentActive = protocols.filter {
             $0.status == .active && $0.id != id
@@ -941,6 +952,7 @@ final class DataStore {
         peptideDoses: [UUID: String]? = nil,
         cycleLengthWeeks: Int,
         washoutWeeks: Int = 0,
+        startDate: Date? = nil,
         notes: String
     ) {
         guard let index = protocols.firstIndex(where: { $0.id == id }) else { return }
@@ -962,7 +974,7 @@ final class DataStore {
             peptideDoses: cleanedDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
-            startDate: existing.startDate,
+            startDate: startDate ?? existing.startDate,
             status: existing.status,
             notes: notes,
             authorName: existing.authorName,
@@ -975,6 +987,9 @@ final class DataStore {
         protocols[index] = updated
         if updated.status == .active, updated.cycleEndDay != existing.cycleEndDay {
             CycleCompletionService.shared.restartGraceWindow(for: updated)
+        }
+        if startDate != nil {
+            removeUnloggedEntries(for: id, before: updated.startDate)
         }
 
         // Regenerate today's entries, preserving any the user already

@@ -6889,6 +6889,16 @@
         }
       }
     },
+    "Days to Start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar till start"
+          }
+        }
+      }
+    },
     "Deep sleep": {
       "localizations": {
         "sv": {
@@ -6925,6 +6935,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diastoliskt"
+          }
+        }
+      }
+    },
+    "Doses and reminders begin on this day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doser och påminnelser börjar den här dagen."
           }
         }
       }
@@ -8382,6 +8402,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Starta ny cykel"
+          }
+        }
+      }
+    },
+    "Starts": {
+      "comment": "Protocol builder — label on the date picker for the protocol's first day.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startar"
           }
         }
       }
