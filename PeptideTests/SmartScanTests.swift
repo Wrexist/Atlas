@@ -324,6 +324,25 @@ final class SmartScanTests: XCTestCase {
         XCTAssertEqual(food.toScannedProduct(barcode: "7310865000000").barcode, "7310865000000")
     }
 
+    func test_correctedFood_keepsFiberSugarsAndMicros() throws {
+        let label = ScannedProduct.Nutriments(
+            calories: 60, proteinG: 4, carbsG: 7, fatG: 1.5, fiberG: 0.5, sugarsG: 6,
+            micros: Micronutrients(sodiumMg: 40, calciumMg: 120)
+        )
+        let yoghurt = ScannedProduct(
+            barcode: "7310865000000", name: "Yoghurt", brand: nil, imageURL: nil,
+            servingSizeText: nil, servingGrams: nil, packageGrams: 1000, per100g: label,
+            nutriScore: nil, novaGroup: nil, fetchedAt: Date()
+        )
+        let food = try XCTUnwrap(SmartFoodLogic.correctedFood(
+            yoghurt, portionGrams: 200, typed: LoggableMeal(calories: 140, proteinG: 8, carbsG: 14, fatG: 3), existing: nil
+        ))
+        XCTAssertEqual(food.per100g.calories, 70)
+        XCTAssertEqual(food.per100g.fiberG, 0.5)
+        XCTAssertEqual(food.per100g.sugarsG, 6)
+        XCTAssertEqual(food.per100g.micros, Micronutrients(sodiumMg: 40, calciumMg: 120))
+    }
+
     func test_correctedFood_zeroPortion_isNil() {
         XCTAssertNil(SmartFoodLogic.correctedFood(
             barcodeProduct(servingGrams: nil, packageGrams: nil), portionGrams: 0,

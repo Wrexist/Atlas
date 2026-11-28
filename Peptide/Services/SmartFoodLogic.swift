@@ -115,13 +115,18 @@ enum SmartFoodLogic {
         guard portionGrams.isFinite, portionGrams > 0 else { return nil }
         let scale = 100 / portionGrams
         var food = customFood(from: product, pricePer100g: existing?.pricePer100g, id: existing?.id ?? UUID())
+        // Only the four macros were typed; the label's fibre, sugar and
+        // micronutrients still describe the product, and this food wins
+        // over the database record on every later scan.
+        let label = product.per100g
         food.per100g = ScannedProduct.Nutriments(
             calories: (Double(typed.calories) * scale).rounded(),
             proteinG: (Double(typed.proteinG) * scale * 10).rounded() / 10,
             carbsG: (Double(typed.carbsG) * scale * 10).rounded() / 10,
             fatG: (Double(typed.fatG) * scale * 10).rounded() / 10,
-            fiberG: nil,
-            sugarsG: nil
+            fiberG: label.fiberG,
+            sugarsG: label.sugarsG,
+            micros: label.micros
         )
         return food
     }
