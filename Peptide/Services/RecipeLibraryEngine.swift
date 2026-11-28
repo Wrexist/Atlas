@@ -395,7 +395,7 @@ enum RecipeLibraryEngine {
         return fold(fields.joined(separator: "\n"))
     }
 
-    private static func fold(_ text: String) -> String {
+    static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 

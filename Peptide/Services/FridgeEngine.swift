@@ -59,6 +59,16 @@ enum FridgeEngine {
         storedDay(midnight.addingTimeInterval(12 * 60 * 60), calendar: calendar)
     }
 
+    /// The use-by day once an item goes in the freezer: as long as the
+    /// product kept frozen last time, else the freezer default. Something
+    /// already past its use-by keeps its date, since freezing it now doesn't
+    /// make it safe again.
+    static func freezerExpiry(from expiresOn: Date?, product: FridgeProduct?, now: Date, calendar: Calendar) -> Date? {
+        if case .expired = freshness(expiresOn, now: now, calendar: calendar) { return expiresOn }
+        let days = product?.shelfLife(in: .freezer) ?? defaultShelfDays(place: .freezer, pantryKey: nil)
+        return expiry(from: now, shelfDays: days, calendar: calendar)
+    }
+
     /// A cautious guess for a product with no printed date: fresh meat
     /// and fish keep a few days, dairy about a week, the freezer months.
     /// Cupboard goods and anything unrecognised get no date rather than
@@ -191,12 +201,13 @@ enum FridgeEngine {
     }
 
     /// Saved products matching every typed word in name, brand or barcode;
-    /// the most recently bought first. An empty query lists them all.
+    /// the most recently bought first, ignoring case and accents as recipe
+    /// search does. An empty query lists them all.
     static func search(_ products: [FridgeProduct], query: String) -> [FridgeProduct] {
-        let terms = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+        let terms = RecipeLibraryEngine.fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
         return products
             .filter { product in
-                let haystack = "\(product.name) \(product.brand ?? "") \(product.barcode ?? "")".lowercased()
+                let haystack = RecipeLibraryEngine.fold("\(product.name) \(product.brand ?? "") \(product.barcode ?? "")")
                 return terms.allSatisfy { haystack.contains($0) }
             }
             .sorted { ($0.lastAddedAt ?? .distantPast) > ($1.lastAddedAt ?? .distantPast) }
