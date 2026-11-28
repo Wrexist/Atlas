@@ -67,7 +67,8 @@ final class DeviceLocalBackupTests: XCTestCase {
             pantryKeys: ["rice"],
             prepBoxes: [batch],
             prepEatenBoxes: [UUID(): batch],
-            trainingLocation: .home
+            trainingLocation: .home,
+            dailyReminders: lunchOn
         )
         let backup = AppBackup(exportDate: day, version: "2.0", protocols: [], entries: [], profile: .fresh, deviceLocal: local)
         let encoder = JSONEncoder()
@@ -82,7 +83,50 @@ final class DeviceLocalBackupTests: XCTestCase {
         XCTAssertEqual(decoded.prepBoxes, [batch])
         XCTAssertEqual(decoded.prepEatenBoxes, local.prepEatenBoxes)
         XCTAssertEqual(decoded.trainingLocation, .home)
+        XCTAssertEqual(decoded.dailyReminders, lunchOn)
         XCTAssertNil(decoded.fridgeProducts)
+    }
+
+    // MARK: - Daily reminders
+
+    private var lunchOn: DailyReminderSettings {
+        var settings = DailyReminderSettings.defaults(training: nil)
+        settings.slots[.lunch]?.isEnabled = true
+        return settings
+    }
+
+    private func scratchDefaults() throws -> UserDefaults {
+        let name = "DeviceLocalBackupTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        addTeardownBlock { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
+        return defaults
+    }
+
+    func test_restoreDailyReminders_freshInstall_takesTheBackupsReminders() throws {
+        let defaults = try scratchDefaults()
+
+        DeviceLocalBackup(dailyReminders: lunchOn).restoreDailyReminders(replacing: false, defaults: defaults)
+
+        XCTAssertEqual(DailyReminderSettings.stored(defaults: defaults), lunchOn)
+    }
+
+    func test_restoreDailyReminders_mergeOverOwnSettings_keepsThisDevices() throws {
+        let defaults = try scratchDefaults()
+        let own = DailyReminderSettings.defaults(training: nil)
+        own.save(defaults: defaults)
+
+        DeviceLocalBackup(dailyReminders: lunchOn).restoreDailyReminders(replacing: false, defaults: defaults)
+
+        XCTAssertEqual(DailyReminderSettings.stored(defaults: defaults), own)
+    }
+
+    func test_restoreDailyReminders_replace_takesTheBackupsReminders() throws {
+        let defaults = try scratchDefaults()
+        DailyReminderSettings.defaults(training: nil).save(defaults: defaults)
+
+        DeviceLocalBackup(dailyReminders: lunchOn).restoreDailyReminders(replacing: true, defaults: defaults)
+
+        XCTAssertEqual(DailyReminderSettings.stored(defaults: defaults), lunchOn)
     }
 
     func test_healthJournalRestore_persistsNewestFirst() {
