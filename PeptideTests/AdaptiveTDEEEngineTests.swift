@@ -279,6 +279,55 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
         XCTAssertFalse(AdaptiveTDEEEngine.shouldFollow(current: targets(2_000), followed: targets(2_000), next: targets(2_040)))
     }
 
+    // MARK: - Automatic update notice (D042)
+
+    private func changed(on date: Date, from kcal: Int) -> AdaptiveTargetsSetting {
+        AdaptiveTargetsSetting(
+            isEnabled: true,
+            followedTargets: targets(2_100),
+            lastAutomaticChange: AdaptiveTargetChange(previous: targets(kcal), date: date)
+        )
+    }
+
+    func test_mayUpdateAutomatically_alreadyChangedToday_isFalse() {
+        XCTAssertFalse(AdaptiveTDEEEngine.mayUpdateAutomatically(changed(on: day(0), from: 2_000), now: now, calendar: calendar))
+    }
+
+    func test_mayUpdateAutomatically_lastChangeYesterday_isTrue() {
+        XCTAssertTrue(AdaptiveTDEEEngine.mayUpdateAutomatically(changed(on: day(-1), from: 2_000), now: now, calendar: calendar))
+    }
+
+    func test_mayUpdateAutomatically_neverChanged_isTrue() {
+        let setting = AdaptiveTargetsSetting(isEnabled: true, followedTargets: targets(2_000))
+        XCTAssertTrue(AdaptiveTDEEEngine.mayUpdateAutomatically(setting, now: now, calendar: calendar))
+    }
+
+    func test_undoingLastChange_restoresPreviousAsFollowedAndAcknowledges() throws {
+        let undo = try XCTUnwrap(changed(on: day(0), from: 2_000).undoingLastChange())
+
+        XCTAssertEqual(undo.targets, targets(2_000))
+        XCTAssertEqual(undo.setting.followedTargets, targets(2_000), "Atlas keeps adapting from the restored targets")
+        XCTAssertNil(undo.setting.unacknowledgedChange, "The note closes after Undo")
+        XCTAssertFalse(AdaptiveTDEEEngine.mayUpdateAutomatically(undo.setting, now: now, calendar: calendar),
+                       "An undone change must not come straight back the same day")
+    }
+
+    func test_acknowledgingLastChange_closesNoteKeepsTargets() {
+        let setting = changed(on: day(0), from: 2_000)
+        XCTAssertNotNil(setting.unacknowledgedChange)
+
+        let acknowledged = setting.acknowledgingLastChange()
+
+        XCTAssertNil(acknowledged.unacknowledgedChange)
+        XCTAssertEqual(acknowledged.followedTargets, setting.followedTargets)
+    }
+
+    func test_decodeSetting_blobWithoutChange_decodesNilChange() throws {
+        let data = Data(#"{"isEnabled":true}"#.utf8)
+        let setting = try JSONDecoder().decode(AdaptiveTargetsSetting.self, from: data)
+        XCTAssertNil(setting.lastAutomaticChange)
+    }
+
     // MARK: - NutritionMath integration
 
     func test_recommendedTargets_withMaintenance_appliesGoalToMeasuredTDEE() {

@@ -1269,6 +1269,7 @@ final class DataStore {
         let setting = adaptiveTargetsSetting
         guard
             setting.isEnabled,
+            AdaptiveTDEEEngine.mayUpdateAutomatically(setting, now: now),
             let current = profile.nutritionTargets,
             let estimate = expenditureEstimate(asOf: now),
             estimate.source == .adaptive,
@@ -1283,7 +1284,24 @@ final class DataStore {
                 next: next
             )
         else { return }
-        updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(isEnabled: true, followedTargets: next))
+        updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(
+            isEnabled: true,
+            followedTargets: next,
+            lastAutomaticChange: AdaptiveTargetChange(previous: current, date: now)
+        ))
+    }
+
+    /// Undo on the Meals note for an automatic target update.
+    func undoAdaptiveTargetChange() {
+        guard let undo = adaptiveTargetsSetting.undoingLastChange() else { return }
+        updateNutritionTargets(undo.targets, adaptive: undo.setting)
+    }
+
+    /// Closes the Meals note for an automatic target update.
+    func acknowledgeAdaptiveTargetChange() {
+        guard adaptiveTargetsSetting.unacknowledgedChange != nil else { return }
+        profile.adaptiveTargets = adaptiveTargetsSetting.acknowledgingLastChange()
+        save()
     }
 
     // MARK: - Lifestyle data

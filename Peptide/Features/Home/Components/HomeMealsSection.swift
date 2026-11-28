@@ -88,6 +88,24 @@ struct HomeMealsSection: View {
                 targetsPrompt
             }
 
+            if dayOffset == 0, let change = dataStore.adaptiveTargetsSetting.unacknowledgedChange {
+                AdaptiveTargetNote(
+                    change: change,
+                    currentCalories: targets.calories,
+                    onUndo: {
+                        Haptics.impact(.light)
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.undoAdaptiveTargetChange() }
+                    },
+                    onDetails: {
+                        dataStore.acknowledgeAdaptiveTargetChange()
+                        showTargetsEditor = true
+                    },
+                    onDismiss: {
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.acknowledgeAdaptiveTargetChange() }
+                    }
+                )
+            }
+
             let dailyConsumption = dataStore.consumption(for: selectedDay)
             MacroSummaryRow(
                 targets: targets,
