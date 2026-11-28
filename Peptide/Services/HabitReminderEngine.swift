@@ -69,9 +69,8 @@ enum HabitReminderEngine {
     /// enough that week already, so the rest of the week stays quiet and
     /// the next week starts nudging again.
     private static func isDone(_ habit: Habit, on day: Date, entries: [HabitEntry], calendar: Calendar) -> Bool {
-        let target = habit.targetValue ?? 1
         let own = entries.filter { $0.habitId == habit.id }
-        if own.contains(where: { $0.value >= target && calendar.isDate($0.date, inSameDayAs: day) }) {
+        if own.contains(where: { HabitsService.isComplete($0, habit: habit) && calendar.isDate($0.date, inSameDayAs: day) }) {
             return true
         }
         guard let weekly = HabitsService.weeklyProgress(for: habit, entries: own, on: day, calendar: calendar) else {

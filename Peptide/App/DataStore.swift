@@ -2383,7 +2383,16 @@ final class DataStore {
 
     func updateHabit(_ habit: Habit) {
         guard let idx = profile.habits.firstIndex(where: { $0.id == habit.id }) else { return }
+        let oldTarget = profile.habits[idx].targetValue
         profile.habits[idx] = habit
+        if oldTarget != habit.targetValue {
+            profile.habitEntries = HabitsService.restampingTargets(
+                profile.habitEntries,
+                habitId: habit.id,
+                from: oldTarget,
+                to: habit.targetValue
+            )
+        }
         save()
         Task { await rescheduleHabitReminders() }
     }
@@ -2422,9 +2431,10 @@ final class DataStore {
                     profile.habitEntries.remove(at: idx)
                 } else {
                     profile.habitEntries[idx].value = min(target, current + 1)
+                    profile.habitEntries[idx].target = target
                 }
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1))
+                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
             }
         } else {
             // Boolean habit: tap once to complete, again to un-complete.
@@ -2434,7 +2444,7 @@ final class DataStore {
             if let idx = existingIdx {
                 profile.habitEntries.remove(at: idx)
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1))
+                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
             }
         }
         save()
@@ -2465,12 +2475,14 @@ final class DataStore {
             HabitsService.summary(for: $0, entries: profile.habitEntries, on: date).isCompletedToday
         } ?? false
         let existingIdx = habitEntryIndex(habitId: habitId, day: day)
+        let target = habit.map { $0.targetValue ?? 1 }
         if value <= 0 {
             if let idx = existingIdx { profile.habitEntries.remove(at: idx) }
         } else if let idx = existingIdx {
             profile.habitEntries[idx].value = value
+            profile.habitEntries[idx].target = target
         } else {
-            profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value))
+            profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: target))
         }
         save()
         if let habit {
@@ -2607,7 +2619,8 @@ final class DataStore {
     /// transition only. The bigger "perfect day" burst fires the first time
     /// a day's full slate is cleared (guarded so re-toggling doesn't spam it).
     private func registerHabitCompletionCelebration(habit: Habit, wasCompleted: Bool, on date: Date) {
-        guard !isEphemeral else { return }
+        // A backfilled tick on a past day is a correction, not a moment.
+        guard !isEphemeral, Calendar.current.isDateInToday(date) else { return }
         let nowCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
         guard !wasCompleted, nowCompleted else { return }
 
