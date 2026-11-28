@@ -6985,6 +6985,16 @@
         }
       }
     },
+    "Dosage range (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doseringsintervall (valfritt)"
+          }
+        }
+      }
+    },
     "Doses and reminders begin on this day.": {
       "localizations": {
         "sv": {

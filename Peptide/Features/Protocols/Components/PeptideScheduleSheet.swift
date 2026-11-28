@@ -126,9 +126,11 @@ struct PeptideScheduleSheet: View {
                     Text(peptide.name)
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text(peptide.dosageRange)
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textSecondary)
+                    if !peptide.dosageRange.isEmpty {
+                        Text(peptide.dosageRange)
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
                 }
 
                 Spacer()
@@ -196,10 +198,12 @@ struct PeptideScheduleSheet: View {
                     Label("Dose", systemImage: "scalemass.fill")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("Range: \(peptide.dosageRange)")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !peptide.dosageRange.isEmpty {
+                        Text("Range: \(peptide.dosageRange)")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 Text("Enter the dose your clinician advised. The research range above is reference only — Atlas does not recommend or calculate doses.")

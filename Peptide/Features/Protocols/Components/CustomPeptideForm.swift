@@ -23,8 +23,10 @@ struct CustomPeptideForm: View {
         dosageRange.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Only the name is needed: a compound without a range saves fine,
+    /// and the dosage section just leaves that row out.
     private var canSave: Bool {
-        !trimmedName.isEmpty && !trimmedDosage.isEmpty
+        !trimmedName.isEmpty
     }
 
     var body: some View {
@@ -113,7 +115,7 @@ struct CustomPeptideForm: View {
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
 
-                fieldLabel("Dosage range")
+                fieldLabel("Dosage range (optional)")
                 styledTextField("e.g., 200-300 mcg", label: "Dosage range", text: $dosageRange)
 
                 fieldLabel("Frequency")

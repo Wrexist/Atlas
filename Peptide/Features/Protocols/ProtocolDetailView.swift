@@ -498,10 +498,12 @@ struct ProtocolDetailView: View {
                                     .font(AppFont.caption2)
                                     .fontWeight(.semibold)
                                     .foregroundStyle(AppColor.accentPrimary)
-                                Text("(\(peptide.dosageRange))")
-                                    .font(AppFont.caption2)
-                                    .foregroundStyle(AppColor.textTertiary)
-                                    .lineLimit(1)
+                                if !peptide.dosageRange.isEmpty {
+                                    Text("(\(peptide.dosageRange))")
+                                        .font(AppFont.caption2)
+                                        .foregroundStyle(AppColor.textTertiary)
+                                        .lineLimit(1)
+                                }
                             } else {
                                 Text(peptide.dosageRange)
                                     .font(AppFont.caption2)
