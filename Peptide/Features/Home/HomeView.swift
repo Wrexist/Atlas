@@ -703,6 +703,9 @@ struct HomeView: View {
             ) { _ in
                 backToToday()
                 refreshForCurrentTime()
+                // Saturday → Sunday brings the recap in, Monday → Tuesday
+                // takes it out.
+                Task { await refreshWeeklyRecap() }
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
@@ -1180,7 +1183,7 @@ struct HomeView: View {
             return String(localized: "Needs Atlas Pro")
         case .weeklyRecap where !WeeklySummaryService.shared.isAvailable(profile: dataStore.profile):
             return String(localized: "Turn on Weekly recap in Profile")
-        case .weeklyRecap:
+        case .weeklyRecap where !shouldShowWeeklyRecapOnToday:
             return String(localized: "Shows on Sundays and Mondays")
         case .momentum where !GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) && dataStore.momentum.score == 0:
             return String(localized: "Shows once you earn Atlas Score or set a goal date")
@@ -1589,21 +1592,49 @@ struct HomeView: View {
     }
 
     /// Loads the recap Today shows for the day: Sunday generates or
-    /// refreshes the current week, Monday shows last week's from the
-    /// cache, other days show none.
+    /// refreshes the current week, Monday shows last week's, other days
+    /// show none.
     private func refreshWeeklyRecap() async {
         let now = Date()
         switch WeeklyRecapScheduleEngine.role(on: now, calendar: .current) {
         case .currentWeek:
             await loadWeeklySummary(forceRefresh: false)
         case .lastWeek:
-            let lastWeek = WeeklyRecapScheduleEngine.dayInLastWeek(from: now, calendar: .current)
-            weeklySummaryState = WeeklySummaryService.shared.isAvailable(profile: dataStore.profile)
-                ? WeeklySummaryService.shared.cached(in: dataStore.profile, for: lastWeek).map { WeeklySummaryHeroCard.State.ready($0) }
-                : nil
+            await loadLastWeekRecap(dayInWeek: WeeklyRecapScheduleEngine.dayInLastWeek(from: now, calendar: .current))
         case nil:
             weeklySummaryState = nil
         }
+    }
+
+    /// Monday's recap of the week just finished: the cached one, or —
+    /// when Today wasn't opened on Sunday — one generated for that week
+    /// now. Nothing shows if the week had too little to recap.
+    private func loadLastWeekRecap(dayInWeek: Date) async {
+        let service = WeeklySummaryService.shared
+        guard service.isAvailable(profile: dataStore.profile) else {
+            weeklySummaryState = nil
+            return
+        }
+        if let cached = service.cached(in: dataStore.profile, for: dayInWeek) {
+            weeklySummaryState = .ready(cached)
+            return
+        }
+        weeklySummaryState = nil
+        let hrv = dataStore.profile.healthConnected
+            ? await HealthKitService.shared.dailyHRV(days: 21)
+            : []
+        guard let summary = try? await service.generate(
+            profile: dataStore.profile,
+            protocols: dataStore.protocols,
+            entries: dataStore.entries,
+            workoutDates: dataStore.recentWorkoutDates(),
+            hrvSeries: hrv,
+            topInsightCategory: dataStore.topInsightCategory?.rawValue,
+            referenceDate: dayInWeek
+        ) else { return }
+        service.record(summary, in: &dataStore.profile)
+        dataStore.persistProfile()
+        weeklySummaryState = .ready(summary)
     }
 
     /// Builds the binding into `profile.weeklySummaries[weekStart]`
