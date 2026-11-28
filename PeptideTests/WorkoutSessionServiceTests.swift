@@ -14,6 +14,7 @@ final class WorkoutSessionServiceTests: XCTestCase {
         service = WorkoutSessionService.shared
         // Wipe any singleton state from a previous test.
         service.discardWorkout()
+        UserDefaults.standard.removeObject(forKey: WorkoutSessionService.deloadDeclineKey)
     }
 
     override func tearDown() {
@@ -677,6 +678,41 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertTrue(service.adjustmentAffectsSession)
         service.useNormalSuggestions(true)
         XCTAssertTrue(service.adjustmentAffectsSession, "The banner stays so the user can switch back")
+    }
+
+    func test_deloadDeclined_laterWorkoutThatWeek_startsAtNormalLoads() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try pinnedNow()
+        try logStalledBlock(before: now, deloadLastWeek: false)
+        let routine = Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 2, targetReps: 8),
+        ])
+
+        _ = service.startWorkout(routine: routine, now: now)
+        XCTAssertEqual(service.activeAdjustment, .deload)
+        service.useNormalSuggestions(true)
+        XCTAssertEqual(service.proposedAdjustment, .deload, "The workout it was turned down in can still switch back")
+
+        let later = service.startWorkout(routine: routine, now: now.addingTimeInterval(2 * 86_400))
+        XCTAssertNil(service.activeAdjustment)
+        XCTAssertEqual(later.exercises[0].sets.map(\.weightKg), [102.5, 102.5])
+    }
+
+    func test_deloadDeclinedThenRestored_laterWorkoutThatWeek_isLighter() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try pinnedNow()
+        try logStalledBlock(before: now, deloadLastWeek: false)
+
+        _ = service.startWorkout(now: now)
+        service.useNormalSuggestions(true)
+        service.useNormalSuggestions(false)
+
+        _ = service.startWorkout(now: now.addingTimeInterval(2 * 86_400))
+        XCTAssertEqual(service.activeAdjustment, .deload)
     }
 
     func test_deloadWeekWithAutoProgressionOff_recordsNoAdjustment() throws {

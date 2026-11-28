@@ -52,6 +52,22 @@ final class WorkoutSessionService {
         .string(forKey: WorkoutSessionService.normalSuggestionsKey).flatMap(UUID.init(uuidString:))
 
     private static let normalSuggestionsKey = "workout.normalSuggestionsSessionID"
+    static let deloadDeclineKey = "workout.deloadDecline.v1"
+    /// The week the user turned the deload down, so later workouts that
+    /// week start at normal loads instead of asking again.
+    private var deloadDecline: DeloadEngine.Decline? {
+        get {
+            UserDefaults.standard.data(forKey: Self.deloadDeclineKey)
+                .flatMap { try? JSONDecoder().decode(DeloadEngine.Decline.self, from: $0) }
+        }
+        set {
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else {
+                UserDefaults.standard.removeObject(forKey: Self.deloadDeclineKey)
+                return
+            }
+            UserDefaults.standard.set(data, forKey: Self.deloadDeclineKey)
+        }
+    }
     /// The routine the active workout was started from, for its targets
     /// when the session links no stored routine (a builder session, a
     /// template, or one deleted mid-workout). Saved so a relaunch mid-workout
@@ -112,9 +128,7 @@ final class WorkoutSessionService {
             self.closeIfStale()
             self.closeStaleOrphans()
             if let session = self.activeSession {
-                self.deload = DeloadEngine.reason(
-                    history: SwiftDataRepository.shared.loadWorkoutSessions(), now: session.startedAt, calendar: .current
-                )
+                self.deload = self.dueDeload(now: session.startedAt, sessionID: session.id)
                 await self.refreshReadiness()
             }
         }
@@ -153,7 +167,7 @@ final class WorkoutSessionService {
         // the rest of this workout — reads history as it stands right now.
         cancelFinishAttempt()
         invalidatePreviousSetCache()
-        deload = DeloadEngine.reason(history: SwiftDataRepository.shared.loadWorkoutSessions(), now: now, calendar: .current)
+        deload = dueDeload(now: now, sessionID: nil)
         // Seed from the routine before the session exists, so the weight
         // lookup below still sees the *previous* workout as the newest one.
         let exercises: [WorkoutExerciseEntry] = routine.map { routine in
@@ -378,11 +392,7 @@ final class WorkoutSessionService {
             from: SwiftDataRepository.shared.loadUnfinishedWorkoutSessions()
         )
         invalidatePreviousSetCache()
-        deload = activeSession.flatMap { session in
-            DeloadEngine.reason(
-                history: SwiftDataRepository.shared.loadWorkoutSessions(), now: session.startedAt, calendar: .current
-            )
-        }
+        deload = activeSession.flatMap { dueDeload(now: $0.startedAt, sessionID: $0.id) }
         WorkoutLiveActivityService.shared.reconcile(active: activeSession)
     }
 
@@ -869,6 +879,15 @@ final class WorkoutSessionService {
 
     // MARK: - Readiness and deload
 
+    /// This week's deload, unless the user turned it down in another
+    /// workout this week. `sessionID` is the workout it's for, nil for one
+    /// about to start.
+    private func dueDeload(now: Date, sessionID: UUID?) -> DeloadEngine.Reason? {
+        let calendar = Calendar.current
+        guard !DeloadEngine.isDeclined(deloadDecline, for: sessionID, now: now, calendar: calendar) else { return nil }
+        return DeloadEngine.reason(history: SwiftDataRepository.shared.loadWorkoutSessions(), now: now, calendar: calendar)
+    }
+
     /// What today's suggestions would be lowered for. A due deload outranks
     /// low recovery, being the lighter of the two.
     var proposedAdjustment: ProgressionEngine.Adjustment? {
@@ -894,8 +913,15 @@ final class WorkoutSessionService {
     /// The banner's toggle. Only suggestions move: logged sets and sets the
     /// user edited keep their values.
     func useNormalSuggestions(_ normal: Bool) {
-        guard let id = activeSession?.id else { return }
+        guard let session = activeSession else { return }
+        let id = session.id
         let before = activeAdjustment
+        if proposedAdjustment == .deload {
+            deloadDecline = normal
+                ? Calendar.current.dateInterval(of: .weekOfYear, for: session.startedAt)
+                    .map { DeloadEngine.Decline(weekStart: $0.start, sessionID: id) }
+                : nil
+        }
         normalSuggestionsSessionID = normal ? id : nil
         UserDefaults.standard.set(normalSuggestionsSessionID?.uuidString, forKey: Self.normalSuggestionsKey)
         reseedUntouchedSets(from: before)

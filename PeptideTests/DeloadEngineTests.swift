@@ -143,4 +143,32 @@ final class DeloadEngineTests: XCTestCase {
     private var weekStart: Date {
         calendar.dateInterval(of: .weekOfYear, for: now)!.start
     }
+
+    // MARK: - Declined deload
+
+    private func decline(in sessionID: UUID) -> DeloadEngine.Decline {
+        DeloadEngine.Decline(weekStart: calendar.dateInterval(of: .weekOfYear, for: now)!.start, sessionID: sessionID)
+    }
+
+    func test_declinedDeload_laterWorkoutSameWeek_staysDeclined() {
+        let declined = decline(in: UUID())
+        let saturday = calendar.date(byAdding: .day, value: 3, to: now)!
+        XCTAssertTrue(DeloadEngine.isDeclined(declined, for: UUID(), now: saturday, calendar: calendar))
+        XCTAssertTrue(DeloadEngine.isDeclined(declined, for: nil, now: saturday, calendar: calendar),
+                      "A workout about to start that week starts at normal loads")
+    }
+
+    func test_declinedDeload_workoutItWasDeclinedIn_canStillSwitchBack() {
+        let sessionID = UUID()
+        XCTAssertFalse(DeloadEngine.isDeclined(decline(in: sessionID), for: sessionID, now: now, calendar: calendar))
+    }
+
+    func test_declinedDeload_nextWeek_isOfferedAgain() {
+        let nextMonday = calendar.date(byAdding: .day, value: 5, to: now)!
+        XCTAssertFalse(DeloadEngine.isDeclined(decline(in: UUID()), for: nil, now: nextMonday, calendar: calendar))
+    }
+
+    func test_noDecline_isNotDeclined() {
+        XCTAssertFalse(DeloadEngine.isDeclined(nil, for: nil, now: now, calendar: calendar))
+    }
 }
