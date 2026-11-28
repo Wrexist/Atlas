@@ -561,23 +561,26 @@ struct PeptideApp: App {
             dataStore.acknowledgeTimezone(TimeZone.current.identifier)
             return
         }
-        // Not over onboarding: the prompt is about protocols the user
-        // hasn't set up yet. Nor over another presentation, which would
+        guard let change = TimezoneChangeDetector.detect(previousIdentifier: stored) else { return }
+        // Both answers only differ in protocol times; with none to move,
+        // the new zone becomes the baseline without asking.
+        guard TravelModeLogic.hasShiftableTimes(in: dataStore.protocols) else {
+            dataStore.acknowledgeTimezone(TimeZone.current.identifier)
+            return
+        }
+        // Not over onboarding, nor over another presentation, which would
         // refuse it and leave `travelChange` set, blocking the prompt
         // and the win-back for the session. The stored zone is only
         // updated once the user answers, so the next `.active` detects
         // the same change again.
-        guard hasCompletedOnboarding,
-              canPresentRootModal,
-              let change = TimezoneChangeDetector.detect(previousIdentifier: stored)
-        else { return }
+        guard hasCompletedOnboarding, canPresentRootModal else { return }
         travelChange = change
     }
 
     /// First active protocol's first preferred time, paired with
     /// what it would shift to under the proposed delta. Returns
-    /// nil when the user has no active protocols (the prompt is
-    /// still useful — they can apply the shift before adding any).
+    /// nil when only paused protocols or per-peptide schedules hold
+    /// the times the prompt would shift.
     private func travelExampleShift(
         for change: TimezoneChangeDetector.Change
     ) -> (original: String, shifted: String)? {

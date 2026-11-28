@@ -47,4 +47,35 @@ final class TravelModeAcknowledgementTests: XCTestCase {
         TravelModeLogic.acknowledgeTimezoneChange(in: &profile, to: "Asia/Tokyo", defaults: defaults)
         XCTAssertEqual(TravelModeLogic.acknowledgedTimezone(seededFrom: nil, defaults: defaults), "Asia/Tokyo")
     }
+
+    // MARK: - D021: nothing to shift, nothing to ask
+
+    func test_hasShiftableTimes_noProtocols_isFalse() {
+        XCTAssertFalse(TravelModeLogic.hasShiftableTimes(in: []))
+    }
+
+    func test_hasShiftableTimes_onlyCompletedProtocolWithTimes_isFalse() {
+        XCTAssertFalse(TravelModeLogic.hasShiftableTimes(in: [travelProtocol(status: .completed, times: ["8:00 AM"])]))
+    }
+
+    func test_hasShiftableTimes_pausedProtocolWithTimes_isTrue() {
+        XCTAssertTrue(TravelModeLogic.hasShiftableTimes(in: [travelProtocol(status: .paused, times: ["8:00 AM"])]))
+    }
+
+    func test_hasShiftableTimes_activeProtocolWithoutTimes_isFalse() {
+        XCTAssertFalse(TravelModeLogic.hasShiftableTimes(in: [travelProtocol(status: .active, times: [])]))
+    }
+
+    private func travelProtocol(status: ProtocolStatus, times: [String]) -> PeptideProtocol {
+        PeptideProtocol(
+            id: UUID(),
+            name: "Travel",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: times.count, preferredTimes: times),
+            cycleLengthWeeks: 8,
+            startDate: Date(timeIntervalSince1970: 1_700_000_000),
+            status: status,
+            notes: ""
+        )
+    }
 }
