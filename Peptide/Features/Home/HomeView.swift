@@ -185,13 +185,6 @@ struct HomeView: View {
         return (entries, score, completed, total)
     }
 
-    /// Today's dose adherence for the trio — `nil` on a day with no doses
-    /// scheduled so the ring rests instead of reading 0%.
-    private var adherenceRatio: Double? {
-        let stats = todayStats
-        return stats.total > 0 ? stats.score : nil
-    }
-
     /// The hero card's goals: the day's food, movement and water, then
     /// habits. Doses stay out: protocols are an optional extra with their
     /// own section at the bottom of Today. Calories show with a target,
@@ -412,21 +405,13 @@ struct HomeView: View {
             || derived.workoutsThisWeek > 0
     }
 
-    /// Adherence leads for protocol users; everyone else sees this
-    /// week's training against their days-per-week target, so Today
-    /// doesn't open on a dose metric they never asked for.
-    /// Workouts lead the rings for everyone: protocols are an optional
-    /// extra, so dose adherence no longer takes the first ring.
-    private var heroLeading: HeroLeadingMetric {
-        .workouts(
-            done: derived.workoutsThisWeek,
-            target: max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
-        )
+    /// The trio's first ring: this week's training days against the
+    /// days-per-week target.
+    private var weeklyTrainingTarget: Int {
+        max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
     }
 
     var body: some View {
-        let stats = todayStats
-
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
@@ -680,16 +665,6 @@ struct HomeView: View {
                 }
                 .padding(.top, Spacing.sm)
             }
-            // Single handler for adherence-ratio changes: update only the
-            // trio's Adherence ring so a logged/unlogged dose shows
-            // immediately without re-reading HealthKit. Keyed on the
-            // optional ratio so going from no doses to N untaken (nil → 0)
-            // still reaches the ring.
-            .onChange(of: adherenceRatio) { _, newRatio in
-                AppAnimation.with(AppAnimation.springSmooth) {
-                    heroSnapshot = heroSnapshot.withAdherence(newRatio)
-                }
-            }
             // Recompute the derived Today models once per store mutation.
             // `.task(id:)` cancels and re-runs on each new revision, and fires
             // once on first appear, which covers the initial population too.
@@ -803,11 +778,9 @@ struct HomeView: View {
                     kind: item.kind,
                     snapshot: heroSnapshot,
                     context: .init(
-                        todayEntries: stats.entries,
                         recoveryComponents: heroSnapshot.recoveryComponents,
                         lastSleepHours: heroSnapshot.lastSleepHours
                     ),
-                    onLogDose: { entry in selectedEntry = entry },
                     onConnectHealth: connectHealth
                 )
                 .environment(dataStore)
@@ -882,13 +855,9 @@ struct HomeView: View {
     private func atAGlanceSection(appearIndex: Int) -> some View {
         if showsAtAGlance {
             VStack(spacing: Spacing.sm) {
-                // A heading over a single hint line is a heading for
-                // nothing; it only labels the rings.
-                if HeroMetricTrio.showsRingRow(snapshot: heroSnapshot, leading: heroLeading, isLoading: isHeroLoading) {
-                    HomeSectionHeader(title: "At a glance")
-                }
+                HomeSectionHeader(title: "At a glance")
 
-                // Bevel-style hero trio — Adherence / Recovery /
+                // Bevel-style hero trio — Training days / Recovery /
                 // Sleep. Three at-a-glance numbers mapping to the
                 // user's mental model from Whoop / Oura / Bevel.
                 HeroMetricTrio(
@@ -898,7 +867,8 @@ struct HomeView: View {
                         heroDetailKind = HeroDetailItem(kind: kind)
                     },
                     onConnectHealth: connectHealth,
-                    leading: heroLeading,
+                    workoutsDone: derived.workoutsThisWeek,
+                    workoutsTarget: weeklyTrainingTarget,
                     onTapWorkouts: {
                         Haptics.impact(.light)
                         appState.selectedTab = .train
@@ -1529,9 +1499,8 @@ struct HomeView: View {
         return WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
     }
 
-    /// Rebuilds the hero metric trio snapshot. Adherence is read
-    /// synchronously from `todayStats`; Recovery + Sleep round-trip
-    /// to HealthKit. Cheap to call — the underlying queries are
+    /// Rebuilds the hero metric trio snapshot. Recovery + Sleep
+    /// round-trip to HealthKit. Cheap to call — the underlying queries are
     /// cached for short windows by HealthKit itself.
     private func refreshHeroSnapshot() async {
         // The screenshot simulator has no Apple Watch nights, so the
@@ -1539,14 +1508,9 @@ struct HomeView: View {
         // sleep card does.
         let snapshot = ScreenshotMode.shared.isEnabled
             ? HeroMetricSnapshot.demo
-            : await HeroMetricSnapshot.build(
-                adherenceRatio: adherenceRatio,
-                healthConnected: dataStore.profile.healthConnected
-            )
+            : await HeroMetricSnapshot.build(healthConnected: dataStore.profile.healthConnected)
         AppAnimation.with(AppAnimation.springSmooth) {
-            // A dose toggled while HealthKit answered already moved the
-            // ring; the ratio captured before the await is stale.
-            heroSnapshot = snapshot.withAdherence(adherenceRatio)
+            heroSnapshot = snapshot
             isHeroLoading = false
         }
     }

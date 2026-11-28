@@ -1700,16 +1700,6 @@
         }
       }
     },
-    "%@, no doses today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, inga doser idag"
-          }
-        }
-      }
-    },
     "%@, no entries": {
       "localizations": {
         "sv": {
@@ -1921,16 +1911,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@–%2$@ g"
-          }
-        }
-      }
-    },
-    "%d of %d doses logged today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d av %d doser loggade idag"
           }
         }
       }
@@ -26721,26 +26701,6 @@
         }
       }
     },
-    "No doses scheduled today.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga doser schemalagda idag."
-          }
-        }
-      }
-    },
-    "No doses scheduled.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga doser schemalagda."
-          }
-        }
-      }
-    },
     "No doses today": {
       "localizations": {
         "sv": {
@@ -41599,16 +41559,6 @@
         }
       }
     },
-    "You're all caught up!": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du är helt i fas!"
-          }
-        }
-      }
-    },
     "You're all set!": {
       "localizations": {
         "sv": {
@@ -42379,16 +42329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ditt protokoll kräver ~6 injektioner per dag fördelat på 5 peptider."
-          }
-        }
-      }
-    },
-    "Your protocol works when it's followed consistently — adherence captures how much of today's planned dosing you've actually logged.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ditt protokoll fungerar när det följs konsekvent – följsamheten visar hur mycket av dagens planerade dosering du faktiskt har loggat."
           }
         }
       }
