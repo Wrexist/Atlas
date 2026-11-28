@@ -266,4 +266,22 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertFalse(stretches.isEmpty)
         for s in stretches { XCTAssertEqual(s.category, .stretching) }
     }
+
+    // MARK: - Display name
+
+    func test_displayName_datasetVariant_movesIntoBrackets() {
+        XCTAssertEqual(library.displayName(for: "Barbell_Bench_Press_-_Medium_Grip"), "Barbell Bench Press (Medium Grip)")
+    }
+
+    func test_displayName_everyBundledExercise_hasNoDashedSuffix() {
+        for exercise in library.bundled {
+            XCTAssertFalse(exercise.displayName.contains(" - "), exercise.name)
+            XCTAssertFalse(exercise.displayName.hasPrefix("-"), exercise.name)
+        }
+    }
+
+    func test_displayName_customExercise_isShownAsTyped() {
+        let custom = CustomExercise(name: "Row - Kroc", primaryMuscles: ["lats"]).asExercise()
+        XCTAssertEqual(custom.displayName, "Row - Kroc")
+    }
 }

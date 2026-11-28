@@ -130,7 +130,7 @@ struct ExercisePickerSheet: View {
                             Haptics.selection()
                         } label: {
                             HStack(spacing: Spacing.xs) {
-                                Text(exercise.name).font(AppFont.callout)
+                                Text(exercise.displayName).font(AppFont.callout)
                                     .lineLimit(2).multilineTextAlignment(.leading)
                                 Image(systemName: "xmark.circle.fill").accessibilityHidden(true)
                             }

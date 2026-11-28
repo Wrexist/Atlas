@@ -68,7 +68,7 @@ struct ExerciseDetailView: View {
         } action: { _, scrolledPast in
             AppAnimation.with(AppAnimation.quick) { showsTitle = scrolledPast }
         }
-        .navigationTitle(showsTitle ? exercise?.name ?? "" : "")
+        .navigationTitle(showsTitle ? exercise?.displayName ?? "" : "")
         .navigationBarTitleDisplayMode(.inline)
         .solidTopScrollEdge(showsTitle)
         .task { await loadLibrary() }
@@ -93,7 +93,7 @@ struct ExerciseDetailView: View {
                 .font(AppFont.eyebrow)
                 .tracking(1)
                 .foregroundStyle(AppColor.textSecondary)
-            Text(exercise.name)
+            Text(exercise.displayName)
                 .font(AppFont.scaled(30, weight: .regular, relativeTo: .title1))
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.leading)

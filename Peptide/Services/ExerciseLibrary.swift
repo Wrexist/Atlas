@@ -181,7 +181,7 @@ final class ExerciseLibrary {
     /// The name to show for an exercise id. A deleted or not-yet-loaded
     /// exercise reads as "Unknown exercise", never as its raw slug or UUID.
     func displayName(for id: String) -> String {
-        lookup(id: id)?.name ?? String(localized: "Unknown exercise")
+        lookup(id: id)?.displayName ?? String(localized: "Unknown exercise")
     }
 
     // MARK: - Filtering & search
