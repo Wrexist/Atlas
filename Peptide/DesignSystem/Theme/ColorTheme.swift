@@ -280,8 +280,8 @@ enum AppColor {
     /// glance even in a screenshot. Recovery is a yellow-lime no theme ramp
     /// uses: the old green sat right beside the default emerald adherence
     /// ring. Stops run light → deep so the arc reads as having direction.
-    static let ringRecoveryStart = Color(light: 0x7A7A0F, dark: 0xE4F25A)
-    static let ringRecoveryEnd = Color(light: 0x5E6B12, dark: 0xB9D33A)
+    static let ringRecoveryStart = Color(light: 0x689417, dark: 0xE4F25A)
+    static let ringRecoveryEnd = Color(light: 0x557E12, dark: 0xB9D33A)
     static let ringSleepStart = Color(light: 0x6B63C4, dark: 0xA89EF5)
     static let ringSleepEnd = Color(light: 0x453FA8, dark: 0x7366D9)
 
