@@ -9406,6 +9406,16 @@
         }
       }
     },
+    "You stick closely to your %@ peptides": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du är mycket följsam med %@-peptider"
+          }
+        }
+      }
+    },
     "You're already fasting — %@ so far.": {
       "comment": "Siri response to “Start fast” when a fast is already running. The value is the time fasted, e.g. “3 hours, 12 minutes”.",
       "localizations": {
@@ -41494,16 +41504,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allt är klart!"
-          }
-        }
-      }
-    },
-    "You're highly compliant with %@ peptides": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du är mycket följsam med %@-peptider"
           }
         }
       }

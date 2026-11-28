@@ -50,7 +50,7 @@ extension ProtocolRecommendationEngine {
             case .timingComplement(let desc):
                 return desc
             case .complianceBoost(let category):
-                return String(localized: "You're highly compliant with \(category) peptides")
+                return String(localized: "You stick closely to your \(category) peptides")
             case .routeDiversity(let route):
                 return route
             case .halfLifeComplement(let desc):
