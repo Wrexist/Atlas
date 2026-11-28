@@ -65,14 +65,21 @@ struct PeptideApp: App {
         let launch = MainActor.assumeIsolated {
             MigrationService.shared.migrateIfNeeded()
             let store = DataStore()
+            // A Watch tap can wake Atlas in the background, and the message
+            // id is recorded as handled before these run, so a debounced
+            // save lost to suspension couldn't be resent: write at once,
+            // as NotificationDelegate does.
             WatchSyncService.shared.onMarkComplete = { entryId, _, takenAt in
                 store.markEntryComplete(entryId, at: takenAt)
+                store.flushPendingSave()
             }
             WatchSyncService.shared.onMarkIncomplete = { entryId, _ in
                 store.markEntryIncomplete(entryId)
+                store.flushPendingSave()
             }
             WatchSyncService.shared.onLogWater = { fluidOunces, date in
                 store.logWater(fluidOunces: fluidOunces, date: date)
+                store.flushPendingSave()
             }
             // Resolve haptics against the live profile so the global
             // "Haptic feedback" toggle is honoured everywhere without
