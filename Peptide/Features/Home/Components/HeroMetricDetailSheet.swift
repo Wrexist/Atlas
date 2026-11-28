@@ -566,24 +566,29 @@ struct HeroMetricDetailSheet: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionHeader("Last night")
 
+            // The ring and the line under it already give the hours and
+            // the share of target, so this row adds only what they don't:
+            // the target itself and the gap to it.
             HStack(spacing: Spacing.md) {
-                sleepStat(
-                    icon: "clock",
-                    label: "Slept",
-                    value: context.lastSleepHours.map { "\($0.formatted(.number.precision(.fractionLength(1)))) h" } ?? "—"
-                )
                 sleepStat(
                     icon: "target",
                     label: "Target",
                     value: "\(context.sleepTargetHours.formatted(.number.precision(.fractionLength(0)))) h"
                 )
-                sleepStat(
-                    icon: "star.fill",
-                    label: "Of target",
-                    value: valueForRing.isAvailable ? "\(valueForRing.displayPercent)%" : "—"
-                )
+                if let gap = sleepGapHours {
+                    sleepStat(
+                        icon: gap < 0 ? "arrow.down" : "arrow.up",
+                        label: gap < 0 ? "Short of target" : "Over target",
+                        value: "\(abs(gap).formatted(.number.precision(.fractionLength(1)))) h"
+                    )
+                }
             }
         }
+    }
+
+    /// Last night's hours minus the target; negative when short.
+    private var sleepGapHours: Double? {
+        context.lastSleepHours.map { $0 - context.sleepTargetHours }
     }
 
     private func sleepStat(icon: String, label: LocalizedStringKey, value: String) -> some View {

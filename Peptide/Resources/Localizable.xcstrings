@@ -8234,6 +8234,16 @@
         }
       }
     },
+    "Over target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över målet"
+          }
+        }
+      }
+    },
     "Overall streak": {
       "localizations": {
         "sv": {
@@ -8631,6 +8641,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anger datumet som fliken Idag räknar ner till"
+          }
+        }
+      }
+    },
+    "Short of target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under målet"
           }
         }
       }
@@ -27643,16 +27663,6 @@
         }
       }
     },
-    "Of target": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Av målet"
-          }
-        }
-      }
-    },
     "Off": {
       "localizations": {
         "sv": {
@@ -34863,16 +34873,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sömn mot målet 8 h"
-          }
-        }
-      }
-    },
-    "Slept": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sov"
           }
         }
       }
