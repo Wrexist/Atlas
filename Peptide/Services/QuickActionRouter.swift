@@ -107,6 +107,7 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingWorkoutActionStore.applyInProcess = { WorkoutActivityActionProcessor.drain() }
             PendingDoseLogStore.applyInProcess = { PendingDoseLogProcessor.drainAndReconcile() }
             PendingFastEndStore.applyInProcess = { FastingActivityActionProcessor.drain() }
+            PendingWaterLogStore.applyInProcess = { QuickActionRouter.drainPendingWater(into: IntentDataStore.resolve()) }
             registerDoseWindowCloseTask()
             workoutActionToken = WorkoutActivityActionProcessor.startObserving()
             doseLogToken = PendingDoseLogProcessor.startObserving()
