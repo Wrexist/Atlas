@@ -390,9 +390,11 @@ private struct StatusPill: View {
     let accent: Color
 
     /// The dose time is already under the lock-screen countdown, so the
-    /// pill doesn't repeat it.
+    /// pill doesn't repeat it. The activity only redraws at its stale
+    /// date, so the upcoming layout is still showing at the dose time with
+    /// the countdown at 0:00: "Due" stays true then, "Upcoming" doesn't.
     private var label: String {
-        if case .upcoming = state.status() { return String(localized: "Upcoming") }
+        if case .upcoming = state.status() { return String(localized: "Due") }
         return statusShortLabel(for: state)
     }
 
