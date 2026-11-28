@@ -35,7 +35,7 @@ final class DeloadEngineTests: XCTestCase {
     // MARK: - Rising volume
 
     func test_fourWeeksOfRisingVolume_suggestsDeload() {
-        let history = volumeWeeks([4: 60, 3: 65, 2: 70, 1: 75])
+        let history = volumeWeeks([5: 55, 4: 60, 3: 65, 2: 70, 1: 75])
         XCTAssertEqual(DeloadEngine.reason(history: history, now: now, calendar: calendar), .risingVolume)
     }
 
@@ -56,9 +56,21 @@ final class DeloadEngineTests: XCTestCase {
     }
 
     func test_thisWeeksWorkouts_doNotChangeTheVerdict() {
-        var history = volumeWeeks([4: 60, 3: 65, 2: 70, 1: 75])
+        var history = volumeWeeks([5: 55, 4: 60, 3: 65, 2: 70, 1: 75])
         history.append(workout(weeksAgo: 0, dayOffset: -1, [("squat", 40, 5)]))
         XCTAssertEqual(DeloadEngine.reason(history: history, now: now, calendar: calendar), .risingVolume)
+    }
+
+    func test_partialFirstTrainingWeek_isNotABaseline() {
+        let history = volumeWeeks([4: 30, 3: 65, 2: 70, 1: 75])
+        XCTAssertEqual(DeloadEngine.risingVolumeWeeks(history, before: weekStart, calendar: calendar), 3)
+        XCTAssertNil(DeloadEngine.reason(history: history, now: now, calendar: calendar))
+    }
+
+    func test_tinyWeeklyRises_doNotCountAsRising() {
+        let history = volumeWeeks([5: 60, 4: 60.5, 3: 61, 2: 61.5, 1: 62])
+        XCTAssertEqual(DeloadEngine.risingVolumeWeeks(history, before: weekStart, calendar: calendar), 1)
+        XCTAssertNil(DeloadEngine.reason(history: history, now: now, calendar: calendar))
     }
 
     func test_unfinishedWorkouts_areIgnored() {

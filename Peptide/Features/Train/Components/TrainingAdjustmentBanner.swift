@@ -72,7 +72,7 @@ struct TrainingAdjustmentBanner: View {
         if adjustment == .deload, let deload {
             switch deload {
             case .risingVolume:
-                return String(localized: "Your training volume has risen \(DeloadEngine.risingWeeks) weeks in a row.")
+                return String(localized: "Your training volume has risen \(DeloadEngine.risingWeeks - 1) weeks in a row.")
             case .stalledLifts:
                 return String(localized: "Most of your lifts have stalled over their last few sessions.")
             }
