@@ -480,7 +480,9 @@ struct SessionBuilderSheet: View {
                 note("plus.circle", Text("Added \(added) to fill your \(minutes) minutes."))
             }
             if isDeload {
-                note("leaf", Text("Deload week: lighter on purpose so you come back stronger."))
+                // Says what starting will do: the rows above keep the routine's
+                // reps, and lifts with history open a third lower.
+                note("leaf", Text("Deload week: lighter loads and about a third fewer reps on lifts you have logged before."))
             }
         }
     }

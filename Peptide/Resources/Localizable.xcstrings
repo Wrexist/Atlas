@@ -54358,6 +54358,16 @@
           }
         }
       }
+    },
+    "Deload week: lighter loads and about a third fewer reps on lifts you have logged before.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avlastningsvecka: lättare vikter och ungefär en tredjedel färre reps på övningar du har loggat förut."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
