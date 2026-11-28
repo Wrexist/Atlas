@@ -1362,10 +1362,14 @@ struct OnboardingView: View {
                         icon: primaryGoal.icon,
                         tint: AppColor.accentPrimary
                     )
-                    if let targets = NutritionMath.recommendedTargets(for: bodyMetrics, goalRaw: primaryGoal.rawValue) {
-                        // Hidden only for a profile hydrated from an
-                        // older run with incomplete metrics — the
-                        // body-metrics page fills untouched wheels.
+                    if let targets = dataStore.profile.nutritionTargets
+                        ?? NutritionMath.recommendedTargets(for: bodyMetrics, goalRaw: primaryGoal.rawValue) {
+                        // The saved targets, which a re-run keeps when
+                        // nothing they derive from changed, so this
+                        // matches Meals. Hidden only for a profile
+                        // hydrated from an older run with incomplete
+                        // metrics — the body-metrics page fills
+                        // untouched wheels.
                         projectionStatRow(
                             label: String(localized: "Daily targets"),
                             value: String(localized: "\(targets.calories) kcal\n\(targets.proteinG) g protein · \(targets.carbsG) g carbs · \(targets.fatG) g fat"),
