@@ -162,6 +162,30 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertEqual(suggestion?.weightKg, 25, "A 15 kg Smith bar loads 25, not the grid's 20")
     }
 
+    // MARK: - Swapped start load
+
+    func test_swappedLoad_barbellToDumbbell_isAHandsShareOnTheRackStep() {
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .dumbbell, stepKg: 2), 40)
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(85, from: .barbell, to: .dumbbell, stepKg: 2.5), 35)
+    }
+
+    func test_swappedLoad_dumbbellToBarbellOrMachine_scalesBack() {
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(30, from: .dumbbell, to: .barbell, stepKg: 2.5), 75)
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .machine, stepKg: 5), 80)
+    }
+
+    func test_swappedLoad_sameKit_keepsTheLoad() {
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(61.3, from: .cable, to: .cable, stepKg: 2.5), 61.3)
+    }
+
+    func test_swappedLoad_withoutComparableLoad_isNil() {
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .band, stepKg: nil))
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .bodyweight, stepKg: 0))
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(0, from: .barbell, to: .dumbbell, stepKg: 2))
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(2, from: .barbell, to: .dumbbell, stepKg: 2.5),
+                     "Less than half a step carries nothing over")
+    }
+
     // MARK: - Apply
 
     func test_apply_fillsOnlyPendingWorkingSets() {

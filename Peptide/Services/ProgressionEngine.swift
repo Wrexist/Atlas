@@ -112,6 +112,29 @@ enum ProgressionEngine {
         ((weightKg / stepKg) + 1e-6).rounded(.down) * stepKg + stepKg
     }
 
+    /// How heavy a kind loads next to a barbell on the same movement: a
+    /// dumbbell is one hand's share, a stack reads lighter through its
+    /// levers and pulleys. Nil where load doesn't compare.
+    private static func barbellShare(_ equipment: EquipmentKind) -> Double? {
+        switch equipment {
+        case .barbell, .smith, .ezBar, .trapBar: return 1
+        case .machine, .cable:                   return 0.8
+        case .dumbbell, .kettlebell:             return 0.4
+        default:                                 return nil
+        }
+    }
+
+    /// A start load for a lift swapped in without history of its own: the
+    /// old lift's load carried over to the new kit, on the new kit's step.
+    /// Nil when there's nothing sensible to carry over.
+    static func swappedLoadKg(_ weightKg: Double, from old: EquipmentKind, to new: EquipmentKind, stepKg: Double?) -> Double? {
+        guard weightKg > 0 else { return nil }
+        if old == new { return weightKg }
+        guard let from = barbellShare(old), let to = barbellShare(new), let stepKg, stepKg > 0 else { return nil }
+        let steps = (weightKg * to / from / stepKg).rounded()
+        return steps > 0 ? SetEntryLimits.clampWeightKg(steps * stepKg) : nil
+    }
+
     static let reducedLoadFactor = 0.9
     static let deloadRepFactor = 2.0 / 3.0
 

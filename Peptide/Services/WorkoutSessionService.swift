@@ -474,10 +474,14 @@ final class WorkoutSessionService {
         let hasLogged = old.sets.contains(where: \.completed)
         let target = targetReps(for: old, in: activeRoutine)
         let seed = lastCompletedSet(forExerciseID: exercise.id)
-        // Without history, a lift on the same kit starts from the load the
-        // old one was set to, rather than an empty bar.
-        let sameKit = ExerciseLibrary.shared.lookup(id: old.exerciseID)?.equipmentKind == exercise.equipmentKind
-        let fallbackKg = sameKit ? pending[0].weightKg : 0
+        // Without history, the new lift starts from the load the old one was
+        // set to, carried over to its kit, rather than an empty bar.
+        let fallbackKg = ExerciseLibrary.shared.lookup(id: old.exerciseID).flatMap { oldExercise in
+            ProgressionEngine.swappedLoadKg(
+                pending[0].weightKg, from: oldExercise.equipmentKind, to: exercise.equipmentKind,
+                stepKg: incrementKg(for: exercise.equipmentKind)
+            )
+        } ?? 0
         var entry = WorkoutExerciseEntry(
             id: hasLogged ? UUID() : old.id,
             exerciseID: exercise.id,
