@@ -39899,6 +39899,16 @@
         }
       }
     },
+    "Volume, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volym, %@"
+          }
+        }
+      }
+    },
     "Volume excludes ^[%lld set](inflect: true) without supported external-load measurements.": {
       "localizations": {
         "sv": {
