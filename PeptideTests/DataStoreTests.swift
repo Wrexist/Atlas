@@ -108,6 +108,43 @@ final class DataStoreTests: XCTestCase {
         XCTAssertTrue(today.allSatisfy { $0.dose == "300 mcg" })
     }
 
+    func test_materializeEntry_pastDayTheAppWasNotOpened_createsTheSlotOnce() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Backfill",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -5, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        let day = calendar.date(byAdding: .day, value: -3, to: today)!
+
+        let entry = store.materializeEntry(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, day: day, time: "8:00 AM")
+        let again = store.materializeEntry(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, day: day, time: "8:00 AM")
+
+        XCTAssertEqual(entry?.date, calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day))
+        XCTAssertEqual(entry?.completed, false)
+        XCTAssertEqual(again?.id, entry?.id)
+        XCTAssertEqual(store.entries.filter { $0.protocolId == proto.id && calendar.isDate($0.date, inSameDayAs: day) }.count, 1)
+    }
+
+    func test_materializeEntry_futureDay_createsNothing() {
+        let calendar = Calendar.current
+        guard let proto = store.protocols.first(where: { $0.status == .active }),
+              let peptide = proto.peptides.first else {
+            XCTFail("No active protocol with peptides")
+            return
+        }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+
+        XCTAssertNil(store.materializeEntry(protocolId: proto.id, peptideId: peptide.id, day: tomorrow, time: "8:00 AM"))
+    }
+
     func test_restartProtocol_completedCycle_resetsStartDateAndActivates() {
         for other in store.protocols {
             store.updateProtocolStatus(id: other.id, to: .paused)

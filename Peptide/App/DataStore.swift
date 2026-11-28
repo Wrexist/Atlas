@@ -3649,32 +3649,65 @@ final class DataStore {
         else { return [] }
 
         return schedule.preferredTimes.compactMap { timeString in
-            guard let time = timeStringParser.date(from: timeString) else { return nil }
-            let hour = calendar.component(.hour, from: time)
-            let minute = calendar.component(.minute, from: time)
-            let entryDate: Date
-            if let resolved = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) {
-                entryDate = resolved
-            } else {
-                // The wall-clock time doesn't exist today (DST gap) —
-                // fall back to a deterministic offset from start-of-day
-                // rather than `Date()`, which would mis-time the dose
-                // to the current moment.
-                entryDate = calendar.startOfDay(for: Date())
-                    .addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
-            }
-            return ProtocolEntry(
-                id: ProtocolEntry.scheduledID(
-                    protocolId: proto.id, peptideId: peptide.id, date: entryDate, calendar: calendar
-                ),
-                protocolId: proto.id,
-                peptide: peptide,
-                date: entryDate,
-                dose: proto.dose(for: peptide.id),
-                notes: "",
-                completed: false
-            )
+            scheduledEntry(for: peptide, in: proto, time: timeString, on: Date(), calendar: calendar)
         }
+    }
+
+    /// The pending dose for one schedule slot — `time` is a stored
+    /// "h:mm a" key — on `day`, with the deterministic id every device
+    /// derives for that slot. Nil when the key doesn't parse.
+    private static func scheduledEntry(
+        for peptide: Peptide,
+        in proto: PeptideProtocol,
+        time timeString: String,
+        on day: Date,
+        calendar: Calendar
+    ) -> ProtocolEntry? {
+        guard let time = timeStringParser.date(from: timeString) else { return nil }
+        let hour = calendar.component(.hour, from: time)
+        let minute = calendar.component(.minute, from: time)
+        let entryDate: Date
+        if let resolved = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) {
+            entryDate = resolved
+        } else {
+            // The wall-clock time doesn't exist that day (DST gap) —
+            // fall back to a deterministic offset from start-of-day
+            // rather than `Date()`, which would mis-time the dose
+            // to the current moment.
+            entryDate = calendar.startOfDay(for: day)
+                .addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
+        }
+        return ProtocolEntry(
+            id: ProtocolEntry.scheduledID(
+                protocolId: proto.id, peptideId: peptide.id, date: entryDate, calendar: calendar
+            ),
+            protocolId: proto.id,
+            peptide: peptide,
+            date: entryDate,
+            dose: proto.dose(for: peptide.id),
+            notes: "",
+            completed: false
+        )
+    }
+
+    /// Creates the entry for a scheduled dose on a past day the app was
+    /// never opened — entries are only generated for days it is — so a
+    /// dose taken then can still be logged. Returns the existing entry
+    /// when that slot already has one, and nil when the protocol, the
+    /// peptide or the time can't be resolved or the day is still ahead.
+    @discardableResult
+    func materializeEntry(protocolId: UUID, peptideId: UUID, day: Date, time: String) -> ProtocolEntry? {
+        let calendar = Calendar.current
+        guard calendar.startOfDay(for: day) <= calendar.startOfDay(for: Date()),
+              let proto = protocols.first(where: { $0.id == protocolId }),
+              let peptide = proto.peptides.first(where: { $0.id == peptideId }),
+              let entry = Self.scheduledEntry(for: peptide, in: proto, time: time, on: day, calendar: calendar)
+        else { return nil }
+        if let existing = entries.first(where: { $0.id == entry.id }) { return existing }
+        pendingEntryDeletions.remove(entry.id)
+        entries.append(entry)
+        save()
+        return entry
     }
 
     private func appendTodayEntries(for proto: PeptideProtocol) {

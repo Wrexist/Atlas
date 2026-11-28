@@ -70,12 +70,7 @@ struct TrackCalendarSection: View {
             DoseDayDetailPanel(
                 day: selectedDay,
                 marks: doseMap[calendar.startOfDay(for: selectedDay)] ?? [],
-                onEditEntry: { entryID in
-                    // Resolve to the live entry — the panel only carries the
-                    // ID, not the full ProtocolEntry, so re-renders after a
-                    // log mutation always pick up the latest snapshot.
-                    editingEntry = entries.first { $0.id == entryID }
-                },
+                onOpenMark: openDose,
                 onDeleteEntry: { entryID in
                     dataStore.unlogDose(entryId: entryID)
                 }
@@ -104,6 +99,23 @@ struct TrackCalendarSection: View {
     }
 
     // MARK: - Schedule / Cycle toggle
+
+    /// Resolves a tapped mark to the live entry — the panel only carries
+    /// the mark, so re-renders after a log mutation pick up the latest
+    /// snapshot. A dose on a day the app wasn't opened has no entry yet,
+    /// so one is created for its slot before the sheet opens.
+    private func openDose(_ mark: CalendarDoseMark) {
+        if let entryID = mark.entryID {
+            editingEntry = entries.first { $0.id == entryID }
+        } else if let time = mark.time {
+            editingEntry = dataStore.materializeEntry(
+                protocolId: mark.protocolID,
+                peptideId: mark.peptideID,
+                day: mark.day,
+                time: time
+            )
+        }
+    }
 
     private var modeToggle: some View {
         GlassSegmentedControl(

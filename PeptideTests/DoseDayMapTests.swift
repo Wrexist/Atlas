@@ -81,6 +81,18 @@ final class DoseDayMapTests: XCTestCase {
         XCTAssertEqual(map[day(offset: -1)]?.map(\.kind), [.missed])
     }
 
+    func test_build_syntheticMissedMark_carriesWhatMaterializingNeeds() {
+        let proto = dailyProtocol(times: ["8:00 AM"])
+        let map = DoseDayMap.build(
+            for: referenceDay, entries: [], protocols: [proto], today: referenceDay, calendar: calendar
+        )
+        let mark = map[day(offset: -1)]?.first
+
+        XCTAssertEqual(mark?.protocolID, proto.id)
+        XCTAssertEqual(mark?.time, "8:00 AM")
+        XCTAssertEqual(mark?.canOpen, true)
+    }
+
     func test_build_todayAndFutureWithoutEntry_areScheduled() {
         let map = scheduleMap()
         XCTAssertEqual(map[day(offset: 0)]?.map(\.kind), [.scheduled])
