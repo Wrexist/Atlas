@@ -186,6 +186,7 @@ struct BiomarkerListSection: View {
             size: tileSize(for: biomarker),
             unit: dataStore.profile.bodyMetrics.unit,
             healthConnected: dataStore.profile.healthConnected,
+            hasEarlierReadings: biomarker == .weight && !dataStore.profile.weightHistory.isEmpty,
             onTap: { onSelectBiomarker?(tileSnapshot) },
             onResize: { onResize?(biomarker, $0) }
         )

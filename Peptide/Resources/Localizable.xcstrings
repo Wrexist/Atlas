@@ -6392,16 +6392,6 @@
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of journal entries — not your raw Health data.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
-          }
-        }
-      }
-    },
     "Average %@": {
       "localizations": {
         "sv": {
@@ -6418,16 +6408,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Snitt sömn"
-          }
-        }
-      }
-    },
-    "Avg %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snitt %@"
           }
         }
       }
@@ -9288,16 +9268,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend."
-          }
-        }
-      }
-    },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results, plus your last two weeks of health journal entries.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden, samt dina dagboksanteckningar från de senaste två veckorna."
           }
         }
       }
@@ -36541,16 +36511,6 @@
         }
       }
     },
-    "Target: %@ h": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mål: %@ h"
-          }
-        }
-      }
-    },
     "Tells you the next scheduled peptide dose for today.": {
       "localizations": {
         "sv": {
@@ -54047,16 +54007,6 @@
         }
       }
     },
-    "Last 7 nights": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senaste 7 nätterna"
-          }
-        }
-      }
-    },
     "Steady times like these help recovery.": {
       "localizations": {
         "sv": {
@@ -54605,6 +54555,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ändrat från %lld kcal efter ditt loggade intag och din vikttrend."
+          }
+        }
+      }
+    },
+    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of check-in moods and journal notes — not your raw Health data.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den och ditt humör från incheckningarna och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results, plus your last two weeks of daily check-in moods and health journal notes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden, samt ditt humör från de dagliga incheckningarna och dina dagboksanteckningar från de senaste två veckorna."
+          }
+        }
+      }
+    },
+    "See what's missing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se vad som saknas"
+          }
+        }
+      }
+    },
+    "Lists each signal and the step that adds it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar varje signal och steget som lägger till den"
+          }
+        }
+      }
+    },
+    "No weigh-in in the last %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen vägning de senaste %lld dagarna"
+          }
+        }
+      }
+    },
+    "%lld-day avg %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-dagarssnitt %@"
+          }
+        }
+      }
+    },
+    "No penalty from %@ h": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget avdrag från %@ h"
+          }
+        }
+      }
+    },
+    "vs %@ h, last 7 nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mot %@ h, senaste 7 nätterna"
+          }
+        }
+      }
+    },
+    "Anything worth noting today?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Något värt att notera idag?"
           }
         }
       }

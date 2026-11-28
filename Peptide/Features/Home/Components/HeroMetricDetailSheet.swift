@@ -93,6 +93,7 @@ struct HeroMetricDetailSheet: View {
                     historicalFetcher: { await fetchSeries(for: item.biomarker) },
                     unit: dataStore.profile.bodyMetrics.unit
                 )
+                .environment(dataStore)
                 .liquidGlassPresentation()
             }
         }

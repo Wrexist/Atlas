@@ -51,3 +51,46 @@ struct HealthJournalEntry: Codable, Equatable, Identifiable, Sendable {
         note = try container.decode(String.self, forKey: .note)
     }
 }
+
+extension HealthJournalEntry.Mood {
+    /// A daily check-in's 1–5 mood rating; out-of-range values are clamped.
+    init(checkInScore score: Int) {
+        self = Self(rawValue: min(5, max(1, score))) ?? .okay
+    }
+}
+
+extension HealthJournalEntry {
+    /// Journal days with each day's mood read from that day's check-in,
+    /// the one place a day's mood is kept. A journal entry's own mood
+    /// stands only on days without a check-in (entries written before the
+    /// two were joined). With `addingCheckInDays`, days that have a
+    /// check-in but no journal entry join with an empty note. Newest first.
+    static func withCheckInMoods(
+        _ entries: [HealthJournalEntry],
+        outcomes: [OutcomeEntry],
+        addingCheckInDays: Bool,
+        calendar: Calendar = .current
+    ) -> [HealthJournalEntry] {
+        var moodByDay: [String: Mood] = [:]
+        for outcome in outcomes {
+            moodByDay[dayKey(for: outcome.date, calendar: calendar)] = Mood(checkInScore: outcome.mood)
+        }
+        var merged = entries.map { original -> HealthJournalEntry in
+            var entry = original
+            if let mood = moodByDay[entry.dayKey] { entry.mood = mood }
+            return entry
+        }
+        if addingCheckInDays {
+            let journalDays = Set(entries.map(\.dayKey))
+            for outcome in outcomes where !journalDays.contains(dayKey(for: outcome.date, calendar: calendar)) {
+                merged.append(HealthJournalEntry(
+                    id: outcome.id,
+                    day: calendar.startOfDay(for: outcome.date),
+                    mood: Mood(checkInScore: outcome.mood),
+                    calendar: calendar
+                ))
+            }
+        }
+        return merged.sorted { $0.day > $1.day }
+    }
+}
