@@ -82,7 +82,7 @@ struct HomeMealsSection: View {
                 targetsPrompt
             }
 
-            if dayOffset == 0, let change = dataStore.adaptiveTargetsSetting.unacknowledgedChange {
+            if dayOffset == 0, let change = dataStore.unacknowledgedAdaptiveTargetChange {
                 AdaptiveTargetNote(
                     change: change,
                     currentCalories: targets.calories,

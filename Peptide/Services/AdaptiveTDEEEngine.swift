@@ -186,9 +186,6 @@ enum AdaptiveTDEEEngine {
         )
     }
 
-    /// True when the saved targets are still exactly the ones the user
-    /// accepted from the recommendation — every macro, not just calories —
-    /// and the new recommendation has moved far enough to be worth applying.
     /// At most one automatic update a day, so the rings don't move
     /// between two opens of Meals and an undone change stays undone.
     static func mayUpdateAutomatically(
@@ -200,6 +197,9 @@ enum AdaptiveTDEEEngine {
         return !calendar.isDate(last.date, inSameDayAs: now)
     }
 
+    /// True when the saved targets are still exactly the ones the user
+    /// accepted from the recommendation — every macro, not just calories —
+    /// and the new recommendation has moved far enough to be worth applying.
     static func shouldFollow(
         current: NutritionTargets,
         followed: NutritionTargets?,

@@ -299,6 +299,41 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.bestStreak, 5)
     }
 
+    // MARK: - Adaptive target notice
+
+    private func kcalTargets(_ kcal: Int) -> NutritionTargets {
+        NutritionTargets(calories: kcal, proteinG: 150, carbsG: 200, fatG: 70, fiberG: 30)
+    }
+
+    private func applyAutomaticChange(from previous: Int, to next: Int) {
+        store.updateNutritionTargets(kcalTargets(next), adaptive: AdaptiveTargetsSetting(
+            isEnabled: true,
+            followedTargets: kcalTargets(next),
+            lastAutomaticChange: AdaptiveTargetChange(previous: kcalTargets(previous), date: Date())
+        ))
+    }
+
+    func test_undoAdaptiveTargetChange_targetsStillFollowed_restoresPrevious() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+
+        store.undoAdaptiveTargetChange()
+
+        XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(2_000))
+        XCTAssertNil(store.unacknowledgedAdaptiveTargetChange)
+    }
+
+    func test_undoAdaptiveTargetChange_targetsReplacedSince_keepsNewTargets() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+        store.updateNutritionTargets(kcalTargets(1_800))
+
+        XCTAssertNil(store.unacknowledgedAdaptiveTargetChange,
+                     "The note must not name a target that is no longer saved")
+        store.undoAdaptiveTargetChange()
+
+        XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(1_800),
+                       "Undo must not overwrite targets set after the automatic change")
+    }
+
     // MARK: - Profile
 
     func test_updateGoals_setsGoalsSorted() {

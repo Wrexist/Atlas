@@ -1291,9 +1291,21 @@ final class DataStore {
         ))
     }
 
+    /// The automatic target update the Meals note reports, while the saved
+    /// targets are still the ones it set: once anything else replaced them
+    /// (onboarding, or another device's merged edit) the note would name
+    /// the wrong number and Undo would overwrite numbers entered since.
+    var unacknowledgedAdaptiveTargetChange: AdaptiveTargetChange? {
+        let setting = adaptiveTargetsSetting
+        guard profile.nutritionTargets == setting.followedTargets else { return nil }
+        return setting.unacknowledgedChange
+    }
+
     /// Undo on the Meals note for an automatic target update.
     func undoAdaptiveTargetChange() {
-        guard let undo = adaptiveTargetsSetting.undoingLastChange() else { return }
+        guard unacknowledgedAdaptiveTargetChange != nil,
+              let undo = adaptiveTargetsSetting.undoingLastChange()
+        else { return }
         updateNutritionTargets(undo.targets, adaptive: undo.setting)
     }
 
