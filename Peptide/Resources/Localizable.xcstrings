@@ -8645,6 +8645,16 @@
         }
       }
     },
+    "Shows on Sundays and Mondays": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas på söndagar och måndagar"
+          }
+        }
+      }
+    },
     "Similar timing to BPC-157 for tissue repair applications": {
       "localizations": {
         "sv": {

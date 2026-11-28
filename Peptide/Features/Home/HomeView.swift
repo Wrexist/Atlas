@@ -757,7 +757,7 @@ struct HomeView: View {
                 checkMilestonePrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
-                Task { await loadWeeklySummary(forceRefresh: false) }
+                Task { await refreshWeeklyRecap() }
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
                 Task { await refreshCheckInSleep() }
@@ -1210,6 +1210,8 @@ struct HomeView: View {
             return String(localized: "Needs Atlas Pro")
         case .weeklyRecap where !WeeklySummaryService.shared.isAvailable(profile: dataStore.profile):
             return String(localized: "Turn on Weekly recap in Profile")
+        case .weeklyRecap:
+            return String(localized: "Shows on Sundays and Mondays")
         case .timeline where derived.timeline.isEmpty:
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
@@ -1604,14 +1606,36 @@ struct HomeView: View {
         }
     }
 
-    /// Whether to surface the weekly recap card on Today. Always
-    /// true for Pro users with the toggle on — the card's own
-    /// state machine handles the empty/insufficient-data case
-    /// gracefully by rendering its `.empty` branch. View layer
-    /// reads `WeeklySummaryService.isAvailable(...)` separately
-    /// to suppress entirely for free users + opt-outs.
+    /// Whether to surface the weekly recap card on Today: on Sunday for
+    /// the week ending, on Monday for the one just finished
+    /// (`WeeklyRecapScheduleEngine`), and never as the "not enough data
+    /// yet" placeholder. View layer reads
+    /// `WeeklySummaryService.isAvailable(...)` separately to suppress
+    /// entirely for free users + opt-outs.
     private var shouldShowWeeklyRecapOnToday: Bool {
-        weeklySummaryState != nil
+        guard let state = weeklySummaryState,
+              WeeklyRecapScheduleEngine.role(on: Date(), calendar: .current) != nil
+        else { return false }
+        if case .empty = state { return false }
+        return true
+    }
+
+    /// Loads the recap Today shows for the day: Sunday generates or
+    /// refreshes the current week, Monday shows last week's from the
+    /// cache, other days show none.
+    private func refreshWeeklyRecap() async {
+        let now = Date()
+        switch WeeklyRecapScheduleEngine.role(on: now, calendar: .current) {
+        case .currentWeek:
+            await loadWeeklySummary(forceRefresh: false)
+        case .lastWeek:
+            let lastWeek = WeeklyRecapScheduleEngine.dayInLastWeek(from: now, calendar: .current)
+            weeklySummaryState = WeeklySummaryService.shared.isAvailable(profile: dataStore.profile)
+                ? WeeklySummaryService.shared.cached(in: dataStore.profile, for: lastWeek).map { WeeklySummaryHeroCard.State.ready($0) }
+                : nil
+        case nil:
+            weeklySummaryState = nil
+        }
     }
 
     /// Builds the binding into `profile.weeklySummaries[weekStart]`
