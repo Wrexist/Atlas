@@ -6278,6 +6278,17 @@
         }
       }
     },
+    "appetite": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aptit"
+          }
+        }
+      }
+    },
     "Ask Atlas": {
       "localizations": {
         "sv": {
@@ -6404,6 +6415,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "BDNF-uppregleringen kvarstår under uppehållet; förhindrar receptoranpassning"
+          }
+        }
+      }
+    },
+    "blood pressure": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodtryck"
+          }
+        }
+      }
+    },
+    "blood sugar": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodsocker"
           }
         }
       }
@@ -6829,6 +6862,17 @@
         }
       }
     },
+    "cortisol": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kortisol"
+          }
+        }
+      }
+    },
     "Crash details only — never health data": {
       "localizations": {
         "sv": {
@@ -6915,6 +6959,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diastoliskt"
+          }
+        }
+      }
+    },
+    "dizziness": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yrsel"
           }
         }
       }
@@ -7141,6 +7196,17 @@
         }
       }
     },
+    "fatigue": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trötthet"
+          }
+        }
+      }
+    },
     "Fewer": {
       "localizations": {
         "sv": {
@@ -7167,6 +7233,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flexibel tidpunkt. Topikalt på huden; subkutant för systemisk verkan"
+          }
+        }
+      }
+    },
+    "flushing": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rodnad"
           }
         }
       }
@@ -7341,6 +7418,17 @@
         }
       }
     },
+    "headache": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "huvudvärk"
+          }
+        }
+      }
+    },
     "How has it moved over the last 90 days?": {
       "localizations": {
         "sv": {
@@ -7401,6 +7489,28 @@
         }
       }
     },
+    "injection site": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reaktion vid injektionsstället"
+          }
+        }
+      }
+    },
+    "insulin": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "insulin"
+          }
+        }
+      }
+    },
     "Intranasal. Evening use provides anxiolytic benefit for sleep": {
       "localizations": {
         "sv": {
@@ -7417,6 +7527,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intranasalt. Håll 15+ min mellan doserna om du även använder Selank"
+          }
+        }
+      }
+    },
+    "joint pain": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ledvärk"
           }
         }
       }
@@ -7704,6 +7825,17 @@
         }
       }
     },
+    "nausea": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "illamående"
+          }
+        }
+      }
+    },
     "Needs Watch": {
       "localizations": {
         "sv": {
@@ -7820,6 +7952,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inget loggat den dagen."
+          }
+        }
+      }
+    },
+    "numbness": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "domningar"
           }
         }
       }
@@ -8336,6 +8479,16 @@
         }
       }
     },
+    "Shared side effect across %lld peptides": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemensam biverkning hos %lld peptider"
+          }
+        }
+      }
+    },
     "Short-term use. Fasted for maximal GH pulse": {
       "localizations": {
         "sv": {
@@ -8447,6 +8600,17 @@
         }
       }
     },
+    "swelling": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "svullnad"
+          }
+        }
+      }
+    },
     "Systemic action — injection site less important than BPC-157": {
       "localizations": {
         "sv": {
@@ -8543,6 +8707,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dessa använder olika vägar och kombineras generellt utan överlappning. Alla främjar dock angiogenes — var försiktig vid tidigare cancersjukdom."
+          }
+        }
+      }
+    },
+    "tingling": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stickningar"
           }
         }
       }
@@ -8683,6 +8858,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mycket kortverkande — använd kring träningen för akuta pulser"
+          }
+        }
+      }
+    },
+    "water retention": {
+      "comment": "Side effect quoted in a compounding warning title.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vätskeansamling"
           }
         }
       }

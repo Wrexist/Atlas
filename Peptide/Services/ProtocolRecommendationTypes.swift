@@ -88,8 +88,17 @@ extension ProtocolRecommendationEngine {
 
         /// What the warning is about, so the UI can pick a follow-up
         /// action without matching (localizable) title text.
-        enum Kind {
+        enum Kind: Hashable {
             case general, cycleOverrun, desensitization, timingConflict, injectionBurden
+            /// Three or more peptides share one side effect; `key` is the
+            /// normalized effect, never shown to the user.
+            case compoundingSideEffect(key: String)
+        }
+
+        /// The shared side effect behind a compounding warning, or nil.
+        var compoundingSideEffectKey: String? {
+            guard case .compoundingSideEffect(let key) = kind else { return nil }
+            return key
         }
 
         /// Stable across renders and unique per warning: several kinds

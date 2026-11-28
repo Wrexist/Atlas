@@ -4,19 +4,6 @@ import Foundation
 /// Computes peptide diffs and finds where dropped peptides could land instead of being discarded.
 enum ProtocolAdjustmentEngine {
 
-    // MARK: - Title parsing
-
-    /// Pulls the canonical key out of a `Compounding "<key>" risk` warning title.
-    /// Returns nil for non-compounding warnings (the caller falls back to a generic suggestion).
-    static func sideEffectKey(from warningTitle: String) -> String? {
-        guard let start = warningTitle.firstIndex(of: "\"") else { return nil }
-        let afterStart = warningTitle.index(after: start)
-        guard afterStart < warningTitle.endIndex,
-              let end = warningTitle[afterStart...].firstIndex(of: "\"") else { return nil }
-        let key = warningTitle[afterStart..<end]
-        return key.isEmpty ? nil : String(key)
-    }
-
     // MARK: - Source stack resolution
 
     /// Active protocols that hold at least one of the affected peptides, ordered by overlap count
