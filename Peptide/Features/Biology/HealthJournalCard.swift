@@ -91,12 +91,12 @@ struct HealthJournalCard: View {
                             .foregroundStyle(selected ? AppColor.onAccent : AppColor.textSecondary)
                             .frame(width: 44, height: 44)
                             .background {
-                                Circle().fill(selected ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.5))
+                                Circle().fill(selected ? AppColor.accentFill : AppColor.surfaceSecondary)
                             }
                             .scaleEffect(selected ? 1.08 : 1)
                         Text(mood.label)
                             .font(AppFont.scaled(11, weight: selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? AppColor.textPrimary : AppColor.textSecondary)
+                            .foregroundStyle(AppColor.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
