@@ -26,8 +26,8 @@ struct WatchDoseEntry: TimelineEntry {
 
     static let placeholder = WatchDoseEntry(
         date: .now,
-        nextPeptide: "BPC-157",
-        nextDose: "250 mcg",
+        nextPeptide: "Vitamin D",
+        nextDose: "2000 IU",
         nextDoseTime: Calendar.current.date(bySettingHour: 14, minute: 30, second: 0, of: .now),
         completedToday: 3,
         totalToday: 5
@@ -218,7 +218,7 @@ struct WatchNextDoseWidget: Widget {
                 .widgetURL(WatchPage.protocols.url)
         }
         .configurationDisplayName("Next Dose")
-        .description("Shows your next peptide dose at a glance.")
+        .description("Shows your next scheduled dose at a glance.")
         .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }

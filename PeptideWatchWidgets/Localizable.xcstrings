@@ -761,16 +761,6 @@
         }
       }
     },
-    "Shows your next peptide dose at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visar din nästa peptiddos med en blick."
-          }
-        }
-      }
-    },
     "Silver": {
       "localizations": {
         "sv": {
@@ -1067,6 +1057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld av %lld doser tagna, en försenad"
+          }
+        }
+      }
+    },
+    "Shows your next scheduled dose at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar din nästa schemalagda dos med en blick."
           }
         }
       }
