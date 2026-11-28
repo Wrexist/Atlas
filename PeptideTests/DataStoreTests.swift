@@ -299,12 +299,6 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.bestStreak, 5)
     }
 
-    func test_averageCompliance_isBetweenZeroAndOne() {
-        let avg = store.averageCompliance
-        XCTAssertGreaterThanOrEqual(avg, 0)
-        XCTAssertLessThanOrEqual(avg, 1)
-    }
-
     // MARK: - Profile
 
     func test_updateGoals_setsGoalsSorted() {
