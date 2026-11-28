@@ -5,6 +5,9 @@ struct ProtocolBuilderView: View {
     @Environment(DataStore.self) private var dataStore
     var preselectedPeptide: Peptide?
     var editingProtocol: PeptideProtocol?
+    /// A library template to pre-fill, so a protocol started from the
+    /// library is reviewed here before it's created.
+    var template: CommunityStack?
 
     @State private var name = ""
     @State private var selectedPeptides: Set<UUID> = []
@@ -323,6 +326,8 @@ struct ProtocolBuilderView: View {
                 }
                 if let proto = editingProtocol {
                     hydrate(from: proto)
+                } else if let template {
+                    applyTemplate(template)
                 }
                 initialForm = currentForm
             }
