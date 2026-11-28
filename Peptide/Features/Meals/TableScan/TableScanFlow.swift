@@ -18,6 +18,7 @@ import SwiftUI
 struct TableScanFlow: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Day the Meals screen was showing when the scan started.
     var logDay: Date = Date()
     /// Set to add more dishes to a table already on file.
@@ -536,11 +537,15 @@ struct TableScanFlow: View {
     }
 
     /// Where the dishes will land, so an imported photo from last night
-    /// isn't filed there out of sight. A table on file keeps its own.
+    /// isn't filed there out of sight. A table on file keeps its own. At
+    /// accessibility sizes the date picker moves under the meal menu.
     @ViewBuilder
     private var whenRow: some View {
         if addingTo == nil {
-            HStack(spacing: Spacing.sm) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+                : AnyLayout(HStackLayout(spacing: Spacing.sm))
+            layout {
                 Menu {
                     Picker("Which meal?", selection: Binding(get: { logCategory }, set: { chosenCategory = $0 })) {
                         ForEach(MealCategory.allCases) { category in
@@ -553,7 +558,7 @@ struct TableScanFlow: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .frame(minHeight: Spacing.minimumHitTarget)
                 }
-                Spacer(minLength: Spacing.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 DatePicker("Log meal on", selection: Binding(get: { logDate }, set: { chosenDate = $0 }),
                            in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                     .labelsHidden()

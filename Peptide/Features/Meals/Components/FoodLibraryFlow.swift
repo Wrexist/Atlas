@@ -1122,9 +1122,9 @@ struct FoodLibraryFlow: View {
     }
 
     /// "Log again" from the Recent meals row: duplicates the entry onto
-    /// the viewed day at the current clock time, keeping its category.
-    /// Filed under the meal its new time belongs to, as every other log
-    /// from the library is; a 9:00 coffee re-logged at 15:00 is a snack.
+    /// the viewed day at the current clock time, filed under the meal that
+    /// time belongs to as every other library log is: a 9:00 coffee
+    /// re-logged at 15:00 is a snack.
     private func relogMeal(_ meal: MealEntry) {
         guard phase == .browse else { return }
         var entry = LifestyleDataLogic.relogged(meal, at: logTimestamp())

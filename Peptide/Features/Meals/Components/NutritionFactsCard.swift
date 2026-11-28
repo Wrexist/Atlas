@@ -25,7 +25,7 @@ struct NutritionFactsCard: View {
     /// reads in millilitres like its portion picker.
     init(product: ScannedProduct, grams: Double) {
         let label = product.isDrink == true
-            ? "\(Int(grams.rounded())) mL"
+            ? String(localized: "\(Int(grams.rounded())) mL")
             : Engine.formatted(grams, unit: .grams)
         self.init(per100g: product.per100g, grams: grams, portionLabel: label)
     }
@@ -36,7 +36,7 @@ struct NutritionFactsCard: View {
         let grams = components.map(\.grams).reduce(0, +)
         let allDrinks = !components.isEmpty && components.allSatisfy { $0.isDrink == true }
         if grams.isFinite, grams > 0 {
-            portionLabel = allDrinks ? "\(Int(grams.rounded())) mL" : Engine.formatted(grams, unit: .grams)
+            portionLabel = allDrinks ? String(localized: "\(Int(grams.rounded())) mL") : Engine.formatted(grams, unit: .grams)
         } else {
             portionLabel = nil
         }
