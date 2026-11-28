@@ -122,7 +122,8 @@ struct WeeklySummaryToggleRow: View {
     private func refreshNotificationStatus() async {
         let status = await NotificationService.shared.checkAuthorization()
         notificationsDenied = status == .denied
-        canNotify = [.authorized, .provisional, .ephemeral].contains(status)
+        let delivers: [UNAuthorizationStatus] = [.authorized, .provisional, .ephemeral]
+        canNotify = delivers.contains(status)
     }
 
     /// The recap sends data to Anthropic, so turning it on goes through
