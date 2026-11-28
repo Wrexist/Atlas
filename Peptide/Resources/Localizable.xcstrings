@@ -6940,6 +6940,16 @@
         }
       }
     },
+    "Dose adherence up %lld points from last week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosföljsamheten upp %lld procentenheter från förra veckan"
+          }
+        }
+      }
+    },
     "Edit goals": {
       "localizations": {
         "sv": {
@@ -9190,6 +9200,46 @@
         }
       }
     },
+    "Your dose streak grew by %lld days this week": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your dose streak grew by %lld day this week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your dose streak grew by %lld days this week"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Din dossvit växte med %lld dag den här veckan"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Din dossvit växte med %lld dagar den här veckan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Your latest HbA1c from Labs, if drawn in the past year. It reflects average blood sugar over about three months; lower reads younger, and 6.5% or more adds the most.": {
       "localizations": {
         "sv": {
@@ -9561,26 +9611,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lägg till din ålder i Profil för att se din biologiska ålder."
-          }
-        }
-      }
-    },
-    "Adherence down %lld points from last week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Följsamheten ner %lld procentenheter från förra veckan"
-          }
-        }
-      }
-    },
-    "Adherence up %lld points from last week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Följsamheten upp %lld procentenheter från förra veckan"
           }
         }
       }
@@ -42141,46 +42171,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina set och PR sparas."
-          }
-        }
-      }
-    },
-    "Your streak grew by %lld days this week": {
-      "localizations": {
-        "sv": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Din svit växte med %lld dag den här veckan"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Din svit växte med %lld dagar den här veckan"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Your streak grew by %lld day this week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Your streak grew by %lld days this week"
-                }
-              }
-            }
           }
         }
       }
