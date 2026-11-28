@@ -130,7 +130,7 @@ struct TableSaveToast: View {
     private func message(_ progress: TableMomentStore.Progress) -> String {
         switch progress.outcome {
         case .done where !Calendar.current.isDateInToday(progress.date):
-            String(localized: "Added to \(MealDaySwitcher.inlineTitle(for: progress.date))")
+            MealDaySwitcher.addedTitle(for: progress.date)
         case .done:
             progress.total == 1
                 ? String(localized: "1 dish added")
