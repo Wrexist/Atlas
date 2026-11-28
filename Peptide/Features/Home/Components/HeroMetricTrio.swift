@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Bevel-style three-ring hero at the top of Today.
-/// Adherence (taken doses) / Recovery (HRV + sleep + RHR composite)
+/// Training days this week / Recovery (HRV + sleep + RHR composite)
 /// / Sleep (last night's hours vs target). Each ring tells a
 /// distinct part of "should I push or recover today?" so the user
 /// gets the same one-glance answer Bevel / Whoop give for training.
-/// The first ring is workouts this week for users without a
-/// protocol (see `HeroLeadingMetric`).
+/// Protocols are an optional extra, so dose adherence has no ring here;
+/// it lives in Today's doses section.
 ///
 /// The trio drives off `HeroMetricSnapshot` which is built once on
 /// view appear and refreshed when scene phase returns to .active.
@@ -22,10 +22,10 @@ struct HeroMetricTrio: View {
     /// and offered no way to do it (audit Accessibility/empty-state
     /// finding). Nil keeps the footer as a plain label.
     var onConnectHealth: (() -> Void)?
-    /// What the first ring measures. Adherence only means something to
-    /// a user running a protocol; everyone else gets this week's
-    /// workouts against their training-days target.
-    var leading: HeroLeadingMetric = .adherence
+    /// Distinct trained days this week and the weekly target, for the
+    /// first ring.
+    let workoutsDone: Int
+    let workoutsTarget: Int
     var onTapWorkouts: (() -> Void)?
     /// True until the first HealthKit snapshot lands. The rings render
     /// as a shimmering placeholder instead of flashing "—" first.
@@ -49,9 +49,7 @@ struct HeroMetricTrio: View {
 
     var body: some View {
         VStack(spacing: Spacing.sm) {
-            if showsRingRow {
-                ringRowContainer
-            }
+            ringRowContainer
 
             if !isLoading {
                 if snapshot.needsHealthConnection {
@@ -68,27 +66,10 @@ struct HeroMetricTrio: View {
         .accessibilityLabel("Today's metrics")
     }
 
+    /// The Health rings that have data. While loading every ring shows,
+    /// as a placeholder, so the card doesn't jump once values land.
     private var shownRings: [HeroMetricKind] {
-        Self.shownRings(snapshot: snapshot, leading: leading, isLoading: isLoading)
-    }
-
-    private var showsRingRow: Bool {
-        Self.showsRingRow(snapshot: snapshot, leading: leading, isLoading: isLoading)
-    }
-
-    /// The rings that have data. While loading every ring shows, as a
-    /// placeholder, so the card doesn't jump once values land.
-    static func shownRings(snapshot: HeroMetricSnapshot, leading: HeroLeadingMetric, isLoading: Bool) -> [HeroMetricKind] {
-        let kinds: [HeroMetricKind] = leading == .adherence
-            ? [.adherence, .recovery, .sleep]
-            : [.recovery, .sleep]
-        return isLoading ? kinds : kinds.filter { snapshot.value(for: $0).isAvailable }
-    }
-
-    /// False when the card is only a footer line, which Today then shows
-    /// without its "At a glance" header.
-    static func showsRingRow(snapshot: HeroMetricSnapshot, leading: HeroLeadingMetric, isLoading: Bool) -> Bool {
-        leading != .adherence || !shownRings(snapshot: snapshot, leading: leading, isLoading: isLoading).isEmpty
+        isLoading ? HeroMetricKind.allCases : HeroMetricKind.allCases.filter { snapshot.value(for: $0).isAvailable }
     }
 
     private var ringRowContainer: some View {
@@ -112,21 +93,14 @@ struct HeroMetricTrio: View {
 
     private var ringRow: some View {
         HStack(alignment: .top, spacing: Spacing.sm) {
-            if case .workouts(let done, let target) = leading {
-                workoutsTile(done: done, target: target)
-            }
+            workoutsTile(done: workoutsDone, target: workoutsTarget)
             ForEach(Array(shownRings.enumerated()), id: \.element) { offset, kind in
-                ringTile(kind, value: snapshot.value(for: kind), order: offset + leadingRingCount)
+                ringTile(kind, value: snapshot.value(for: kind), order: offset + 1)
             }
         }
     }
 
     // MARK: - Ring tile
-
-    /// The workouts ring fills first when it leads the row.
-    private var leadingRingCount: Int {
-        if case .workouts = leading { 1 } else { 0 }
-    }
 
     /// Rings fill left to right, one beat apart.
     private static func appearDelay(order: Int) -> Double {
@@ -147,13 +121,11 @@ struct HeroMetricTrio: View {
                     diameter: ringDiameter,
                     strokeWidth: ringStrokeWidth,
                     gradient: kind.gradient(active: value.isAvailable),
-                    // Only Adherence celebrates at 100% — it's the
-                    // ring the user actively drives by logging
-                    // doses. Recovery + Sleep crossing 100 would be
-                    // a false positive (great recovery is the
-                    // ceiling, not a finished task).
+                    // Recovery + Sleep crossing 100 is no finished task
+                    // (great recovery is the ceiling), so they never
+                    // celebrate; the workouts ring does.
                     appearAnimated: true,
-                    celebrateAtCompletion: kind == .adherence,
+                    celebrateAtCompletion: false,
                     raised: true,
                     appearDelay: Self.appearDelay(order: order)
                 ) {
@@ -279,17 +251,11 @@ struct HeroMetricTrio: View {
 
 // MARK: - Snapshot types
 
-enum HeroLeadingMetric: Equatable {
-    case adherence
-    case workouts(done: Int, target: Int)
-}
-
 enum HeroMetricKind: Hashable, CaseIterable {
-    case adherence, recovery, sleep
+    case recovery, sleep
 
     var label: LocalizedStringKey {
         switch self {
-        case .adherence: "Adherence"
         case .recovery:  "Recovery"
         case .sleep:     "Sleep"
         }
@@ -300,7 +266,6 @@ enum HeroMetricKind: Hashable, CaseIterable {
     /// says which something, before the eye reaches the title.
     var icon: String {
         switch self {
-        case .adherence: "checkmark.shield.fill"
         case .recovery:  "bolt.heart.fill"
         case .sleep:     "moon.fill"
         }
@@ -311,7 +276,6 @@ enum HeroMetricKind: Hashable, CaseIterable {
     /// rendering mistake.
     var explainerIcon: String {
         switch self {
-        case .adherence: "calendar.badge.checkmark"
         case .recovery:  "bolt.fill"
         case .sleep:     "bed.double.fill"
         }
@@ -325,8 +289,6 @@ enum HeroMetricKind: Hashable, CaseIterable {
             return [AppColor.textSecondary.opacity(0.45), AppColor.textSecondary.opacity(0.25)]
         }
         switch self {
-        case .adherence:
-            return [AppColor.accentLight, AppColor.accentPrimary]
         case .recovery:
             return [AppColor.ringRecoveryStart, AppColor.ringRecoveryEnd]
         case .sleep:
@@ -358,15 +320,10 @@ struct HeroMetricValue: Equatable, Sendable {
     func accessibilityLabel(for kind: HeroMetricKind) -> String {
         let name: String
         switch kind {
-        case .adherence: name = String(localized: "Adherence")
         case .recovery:  name = String(localized: "Recovery")
         case .sleep:     name = String(localized: "Sleep")
         }
-        guard isAvailable else {
-            return kind == .adherence
-                ? String(localized: "\(name), no doses today")
-                : String(localized: "\(name), no data")
-        }
+        guard isAvailable else { return String(localized: "\(name), no data") }
         return String(localized: "\(name), \(displayPercent) percent")
     }
 }
@@ -374,7 +331,6 @@ struct HeroMetricValue: Equatable, Sendable {
 /// Build-once snapshot consumed by HeroMetricTrio. Constructed
 /// async in HomeView so the view body stays synchronous.
 struct HeroMetricSnapshot: Equatable, Sendable {
-    let adherence: HeroMetricValue
     let recovery: HeroMetricValue
     let sleep: HeroMetricValue
     let healthConnected: Bool
@@ -391,7 +347,6 @@ struct HeroMetricSnapshot: Equatable, Sendable {
 
     func value(for kind: HeroMetricKind) -> HeroMetricValue {
         switch kind {
-        case .adherence: adherence
         case .recovery: recovery
         case .sleep: sleep
         }
@@ -411,7 +366,6 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     }
 
     static let empty = HeroMetricSnapshot(
-        adherence: .unavailable,
         recovery: .unavailable,
         sleep: .unavailable,
         healthConnected: false,
@@ -421,7 +375,6 @@ struct HeroMetricSnapshot: Equatable, Sendable {
 
     /// A good-but-not-perfect morning for the screenshot demo.
     static let demo = HeroMetricSnapshot(
-        adherence: .unavailable,
         recovery: .percent(0.78),
         sleep: .percent(0.86),
         healthConnected: true,
@@ -429,42 +382,16 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         lastSleepHours: 6.9
     )
 
-    /// A copy with only the adherence ring changed, so a dose toggle
-    /// doesn't repeat the HealthKit reads behind Recovery and Sleep.
-    func withAdherence(_ ratio: Double?) -> HeroMetricSnapshot {
-        HeroMetricSnapshot(
-            adherence: Self.adherenceValue(ratio),
-            recovery: recovery,
-            sleep: sleep,
-            healthConnected: healthConnected,
-            recoveryComponents: recoveryComponents,
-            lastSleepHours: lastSleepHours
-        )
-    }
-
-    /// Nothing logged yet reads as no data, not as 0%: a lone empty
-    /// ring at breakfast scored the user before the day had started.
-    private static func adherenceValue(_ ratio: Double?) -> HeroMetricValue {
-        guard let ratio, ratio > 0 else { return .unavailable }
-        return .percent(ratio)
-    }
-
-    /// Builds the snapshot. Adherence is synchronous (uses the
-    /// caller's already-computed ratio, `nil` on a day with no doses
-    /// scheduled; with none of them logged yet the ring is left out
-    /// rather than reading 0%); Recovery
-    /// and Sleep pull from HealthKit via `RecoveryScoreEngine`. Safe to call from
-    /// `.task` in HomeView — the call sites batch their work so a
-    /// scene-phase change re-runs once, not three times.
+    /// Builds the snapshot. Recovery and Sleep pull from HealthKit via
+    /// `RecoveryScoreEngine`. Safe to call from `.task` in HomeView —
+    /// the call sites batch their work so a scene-phase change re-runs
+    /// once, not three times.
     static func build(
-        adherenceRatio: Double?,
         healthConnected: Bool,
         sleepTargetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours
     ) async -> HeroMetricSnapshot {
-        let adherence = adherenceValue(adherenceRatio)
         guard healthConnected else {
             return HeroMetricSnapshot(
-                adherence: adherence,
                 recovery: .unavailable,
                 sleep: .unavailable,
                 healthConnected: false,
@@ -501,7 +428,6 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         }()
 
         return HeroMetricSnapshot(
-            adherence: adherence,
             recovery: recoveryValue,
             sleep: sleepValue,
             healthConnected: true,
@@ -516,13 +442,14 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         AppColor.background.ignoresSafeArea()
         HeroMetricTrio(
             snapshot: HeroMetricSnapshot(
-                adherence: .percent(0.75),
                 recovery: .percent(0.85),
                 sleep: .percent(0.82),
                 healthConnected: true,
                 recoveryComponents: .init(hrv: 0.9, sleep: 0.85, rhr: 0.6),
                 lastSleepHours: 7.5
-            )
+            ),
+            workoutsDone: 2,
+            workoutsTarget: 4
         )
         .padding(Spacing.lg)
     }
@@ -534,13 +461,14 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         AppColor.background.ignoresSafeArea()
         HeroMetricTrio(
             snapshot: HeroMetricSnapshot(
-                adherence: .percent(0.50),
                 recovery: .unavailable,
                 sleep: .unavailable,
                 healthConnected: false,
                 recoveryComponents: nil,
                 lastSleepHours: nil
-            )
+            ),
+            workoutsDone: 0,
+            workoutsTarget: 3
         )
         .padding(Spacing.lg)
     }

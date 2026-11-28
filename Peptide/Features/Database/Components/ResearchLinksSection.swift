@@ -2,14 +2,13 @@ import SwiftUI
 
 struct ResearchLinksSection: View {
     let links: [ResearchLink]
-    var categoryColor: Color = AppColor.accentPrimary
 
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 HStack(spacing: Spacing.sm) {
                     Image(systemName: "doc.text.magnifyingglass")
-                        .foregroundStyle(categoryColor)
+                        .foregroundStyle(AppColor.accentPrimary)
                         .accessibilityHidden(true)
                     Text("Research")
                         .font(AppFont.headline)

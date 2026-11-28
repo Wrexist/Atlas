@@ -15,8 +15,10 @@ name: PR Checks
 # Pushes to main and a nightly run catch what a PR cannot: a main that
 # went red from a toolchain bump on the runner image, or from a commit
 # that reached main without a PR. The nightly skips the macOS build when
-# main's push or nightly run already passed on the same SHA, except on
-# Mondays, so a quiet week still gets one runner-image check.
+# an earlier nightly already passed on the same SHA, except on Mondays,
+# so a quiet week still gets one runner-image check. It counts only
+# nightly runs because only they run the UI tests and accessibility
+# audits; a green push run alone does not skip them.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -96,14 +98,16 @@ jobs:
             IOS=true
           fi
 
-          # Same query as ios-testflight.yml's gate. A failed lookup
+          # Like ios-testflight.yml's gate, but counting only nightly
+          # runs: push runs skip the UI tests, so a green push run must
+          # not stop the nightly from running them. A failed lookup
           # prints 0 and the build runs.
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(date -u +%u)" != 1 ]; then
             PASSED=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pr-checks.yml/runs?head_sha=$GITHUB_SHA&status=success&branch=main" \
-              -q '[.workflow_runs[] | select(.event == "push" or .event == "schedule")] | length' 2>/dev/null || echo 0)
+              -q '[.workflow_runs[] | select(.event == "schedule")] | length' 2>/dev/null || echo 0)
             if [ "${PASSED:-0}" != 0 ]; then
               IOS=false
-              echo "→ main already passed on $GITHUB_SHA; nightly build-check skipped."
+              echo "→ a nightly already passed on $GITHUB_SHA; nightly build-check skipped."
             fi
           fi
 

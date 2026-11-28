@@ -74,14 +74,18 @@ struct OpenQuickActionIntent: AppIntent {
 }
 
 /// Logs one glass of water without opening the app — the Control Center
-/// water control and the Nutrition widget's button. Runs in whichever
-/// process taps it, so it only queues the glass; the app applies it.
-struct LogWaterGlassIntent: AppIntent {
+/// water control and the Nutrition widget's button. A `LiveActivityIntent`
+/// so iOS runs it in the app's process, launching it in the background if
+/// needed, and the glass lands in Health, Today and the Watch at the tap
+/// rather than at the next foreground. It still queues the glass first:
+/// where the app's drain isn't registered, the inbox is the path.
+struct LogWaterGlassIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Log a glass of water"
     static let isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
         PendingWaterLogStore.enqueue(Date())
+        await MainActor.run { PendingWaterLogStore.applyInProcess?() }
         return .result()
     }
 }
@@ -99,6 +103,12 @@ enum PendingWaterLogStore {
     /// The single-array inbox earlier builds wrote; drained once so
     /// glasses queued before an update still land.
     private static let legacyInboxKey = "com.peptidesai.app.pendingWaterGlasses"
+
+    /// The app's drain, registered at launch. iOS may suspend a background
+    /// launch as soon as `perform()` returns, before the Darwin-notification
+    /// drain gets its turn, so the intent applies the glass through this
+    /// first. Nil in the widget extension, where the inbox is the path.
+    @MainActor static var applyInProcess: (@MainActor () -> Void)?
 
     static func enqueue(_ loggedAt: Date, defaults: UserDefaults? = nil) {
         let store = defaults ?? sharedDefaults

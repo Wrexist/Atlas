@@ -15,6 +15,8 @@ import UIKit
 /// check a value against the report later; a discarded scan keeps none.
 struct LabScanFlow: View {
     let sex: BiologicalSex
+    /// Saved results, so a report scanned or typed in before isn't saved twice.
+    let history: [LabValue]
     /// Called once with every confirmed value; the caller saves each
     /// through the manual-entry path.
     let onSave: ([LabValue]) -> Void
@@ -51,7 +53,7 @@ struct LabScanFlow: View {
                 switch phase {
                 case .pick:             picker
                 case .reading:          reading
-                case .review(let scan): LabScanReviewView(scan: scan, sex: sex, onSave: saveWithReport)
+                case .review(let scan): LabScanReviewView(scan: scan, sex: sex, history: history, onSave: saveWithReport)
                 case .error:            errorCard
                 }
             }
@@ -284,6 +286,12 @@ struct LabScanFlow: View {
         let count = min(document.pageCount, pagesLeft)
         let images = (0..<count).compactMap { document.page(at: $0) }.map(Self.render)
         addPages(images)
+        // After addPages, which clears the notice.
+        if document.pageCount > count {
+            importError = count == 1
+                ? String(localized: "Added the first page of \(document.pageCount). Scan the rest in a second pass.")
+                : String(localized: "Added the first \(count) of \(document.pageCount) pages. Scan the rest in a second pass.")
+        }
     }
 
     /// Long edge 2000 px; the upload step scales down to its own budget.

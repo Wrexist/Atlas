@@ -31,7 +31,7 @@ struct AboutSection: View {
                         HStack {
                             Text("Privacy at a glance")
                                 .font(AppFont.subheadline)
-                                .foregroundStyle(AppColor.textSecondary)
+                                .foregroundStyle(AppColor.textPrimary)
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(AppFont.scaled(11, weight: .semibold))
@@ -46,7 +46,7 @@ struct AboutSection: View {
                         HStack {
                             Text("Medical disclaimer")
                                 .font(AppFont.subheadline)
-                                .foregroundStyle(AppColor.textSecondary)
+                                .foregroundStyle(AppColor.textPrimary)
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(AppFont.scaled(11, weight: .semibold))
@@ -136,7 +136,7 @@ private struct AboutLinkRow: View {
             HStack {
                 Text(title)
                     .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.textPrimary)
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(AppFont.scaled(11, weight: .semibold))
@@ -157,11 +157,11 @@ private struct AboutRow: View {
         HStack {
             Text(title)
                 .font(AppFont.subheadline)
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(AppColor.textPrimary)
             Spacer()
             Text(value)
                 .font(AppFont.subheadline)
-                .foregroundStyle(AppColor.textPrimary)
+                .foregroundStyle(AppColor.textSecondary)
         }
         .frame(minHeight: Spacing.minimumHitTarget)
     }

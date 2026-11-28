@@ -64,16 +64,40 @@ enum ReminderTriggerEngine {
             .sorted { ($0.nextFireDate, $0.key) < ($1.nextFireDate, $1.key) }
     }
 
-    /// Keeps whole groups, in the given priority order, while their
-    /// combined size fits in `limit`, and drops a group that does not fit.
-    /// A reminder's triggers are one group: cutting it to some of its
-    /// weekdays would silence the rest until the next launch.
-    static func capped<Element>(_ groups: [[Element]], limit: Int) -> [Element] {
-        var kept: [Element] = []
-        for group in groups where kept.count + group.count <= limit {
-            kept += group
+    /// Keeps each reminder's triggers whole, in the given priority order,
+    /// while their combined size fits in `limit`: cutting a reminder to
+    /// some of its weekdays would silence the rest until the next launch.
+    /// A reminder that does not fit whole falls back to its next
+    /// occurrence alone, as a one-shot, so ticking a few reminders off
+    /// early (seven triggers each) can't push another out entirely; the
+    /// next re-plan restores its repeats. Only one that can't fit even
+    /// that is dropped.
+    static func capped<Owner>(
+        _ groups: [(owner: Owner, triggers: [Trigger])],
+        limit: Int,
+        calendar: Calendar
+    ) -> [(owner: Owner, trigger: Trigger)] {
+        var kept: [(owner: Owner, trigger: Trigger)] = []
+        for group in groups {
+            let room = limit - kept.count
+            if group.triggers.count <= room {
+                kept += group.triggers.map { (owner: group.owner, trigger: $0) }
+            } else if room > 0, let next = nextOccurrence(of: group.triggers, calendar: calendar) {
+                kept.append((owner: group.owner, trigger: next))
+            }
         }
         return kept
+    }
+
+    /// The soonest of `triggers` as a dated one-shot.
+    private static func nextOccurrence(of triggers: [Trigger], calendar: Calendar) -> Trigger? {
+        guard let soonest = triggers.min(by: { $0.nextFireDate < $1.nextFireDate }) else { return nil }
+        return Trigger(
+            key: soonest.key,
+            components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: soonest.nextFireDate),
+            repeats: false,
+            nextFireDate: soonest.nextFireDate
+        )
     }
 
     private static func trigger(for slot: Slot, next: Date, skipped: Bool, calendar: Calendar) -> Trigger? {

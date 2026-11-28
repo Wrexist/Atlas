@@ -250,4 +250,23 @@ final class InsightEngineTests: XCTestCase {
         let insights = InsightEngine.generateInsights(from: entries, protocols: [makeProtocol()])
         XCTAssertFalse(insights.contains { $0.title == "Pattern detected" })
     }
+
+    // MARK: - topCategory
+
+    private func insight(_ type: InsightEngine.InsightType) -> InsightEngine.Insight {
+        InsightEngine.Insight(icon: "circle", title: "", description: "", type: type)
+    }
+
+    func test_topCategory_warningAfterPositiveStreak_returnsWarning() {
+        let insights = [insight(.positive), insight(.neutral), insight(.warning)]
+        XCTAssertEqual(InsightEngine.topCategory(of: insights), .warning)
+    }
+
+    func test_topCategory_positiveAndNeutral_returnsNeutral() {
+        XCTAssertEqual(InsightEngine.topCategory(of: [insight(.positive), insight(.neutral)]), .neutral)
+    }
+
+    func test_topCategory_noInsights_returnsNil() {
+        XCTAssertNil(InsightEngine.topCategory(of: []))
+    }
 }

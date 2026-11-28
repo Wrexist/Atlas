@@ -61,8 +61,13 @@ final class FastingLiveActivityService {
 
     /// "16:8", "OMAD", or the length of a custom fast ("20 h").
     static func protocolName(for fast: FastSession) -> String {
-        guard fast.plan == .custom else { return fast.plan.title }
-        return String(localized: "\(Int(fast.targetHours.rounded())) h", comment: "Custom fast length on the lock screen, e.g. 20 h")
+        protocolName(plan: fast.plan, hours: fast.targetHours)
+    }
+
+    /// A custom fast is named by its length, as "Custom" says nothing.
+    static func protocolName(plan: FastingProtocol, hours: Double) -> String {
+        guard plan == .custom else { return plan.title }
+        return String(localized: "\(Int(hours.rounded())) h", comment: "Custom fast length on the lock screen, e.g. 20 h")
     }
 
     /// How an open activity for a fast that is over leaves the screen.

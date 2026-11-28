@@ -3,11 +3,7 @@ import SwiftUI
 /// Prompt surfaced when a user's active protocol has crossed its
 /// cycle end date. Three explicit choices + a dismiss; the parent
 /// (HomeView) wires each callback to the appropriate DataStore
-/// mutation.
-///
-/// Modeled after `CycleMilestonePromptSheet` so the visual language
-/// reads as part of the same family — same hero card, same button
-/// stack — but the copy is action-oriented rather than celebratory.
+/// mutation. The copy is action-oriented rather than celebratory.
 struct CycleCompletionPromptSheet: View {
     let proto: PeptideProtocol
     let daysPastEnd: Int

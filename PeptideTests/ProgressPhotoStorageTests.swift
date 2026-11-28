@@ -97,4 +97,12 @@ final class ProgressPhotoStorageTests: XCTestCase {
         let written = try XCTUnwrap(UIImage(contentsOfFile: url.path))
         XCTAssertEqual(max(written.size.width, written.size.height), 2000, accuracy: 1)
     }
+
+    func test_save_withCaptureDate_datesThePhotoByCapture() throws {
+        let takenAt = Date(timeIntervalSince1970: 1_750_000_000)
+        let filename = try ProgressPhotoStorage.save(image(width: 100, height: 100), takenAt: takenAt)
+        addTeardownBlock { ProgressPhotoStorage.delete(filename: filename) }
+
+        XCTAssertEqual(ProgressPhotoMetadata.date(forFilename: filename), takenAt)
+    }
 }

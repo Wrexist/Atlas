@@ -193,7 +193,7 @@ struct PeptideSelector: View {
     private var selectionSummary: some View {
         if !selectedPeptides.isEmpty {
             HStack {
-                Text("\(selectedPeptides.count) selected")
+                Text("\(selectedPeptides.count) peptides selected")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.accentPrimary)
                 Spacer()

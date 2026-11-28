@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// "Chest · +4 · 12 of 12 sets this week" for each muscle the workout
-/// trained: a bar that grows by exactly what this session added, so the
-/// recap shows each muscle getting closer to its weekly growth target.
+/// "Chest · +4 · 12 of 12 sets" over the 7 days up to this workout, for
+/// each muscle it trained: a bar that grows by exactly what this session
+/// added, so the recap shows each muscle getting closer to its weekly
+/// growth target. A rolling window, like the builder's weekly targets, so
+/// the copy says "last 7 days" rather than "this week".
 struct RecapWeeklyVolume: View {
     let session: WorkoutSession
 
@@ -34,9 +36,9 @@ struct RecapWeeklyVolume: View {
                 GlassCard {
                     VStack(alignment: .leading, spacing: Spacing.md) {
                         VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text("Stronger this week").font(AppFont.headline)
+                            Text("Last 7 days").font(AppFont.headline)
                                 .accessibilityAddTraits(.isHeader)
-                            Text("Sets toward each muscle's weekly growth target")
+                            Text("Sets in the 7 days up to this workout, toward each muscle's weekly target")
                                 .font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -87,7 +89,7 @@ struct RecapWeeklyVolume: View {
     }
 }
 
-/// One muscle: the sets it already had this week, plus this workout's
+/// One muscle: the sets it already had in the 7 days, plus this workout's
 /// share drawn in the accent as it grows in.
 private struct RecapGrowthRow: View {
     let row: RecapWeeklyVolume.Row
@@ -136,7 +138,7 @@ private struct RecapGrowthRow: View {
             .accessibilityHidden(true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(row.target.displayName), \(row.after) of \(goal) sets this week, \(row.added) from this workout"))
+        .accessibilityLabel(Text("\(row.target.displayName), \(row.after) of \(goal) sets in the last 7 days, \(row.added) from this workout"))
     }
 
     private struct TrailingIconLabelStyle: LabelStyle {

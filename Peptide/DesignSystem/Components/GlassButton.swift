@@ -26,6 +26,12 @@ struct GlassButton: View {
 
     private var wrapsTitle: Bool { isFullWidth || dynamicTypeSize.isAccessibilitySize }
 
+    /// A capsule's round ends crowd a title that wraps to several lines
+    /// at accessibility sizes, so the surface turns into a rounded rect.
+    private var surface: GlassPreset {
+        dynamicTypeSize.isAccessibilitySize ? .rect(cornerRadius: Spacing.controlCornerRadius) : .capsule
+    }
+
     var body: some View {
         Button(action: action) {
             // `.ghost` is a bare text button — it gets no surface at all, so
@@ -40,16 +46,16 @@ struct GlassButton: View {
                 // primary read as one more pastel chip on a calm page.
                 // Disabled, it drops to the track with tertiary ink rather
                 // than fading the heaviest shape on screen to a grey slab.
-                label.background(Capsule(style: .continuous).fill(isEnabled ? AppColor.textPrimary : AppColor.track))
+                label.background(surface.shape.fill(isEnabled ? AppColor.textPrimary : AppColor.track))
             // ScalePressStyle owns the press response; interactive glass
             // would run a second, competing scale on iOS 26.
             case .secondary:
-                label.glassControl(.capsule, border: AppColor.glassBorder, interactive: false)
+                label.glassControl(surface, border: AppColor.glassBorder, interactive: false)
             case .destructive:
                 // Kept at ~0.15: above that the tint stops reading as
                 // coloured glass and starts reading as a flat painted button.
                 label.glassControl(
-                    .capsule,
+                    surface,
                     tint: AppColor.destructive.opacity(0.15),
                     border: AppColor.destructive.opacity(0.3),
                     interactive: false
@@ -62,7 +68,9 @@ struct GlassButton: View {
 
     private var label: some View {
         HStack(spacing: Spacing.sm) {
-            if let icon {
+            // Beside a title wrapped to several lines the glyph centres on
+            // a middle line and splits the sentence, so it is left out.
+            if let icon, !dynamicTypeSize.isAccessibilitySize {
                 Image(systemName: icon)
                     .font(AppFont.scaled(16, weight: .semibold))
                     .accessibilityHidden(true)

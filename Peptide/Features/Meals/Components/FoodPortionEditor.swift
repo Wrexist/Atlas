@@ -50,15 +50,15 @@ struct FoodPortionEditor: View {
                     Text(component.name).font(AppFont.headline)
                     HStack {
                         Text("Amount")
-                        TextField(isDrink ? "Millilitres" : "Grams", text: $amount)
+                        TextField(isDrink ? "Milliliters" : "Grams", text: $amount)
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                             .focused($amountFocused).monospacedDigit()
-                            .accessibilityLabel(isDrink ? "Portion in millilitres" : "Portion in grams")
+                            .accessibilityLabel(isDrink ? "Portion in milliliters" : "Portion in grams")
                         Text(isDrink ? "mL" : "g").foregroundStyle(AppColor.textSecondary)
                     }
                     factorChips
                 } footer: {
-                    Text(verbatim: "\(FoodPortionInput.gramsRange.lowerBound.formatted())–\(FoodPortionInput.gramsRange.upperBound.formatted()) \(isDrink ? "mL" : "g")")
+                    Text(verbatim: "\(FoodPortionInput.gramsRange.lowerBound.formatted())–\(FoodPortionInput.gramsRange.upperBound.formatted()) \(isDrink ? String(localized: "mL") : "g")")
                 }
                 Section("For this portion") {
                     if let preview {

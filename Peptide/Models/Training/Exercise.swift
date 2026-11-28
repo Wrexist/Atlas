@@ -97,6 +97,15 @@ extension Exercise {
     /// A user-made exercise lifted by `CustomExercise.asExercise()`.
     var isCustom: Bool { id.hasPrefix(CustomExercise.idPrefix) }
 
+    /// The name as a list shows it. The bundled dataset tags variants as
+    /// "Barbell Bench Press - Medium Grip", which wraps in a narrow row to a
+    /// second line reading "- Medium Grip"; the variant goes in brackets,
+    /// the dataset's other style. A user's own name is shown as typed.
+    var displayName: String {
+        guard !isCustom, let range = name.range(of: " - ") else { return name }
+        return "\(name[..<range.lowerBound]) (\(name[range.upperBound...]))"
+    }
+
     /// The kit this exercise is done with, read from the raw equipment
     /// string and the name together — see `EquipmentClassificationEngine`.
     var equipmentKind: EquipmentKind {

@@ -32,6 +32,8 @@ struct FridgeItemEditor: View {
     @State private var hasDate = false
     @State private var expiresOn = Date()
     @State private var dateTouched = false
+    /// The user set the date in this sheet, not just opened a dated row.
+    @State private var dateSetHere = false
     @State private var pantryKey: String?
     @State private var keyPicked = false
     @State private var per100g: ScannedProduct.Nutriments?
@@ -52,10 +54,15 @@ struct FridgeItemEditor: View {
     @State private var hydrated = false
     /// The saved product a scanned barcode matched.
     @State private var matchedProduct: FridgeProduct?
+    /// A scanned barcode named a different product than `product`, so
+    /// saving makes or finds that product rather than renaming this one.
+    @State private var replacesBase = false
 
     private var calendar: Calendar { .current }
     private var isEditing: Bool { item != nil }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The saved product this sheet is filling in, if any.
+    private var baseProduct: FridgeProduct? { matchedProduct ?? (replacesBase ? nil : product) }
 
     /// Every recipe ingredient once, by name; built once per language, so
     /// the picker has its options on the first frame.
@@ -91,7 +98,7 @@ struct FridgeItemEditor: View {
         .onAppear(perform: hydrate)
         .onChange(of: name) { _, name in matchKey(name) }
         .onChange(of: pantryKey) { _, _ in seedDate() }
-        .onChange(of: place) { _, _ in seedDate() }
+        .onChange(of: place) { _, place in placeChanged(place) }
         .onChange(of: libraryItem) { _, item in
             guard let item else { return }
             libraryItem = nil
@@ -189,7 +196,7 @@ struct FridgeItemEditor: View {
 
     /// The saved picture to show before a new photo is taken.
     private var currentProductForImage: FridgeProduct? {
-        guard let product, product.hasPhoto || product.imageURL != nil else { return nil }
+        guard let product = baseProduct, product.hasPhoto || product.imageURL != nil else { return nil }
         return product
     }
 
@@ -262,17 +269,18 @@ struct FridgeItemEditor: View {
     }
 
     private var hasDateBinding: Binding<Bool> {
-        Binding(get: { hasDate }, set: { hasDate = $0; dateTouched = true })
+        Binding(get: { hasDate }, set: { hasDate = $0; dateTouched = true; dateSetHere = true })
     }
 
     private var dateBinding: Binding<Date> {
-        Binding(get: { expiresOn }, set: { expiresOn = $0; dateTouched = true })
+        Binding(get: { expiresOn }, set: { expiresOn = $0; dateTouched = true; dateSetHere = true })
     }
 
     private func quickDate(_ title: LocalizedStringKey, days: Int) -> some View {
         Button {
             expiresOn = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: .now)) ?? .now
             dateTouched = true
+            dateSetHere = true
             Haptics.selection()
         } label: {
             Text(title)
@@ -381,11 +389,25 @@ struct FridgeItemEditor: View {
         pantryKey = FridgeEngine.pantryKey(for: name, ingredients: ingredients)
     }
 
+    /// An edited row going into the freezer gets its freezer date, as
+    /// "Move to freezer" on the row does, unless the date was set here.
+    private func placeChanged(_ place: FridgePlace) {
+        guard let item, place == .freezer, item.place != .freezer, !dateSetHere else {
+            seedDate()
+            return
+        }
+        let frozen = FridgeEngine.freezerExpiry(
+            from: hasDate ? expiresOn : nil, product: baseProduct, now: .now, calendar: calendar
+        )
+        hasDate = frozen != nil
+        if let frozen { expiresOn = frozen }
+    }
+
     /// A date from how long the saved product kept in this place last time,
     /// else the cautious default, until the user sets one.
     private func seedDate() {
         guard !dateTouched else { return }
-        let days = (matchedProduct ?? product)?.shelfLife(in: place)
+        let days = baseProduct?.shelfLife(in: place)
             ?? FridgeEngine.defaultShelfDays(place: place, pantryKey: pantryKey)
         guard let date = FridgeEngine.expiry(from: .now, shelfDays: days, calendar: calendar) else {
             hasDate = false
@@ -484,6 +506,7 @@ struct FridgeItemEditor: View {
             return
         }
         matchedProduct = nil
+        replacesBase = code != product?.barcode
         isReading = true
         status = String(localized: "Looking up the barcode…")
         defer { isReading = false }
@@ -500,6 +523,7 @@ struct FridgeItemEditor: View {
             status = nil
         } catch {
             barcode = code
+            if replacesBase { imageURL = nil }
             status = String(localized: "That barcode isn't in Open Food Facts. Name it yourself or take a photo.")
         }
     }
@@ -507,7 +531,7 @@ struct FridgeItemEditor: View {
     // MARK: - Saving
 
     private func save() {
-        var saved = (isEditing ? product : matchedProduct ?? product) ?? FridgeProduct(name: trimmedName)
+        var saved = baseProduct ?? FridgeProduct(name: trimmedName)
         saved.name = trimmedName
         saved.brand = brand.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         saved.amount = amount.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
@@ -520,7 +544,11 @@ struct FridgeItemEditor: View {
         let photo = stickerIsNew ? sticker : nil
 
         if var item {
-            store.update(saved, photo: photo)
+            if saved.id == item.productID {
+                store.update(saved, photo: photo)
+            } else {
+                item.productID = store.saveProduct(saved, photo: photo, place: place).id
+            }
             item.count = count
             item.place = place
             item.expiresOn = date

@@ -32,7 +32,7 @@ struct HomeMealsSection: View {
     /// Owned by the Meals tab so the recipe shelf logs onto the same day.
     @Binding var dayOffset: Int
     /// Most recent water quick-add, kept briefly so it can be undone.
-    @State private var lastWaterLog: WaterLog?
+    @State private var lastWaterLog: WaterGlassLog?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
     /// The entries the last copy logged, kept so its toast can undo it.
@@ -53,12 +53,6 @@ struct HomeMealsSection: View {
     private enum PendingLibraryHandoff {
         case barcode
         case photo
-    }
-
-    private struct WaterLog: Equatable {
-        let id = UUID()
-        let fluidOunces: Double
-        let date: Date
     }
 
     private var selectedDay: Date {
@@ -88,11 +82,30 @@ struct HomeMealsSection: View {
                 targetsPrompt
             }
 
+            if dayOffset == 0, let change = dataStore.unacknowledgedAdaptiveTargetChange {
+                AdaptiveTargetNote(
+                    change: change,
+                    currentCalories: targets.calories,
+                    onUndo: {
+                        Haptics.impact(.light)
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.undoAdaptiveTargetChange() }
+                    },
+                    onDetails: {
+                        dataStore.acknowledgeAdaptiveTargetChange()
+                        showTargetsEditor = true
+                    },
+                    onDismiss: {
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.acknowledgeAdaptiveTargetChange() }
+                    }
+                )
+            }
+
             let dailyConsumption = dataStore.consumption(for: selectedDay)
             MacroSummaryRow(
                 targets: targets,
                 consumed: dailyConsumption,
                 unit: dataStore.profile.bodyMetrics.unit,
+                waterTargetOz: dataStore.profile.checklistGoalsOrDefault.waterFluidOunces,
                 onAddWater: logWater,
                 onUndoWater: lastWaterLog == nil ? nil : { undoWater() }
             )
@@ -214,8 +227,9 @@ struct HomeMealsSection: View {
                 goalRaw: dataStore.profile.primaryGoal,
                 expenditure: dataStore.expenditureEstimate(),
                 adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                onSave: { targets, adaptive in
-                    dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                onSave: { targets, adaptive, goals in
+                    dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals)
                     showTargetsEditor = false
                 },
                 onCancel: { showTargetsEditor = false }
@@ -260,8 +274,11 @@ struct HomeMealsSection: View {
         .onChange(of: dayOffset) { _, _ in
             lastWaterLog = nil
         }
-        .onChange(of: appState.pendingFoodLogID) { _, deepLink in
-            // Spotlight tapped a food index entry.
+        .onChange(of: appState.pendingFoodLogID, initial: true) { _, deepLink in
+            // Spotlight tapped a food index entry. `initial` covers the
+            // tap that also builds the Meals tab for the first time: the
+            // link is already set when this view appears, so a plain
+            // onChange never fires and the food was dropped.
             guard let deepLink else { return }
             pendingFoodLogID = deepLink
             appState.pendingFoodLogID = nil
@@ -318,7 +335,7 @@ struct HomeMealsSection: View {
         let date = LifestyleDataLogic.logTimestamp(on: selectedDay)
         dataStore.logWater(fluidOunces: fluidOunces, date: date)
         AppAnimation.with(AppAnimation.fadeIn) {
-            lastWaterLog = WaterLog(fluidOunces: fluidOunces, date: date)
+            lastWaterLog = WaterGlassLog(fluidOunces: fluidOunces, date: date)
         }
     }
 

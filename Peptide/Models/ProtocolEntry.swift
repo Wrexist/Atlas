@@ -34,6 +34,15 @@ struct ProtocolEntry: Identifiable, Hashable, Codable, Sendable {
         completed || actualDose != nil || !notes.isEmpty
     }
 
+    /// True when every field the store keeps for a dose matches, unlike
+    /// `==`, which compares only the id and completion.
+    func storesSameRow(as other: ProtocolEntry) -> Bool {
+        id == other.id && protocolId == other.protocolId && peptide.id == other.peptide.id
+            && date == other.date && dose == other.dose && notes == other.notes
+            && completed == other.completed && actualDose == other.actualDose
+            && actualTime == other.actualTime && injectionSite == other.injectionSite
+    }
+
     /// The id of a scheduled dose, derived from its slot — protocol,
     /// peptide and local wall-clock minute — so every device that
     /// generates today's doses produces the same rows, and a sync

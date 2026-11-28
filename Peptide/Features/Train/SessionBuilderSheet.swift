@@ -48,13 +48,12 @@ struct SessionBuilderSheet: View {
     private typealias Target = SessionBuilderEngine.Target
     private static let minuteOptions = [30, 45, 60, 75]
     private static let focusAnchor = "focus"
-    /// The map's two fills, shared with its key so the dots match the
-    /// muscles they label in both modes.
+    /// The map's two fills: multiply tints, which only read on the figure.
     private static let focusColor = AppColor.trainingPrimaryMuscleTint
     private static let companionColor = AppColor.trainingSecondaryMuscleTint
     /// The same orange and blue at ink weight, for the selected muscle
-    /// chips: the multiply tints are too pale to fill under
-    /// `AppColor.background` ink in light mode.
+    /// chips and the key's dots: the multiply tints are too pale to fill
+    /// under `AppColor.background` ink in light mode.
     private static let focusChipColor = AppColor.trainingPrimaryMuscle
     private static let companionChipColor = AppColor.trainingSecondaryMuscle
     private static let pictureHeight: CGFloat = 132
@@ -184,7 +183,7 @@ struct SessionBuilderSheet: View {
                     section("Train with it") {
                         VStack(alignment: .leading, spacing: Spacing.sm) {
                             chips(focus.companions.filter { !resting.contains($0) },
-                                  tint: Self.companionChipColor,
+                                  tint: { _ in Self.companionChipColor },
                                   isSelected: { companions.contains($0) },
                                   action: toggleCompanion)
                             if !resting.isEmpty {
@@ -481,7 +480,9 @@ struct SessionBuilderSheet: View {
                 note("plus.circle", Text("Added \(added) to fill your \(minutes) minutes."))
             }
             if isDeload {
-                note("leaf", Text("Deload week: lighter on purpose so you come back stronger."))
+                // Says what starting will do: the rows above keep the routine's
+                // reps, and lifts with history open a third lower.
+                note("leaf", Text("Deload week: lighter loads and about a third fewer reps on lifts you have logged before."))
             }
         }
     }
@@ -673,13 +674,14 @@ struct SessionBuilderSheet: View {
         }
     }
 
-    /// What the map's two colours mean once a muscle is picked. The
-    /// selected chips below fill in the same orange and blue, so chip,
-    /// figure and key all say which muscle plays which role.
+    /// What the map's two colours mean once a muscle is picked. Drawn in
+    /// the chips' ink-weight orange and blue: in light mode the figure's
+    /// multiply tints are much paler, and a pale dot beside a rust chip
+    /// didn't read as labelling it.
     private var roleKey: some View {
         HStack(spacing: Spacing.lg) {
-            roleKeyItem("Focus", color: Self.focusColor)
-            roleKeyItem("Train with it", color: Self.companionColor)
+            roleKeyItem("Focus", color: Self.focusChipColor)
+            roleKeyItem("Train with it", color: Self.companionChipColor)
         }
         .font(AppFont.caption2)
         .frame(maxWidth: .infinity)
@@ -701,8 +703,12 @@ struct SessionBuilderSheet: View {
                 .font(AppFont.scaled(13, weight: .semibold))
                 .foregroundStyle(AppColor.textSecondary)
                 .accessibilityAddTraits(.isHeader)
-            chips(category.targets, tint: Self.focusChipColor,
-                  isSelected: { $0 == focus }) { target in
+            // Companions read selected here too, in their own blue: plain
+            // chips below the filled ones above said the same muscle was
+            // both in and out of the workout.
+            chips(category.targets,
+                  tint: { $0 != focus && companions.contains($0) ? Self.companionChipColor : Self.focusChipColor },
+                  isSelected: { $0 == focus || companions.contains($0) }) { target in
                 select(target)
                 listPicks += 1
             }
@@ -711,13 +717,13 @@ struct SessionBuilderSheet: View {
 
     private func chips(
         _ targets: [Target],
-        tint: Color,
+        tint: @escaping (Target) -> Color,
         isSelected: @escaping (Target) -> Bool,
         action: @escaping (Target) -> Void
     ) -> some View {
         FlowLayout(spacing: Spacing.chipSpacing) {
             ForEach(targets, id: \.self) { target in
-                GlassChip(LocalizedStringKey(target.displayName), tint: tint, style: .prominent,
+                GlassChip(LocalizedStringKey(target.displayName), tint: tint(target), style: .prominent,
                           isSelected: isSelected(target)) {
                     action(target)
                 }

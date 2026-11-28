@@ -5,6 +5,9 @@ struct ProtocolBuilderView: View {
     @Environment(DataStore.self) private var dataStore
     var preselectedPeptide: Peptide?
     var editingProtocol: PeptideProtocol?
+    /// A library template to pre-fill, so a protocol started from the
+    /// library is reviewed here before it's created.
+    var template: CommunityStack?
 
     @State private var name = ""
     @State private var selectedPeptides: Set<UUID> = []
@@ -20,10 +23,14 @@ struct ProtocolBuilderView: View {
     @State private var cadenceMode: ScheduleCadenceMode = .weekly
     @State private var intervalDays: Int = 3
     @State private var intervalAnchor: Date = Date()
+    /// First day of the cycle. Doses, reminders and the cycle clock all
+    /// count from it, so a protocol can be set up ahead of its start.
+    @State private var startDate: Date = Calendar.current.startOfDay(for: Date())
     @State private var preferredTimes: [String] = ["8:00 AM"]
     @State private var currentStep = 0
     @State private var navigationPath = NavigationPath()
     @State private var peptideOverrides: [UUID: ProtocolSchedule] = [:]
+    @State private var peptideDoses: [UUID: String] = [:]
     @State private var editingOverridePeptide: Peptide?
     @State private var appendTargetProtocolId: UUID?
     /// The library template this protocol was started from, so the saved
@@ -69,7 +76,9 @@ struct ProtocolBuilderView: View {
         let intervalDays: Int
         let intervalAnchor: Date
         let preferredTimes: [String]
+        let startDate: Date
         let peptideOverrides: [UUID: ProtocolSchedule]
+        let peptideDoses: [UUID: String]
         let appendTargetProtocolId: UUID?
     }
 
@@ -86,7 +95,9 @@ struct ProtocolBuilderView: View {
             intervalDays: intervalDays,
             intervalAnchor: intervalAnchor,
             preferredTimes: preferredTimes,
+            startDate: startDate,
             peptideOverrides: peptideOverrides,
+            peptideDoses: peptideDoses,
             appendTargetProtocolId: appendTargetProtocolId
         )
     }
@@ -194,9 +205,10 @@ struct ProtocolBuilderView: View {
             peptides: orderedSelectedPeptides,
             schedule: defaultSchedule,
             peptideSchedules: peptideOverrides,
+            peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
-            startDate: editingProtocol?.startDate ?? previewDate,
+            startDate: startDate,
             status: .active,
             notes: notes,
             authorName: editingProtocol?.authorName ?? templateSource?.authorName ?? attributionName,
@@ -314,6 +326,8 @@ struct ProtocolBuilderView: View {
                 }
                 if let proto = editingProtocol {
                     hydrate(from: proto)
+                } else if let template {
+                    applyTemplate(template)
                 }
                 initialForm = currentForm
             }
@@ -331,6 +345,7 @@ struct ProtocolBuilderView: View {
             .onChange(of: selectedPeptides) { _, newValue in
                 // Drop overrides for peptides that have been deselected.
                 peptideOverrides = peptideOverrides.filter { newValue.contains($0.key) }
+                peptideDoses = peptideDoses.filter { newValue.contains($0.key) }
                 // Clearing every compound abandons the template, so the
                 // saved protocol must not count as its fork.
                 if newValue.isEmpty { templateSource = nil }
@@ -339,13 +354,15 @@ struct ProtocolBuilderView: View {
                 PeptideScheduleSheet(
                     peptide: peptide,
                     defaultSchedule: defaultSchedule,
-                    initialOverride: peptideOverrides[peptide.id]
-                ) { updated in
+                    initialOverride: peptideOverrides[peptide.id],
+                    initialDose: peptideDoses[peptide.id] ?? ""
+                ) { updated, dose in
                     if let updated {
                         peptideOverrides[peptide.id] = updated
                     } else {
                         peptideOverrides.removeValue(forKey: peptide.id)
                     }
+                    peptideDoses[peptide.id] = dose.isEmpty ? nil : dose
                 }
                 .liquidGlassPresentation()
             }
@@ -441,10 +458,17 @@ struct ProtocolBuilderView: View {
         selectedPeptides = Set(proto.peptides.map(\.id))
         cycleLengthWeeks = proto.cycleLengthWeeks
         washoutWeeks = proto.washoutWeeks
+        startDate = Calendar.current.startOfDay(for: proto.startDate)
         timesPerDay = proto.schedule.timesPerDay
         notes = proto.notes
         selectedDays = Set(proto.schedule.daysOfWeek)
         peptideOverrides = proto.peptideSchedules
+        // Resolved per peptide so a dose an earlier build kept on a
+        // custom schedule carries into the dose field.
+        peptideDoses = Dictionary(proto.peptides.compactMap { peptide -> (UUID, String)? in
+            let dose = proto.dose(for: peptide.id)
+            return dose.isEmpty ? nil : (peptide.id, dose)
+        }, uniquingKeysWith: { first, _ in first })
         preferredTimes = proto.schedule.preferredTimes
         if proto.schedule.isInterval, let n = proto.schedule.intervalDays {
             cadenceMode = .interval
@@ -640,6 +664,12 @@ struct ProtocolBuilderView: View {
                         Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
 
                         WashoutPicker(washoutWeeks: $washoutWeeks)
+
+                        if canEditStartDate {
+                            Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
+
+                            startDatePicker
+                        }
                     }
                 }
                 .sectionAppear(index: 1)
@@ -651,7 +681,7 @@ struct ProtocolBuilderView: View {
                                 .font(AppFont.headline)
                                 .foregroundStyle(AppColor.textPrimary)
 
-                            Text("Tap a peptide to give it its own days and frequency.")
+                            Text("Tap a peptide to set its dose or give it its own days and frequency.")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textTertiary)
 
@@ -660,6 +690,7 @@ struct ProtocolBuilderView: View {
                                     PeptideScheduleRow(
                                         peptide: peptide,
                                         schedule: peptideOverrides[peptide.id] ?? defaultSchedule,
+                                        dose: peptideDoses[peptide.id] ?? "",
                                         isCustom: peptideOverrides[peptide.id] != nil
                                     ) {
                                         editingOverridePeptide = peptide
@@ -762,6 +793,44 @@ struct ProtocolBuilderView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// A start can move until a dose has been logged against it; after
+    /// that the cycle clock has history to keep.
+    private var canEditStartDate: Bool {
+        guard let editingProtocol else { return true }
+        return !dataStore.entries.contains { $0.protocolId == editingProtocol.id && $0.isLogged }
+    }
+
+    /// Today through 90 days out, widened back to an edited protocol's
+    /// own start so an earlier one stays selectable.
+    private var startDateRange: ClosedRange<Date> {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let lower = min(today, editingProtocol.map { calendar.startOfDay(for: $0.startDate) } ?? today)
+        let upper = calendar.date(byAdding: .day, value: 90, to: today) ?? today
+        return lower...upper
+    }
+
+    private var startDatePicker: some View {
+        DatePicker(selection: $startDate, in: startDateRange, displayedComponents: .date) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Starts")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Doses and reminders begin on this day.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(AppColor.accentPrimary)
+        .onChange(of: startDate) { old, new in
+            // An every-N-days cadence anchored on the start moves with it.
+            if Calendar.current.isDate(intervalAnchor, inSameDayAs: old) {
+                intervalAnchor = new
+            }
+        }
+    }
+
     private var schedulePresetChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             presetChipRow
@@ -805,9 +874,10 @@ struct ProtocolBuilderView: View {
             peptides: peptides,
             schedule: defaultSchedule,
             peptideSchedules: peptideOverrides,
+            peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
-            startDate: Date(),
+            startDate: Calendar.current.startOfDay(for: startDate),
             status: .active,
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
             authorName: templateSource?.authorName ?? attributionName,
@@ -825,14 +895,18 @@ struct ProtocolBuilderView: View {
         let peptides = orderedSelectedPeptides
         guard !peptides.isEmpty else { return }
 
+        let calendar = Calendar.current
+        let movedStart = canEditStartDate && !calendar.isDate(startDate, inSameDayAs: proto.startDate)
         dataStore.updateProtocol(
             id: proto.id,
             name: resolvedName,
             peptides: peptides,
             schedule: defaultSchedule,
             peptideSchedules: peptideOverrides,
+            peptideDoses: peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
+            startDate: movedStart ? calendar.startOfDay(for: startDate) : nil,
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         Haptics.success()
@@ -843,6 +917,7 @@ struct ProtocolBuilderView: View {
 private struct PeptideScheduleRow: View {
     let peptide: Peptide
     let schedule: ProtocolSchedule
+    let dose: String
     let isCustom: Bool
     let onTap: () -> Void
 
@@ -865,7 +940,7 @@ private struct PeptideScheduleRow: View {
                         Text(schedule.summary)
                             .font(AppFont.caption2)
                             .foregroundStyle(isCustom ? AppColor.accentPrimary : AppColor.textTertiary)
-                        if let dose = schedule.customDose, !dose.isEmpty {
+                        if !dose.isEmpty {
                             Text("·")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textTertiary)

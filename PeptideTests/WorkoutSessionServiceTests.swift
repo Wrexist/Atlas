@@ -577,7 +577,9 @@ final class WorkoutSessionServiceTests: XCTestCase {
         defer { DataStore.current = saved }
         let calendar = Calendar.current
         let thisWeek = try XCTUnwrap(calendar.dateInterval(of: .weekOfYear, for: Date())).start
-        for (weeksAgo, kg) in [(4, 65.0), (3, 70.0), (2, 75.0), (1, 80.0)] {
+        // Week 5 is the baseline: the week of the first workout never
+        // counts as a rise, so four rising weeks need one before them.
+        for (weeksAgo, kg) in [(5, 60.0), (4, 65.0), (3, 70.0), (2, 75.0), (1, 80.0)] {
             let day = try XCTUnwrap(calendar.date(byAdding: .day, value: 1 - 7 * weeksAgo, to: thisWeek))
             repo.upsertWorkoutSession(WorkoutSession(startedAt: day, finishedAt: day.addingTimeInterval(3600), exercises: [
                 WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: [

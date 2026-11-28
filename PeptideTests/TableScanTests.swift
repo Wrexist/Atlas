@@ -130,11 +130,30 @@ final class TableScanTests: XCTestCase {
         XCTAssertEqual(reading.name, "Chicken karaage plate")
         XCTAssertEqual(reading.calories, 430)
 
-        let entry = reading.entry(id: UUID(), name: "Karaage", date: Date(), category: .dinner)
+        let entry = reading.entry(id: UUID(), name: "Karaage", date: Date(), category: .dinner, kind: .food)
         XCTAssertEqual(entry.name, "Karaage")
         XCTAssertEqual(entry.calories, 430)
         XCTAssertEqual(entry.source, .photo)
         XCTAssertEqual(entry.components?.count, 2)
+    }
+
+    func test_entry_drinkKind_marksComponentsAndCreditsLightDrinkWater() {
+        let reading = TableDishReader.reading(
+            insight: insight(kind: .meal, title: "Drinks"),
+            items: [item("sparkling water", calories: 0), item("cola", calories: 126)]
+        )
+        let entry = reading.entry(id: UUID(), name: "Drinks", date: Date(), category: .dinner, kind: .drink)
+        XCTAssertEqual(entry.components?.map(\.isDrink), [true, true])
+        XCTAssertEqual(entry.waterMillilitres, 300)
+    }
+
+    func test_entry_drinkReadingSortedAsFood_logsPlainFood() {
+        let reading = TableDishReader.reading(
+            insight: insight(kind: .drink, title: "Tea"), items: [item("tea", calories: 3)]
+        )
+        let entry = reading.entry(id: UUID(), name: "Tea", date: Date(), category: .dinner, kind: .food)
+        XCTAssertEqual(entry.components?.map(\.isDrink), [nil])
+        XCTAssertNil(entry.waterMillilitres)
     }
 
     func test_reading_drinkScan_isSortedAsDrink() {
@@ -195,7 +214,7 @@ final class TableScanTests: XCTestCase {
         let dishes = ["Ramen", "Spaghetti"].map { name in
             TableMomentStore.Draft.Dish(
                 entry: TableDishReader.reading(insight: insight(kind: .meal, title: name), items: [item(name, calories: 300)])
-                    .entry(id: UUID(), name: name, date: date, category: .lunch),
+                    .entry(id: UUID(), name: name, date: date, category: .lunch, kind: .food),
                 kind: .food,
                 sticker: sticker()
             )
@@ -203,7 +222,7 @@ final class TableScanTests: XCTestCase {
 
         await store.keep(.init(date: date, category: .lunch, dishes: dishes), in: dataStore)
 
-        XCTAssertEqual(store.progress, .init(total: 2, saved: 2, outcome: .done))
+        XCTAssertEqual(store.progress, .init(total: 2, date: date, saved: 2, outcome: .done))
         let logged = Set(dataStore.mealEntries(for: date).map(\.id))
         XCTAssertTrue(dishes.allSatisfy { logged.contains($0.entry.id) })
 
@@ -225,6 +244,49 @@ final class TableScanTests: XCTestCase {
 
         XCTAssertEqual(store.moments.count, 1)
         XCTAssertEqual(store.moments.first?.dishes.map(\.name), ["Soup", "Bread"])
+    }
+
+    func test_undoLastKeep_newTable_unlogsDishesAndDropsTable() async {
+        let dataStore = DataStore(seedSampleData: false)
+        let store = TableMomentStore(directory: directory)
+        let date = Date()
+        let dishes = [dish("Soup", date: date), dish("Bread", date: date)]
+        await store.keep(.init(date: date, category: .dinner, dishes: dishes), in: dataStore)
+        XCTAssertTrue(store.canUndoLastKeep)
+
+        XCTAssertTrue(store.undoLastKeep(in: dataStore))
+
+        let logged = Set(dataStore.mealEntries(for: date).map(\.id))
+        XCTAssertFalse(dishes.contains { logged.contains($0.entry.id) })
+        XCTAssertTrue(store.moments.isEmpty)
+        XCTAssertNil(store.progress)
+        XCTAssertFalse(store.canUndoLastKeep)
+    }
+
+    func test_undoLastKeep_addedToExistingTable_keepsEarlierDishes() async throws {
+        let dataStore = DataStore(seedSampleData: false)
+        let store = TableMomentStore(directory: directory)
+        let date = Date()
+        await store.keep(.init(date: date, category: .dinner, dishes: [dish("Soup", date: date)]), in: dataStore)
+        let id = try XCTUnwrap(store.moments.first?.id)
+        await store.keep(.init(momentID: id, date: date, category: .dinner, dishes: [dish("Bread", date: date)]), in: dataStore)
+
+        store.undoLastKeep(in: dataStore)
+
+        XCTAssertEqual(store.moments.first?.dishes.map(\.name), ["Soup"])
+    }
+
+    func test_clearProgress_endsUndoOffer() async {
+        let dataStore = DataStore(seedSampleData: false)
+        let store = TableMomentStore(directory: directory)
+        let date = Date()
+        await store.keep(.init(date: date, category: .lunch, dishes: [dish("Salad", date: date)]), in: dataStore)
+
+        store.clearProgress()
+
+        XCTAssertFalse(store.canUndoLastKeep)
+        XCTAssertFalse(store.undoLastKeep(in: dataStore))
+        XCTAssertEqual(store.moments.count, 1)
     }
 
     func test_removeLastDish_dropsTheTable() async throws {
@@ -286,7 +348,7 @@ final class TableScanTests: XCTestCase {
     private func dish(_ name: String, date: Date) -> TableMomentStore.Draft.Dish {
         TableMomentStore.Draft.Dish(
             entry: TableDishReader.reading(insight: insight(kind: .meal, title: name), items: [item(name, calories: 200)])
-                .entry(id: UUID(), name: name, date: date, category: .lunch),
+                .entry(id: UUID(), name: name, date: date, category: .lunch, kind: .food),
             kind: .food,
             sticker: sticker()
         )

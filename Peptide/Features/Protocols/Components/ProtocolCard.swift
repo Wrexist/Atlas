@@ -13,6 +13,18 @@ struct ProtocolCard: View {
         return (status, day, total)
     }
 
+    /// Set while an active protocol waits for its start date or sits past
+    /// the end of its cycle, where week and days-left would be wrong.
+    private var outsideCycle: CyclePhaseEngine.Status? {
+        CyclePhaseEngine.outsideCycleStatus(for: protocol_)
+    }
+
+    /// Only the wait for a start has a useful second line.
+    private func outsideCycleSubtitle(_ status: CyclePhaseEngine.Status) -> String? {
+        guard case .upcoming = status.phase else { return nil }
+        return CyclePhaseEngine.labels(for: status).subtitle
+    }
+
     var body: some View {
         GlassCard(tinted: protocol_.status == .active) {
             VStack(alignment: .leading, spacing: Spacing.md) {
@@ -42,6 +54,19 @@ struct ProtocolCard: View {
                                 .foregroundStyle(AppColor.textTertiary)
                         }
                         // Short counters: the name wraps, these never do.
+                        .fixedSize()
+                    } else if let outsideCycle {
+                        VStack(alignment: .trailing, spacing: Spacing.xxs) {
+                            Text(CyclePhaseEngine.labels(for: outsideCycle).title)
+                                .font(AppFont.headline)
+                                .foregroundStyle(CyclePhaseEngine.tint(for: outsideCycle.phase))
+                            if let subtitle = outsideCycleSubtitle(outsideCycle) {
+                                Text(subtitle)
+                                    .font(AppFont.caption2)
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppColor.textTertiary)
+                            }
+                        }
                         .fixedSize()
                     } else if protocol_.status == .active {
                         VStack(alignment: .trailing, spacing: Spacing.xxs) {
@@ -88,7 +113,7 @@ struct ProtocolCard: View {
                             .font(AppFont.caption2)
                             .monospacedDigit()
                             .foregroundStyle(AppColor.textSecondary)
-                    } else if protocol_.status == .active {
+                    } else if protocol_.status == .active, outsideCycle == nil {
                         Text("\(protocol_.daysRemaining)d left")
                             .font(AppFont.caption2)
                             .monospacedDigit()
@@ -114,6 +139,9 @@ struct ProtocolCard: View {
             parts.append(daysToNext <= 1
                 ? String(localized: "Next cycle starts tomorrow")
                 : String(localized: "\(daysToNext) days until the next cycle"))
+        } else if let outsideCycle {
+            let labels = CyclePhaseEngine.labels(for: outsideCycle)
+            parts.append(outsideCycleSubtitle(outsideCycle) ?? labels.title)
         } else if protocol_.status == .active {
             parts.append(String(localized: "week \(protocol_.weekNumber) of \(protocol_.cycleLengthWeeks)"))
             parts.append(String(localized: "\(protocol_.daysRemaining) days left"))

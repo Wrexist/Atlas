@@ -261,6 +261,27 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertFalse(store.profile.habitEntries.contains { $0.habitId == stretch.id })
     }
 
+    /// A backfilled tap on a day logged under a higher goal adds one
+    /// toward that goal instead of reading as finished and wiping the day.
+    func test_toggleHabitEntry_pastDayLoggedUnderHigherTarget_addsOneInsteadOfResetting() {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 10)
+        store.addHabit(water)
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        store.setHabitEntry(habitId: water.id, date: yesterday, value: 9)
+        var lowered = water
+        lowered.targetValue = 8
+        store.updateHabit(lowered)
+
+        store.toggleHabitEntry(habitId: water.id, on: yesterday)
+
+        let entry = store.profile.habitEntries.first {
+            $0.habitId == water.id && Calendar.current.isDate($0.date, inSameDayAs: yesterday)
+        }
+        XCTAssertEqual(entry?.value, 10)
+        XCTAssertEqual(entry?.target, 10)
+    }
+
     func test_removeOneHabitCount_sameDayDuplicateFromSync_stepsDownFromTheShownCount() {
         let store = makeStore()
         let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)

@@ -74,7 +74,7 @@ struct RecoveryPage: View {
             }
         }
         .sheet(isPresented: $showsDetail) {
-            RecoveryDetailView(vitals: vitals)
+            RecoveryDetailView(vitals: vitals, stale: vitals.isStale(at: .now))
         }
     }
 
@@ -144,20 +144,28 @@ struct RecoveryPage: View {
     }
 }
 
+/// Mirrors the page: a stale score is left out, and the readings that
+/// remain lead with their age so they read as last measured.
 private struct RecoveryDetailView: View {
     let vitals: WatchVitalsSnapshot
+    let stale: Bool
 
     var body: some View {
         List {
-            if let score = vitals.recoveryScore {
+            if stale {
+                Text("Updated \(vitals.measuredAt.formatted(.relative(presentation: .named)))")
+                    .font(.footnote)
+                    .listRowBackground(Color.clear)
+            }
+            if !stale, let score = vitals.recoveryScore {
                 row("Recovery", value: WatchFormat.recovery(score), baseline: nil)
             }
             if let hrv = vitals.hrv {
                 row("HRV", value: "\(hrv) ms", baseline: vitals.hrvBaseline.map { "\($0) ms" })
             }
             if let rhr = vitals.restingHeartRate {
-                row("Resting heart rate", value: "\(rhr) bpm",
-                    baseline: vitals.restingHeartRateBaseline.map { "\($0) bpm" })
+                row("Resting heart rate", value: String(localized: "\(rhr) bpm"),
+                    baseline: vitals.restingHeartRateBaseline.map { String(localized: "\($0) bpm") })
             }
             if let sleep = vitals.sleep {
                 row("Sleep", value: WatchFormat.duration(minutes: sleep.asleepMinutes), baseline: nil)

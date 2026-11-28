@@ -149,9 +149,9 @@ struct FastingCard: View {
     ) -> String {
         let remaining = FastingEngine.remaining(fast, at: now)
         guard remaining > 0 else {
-            return String(localized: "Goal reached · \(fast.plan.title)")
+            return String(localized: "Goal reached · \(FastingLiveActivityService.protocolName(for: fast))")
         }
-        return String(localized: "\(duration(remaining)) left · \(fast.plan.title)")
+        return String(localized: "\(duration(remaining)) left · \(FastingLiveActivityService.protocolName(for: fast))")
     }
 
     private func idleSubtitle(now: Date, duration: (TimeInterval) -> String = FastingEngine.clock) -> String {
@@ -166,9 +166,15 @@ struct FastingCard: View {
         }
         let streak = FastingEngine.currentStreak(store.sessions, asOf: now, calendar: .current)
         if streak > 0 {
-            return String(localized: "\(streak)-day streak · next: \(store.lastPlan.plan.title)")
+            return String(localized: "\(streak)-day streak · next: \(lastPlanName)")
         }
-        return String(localized: "Start a \(store.lastPlan.plan.title) fast")
+        return String(localized: "Start a \(lastPlanName) fast")
+    }
+
+    /// Named the way the Lock Screen and widget name it.
+    private var lastPlanName: String {
+        let last = store.lastPlan
+        return FastingLiveActivityService.protocolName(plan: last.plan, hours: last.hours)
     }
 }
 

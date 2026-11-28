@@ -13,6 +13,8 @@ struct GoalsSectionCard: View {
     let goalCatalog: [GoalEntry]
     let selectedKeys: Set<String>
     let onToggle: (String) -> Void
+    /// The date Today's goal countdown runs to; nil when none is set.
+    var goalDate: Date?
 
     struct GoalEntry: Identifiable, Hashable {
         let key: String
@@ -21,6 +23,7 @@ struct GoalsSectionCard: View {
     }
 
     @State private var isEditing = false
+    @State private var isEditingDate = false
 
     private var selectedEntries: [GoalEntry] {
         goalCatalog.filter { selectedKeys.contains($0.key) }
@@ -38,11 +41,22 @@ struct GoalsSectionCard: View {
 
                     Spacer()
 
-                    Button("Edit") { isEditing = true }
-                        .font(AppFont.subheadline.weight(.semibold))
-                        .foregroundStyle(AppColor.accentPrimary)
-                        .accessibilityLabel("Edit goals")
-                        .minimumHitArea()
+                    Button {
+                        isEditing = true
+                    } label: {
+                        Text("Edit")
+                            .font(AppFont.subheadline.weight(.semibold))
+                            .foregroundStyle(AppColor.accentPrimary)
+                            // Trailing, so the word ends on the card edge
+                            // instead of centring inside a 44 pt target.
+                            .frame(
+                                minWidth: Spacing.minimumHitTarget,
+                                minHeight: Spacing.minimumHitTarget,
+                                alignment: .trailing
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Edit goals")
                 }
 
                 if selectedEntries.isEmpty {
@@ -58,6 +72,8 @@ struct GoalsSectionCard: View {
                         }
                     }
                 }
+
+                goalDateRow
             }
             // FlowLayout reports the width its chips use, not the width
             // offered, so without this the card shrank and centred inside
@@ -68,6 +84,42 @@ struct GoalsSectionCard: View {
             GoalsEditorSheet(goalCatalog: goalCatalog, selectedKeys: selectedKeys, onToggle: onToggle)
                 .liquidGlassPresentation(detents: [.medium, .large])
         }
+        .sheet(isPresented: $isEditingDate) {
+            GoalDateSheet()
+                .liquidGlassPresentation(detents: [.large])
+        }
+    }
+
+    private var goalDateRow: some View {
+        Button {
+            Haptics.impact(.light)
+            isEditingDate = true
+        } label: {
+            HStack(spacing: Spacing.sm) {
+                Image(systemName: "calendar")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.accentLight)
+                    .accessibilityHidden(true)
+                if let goalDate {
+                    Text("Goal date: \(goalDate.formatted(date: .abbreviated, time: .omitted))")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                } else {
+                    Text("Add a goal date")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.accentLight)
+                }
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .minimumHitArea()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityHint("Sets the date Today counts down to")
     }
 }
 

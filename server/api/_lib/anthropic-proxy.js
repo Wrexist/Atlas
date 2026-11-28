@@ -54,6 +54,9 @@
  *                          pass `scanSucceeded`; see _lib/scan-quota.js.
  *   STOREKIT_BUNDLE_ID   — checked on the Pro entitlement that routes
  *                          with `requirePro` demand; see storekit-jws.js.
+ *   PAYWALL_ENABLED      — `1` turns the Pro gate on; unset or anything
+ *                          else lets those routes through, mirroring the
+ *                          app's `StoreService.paywallEnabled`.
  *   PRO_GATE_MODE        — `enforce` (default) refuses those routes
  *                          without a verified entitlement; `report` only
  *                          logs and lets them through, the switch to
@@ -217,8 +220,17 @@ export function refuseAttest(res, attest) {
  * defaults to this app's bundle ID), but it has only met synthetic
  * fixtures, so `PRO_GATE_MODE=report` turns the gate into a log line
  * rather than a redeploy if a real subscriber's JWS is ever refused.
+ *
+ * The gate is only on while `PAYWALL_ENABLED=1`, mirroring the app's
+ * `StoreService.paywallEnabled`: with the paywall off the app opens
+ * these features to everyone and has no purchase surface, so refusing
+ * here would leave users stuck on a Pro alert. Flip both together.
  */
 function passesProGate(req, res, logLabel) {
+  if (process.env.PAYWALL_ENABLED !== '1') {
+    console.warn(`[${logLabel}] pro gate off: paywall disabled`);
+    return true;
+  }
   if (hasVerifiedPro(req, logLabel)) return true;
   if (process.env.PRO_GATE_MODE === 'report') {
     console.warn(`[${logLabel}] pro gate report: no verified entitlement`);

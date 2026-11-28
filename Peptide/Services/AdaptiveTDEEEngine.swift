@@ -11,6 +11,42 @@ struct AdaptiveTargetsSetting: Codable, Hashable, Sendable {
     /// since, so Atlas may move them as the estimate moves. Nil once the
     /// user saves custom numbers.
     var followedTargets: NutritionTargets?
+    /// The last time Atlas moved the targets on its own, so Meals can say
+    /// so and offer Undo. Nil once the user saves targets themselves.
+    var lastAutomaticChange: AdaptiveTargetChange? = nil
+
+    /// The change the Meals note reports, until the user dismisses or
+    /// undoes it.
+    var unacknowledgedChange: AdaptiveTargetChange? {
+        guard let lastAutomaticChange, !lastAutomaticChange.isAcknowledged else { return nil }
+        return lastAutomaticChange
+    }
+
+    /// Puts back the targets the last automatic change replaced, still as
+    /// the followed recommendation. The change stays recorded, so Atlas
+    /// doesn't redo it the same day.
+    func undoingLastChange() -> (targets: NutritionTargets, setting: AdaptiveTargetsSetting)? {
+        guard var change = lastAutomaticChange else { return nil }
+        change.isAcknowledged = true
+        return (change.previous, AdaptiveTargetsSetting(
+            isEnabled: isEnabled, followedTargets: change.previous, lastAutomaticChange: change
+        ))
+    }
+
+    func acknowledgingLastChange() -> AdaptiveTargetsSetting {
+        var setting = self
+        setting.lastAutomaticChange?.isAcknowledged = true
+        return setting
+    }
+}
+
+/// One move of the saved targets with the adaptive estimate.
+struct AdaptiveTargetChange: Codable, Hashable, Sendable {
+    /// The targets it replaced, which Undo puts back.
+    var previous: NutritionTargets
+    var date: Date
+    /// Set once the user dismissed or undid the Meals note.
+    var isAcknowledged = false
 }
 
 /// Where the adaptive switch lived before it synced: UserDefaults on each
@@ -148,6 +184,17 @@ enum AdaptiveTDEEEngine {
             intakeDays: loggedKcal.count,
             weightChangeKgPerWeek: slope * 7
         )
+    }
+
+    /// At most one automatic update a day, so the rings don't move
+    /// between two opens of Meals and an undone change stays undone.
+    static func mayUpdateAutomatically(
+        _ setting: AdaptiveTargetsSetting,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard let last = setting.lastAutomaticChange else { return true }
+        return !calendar.isDate(last.date, inSameDayAs: now)
     }
 
     /// True when the saved targets are still exactly the ones the user

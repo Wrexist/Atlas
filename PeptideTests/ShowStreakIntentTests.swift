@@ -5,6 +5,8 @@ import XCTest
 final class ShowStreakIntentTests: XCTestCase {
 
     private func readout(
+        habitStreak: Int = 0,
+        habitBest: Int = 0,
         tracksDoses: Bool = true,
         doseStreak: Int = 0,
         doseBest: Int = 0,
@@ -12,6 +14,8 @@ final class ShowStreakIntentTests: XCTestCase {
         mealBest: Int = 0
     ) -> String {
         var resource = ShowStreakIntent.readout(ShowStreakIntent.Snapshot(
+            habitStreak: habitStreak,
+            habitBest: habitBest,
             tracksDoses: tracksDoses,
             doseStreak: doseStreak,
             doseBest: doseBest,
@@ -42,5 +46,23 @@ final class ShowStreakIntentTests: XCTestCase {
 
     func test_nothingToReport_stillAnswers() {
         XCTAssertFalse(readout(tracksDoses: false).isEmpty)
+    }
+
+    func test_habitsOnly_saysTheHabitStreak() {
+        let spoken = readout(habitStreak: 20, habitBest: 20, tracksDoses: false)
+        XCTAssertTrue(spoken.contains("20"), spoken)
+        XCTAssertTrue(spoken.localizedCaseInsensitiveContains("habit"), spoken)
+    }
+
+    func test_lapsedHabitStreak_saysTheBest() {
+        let spoken = readout(habitBest: 14, tracksDoses: false)
+        XCTAssertTrue(spoken.contains("14"), spoken)
+    }
+
+    func test_habitDoseAndMeal_readsAllThree() {
+        let spoken = readout(habitStreak: 5, doseStreak: 6, mealStreak: 7)
+        XCTAssertTrue(spoken.contains("5"), spoken)
+        XCTAssertTrue(spoken.contains("6"), spoken)
+        XCTAssertTrue(spoken.contains("7"), spoken)
     }
 }

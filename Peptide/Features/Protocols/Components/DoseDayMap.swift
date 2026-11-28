@@ -16,12 +16,14 @@ struct CalendarDoseMark: Identifiable, Hashable {
     /// the same palette as the filter pill instead of a name-inferred one.
     let peptideCategory: PeptideCategory
     let peptideAbbreviation: String
+    let protocolID: UUID
     let dose: String
+    /// The entry's formatted time for a real entry; the schedule's stored
+    /// "h:mm a" key for a synthetic mark.
     let time: String?
     let injectionSite: String?
-    /// Set when the mark came from a real ProtocolEntry — the detail panel
-    /// passes this to any per-row action (open, edit, delete) once those
-    /// affordances ship. Nil for synthetic scheduled marks.
+    /// Set when the mark came from a real ProtocolEntry. Nil for synthetic
+    /// marks, which `DataStore.materializeEntry` can turn into one.
     let entryID: UUID?
     /// Status of the owning protocol at the time the mark was built.
     /// Synthetic scheduled marks are only emitted for `.active`, but a
@@ -29,6 +31,10 @@ struct CalendarDoseMark: Identifiable, Hashable {
     /// on the calendar — render it with a muted treatment so the user
     /// can distinguish historical from active doses.
     let protocolStatus: ProtocolStatus
+
+    /// True when the day panel can open this dose to log or edit it: a real
+    /// entry, or a synthetic one whose slot time is known.
+    var canOpen: Bool { entryID != nil || time != nil }
 
     /// Derived from content rather than minted per build, so a rebuilt map
     /// keeps the same identities and `ForEach` can diff and animate it.
@@ -86,6 +92,7 @@ enum DoseDayMap {
                 peptideName: entry.peptide.name,
                 peptideCategory: entry.peptide.category,
                 peptideAbbreviation: entry.peptide.abbreviation,
+                protocolID: entry.protocolId,
                 dose: entry.dose.isEmpty ? String(localized: "Dose not set") : entry.dose,
                 time: timeString(for: entry.actualTime ?? entry.date, calendar: cal),
                 injectionSite: entry.injectionSite,
@@ -103,7 +110,10 @@ enum DoseDayMap {
         // dot row doesn't show two of the same colour.
         for day in grid {
             for proto in protocols where proto.status == .active {
-                guard CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: cal) else { continue }
+                // A day it sat paused had nothing due, so it isn't missed.
+                guard CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: cal),
+                      !proto.wasPaused(on: day, calendar: cal)
+                else { continue }
                 for peptide in proto.peptides {
                     let schedule = proto.schedule(for: peptide.id)
                     guard schedule.isActive(on: day, protocolStart: proto.startDate, calendar: cal)
@@ -122,6 +132,7 @@ enum DoseDayMap {
 
                     // One mark per daily dose, so a twice-daily compound
                     // shows two dots and both times, like today's entries.
+                    let dose = proto.dose(for: peptide.id)
                     let times: [String?] = schedule.preferredTimes.isEmpty
                         ? [nil]
                         : schedule.preferredTimes.map(Optional.some)
@@ -133,9 +144,10 @@ enum DoseDayMap {
                             peptideName: peptide.name,
                             peptideCategory: peptide.category,
                             peptideAbbreviation: peptide.abbreviation,
+                            protocolID: proto.id,
                             // Never the database research range: that would present a
                             // reference figure as the user's own dose (Guideline 1.4.1).
-                            dose: schedule.customDose ?? String(localized: "Dose not set"),
+                            dose: dose.isEmpty ? String(localized: "Dose not set") : dose,
                             time: time,
                             injectionSite: nil,
                             entryID: nil,

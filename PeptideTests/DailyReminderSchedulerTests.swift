@@ -112,4 +112,50 @@ final class DailyReminderSchedulerTests: XCTestCase {
         XCTAssertTrue(DailyReminderScheduler.isAlreadyDone(requestID: lunchID, on: now, dataStore: store))
         XCTAssertFalse(DailyReminderScheduler.isAlreadyDone(requestID: dinnerID, on: now, dataStore: store))
     }
+
+    // MARK: - Weekly training target
+
+    /// Thursday 2026-10-22 at 08:00; the gregorian week runs Sunday 18th
+    /// to Sunday 25th.
+    private var thursday: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 10, day: 22, hour: 8)) ?? Date()
+    }
+
+    private func workoutPlan(profile: UserProfile, trainedThisWeek: Int) -> [DailyReminderEngine.Planned] {
+        var settings = DailyReminderSettings.defaults(training: nil)
+        settings.slots[.workout]?.isEnabled = true
+        let week = calendar.dateInterval(of: .weekOfYear, for: thursday)
+        let thisWeek = week.map { (week: $0, count: trainedThisWeek) }
+        return DailyReminderEngine.plan(
+            settings: settings, trainingWeekdays: [], now: thursday, calendar: calendar
+        ) { kind, day in
+            DailyReminderScheduler.isAlreadyDone(
+                kind, day: day, profile: profile, trainedDays: [], thisWeek: thisWeek, calendar: calendar
+            )
+        }
+    }
+
+    private func day(_ day: Int, hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour)) ?? Date()
+    }
+
+    func test_emptyPreferredDays_weeklyTargetMet_skipsWorkoutReminder() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(daysPerWeek: 3)
+
+        let fired = workoutPlan(profile: profile, trainedThisWeek: 3)
+            .map(\.trigger).fireDates(after: thursday, days: 7, calendar: calendar)
+
+        XCTAssertEqual(fired, [25, 26, 27, 28].map { day($0, hour: 17) })
+    }
+
+    func test_emptyPreferredDays_weeklyTargetNotMet_remindsEveryDay() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(daysPerWeek: 3)
+
+        let fired = workoutPlan(profile: profile, trainedThisWeek: 2)
+            .map(\.trigger).fireDates(after: thursday, days: 7, calendar: calendar)
+
+        XCTAssertEqual(fired, (22...28).map { day($0, hour: 17) })
+    }
 }

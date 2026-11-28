@@ -23,10 +23,11 @@ enum ProfileMergeEngine {
         merged.primaryGoal = merged.primaryGoal ?? other.primaryGoal
         merged.avatarImageData = merged.avatarImageData ?? other.avatarImageData
         merged.nutritionTargets = merged.nutritionTargets ?? other.nutritionTargets
+        merged.checklistGoals = merged.checklistGoals ?? other.checklistGoals
         merged.adaptiveTargets = merged.adaptiveTargets ?? other.adaptiveTargets
         merged.minimumDay = mergeMinimumDay(primary.minimumDay, other.minimumDay)
         merged.trainingPreferences = merged.trainingPreferences ?? other.trainingPreferences
-        merged.goalDate = merged.goalDate ?? other.goalDate
+        mergeGoalDate(from: other, into: &merged)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -280,6 +281,18 @@ enum ProfileMergeEngine {
         }
     }
 
+    /// The newer goal-date choice wins, a cleared date included. Rows
+    /// that predate the timestamp keep the old first-non-nil rule.
+    static func mergeGoalDate(from other: UserProfile, into merged: inout UserProfile) {
+        guard let theirs = other.goalDateUpdatedAt else {
+            if merged.goalDateUpdatedAt == nil { merged.goalDate = merged.goalDate ?? other.goalDate }
+            return
+        }
+        if let mine = merged.goalDateUpdatedAt, mine >= theirs { return }
+        merged.goalDate = other.goalDate
+        merged.goalDateUpdatedAt = theirs
+    }
+
     private static var recordLists: [RecordList] {
         [
             .of(\.habits), .of(\.habitEntries), .of(\.weightHistory), .of(\.labHistory),
@@ -294,12 +307,13 @@ enum ProfileMergeEngine {
     private static var blobFields: [BlobField] {
         [
             .idSet(\.favoriteFoodIDs), .idSet(\.favoriteRecipeIDs),
-            .of(\.nutritionTargets), .of(\.adaptiveTargets),
+            .of(\.nutritionTargets), .of(\.checklistGoals), .of(\.adaptiveTargets),
             .of(\.emailSubscription), .idList(\.progressPhotoFilenames),
             .of(\.healthKitNutritionEnabled), .of(\.workoutLegacyMigrationCompleted),
             .of(\.lastKnownTimezoneIdentifier), .idSet(\.streakFreezeDays), .of(\.biologyConfig),
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
-            .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .keyed(\.workoutTypeOverrides),
+            .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
+            .keyed(\.workoutTypeOverrides),
             .minimumDay,
         ]
     }
@@ -382,7 +396,12 @@ enum ProfileMergeEngine {
         var indexByKey = Dictionary(primary.indices.map { (key(primary[$0]), $0) }, uniquingKeysWith: { first, _ in first })
         for entry in other {
             if let index = indexByKey[key(entry)] {
-                merged[index].value = max(merged[index].value, entry.value)
+                // The larger count stays with the target it was logged against.
+                if entry.value > merged[index].value {
+                    merged[index].value = entry.value
+                    merged[index].target = entry.target
+                }
+                merged[index].target = merged[index].target ?? entry.target
             } else {
                 indexByKey[key(entry)] = merged.count
                 merged.append(entry)

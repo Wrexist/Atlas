@@ -81,6 +81,11 @@ enum BiomarkerSeriesService {
         days: Int,
         unit: MeasurementUnit
     ) async -> BiomarkerSnapshot {
+        // The screenshot simulator has no Apple Watch; the Sleep card and
+        // Today's rings show demo nights there, so these cards must too.
+        if ScreenshotMode.shared.isEnabled, let demo = BiologyDemoSeries.series(for: biomarker, days: days) {
+            return seriesSnapshot(biomarker, series: demo, unit: unit)
+        }
         switch biomarker {
         case .weight:
             return weightSnapshot(weightHistory: weightHistory, days: days, unit: unit)

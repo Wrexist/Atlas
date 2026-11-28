@@ -3,44 +3,19 @@ import XCTest
 
 final class HeroMetricSnapshotTests: XCTestCase {
 
-    func test_build_noDosesScheduled_leavesAdherenceUnavailable() async {
-        let snapshot = await HeroMetricSnapshot.build(adherenceRatio: nil, healthConnected: false)
-        XCTAssertFalse(snapshot.adherence.isAvailable)
-        XCTAssertEqual(snapshot.adherence.accessibilityLabel(for: .adherence), "Adherence, no doses today")
+    func test_build_healthNotConnected_leavesBothRingsUnavailableAndAsksToConnect() async {
+        let snapshot = await HeroMetricSnapshot.build(healthConnected: false)
+        XCTAssertFalse(snapshot.recovery.isAvailable)
+        XCTAssertFalse(snapshot.sleep.isAvailable)
+        XCTAssertTrue(snapshot.needsHealthConnection)
+        XCTAssertFalse(snapshot.awaitsHealthData)
     }
 
-    func test_build_noneTakenOfScheduled_leavesAdherenceUnavailable() async {
-        let snapshot = await HeroMetricSnapshot.build(adherenceRatio: 0, healthConnected: false)
-        XCTAssertFalse(snapshot.adherence.isAvailable)
+    func test_accessibilityLabel_unavailableRing_saysNoData() {
+        XCTAssertEqual(HeroMetricValue.unavailable.accessibilityLabel(for: .sleep), "Sleep, no data")
     }
 
-    func test_build_someTakenOfScheduled_showsPercent() async {
-        let snapshot = await HeroMetricSnapshot.build(adherenceRatio: 0.25, healthConnected: false)
-        XCTAssertTrue(snapshot.adherence.isAvailable)
-        XCTAssertEqual(snapshot.adherence.displayPercent, 25)
-    }
-
-    func test_withAdherence_doseToggled_keepsHealthMetrics() {
-        let snapshot = HeroMetricSnapshot(
-            adherence: .percent(0.5),
-            recovery: .percent(0.8),
-            sleep: .percent(0.9),
-            healthConnected: true,
-            recoveryComponents: nil,
-            lastSleepHours: 7.2
-        )
-
-        let updated = snapshot.withAdherence(1)
-
-        XCTAssertEqual(updated.adherence.displayPercent, 100)
-        XCTAssertEqual(updated.recovery, snapshot.recovery)
-        XCTAssertEqual(updated.sleep, snapshot.sleep)
-        XCTAssertEqual(updated.lastSleepHours, 7.2)
-        XCTAssertTrue(updated.healthConnected)
-    }
-
-    func test_withAdherence_noDosesScheduled_leavesAdherenceUnavailable() {
-        let updated = HeroMetricSnapshot.empty.withAdherence(nil)
-        XCTAssertFalse(updated.adherence.isAvailable)
+    func test_percent_clampsAboveTarget() {
+        XCTAssertEqual(HeroMetricValue.percent(1.4).displayPercent, 100)
     }
 }

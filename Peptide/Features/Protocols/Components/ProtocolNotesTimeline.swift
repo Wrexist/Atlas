@@ -207,17 +207,11 @@ struct ProtocolNotesTimeline: View {
         }
     }
 
-    /// Warm-to-cool ramp on the 1-5 mood scale, built from the adaptive
-    /// semantic tokens so each step holds its contrast in light and dark.
+    /// One accent, deeper as the 1-5 mood rises — five hues borrowed from
+    /// unrelated tokens made a single card read as five signals.
     private func moodTint(_ mood: Int) -> Color {
-        switch mood {
-        case 5:  AppColor.positive
-        case 4:  AppColor.belowRange
-        case 3:  AppColor.warning
-        case 2:  AppColor.streak
-        case 1:  AppColor.negative
-        default: AppColor.textSecondary
-        }
+        let step = Double(min(max(mood, 1), 5) - 1)
+        return AppColor.accentPrimary.opacity(0.25 + 0.15 * step)
     }
 
     private static let dayFormatter: DateFormatter = {
@@ -286,6 +280,8 @@ struct ProtocolNoteEditorSheet: View {
                     moodPicker
                 } header: {
                     Text("Mood (optional)")
+                } footer: {
+                    Text("1 low, 5 great")
                 }
 
                 if isEditing {
@@ -403,8 +399,17 @@ struct ProtocolNoteEditorSheet: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Mood \(rating) of 5")
+        .accessibilityLabel(moodAccessibilityLabel(rating))
         .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// The ends carry their meaning; the picker shows only digits.
+    private func moodAccessibilityLabel(_ rating: Int) -> Text {
+        switch rating {
+        case 1: Text("Mood 1 of 5, low")
+        case 5: Text("Mood 5 of 5, great")
+        default: Text("Mood \(rating) of 5")
+        }
     }
 
     private func commit() {

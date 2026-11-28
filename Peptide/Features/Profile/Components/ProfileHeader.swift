@@ -55,7 +55,7 @@ struct ProfileHeader: View {
                         .fill(AppColor.glassBorder)
                         .frame(width: 1, height: 32)
                         .accessibilityHidden(true)
-                    ProfileStat(value: daysLogged, label: "Days")
+                    ProfileStat(value: daysLogged, label: "Days logged")
                         .frame(maxWidth: .infinity)
                 }
                 .frame(maxWidth: 260)

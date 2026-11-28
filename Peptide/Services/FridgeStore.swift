@@ -137,6 +137,21 @@ final class FridgeStore {
         changed()
     }
 
+    /// Saves a product without putting one in, for an edited row that now
+    /// holds a different product. Returns the saved product, which is the
+    /// existing one when it matches.
+    func saveProduct(
+        _ product: FridgeProduct,
+        photo: UIImage? = nil,
+        place: FridgePlace,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> FridgeProduct {
+        let saved = save(product, photo: photo, place: place, expiresOn: nil, now: now, calendar: calendar)
+        changed()
+        return saved
+    }
+
     @discardableResult
     private func insert(_ addition: Addition, now: Date, calendar: Calendar) -> FridgeItem {
         let place = addition.place ?? addition.product.place
@@ -155,8 +170,8 @@ final class FridgeStore {
         return item
     }
 
-    /// Stores the product under the saved one it matches (same id, barcode,
-    /// or name and brand), learning how long it keeps in `place` from
+    /// Stores the product under the saved one it matches (same id, barcode
+    /// when both have one, or name and brand), learning how long it keeps in `place` from
     /// `expiresOn`.
     private func save(
         _ product: FridgeProduct,
@@ -177,6 +192,7 @@ final class FridgeStore {
                 .merging(product.shelfDaysByPlace ?? [:]) { _, new in new }
             product.shelfDays = nil
             product.amount = product.amount ?? existing.amount
+            product.barcode = product.barcode ?? existing.barcode
         }
         product.lastAddedAt = now
         if let expiresOn,
@@ -204,9 +220,8 @@ final class FridgeStore {
 
     static func isSame(_ lhs: FridgeProduct, _ rhs: FridgeProduct) -> Bool {
         if lhs.id == rhs.id { return true }
-        if let barcode = lhs.barcode, !barcode.isEmpty { return barcode == rhs.barcode }
-        return rhs.barcode == nil
-            && lhs.name.compare(rhs.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        if let left = lhs.barcode, !left.isEmpty, let right = rhs.barcode, !right.isEmpty { return left == right }
+        return lhs.name.compare(rhs.name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
             && (lhs.brand ?? "").lowercased() == (rhs.brand ?? "").lowercased()
     }
 

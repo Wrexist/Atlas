@@ -76,7 +76,7 @@ enum TableScanFixture {
         let date = Date()
         let kept = dishes.map { dish in
             TableMomentStore.Draft.Dish(
-                entry: reading(dish).entry(id: UUID(), name: dish.name, date: date, category: .dinner),
+                entry: reading(dish).entry(id: UUID(), name: dish.name, date: date, category: .dinner, kind: dish.kind),
                 kind: dish.kind,
                 sticker: plate(dish, rim: true)
             )

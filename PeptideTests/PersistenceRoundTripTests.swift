@@ -609,6 +609,23 @@ final class PersistenceRoundTripTests: XCTestCase {
         XCTAssertEqual(LifestyleDataLogic.mealLoggingStreak(in: profile, asOf: today), 2)
     }
 
+    func test_mealLoggingStreak_pastDayWithNothingLoggedAndNoGrace_isZero() {
+        var profile = UserProfile.fresh
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        for daysAgo in [3, 4] {
+            let date = calendar.date(byAdding: .day, value: -daysAgo, to: today)!
+            profile.mealHistory.append(
+                MealEntry(date: date, category: .breakfast, name: "Oats",
+                          calories: 300, proteinG: 12, carbsG: 50, fatG: 5,
+                          source: .custom)
+            )
+        }
+        let browsed = calendar.date(byAdding: .day, value: -2, to: today)!
+        XCTAssertEqual(LifestyleDataLogic.mealLoggingStreak(in: profile, asOf: browsed, graceToday: false), 0)
+        XCTAssertEqual(LifestyleDataLogic.mealLoggingStreak(in: profile, asOf: browsed), 2)
+    }
+
     func test_bestMealLoggingStreak_findsLongestRunHistorically() {
         var profile = UserProfile.fresh
         let calendar = Calendar.current

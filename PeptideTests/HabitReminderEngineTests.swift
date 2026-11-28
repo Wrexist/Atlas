@@ -101,7 +101,7 @@ final class HabitReminderEngineTests: XCTestCase {
         XCTAssertEqual(planned.map(\.fireDate), [monday(10), monday(11), monday(12), monday(13)])
     }
 
-    func test_overBudget_dropsWholeHabitsNeverSomeOfTheirWeekdays() {
+    func test_overBudget_habitThatDoesNotFitWhole_keepsItsNextOccurrence() {
         let first = habit(at: 20)
         let second = habit(at: 21)
         let third = habit(at: 22)
@@ -110,9 +110,22 @@ final class HabitReminderEngineTests: XCTestCase {
         // Done today, the first two take seven slots each.
         let planned = plan([first, second, third], entries: done, now: monday(8), limit: 10)
 
-        XCTAssertEqual(Set(planned.map(\.habit.id)), [first.id, third.id])
+        XCTAssertEqual(Set(planned.map(\.habit.id)), [first.id, second.id, third.id])
         let firstDates = fired(planned.filter { $0.habit.id == first.id }, after: monday(8), days: 14)
         XCTAssertEqual(firstDates.count, 13)
+        let secondPlanned = planned.filter { $0.habit.id == second.id }
+        XCTAssertEqual(secondPlanned.map(\.trigger.repeats), [false])
+        XCTAssertEqual(secondPlanned.map(\.fireDate), [october(20, 21)])
+    }
+
+    func test_overBudget_noRoomLeft_dropsTheHabit() {
+        let first = habit(at: 20)
+        let second = habit(at: 21)
+        let done = [HabitEntry(habitId: first.id, date: monday(7), calendar: calendar)]
+
+        let planned = plan([first, second], entries: done, now: monday(8), limit: 7)
+
+        XCTAssertEqual(Set(planned.map(\.habit.id)), [first.id])
     }
 
     func test_identifiers_areUniquePerHabitAndSlot_andInHabitNamespace() {
@@ -195,5 +208,36 @@ final class HabitReminderEngineTests: XCTestCase {
         let clock = habit(at: 20).reminderClock(calendar: calendar)
         XCTAssertEqual(clock?.hour, 20)
         XCTAssertEqual(clock?.minute, 0)
+    }
+
+    // MARK: - Batching
+
+    func test_batched_habitsAtSameMoment_shareOneRequest() {
+        let morning = [habit(at: 8), habit(at: 8), habit(at: 8)]
+        let batches = HabitReminderEngine.batched(plan(morning, now: monday(7)))
+
+        XCTAssertEqual(batches.count, 1)
+        // Plan order breaks fire-time ties by identifier, so compare as sets.
+        XCTAssertEqual(Set(batches.first?.habits.map(\.id) ?? []), Set(morning.map(\.id)))
+        XCTAssertTrue(batches.first?.id.hasPrefix(NotificationService.habitIDPrefix) ?? false)
+    }
+
+    func test_batched_habitTickedOffToday_leavesTheBatch() {
+        let meditate = habit(at: 8)
+        let read = habit(at: 8)
+        let done = HabitEntry(habitId: meditate.id, date: monday(7), calendar: calendar)
+        let batches = HabitReminderEngine.batched(plan([meditate, read], entries: [done], now: monday(7)))
+
+        let repeating = batches.filter { $0.trigger.repeats && $0.habits.count > 1 }
+        XCTAssertTrue(repeating.allSatisfy { !$0.habits.contains(meditate) })
+        XCTAssertFalse(batches.contains { $0.habits.count == 2 && $0.trigger.nextFireDate == monday(8) })
+    }
+
+    func test_batched_loneReminder_keepsItsHabitIdentifier() {
+        let planned = plan([habit(at: 8), habit(at: 20)], now: monday(7))
+        let batches = HabitReminderEngine.batched(planned)
+
+        XCTAssertEqual(batches.map(\.id), planned.map(\.id))
+        XCTAssertEqual(Set(batches.map(\.id)).count, batches.count)
     }
 }

@@ -200,7 +200,7 @@ final class WatchDataTests: XCTestCase {
         XCTAssertEqual(shown.nutrition?.calorieTarget, 2400)
         XCTAssertEqual(shown.currentStreak, 5)
         XCTAssertEqual(shown.atlasScore, 142)
-        XCTAssertEqual(shown.vitals, vitals)
+        XCTAssertEqual(shown.vitals?.recoveryScore, 82)
     }
 
     func test_awaitsToday_snapshotFromEarlierDay_isTrue() {
@@ -214,11 +214,41 @@ final class WatchDataTests: XCTestCase {
         XCTAssertFalse(WatchData.empty.awaitsToday(at: now))
     }
 
-    /// The phone re-reads vitals only when its app is opened, so a score
-    /// from days ago must not read as this morning's recovery.
+    private let stockholm: Calendar = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current
+        return cal
+    }()
+
+    private func stockholmDate(day: Int, hour: Int, minute: Int = 0) -> Date {
+        stockholm.date(from: DateComponents(year: 2025, month: 10, day: day, hour: hour, minute: minute)) ?? now
+    }
+
+    private func vitalsSnapshot(measuredAt: Date, sleepEnd: Date) -> WatchVitalsSnapshot {
+        WatchVitalsSnapshot(
+            recoveryScore: 82, restingHeartRate: 56, restingHeartRateBaseline: 58, hrv: 64, hrvBaseline: 59,
+            sleep: WatchSleepSnapshot(score: 84, start: sleepEnd.addingTimeInterval(-8 * 3600), end: sleepEnd,
+                                      deepMinutes: 72, coreMinutes: 236, remMinutes: 104,
+                                      unspecifiedMinutes: 0, awakeMinutes: 18),
+            measuredAt: measuredAt
+        )
+    }
+
+    /// The phone re-reads vitals only when its app is opened, so the
+    /// morning after, yesterday's score must not read as today's even
+    /// though fewer than 24 hours have passed.
+    func test_vitalsIsStale_measuredYesterdayMorning_isTrueTheNextMorning() {
+        let snapshot = vitalsSnapshot(measuredAt: stockholmDate(day: 13, hour: 8), sleepEnd: stockholmDate(day: 13, hour: 7))
+        XCTAssertTrue(snapshot.isStale(at: stockholmDate(day: 14, hour: 7, minute: 30), calendar: stockholm))
+    }
+
+    func test_vitalsIsStale_measuredEarlierToday_isFalse() {
+        let snapshot = vitalsSnapshot(measuredAt: stockholmDate(day: 13, hour: 8), sleepEnd: stockholmDate(day: 13, hour: 7))
+        XCTAssertFalse(snapshot.isStale(at: stockholmDate(day: 13, hour: 23), calendar: stockholm))
+    }
+
     func test_vitalsIsStale_pastTwentyFourHours_isTrue() {
-        XCTAssertFalse(vitals.isStale(at: now.addingTimeInterval(WatchData.vitalsStaleAfter - 60)))
-        XCTAssertTrue(vitals.isStale(at: now.addingTimeInterval(WatchData.vitalsStaleAfter + 60)))
+        XCTAssertTrue(vitals.isStale(at: now.addingTimeInterval(WatchData.vitalsStaleAfter + 60), calendar: stockholm))
     }
 
     func test_forDisplay_workoutPushedHoursAgo_dropsTheWorkout() {
@@ -227,15 +257,25 @@ final class WatchDataTests: XCTestCase {
         XCTAssertNil(data.forDisplay(at: now.addingTimeInterval(WatchData.workoutStaleAfter + 1)).workout)
     }
 
-    /// The phone refreshes vitals only when its app is opened, so a night
-    /// days old must not be shown as last night. Recovery stays.
-    func test_forDisplay_sleepEndedOverThirtyHoursAgo_dropsOnlyTheSleep() {
-        let data = fullDay()
-        XCTAssertNotNil(data.forDisplay(at: now.addingTimeInterval(WatchData.sleepStaleAfter - 60)).vitals?.sleep)
-        let shown = data.forDisplay(at: now.addingTimeInterval(WatchData.sleepStaleAfter + 60))
+    /// The phone refreshes vitals only when its app is opened, so the
+    /// morning after, yesterday's night must not be shown as last night.
+    /// Recovery stays, for the page to show with its age.
+    func test_forDisplay_sleepEndedYesterday_dropsOnlyTheSleep() {
+        let measured = stockholmDate(day: 13, hour: 8)
+        let data = WatchData(todayEntries: [], completedToday: 0, totalToday: 0, lastUpdated: measured,
+                             vitals: vitalsSnapshot(measuredAt: measured, sleepEnd: stockholmDate(day: 13, hour: 7)))
+        XCTAssertNotNil(data.forDisplay(at: stockholmDate(day: 13, hour: 23, minute: 50), calendar: stockholm).vitals?.sleep)
+        let shown = data.forDisplay(at: stockholmDate(day: 14, hour: 7, minute: 30), calendar: stockholm)
         XCTAssertNil(shown.vitals?.sleep)
         XCTAssertEqual(shown.vitals?.recoveryScore, 82)
-        XCTAssertEqual(shown.vitals?.measuredAt, now)
+        XCTAssertEqual(shown.vitals?.measuredAt, measured)
+    }
+
+    /// The Watch Next Dose complication flags a missed dose with the same
+    /// five-minute grace as the iPhone Protocol widgets.
+    func test_doseOverdueAt_fiveMinutesAfterTheDose_isTheOverdueInstant() {
+        let due = stockholmDate(day: 13, hour: 8)
+        XCTAssertEqual(WatchData.doseOverdueAt(due), stockholmDate(day: 13, hour: 8, minute: 5))
     }
 
     // MARK: - Push change detection

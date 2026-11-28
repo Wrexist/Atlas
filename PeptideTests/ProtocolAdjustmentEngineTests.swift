@@ -45,28 +45,6 @@ final class ProtocolAdjustmentEngineTests: XCTestCase {
         )
     }
 
-    // MARK: - sideEffectKey
-
-    func test_sideEffectKey_parsesCompoundingWarningTitle() {
-        XCTAssertEqual(
-            ProtocolAdjustmentEngine.sideEffectKey(from: #"Compounding "headache" risk"#),
-            "headache"
-        )
-        XCTAssertEqual(
-            ProtocolAdjustmentEngine.sideEffectKey(from: #"Compounding "joint pain" risk"#),
-            "joint pain"
-        )
-    }
-
-    func test_sideEffectKey_returnsNilForNonCompoundingTitle() {
-        XCTAssertNil(ProtocolAdjustmentEngine.sideEffectKey(from: "Heavy Recovery focus"))
-        XCTAssertNil(ProtocolAdjustmentEngine.sideEffectKey(from: ""))
-    }
-
-    func test_sideEffectKey_returnsNilForEmptyQuotedKey() {
-        XCTAssertNil(ProtocolAdjustmentEngine.sideEffectKey(from: #"Compounding "" risk"#))
-    }
-
     // MARK: - candidateProtocols ordering
 
     func test_candidateProtocols_orderedByOverlapCountDescending() {

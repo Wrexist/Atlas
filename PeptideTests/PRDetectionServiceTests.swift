@@ -236,4 +236,37 @@ final class PRDetectionServiceTests: XCTestCase {
         ))
         XCTAssertTrue(detections.isEmpty, "Incomplete sets must be ignored by PR detection")
     }
+
+    // MARK: - Exercise detail record
+
+    func test_loadPersonalRecord_storedRow_returnsThatExerciseOnly() {
+        let repo = SwiftDataRepository.shared
+        let day = Date(timeIntervalSince1970: 1_700_000_000)
+        repo.upsertPersonalRecord(PersonalRecord(
+            exerciseID: "Barbell_Squat",
+            bestEstimatedOneRepMaxKg: 120, bestEstimatedOneRepMaxAt: day
+        ))
+        XCTAssertEqual(repo.loadPersonalRecord(exerciseID: "Barbell_Squat")?.bestEstimatedOneRepMaxKg, 120)
+        XCTAssertNil(repo.loadPersonalRecord(exerciseID: "Pushups"))
+    }
+
+    func test_bests_unloggedAndZeroKinds_areLeftOut() {
+        let day = Date(timeIntervalSince1970: 1_700_000_000)
+        let record = PersonalRecord(
+            exerciseID: "Pushups",
+            bestEstimatedOneRepMaxKg: 0,
+            bestRepsBodyweight: 25, bestRepsBodyweightAt: day
+        )
+        XCTAssertEqual(record.bests, [PersonalRecord.Best(kind: .bodyweightReps, value: 25, achievedAt: day)])
+    }
+
+    func test_bests_weightedRecord_listsKindsInDisplayOrder() {
+        let record = PersonalRecord(
+            exerciseID: "Barbell_Squat",
+            bestEstimatedOneRepMaxKg: 120,
+            bestAbsoluteWeightKg: 100,
+            bestSessionVolumeKg: 2_400
+        )
+        XCTAssertEqual(record.bests.map(\.kind), [.estimatedOneRepMax, .absoluteWeight, .sessionVolume])
+    }
 }

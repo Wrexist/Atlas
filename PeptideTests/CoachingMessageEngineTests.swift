@@ -37,8 +37,21 @@ final class CoachingMessageEngineTests: XCTestCase {
             nextDoseTimeDisplay: "8:00 PM"
         ))
         XCTAssertEqual(msg.tone, .positive)
-        XCTAssertTrue(msg.title.contains("88%"))
-        XCTAssertTrue(msg.body?.contains("BPC-157") ?? false)
+        XCTAssertEqual(msg.kind, .strongRecovery)
+    }
+
+    /// The ring above shows the score and the doses card the time, so
+    /// the coaching line repeats neither.
+    func test_pick_strongRecovery_doesNotRepeatScoreOrDoseTime() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: true,
+            healthConnected: true,
+            recoveryScore: 88,
+            nextDoseAbbreviation: "BPC-157",
+            nextDoseTimeDisplay: "8:00 PM"
+        ))
+        XCTAssertFalse(msg.title.contains("88"), msg.title)
+        XCTAssertFalse(msg.body?.contains("8:00 PM") ?? false)
     }
 
     func test_pick_weakRecovery_returnsCautionary() {
@@ -152,6 +165,25 @@ final class CoachingMessageEngineTests: XCTestCase {
         XCTAssertEqual(msg.kind, .catchUp)
         XCTAssertEqual(msg.action, .scrollToDoses)
         XCTAssertFalse(msg.body?.contains("actual time") ?? true)
+    }
+
+    func test_pick_noHealthConnectionWithoutProtocols_doesNotPitchProtocolCorrelations() {
+        let msg = CoachingMessageEngine.pick(context: .init(hasProtocols: false, healthConnected: false, memberDays: 60))
+        XCTAssertEqual(msg.kind, .connectHealth)
+        XCTAssertFalse(msg.body?.localizedCaseInsensitiveContains("protocol") ?? true)
+    }
+
+    func test_pick_noHealthConnectionWithProtocols_mentionsProtocolCorrelations() {
+        let msg = CoachingMessageEngine.pick(context: .init(hasProtocols: true, healthConnected: false))
+        XCTAssertTrue(msg.body?.localizedCaseInsensitiveContains("protocol") ?? false)
+    }
+
+    func test_pick_onTrackWithOverdueDoseAndNoUpcoming_promptsToLogInsteadOfClaimingNoneDue() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: true, healthConnected: true, recoveryScore: 60, pendingDoseCount: 1, hourOfDay: 14
+        ))
+        XCTAssertEqual(msg.kind, .onTrack)
+        XCTAssertEqual(msg.body, "Tap a dose below to log it.")
     }
 
     func test_pick_noHealthConnection_offersConnectAction() {

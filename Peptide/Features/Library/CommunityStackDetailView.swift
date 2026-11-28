@@ -12,6 +12,10 @@ struct CommunityStackDetailView: View {
     @State private var didFork = false
     @State private var showingPaywall = false
     @State private var isConfirmingDuplicate = false
+    @State private var isShowingBuilder = false
+    /// Forks of this template when the builder opened, so its dismissal
+    /// can tell a created protocol from a cancelled one.
+    @State private var forkCountBeforeBuilder = 0
     /// Resolved once, up front: filling these in a `.task` left the first
     /// frame claiming the stack's peptides were missing (warning copy,
     /// disabled CTA) until the lookup landed.
@@ -259,12 +263,16 @@ struct CommunityStackDetailView: View {
             PaywallView(source: .communityStack)
                 .liquidGlassPresentation()
         }
+        .sheet(isPresented: $isShowingBuilder, onDismiss: builderDismissed) {
+            ProtocolBuilderView(template: stack)
+                .liquidGlassPresentation()
+        }
         .confirmationDialog(
             "Already in your protocols",
             isPresented: $isConfirmingDuplicate,
             titleVisibility: .visible
         ) {
-            Button("Add another copy") { addFork() }
+            Button("Add another copy") { openBuilder() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("You're already running a protocol from this template.")
@@ -307,12 +315,22 @@ struct CommunityStackDetailView: View {
             isConfirmingDuplicate = true
             return
         }
-        addFork()
+        openBuilder()
     }
 
-    private func addFork() {
-        let proto = CommunityStackService.shared.forkToProtocol(stack)
-        dataStore.addProtocol(proto)
+    /// The template opens pre-filled in the builder, so times, doses and
+    /// the start date are reviewed before anything is scheduled.
+    private func openBuilder() {
+        forkCountBeforeBuilder = forkCount
+        isShowingBuilder = true
+    }
+
+    private var forkCount: Int {
+        dataStore.protocols.filter { $0.forkedFromStackId == stack.id }.count
+    }
+
+    private func builderDismissed() {
+        guard forkCount > forkCountBeforeBuilder else { return }
         didFork = true
         Task { @MainActor in
             if !reduceMotion {
