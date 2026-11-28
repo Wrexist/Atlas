@@ -205,7 +205,8 @@ struct BiomarkerTile: View {
         return BiomarkerSeriesService.formatValue(biomarker.displayValue(latest, for: unit), for: biomarker)
     }
 
-    /// "Avg 58 ms · Steady", or the stale note once the reading is old.
+    /// "14-day avg 58 ms · Steady", or the stale note once the reading is
+    /// old. The window is named because the detail sheet opens on 30 days.
     /// A lab reading always leads with its panel name, so the number
     /// never stands alone.
     private var footerText: String {
@@ -218,7 +219,7 @@ struct BiomarkerTile: View {
             let mean = snapshot.sparkline.reduce(0, +) / Double(snapshot.sparkline.count)
             let formatted = BiomarkerSeriesService.formatValue(biomarker.displayValue(mean, for: unit), for: biomarker)
             let withUnit = biomarker.displayUnit(for: unit).map { "\(formatted) \($0)" } ?? formatted
-            parts.append(String(localized: "Avg \(withUnit)"))
+            parts.append(String(localized: "\(BiomarkerSeriesService.windowDays)-day avg \(withUnit)"))
         }
         if let stale = snapshot.staleNote() {
             parts.append(stale)
