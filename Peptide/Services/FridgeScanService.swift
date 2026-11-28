@@ -127,7 +127,7 @@ enum FridgeScanService {
     /// is wide on purpose: a guess there would show long-expired food as
     /// fresh, while a yearless date read into last year shows as expired,
     /// which the user sees and corrects.
-    static let printedExpiryWindow = -730...1100
+    static let printedExpiryWindow = -540...1100
 
     /// `now` as the Gregorian yyyy-MM-dd day in `calendar`'s time zone,
     /// the anchor the model resolves a printed date without a year from.
