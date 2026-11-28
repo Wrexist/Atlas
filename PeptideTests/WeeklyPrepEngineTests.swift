@@ -108,6 +108,56 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(plan.weekStart, saved.weekStart, "keeps its stored start, so writing it back replaces it")
     }
 
+    /// Last week's plan, prepped at `preppedAt`; 2026-10-19 starts week 43.
+    private func lastWeek(preppedAt: Date?) -> PrepWeek {
+        PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(day: 21), calendar: calendar),
+            dishes: [PrepDish(recipeID: "a", servings: 4)],
+            preppedAt: preppedAt
+        )
+    }
+
+    func test_plan_preppedLastSunday_isThisWeeksPlanMondayToThursday() {
+        let prepped = lastWeek(preppedAt: date(day: 25, hour: 15))
+
+        let monday = WeeklyPrepEngine.plan(for: date(day: 26, hour: 8), in: [prepped], calendar: calendar)
+        let thursday = WeeklyPrepEngine.plan(for: date(day: 29, hour: 21), in: [prepped], calendar: calendar)
+
+        XCTAssertEqual(monday.recipeIDs, ["a"])
+        XCTAssertEqual(monday.preppedAt, prepped.preppedAt)
+        XCTAssertEqual(monday.weekStart, prepped.weekStart, "writing it back replaces last week's plan")
+        XCTAssertEqual(thursday.recipeIDs, ["a"])
+    }
+
+    func test_plan_fridayAfterAWeekendPrep_isFreeToPlanTheNextOne() {
+        let prepped = lastWeek(preppedAt: date(day: 25, hour: 15))
+
+        let friday = WeeklyPrepEngine.plan(for: date(day: 30, hour: 9), in: [prepped], calendar: calendar)
+
+        XCTAssertTrue(friday.dishes.isEmpty)
+        XCTAssertEqual(friday.weekStart, WeeklyPrepEngine.weekStart(for: date(), calendar: calendar))
+    }
+
+    func test_plan_lastWeekPreppedMidweek_isNotCarriedForward() {
+        let prepped = lastWeek(preppedAt: date(day: 21, hour: 18))
+
+        let plan = WeeklyPrepEngine.plan(for: date(day: 26, hour: 8), in: [prepped], calendar: calendar)
+
+        XCTAssertTrue(plan.dishes.isEmpty)
+    }
+
+    func test_plan_thisWeeksOwnPlan_winsOverLastWeekendsPrep() {
+        let prepped = lastWeek(preppedAt: date(day: 25, hour: 15))
+        let own = PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(), calendar: calendar),
+            dishes: [PrepDish(recipeID: "b", servings: 2)]
+        )
+
+        let plan = WeeklyPrepEngine.plan(for: date(day: 27), in: [prepped, own], calendar: calendar)
+
+        XCTAssertEqual(plan.recipeIDs, ["b"])
+    }
+
     func test_recentRecipeIDs_threeWeeksAgo_isForgotten() {
         let old = PrepWeek(
             weekStart: WeeklyPrepEngine.weekStart(for: date(day: 7), calendar: calendar),
