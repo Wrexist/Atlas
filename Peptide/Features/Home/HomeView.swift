@@ -414,38 +414,54 @@ struct HomeView: View {
         max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
     }
 
+    /// Greeting, date row and the Now card. Split out of `body`, which
+    /// is past what the type checker handles in one expression.
+    @ViewBuilder
+    private var todayTop: some View {
+        // Greeting and date, two lines of chrome before the
+        // first card. The date row steps back through earlier
+        // days on the same offsets as the Meals tab's strip.
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            WelcomeHeader(
+                greeting: greeting,
+                name: dataStore.profile.name,
+                logButton: shows(.quickActions) ? TodayLogButton(
+                    isOpen: showQuickLogSheet,
+                    includesDose: dataStore.nextDose != nil,
+                    action: openQuickLog
+                ) : nil
+            )
+            .scrollHandOff()
+            TodayDayRow(offset: $dayOffset)
+            if let pastDayTitle {
+                PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
+                    .padding(.top, Spacing.xs)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .sectionAppear(index: 0)
+        // Starting or finishing a workout doesn't bump the store's
+        // revision, and the Now card has to follow it.
+        .onChange(of: sessionService.activeSession?.id) { _, _ in
+            refreshDerived()
+        }
+        // Reminder times live outside the store; the Now card plans by them.
+        .onReceive(NotificationCenter.default.publisher(for: .dailyRemindersDidChange)) { _ in
+            refreshDerived()
+        }
+
+        if let nowInput = derived.now {
+            NowCard(input: nowInput, onAction: handleNowAction)
+                .sectionAppear(index: 1)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.xxl) {
-                    // Greeting and date, two lines of chrome before the
-                    // first card. The date row steps back through earlier
-                    // days on the same offsets as the Meals tab's strip.
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        WelcomeHeader(
-                            greeting: greeting,
-                            name: dataStore.profile.name,
-                            logButton: shows(.quickActions) ? TodayLogButton(
-                                isOpen: showQuickLogSheet,
-                                includesDose: dataStore.nextDose != nil,
-                                action: openQuickLog
-                            ) : nil
-                        )
-                        .scrollHandOff()
-                        TodayDayRow(offset: $dayOffset)
-                        if let pastDayTitle {
-                            PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
-                                .padding(.top, Spacing.xs)
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
-                    }
-                    .sectionAppear(index: 0)
-
-                    if let nowInput = derived.now {
-                        NowCard(input: nowInput, onAction: handleNowAction)
-                            .sectionAppear(index: 1)
-                    }
+                    todayTop
 
                     if !heroParts.isEmpty {
                         TodayHeroCard(parts: heroParts)
@@ -651,15 +667,6 @@ struct HomeView: View {
             // `.task(id:)` cancels and re-runs on each new revision, and fires
             // once on first appear, which covers the initial population too.
             .task(id: DerivedKey(revision: dataStore.revision, dayOffset: dayOffset)) {
-                refreshDerived()
-            }
-            // Starting or finishing a workout doesn't bump the store's
-            // revision, and the Now card has to follow it.
-            .onChange(of: sessionService.activeSession?.id) { _, _ in
-                refreshDerived()
-            }
-            // Reminder times live outside the store; the Now card plans by them.
-            .onReceive(NotificationCenter.default.publisher(for: .dailyRemindersDidChange)) { _ in
                 refreshDerived()
             }
             // Refetch steps for a newly browsed day and once Health connects.
