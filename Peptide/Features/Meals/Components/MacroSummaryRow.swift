@@ -100,8 +100,9 @@ struct MacroSummaryRow: View {
                         target: Self.targetText(targets.calories, unit: "kcal"),
                         color: AppColor.macroCalories,
                         index: 0,
-                        overBy: max(0, consumed.caloriesKcal - targets.calories),
-                        remaining: targets.calories > 0 ? targets.calories - consumed.caloriesKcal : nil
+                        overBy: calorieOverBy,
+                        remaining: calorieRemaining,
+                        goalMet: calorieBudget == .reached
                     )
                     legend(
                         title: "Protein",
@@ -256,6 +257,22 @@ struct MacroSummaryRow: View {
             .rotationEffect(.degrees(-90))
             .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: progress)
             .animation(revealAnimation(index: index), value: isRevealed)
+    }
+
+    /// Judged like Today and the widget: within 5% of the target is
+    /// reached, not "+80 over".
+    private var calorieBudget: CalorieBudget? {
+        CalorieBudget.of(total: consumed.caloriesKcal, target: targets.calories)
+    }
+
+    private var calorieOverBy: Int {
+        if case .over(let kcal) = calorieBudget { return kcal }
+        return 0
+    }
+
+    private var calorieRemaining: Int? {
+        if case .left(let kcal) = calorieBudget { return kcal }
+        return nil
     }
 
     /// The number rolls up from zero alongside its ring via `numericText`,
