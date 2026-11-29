@@ -1,0 +1,240 @@
+import XCTest
+@testable import Peptide
+
+final class NowActionEngineTests: XCTestCase {
+
+    private static let pushA = NowActionEngine.Routine(id: UUID(), name: "Push A")
+
+    private func at(_ hour: Int, _ minute: Int = 0) -> Int { hour * 60 + minute }
+
+    /// A plain training day: reminders at their defaults, nothing logged.
+    private func day(
+        logged: Set<MealCategory> = [],
+        checkedIn: Bool = false,
+        weighedIn: Bool = false,
+        trainingDay: Bool = true,
+        trained: Bool = false,
+        active: Bool = false,
+        routine: NowActionEngine.Routine? = NowActionEngineTests.pushA,
+        protein: Int? = nil,
+        waterDone: Bool = true,
+        doses: [NowActionEngine.Dose] = [],
+        box: String? = nil
+    ) -> NowActionEngine.Input {
+        NowActionEngine.Input(
+            checkedIn: checkedIn,
+            weighedIn: weighedIn,
+            loggedMeals: logged,
+            mealMinutes: [.breakfast: at(8, 30), .lunch: at(12, 30), .dinner: at(19)],
+            weighInMinute: at(7, 30),
+            isTrainingDay: trainingDay,
+            trainedToday: trained,
+            workoutActive: active,
+            workoutMinute: at(17),
+            nextRoutine: routine,
+            proteinRemainingG: protein,
+            waterDone: waterDone,
+            openDoses: doses,
+            box: box
+        )
+    }
+
+    private func kinds(_ input: NowActionEngine.Input, _ minute: Int) -> [NowActionEngine.Kind] {
+        NowActionEngine.actions(input, minute: minute).map(\.kind)
+    }
+
+    // MARK: - Morning
+
+    func test_earlyMorning_weighInThenCheckInThenBreakfast() {
+        XCTAssertEqual(kinds(day(), at(7, 15)), [
+            .weighIn, .checkIn, .meal(.breakfast, box: nil, beforeDose: false),
+        ])
+    }
+
+    func test_earlyMorning_weighInIsDue() {
+        let first = NowActionEngine.actions(day(), minute: at(7, 15)).first
+        XCTAssertEqual(first?.isDue, true)
+    }
+
+    func test_beforeTheMorning_firstActionIsNextWithItsTime() {
+        let first = NowActionEngine.actions(day(), minute: at(5))[0]
+        XCTAssertEqual(first.kind, .weighIn)
+        XCTAssertFalse(first.isDue)
+        XCTAssertEqual(first.minute, at(7, 30))
+    }
+
+    func test_morningDose_breakfastComesFirstWithProtein() {
+        let dose = NowActionEngine.Dose(name: "Elvanse", entryID: UUID(), minute: at(7))
+        let input = day(checkedIn: true, weighedIn: true, doses: [dose])
+        XCTAssertEqual(kinds(input, at(6, 45)).prefix(2), [
+            .meal(.breakfast, box: nil, beforeDose: true),
+            .dose(name: "Elvanse", entryID: dose.entryID),
+        ])
+    }
+
+    func test_morningDose_weighInStillBeforeBreakfast() {
+        let dose = NowActionEngine.Dose(name: "Elvanse", entryID: UUID(), minute: at(7))
+        XCTAssertEqual(kinds(day(checkedIn: true, doses: [dose]), at(6, 45)).first, .weighIn)
+    }
+
+    func test_weighInDropsAfterEleven() {
+        let result = kinds(day(checkedIn: true), at(11, 30))
+        XCTAssertFalse(result.contains(.weighIn))
+    }
+
+    func test_checkInAfterNoon_waitsBehindTheDay() {
+        let input = day(logged: [.breakfast], weighedIn: true, trainingDay: false)
+        let actions = NowActionEngine.actions(input, minute: at(12, 15))
+        XCTAssertEqual(actions.first?.kind, .meal(.lunch, box: nil, beforeDose: false))
+        let checkIn = actions.first { $0.kind == .checkIn }
+        XCTAssertEqual(checkIn?.isDue, false)
+        XCTAssertNil(checkIn?.minute)
+    }
+
+    // MARK: - Midday
+
+    func test_lunchTime_logLunchWithTheBox() {
+        let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, box: "Kycklinggryta")
+        XCTAssertEqual(kinds(input, at(12, 10)).first, .meal(.lunch, box: "Kycklinggryta", beforeDose: false))
+    }
+
+    func test_lunchMissedAtTwo_eatNowLeads() {
+        let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, box: "Kycklinggryta")
+        XCTAssertEqual(kinds(input, at(14)).first, .eatNow(box: "Kycklinggryta"))
+    }
+
+    func test_lunchMissedBeforeTwo_staysLogLunch() {
+        let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
+        XCTAssertEqual(kinds(input, at(13, 59)).first, .meal(.lunch, box: nil, beforeDose: false))
+    }
+
+    func test_lunchWindowClosed_noEatNow() {
+        let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trainingDay: false)
+        XCTAssertFalse(kinds(input, at(16)).contains(.eatNow(box: nil)))
+    }
+
+    // MARK: - Training
+
+    func test_hourBeforeWorkout_startRoutine() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(Self.pushA))
+    }
+
+    func test_workoutLater_isNextWithTime() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        let first = NowActionEngine.actions(input, minute: at(15))[0]
+        XCTAssertEqual(first.kind, .workout(Self.pushA))
+        XCTAssertFalse(first.isDue)
+    }
+
+    func test_noRoutine_plansAWorkout() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        XCTAssertEqual(kinds(input, at(16, 30)).first, .workout(nil))
+    }
+
+    func test_restDay_noWorkout() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false)
+        XCTAssertFalse(kinds(input, at(17)).contains(.workout(Self.pushA)))
+    }
+
+    func test_trainedToday_noWorkout() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true)
+        XCTAssertFalse(kinds(input, at(17)).contains(.workout(Self.pushA)))
+    }
+
+    func test_activeWorkout_resumeLeadsAndNoStart() {
+        let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, active: true)
+        let result = kinds(input, at(14, 30))
+        XCTAssertEqual(result.first, .resumeWorkout)
+        XCTAssertFalse(result.contains(.workout(Self.pushA)))
+    }
+
+    // MARK: - Evening
+
+    func test_dinnerBeforeProtein() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, protein: 62)
+        XCTAssertEqual(kinds(input, at(18, 45)).prefix(2), [
+            .meal(.dinner, box: nil, beforeDose: false), .protein(grams: 62),
+        ])
+    }
+
+    func test_lateEvening_proteinLeftIsDue() {
+        let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true, protein: 62)
+        let first = NowActionEngine.actions(input, minute: at(20, 30))[0]
+        XCTAssertEqual(first.kind, .protein(grams: 62))
+        XCTAssertTrue(first.isDue)
+    }
+
+    func test_smallProteinGap_isLeftOut() {
+        let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true, protein: 10)
+        XCTAssertTrue(kinds(input, at(21)).isEmpty)
+    }
+
+    func test_waterLast() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, protein: 40, waterDone: false)
+        XCTAssertEqual(kinds(input, at(19)), [
+            .meal(.dinner, box: nil, beforeDose: false), .protein(grams: 40), .water,
+        ])
+    }
+
+    func test_eveningDose_shownAsDue() {
+        let dose = NowActionEngine.Dose(name: "Magnesium", entryID: UUID(), minute: at(21))
+        let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true, doses: [dose])
+        XCTAssertEqual(kinds(input, at(20, 45)), [.dose(name: "Magnesium", entryID: dose.entryID)])
+    }
+
+    // MARK: - Shape
+
+    func test_everythingDone_isEmpty() {
+        let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true)
+        XCTAssertTrue(kinds(input, at(21)).isEmpty)
+    }
+
+    func test_neverMoreThanThree() {
+        let input = day(protein: 120, waterDone: false)
+        XCTAssertEqual(NowActionEngine.actions(input, minute: at(12, 30)).count, NowActionEngine.maxActions)
+    }
+
+    func test_dueBeforeLater() {
+        let actions = NowActionEngine.actions(day(), minute: at(7, 15))
+        let firstLater = actions.firstIndex { !$0.isDue } ?? actions.endIndex
+        XCTAssertTrue(actions[firstLater...].allSatisfy { !$0.isDue })
+    }
+
+    func test_lateLunchReminder_stillShowsInsideItsGrace() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trainingDay: false)
+        input.mealMinutes[.lunch] = at(16)
+        XCTAssertEqual(kinds(input, at(15, 45)).first, .meal(.lunch, box: nil, beforeDose: false))
+        XCTAssertEqual(kinds(input, at(16, 30)).first, .meal(.lunch, box: nil, beforeDose: false))
+        XCTAssertEqual(kinds(input, at(17)).first, .meal(.dinner, box: nil, beforeDose: false))
+    }
+
+    func test_lateWeighInReminder_stillShows() {
+        var input = day(checkedIn: true)
+        input.weighInMinute = at(11, 30)
+        XCTAssertEqual(kinds(input, at(11, 15)).first, .weighIn)
+    }
+
+    func test_uncountedLunch_isNeverAskedFor() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trainingDay: false)
+        input.countedMeals = [.breakfast, .dinner]
+        XCTAssertEqual(kinds(input, at(12, 15)).first, .meal(.dinner, box: nil, beforeDose: false))
+        XCTAssertFalse(kinds(input, at(14)).contains(.eatNow(box: nil)))
+    }
+
+    func test_uncountedBreakfast_weighInKeepsItsOwnTime() {
+        var input = day(checkedIn: true)
+        input.countedMeals = [.lunch, .dinner]
+        let first = NowActionEngine.actions(input, minute: at(7, 15))[0]
+        XCTAssertEqual(first.kind, .weighIn)
+        XCTAssertEqual(first.minute, at(7, 30))
+        XCTAssertFalse(kinds(input, at(8, 30)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
+    }
+
+    func test_minuteOfDay_usesTheCalendar() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 14, minute: 5)) ?? Date()
+        XCTAssertEqual(NowActionEngine.minuteOfDay(date, calendar: calendar), at(14, 5))
+    }
+}

@@ -29,8 +29,6 @@ struct TodaysMealsCard: View {
     /// Opens the day picker to copy one meal (or the whole day when nil).
     var onCopyFromAnotherDay: (MealCategory?) -> Void = { _ in }
 
-    @State private var pendingDelete: MealEntry?
-
     var body: some View {
         // The default card inset, like every other card on the tab.
         GlassCard {
@@ -47,22 +45,6 @@ struct TodaysMealsCard: View {
             // The first log replaces the empty note with a fade instead
             // of a cut; the rows animate their own inserts.
             .appAnimation(AppAnimation.springSnappy, value: entries.isEmpty)
-        }
-        .confirmationDialog(
-            "Delete this entry?",
-            isPresented: Binding(
-                get: { pendingDelete != nil },
-                set: { if !$0 { pendingDelete = nil } }
-            ),
-            presenting: pendingDelete
-        ) { entry in
-            Button("Delete \(entry.name)", role: .destructive) {
-                onDelete(entry.id)
-                pendingDelete = nil
-            }
-            Button("Cancel", role: .cancel) { pendingDelete = nil }
-        } message: { entry in
-            Text("Subtracts \(entry.calories) kcal from that day's totals.")
         }
     }
 
@@ -130,7 +112,7 @@ struct TodaysMealsCard: View {
                 } onLogAgain: {
                     onLogAgain(entry)
                 } onDelete: {
-                    pendingDelete = entry
+                    onDelete(entry.id)
                 }
                 .transition(.asymmetric(
                     insertion: .move(edge: .top).combined(with: .opacity),

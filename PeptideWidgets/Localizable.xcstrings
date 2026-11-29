@@ -613,6 +613,16 @@
         }
       }
     },
+    "Log lunch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga lunch"
+          }
+        }
+      }
+    },
     "Log water": {
       "localizations": {
         "sv": {
@@ -779,6 +789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppna Atlas för att läsa in dagens doser."
+          }
+        }
+      }
+    },
+    "Open Atlas to plan today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas för att planera dagen"
           }
         }
       }
@@ -999,6 +1019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tryck för att starta ditt första pass."
+          }
+        }
+      }
+    },
+    "The one thing to do next, from today's plan.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det enda att göra härnäst, från dagens plan."
           }
         }
       }

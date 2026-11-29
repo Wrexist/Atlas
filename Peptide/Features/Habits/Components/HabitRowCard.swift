@@ -45,10 +45,10 @@ struct HabitRowCard: View {
         .accessibilityAddTraits(.isButton)
         // The combined card swallows `todayButton`, so expose its toggle
         // as a custom action or VoiceOver can only open the editor.
-        .accessibilityAction(named: toggleActionName) {
-            onToggleToday()
-        }
         .accessibilityActions {
+            if let toggleActionName {
+                Button(action: onToggleToday) { toggleActionName }
+            }
             if canRemoveOne {
                 Button("Remove one", action: onRemoveOne)
             }
@@ -88,14 +88,15 @@ struct HabitRowCard: View {
         }
     }
 
-    /// A tap past the target resets a countable habit to zero, so an
-    /// over-tap needs its own way back down. The row's context menu
-    /// offers the same action.
+    /// A finished count ignores further taps, so an over-tap needs its
+    /// own way back down. The row's context menu offers the same action.
     private var canRemoveOne: Bool {
         habit.isCountable && summary.todayValue > 0
     }
 
-    private var toggleActionName: Text {
+    /// Nil for a finished count, whose ring tap does nothing.
+    private var toggleActionName: Text? {
+        if isCountAtTarget { return nil }
         if summary.isCompletedToday { return Text("Mark incomplete") }
         return habit.isCountable ? Text("Add one") : Text("Mark complete")
     }
@@ -149,8 +150,18 @@ struct HabitRowCard: View {
         return parts.joined(separator: " · ")
     }
 
+    private var isCountAtTarget: Bool {
+        habit.isCountable && summary.todayValue >= summary.todayTarget
+    }
+
     private var todayButton: some View {
         Button {
+            // A finished count only acknowledges the tap; Remove one lives
+            // in the context menu.
+            guard !isCountAtTarget else {
+                Haptics.impact(.soft)
+                return
+            }
             // The completing tap gets DataStore's success haptic instead.
             if summary.isCompletedToday || summary.todayValue + 1 < summary.todayTarget {
                 Haptics.impact(.soft)

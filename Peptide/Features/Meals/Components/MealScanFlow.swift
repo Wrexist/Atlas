@@ -16,6 +16,17 @@ import UIKit
 struct MealScanFlow: View {
     @Environment(DataStore.self) private var dataStore
     let onClose: () -> Void
+    /// The meal the user came to log (Today's Now card), kept over the
+    /// time of day for a photo taken today.
+    private let initialCategory: MealCategory?
+
+    init(initialCategory: MealCategory? = nil, onClose: @escaping () -> Void, logDay: Date = Date()) {
+        self.initialCategory = initialCategory
+        self.onClose = onClose
+        self.logDay = logDay
+        _category = State(initialValue: initialCategory ?? MealCategory.auto(for: Date()))
+        _categoryPickedByHand = State(initialValue: initialCategory != nil)
+    }
 
     @State private var selectedItem: PhotosPickerItem?
     @State private var image: UIImage?
@@ -1032,8 +1043,13 @@ struct MealScanFlow: View {
                 // the analyze-finished time. Otherwise a yesterday-
                 // dinner photo picked at 10am gets bucketed as snack
                 // (audit Meals M1).
-                category = MealCategory.auto(for: logDate)
-                categoryPickedByHand = false
+                if let initialCategory, Calendar.current.isDateInToday(logDate) {
+                    category = initialCategory
+                    categoryPickedByHand = true
+                } else {
+                    category = MealCategory.auto(for: logDate)
+                    categoryPickedByHand = false
+                }
                 chosenLogDate = logDate
                 phase = .review
                 _ = persistDraft()

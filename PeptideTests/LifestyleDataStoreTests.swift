@@ -282,6 +282,33 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertEqual(entry?.target, 10)
     }
 
+    /// One stray tap on a finished "8/8" used to wipe the day to zero.
+    func test_toggleHabitEntry_countAtTarget_keepsTheCount() {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 2)
+        store.addHabit(water)
+        for _ in 0..<3 { store.toggleHabitEntry(habitId: water.id) }
+
+        XCTAssertEqual(store.habitCount(habitId: water.id), 2)
+    }
+
+    /// The tap's Undo puts the count back to what it was before.
+    func test_habitTapUndo_restoresThePreviousCount() throws {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)
+        store.addHabit(water)
+        store.setHabitEntry(habitId: water.id, date: Date(), value: 3)
+
+        let tap = try XCTUnwrap(HabitTapUndo.record(water, on: Date(), in: store) {
+            store.toggleHabitEntry(habitId: water.id)
+        })
+        XCTAssertEqual(tap.previous, 3)
+        XCTAssertEqual(tap.current, 4)
+
+        store.setHabitEntry(habitId: water.id, date: tap.day, value: tap.previous)
+        XCTAssertEqual(store.habitCount(habitId: water.id), 3)
+    }
+
     func test_removeOneHabitCount_sameDayDuplicateFromSync_stepsDownFromTheShownCount() {
         let store = makeStore()
         let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)

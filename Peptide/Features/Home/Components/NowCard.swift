@@ -1,0 +1,212 @@
+import SwiftUI
+
+/// Top of Today: the one thing to do now, and the two after it as small
+/// rows. Every row is its own shortcut. Re-picks every minute, so lunch
+/// turns into "Eat something now" at 14:00 without a store change.
+struct NowCard: View {
+    let input: NowActionEngine.Input
+    let onAction: (NowActionEngine.Kind) -> Void
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            content(
+                NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(context.date)),
+                at: context.date
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ actions: [NowActionEngine.Action], at date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let first = actions.first {
+                primaryRow(first, at: date)
+                ForEach(Array(actions.dropFirst().enumerated()), id: \.offset) { _, action in
+                    Divider()
+                        .overlay(AppColor.glassBorder)
+                        .padding(.leading, Spacing.minimumHitTarget + Spacing.md)
+                    secondaryRow(action, at: date)
+                }
+            } else {
+                doneRow
+            }
+        }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.md)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .appAnimation(AppAnimation.springSmooth, value: actions)
+        .accessibilityIdentifier("today-now-card")
+    }
+
+    private func primaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        Button {
+            Haptics.impact(.light)
+            onAction(action.kind)
+        } label: {
+            HStack(spacing: Spacing.md) {
+                IconTile(action.kind.systemImage, size: Spacing.minimumHitTarget, silhouette: .circle)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    (action.isDue ? Text("Now") : Text("Next"))
+                        .font(AppFont.eyebrow)
+                        .tracking(0.8)
+                        .textCase(.uppercase)
+                        .foregroundStyle(AppColor.textTertiary)
+                    Text(action.kind.title)
+                        .font(AppFont.scaled(20, weight: .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let detail = action.detail(on: date) {
+                        Text(detail)
+                            .font(AppFont.subheadline)
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, Spacing.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("today-now-primary")
+    }
+
+    private func secondaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        Button {
+            Haptics.impact(.light)
+            onAction(action.kind)
+        } label: {
+            HStack(spacing: Spacing.md) {
+                Image(systemName: action.kind.systemImage)
+                    .font(AppFont.scaled(16, weight: .medium))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: Spacing.minimumHitTarget)
+                    .accessibilityHidden(true)
+                Text(action.kind.title)
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let time = action.time(on: date) {
+                    Text(time)
+                        .font(AppFont.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(AppColor.textTertiary)
+                }
+            }
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var doneRow: some View {
+        HStack(spacing: Spacing.md) {
+            IconTile("checkmark", size: Spacing.minimumHitTarget, silhouette: .circle)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Nothing left for today")
+                    .font(AppFont.scaled(20, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Everything that was planned is done.")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension NowActionEngine.Action {
+    /// The due action's own detail, or "At 12:30" for a later one.
+    func detail(on date: Date, calendar: Calendar = .current) -> String? {
+        if let time = time(on: date, calendar: calendar) {
+            return String(localized: "At \(time)", comment: "Today Now card — when the next action is planned. The value is a clock time.")
+        }
+        return kind.detail
+    }
+
+    /// A later action's clock time, or nil when it's due or has no time.
+    /// Set by wall-clock hour and minute, not seconds from midnight,
+    /// which read an hour off on a daylight-saving day.
+    func time(on date: Date, calendar: Calendar = .current) -> String? {
+        guard !isDue, let minute,
+              let planned = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
+        else { return nil }
+        return planned.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
+    }
+}
+
+extension NowActionEngine.Kind {
+    var title: String {
+        switch self {
+        case .resumeWorkout:
+            String(localized: "Resume your workout", comment: "Today Now card — a workout is in progress")
+        case .eatNow:
+            String(localized: "Eat something now", comment: "Today Now card — lunch is still unlogged in the afternoon")
+        case .weighIn:
+            String(localized: "Weigh in", comment: "Today Now card — log the morning bodyweight")
+        case .checkIn:
+            String(localized: "Do the check-in", comment: "Today Now card — today's daily check-in")
+        case .meal(.breakfast, _, _):
+            String(localized: "Log breakfast", comment: "Today Now card")
+        case .meal(.lunch, _, _):
+            String(localized: "Log lunch", comment: "Today Now card")
+        case .meal:
+            String(localized: "Log dinner", comment: "Today Now card")
+        case .dose(let name, _):
+            String(localized: "Take \(name)", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
+        case .workout(let routine?):
+            String(localized: "Start \(routine.name)", comment: "Today Now card — start the next routine. The value is the routine's name.")
+        case .workout(nil):
+            String(localized: "Plan today's workout", comment: "Today Now card — a training day with no routine yet")
+        case .protein(let grams):
+            String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
+        case .water:
+            String(localized: "Drink a glass of water", comment: "Today Now card")
+        }
+    }
+
+    var detail: String? {
+        switch self {
+        case .eatNow(let box?), .meal(_, let box?, _):
+            String(localized: "Prep box: \(box)", comment: "Today Now card — the meal-prep box to eat. The value is the dish name.")
+        case .eatNow(nil):
+            String(localized: "Lunch isn't logged yet", comment: "Today Now card — detail under Eat something now")
+        case .meal(.breakfast, _, true):
+            String(localized: "With protein, before your dose", comment: "Today Now card — breakfast ahead of a morning dose")
+        case .weighIn:
+            String(localized: "Before breakfast", comment: "Today Now card — detail under Weigh in")
+        case .checkIn:
+            String(localized: "20 seconds", comment: "Today Now card — how long the check-in takes")
+        case .workout(_?):
+            String(localized: "Next in your rotation", comment: "Today Now card — detail under Start routine")
+        case .workout(nil):
+            String(localized: "Built for the time you have", comment: "Today Now card — detail under Plan today's workout")
+        default:
+            nil
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .resumeWorkout:            "play.fill"
+        case .eatNow:                   "fork.knife"
+        case .weighIn:                  "scalemass.fill"
+        case .checkIn:                  "face.smiling"
+        case .meal(.breakfast, _, _):   "sunrise.fill"
+        case .meal(.lunch, _, _):       "sun.max.fill"
+        case .meal:                     "moon.stars.fill"
+        case .dose:                     "pills.fill"
+        case .workout:                  "dumbbell.fill"
+        case .protein:                  "fish.fill"
+        case .water:                    "drop.fill"
+        }
+    }
+}

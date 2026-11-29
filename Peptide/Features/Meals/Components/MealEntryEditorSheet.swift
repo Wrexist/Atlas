@@ -30,7 +30,6 @@ struct MealEntryEditorSheet: View {
     /// chip, or a re-weighed food). Typed values that differ no longer
     /// match `components`, so those are dropped on save.
     @State private var appliedMacros: LoggableMeal
-    @State private var showDeleteConfirm: Bool = false
     @FocusState private var focusedField: MacroField?
 
     private enum MacroField: Hashable {
@@ -172,18 +171,6 @@ struct MealEntryEditorSheet: View {
                     Spacer()
                     Button("Done") { focusedField = nil }
                 }
-            }
-            .confirmationDialog(
-                "Delete this entry?",
-                isPresented: $showDeleteConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
-                    onDelete(initial.id)
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Subtracts \(initial.calories) kcal from that day's totals. This can't be undone.")
             }
             .sheet(item: $editingComponent) { component in
                 FoodPortionEditor(component: component, isDrink: component.isDrink == true) { grams in
@@ -360,7 +347,8 @@ struct MealEntryEditorSheet: View {
             style: .destructive,
             isFullWidth: true
         ) {
-            showDeleteConfirm = true
+            // No confirm: the diary's toast offers Undo.
+            onDelete(initial.id)
         }
     }
 
