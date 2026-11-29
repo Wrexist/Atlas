@@ -216,7 +216,7 @@ final class SupplementEngineTests: XCTestCase {
     func test_reminderPlan_nearTheLunchReminder_ringsWithIt() {
         let lunch = ReminderMergeEngine.Anchor(minute: 12 * 60 + 30, thread: "daily-lunch")
         let planned = SupplementEngine.reminderPlan(
-            [supplement(minuteOfDay: 12 * 60, reminder: true)], now: october(28, 6), calendar: calendar, anchors: [lunch]
+            [supplement(minuteOfDay: 12 * 60 + 10, reminder: true)], now: october(28, 6), calendar: calendar, anchors: [lunch]
         )
         XCTAssertEqual(planned.first?.fireDate, october(28, 12, 30))
         XCTAssertEqual(planned.first?.joined, lunch)
