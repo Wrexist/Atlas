@@ -1439,17 +1439,10 @@ struct HomeView: View {
         RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }
     }
 
-    /// Fridge boxes still good on `day`, soonest eat-by first. Visible
-    /// boxes include expired ones kept to be thrown out; those are never
-    /// suggested as a meal.
+    /// Fridge boxes still good on `day`, soonest eat-by first, by name.
     private func freshBoxes(on day: Date) -> [CloseDaySheet.Option] {
         let prep = WeeklyPrepStore.shared
-        return prep.visibleBoxes(now: day)
-            .filter { batch in
-                guard !batch.isFrozen else { return false }
-                let eatBy = WeeklyPrepEngine.eatBy(batch, fridgeDays: prep.recipes[batch.recipeID]?.fridgeDays, calendar: .current)
-                return WeeklyPrepEngine.freshness(eatBy: eatBy, now: day, calendar: .current) != .expired
-            }
+        return prep.freshBoxes(on: day)
             .compactMap { batch in
                 prep.recipes[batch.recipeID].map { CloseDaySheet.Option(id: batch.id, name: $0.displayName(locale: locale)) }
             }

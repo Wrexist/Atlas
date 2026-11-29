@@ -31,6 +31,8 @@ enum SupplementEngine {
         let supplements: [Supplement]
         let trigger: ReminderTriggerEngine.Trigger
         let id: String
+        /// The meal or weigh-in reminder it rings with, if any.
+        var joined: ReminderMergeEngine.Anchor?
 
         var fireDate: Date { trigger.nextFireDate }
     }
@@ -119,25 +121,31 @@ enum SupplementEngine {
     // MARK: - Reminders
 
     /// Repeating daily reminders (see `ReminderTriggerEngine`), one per
-    /// reminder time covering every supplement due then, skipping a day
-    /// they are all taken. Soonest first; times are kept whole, in the
-    /// order their first supplement is given, while they fit in `limit`.
+    /// reminder moment covering every supplement due then, skipping a day
+    /// they are all taken. Times less than half an hour apart, or that
+    /// close to a meal or weigh-in reminder in `anchors`, ring together
+    /// (see `ReminderMergeEngine`). Soonest first; moments are kept whole,
+    /// in the order their first supplement is given, while they fit in
+    /// `limit`.
     static func reminderPlan(
         _ supplements: [Supplement],
         now: Date,
         calendar: Calendar,
+        anchors: [ReminderMergeEngine.Anchor] = [],
         limit: Int = reminderLimit
     ) -> [PlannedReminder] {
-        var byMinute: [(minuteOfDay: Int, supplements: [Supplement])] = []
-        for supplement in supplements where supplement.reminderEnabled {
-            guard let minuteOfDay = supplement.minuteOfDay else { continue }
-            if let index = byMinute.firstIndex(where: { $0.minuteOfDay == minuteOfDay }) {
+        let timed = supplements.filter { $0.reminderEnabled && $0.minuteOfDay != nil }
+        let placements = ReminderMergeEngine.placements(for: timed.compactMap(\.minuteOfDay), anchors: anchors)
+        var byMinute: [(minuteOfDay: Int, joined: ReminderMergeEngine.Anchor?, supplements: [Supplement])] = []
+        for supplement in timed {
+            guard let minute = supplement.minuteOfDay, let placement = placements[minute] else { continue }
+            if let index = byMinute.firstIndex(where: { $0.minuteOfDay == placement.minute }) {
                 byMinute[index].supplements.append(supplement)
             } else {
-                byMinute.append((minuteOfDay: minuteOfDay, supplements: [supplement]))
+                byMinute.append((minuteOfDay: placement.minute, joined: placement.joined, supplements: [supplement]))
             }
         }
-        let groups = byMinute.map { group -> (owner: (minuteOfDay: Int, supplements: [Supplement]), triggers: [ReminderTriggerEngine.Trigger]) in
+        let groups = byMinute.map { group -> (owner: (minuteOfDay: Int, joined: ReminderMergeEngine.Anchor?, supplements: [Supplement]), triggers: [ReminderTriggerEngine.Trigger]) in
             let slots = (1...7).map {
                 ReminderTriggerEngine.Slot(weekday: $0, hour: group.minuteOfDay / 60, minute: group.minuteOfDay % 60)
             }
@@ -151,7 +159,8 @@ enum SupplementEngine {
                 PlannedReminder(
                     supplements: $0.owner.supplements,
                     trigger: $0.trigger,
-                    id: reminderIdentifier(minuteOfDay: $0.owner.minuteOfDay, triggerKey: $0.trigger.key)
+                    id: reminderIdentifier(minuteOfDay: $0.owner.minuteOfDay, triggerKey: $0.trigger.key),
+                    joined: $0.owner.joined
                 )
             }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }

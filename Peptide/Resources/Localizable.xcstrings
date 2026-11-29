@@ -7291,6 +7291,16 @@
         }
       }
     },
+    "Eat a prep box": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät en matlåda"
+          }
+        }
+      }
+    },
     "Eat something now": {
       "localizations": {
         "sv": {
@@ -8224,6 +8234,16 @@
         }
       }
     },
+    "No prep box left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen matlåda kvar"
+          }
+        }
+      }
+    },
     "None": {
       "localizations": {
         "sv": {
@@ -8982,6 +9002,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta %@"
+          }
+        }
+      }
+    },
+    "Tap to log what you ate instead.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att logga vad du åt i stället."
           }
         }
       }

@@ -97,6 +97,20 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case DailyReminderScheduler.eatBoxAction:
+            let categoryRaw = response.notification.request.content.userInfo["mealCategory"] as? String
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                let category = categoryRaw.flatMap(MealCategory.init(rawValue:))
+                if let entry = Self.eatPrepBox(as: category, dataStore: dataStore) {
+                    await Self.reportBoxEaten(entry)
+                } else {
+                    await Self.reportNoBox()
+                }
+                await DailyReminderScheduler.reconcile(dataStore: dataStore)
+            }
+            return
+
         case DailyReminderScheduler.scanMealAction:
             // Straight into the root scanner, which logs to now — not the
             // Meals tab's own, which logs to whatever day the tab shows.
@@ -222,6 +236,49 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
             body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
             deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
+    /// Logs one prep box, last night's pick while it's still good, as the
+    /// reminder's meal and takes it out of the fridge, as eating it in
+    /// the app does. Nil when the fridge has no good box left. Judged at
+    /// the tap, not the delivery: a reminder left in Notification Center
+    /// overnight must not offer a box that went off since.
+    @MainActor
+    private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
+        let prep = WeeklyPrepStore.shared
+        let calendar = Calendar.current
+        let now = Date()
+        guard let batch = prep.boxToEat(on: now, planned: EveningClose.plan(for: now)?.boxBatchID, calendar: calendar),
+              let recipe = prep.recipes[batch.recipeID]
+        else { return nil }
+        let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
+        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: now, calendar: calendar)
+        if let category { entry.category = category }
+        dataStore.logMealEntry(entry)
+        prep.eatOne(batch.id, loggedAs: entry.id, calendar: calendar)
+        // A background action: iOS may suspend once the handler returns.
+        dataStore.flushPendingSave()
+        return entry
+    }
+
+    private static func reportBoxEaten(_ entry: MealEntry) async {
+        await postNotice(
+            id: "prep-box-eaten",
+            title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Same as yesterday' copied a meal. The value is the meal slot, e.g. Lunch."),
+            body: String(localized: "\(entry.name) · \(entry.calories) kcal", comment: "Notification body after eating a prep box from a reminder: the dish, then its calories."),
+            deeplink: "peptidex://meals",
+            sound: nil
+        )
+    }
+
+    /// The box was eaten or went off since the reminder was planned.
+    private static func reportNoBox() async {
+        await postNotice(
+            id: "prep-box-empty",
+            title: String(localized: "No prep box left", comment: "Notification title when 'Eat a prep box' found no good box in the fridge"),
+            body: String(localized: "Tap to log what you ate instead.", comment: "Notification body when 'Eat a prep box' found no box"),
+            deeplink: QuickAction.scanMeal.url?.absoluteString
         )
     }
 

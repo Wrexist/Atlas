@@ -125,6 +125,8 @@ struct DailyRemindersSection: View {
                         }
                     }
                     await DailyReminderScheduler.reconcile(dataStore: dataStore)
+                    // Habits near a meal or weigh-in reminder ring with it.
+                    await dataStore.rescheduleHabitReminders()
                 }
             }
         )

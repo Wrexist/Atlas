@@ -11,6 +11,8 @@ enum HabitReminderEngine {
         let habit: Habit
         let trigger: ReminderTriggerEngine.Trigger
         let id: String
+        /// The meal or weigh-in reminder it rings with, if any.
+        var joined: ReminderMergeEngine.Anchor?
 
         var fireDate: Date { trigger.nextFireDate }
     }
@@ -19,6 +21,10 @@ enum HabitReminderEngine {
     ///   - occupied: dose reminder slots (Calendar weekday, hour, minute) a
     ///     habit reminder steps past — see
     ///     `NotificationService.resolvedHabitFireTime`.
+    ///   - anchors: meal and weigh-in reminders a habit less than half an
+    ///     hour away rings with; habits that close to each other ring
+    ///     together too (see `ReminderMergeEngine`). A dose slot still
+    ///     wins: a habit moved onto one steps past it again.
     ///   - limit: the habit share of iOS's pending-request budget. Habits
     ///     are kept whole, in the given order, while they fit (see
     ///     `ReminderTriggerEngine.capped`).
@@ -28,6 +34,7 @@ enum HabitReminderEngine {
         now: Date,
         calendar: Calendar = .current,
         occupied: [(weekday: Int, hour: Int, minute: Int)] = [],
+        anchors: [ReminderMergeEngine.Anchor] = [],
         limit: Int = NotificationService.habitRequestLimit
     ) -> [Planned] {
         let today = calendar.startOfDay(for: now)
@@ -35,11 +42,17 @@ enum HabitReminderEngine {
             calendar.date(byAdding: .day, value: $0, to: today)
         }
         var groups: [(owner: Habit, triggers: [ReminderTriggerEngine.Trigger])] = []
+        let active = habits.filter { !$0.archived }
+        let placements = ReminderMergeEngine.placements(
+            for: active.compactMap { $0.reminderClock(calendar: calendar).map { $0.hour * 60 + $0.minute } },
+            anchors: anchors
+        )
 
-        for habit in habits where !habit.archived {
+        for habit in active {
             guard let clock = habit.reminderClock(calendar: calendar) else { continue }
-            let hour = clock.hour
-            let minute = clock.minute
+            let placed = placements[clock.hour * 60 + clock.minute]?.minute ?? clock.hour * 60 + clock.minute
+            let hour = placed / 60
+            let minute = placed % 60
 
             let slots = week
                 .filter { habit.schedule.isDue(on: $0, calendar: calendar) }
@@ -56,8 +69,22 @@ enum HabitReminderEngine {
             groups.append((owner: habit, triggers: triggers))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
-            .map { Planned(habit: $0.owner, trigger: $0.trigger, id: identifier(habitID: $0.owner.id, triggerKey: $0.trigger.key)) }
+            .map {
+                Planned(
+                    habit: $0.owner,
+                    trigger: $0.trigger,
+                    id: identifier(habitID: $0.owner.id, triggerKey: $0.trigger.key),
+                    joined: joinedAnchor(at: $0.trigger, in: anchors)
+                )
+            }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+    }
+
+    /// The anchor a trigger rings with: one at its exact minute. A habit
+    /// that stepped past a dose rings alone.
+    private static func joinedAnchor(at trigger: ReminderTriggerEngine.Trigger, in anchors: [ReminderMergeEngine.Anchor]) -> ReminderMergeEngine.Anchor? {
+        let minute = (trigger.components.hour ?? 0) * 60 + (trigger.components.minute ?? 0)
+        return anchors.first { $0.minute == minute }
     }
 
     /// Reminders that fire at the same moment, delivered as one
@@ -66,6 +93,7 @@ enum HabitReminderEngine {
         let habits: [Habit]
         let trigger: ReminderTriggerEngine.Trigger
         let id: String
+        let joined: ReminderMergeEngine.Anchor?
     }
 
     /// Folds planned reminders with the same trigger into one batch, in
@@ -88,7 +116,7 @@ enum HabitReminderEngine {
         return order.compactMap { moment in
             guard let group = byMoment[moment], let first = group.first else { return nil }
             let id = group.count == 1 ? first.id : batchIdentifier(for: first.trigger)
-            return Batch(habits: group.map(\.habit), trigger: first.trigger, id: id)
+            return Batch(habits: group.map(\.habit), trigger: first.trigger, id: id, joined: first.joined)
         }
     }
 
