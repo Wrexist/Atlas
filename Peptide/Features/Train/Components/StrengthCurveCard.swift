@@ -37,7 +37,7 @@ struct StrengthCurveCard: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .buttonStyle(.cardPress)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Shows the curve")
         .accessibilityIdentifier("strength-curve-row")

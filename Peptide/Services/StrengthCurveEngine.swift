@@ -62,7 +62,12 @@ enum StrengthCurveEngine {
             return sets.compactMap(\.estimatedOneRepMaxKg).max()
         case .reps:
             return sets
-                .filter { $0.completed && !$0.isWarmup && $0.reps > 0 }
+                .filter { set in
+                    // Timed or distance sets keep their value in `reps` too.
+                    let countsReps = set.measurement == nil
+                        || set.measurement?.kind == .repetitions || set.measurement?.kind == .bodyweight
+                    return set.completed && !set.isWarmup && set.reps > 0 && countsReps
+                }
                 .map { Double($0.reps) }
                 .max()
         }
