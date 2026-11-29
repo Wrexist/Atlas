@@ -13,12 +13,12 @@ struct FastingCard: View {
     @State private var lastAction: QuickAction?
     @State private var showUndo = false
     @State private var undoID = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum QuickAction {
         case started(UUID)
         case ended(UUID)
     }
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -61,12 +61,19 @@ struct FastingCard: View {
     }
 
     private func undo() {
+        let undone: Bool
         switch lastAction {
-        case .started(let id): store.delete(id: id)
-        case .ended(let id): store.resume(id: id)
-        case nil: return
+        case .started(let id):
+            // Only the fast Start opened, still running: one ended or
+            // edited in the sheet since is history, not a stray tap.
+            undone = store.active?.id == id
+            if undone { store.delete(id: id) }
+        case .ended(let id):
+            undone = store.resume(id: id)
+        case nil:
+            undone = false
         }
-        Haptics.impact(.light)
+        if undone { Haptics.impact(.light) }
     }
 
     /// At accessibility sizes Start / End moves under the summary, so the

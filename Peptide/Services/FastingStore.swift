@@ -70,10 +70,13 @@ final class FastingStore {
 
     /// Takes back an End: the newest fast runs again from its own start.
     /// A no-op while another fast is running or when a later one exists.
-    func resume(id: UUID) {
-        guard active == nil, var fast = sessions.first, fast.id == id, fast.endedAt != nil else { return }
+    /// Returns whether it reopened.
+    @discardableResult
+    func resume(id: UUID) -> Bool {
+        guard active == nil, var fast = sessions.first, fast.id == id, fast.endedAt != nil else { return false }
         fast.endedAt = nil
         save(fast)
+        return true
     }
 
     /// Corrects a finished fast's times — for one ended late, hours after
