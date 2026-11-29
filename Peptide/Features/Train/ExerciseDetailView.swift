@@ -84,7 +84,7 @@ struct ExerciseDetailView: View {
         }
         // Also keyed on the library: a bodyweight lift read before it
         // loads would count kilograms, find none and hide its curve.
-        .task(id: "\(dataStore.trainingRevision)-\(library.isLoaded)") {
+        .task(id: "\(dataStore.trainingRevision)-\(library.isLoaded)-\(dataStore.profile.program?.startDay ?? "")") {
             strengthCurve = StrengthCurveEngine.curve(
                 SwiftDataRepository.shared.loadFinishedWorkoutSessions(touching: [exerciseID]),
                 exerciseID: exerciseID,
