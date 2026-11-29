@@ -3,11 +3,12 @@ import SwiftUI
 
 // MARK: - Widget Bundle
 
-/// Gallery order is fitness-first: training and nutrition lead, the
+/// Gallery order: the Now line leads, then training and nutrition; the
 /// protocol widgets follow for the people who track one.
 @main
 struct PeptideWidgetBundle: WidgetBundle {
     var body: some Widget {
+        NowWidget()
         TrainingWidget()
         NutritionWidget()
         FastingWidget()
@@ -15,6 +16,13 @@ struct PeptideWidgetBundle: WidgetBundle {
         ComplianceWidget()
         // Nested: a bundle builder takes at most ten widgets directly.
         LiveActivityBundle().body
+        ControlsBundle().body
+    }
+}
+
+/// The Control Center controls, folded in the same way.
+struct ControlsBundle: WidgetBundle {
+    var body: some Widget {
         ScanMealControl()
         LogWaterControl()
         StartWorkoutControl()

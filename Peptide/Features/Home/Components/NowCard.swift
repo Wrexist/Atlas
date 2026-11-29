@@ -55,7 +55,7 @@ struct NowCard: View {
                         .font(AppFont.scaled(20, weight: .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let detail = detail(for: action, at: date) {
+                    if let detail = action.detail(on: date) {
                         Text(detail)
                             .font(AppFont.subheadline)
                             .foregroundStyle(AppColor.textSecondary)
@@ -91,7 +91,7 @@ struct NowCard: View {
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let time = time(for: action, at: date) {
+                if let time = action.time(on: date) {
                     Text(time)
                         .font(AppFont.footnote)
                         .monospacedDigit()
@@ -121,20 +121,23 @@ struct NowCard: View {
         .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: .combine)
     }
+}
 
-    /// The due action's own detail, or "at 12:30" for a later one.
-    private func detail(for action: NowActionEngine.Action, at date: Date) -> String? {
-        if !action.isDue, let time = time(for: action, at: date) {
+extension NowActionEngine.Action {
+    /// The due action's own detail, or "At 12:30" for a later one.
+    func detail(on date: Date, calendar: Calendar = .current) -> String? {
+        if let time = time(on: date, calendar: calendar) {
             return String(localized: "At \(time)", comment: "Today Now card — when the next action is planned. The value is a clock time.")
         }
-        return action.kind.detail
+        return kind.detail
     }
 
+    /// A later action's clock time, or nil when it's due or has no time.
     /// Set by wall-clock hour and minute, not seconds from midnight,
     /// which read an hour off on a daylight-saving day.
-    private func time(for action: NowActionEngine.Action, at date: Date) -> String? {
-        guard !action.isDue, let minute = action.minute,
-              let planned = Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
+    func time(on date: Date, calendar: Calendar = .current) -> String? {
+        guard !isDue, let minute,
+              let planned = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
         else { return nil }
         return planned.formatted(date: .omitted, time: .shortened)
     }
