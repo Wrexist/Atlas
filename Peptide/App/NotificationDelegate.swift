@@ -99,11 +99,10 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
         case DailyReminderScheduler.eatBoxAction:
             let categoryRaw = response.notification.request.content.userInfo["mealCategory"] as? String
-            let firedAt = response.notification.date
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 let category = categoryRaw.flatMap(MealCategory.init(rawValue:))
-                if let entry = Self.eatPrepBox(as: category, firedAt: firedAt, dataStore: dataStore) {
+                if let entry = Self.eatPrepBox(as: category, dataStore: dataStore) {
                     await Self.reportBoxEaten(entry)
                 } else {
                     await Self.reportNoBox()
@@ -242,16 +241,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// Logs one prep box, last night's pick while it's still good, as the
     /// reminder's meal and takes it out of the fridge, as eating it in
-    /// the app does. Nil when the fridge has no good box left.
+    /// the app does. Nil when the fridge has no good box left. Judged at
+    /// the tap, not the delivery: a reminder left in Notification Center
+    /// overnight must not offer a box that went off since.
     @MainActor
-    private static func eatPrepBox(as category: MealCategory?, firedAt: Date, dataStore: DataStore) -> MealEntry? {
+    private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
         let prep = WeeklyPrepStore.shared
         let calendar = Calendar.current
-        guard let batch = prep.boxToEat(on: firedAt, planned: EveningClose.plan(for: firedAt)?.boxBatchID, calendar: calendar),
+        let now = Date()
+        guard let batch = prep.boxToEat(on: now, planned: EveningClose.plan(for: now)?.boxBatchID, calendar: calendar),
               let recipe = prep.recipes[batch.recipeID]
         else { return nil }
         let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
-        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: Date(), calendar: calendar)
+        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: now, calendar: calendar)
         if let category { entry.category = category }
         dataStore.logMealEntry(entry)
         prep.eatOne(batch.id, loggedAs: entry.id, calendar: calendar)

@@ -28,7 +28,9 @@ enum ReminderMergeEngine {
     /// Each minute's placement. A minute near an anchor rings with the
     /// nearest one (the earlier on a tie); the rest gather into groups
     /// that each ring at their earliest minute, a group never spanning
-    /// more than the window, so nothing moves earlier than that.
+    /// more than the window, so nothing moves earlier than that. Each
+    /// source is placed on its own, so a supplement and a habit share a
+    /// moment only through an anchor.
     static func placements(for minutes: [Int], anchors: [Anchor]) -> [Int: Placement] {
         var result: [Int: Placement] = [:]
         var loose: [Int] = []
