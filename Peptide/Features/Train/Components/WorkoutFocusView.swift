@@ -478,7 +478,7 @@ struct WorkoutFocusView: View {
               }
             } else if let rest = session.focus?.rest {
                 WorkoutFocusRestHeader(
-                    rest: rest, target: Self.restTitle(rest, in: session, currentEntryID: entry?.id, library: library),
+                    rest: rest, target: Self.restTitle(rest, in: session, currentEntryID: entry.id, library: library),
                     onSkip: { Haptics.selection(); service.skipRest() },
                     onAdjust: { Haptics.selection(); service.adjustRest(by: $0) },
                     onUndo: { Haptics.selection(); service.undoRestSourceSet() }
