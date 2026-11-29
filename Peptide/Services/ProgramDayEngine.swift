@@ -14,7 +14,7 @@ enum ProgramDayEngine {
     static let dayOneGraceDays = 1
 
     static func status(of plan: ProgramPlan, on date: Date, calendar: Calendar) -> Status {
-        let offset = days(from: plan.start, to: date, calendar: calendar)
+        let offset = dayIndex(of: date, in: plan, calendar: calendar)
         if offset < 0 { return .upcoming(daysUntil: -offset) }
         if offset >= plan.lengthDays { return .finished(length: plan.lengthDays) }
         return .running(day: offset + 1, length: plan.lengthDays)
@@ -22,22 +22,26 @@ enum ProgramDayEngine {
 
     /// The period's last day, the goal date it counts toward.
     static func lastDay(of plan: ProgramPlan, calendar: Calendar) -> Date {
-        let start = calendar.startOfDay(for: plan.start)
+        let start = plan.start(in: calendar)
         return calendar.date(byAdding: .day, value: plan.lengthDays - 1, to: start) ?? start
     }
 
     /// Whether `date` falls in the window where day 1's weigh-in, photos
     /// and waist belong.
     static func isDayOneWindow(_ plan: ProgramPlan, on date: Date, calendar: Calendar) -> Bool {
-        (-dayOneLeadDays...dayOneGraceDays).contains(days(from: plan.start, to: date, calendar: calendar))
+        (-dayOneLeadDays...dayOneGraceDays).contains(dayIndex(of: date, in: plan, calendar: calendar))
     }
 
-    /// The weigh-in day 1 compares against: the latest one in the day-one
-    /// window, so a redo on the morning itself replaces last night's.
+    /// The weigh-in day 1 compares against: the start day's own, else the
+    /// evening before's, else the first one the day after. A weigh-in on
+    /// day 2 never replaces day 1's.
     static func baselineWeight(_ history: [WeightEntry], plan: ProgramPlan, calendar: Calendar) -> WeightEntry? {
-        history
-            .filter { isDayOneWindow(plan, on: $0.date, calendar: calendar) }
-            .max { $0.date < $1.date }
+        func on(_ index: Int) -> [WeightEntry] {
+            history.filter { dayIndex(of: $0.date, in: plan, calendar: calendar) == index }
+        }
+        return on(0).max { $0.date < $1.date }
+            ?? on(-dayOneLeadDays).max { $0.date < $1.date }
+            ?? on(dayOneGraceDays).min { $0.date < $1.date }
     }
 
     /// Change in kilograms from day 1's weigh-in to the latest one on or
@@ -73,8 +77,8 @@ enum ProgramDayEngine {
         )
     }
 
-    /// The coming 1 January when it's December, else the start of today,
-    /// so the first plan defaults to the start Isac is aiming at.
+    /// The coming 1 January when it's December, else the start of today:
+    /// a plan made in December is almost always for the new year.
     static func defaultStart(now: Date, calendar: Calendar) -> Date {
         let today = calendar.startOfDay(for: now)
         guard calendar.component(.month, from: today) == 12,
@@ -84,7 +88,8 @@ enum ProgramDayEngine {
         return newYear
     }
 
-    private static func days(from start: Date, to date: Date, calendar: Calendar) -> Int {
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: date)).day ?? 0
+    /// Days from day 1 to `date`: 0 on day 1, negative before it.
+    private static func dayIndex(of date: Date, in plan: ProgramPlan, calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: plan.start(in: calendar), to: calendar.startOfDay(for: date)).day ?? 0
     }
 }

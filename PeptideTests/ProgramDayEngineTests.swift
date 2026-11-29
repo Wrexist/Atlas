@@ -16,7 +16,7 @@ final class ProgramDayEngineTests: XCTestCase {
     }
 
     private var plan: ProgramPlan {
-        ProgramPlan(start: date(2027, 1, 1, hour: 0), lengthDays: 84, updatedAt: date(2026, 12, 1))
+        ProgramPlan(start: date(2027, 1, 1, hour: 0), lengthDays: 84, updatedAt: date(2026, 12, 1), calendar: calendar)
     }
 
     // MARK: - Status
@@ -39,7 +39,7 @@ final class ProgramDayEngineTests: XCTestCase {
 
     func test_status_acrossSpringForward_staysOneDayPerDate() {
         // Stockholm moves its clocks on 28 March 2027; the day count must not skip.
-        let spring = ProgramPlan(start: date(2027, 3, 20, hour: 0), lengthDays: 84, updatedAt: date(2027, 3, 1))
+        let spring = ProgramPlan(start: date(2027, 3, 20, hour: 0), lengthDays: 84, updatedAt: date(2027, 3, 1), calendar: calendar)
         XCTAssertEqual(ProgramDayEngine.status(of: spring, on: date(2027, 3, 29, hour: 1), calendar: calendar), .running(day: 10, length: 84))
     }
 
@@ -97,6 +97,43 @@ final class ProgramDayEngineTests: XCTestCase {
         ]
         let change = try XCTUnwrap(ProgramDayEngine.weightChange(history, plan: plan, on: date(2027, 1, 10, hour: 12), calendar: calendar))
         XCTAssertEqual(change, -0.5, accuracy: 0.001)
+    }
+
+    func test_weightChange_weighInOnDayTwo_keepsDayOneAsBaseline() throws {
+        let history = [
+            WeightEntry(date: date(2027, 1, 1, hour: 7), kg: 84.0),
+            WeightEntry(date: date(2027, 1, 2, hour: 7), kg: 83.6),
+        ]
+        let change = try XCTUnwrap(ProgramDayEngine.weightChange(history, plan: plan, on: date(2027, 1, 2, hour: 12), calendar: calendar))
+        XCTAssertEqual(change, -0.4, accuracy: 0.001)
+    }
+
+    func test_start_inAnotherTimeZone_staysTheSameCalendarDay() {
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        let morning = newYork.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 8))!
+        XCTAssertEqual(ProgramDayEngine.status(of: plan, on: morning, calendar: newYork), .running(day: 1, length: 84))
+    }
+
+    func test_waist_movedStartDay_isAskedAgain() {
+        var moved = plan
+        moved.waistLoggedDay = moved.startDay
+        XCTAssertTrue(moved.waistLogged)
+        moved.startDay = "2027-01-04"
+        XCTAssertFalse(moved.waistLogged)
+    }
+
+    func test_mergeProgram_newerPlanKeepsOlderWaistTickForSameDay() {
+        var ticked = plan
+        ticked.waistLoggedDay = plan.startDay
+        var newer = plan
+        newer.lengthDays = 56
+        newer.updatedAt = date(2026, 12, 20)
+
+        let merged = ProfileMergeEngine.mergeProgram(ticked, newer)
+
+        XCTAssertEqual(merged?.lengthDays, 56)
+        XCTAssertEqual(merged?.waistLogged, true)
     }
 
     func test_weightChange_onlyDayOneWeighIn_isNil() {

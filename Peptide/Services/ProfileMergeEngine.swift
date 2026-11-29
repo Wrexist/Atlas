@@ -28,7 +28,7 @@ enum ProfileMergeEngine {
         merged.minimumDay = mergeMinimumDay(primary.minimumDay, other.minimumDay)
         merged.trainingPreferences = merged.trainingPreferences ?? other.trainingPreferences
         mergeGoalDate(from: other, into: &merged)
-        merged.program = [primary.program, other.program].compactMap { $0 }.max { $0.updatedAt < $1.updatedAt }
+        merged.program = mergeProgram(primary.program, other.program)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -292,6 +292,17 @@ enum ProfileMergeEngine {
         if let mine = merged.goalDateUpdatedAt, mine >= theirs { return }
         merged.goalDate = other.goalDate
         merged.goalDateUpdatedAt = theirs
+    }
+
+    /// The newer plan wins, keeping a waist tick the other device saved
+    /// for the same day 1.
+    static func mergeProgram(_ mine: ProgramPlan?, _ theirs: ProgramPlan?) -> ProgramPlan? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        var (newer, older) = mine.updatedAt >= theirs.updatedAt ? (mine, theirs) : (theirs, mine)
+        if !newer.waistLogged, older.waistLogged, older.startDay == newer.startDay {
+            newer.waistLoggedDay = older.waistLoggedDay
+        }
+        return newer
     }
 
     private static var recordLists: [RecordList] {

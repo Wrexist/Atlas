@@ -1265,9 +1265,17 @@ final class DataStore {
     /// Saves the training period and points the goal date at its last
     /// day, so Today's countdown and "Day X of N" agree.
     func setProgram(_ plan: ProgramPlan) {
+        if let saved = profile.program, saved.isSame(as: plan) { return }
         profile.program = plan
-        profile.goalDate = ProgramDayEngine.lastDay(of: plan, calendar: .current)
-        profile.goalDateUpdatedAt = Date()
+        setGoalDate(ProgramDayEngine.lastDay(of: plan, calendar: .current))
+    }
+
+    /// Ticks day 1's waist off without touching the rest of the plan.
+    func markProgramWaistLogged() {
+        guard var plan = profile.program, !plan.waistLogged else { return }
+        plan.waistLoggedDay = plan.startDay
+        plan.updatedAt = Date()
+        profile.program = plan
         save()
     }
 

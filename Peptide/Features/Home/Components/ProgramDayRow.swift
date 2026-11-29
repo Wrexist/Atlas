@@ -70,8 +70,9 @@ struct ProgramDayRow: View {
             return String(localized: "Weigh in, photos and waist", comment: "Today row detail while day 1's measurements are still missing")
         }
         guard let weightChangeKg, case .running = status else { return nil }
-        let sign = weightChangeKg < 0 ? "−" : "+"
         let amount = unit.weightLabel(abs(weightChangeKg), fractionDigits: 1)
+        // Signed after rounding, so a change too small to show reads ±0.
+        let sign = amount == unit.weightLabel(0, fractionDigits: 1) ? "±" : (weightChangeKg < 0 ? "−" : "+")
         return String(localized: "\(sign)\(amount) since day 1", comment: "Today row detail: weight change since the training period's first day, e.g. −2.1 kg since day 1")
     }
 }

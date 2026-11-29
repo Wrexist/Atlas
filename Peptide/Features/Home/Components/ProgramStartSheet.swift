@@ -9,7 +9,9 @@ struct ProgramStartSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var start = Date()
     @State private var lengthDays = ProgramPlan.defaultLengthDays
-    @State private var waistLogged = false
+    /// The day 1 whose waist was saved; a moved start asks again.
+    @State private var waistLoggedDay: String?
+    @State private var loaded = false
     @State private var showWeight = false
     @State private var showWaist = false
     @State private var showCamera = false
@@ -18,7 +20,7 @@ struct ProgramStartSheet: View {
     private let calendar = Calendar.current
 
     private var draft: ProgramPlan {
-        ProgramPlan(start: calendar.startOfDay(for: start), lengthDays: lengthDays, waistLogged: waistLogged, updatedAt: Date())
+        ProgramPlan(start: start, lengthDays: lengthDays, waistLoggedDay: waistLoggedDay, updatedAt: Date(), calendar: calendar)
     }
 
     private var dayOne: ProgramDayEngine.DayOne {
@@ -55,8 +57,10 @@ struct ProgramStartSheet: View {
         }
         .sheet(isPresented: $showWaist) {
             BodyMeasurementEntrySheet(biomarker: .waist, unit: dataStore.profile.bodyMetrics.unit) {
-                waistLogged = true
-                if dataStore.profile.program != nil { dataStore.setProgram(draft) }
+                waistLoggedDay = draft.startDay
+                // Ticks the saved plan only when it has this same day 1;
+                // a draft with a new start waits for Save.
+                if dataStore.profile.program?.startDay == draft.startDay { dataStore.markProgramWaistLogged() }
             }
         }
         .fullScreenCover(isPresented: $showCamera) {
@@ -149,11 +153,14 @@ struct ProgramStartSheet: View {
         .accessibilityValue(done ? Text("Done") : Text("Not done"))
     }
 
+    /// Once: returning from the camera must not undo unsaved edits.
     private func load() {
+        guard !loaded else { return }
+        loaded = true
         if let plan = dataStore.profile.program {
-            start = plan.start
+            start = plan.start(in: calendar)
             lengthDays = plan.lengthDays
-            waistLogged = plan.waistLogged
+            waistLoggedDay = plan.waistLoggedDay
         } else {
             start = ProgramDayEngine.defaultStart(now: Date(), calendar: calendar)
         }

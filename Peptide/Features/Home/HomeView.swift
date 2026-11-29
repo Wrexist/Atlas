@@ -1151,7 +1151,7 @@ struct HomeView: View {
                     GoalCountdownCard(
                         goalDate: dataStore.profile.goalDate,
                         primaryGoal: dataStore.profile.primaryGoal,
-                        startDate: dataStore.profile.program?.start ?? dataStore.profile.memberSince
+                        startDate: dataStore.profile.program?.start(in: .current) ?? dataStore.profile.memberSince
                     )
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.98))
