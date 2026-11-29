@@ -28,7 +28,9 @@ struct WorkoutRecapExercisesView: View {
                                         Spacer(minLength: 0)
                                         Image(systemName: "chevron.right").accessibilityHidden(true)
                                     }
-                                    ForEach(entry.sets) { set in RecapSetRow(set: set, unit: unit) }
+                                    ForEach(entry.sets) { set in
+                                        RecapSetRow(set: set, number: summary.session.workingNumber(of: set, inEntry: entry.id), unit: unit)
+                                    }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -54,6 +56,10 @@ struct WorkoutRecapExercisesView: View {
 
 struct RecapSetRow: View {
     let set: SetEntry
+    /// Its place among the entry's working sets, as the live workout
+    /// numbers it; nil for a warm-up. `set.index` counts warm-ups too, so
+    /// a filtered list read "Set 3, 4, 5" with nothing before them.
+    let number: Int?
     let unit: MeasurementUnit
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -62,11 +68,10 @@ struct RecapSetRow: View {
         }.font(AppFont.subheadline).accessibilityElement(children: .combine)
     }
 
-    /// "Set 2 · Warm-up · Unfinished".
+    /// "Set 2 · Unfinished", or "Warm-up".
     private var title: String {
         [
-            String(localized: "Set \(set.index)"),
-            set.isWarmup ? String(localized: "Warm-up") : nil,
+            number.map { String(localized: "Set \($0)") } ?? String(localized: "Warm-up"),
             set.completed ? nil : String(localized: "Unfinished"),
         ].compactMap { $0 }.joined(separator: " · ")
     }
@@ -85,7 +90,10 @@ struct WorkoutRecapExerciseDetail: View {
                     Text("Warm-ups and unfinished sets are excluded from completion totals.")
                         .font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
                     ForEach(entry.sets.sorted { $0.index < $1.index }) { set in
-                        GlassCard { RecapSetRow(set: set, unit: unit).frame(maxWidth: .infinity, alignment: .leading) }
+                        GlassCard {
+                            RecapSetRow(set: set, number: entry.workingNumber(of: set), unit: unit)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     if let note = entry.note, !note.isEmpty { Text(note).font(AppFont.body) }
                 }
@@ -131,7 +139,7 @@ struct WorkoutMuscleDetailsView: View {
         Text("Trained muscles").font(AppFont.headline)
         ForEach(summary.muscles) { muscle in
             NavigationLink {
-                WorkoutMuscleContributionsView(muscle: muscle, unit: unit)
+                WorkoutMuscleContributionsView(muscle: muscle, session: summary.session, unit: unit)
             } label: {
                 GlassCard {
                     HStack(spacing: Spacing.md) {
@@ -155,6 +163,7 @@ struct WorkoutMuscleDetailsView: View {
 
 struct WorkoutMuscleContributionsView: View {
     let muscle: WorkoutRecapEngine.Muscle
+    let session: WorkoutSession
     let unit: MeasurementUnit
     var body: some View {
         ScrollView {
@@ -165,7 +174,9 @@ struct WorkoutMuscleContributionsView: View {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             Text(contribution.name).font(AppFont.headline)
                             Text(contribution.role.displayName).font(AppFont.subheadline)
-                            ForEach(contribution.sets) { set in RecapSetRow(set: set, unit: unit) }
+                            ForEach(contribution.sets) { set in
+                                RecapSetRow(set: set, number: session.workingNumber(of: set, inEntry: contribution.entryID), unit: unit)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }

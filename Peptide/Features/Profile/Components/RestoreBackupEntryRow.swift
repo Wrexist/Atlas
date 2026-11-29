@@ -13,6 +13,7 @@ struct RestoreBackupEntryRow: View {
             icon: "tray.and.arrow.down.fill",
             title: "Restore from backup",
             subtitle: subtitle,
+            surface: .card,
             action: onTap
         )
         .accessibilityHint("Opens the restore-from-backup flow.")

@@ -102,6 +102,18 @@ final class AIResearchServiceTests: XCTestCase {
         XCTAssertTrue(text.hasSuffix(AIResearchService.truncationNote))
     }
 
+    func test_reply_refusalStop_throwsDeclinedNotRetryable() async {
+        MockURLProtocol.handler = { request in
+            (Self.ok(for: request), Data(Fixtures.refusalReply.utf8))
+        }
+        await XCTAssertThrowsErrorAsyncResearch(try await service.reply(history: [], newUserPrompt: "hi", in: [])) { error in
+            guard case .declined = error as? AIResearchService.ChatError else {
+                return XCTFail("Expected .declined, got \(error)")
+            }
+            XCTAssertFalse(AIResearchService.ChatError.declined.isRetryable)
+        }
+    }
+
     func test_reply_endTurnStop_isNotMarkedTruncated() async throws {
         MockURLProtocol.handler = { request in
             (Self.ok(for: request), Data(Fixtures.helloReply.utf8))
@@ -591,6 +603,13 @@ private enum Fixtures {
       "content": [
         { "type": "text", "text": "Hello! How can I help with peptide research today?" }
       ]
+    }
+    """
+
+    static let refusalReply = """
+    {
+      "content": [],
+      "stop_reason": "refusal"
     }
     """
 

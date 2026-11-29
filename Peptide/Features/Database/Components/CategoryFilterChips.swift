@@ -16,7 +16,6 @@ struct CategoryFilterChips: View {
                     GlassChip(
                         category.localizedTitle,
                         icon: category.iconName,
-                        tint: category.color,
                         isSelected: selected == category
                     ) {
                         onSelect(category)

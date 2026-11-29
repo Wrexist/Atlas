@@ -391,7 +391,9 @@ struct FridgeView: View {
         var moved = item
         moved.place = place
         if place == .freezer {
-            moved.expiresOn = FridgeEngine.expiry(from: .now, shelfDays: FridgeEngine.defaultShelfDays(place: .freezer, pantryKey: nil), calendar: calendar)
+            moved.expiresOn = FridgeEngine.freezerExpiry(
+                from: item.expiresOn, product: store.product(for: item), now: .now, calendar: calendar
+            )
         }
         AppAnimation.with(AppAnimation.springSnappy) { store.update(moved) }
         Haptics.impact(.light)

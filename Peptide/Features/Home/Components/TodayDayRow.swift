@@ -35,7 +35,7 @@ struct TodayDayRow: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(isDisabled ? AppColor.textTertiary : AppColor.accentLight)
+                .foregroundStyle(isDisabled ? AppColor.textTertiary.opacity(0.35) : AppColor.accentLight)
                 .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.9))

@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// One glass logged with a single tap, kept so its toast can undo it.
+struct WaterGlassLog: Equatable {
+    let id = UUID()
+    let fluidOunces: Double
+    let date: Date
+}
+
 enum AppTab: String, CaseIterable {
     /// Daily action hub — doses, meals, check-in. Was `.home`
     /// (renamed in Phase 32 to be verb-forward). `selectedTab`
@@ -90,9 +97,22 @@ final class AppState {
     /// Set by `peptidex://quick/<action>` links; `PeptideApp` performs it
     /// through `QuickActionRouter` and clears it.
     var pendingQuickAction: QuickAction?
+    /// A glass the home-screen "Log water" shortcut logged; Today shows
+    /// its confirmation with Undo and clears it.
+    var pendingWaterToast: WaterGlassLog?
     /// The meal scanner or weight entry, opened by a quick action and
     /// presented from the root over whichever tab is active.
     var presentedQuickSheet: QuickActionSheet?
+    /// Bumped each time a route lands on Today or Meals. Both tabs go
+    /// back to today's date on it: a reminder, widget or link means now,
+    /// and a past day left open since last night would log there.
+    private(set) var todayRequest = 0
+
+    /// Selects `tab` showing today rather than a browsed past day.
+    func openOnToday(_ tab: AppTab) {
+        selectedTab = tab
+        todayRequest &+= 1
+    }
     /// True while `ActiveWorkoutView` is on screen. It signals rest end
     /// itself, so the system banner for it is suppressed only then.
     var isActiveWorkoutVisible = false
@@ -174,18 +194,18 @@ enum DeepLinkRouter {
             // presents the dose-logging sheet.
             guard let entryUUID = UUID(uuidString: url.lastPathComponent) else { return false }
             appState.dismissModalsForRouting()
-            appState.selectedTab = .today
+            appState.openOnToday(.today)
             appState.afterRoutingDismissals { appState.pendingDoseLogEntryId = entryUUID }
         case "weekly":
             // Weekly recap notification → `peptidex://weekly/current`.
             appState.dismissModalsForRouting()
-            appState.selectedTab = .today
+            appState.openOnToday(.today)
             appState.afterRoutingDismissals { appState.pendingWeeklyRecap = true }
         case "today":
             // Home-screen dose/compliance widgets and dose reminders →
             // land on Today.
             appState.dismissModalsForRouting()
-            appState.selectedTab = .today
+            appState.openOnToday(.today)
         case "train":
             // Reserved for workout reminders and a future training
             // widget — lands on the Train tab, where the resume banner
@@ -195,7 +215,7 @@ enum DeepLinkRouter {
         case "meals":
             // Nutrition widget → the Meals tab's log-entry pickers.
             appState.dismissModalsForRouting()
-            appState.selectedTab = .meals
+            appState.openOnToday(.meals)
         case "habits":
             // Habit reminders → the Habits tab, where the habit is ticked.
             appState.dismissModalsForRouting()

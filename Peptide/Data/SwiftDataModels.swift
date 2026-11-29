@@ -115,7 +115,8 @@ final class StoredProtocol {
         let schedule: ProtocolSchedule
         let overrides: [UUID: ProtocolSchedule]
         let washoutWeeks: Int
-        if let wrapped = try? sdDecoder.decode(EncodedSchedule.self, from: scheduleData) {
+        let wrapped = try? sdDecoder.decode(EncodedSchedule.self, from: scheduleData)
+        if let wrapped {
             schedule = wrapped.defaultSchedule
             overrides = wrapped.decodedOverrides
             washoutWeeks = wrapped.decodedWashoutWeeks
@@ -131,6 +132,7 @@ final class StoredProtocol {
             peptides: peptides,
             schedule: schedule,
             peptideSchedules: overrides,
+            peptideDoses: PeptideProtocol.dosesByID(wrapped?.doses ?? [:]),
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: startDate,
@@ -141,7 +143,9 @@ final class StoredProtocol {
             forkedFromStackId: forkedFromStackIdString.flatMap(UUID.init(uuidString:)),
             // Legacy rows predate `createdAt`; `startDate` is the same on
             // every device, so the backfill written by `update` agrees.
-            createdAt: createdAt ?? startDate
+            createdAt: createdAt ?? startDate,
+            pausedIntervals: wrapped?.pausedIntervals ?? [],
+            pausedSince: wrapped?.pausedSince
         )
     }
 }
@@ -158,6 +162,12 @@ private struct EncodedSchedule: Codable {
     /// single-cycle behaviour exactly. Encoded only when non-zero
     /// so the blob stays compact for the typical non-cycling case.
     let washoutWeeks: Int?
+    /// Pause history, carried in the blob like the wash-out so adding it
+    /// needs no SwiftData migration. Absent on rows written before it.
+    let pausedIntervals: [DateInterval]?
+    let pausedSince: Date?
+    /// Per-peptide doses keyed by UUID string; absent on older rows.
+    let doses: [String: String]?
 
     init(from proto: PeptideProtocol) {
         self.defaultSchedule = proto.schedule
@@ -169,6 +179,9 @@ private struct EncodedSchedule: Codable {
             )
         }
         self.washoutWeeks = proto.washoutWeeks > 0 ? proto.washoutWeeks : nil
+        self.pausedIntervals = proto.pausedIntervals.isEmpty ? nil : proto.pausedIntervals
+        self.pausedSince = proto.pausedSince
+        self.doses = proto.peptideDoses.isEmpty ? nil : PeptideProtocol.dosesByKey(proto.peptideDoses)
     }
 
     var decodedOverrides: [UUID: ProtocolSchedule] {
@@ -244,6 +257,10 @@ final class StoredEntry {
     }
 
     func update(from entry: ProtocolEntry) throws {
+        // A scheduled dose's id is its local wall-clock slot, so the same
+        // id can come back at a new absolute time after a zone change.
+        assignIfChanged(self, \.date, entry.date)
+        assignIfChanged(self, \.protocolId, entry.protocolId)
         assignIfChanged(self, \.completed, entry.completed)
         assignIfChanged(self, \.actualDose, entry.actualDose)
         assignIfChanged(self, \.actualTime, entry.actualTime)
@@ -411,8 +428,16 @@ final class StoredProfile {
     /// also skips encoding the slices a save didn't touch. Without a
     /// baseline every column is written. Returns false when a column this
     /// build can't read kept an edit from being written.
+    ///
+    /// `writeLog` lets a column still holding exactly this build's last
+    /// clean write skip the readability check and the merge with stored
+    /// records, which decode and parse the whole column.
     @discardableResult
-    func update(from profile: UserProfile, since baseline: UserProfile? = nil) throws -> Bool {
+    func update(
+        from profile: UserProfile,
+        since baseline: UserProfile? = nil,
+        writeLog: ProfileColumnWriteLog? = nil
+    ) throws -> Bool {
         // Assign only what actually changed. Every property assignment
         // marks its CloudKit record field dirty and ships it on the next
         // sync — and an untouched field is exactly what lets CloudKit
@@ -446,15 +471,18 @@ final class StoredProfile {
         } ?? true
         var residualWritten = true
         if residualEdited {
-            if holdsUnreadable(ProfileExtension.self, at: \.extensionData, arrays: Self.residualArrays, replacingWith: residual) {
+            if writeLog?.holdsCleanWrite(extensionData, at: \.extensionData) == true {
+                assign(\.extensionData, residual)
+                writeLog?.record(residual, encoded: residual, at: \.extensionData)
+            } else if holdsUnreadable(ProfileExtension.self, at: \.extensionData, arrays: Self.residualArrays, replacingWith: residual) {
                 residualWritten = false
             } else {
-                assign(\.extensionData, ProfileColumnCompat.preserving(
-                    residual, stored: extensionData, arrays: Self.residualArrays
-                ))
+                let merged = ProfileColumnCompat.preserving(residual, stored: extensionData, arrays: Self.residualArrays)
+                assign(\.extensionData, merged)
+                writeLog?.record(merged, encoded: residual, at: \.extensionData)
             }
         }
-        let slicesWritten = try writeSlices(from: profile, since: baseline, assign: { keyPath, value in
+        let slicesWritten = try writeSlices(from: profile, since: baseline, writeLog: writeLog, assign: { keyPath, value in
             assign(keyPath, value)
         })
         assign(\.singletonKey, Self.canonicalSingletonKey)
@@ -471,6 +499,7 @@ final class StoredProfile {
     private func writeSlices(
         from profile: UserProfile,
         since baseline: UserProfile? = nil,
+        writeLog: ProfileColumnWriteLog? = nil,
         assign: ((ReferenceWritableKeyPath<StoredProfile, Data?>, Data?) -> Void)? = nil
     ) throws -> Bool {
         let set: (ReferenceWritableKeyPath<StoredProfile, Data?>, Data?) -> Void =
@@ -485,11 +514,18 @@ final class StoredProfile {
             if let baseline, slice(baseline) == value { return }
             let data = try sdEncoder.encode(value)
             guard assign != nil else { return set(keyPath, data) }
+            if writeLog?.holdsCleanWrite(self[keyPath: keyPath], at: keyPath) == true {
+                set(keyPath, data)
+                writeLog?.record(data, encoded: data, at: keyPath)
+                return
+            }
             if holdsUnreadable(T.self, at: keyPath, arrays: arrays, replacingWith: data) {
                 wroteAll = false
                 return
             }
-            set(keyPath, ProfileColumnCompat.preserving(data, stored: self[keyPath: keyPath], arrays: arrays))
+            let merged = ProfileColumnCompat.preserving(data, stored: self[keyPath: keyPath], arrays: arrays)
+            set(keyPath, merged)
+            writeLog?.record(merged, encoded: data, at: keyPath)
         }
         try write(\.mealsData, arrays: Self.mealsArrays) {
             MealsSlice(mealHistory: $0.mealHistory, dailyConsumption: $0.dailyConsumption)
@@ -722,6 +758,7 @@ final class StoredProfile {
             biometricLockEnabled: biometricLockEnabled,
             bodyMetrics: metrics,
             nutritionTargets: ext.nutritionTargets,
+            checklistGoals: ext.checklistGoals,
             emailSubscription: ext.emailSubscription,
             weightHistory: slice(weightHistoryData, arrays: Self.weightArrays, legacy: ext.weightHistory),
             progressPhotoFilenames: ext.progressPhotoFilenames,
@@ -749,6 +786,7 @@ final class StoredProfile {
             todayLayout: ext.todayLayout,
             trainingPreferences: ext.trainingPreferences,
             goalDate: ext.goalDate,
+            goalDateUpdatedAt: ext.goalDateUpdatedAt,
             habits: habitsSlice.habits,
             habitEntries: habitsSlice.habitEntries,
             atlasScore: momentum.atlasScore,
@@ -787,6 +825,28 @@ struct ProfileArrayField {
                 return left == right
             }
         )
+    }
+}
+
+/// Profile columns whose stored bytes are exactly what this build last
+/// encoded, with nothing a newer build or another device wrote kept in
+/// them. Such a column is readable and holds no foreign records, so the
+/// next save can write over it without decoding it first or merging the
+/// stored records back, both of which parse the whole column (a year of
+/// meals on every water tap). Any other change to the bytes, such as a
+/// CloudKit import, no longer matches and takes the full path.
+final class ProfileColumnWriteLog {
+    private var cleanBytes: [ReferenceWritableKeyPath<StoredProfile, Data?>: Data] = [:]
+
+    func holdsCleanWrite(_ stored: Data?, at keyPath: ReferenceWritableKeyPath<StoredProfile, Data?>) -> Bool {
+        guard let stored, let clean = cleanBytes[keyPath] else { return false }
+        return stored == clean
+    }
+
+    /// `written` is what went into the column, `encoded` this build's own
+    /// encoding; they differ when stored records were kept.
+    func record(_ written: Data, encoded: Data, at keyPath: ReferenceWritableKeyPath<StoredProfile, Data?>) {
+        cleanBytes[keyPath] = written == encoded ? written : nil
     }
 }
 
@@ -950,6 +1010,8 @@ extension FoodLibrarySlice {
 /// default value).
 private struct ProfileExtension: Codable {
     var nutritionTargets: NutritionTargets? = nil
+    /// Today's checklist water goal and counted meals; nil keeps the defaults.
+    var checklistGoals: DailyChecklistGoals? = nil
     var emailSubscription: EmailSubscription? = nil
     var weightHistory: [WeightEntry] = []
     var progressPhotoFilenames: [String] = []
@@ -998,6 +1060,8 @@ private struct ProfileExtension: Codable {
     /// User-committed goal completion date from the onboarding "By
     /// when?" step. Optional so older sidecar blobs decode cleanly.
     var goalDate: Date? = nil
+    /// When the goal date was last set or cleared; drives the merge.
+    var goalDateUpdatedAt: Date? = nil
     /// User-defined habits surfaced on Home. Optional in encoded form
     /// (defaults to empty) so legacy sidecar blobs decode cleanly.
     var habits: [Habit] = []
@@ -1040,6 +1104,7 @@ private struct ProfileExtension: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         nutritionTargets = try c.decodeIfPresent(NutritionTargets.self, forKey: .nutritionTargets)
+        checklistGoals = try c.decodeIfPresent(DailyChecklistGoals.self, forKey: .checklistGoals)
         emailSubscription = try c.decodeIfPresent(EmailSubscription.self, forKey: .emailSubscription)
         weightHistory = try c.decodeIfPresent([WeightEntry].self, forKey: .weightHistory) ?? []
         progressPhotoFilenames = try c.decodeIfPresent([String].self, forKey: .progressPhotoFilenames) ?? []
@@ -1063,6 +1128,7 @@ private struct ProfileExtension: Codable {
         weeklySummaryOptInConfirmed = try c.decodeIfPresent(Bool.self, forKey: .weeklySummaryOptInConfirmed) ?? false
         weeklySummaries = try c.decodeIfPresent([String: WeeklySummary].self, forKey: .weeklySummaries)
         goalDate = try c.decodeIfPresent(Date.self, forKey: .goalDate)
+        goalDateUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .goalDateUpdatedAt)
         habits = try c.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try c.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
         atlasScore = try c.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0
@@ -1087,6 +1153,7 @@ private struct ProfileExtension: Codable {
     static func residual(of profile: UserProfile) -> ProfileExtension {
         var ext = ProfileExtension()
         ext.nutritionTargets = profile.nutritionTargets
+        ext.checklistGoals = profile.checklistGoals
         ext.emailSubscription = profile.emailSubscription
         ext.progressPhotoFilenames = profile.progressPhotoFilenames
         ext.workoutHistory = profile.workoutHistory
@@ -1102,6 +1169,7 @@ private struct ProfileExtension: Codable {
         ext.weeklySummaryEnabled = profile.weeklySummaryEnabled
         ext.weeklySummaryOptInConfirmed = profile.weeklySummaryOptInConfirmed
         ext.goalDate = profile.goalDate
+        ext.goalDateUpdatedAt = profile.goalDateUpdatedAt
         ext.supplements = profile.supplements
         ext.workoutTypeOverrides = profile.workoutTypeOverrides
         ext.customPeptides = profile.customPeptides

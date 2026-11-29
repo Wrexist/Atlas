@@ -35,6 +35,7 @@ struct HabitsView: View {
     private struct Row: Identifiable {
         let habit: Habit
         let summary: HabitsService.Summary
+        let weekly: (count: Int, target: Int)?
         let columns: [[HabitsService.HeatmapStatus?]]
         let heatmapStart: Date?
         var id: UUID { habit.id }
@@ -73,11 +74,17 @@ struct HabitsView: View {
                         emptyState
                             .padding(.top, Spacing.lg)
                     } else {
-                        habitsSummaryHeader(rows: visibleRows)
+                        // Held until the rows land: built from the empty
+                        // first frame, the ring would go 0 to 1 and replay
+                        // the completion pulse for a day finished hours ago.
+                        if !visibleRows.isEmpty {
+                            habitsSummaryHeader(rows: visibleRows)
+                        }
                         ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
                             HabitRowCard(
                                 habit: row.habit,
                                 summary: row.summary,
+                                weekly: row.weekly,
                                 onToggleToday: {
                                     dataStore.toggleHabitEntry(habitId: row.habit.id)
                                 },
@@ -223,9 +230,10 @@ struct HabitsView: View {
         let entries = dataStore.profile.habitEntries
         let next = habits.map { habit in
             let summary = HabitsService.summary(for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays)
+            let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
             let days = HabitsService.heatmap(for: habit, entries: entries, dayCount: 182)
             let columns = HabitsService.heatmapColumns(from: days)
-            return Row(habit: habit, summary: summary, columns: columns, heatmapStart: days.first?.date)
+            return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)
         }
         // Rows land a transaction after the toggle that changed them, so the
         // stats only roll and the heatmap only fades if this one animates.

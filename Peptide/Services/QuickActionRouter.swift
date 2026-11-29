@@ -18,9 +18,10 @@ enum QuickActionRouter {
         case .logWeight:
             appState.afterRoutingDismissals { appState.presentedQuickSheet = .logWeight }
         case .logWater:
-            logGlass(at: Date(), into: dataStore)
+            let log = logGlass(at: Date(), into: dataStore)
             Haptics.success()
-            appState.selectedTab = .today
+            appState.openOnToday(.today)
+            appState.afterRoutingDismissals { appState.pendingWaterToast = log }
         case .startWorkout:
             appState.selectedTab = .train
             if WorkoutSessionService.shared.activeSession == nil {
@@ -73,9 +74,11 @@ enum QuickActionRouter {
         return token
     }
 
-    private static func logGlass(at date: Date, into dataStore: DataStore) {
+    @discardableResult
+    private static func logGlass(at date: Date, into dataStore: DataStore) -> WaterGlassLog {
         let glass = TodayChecklistEngine.glassFluidOunces(for: dataStore.profile.bodyMetrics.unit)
         dataStore.logWater(fluidOunces: glass, date: date)
+        return WaterGlassLog(fluidOunces: glass, date: date)
     }
 }
 
@@ -107,7 +110,9 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingWorkoutActionStore.applyInProcess = { WorkoutActivityActionProcessor.drain() }
             PendingDoseLogStore.applyInProcess = { PendingDoseLogProcessor.drainAndReconcile() }
             PendingFastEndStore.applyInProcess = { FastingActivityActionProcessor.drain() }
+            PendingWaterLogStore.applyInProcess = { QuickActionRouter.drainPendingWater(into: IntentDataStore.resolve()) }
             registerDoseWindowCloseTask()
+            registerDayRolloverTask()
             workoutActionToken = WorkoutActivityActionProcessor.startObserving()
             doseLogToken = PendingDoseLogProcessor.startObserving()
             waterToken = QuickActionRouter.observePendingWater()
@@ -141,6 +146,32 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
                 // Out of budget: stop and complete once, so iOS suspends
                 // the app instead of terminating it and throttling later
                 // refreshes.
+                task.expirationHandler = {
+                    work.cancel()
+                    task.setTaskCompleted(success: false)
+                }
+            }
+        }
+    }
+
+    /// Rolls the widgets, the Watch and the dose Live Activities over to
+    /// the new day when iOS wakes the app for the refresh
+    /// `DayRolloverRefresh` scheduled; `handleAppActivation` asks for the
+    /// next one. Must be registered before launch finishes.
+    private func registerDayRolloverTask() {
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: DayRolloverRefresh.taskIdentifier,
+            using: .main
+        ) { task in
+            MainActor.assumeIsolated {
+                let ends = IntentDataStore.resolve().handleDayRollover()
+                // The app may be suspended once the task completes, so
+                // the Live Activity requests have to land first.
+                let work = Task {
+                    for end in ends { await end.value }
+                    guard !Task.isCancelled else { return }
+                    task.setTaskCompleted(success: true)
+                }
                 task.expirationHandler = {
                     work.cancel()
                     task.setTaskCompleted(success: false)

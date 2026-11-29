@@ -359,14 +359,20 @@ final class WeeklySummaryEngineTests: XCTestCase {
         let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.9)
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7)
         let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
-        XCTAssertEqual(headline, "Adherence up 20 points from last week")
+        XCTAssertEqual(headline, "Dose adherence up 20 points from last week")
     }
 
-    func test_changeHeadline_meaningfulComplianceDecrease_reportsDownDirection() {
-        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.6)
+    func test_changeHeadline_meaningfulComplianceDecrease_fallsThroughToNextSignal() {
+        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.6, hrvDelta: 5)
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.8)
         let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
-        XCTAssertEqual(headline, "Adherence down 20 points from last week")
+        XCTAssertEqual(headline, "HRV up 5 ms versus last week")
+    }
+
+    func test_changeHeadline_complianceDecreaseAlone_returnsNil() {
+        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.6)
+        let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.8)
+        XCTAssertNil(WeeklySummaryEngine.changeHeadline(current: current, previous: previous))
     }
 
     func test_changeHeadline_noiseLevelComplianceChange_fallsThroughToNil() {
@@ -383,7 +389,7 @@ final class WeeklySummaryEngineTests: XCTestCase {
         let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.7, currentStreak: 5)
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3)
         let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
-        XCTAssertEqual(headline, "Your streak grew by 2 days this week")
+        XCTAssertEqual(headline, "Your dose streak grew by 2 days this week")
     }
 
     func test_changeHeadline_streakShrinking_isNotReportedAsGrowth() {
@@ -423,7 +429,7 @@ final class WeeklySummaryEngineTests: XCTestCase {
         let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.9, currentStreak: 6, hrvDelta: 10)
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3, hrvDelta: nil)
         let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
-        XCTAssertEqual(headline, "Adherence up 20 points from last week")
+        XCTAssertEqual(headline, "Dose adherence up 20 points from last week")
     }
 
     func test_changeHeadline_priorityOrder_streakBeatsHRVWhenBothMeaningful() {
@@ -432,7 +438,7 @@ final class WeeklySummaryEngineTests: XCTestCase {
         let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.7, currentStreak: 6, hrvDelta: 10)
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3, hrvDelta: nil)
         let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
-        XCTAssertEqual(headline, "Your streak grew by 3 days this week")
+        XCTAssertEqual(headline, "Your dose streak grew by 3 days this week")
     }
 
     // MARK: - Week start parsing

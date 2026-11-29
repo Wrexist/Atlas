@@ -134,7 +134,7 @@ final class CycleCompletionServiceTests: XCTestCase {
     func test_restartWithSameID_resetsSuppression() {
         // A user who marks-complete + then restarts the same protocol
         // (same UUID, new startDate) should get fresh prompts when the
-        // new cycle ends, just like CycleMilestoneService.
+        // new cycle ends.
         let id = UUID()
         let firstCycle = PeptideProtocol(
             id: id, name: "Restart", peptides: [],

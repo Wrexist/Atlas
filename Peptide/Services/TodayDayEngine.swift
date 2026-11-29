@@ -41,6 +41,20 @@ enum TodayDayEngine {
         isToday || perDaySections.contains(section)
     }
 
+    /// Away from the app longer than this, a browsed past day gives way
+    /// to today on return: the user is back for now, not for the day
+    /// they were fixing before they left.
+    static let returnToTodayAfter: TimeInterval = 5 * 60
+
+    /// True when the app comes back from the background at `now` and
+    /// should show today: after `returnToTodayAfter`, or once the date
+    /// has changed.
+    static func returnsToToday(backgroundedAt: Date?, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard let backgroundedAt else { return false }
+        return now.timeIntervalSince(backgroundedAt) > returnToTodayAfter
+            || !calendar.isDate(backgroundedAt, inSameDayAs: now)
+    }
+
     /// Offset 0 or later is today — the picker never selects the future.
     static func isToday(offset: Int) -> Bool {
         offset >= 0

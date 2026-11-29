@@ -203,4 +203,35 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertEqual(london.component(.day, from: migrated), 5)
         XCTAssertEqual(london.component(.hour, from: migrated), 12)
     }
+
+    func test_search_ignoresAccents() {
+        let milk = FridgeProduct(name: "Mjölk")
+        let creme = FridgeProduct(name: "Crème fraîche")
+
+        XCTAssertEqual(FridgeEngine.search([milk, creme], query: "mjolk").map(\.id), [milk.id])
+        XCTAssertEqual(FridgeEngine.search([milk, creme], query: "CREME").map(\.id), [creme.id])
+    }
+
+    func test_freezerExpiry_usesTheFreezerShelfLifeItKeptLastTime() {
+        var chicken = FridgeProduct(name: "Kyckling")
+        chicken.learnShelfLife(60, in: .freezer)
+
+        let frozen = FridgeEngine.freezerExpiry(from: date(day: 31, hour: 12), product: chicken, now: date(), calendar: calendar)
+
+        XCTAssertEqual(frozen, calendar.date(byAdding: .day, value: 60, to: date(hour: 0)))
+    }
+
+    func test_freezerExpiry_withoutAShelfLife_givesTheFreezerDefault() {
+        let frozen = FridgeEngine.freezerExpiry(from: nil, product: nil, now: date(), calendar: calendar)
+
+        XCTAssertEqual(frozen, calendar.date(byAdding: .day, value: 90, to: date(hour: 0)))
+    }
+
+    func test_freezerExpiry_pastItsUseBy_keepsTheExpiredDate() {
+        let expired = date(day: 27, hour: 12)
+
+        let frozen = FridgeEngine.freezerExpiry(from: expired, product: nil, now: date(), calendar: calendar)
+
+        XCTAssertEqual(frozen, expired)
+    }
 }

@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Before this engine, three call sites each picked their own "one thing"
 /// with no arbitration between them: `CoachingMessageEngine` (recovery /
-/// sleep / dose coaching), `DailyScheduleEngine.DailyPlan.headline` (today's
+/// sleep / dose coaching), `DailyScheduleEngine.DailyPlan.headline(now:)` (today's
 /// dose-plan guidance), and habits — which had no "one thing" picker at all,
 /// since `CoachingMessageEngine` has never known habits exist. A user could
 /// see "You're on track" in the coaching card while a whole habit ring sat
@@ -77,7 +77,7 @@ enum PrimaryReasonEngine {
         /// rather than duplicated so the two engines never disagree about
         /// what "today" looks like.
         let coaching: CoachingMessageEngine.Context
-        /// `DailyScheduleEngine.DailyPlan.headline`. Pass `nil` when the
+        /// `DailyScheduleEngine.DailyPlan.headline(now:)`. Pass `nil` when the
         /// user has no protocols today at all (not merely none pending).
         let dailyPlanHeadline: String?
         let habitsDueCount: Int

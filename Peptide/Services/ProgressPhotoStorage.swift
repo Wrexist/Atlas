@@ -43,31 +43,31 @@ enum ProgressPhotoStorage {
 
     /// Persists the image to disk and returns a stable filename callers
     /// can hand to `dataStore.addProgressPhotoFilename(...)`. The
-    /// filename is timestamped + UUID so ordering by name still reads
-    /// chronologically without parsing the UUID portion.
-    static func save(_ image: UIImage, compressionQuality: CGFloat = 0.85) throws -> String {
+    /// filename is stamped with `takenAt` + UUID, so the photo is dated
+    /// and ordered by when it was taken, not when it was imported.
+    static func save(_ image: UIImage, takenAt: Date = Date(), compressionQuality: CGFloat = 0.85) throws -> String {
         guard let data = downscaled(image).jpegData(compressionQuality: compressionQuality) else {
             throw Failure.encoding
         }
-        return try write(data)
+        return try write(data, takenAt: takenAt)
     }
 
     /// Decodes, downscales and encodes off the main actor, then writes.
     /// Preferred over `save(_:)` from UI code: the picker hands back raw
     /// camera data, and decoding a 48 MP JPEG on the main thread is a
     /// visible stall on its own, before any resize.
-    static func save(imageData: Data, compressionQuality: CGFloat = 0.85) async throws -> String {
+    static func save(imageData: Data, takenAt: Date, compressionQuality: CGFloat = 0.85) async throws -> String {
         let encoded = await Task.detached(priority: .userInitiated) { () -> Data? in
             guard let image = UIImage(data: imageData) else { return nil }
             return downscaled(image).jpegData(compressionQuality: compressionQuality)
         }.value
         guard let encoded else { throw Failure.decoding }
-        return try write(encoded)
+        return try write(encoded, takenAt: takenAt)
     }
 
-    private static func write(_ data: Data) throws -> String {
+    private static func write(_ data: Data, takenAt: Date) throws -> String {
         let directory = try ensureDirectory()
-        let filename = generateFilename()
+        let filename = generateFilename(at: takenAt)
         let url = directory.appendingPathComponent(filename)
         do {
             // Complete protection: photos are only read by the in-app
@@ -183,8 +183,8 @@ enum ProgressPhotoStorage {
         return folder
     }
 
-    private static func generateFilename() -> String {
-        let stamp = Int(Date().timeIntervalSince1970)
+    private static func generateFilename(at takenAt: Date) -> String {
+        let stamp = Int(takenAt.timeIntervalSince1970)
         let suffix = UUID().uuidString.prefix(6)
         return "progress-\(stamp)-\(suffix).jpg"
     }

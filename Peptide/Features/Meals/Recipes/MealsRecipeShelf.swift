@@ -8,6 +8,10 @@ struct MealsRecipeShelf: View {
     var logDay = Date()
 
     @Environment(DataStore.self) private var dataStore
+    @State private var loggedEntry: MealEntry?
+    @State private var toastMessage: LocalizedStringResource = ""
+    @State private var isToastShowing = false
+    @State private var toastID = 0
 
     private var favorites: [LibraryRecipe] {
         let ids = dataStore.profile.favoriteRecipeIDs
@@ -42,7 +46,7 @@ struct MealsRecipeShelf: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Spacing.md) {
                     ForEach(favorites.isEmpty ? forNow : favorites) { recipe in
-                        RecipeShelfCard(recipe: recipe, logDay: logDay)
+                        RecipeShelfCard(recipe: recipe, logDay: logDay, onLogged: showUndo)
                     }
                 }
                 .scrollTargetLayout()
@@ -55,6 +59,31 @@ struct MealsRecipeShelf: View {
             .scrollClipDisabled()
         }
         .appAnimation(AppAnimation.springSnappy, value: favorites.map(\.id))
+        .overlay(alignment: .top) {
+            SyncToast(
+                isShowing: $isToastShowing,
+                message: toastMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undoLog),
+                presentationID: toastID
+            )
+        }
+    }
+
+    /// The plus logs from a corner of a scrolling card, so a stray tap
+    /// gets an Undo rather than a meal to hunt down in the diary.
+    private func showUndo(_ entry: MealEntry) {
+        loggedEntry = entry
+        toastMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        toastID += 1
+        AppAnimation.with(AppAnimation.toast) { isToastShowing = true }
+    }
+
+    private func undoLog() {
+        guard let loggedEntry else { return }
+        self.loggedEntry = nil
+        AppAnimation.with(AppAnimation.springSnappy) { dataStore.unlogMealEntry(id: loggedEntry.id) }
+        Haptics.impact(.light)
     }
 }
 
@@ -63,6 +92,7 @@ struct MealsRecipeShelf: View {
 private struct RecipeShelfCard: View {
     let recipe: LibraryRecipe
     let logDay: Date
+    let onLogged: (MealEntry) -> Void
 
     @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
@@ -70,6 +100,7 @@ private struct RecipeShelfCard: View {
 
     private static let width: CGFloat = 196
     private static let photoHeight: CGFloat = 148
+    private static let logButtonSize: CGFloat = 32
 
     var body: some View {
         NavigationLink {
@@ -87,14 +118,20 @@ private struct RecipeShelfCard: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
-                    Text("\(recipe.calories) kcal · \(Int(recipe.proteinG.rounded())) g protein")
-                        .font(AppFont.caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(2, reservesSpace: true)
+                    // The log button floats over the slot beside this
+                    // line (a button can't sit inside the link), so the
+                    // slot gives it its own row, clear of the title.
+                    HStack(alignment: .center, spacing: Spacing.xs) {
+                        Text("\(recipe.calories) kcal · \(Int(recipe.proteinG.rounded())) g protein")
+                            .font(AppFont.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                            .lineLimit(2, reservesSpace: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Color.clear.frame(width: Self.logButtonSize, height: Self.logButtonSize)
+                    }
                 }
-                // Room for the log button, which floats over this corner.
-                .padding(.trailing, Spacing.minimumHitTarget)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, Spacing.xs)
                 .padding(.bottom, Spacing.xs)
             }
@@ -109,8 +146,11 @@ private struct RecipeShelfCard: View {
                 .padding(Spacing.md)
         }
         .overlay(alignment: .bottomTrailing) {
+            // Over the macros row's slot: the card's padding plus the
+            // text block's bottom inset.
             logButton
-                .padding(Spacing.md)
+                .padding(.trailing, Spacing.sm)
+                .padding(.bottom, Spacing.sm + Spacing.xs)
         }
         .contextMenu { RecipeFavoriteMenuItem(recipe: recipe) }
     }
@@ -118,7 +158,7 @@ private struct RecipeShelfCard: View {
     private var logButton: some View {
         Button {
             guard !justLogged else { return }
-            dataStore.logServing(of: recipe, locale: locale, on: logDay)
+            onLogged(dataStore.logServing(of: recipe, locale: locale, on: logDay))
             AppAnimation.with(AppAnimation.springBouncy) { justLogged = true }
             Task {
                 try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)
@@ -131,7 +171,7 @@ private struct RecipeShelfCard: View {
                 // with the ink made for it.
                 .foregroundStyle(justLogged ? AppColor.onAccent : AppColor.accentInkOnWash)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 32)
+                .frame(width: Self.logButtonSize, height: Self.logButtonSize)
                 .background(Circle().fill(justLogged ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.18)))
                 .minimumHitArea()
         }

@@ -9,8 +9,9 @@ import SwiftUI
 ///     line asks for it instead of estimating against a made-up age.
 ///   • `.building(days:requiredDays:)` — Pro tier without enough data:
 ///     the one action is connecting Apple Health while it isn't; after
-///     that, the Watch guidance with the day count and a progress bar,
-///     and a way to check Atlas's Health access in Settings.
+///     that, a way to check Health access while no data has arrived, the
+///     day count while it is arriving, and the missing signals when only
+///     more signals can unlock the estimate.
 ///   • `.unlocked(estimate:)` — Pro tier + sufficient data: the arc sweeps
 ///     up to the estimate as the number rolls to it, then the delta against
 ///     chronological age and how sure the estimate is.
@@ -251,8 +252,9 @@ struct BioAgeHeroSection: View {
         }
     }
 
-    /// Health access first; once granted, days against the unlock day
-    /// when more days will get there, otherwise the missing signals.
+    /// Health access first. Once granted, no data at all asks the user to
+    /// check that access; data arriving shows only the day count, or, when
+    /// days alone can't get there, a way to see which signals are missing.
     @ViewBuilder
     private func buildingStep(days: Int, requiredDays: Int?) -> some View {
         if let onConnectHealth {
@@ -261,27 +263,44 @@ struct BioAgeHeroSection: View {
                 GlassButton(title: "Connect Apple Health", icon: "heart.fill", style: .primary, action: onConnectHealth)
                     .accessibilityHint("Asks for read access to Apple Health")
             }
-        } else {
+        } else if noHealthData {
+            // Nothing has arrived: a day count would only count zeros, and
+            // the one step left is making sure Atlas can read the data.
             VStack(spacing: Spacing.sm) {
                 setupText(String(localized: "Wear Apple Watch overnight. Atlas reads your heart rate, HRV and sleep."))
-                // No data at all: a day count would only count zeros.
-                if !noHealthData {
-                    if let requiredDays {
-                        GlassProgressBar(progress: Self.buildingProgress(days: days, requiredDays: requiredDays))
-                        Text("\(min(days, requiredDays)) of \(requiredDays) days of data collected")
-                            .font(AppFont.caption2)
-                            .foregroundStyle(AppColor.textSecondary)
-                    } else {
-                        setupText(String(localized: "A few more signals will unlock your estimate."))
-                    }
-                }
-                // Connected but still no number: the one step left is
-                // making sure Atlas can read the data.
-                GlassButton(title: "Check Health access", icon: "heart.text.square", style: .primary, action: openHealthSettings)
+                checkHealthAccessButton(style: .primary)
                     .padding(.top, Spacing.xs)
-                    .accessibilityHint("Opens Settings, where Atlas's Apple Health access is set")
+            }
+        } else if let requiredDays {
+            // Data is arriving: waiting is the step, so nothing here asks
+            // the user to go and fix it.
+            VStack(spacing: Spacing.sm) {
+                GlassProgressBar(progress: Self.buildingProgress(days: days, requiredDays: requiredDays))
+                Text("\(min(days, requiredDays)) of \(requiredDays) days of data collected")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+                seeWhatsMissingButton(style: .ghost)
+            }
+        } else {
+            VStack(spacing: Spacing.sm) {
+                setupText(String(localized: "A few more signals will unlock your estimate."))
+                seeWhatsMissingButton(style: .primary)
+                    .padding(.top, Spacing.xs)
+                checkHealthAccessButton(style: .ghost)
             }
         }
+    }
+
+    /// Opens the breakdown that lists each signal and the one step that
+    /// adds it.
+    private func seeWhatsMissingButton(style: GlassButtonStyle) -> some View {
+        GlassButton(title: "See what's missing", icon: style == .primary ? "list.bullet" : nil, style: style, action: onExplainTapped)
+            .accessibilityHint("Lists each signal and the step that adds it")
+    }
+
+    private func checkHealthAccessButton(style: GlassButtonStyle) -> some View {
+        GlassButton(title: "Check Health access", icon: style == .primary ? "heart.text.square" : nil, style: style, action: openHealthSettings)
+            .accessibilityHint("Opens Settings, where Atlas's Apple Health access is set")
     }
 
     private func openHealthSettings() {
@@ -310,17 +329,21 @@ struct BioAgeHeroSection: View {
     private func unlockedSummary(estimate: BiologicalAgeEngine.Estimate) -> some View {
         VStack(spacing: Spacing.sm) {
             deltaBadge(for: estimate)
-            Text(contextLine(for: estimate))
-                .font(AppFont.scaled(13, weight: .medium))
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.center)
+            // One line when it fits; otherwise age and confidence stack,
+            // so a wrap never leaves the separator dangling.
+            ViewThatFits(in: .horizontal) {
+                Text("Chronological age \(chronologicalAge) · \(confidence(of: estimate))")
+                Text(verbatim: String(localized: "Chronological age \(chronologicalAge)") + "\n" + confidence(of: estimate))
+            }
+            .font(AppFont.scaled(13, weight: .medium))
+            .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(.center)
             explainButton
         }
     }
 
-    private func contextLine(for estimate: BiologicalAgeEngine.Estimate) -> String {
-        let confidence = Self.confidenceLabel(estimate.confidence)
-        return String(localized: "Chronological age \(chronologicalAge) · \(confidence)")
+    private func confidence(of estimate: BiologicalAgeEngine.Estimate) -> String {
+        Self.confidenceLabel(estimate.confidence)
     }
 
     /// Three words for a 0…1 score. Deliberately coarse — a percentage

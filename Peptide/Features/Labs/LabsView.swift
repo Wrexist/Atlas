@@ -108,6 +108,7 @@ struct LabsView: View {
             .sheet(isPresented: $scanningReport) {
                 LabScanFlow(
                     sex: dataStore.profile.bodyMetrics.sex,
+                    history: dataStore.profile.labHistory,
                     onSave: { values in
                         AppAnimation.with(AppAnimation.springSnappy) {
                             for value in values { dataStore.saveLabValue(value) }
@@ -324,10 +325,10 @@ struct LabSummaryRow: View {
                     cornerRadius: Spacing.concentric(in: Spacing.cardCornerRadius, inset: Spacing.md),
                     style: .continuous
                 )
-                .fill(panel.tint.opacity(0.20))
+                .fill(AppColor.surfaceSecondary)
                 Text(panel.shortName)
                     .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(panel.tint)
+                    .foregroundStyle(AppColor.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .padding(.horizontal, Spacing.xxs)

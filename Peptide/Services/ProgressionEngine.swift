@@ -48,16 +48,19 @@ enum ProgressionEngine {
     /// for bodyweight (progress by reps); nil where load isn't comparable
     /// session to session (bands, balls, rollers, loose plates, unknown
     /// kit). A plate-loaded bar moves by one of the user's lightest
-    /// plates a side when `plates` (in `unit`) is given.
-    static func incrementKg(for equipment: EquipmentKind, unit: MeasurementUnit, plates: [Double]? = nil) -> Double? {
+    /// plates a side when `plates` (in `unit`) is given; dumbbells and
+    /// stacks by the user's `loadStep` (in `unit`) for their kind.
+    static func incrementKg(
+        for equipment: EquipmentKind, unit: MeasurementUnit, plates: [Double]? = nil, loadStep: Double? = nil
+    ) -> Double? {
         if equipment.bar != nil, let plates, let jump = PlateCalculatorEngine.smallestJump(plates: plates) {
             return unit.kilograms(fromDisplayed: jump)
         }
         switch equipment {
-        case .barbell, .smith, .ezBar, .trapBar, .machine, .cable:
+        case .barbell, .smith, .ezBar, .trapBar:
             return unit == .metric ? 2.5 : unit.kilograms(fromDisplayed: 5)
-        case .dumbbell, .kettlebell:
-            return unit == .metric ? 2 : unit.kilograms(fromDisplayed: 5)
+        case .dumbbell, .kettlebell, .machine, .cable:
+            return equipment.loadStepKind.map { unit.kilograms(fromDisplayed: loadStep ?? $0.standardStep(for: unit)) }
         case .bodyweight:
             return 0
         case .band, .plate, .medicineBall, .swissBall, .foamRoller, .other:
@@ -65,10 +68,14 @@ enum ProgressionEngine {
         }
     }
 
+    /// `snapsToStep` is for kit that only comes in multiples of the step
+    /// (a dumbbell rack, a pin stack): adding weight lands on the next
+    /// multiple, so a load logged off the grid moves to a real one.
     static func suggestion(
         previous: [SetEntry],
         repRange: ClosedRange<Int>,
-        incrementKg: Double?
+        incrementKg: Double?,
+        snapsToStep: Bool = false
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
         let working = previous.filter {
@@ -83,8 +90,9 @@ enum ProgressionEngine {
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
         }
         if fewestReps >= repRange.upperBound && hardestRPE < grindRPE {
+            let next = snapsToStep ? nextStep(above: topWeight, stepKg: incrementKg) : topWeight + incrementKg
             return Suggestion(
-                weightKg: SetEntryLimits.clampWeightKg(topWeight + incrementKg),
+                weightKg: SetEntryLimits.clampWeightKg(next),
                 reps: repRange.lowerBound,
                 reason: .addWeight
             )
@@ -95,6 +103,41 @@ enum ProgressionEngine {
         }
         let reps = min(max(fewestReps + 1, repRange.lowerBound), repRange.upperBound)
         return Suggestion(weightKg: topWeight, reps: reps, reason: reps == fewestReps + 1 ? .addRep : .reachRange)
+    }
+
+    /// The next multiple of `stepKg` above `weightKg`. The tolerance keeps
+    /// a load already on the grid, stored as a converted pound value, from
+    /// flooring one step short.
+    static func nextStep(above weightKg: Double, stepKg: Double) -> Double {
+        ((weightKg / stepKg) + 1e-6).rounded(.down) * stepKg + stepKg
+    }
+
+    /// The multiple of `stepKg` below `weightKg`, with the same tolerance.
+    static func previousStep(below weightKg: Double, stepKg: Double) -> Double {
+        ((weightKg / stepKg) - 1e-6).rounded(.up) * stepKg - stepKg
+    }
+
+    /// How heavy a kind loads next to a barbell on the same movement: a
+    /// dumbbell is one hand's share, a stack reads lighter through its
+    /// levers and pulleys. Nil where load doesn't compare.
+    private static func barbellShare(_ equipment: EquipmentKind) -> Double? {
+        switch equipment {
+        case .barbell, .smith, .ezBar, .trapBar: return 1
+        case .machine, .cable:                   return 0.8
+        case .dumbbell, .kettlebell:             return 0.4
+        default:                                 return nil
+        }
+    }
+
+    /// A start load for a lift swapped in without history of its own: the
+    /// old lift's load carried over to the new kit, on the new kit's step.
+    /// Nil when there's nothing sensible to carry over.
+    static func swappedLoadKg(_ weightKg: Double, from old: EquipmentKind, to new: EquipmentKind, stepKg: Double?) -> Double? {
+        guard weightKg > 0 else { return nil }
+        if old == new { return weightKg }
+        guard let from = barbellShare(old), let to = barbellShare(new), let stepKg, stepKg > 0 else { return nil }
+        let steps = (weightKg * to / from / stepKg).rounded()
+        return steps > 0 ? SetEntryLimits.clampWeightKg(steps * stepKg) : nil
     }
 
     static let reducedLoadFactor = 0.9
@@ -156,14 +199,16 @@ enum ProgressionEngine {
     /// Mid-workout tuning from a set just logged: two or more reps short of
     /// the target drops the remaining sets one step, two or more over at a
     /// manageable effort adds one. Nil keeps the load.
-    static func nextSetLoad(after set: SetEntry, targetReps: Int, incrementKg: Double) -> Double? {
+    /// `snapsToStep` lands the move on the rack's grid, as in `suggestion`.
+    static func nextSetLoad(after set: SetEntry, targetReps: Int, incrementKg: Double, snapsToStep: Bool = false) -> Double? {
         guard incrementKg > 0, set.weightKg > 0, !set.isWarmup, set.supportsRepLogging else { return nil }
         if set.reps <= targetReps - inSessionRepMargin {
-            let lighter = set.weightKg - incrementKg
+            let lighter = snapsToStep ? previousStep(below: set.weightKg, stepKg: incrementKg) : set.weightKg - incrementKg
             return lighter > 0 ? lighter : nil
         }
         if set.reps >= targetReps + inSessionRepMargin, (set.rpe ?? 0) < grindRPE {
-            return SetEntryLimits.clampWeightKg(set.weightKg + incrementKg)
+            let heavier = snapsToStep ? nextStep(above: set.weightKg, stepKg: incrementKg) : set.weightKg + incrementKg
+            return SetEntryLimits.clampWeightKg(heavier)
         }
         return nil
     }

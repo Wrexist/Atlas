@@ -245,7 +245,7 @@ struct StepIngredientLine: View {
 }
 
 /// A timed wait as a button: tap to start, the live countdown while it
-/// runs, a check when it has rung. Tapping a running timer stops it.
+/// runs, a check when it has rung. Tapping a running timer asks to stop it.
 struct StepTimerChip: View {
     let key: CookingTimers.Key
     let seconds: Int
@@ -253,6 +253,8 @@ struct StepTimerChip: View {
     /// On a step you haven't reached: grey, so only the current step's
     /// timer draws the eye.
     var isQuiet = false
+
+    @State private var confirmsStop = false
 
     private var isRunning: Bool { timers.isRunning(key) }
     private var hasRung: Bool { timers.finished.contains(key) }
@@ -276,6 +278,12 @@ struct StepTimerChip: View {
         .appAnimation(AppAnimation.springSnappy, value: isRunning)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(isRunning ? Text("Stops the timer") : Text("Starts the timer"))
+        .confirmationDialog("Stop this timer?", isPresented: $confirmsStop, titleVisibility: .visible) {
+            Button("Stop timer", role: .destructive, action: stop)
+            Button("Keep running", role: .cancel) {}
+        } message: {
+            Text("The countdown and its alert are cancelled and can't be resumed.")
+        }
     }
 
     /// Quiet only while idle: a running or rung timer always shows.
@@ -309,12 +317,20 @@ struct StepTimerChip: View {
         hasRung ? Text("Timer done") : Text("Timer, \(CookingTimers.label(seconds: seconds))")
     }
 
+    /// Starting is one tap; stopping asks first, since a brush of the
+    /// hand would otherwise lose a long simmer's countdown for good.
     private func tap() {
         if isRunning {
-            timers.cancel(key)
+            confirmsStop = true
         } else {
             timers.start(key, seconds: seconds)
+            Haptics.selection()
         }
+    }
+
+    private func stop() {
+        guard isRunning else { return }
+        timers.cancel(key)
         Haptics.selection()
     }
 }

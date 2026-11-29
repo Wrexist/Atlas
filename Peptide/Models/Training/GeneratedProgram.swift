@@ -184,6 +184,11 @@ struct GeneratedDay: Hashable, Identifiable, Sendable {
     /// The pattern each slot fills, keyed by `RoutineExercise.id`, so a
     /// swap can offer exercises that do the same job.
     var patterns: [UUID: MovementPattern]
+    /// The reps each slot's set scheme calls for, before the bodyweight
+    /// minimum, so a swap between loaded and bodyweight lifts can move the
+    /// target either way. Stored because the slot's role can't be worked
+    /// out again from its index once antagonists are paired.
+    var schemeReps: [UUID: Int] = [:]
 
     var id: UUID { routine.id }
 }

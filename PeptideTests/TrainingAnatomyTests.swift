@@ -43,7 +43,7 @@ final class TrainingAnatomyTests: XCTestCase {
             let points = TrainingAnatomy.regions[muscle.rawValue] ?? []
             XCTAssertGreaterThanOrEqual(points.count, 3, muscle.rawValue)
             for point in points {
-                XCTAssertEqual(point.count, 2, muscle.rawValue)
+                guard point.count == 2 else { XCTFail(muscle.rawValue); continue }
                 XCTAssertTrue((0..<TrainingAnatomy.mirrorAxis).contains(point[0]), muscle.rawValue)
                 XCTAssertTrue((0...1536).contains(point[1]), muscle.rawValue)
             }

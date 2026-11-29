@@ -4,9 +4,11 @@ import Foundation
 import ActivityKit
 
 /// ActivityAttributes describing the lock-screen + Dynamic Island dose
-/// window. Lives in /Shared so both the app target (which starts and
-/// updates the activity) and the widget extension (which renders it)
-/// see the same struct.
+/// window for one dose slot: every peptide a protocol doses at the same
+/// minute, the way one dose reminder covers them, so three peptides at
+/// 08:00 raise one card rather than three. Lives in /Shared so both the
+/// app target (which starts and updates the activity) and the widget
+/// extension (which renders it) see the same struct.
 ///
 /// `staticAttributes` carries everything that doesn't change for the
 /// lifetime of one dose window — the peptide name, dose string, and
@@ -47,20 +49,22 @@ struct DoseWindowAttributes: ActivityAttributes {
         }
     }
 
-    /// Stable identifier for the originating ProtocolEntry. Used by
+    /// The slot's `ProtocolEntry` ids, in display order. Used by
     /// `DoseLiveActivityService` to match active activities back to
-    /// the entry the app's UI is mutating, and by the deep-link
-    /// handler in `PeptideApp` to route a tap on the live activity
-    /// to the matching dose-logging sheet.
-    public let entryId: UUID
-    /// Display label, e.g. "BPC-157".
+    /// the entries the app's UI is mutating, by the Log button to log
+    /// the whole slot, and by a tap on a one-dose card to open that
+    /// dose's logging sheet.
+    public let entryIds: [UUID]
+    /// Display label, e.g. "BPC-157", or "BPC-157 · TB-500 · GHK-Cu"
+    /// for a slot of several.
     public let peptideAbbreviation: String
-    /// Full peptide name, e.g. "BPC-157" or "Body Protection Compound".
-    /// Used by the expanded Dynamic Island region which has room for
-    /// the longer form.
+    /// Full peptide name, e.g. "Body Protection Compound", for a slot
+    /// of one; the abbreviation line for a slot of several. Used by the
+    /// lock screen, which has room for the longer form.
     public let peptideName: String
-    /// Dose string, e.g. "250 mcg" — pre-formatted in the app so the
-    /// widget doesn't need any model dependencies.
+    /// Dose string, e.g. "250 mcg", or each dose joined in display
+    /// order — pre-formatted in the app so the widget doesn't need any
+    /// model dependencies.
     public let doseDisplay: String
     /// Hex string of the compound's vial palette so the widget can
     /// tint without depending on `VialPalette` (which lives in the
@@ -68,17 +72,45 @@ struct DoseWindowAttributes: ActivityAttributes {
     public let tintHex: UInt
 
     public init(
-        entryId: UUID,
+        entryIds: [UUID],
         peptideAbbreviation: String,
         peptideName: String,
         doseDisplay: String,
         tintHex: UInt
     ) {
-        self.entryId = entryId
+        self.entryIds = entryIds
         self.peptideAbbreviation = peptideAbbreviation
         self.peptideName = peptideName
         self.doseDisplay = doseDisplay
         self.tintHex = tintHex
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case entryIds, peptideAbbreviation, peptideName, doseDisplay, tintHex
+        /// The single id an activity started by an earlier build carries.
+        case entryId
+    }
+
+    /// An activity still open from before the update carries `entryId`
+    /// alone. Read as a slot of one, so the app can still match and end
+    /// it instead of leaving an undecodable card up.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        entryIds = try container.decodeIfPresent([UUID].self, forKey: .entryIds)
+            ?? [container.decode(UUID.self, forKey: .entryId)]
+        peptideAbbreviation = try container.decode(String.self, forKey: .peptideAbbreviation)
+        peptideName = try container.decode(String.self, forKey: .peptideName)
+        doseDisplay = try container.decode(String.self, forKey: .doseDisplay)
+        tintHex = try container.decode(UInt.self, forKey: .tintHex)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(entryIds, forKey: .entryIds)
+        try container.encode(peptideAbbreviation, forKey: .peptideAbbreviation)
+        try container.encode(peptideName, forKey: .peptideName)
+        try container.encode(doseDisplay, forKey: .doseDisplay)
+        try container.encode(tintHex, forKey: .tintHex)
     }
 }
 

@@ -93,12 +93,14 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
     private static let defaultsKey = "atlas.dailyReminders.v1"
 
     static func load(training: TrainingPreferences?, defaults: UserDefaults = .standard) -> DailyReminderSettings {
-        guard let data = defaults.data(forKey: defaultsKey),
-              let stored = try? JSONDecoder().decode(DailyReminderSettings.self, from: data)
-        else {
-            return .defaults(training: training)
-        }
-        return stored
+        stored(defaults: defaults) ?? .defaults(training: training)
+    }
+
+    /// What the user set on this device, or nil before they touched any
+    /// reminder.
+    static func stored(defaults: UserDefaults = .standard) -> DailyReminderSettings? {
+        guard let data = defaults.data(forKey: defaultsKey) else { return nil }
+        return try? JSONDecoder().decode(DailyReminderSettings.self, from: data)
     }
 
     func save(defaults: UserDefaults = .standard) {

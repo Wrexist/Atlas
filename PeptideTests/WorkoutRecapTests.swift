@@ -41,7 +41,7 @@ final class WorkoutRecapTests: XCTestCase {
     func test_durationBranchesAndPauses() {
         var s = WorkoutRecapFixture.push()
         s.finishedAt = s.startedAt.addingTimeInterval(59)
-        XCTAssertEqual(WorkoutRecapEngine.duration(of: s).label, "<1 min")
+        XCTAssertEqual(WorkoutRecapEngine.duration(of: s).label, "<1m")
         s.focus?.timing = .notTracked
         XCTAssertEqual(WorkoutRecapEngine.duration(of: s), .notTracked)
         s.focus?.timing = .tracked
@@ -281,11 +281,16 @@ final class WorkoutRecapTests: XCTestCase {
         let summary = WorkoutRecapEngine.derive(WorkoutRecapFixture.push(), catalog: await catalog())
         attach(WorkoutSaveStatusView(saving: true, error: nil, retry: {}, returnToWorkout: {}), name: "04-saving")
         attach(WorkoutSaveStatusView(saving: false, error: "The workout could not be written to device storage. Try again.", retry: {}, returnToWorkout: {}), name: "05-save-error")
-        for (name, duration) in [("short", WorkoutFocusState.Timing.tracked), ("manual", .notTracked), ("missing", .unavailable)] {
+        let durationStates: [(String, WorkoutFocusState.Timing, WorkoutRecapEngine.Duration)] = [
+            ("short", .tracked, .tracked(30)), ("manual", .notTracked, .notTracked), ("missing", .unavailable, .unavailable),
+        ]
+        for (name, timing, expected) in durationStates {
             var session = summary.session
             session.finishedAt = session.startedAt.addingTimeInterval(30)
-            session.focus?.timing = duration
+            session.focus?.timing = timing
+            session.focus?.pausedSeconds = 0
             let alternate = WorkoutRecapEngine.derive(session, catalog: [:])
+            XCTAssertEqual(alternate.duration, expected, name)
             attach(VStack { RecapMetrics(summary: alternate, unit: .imperial); RecapCalculationNotes(summary: alternate) }, name: "06-\(name)")
         }
         attach(WorkoutSocialCanvas(summary: summary, unit: .imperial,
@@ -304,7 +309,7 @@ final class WorkoutRecapTests: XCTestCase {
         guard let image = renderer.uiImage else { XCTFail("Image rendering failed: \(name)"); return }
         let attachment = XCTAttachment(image: image)
         attachment.name = "completion-\(name)"
-        attachment.lifetime = .deleteOnSuccess
+        attachment.lifetime = .keepAlways
         add(attachment)
     }
 }

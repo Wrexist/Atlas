@@ -19,7 +19,7 @@ struct ExerciseRow: View {
             .frame(width: Self.tileSize, height: Self.tileSize)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(exercise.name)
+                Text(exercise.displayName)
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(2)

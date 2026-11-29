@@ -70,4 +70,11 @@ final class ReviewGroceryTests: XCTestCase {
 
         XCTAssertEqual(grocery.expiresOn, date(month: 11, day: 3))
     }
+
+    func test_product_nameWithTrailingLineBreak_isSavedTrimmed() {
+        var grocery = makeGrocery()
+        grocery.name = "Proteinmilkshake\n"
+
+        XCTAssertEqual(grocery.product.name, "Proteinmilkshake")
+    }
 }

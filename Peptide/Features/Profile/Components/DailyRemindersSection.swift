@@ -31,6 +31,9 @@ struct DailyRemindersSection: View {
                         subtitle: subtitle(for: kind),
                         slot: binding(for: kind)
                     )
+                    if kind == .workout && settings.slot(.workout).isEnabled {
+                        trainingDayPicker
+                    }
                 }
 
                 // Every notification switch lives in this one card; protocol
@@ -66,9 +69,42 @@ struct DailyRemindersSection: View {
 
     private var trainingDaysSubtitle: LocalizedStringKey {
         let days = dataStore.profile.trainingPreferences?.preferredDays ?? []
-        guard !days.isEmpty else { return "Every day — set days in your plan" }
+        guard !days.isEmpty else {
+            return settings.slot(.workout).isEnabled ? "Every day — pick your training days below" : "Every day"
+        }
         let names = Weekday.allCases.filter(days.contains).map(\.shortName).joined(separator: " · ")
         return "\(names)"
+    }
+
+    /// The training days the reminder fires on, and the ones Today counts
+    /// as training days. Picking more days than the weekly count raises
+    /// it, as in onboarding.
+    private var trainingDayPicker: some View {
+        let days = dataStore.profile.trainingPreferences?.preferredDays ?? []
+        return FlowLayout(spacing: Spacing.chipSpacing) {
+            ForEach(Weekday.allCases) { day in
+                GlassChip("\(day.shortName)", style: .prominent, isSelected: days.contains(day)) {
+                    toggleTrainingDay(day)
+                }
+                // "Tue" and "Thu" are close spoken; say the day.
+                .accessibilityLabel(Calendar.current.weekdaySymbols[day.calendarWeekdayValue - 1])
+            }
+        }
+        .padding(.leading, settingsIconColumnWidth + Spacing.md)
+        .transition(.opacity)
+    }
+
+    private func toggleTrainingDay(_ day: Weekday) {
+        var preferences = dataStore.profile.trainingPreferences ?? TrainingPreferences()
+        let toggled = OnboardingPlanEngine.togglingPreferredDay(
+            day,
+            in: preferences.preferredDays,
+            daysPerWeek: preferences.daysPerWeek
+        )
+        preferences.preferredDays = toggled.days
+        preferences.daysPerWeek = toggled.daysPerWeek
+        dataStore.updateTrainingPreferences(preferences)
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
     private func binding(for kind: DailyReminderKind) -> Binding<DailyReminderSettings.Slot> {

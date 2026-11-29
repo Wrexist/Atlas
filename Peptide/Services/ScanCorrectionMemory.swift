@@ -51,18 +51,52 @@ final class ScanCorrectionMemory {
 
     var recent: [ScanCorrection] { Array(corrections.prefix(Self.maxSent)) }
 
+    /// What one `record` changed, so an undone log can take it back.
+    struct Recorded: Sendable {
+        let inserted: ScanCorrection
+        /// The older fix of the same food it replaced, and any fixes the
+        /// size cap pushed out.
+        let removed: [ScanCorrection]
+    }
+
     /// Records the item if the user renamed it or moved the portion well
     /// away from the estimate; replaces any older fix of the same food.
-    func record(seen: String, seenGrams: Double, loggedAs: String, grams: Double, brand: String?, now: Date = Date()) {
+    @discardableResult
+    func record(seen: String, seenGrams: Double, loggedAs: String, grams: Double, brand: String?,
+                now: Date = Date()) -> Recorded? {
         let seenKey = Self.key(seen)
-        guard !seenKey.isEmpty, !Self.key(loggedAs).isEmpty, grams.isFinite, grams > 0 else { return }
+        guard !seenKey.isEmpty, !Self.key(loggedAs).isEmpty, grams.isFinite, grams > 0 else { return nil }
         let renamed = seenKey != Self.key(loggedAs)
         let resized = seenGrams > 0 && abs(grams - seenGrams) / seenGrams > Self.gramsTolerance
-        guard renamed || resized else { return }
+        guard renamed || resized else { return nil }
 
+        let inserted = ScanCorrection(seen: seen, seenGrams: seenGrams, loggedAs: loggedAs,
+                                      grams: grams, brand: brand?.nilIfEmpty, date: now)
+        var removed = corrections.filter { Self.key($0.seen) == seenKey }
         corrections.removeAll { Self.key($0.seen) == seenKey }
-        corrections.insert(ScanCorrection(seen: seen, seenGrams: seenGrams, loggedAs: loggedAs,
-                                          grams: grams, brand: brand?.nilIfEmpty, date: now), at: 0)
+        corrections.insert(inserted, at: 0)
+        removed += corrections.dropFirst(Self.maxStored)
+        corrections = Array(corrections.prefix(Self.maxStored))
+        save()
+        return Recorded(inserted: inserted, removed: removed)
+    }
+
+    /// Takes back fixes taught by a log the user then undid, restoring
+    /// what each one replaced. A fix a later scan has since overwritten
+    /// stays, since that later log still stands.
+    func revert(_ records: [Recorded]) {
+        var changed = false
+        // Newest first, so a food recorded twice in one log unwinds to
+        // the fix it had before that log.
+        for record in records.reversed() {
+            guard let index = corrections.firstIndex(of: record.inserted) else { continue }
+            corrections.remove(at: index)
+            let keys = Set(corrections.map { Self.key($0.seen) })
+            corrections += record.removed.filter { !keys.contains(Self.key($0.seen)) }
+            changed = true
+        }
+        guard changed else { return }
+        corrections.sort { $0.date > $1.date }
         corrections = Array(corrections.prefix(Self.maxStored))
         save()
     }

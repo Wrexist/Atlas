@@ -13,6 +13,10 @@ enum DeloadEngine {
 
     /// Consecutive training weeks, each with more volume than the last.
     static let risingWeeks = 4
+    /// How much a week must beat the one before to count as a rise. Double
+    /// progression nudges volume up every session, so "any increase" made
+    /// a kilogram of extra volume look like an overreaching block.
+    static let minimumRise = 1.03
     static let stalledLiftCount = 3
     /// Stalls only count when they're most of what the user trains, so a
     /// couple of stubborn isolation lifts don't call a deload on their own.
@@ -20,6 +24,22 @@ enum DeloadEngine {
     static let stallLookbackWeeks = 4
     /// A lift has stalled when its last this-many sessions brought no progress.
     static let stallSessions = 3
+
+    /// A deload the user turned down: the week it covered and the workout
+    /// they turned it down in.
+    struct Decline: Codable, Equatable, Sendable {
+        let weekStart: Date
+        let sessionID: UUID
+    }
+
+    /// Whether a turned-down deload still holds for a workout at `now`:
+    /// for the rest of that week, except in the workout it was turned down
+    /// in, where the user can still switch back to it.
+    static func isDeclined(_ decline: Decline?, for sessionID: UUID?, now: Date, calendar: Calendar) -> Bool {
+        guard let decline, decline.sessionID != sessionID,
+              let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return false }
+        return thisWeek.start == decline.weekStart
+    }
 
     static func reason(history: [WorkoutSession], now: Date, calendar: Calendar) -> Reason? {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return nil }
@@ -40,11 +60,17 @@ enum DeloadEngine {
     }
 
     /// Length of the run of back-to-back weeks before `weekStart` whose
-    /// volume rose week on week. A week without volume ends the run.
+    /// volume rose week on week by at least `minimumRise`. A week without
+    /// volume ends the run, and so does the week holding the first workout
+    /// in `sessions`: it is usually partial, so the first full week always
+    /// looked like a rise.
     static func risingVolumeWeeks(_ sessions: [WorkoutSession], before weekStart: Date, calendar: Calendar) -> Int {
+        guard let firstDay = sessions.map(\.dayAnchor).min() else { return 0 }
         var volumes: [Double] = []   // newest first
         var end = weekStart
-        while volumes.count < risingWeeks, let start = calendar.date(byAdding: .weekOfYear, value: -1, to: end) {
+        while volumes.count < risingWeeks,
+              let start = calendar.date(byAdding: .weekOfYear, value: -1, to: end),
+              start > firstDay {
             let volume = sessions
                 .filter { $0.dayAnchor >= start && $0.dayAnchor < end }
                 .reduce(0) { $0 + $1.totalVolumeKg }
@@ -53,7 +79,7 @@ enum DeloadEngine {
             end = start
         }
         guard !volumes.isEmpty else { return 0 }
-        return 1 + zip(volumes, volumes.dropFirst()).prefix { newer, older in newer > older }.count
+        return 1 + zip(volumes, volumes.dropFirst()).prefix { newer, older in newer > older * minimumRise }.count
     }
 
     /// How many loaded lifts with enough recent sessions have stalled, out of

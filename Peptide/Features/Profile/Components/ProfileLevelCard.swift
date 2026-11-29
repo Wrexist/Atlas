@@ -45,7 +45,7 @@ struct ProfileLevelCard: View {
                         .foregroundStyle(AppColor.textPrimary)
                     tierBadge(momentum.tier)
                 }
-                Text("Grows with every day you log.")
+                Text(momentum.score == 0 ? "Log anything today to start your score." : "Grows with every day you log.")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

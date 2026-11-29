@@ -163,11 +163,6 @@ UI_INKS = [
     "mealBreakfast", "mealDinner", "mealSnack",
     "outcomeSleepQuality", "outcomeRecovery", "outcomeMood", "outcomeFocus",
 ]
-# Lab category inks set the 11pt short name on their own 0.2 tile.
-LAB_INKS = [
-    "labSexHormones", "labGrowth", "labThyroid", "labMetabolic",
-    "labLipids", "labOrganHealth", "labOther",
-]
 SURFACES = ["background", "surfaceElevated", "surfaceSecondary"]
 ON_ACCENT_FILLS = ["macroWaterFill"]
 # (ink, wash token, wash opacity): the destructive GlassButton label on its
@@ -182,7 +177,7 @@ def main() -> int:
 
     tokens = parse_tokens(COLOR_THEME)
     ramps = parse_ramps(APP_THEME)
-    missing = [n for n in TEXT_INKS + UI_INKS + LAB_INKS + SURFACES + ON_ACCENT_FILLS + ["paperGlow"] + [w[0] for w in WASH_INKS] if n not in tokens]
+    missing = [n for n in TEXT_INKS + UI_INKS + SURFACES + ON_ACCENT_FILLS + ["paperGlow"] + [w[0] for w in WASH_INKS] if n not in tokens]
     if missing:
         print(f"could not parse tokens: {', '.join(missing)}", file=sys.stderr)
         return 2
@@ -216,12 +211,10 @@ def main() -> int:
                              ratio, AA_TEXT, ratio >= AA_TEXT))
 
     # Tinted text on its own wash: PeptideCategory colours set 11-13pt badge
-    # and chip text on a 0.15-0.2 wash, lab inks the 11pt short name on a 0.2
-    # tile, habit tints the 11pt weekly count on a 0.12 wash. All of it is
+    # and chip text on a 0.15-0.2 wash, habit tints the 11pt weekly count on a 0.12 wash. All of it is
     # small text, so both schemes are held to 4.5:1 on the heaviest wash.
     washed_inks = (
         [(f"category.{n}", pair, 0.2) for n, pair in parse_categories(MODEL_COLORS).items()]
-        + [(n, tokens[n], 0.2) for n in LAB_INKS]
         + [(f"habit.{n}", pair, 0.12) for n, pair in parse_habit_tints().items()]
     )
     for name, pair, alpha in washed_inks:

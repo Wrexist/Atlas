@@ -32,13 +32,39 @@ enum WeeklyPrepEngine {
         isoCalendar(calendar).component(.weekOfYear, from: date)
     }
 
-    /// The plan for the week holding `now`, or an empty one when the week
-    /// has none yet, so a new week starts clean.
+    /// The plan for the week holding `now`; else last week's when its
+    /// boxes were prepped at the weekend for this one; else an empty one,
+    /// so a new week starts clean.
     /// A plan found keeps the `weekStart` it was saved with, so writing it
     /// back replaces it rather than adding a second plan for the week.
     static func plan(for now: Date, in plans: [PrepWeek], calendar: Calendar) -> PrepWeek {
         let start = weekStart(for: now, calendar: calendar)
-        return plans.first { isWeek($0.weekStart, startingAt: start, calendar: calendar) } ?? PrepWeek(weekStart: start)
+        return savedPlan(startingAt: start, in: plans, calendar: calendar)
+            ?? weekendPrep(feeding: now, in: plans, calendar: calendar)
+            ?? PrepWeek(weekStart: start)
+    }
+
+    /// Days from Monday that start the weekend: a prep finished from then
+    /// on cooks for the week after, and the week is free to plan it.
+    static let weekendStartDay = 4
+
+    /// Last week's plan when it was prepped from its Friday on, shown from
+    /// Monday to Thursday of the week those boxes feed, so Sunday's prep
+    /// reads as this week's rather than as lost. From Friday the week is
+    /// free to plan the next weekend's prep.
+    static func weekendPrep(feeding now: Date, in plans: [PrepWeek], calendar: Calendar) -> PrepWeek? {
+        let iso = isoCalendar(calendar)
+        let start = weekStart(for: now, calendar: calendar)
+        guard let weekend = iso.date(byAdding: .day, value: weekendStartDay, to: start), now < weekend,
+              let previousStart = iso.date(byAdding: .day, value: -7, to: start),
+              let previousWeekend = iso.date(byAdding: .day, value: weekendStartDay, to: previousStart),
+              let previous = savedPlan(startingAt: previousStart, in: plans, calendar: calendar),
+              let preppedAt = previous.preppedAt, preppedAt >= previousWeekend else { return nil }
+        return previous
+    }
+
+    private static func savedPlan(startingAt start: Date, in plans: [PrepWeek], calendar: Calendar) -> PrepWeek? {
+        plans.first { isWeek($0.weekStart, startingAt: start, calendar: calendar) }
     }
 
     /// Whether a saved `weekStart` (Monday 00:00 in the zone it was saved

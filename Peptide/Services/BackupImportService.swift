@@ -341,6 +341,8 @@ enum BackupImportService {
         }
         restoreFasts(backup.fasts, strategy: strategy)
         backup.deviceLocal?.restore(replacing: strategy == .replace)
+        // Restored reminder switches only take effect once re-planned.
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
 
         var realized = preview(
             exportDate: backup.exportDate,

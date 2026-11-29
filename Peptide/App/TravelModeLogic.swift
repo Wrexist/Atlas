@@ -38,6 +38,16 @@ enum TravelModeLogic {
         }
     }
 
+    /// True when `shiftProtocolTimes` would move at least one time, so
+    /// the travel prompt has a choice to offer.
+    static func hasShiftableTimes(in protocols: [PeptideProtocol]) -> Bool {
+        protocols.contains { proto in
+            proto.status != .completed
+                && (!proto.schedule.preferredTimes.isEmpty
+                    || proto.peptideSchedules.values.contains { !$0.preferredTimes.isEmpty })
+        }
+    }
+
     /// Device-local key for the zone this device last acknowledged.
     static let acknowledgedTimezoneKey = "lastAcknowledgedTimezone"
 

@@ -12,12 +12,16 @@ struct RecipeDetailView: View {
     @Environment(\.locale) private var locale
     @State private var pantry = PantryStore.shared
     @State private var servings: Int
-    @State private var loggedSlot: MealCategory?
+    /// The serving just logged, which the footer's Undo takes back.
+    @State private var loggedEntry: MealEntry?
+    @State private var isLoggedToastShowing = false
+    @State private var loggedMessage: LocalizedStringResource = ""
+    @State private var loggedToastID = 0
     @State private var showsTitle = false
     @State private var heartBurst = false
     @State private var steps: [RecipeStepEngine.Step]
-    @State private var doneSteps: Set<Int> = []
-    /// Outlives the page, so leaving it doesn't drop a running timer.
+    /// Outlives the page, so leaving it doesn't drop a running timer or
+    /// the steps ticked off.
     @State private var timers: CookingTimers
     @State private var showsCookingMode = false
 
@@ -96,12 +100,13 @@ struct RecipeDetailView: View {
             CookingModeView(
                 recipeName: recipe.displayName(locale: locale),
                 steps: steps,
-                done: $doneSteps,
+                done: $timers.doneSteps,
                 timers: timers
             )
         }
         .pinnedFooter {
             logButton
+                .appAnimation(AppAnimation.toast, value: isLoggedToastShowing)
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.top, Spacing.lg)
                 .padding(.bottom, Spacing.sm)
@@ -369,7 +374,7 @@ struct RecipeDetailView: View {
     private var methodCard: some View {
         RecipeMethodCard(
             steps: steps,
-            done: $doneSteps,
+            done: $timers.doneSteps,
             timers: timers,
             startCooking: { showsCookingMode = true }
         )
@@ -379,16 +384,17 @@ struct RecipeDetailView: View {
 
     @ViewBuilder
     private var logButton: some View {
-        if let loggedSlot {
-            HStack(spacing: Spacing.sm) {
-                RecipeCutout(recipe: recipe)
-                    .frame(width: 32, height: 32)
-                Label("Logged to \(loggedSlot.displayName)", systemImage: "checkmark.circle.fill")
-                    .font(AppFont.headline)
-                    .foregroundStyle(AppColor.success)
-            }
+        if isLoggedToastShowing {
+            // Announces itself, so VoiceOver hears the serving was logged
+            // although the focused button is swapped out.
+            SyncToast(
+                isShowing: $isLoggedToastShowing,
+                message: loggedMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undoLog),
+                presentationID: loggedToastID
+            )
             .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
-            .glassSurfaceCapsule()
             .transition(.scale(scale: 0.92).combined(with: .opacity))
         } else {
             PrimaryCTAButton(title: "Log 1 serving", icon: "plus.circle.fill", action: log)
@@ -397,15 +403,18 @@ struct RecipeDetailView: View {
     }
 
     private func log() {
-        let slot = dataStore.logServing(of: recipe, locale: locale, on: logDay)
-        AppAnimation.with(AppAnimation.toast) { loggedSlot = slot }
-        // The focused button is swapped for a static label, so VoiceOver
-        // focus moves on without saying the serving was logged.
-        AccessibilityNotification.Announcement(String(localized: "Logged to \(slot.displayName)")).post()
-        Task {
-            try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)
-            AppAnimation.with(AppAnimation.toast) { loggedSlot = nil }
-        }
+        let entry = dataStore.logServing(of: recipe, locale: locale, on: logDay)
+        loggedEntry = entry
+        loggedMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        loggedToastID += 1
+        AppAnimation.with(AppAnimation.toast) { isLoggedToastShowing = true }
+    }
+
+    private func undoLog() {
+        guard let loggedEntry else { return }
+        self.loggedEntry = nil
+        dataStore.unlogMealEntry(id: loggedEntry.id)
+        Haptics.impact(.light)
     }
 }
 

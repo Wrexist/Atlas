@@ -260,12 +260,28 @@ struct WatchTrainingSnapshot: Codable, Hashable, Sendable {
 
 extension WatchWorkoutSnapshot {
     /// The Watch-run workout, mirrored by the Watch app into its App
-    /// Group so the Workout complication can show it. The phone's own
-    /// workout travels in `watch_data.json` instead.
+    /// Group as a `WatchOfflineWorkoutMirror` so the Workout complication
+    /// can show it. The phone's own workout travels in `watch_data.json`
+    /// instead.
     static let offlineFileName = "offline_workout.json"
 
     /// The Workout complication's kind, reloaded when that file changes.
     static let complicationKind = "WatchWorkoutWidget"
+}
+
+/// The Watch-run workout as the Workout complication reads it: the
+/// snapshot plus the last sign the user was still training. The Watch app
+/// retires a forgotten workout only when it runs, so the complication
+/// stops showing one on its own once it would count as abandoned, the
+/// way a phone workout drops out of `WatchData.forDisplay`.
+struct WatchOfflineWorkoutMirror: Codable, Hashable, Sendable {
+    let snapshot: WatchWorkoutSnapshot
+    let lastActivity: Date
+
+    /// When it stops showing: `WatchData.workoutStaleAfter` past the last set.
+    var hiddenAt: Date { lastActivity.addingTimeInterval(WatchData.workoutStaleAfter) }
+
+    func isShown(at now: Date) -> Bool { now < hiddenAt }
 }
 
 /// One exercise the Watch can log without the phone: what to call it, how

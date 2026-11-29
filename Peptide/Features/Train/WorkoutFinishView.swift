@@ -280,11 +280,11 @@ struct RecapNewPRs: View {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
                         VStack(alignment: .leading, spacing: Spacing.xxs) {
                             Text(exerciseName(pr.exerciseID)).font(AppFont.subheadline)
-                            Text(kindLabel(pr.kind))
+                            Text(pr.kind.title)
                                 .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
                         }
                         Spacer(minLength: Spacing.sm)
-                        Text(valueLabel(pr)).font(AppFont.headline).monospacedDigit().fixedSize()
+                        Text(pr.kind.valueLabel(pr.value, unit: unit)).font(AppFont.headline).monospacedDigit().fixedSize()
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -295,24 +295,6 @@ struct RecapNewPRs: View {
 
     private func exerciseName(_ id: String) -> String {
         entries.first { $0.exerciseID == id }?.name ?? String(localized: "Exercise")
-    }
-
-    private func kindLabel(_ kind: PRDetectionService.DetectedPR.Kind) -> String {
-        switch kind {
-        case .estimatedOneRepMax: String(localized: "Estimated 1RM")
-        case .absoluteWeight: String(localized: "Heaviest set")
-        case .sessionVolume: String(localized: "Exercise volume")
-        case .bodyweightReps: String(localized: "Most reps")
-        }
-    }
-
-    private func valueLabel(_ pr: PRDetectionService.DetectedPR) -> String {
-        if pr.kind == .bodyweightReps {
-            let reps = Int(pr.value)
-            return reps == 1 ? String(localized: "1 rep") : String(localized: "\(reps) reps")
-        }
-        let load = unit.weightValue(pr.value, fractionDigits: 0...2)
-        return load + " " + unit.weightSuffix
     }
 }
 

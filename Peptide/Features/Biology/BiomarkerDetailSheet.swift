@@ -31,6 +31,7 @@ struct BiomarkerDetailSheet: View {
     var onReadingLogged: (() -> Void)?
 
     @State private var showEntrySheet = false
+    @State private var showWeightSheet = false
     @State private var range: ChartRange = .month
     @State private var historicalSnapshot: BiomarkerSnapshot?
     /// True while the 90-day read is in flight, so a short initial
@@ -42,6 +43,7 @@ struct BiomarkerDetailSheet: View {
     /// The date the user is scrubbing on the chart.
     @State private var selectedDate: Date?
     @State private var journal = HealthJournalStore.shared
+    @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
 
     /// What the rest of the view reads — the larger window if the
@@ -60,6 +62,8 @@ struct BiomarkerDetailSheet: View {
                     heroBlock
                     if biomarker.supportsManualEntry {
                         logReadingButton
+                    } else if biomarker == .weight {
+                        logWeightButton
                     }
                     chartBlock
                     if hasComparison {
@@ -81,9 +85,12 @@ struct BiomarkerDetailSheet: View {
             .task { await loadHistory() }
             .sheet(isPresented: $showEntrySheet) {
                 BodyMeasurementEntrySheet(biomarker: biomarker, unit: unit) {
-                    onReadingLogged?()
-                    Task { await loadHistory() }
+                    readingLogged()
                 }
+            }
+            .sheet(isPresented: $showWeightSheet, onDismiss: readingLogged) {
+                LogWeightSheet()
+                    .environment(dataStore)
             }
         }
         .presentationSizing(.page)
@@ -103,6 +110,21 @@ struct BiomarkerDetailSheet: View {
         AppAnimation.with(AppAnimation.springSmooth) {
             if let larger { historicalSnapshot = larger }
             isFetching = false
+        }
+    }
+
+    /// The host's row and this chart both re-read after a reading lands.
+    private func readingLogged() {
+        onReadingLogged?()
+        Task { await loadHistory() }
+    }
+
+    /// Weight lives in the app's own log rather than Health, so it opens
+    /// the same weigh-in sheet as Today.
+    private var logWeightButton: some View {
+        GlassButton(title: "Log weight", icon: "plus", style: .secondary, isFullWidth: true) {
+            Haptics.impact(.light)
+            showWeightSheet = true
         }
     }
 
@@ -301,7 +323,15 @@ struct BiomarkerDetailSheet: View {
     /// Journal days in the range, drawn as dots along the time axis so a
     /// dip can be read against the day the user wrote about.
     private var journalMarkers: [JournalChartMarkerEngine.Marker] {
-        JournalChartMarkerEngine.markers(from: journal.entries, in: rangeDomain, calendar: .current)
+        JournalChartMarkerEngine.markers(
+            from: HealthJournalEntry.withCheckInMoods(
+                journal.entries,
+                outcomes: dataStore.profile.outcomeHistory,
+                addingCheckInDays: false
+            ),
+            in: rangeDomain,
+            calendar: .current
+        )
     }
     private var chartSecondarySamples: [BiomarkerSnapshot.Sample] { inRange(snapshot.secondarySamples) }
 
@@ -754,6 +784,7 @@ struct BiomarkerDetailSheet: View {
             changeText: "Trending up · 58 ms"
         )
     )
+    .environment(DataStore(seedSampleData: true))
 }
 
 #Preview("Weight — empty") {
@@ -761,4 +792,5 @@ struct BiomarkerDetailSheet: View {
         biomarker: .weight,
         initialSnapshot: .empty(.weight)
     )
+    .environment(DataStore(seedSampleData: true))
 }

@@ -15,8 +15,16 @@ final class TableMomentStore {
     struct Progress: Equatable {
         enum Outcome: Equatable { case done, failed }
         let total: Int
+        /// When the dishes were logged, so the pill can name a past day.
+        let date: Date
         var saved = 0
         var outcome: Outcome?
+    }
+
+    /// What the last keep added, so its pill can offer Undo.
+    private struct KeptTable {
+        let entries: [MealEntry]
+        let momentID: UUID
     }
 
     /// What the review screen hands over when the user taps Keep.
@@ -39,6 +47,10 @@ final class TableMomentStore {
     /// The table whose diary write failed. Its dishes and reads cost an
     /// AI scan and can't be re-made, so the toast offers to retry it.
     @ObservationIgnored private var failedDraft: Draft?
+    private var lastKept: KeptTable?
+
+    /// True while the pill of the last keep can still take it back.
+    var canUndoLastKeep: Bool { lastKept != nil }
 
     /// Cut-outs are drawn at most ~200 pt across; stored any larger they
     /// are only decode cost.
@@ -114,8 +126,9 @@ final class TableMomentStore {
     /// was eaten on paper, and no orphan stickers are left behind.
     func keep(_ draft: Draft, in dataStore: DataStore) async {
         guard !draft.dishes.isEmpty else { return }
-        progress = Progress(total: draft.dishes.count)
+        progress = Progress(total: draft.dishes.count, date: draft.date)
         failedDraft = nil
+        lastKept = nil
         do {
             try dataStore.commitScannedMeals(draft.dishes.map(\.entry))
         } catch {
@@ -134,12 +147,17 @@ final class TableMomentStore {
             ))
             progress?.saved += 1
         }
+        let momentID: UUID
         if let id = draft.momentID, let index = moments.firstIndex(where: { $0.id == id }) {
             moments[index].dishes += dishes
+            momentID = id
         } else {
-            moments.append(TableMoment(date: draft.date, category: draft.category, dishes: dishes))
+            let moment = TableMoment(date: draft.date, category: draft.category, dishes: dishes)
+            moments.append(moment)
+            momentID = moment.id
         }
         persist()
+        lastKept = KeptTable(entries: draft.dishes.map(\.entry), momentID: momentID)
         progress?.outcome = .done
         Haptics.success()
     }
@@ -149,10 +167,33 @@ final class TableMomentStore {
         await keep(draft, in: dataStore)
     }
 
+    /// Takes the last kept table back off the diary and the table: an
+    /// accidental keep (a swipe-down keeps) would otherwise mean removing
+    /// every plate by hand. A table this keep only added to stays with
+    /// its earlier dishes. False when the diary write failed.
+    @discardableResult
+    func undoLastKeep(in dataStore: DataStore) -> Bool {
+        guard let kept = lastKept else { return false }
+        do {
+            try dataStore.commitScannedMeals(kept.entries, undo: true)
+        } catch {
+            AppLog.persistence.error("Table undo failed: \(error.localizedDescription, privacy: .public)")
+            Haptics.error()
+            return false
+        }
+        for entry in kept.entries {
+            remove(dishID: entry.id, from: kept.momentID)
+        }
+        lastKept = nil
+        progress = nil
+        return true
+    }
+
     /// Hides the pill, and gives up on a failed table.
     func clearProgress() {
         progress = nil
         failedDraft = nil
+        lastKept = nil
     }
 
     func update(_ moment: TableMoment) {
@@ -194,6 +235,7 @@ final class TableMomentStore {
         moments = []
         progress = nil
         failedDraft = nil
+        lastKept = nil
         stickers.removeAllObjects()
         if let directory { try? FileManager.default.removeItem(at: directory) }
     }
