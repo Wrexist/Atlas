@@ -76,7 +76,9 @@ final class NowWidgetPublisher {
     ) -> NowWidgetSnapshot {
         let dayStart = calendar.startOfDay(for: date)
         let midnight = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
-        let noon = calendar.date(byAdding: .hour, value: morningHours, to: midnight) ?? midnight
+        // Set by wall clock: adding hours lands at 11 or 13 on a
+        // daylight-saving morning.
+        let noon = calendar.date(bySettingHour: morningHours, minute: 0, second: 0, of: midnight) ?? midnight
         var items = walk(input, from: dayStart, to: midnight, calendar: calendar)
         items += walk(nextMorning(after: input), from: midnight, to: noon, calendar: calendar)
         return NowWidgetSnapshot(items: items, validUntil: noon)

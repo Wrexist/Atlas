@@ -15,6 +15,9 @@ struct HomeView: View {
     @State private var sessionService = WorkoutSessionService.shared
     /// The meal a Now card tap came to log; the scanner opens on it.
     @State private var nowMealCategory: MealCategory?
+    /// The evening close, opened from the Now card. Built once on the
+    /// tap, so the rotation and boxes aren't re-read on every render.
+    @State private var closeDayPrompt: CloseDayPrompt?
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
@@ -448,10 +451,15 @@ struct HomeView: View {
         .onChange(of: sessionService.activeSession?.id) { _, _ in
             refreshDerived()
         }
-        // Reminder times live outside the store; the Now card plans by them.
+        // Reminder times and the evening close live outside the store;
+        // the Now card plans by them.
         .onReceive(NotificationCenter.default.publisher(for: .dailyRemindersDidChange)) { _ in
             refreshDerived()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
+            refreshDerived()
+        }
+        .sheet(item: $closeDayPrompt) { $0.sheet }
 
         if let nowInput = derived.now {
             NowCard(input: nowInput, onAction: handleNowAction)
@@ -1378,16 +1386,13 @@ struct HomeView: View {
             return slot.hour * 60 + slot.minute
         }
         let protein = profile.nutritionTargets.map { max(0, $0.proteinG - dataStore.consumption(for: now).proteinG) }
-        let prep = WeeklyPrepStore.shared
-        // Visible boxes include expired ones kept to be thrown out;
-        // those are never suggested as a meal.
-        let box = prep.visibleBoxes(now: now)
-            .first { batch in
-                guard !batch.isFrozen else { return false }
-                let eatBy = WeeklyPrepEngine.eatBy(batch, fridgeDays: prep.recipes[batch.recipeID]?.fridgeDays, calendar: .current)
-                return WeeklyPrepEngine.freshness(eatBy: eatBy, now: now, calendar: .current) != .expired
-            }
-            .flatMap { prep.recipes[$0.recipeID]?.displayName(locale: locale) }
+        // Last night's close is today's plan; tonight's holds the bedtime.
+        let plan = EveningClose.plan(for: now)
+        let tonight = EveningClose.closed(on: now)
+        let isTrainingDay = plan.map { !$0.isRestDay } ?? checklist.isTrainingDay
+        let boxes = freshBoxes(on: now)
+        // A plan's "No box", or a box since eaten, suggests none.
+        let box = (plan.map { plan in boxes.first { $0.id == plan.boxBatchID } } ?? boxes.first).map(\.name)
         return NowActionEngine.Input(
             checkedIn: dataStore.outcome(for: now) != nil,
             weighedIn: checklist.weightTodayKg != nil,
@@ -1399,20 +1404,99 @@ struct HomeView: View {
                 .dinner: minute(.dinner),
             ],
             weighInMinute: minute(.weighIn),
-            isTrainingDay: checklist.isTrainingDay,
+            isTrainingDay: isTrainingDay,
             trainedToday: checklist.trainedToday,
             workoutActive: sessionService.activeSession != nil,
             workoutMinute: minute(.workout),
-            nextRoutine: checklist.isTrainingDay
-                ? nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
-                : nil,
+            nextRoutine: isTrainingDay ? todaysRoutine(planned: plan?.routineID) : nil,
             proteinRemainingG: protein,
             waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
             openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
                 NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
             },
-            box: box
+            box: box,
+            needsClose: tonight == nil,
+            bedtimeMinute: bedtimeClose(tonight: tonight, plan: plan).map { close in
+                // Last night's bedtime past midnight reads on today's clock.
+                close.closedOn == tonight?.closedOn ? close.bedtimeMinute : close.bedtimeMinute - 24 * 60
+            }
         )
+    }
+
+    /// The routine picked in last night's close when it can still be
+    /// started, else the rotation's next.
+    private func todaysRoutine(planned id: UUID?) -> NowActionEngine.Routine? {
+        if let id, let routine = startableRoutines().first(where: { $0.id == id }) {
+            return NowActionEngine.Routine(id: routine.id, name: routine.name, isPlanned: true)
+        }
+        return nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
+    }
+
+    private func startableRoutines() -> [Routine] {
+        RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }
+    }
+
+    /// Fridge boxes still good on `day`, soonest eat-by first. Visible
+    /// boxes include expired ones kept to be thrown out; those are never
+    /// suggested as a meal.
+    private func freshBoxes(on day: Date) -> [CloseDaySheet.Option] {
+        let prep = WeeklyPrepStore.shared
+        return prep.visibleBoxes(now: day)
+            .filter { batch in
+                guard !batch.isFrozen else { return false }
+                let eatBy = WeeklyPrepEngine.eatBy(batch, fridgeDays: prep.recipes[batch.recipeID]?.fridgeDays, calendar: .current)
+                return WeeklyPrepEngine.freshness(eatBy: eatBy, now: day, calendar: .current) != .expired
+            }
+            .compactMap { batch in
+                prep.recipes[batch.recipeID].map { CloseDaySheet.Option(id: batch.id, name: $0.displayName(locale: locale)) }
+            }
+    }
+
+    /// The close whose bedtime row shows now: tonight's, or after
+    /// midnight last night's when its bedtime was past midnight. Nil once
+    /// the row was tapped away.
+    private func bedtimeClose(tonight: EveningClose?, plan: EveningClose?) -> EveningClose? {
+        let close = tonight ?? plan.flatMap { $0.bedtimeMinute >= 24 * 60 ? $0 : nil }
+        return close?.bedtimeAcknowledged == false ? close : nil
+    }
+
+    /// Tomorrow's likely answers: the rotation's next routine first, a
+    /// rest day when tomorrow isn't a training day, the boxes still good
+    /// tomorrow, and the last bedtime picked.
+    private func makeCloseDaySheet() -> CloseDaySheet {
+        let now = Date()
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        let next = nextRoutine()
+        let routines = ([next].compactMap { $0 } + startableRoutines().filter { $0.id != next?.id })
+            .map { CloseDaySheet.Option(id: $0.id, name: $0.name) }
+        // A new week starts its count again.
+        let sameWeek = calendar.isDate(tomorrow, equalTo: now, toGranularity: .weekOfYear)
+        let trainingTomorrow = TodayChecklistEngine.isTrainingDay(
+            preferences: dataStore.profile.trainingPreferences,
+            trainedToday: false,
+            weekTrainedDays: sameWeek ? derived.workoutsThisWeek : 0,
+            now: tomorrow,
+            calendar: calendar
+        )
+        return CloseDaySheet(
+            closedOn: now,
+            routines: routines,
+            tomorrowIsTrainingDay: trainingTomorrow,
+            boxes: freshBoxes(on: calendar.date(byAdding: .hour, value: 12, to: tomorrow) ?? tomorrow),
+            initial: EveningClose.closed(on: now),
+            defaultBedtime: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+        ) { close in
+            close.save()
+        }
+    }
+
+    /// Tapping the bedtime row takes it off the card.
+    private func acknowledgeBedtime() {
+        let now = Date()
+        guard var close = bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
+        close.bedtimeAcknowledged = true
+        close.save()
     }
 
     /// The routine next in the rotation: the same pick, from the same
@@ -1449,6 +1533,10 @@ struct HomeView: View {
             appState.selectedTab = .train
         case .water:
             logWaterGlass()
+        case .closeDay:
+            closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
+        case .bedtime:
+            acknowledgeBedtime()
         }
     }
 
@@ -1986,4 +2074,10 @@ struct HomeView: View {
         .environment(DataStore())
         .environment(AppState())
         .preferredColorScheme(.dark)
+}
+
+/// One opening of the evening close.
+private struct CloseDayPrompt: Identifiable {
+    let id = UUID()
+    let sheet: CloseDaySheet
 }

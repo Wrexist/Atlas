@@ -231,6 +231,67 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(8, 30)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
     }
 
+    // MARK: - Evening close
+
+    private var doneDay: NowActionEngine.Input {
+        day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true)
+    }
+
+    func test_closeDay_showsAsNextFromEight_dueFromNine() {
+        var input = doneDay
+        input.needsClose = true
+        XCTAssertTrue(kinds(input, at(19, 59)).isEmpty)
+        let next = NowActionEngine.actions(input, minute: at(20, 15))[0]
+        XCTAssertEqual(next.kind, .closeDay)
+        XCTAssertFalse(next.isDue)
+        XCTAssertEqual(next.minute, at(21))
+        XCTAssertTrue(NowActionEngine.actions(input, minute: at(21))[0].isDue)
+    }
+
+    func test_closedDay_offersNoClose() {
+        XCTAssertFalse(kinds(doneDay, at(21, 30)).contains(.closeDay))
+    }
+
+    func test_bedtime_comesDueHalfAnHourBefore() {
+        var input = doneDay
+        input.bedtimeMinute = at(23)
+        XCTAssertTrue(kinds(input, at(21, 29)).isEmpty)
+        XCTAssertEqual(NowActionEngine.actions(input, minute: at(21, 30))[0].isDue, false)
+        let due = NowActionEngine.actions(input, minute: at(22, 30))[0]
+        XCTAssertEqual(due.kind, .bedtime(minute: at(23)))
+        XCTAssertTrue(due.isDue)
+    }
+
+    func test_bedtimeRow_leavesHalfAnHourAfterBed() {
+        var input = doneDay
+        input.bedtimeMinute = at(22)
+        XCTAssertEqual(kinds(input, at(22, 29)), [.bedtime(minute: at(22))])
+        XCTAssertTrue(kinds(input, at(22, 30)).isEmpty)
+    }
+
+    func test_lastNightsLateBedtime_showsJustAfterMidnight() {
+        var input = doneDay
+        input.loggedMeals = []
+        input.bedtimeMinute = 30
+        XCTAssertEqual(NowActionEngine.actions(input, minute: 10).first?.kind, .bedtime(minute: 30))
+        XCTAssertFalse(kinds(input, 60).contains(.bedtime(minute: 30)))
+    }
+
+    func test_bedtimeAfterMidnight_stillComesDueBeforeTheDayEnds() {
+        var input = doneDay
+        input.bedtimeMinute = at(24, 30)
+        let late = NowActionEngine.actions(input, minute: at(23, 30))[0]
+        XCTAssertEqual(late.kind, .bedtime(minute: at(24, 30)))
+        XCTAssertTrue(late.isDue)
+        XCTAssertNil(late.minute)
+    }
+
+    func test_plannedRoutine_isTheWorkoutShown() {
+        let planned = NowActionEngine.Routine(id: UUID(), name: "Pull B", isPlanned: true)
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: planned)
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(planned))
+    }
+
     func test_minuteOfDay_usesTheCalendar() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current

@@ -20,6 +20,7 @@ enum DeviceLocalData {
         EquipmentProfileStore.shared.deleteAll()
         WorkoutTypeOverrideStore.deleteLegacy()
         AdaptiveTDEESettings.followedTargets = nil
+        EveningClose.eraseAll()
         BackupSnapshotService.deleteAll()
         RestorePointService.deleteAll()
         FieldNoteStore.shared.deleteAll()
