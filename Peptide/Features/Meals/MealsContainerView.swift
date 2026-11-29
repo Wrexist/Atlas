@@ -12,7 +12,8 @@ import SwiftUI
 /// food taps land here: the router switches to `.meals` and the
 /// section opens the food library on the pending deep-link.
 ///
-/// Under today's meals sits the recipe shelf: hearted recipes, each one
+/// Under the diary sit the day's supplements, the same checks as Today's
+/// checklist, then the recipe shelf: hearted recipes, each one
 /// tap from the diary, with the full library behind "See all".
 ///
 /// "Fridge" heads the tools: what is at home, use-by dates, and recipes
@@ -42,6 +43,8 @@ struct MealsContainerView: View {
             ScrollView {
                 VStack(spacing: Spacing.lg) {
                     HomeMealsSection(dayOffset: $mealDayOffset)
+                    MealsSupplementsCard(day: LifestyleDataLogic.mealDay(offset: mealDayOffset))
+                        .scrollReveal()
                     MealsRecipeShelf(logDay: LifestyleDataLogic.mealDay(offset: mealDayOffset))
                         .scrollReveal()
                     FastingCard()

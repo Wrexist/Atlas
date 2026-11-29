@@ -129,7 +129,7 @@ struct TodayChecklistCard: View {
             .padding(.top, Spacing.sm)
             ForEach(Array(supplements.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { rowDivider }
-                supplementRow(row)
+                SupplementCheckRow(row: row, isPastDay: dayTitle != nil, onToggle: onToggleSupplement)
             }
         } else if let onManageSupplements {
             rowDivider
@@ -173,57 +173,6 @@ struct TodayChecklistCard: View {
                 .font(AppFont.scaled(11, weight: .semibold))
                 .foregroundStyle(AppColor.textTertiary)
                 .accessibilityHidden(true)
-        }
-        .padding(.vertical, Spacing.sm)
-        .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private func supplementRow(_ row: SupplementEngine.Row) -> some View {
-        if let onToggleSupplement {
-            Button {
-                onToggleSupplement(row.id)
-            } label: {
-                supplementRowContent(row)
-            }
-            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
-            .accessibilityHint(row.isTaken ? Text("Marks it as not taken") : Text("Marks it as taken today"))
-        } else {
-            supplementRowContent(row)
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
-        }
-    }
-
-    private func supplementRowContent(_ row: SupplementEngine.Row) -> some View {
-        HStack(spacing: Spacing.md) {
-            ZStack {
-                Circle()
-                    .fill(row.isTaken ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.6))
-                Image(systemName: row.isTaken ? "checkmark" : row.supplement.symbol)
-                    .font(AppFont.scaled(13, weight: .bold))
-                    .foregroundStyle(row.isTaken ? AppColor.onAccent : AppColor.textSecondary)
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, value: row.isTaken)
-            }
-            .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(row.supplement.name)
-                    .font(AppFont.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColor.textPrimary)
-                if !row.supplement.detailText.isEmpty {
-                    Text(row.supplement.detailText)
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
-                }
-            }
-
-            Spacer(minLength: Spacing.sm)
         }
         .padding(.vertical, Spacing.sm)
         .contentShape(Rectangle())

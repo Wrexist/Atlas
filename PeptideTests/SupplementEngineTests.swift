@@ -124,6 +124,14 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(rows.first?.isTaken, true)
     }
 
+    /// Meals passes its diary day (local midnight) and Today passes now;
+    /// a check from either must read back the same on the other.
+    func test_rows_checkedAtMealsDayMidnight_showsTakenAtAnyTimeThatDay() {
+        let checked = SupplementEngine.toggled(supplement(), on: calendar.startOfDay(for: october(27)), calendar: calendar)
+        XCTAssertEqual(SupplementEngine.rows([checked], on: october(27, 21, 45), calendar: calendar).first?.isTaken, true)
+        XCTAssertEqual(SupplementEngine.rows([checked], on: october(28, 0, 5), calendar: calendar).first?.isTaken, false)
+    }
+
     func test_rows_dayItWasAdded_includesIt() {
         let added = supplement(createdOn: 28)
         XCTAssertEqual(SupplementEngine.rows([added], on: october(28, 22), calendar: calendar).count, 1)

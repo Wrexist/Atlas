@@ -198,7 +198,7 @@ enum ScreenshotSeedData {
         referenceDate: Date,
         entries: [ProtocolEntry]
     ) -> UserProfile {
-        UserProfile(
+        var profile = UserProfile(
             name: "Alex",
             goals: ["Recovery", "Better Sleep", "Cognitive Edge", "Anti-Aging"],
             memberSince: Calendar.current.date(byAdding: .month, value: -6, to: referenceDate) ?? referenceDate,
@@ -232,6 +232,23 @@ enum ScreenshotSeedData {
             weeklySummaryEnabled: true,
             weeklySummaries: buildWeeklySummaries(referenceDate: referenceDate, entries: entries)
         )
+        profile.supplements = buildSupplements(referenceDate: referenceDate)
+        return profile
+    }
+
+    // MARK: - Supplements
+
+    /// Three daily supplements, creatine already checked off today, so
+    /// Today's checklist and the Meals card show a list part-way done.
+    private static func buildSupplements(referenceDate: Date) -> [Supplement] {
+        let calendar = Calendar.current
+        let since = calendar.date(byAdding: .month, value: -2, to: referenceDate) ?? referenceDate
+        var creatine = SupplementPreset.creatine.makeSupplement(createdAt: since)
+        creatine.minuteOfDay = 8 * 60
+        creatine.takenDays = [SupplementEngine.dayKey(for: referenceDate, calendar: calendar)]
+        var vitaminD = SupplementPreset.vitaminD.makeSupplement(createdAt: since)
+        vitaminD.minuteOfDay = 8 * 60
+        return [creatine, vitaminD, SupplementPreset.omega3.makeSupplement(createdAt: since)]
     }
 
     // MARK: - Weight

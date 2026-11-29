@@ -46268,12 +46268,12 @@
         }
       }
     },
-    "One check a day on Today. No cycles, no protocol.": {
+    "One check a day, on Today or in Meals. No cycles, no protocol.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En bock om dagen under Idag. Inga cykler, inget protokoll."
+            "value": "En bock om dagen, under Idag eller i Måltider. Inga cykler, inget protokoll."
           }
         }
       }
@@ -53835,6 +53835,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Övning %lld, %@, %lld set à %lld reps, RPE %@, %@ vila"
+          }
+        }
+      }
+    },
+    "%lld of %lld taken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld tagna"
+          }
+        }
+      }
+    },
+    "Marks it as taken that day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerar som tagen den dagen"
+          }
+        }
+      }
+    },
+    "Creatine, vitamin D, omega-3": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreatin, D-vitamin, omega-3"
           }
         }
       }
