@@ -231,6 +231,20 @@ enum ProfileMergeEngine {
             )
         }
 
+        /// The training period: taken from `remote` unless this device
+        /// changed it, else the newer plan wins and keeps the other's waist
+        /// tick for the same start day (`mergeProgram`).
+        static var program: BlobField {
+            BlobField(
+                changed: { $0.program != $1.program },
+                rebase: { merged, baseline, remote in
+                    merged.program = merged.program == baseline.program
+                        ? remote.program
+                        : ProfileMergeEngine.mergeProgram(merged.program, remote.program)
+                }
+            )
+        }
+
         /// A set of ids (favourites): this device's adds and removals since
         /// `baseline` replayed onto `remote`, so two devices hearting
         /// different things both keep theirs.
@@ -326,7 +340,7 @@ enum ProfileMergeEngine {
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
-            .minimumDay, .of(\.program),
+            .minimumDay, .program,
         ]
     }
 

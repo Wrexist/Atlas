@@ -78,6 +78,13 @@ final class ProgramDayEngineTests: XCTestCase {
         XCTAssertFalse(checks.weighed)
     }
 
+    func test_baseline_morningOfTheDayBefore_doesNotCountButEveningDoes() {
+        let morning = WeightEntry(date: date(2026, 12, 31, hour: 7), kg: 85)
+        let evening = WeightEntry(date: date(2026, 12, 31, hour: 20), kg: 84.5)
+        XCTAssertNil(ProgramDayEngine.baselineWeight([morning], plan: plan, calendar: calendar))
+        XCTAssertEqual(ProgramDayEngine.baselineWeight([morning, evening], plan: plan, calendar: calendar), evening)
+    }
+
     // MARK: - Weight since day 1
 
     func test_weightChange_comparesLatestToDayOne() throws {

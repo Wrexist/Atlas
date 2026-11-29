@@ -35,12 +35,15 @@ enum ProgramDayEngine {
     /// The weigh-in day 1 compares against: the start day's own, else the
     /// evening before's, else the first one the day after. A weigh-in on
     /// day 2 never replaces day 1's.
+    /// A weigh-in the day before counts from this hour: the evening.
+    static let eveningStartHour = 17
+
     static func baselineWeight(_ history: [WeightEntry], plan: ProgramPlan, calendar: Calendar) -> WeightEntry? {
         func on(_ index: Int) -> [WeightEntry] {
             history.filter { dayIndex(of: $0.date, in: plan, calendar: calendar) == index }
         }
         return on(0).max { $0.date < $1.date }
-            ?? on(-dayOneLeadDays).max { $0.date < $1.date }
+            ?? on(-dayOneLeadDays).filter { calendar.component(.hour, from: $0.date) >= eveningStartHour }.max { $0.date < $1.date }
             ?? on(dayOneGraceDays).min { $0.date < $1.date }
     }
 
