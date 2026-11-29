@@ -156,7 +156,7 @@ enum TodayChecklistEngine {
             let weekday = calendar.component(.weekday, from: now)
             return preferences.preferredDays.contains { $0.calendarWeekdayValue == weekday }
         }
-        return trainedToday || weekTrainedDays < preferences.daysPerWeek
+        return trainedToday || weekTrainedDays < TrainingPreferences.weeklyTargetDays(preferences)
     }
 
     /// One tap on the water row: a 250 mL glass in metric, 8 oz in

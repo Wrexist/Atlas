@@ -112,6 +112,12 @@ final class TodayChecklistEngineTests: XCTestCase {
         XCTAssertFalse(s.isDone(.training))
     }
 
+    func test_zeroDaysPerWeek_usesTheDefaultGoalLikeTodayAndTrain() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(daysPerWeek: 0, preferredDays: [])
+        XCTAssertTrue(state(profile: profile, weekTrainedDays: 2).isTrainingDay)
+    }
+
     func test_emptyPreferredDays_targetMetByTodaysSession_staysTrainingDay() {
         var profile = UserProfile.fresh
         profile.trainingPreferences = TrainingPreferences(daysPerWeek: 3, preferredDays: [])

@@ -30,14 +30,14 @@ struct TrainWeekSummary: Equatable {
 }
 
 /// Train's lit hero: the week as seven day marks, with the count against
-/// the user's training-days goal when they set one. Same accent body and
-/// lift as Today's hero, and the same tilt with the phone. An empty week
+/// the week's training-days goal, the same one Today's ring uses. Same
+/// accent body and lift as Today's hero, and the same tilt with the phone. An empty week
 /// sits on tinted paper instead: a saturated slab for nothing done yet
 /// shouts louder than the "Plan a workout" button under it.
 struct TrainWeekHeroCard: View {
     let summary: TrainWeekSummary
-    /// Days per week from onboarding; nil shows the plain workout count.
-    let target: Int?
+    /// The week's training-days goal, the same one Today's ring uses.
+    let target: Int
     let unit: MeasurementUnit
     var calendar: Calendar = .current
 
@@ -92,17 +92,10 @@ struct TrainWeekHeroCard: View {
     /// text read as two equal words.
     private var headline: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            if let target {
-                headlineNumber(Text("\(trainedCount)/\(target)"))
-                Text("Training days")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(softInk)
-            } else {
-                headlineNumber(Text("\(summary.workoutCount)"))
-                Text("Workouts")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(softInk)
-            }
+            headlineNumber(Text("\(trainedCount)/\(target)"))
+            Text("Training days")
+                .font(AppFont.subheadline)
+                .foregroundStyle(softInk)
         }
         .foregroundStyle(ink)
         .appAnimation(AppAnimation.springSnappy, value: trainedCount)
@@ -147,7 +140,7 @@ struct TrainWeekHeroCard: View {
 
     @ViewBuilder
     private var footer: some View {
-        let reached = target.map { trainedCount >= $0 } ?? false
+        let reached = trainedCount >= target
         Group {
             if reached {
                 Text("Goal reached")

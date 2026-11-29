@@ -421,7 +421,7 @@ struct HomeView: View {
     /// The trio's first ring: this week's training days against the
     /// days-per-week target.
     private var weeklyTrainingTarget: Int {
-        max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
+        TrainingPreferences.weeklyTargetDays(dataStore.profile.trainingPreferences)
     }
 
     /// Greeting, date row and the Now card. Split out of `body`, which
