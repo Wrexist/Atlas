@@ -100,7 +100,9 @@ struct TodayHabitsHero: View {
     /// The day shown. Nil follows the live clock — today.
     var day: Date?
     @State private var addingNew = false
-    @State private var lastHabitTap: HabitTapUndo?
+    /// The last countable tap, for the Undo toast HomeView shows at the
+    /// top of the screen, where it can't scroll away with this card.
+    @Binding var lastHabitTap: HabitTapUndo?
     @ScaledMetric(relativeTo: .headline) private var emptyIconSize: CGFloat = 40
 
     var body: some View {
@@ -147,7 +149,6 @@ struct TodayHabitsHero: View {
         }
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-        .habitTapUndoToast($lastHabitTap)
     }
 
     private var summaryRow: some View {

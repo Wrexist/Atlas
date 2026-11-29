@@ -76,6 +76,7 @@ struct HomeView: View {
     /// each successful refresh of the hero + health-range snapshots
     /// so the user gets visible confirmation the dashboard is fresh.
     @State private var showSyncToast = false
+    @State private var lastHabitTap: HabitTapUndo?
     /// The first successful range build of a HomeView only fills an
     /// empty snapshot — that's a launch, not a sync worth announcing.
     @State private var hasLoadedHealthRange = false
@@ -663,6 +664,7 @@ struct HomeView: View {
                 }
                 .padding(.top, Spacing.sm)
             }
+            .habitTapUndoToast($lastHabitTap)
             // Recompute the derived Today models once per store mutation.
             // `.task(id:)` cancels and re-runs on each new revision, and fires
             // once on first appear, which covers the initial population too.
@@ -943,7 +945,8 @@ struct HomeView: View {
     @ViewBuilder
     private func habitsSection(appearIndex: Int) -> some View {
         if isViewingToday || !dataStore.activeHabits.isEmpty {
-            TodayHabitsHero(snapshot: derived.habits, day: isViewingToday ? nil : selectedDay)
+            TodayHabitsHero(snapshot: derived.habits, day: isViewingToday ? nil : selectedDay,
+                            lastHabitTap: $lastHabitTap)
                 .sectionAppear(index: appearIndex)
                 .id(TodaySection.habits)
         }

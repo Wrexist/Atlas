@@ -16,12 +16,18 @@ struct HabitTapUndo: Equatable {
     /// worth a toast.
     @MainActor
     static func record(_ habit: Habit, on day: Date, in store: DataStore, tap: () -> Void) -> HabitTapUndo? {
+        guard habit.isCountable else {
+            tap()
+            return nil
+        }
         let previous = store.habitCount(habitId: habit.id, on: day)
         tap()
         let current = store.habitCount(habitId: habit.id, on: day)
-        guard habit.isCountable, current != previous else { return nil }
+        guard current != previous else { return nil }
+        // The day's own target: a day logged under an older goal keeps it.
+        let target = HabitsService.summary(for: habit, entries: store.profile.habitEntries, on: day).todayTarget
         return HabitTapUndo(habitID: habit.id, day: day, name: habit.name,
-                            previous: previous, current: current, target: habit.targetValue ?? current)
+                            previous: previous, current: current, target: target)
     }
 }
 
@@ -71,7 +77,6 @@ private struct HabitTapUndoToast: ViewModifier {
     private func undo() {
         guard let shown else { return }
         dataStore.setHabitEntry(habitId: shown.habitID, date: shown.day, value: shown.previous)
-        self.shown = nil
         Haptics.impact(.light)
     }
 }
