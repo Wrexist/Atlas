@@ -307,14 +307,15 @@ enum DailyReminderScheduler {
 
     /// One supplement keeps its name as the title; several due at the
     /// same time share one notification listing each with its dose. One
-    /// that rings with a meal or weigh-in reminder stacks under it,
-    /// silent, so the pair sounds once.
+    /// that rings with a meal or weigh-in reminder stacks under it. It
+    /// keeps its sound: the meal reminder is skipped on a day the meal is
+    /// already logged, and the supplement must still be heard then.
     private static func supplementContent(
         for supplements: [Supplement],
         joining anchor: ReminderMergeEngine.Anchor?
     ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.sound = anchor == nil ? .default : nil
+        content.sound = .default
         content.threadIdentifier = anchor?.thread ?? NotificationService.dailyIDPrefix + "supplement"
         if supplements.count == 1, let supplement = supplements.first {
             content.title = supplement.name

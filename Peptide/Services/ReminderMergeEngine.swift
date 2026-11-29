@@ -1,10 +1,11 @@
 import Foundation
 
-/// Folds reminders that would ring close together into one moment, so
-/// a morning of meal, supplement and habit nudges is one ping instead of
-/// five. Supplement and habit reminders move; meal, weigh-in and dose
-/// reminders never do, and doses are never joined by anything (habits
-/// still step past them, see `NotificationService.resolvedHabitFireTime`).
+/// Folds reminders that would ring close together into one moment and
+/// one stack, so a morning of meal, supplement and habit nudges arrives
+/// once instead of spread over an hour. Supplement and habit reminders
+/// move; meal, weigh-in and dose reminders never do, and doses are never
+/// joined by anything (habits still step past them, see
+/// `NotificationService.resolvedHabitFireTime`).
 enum ReminderMergeEngine {
     /// Two reminders less than this many minutes apart ring together.
     static let windowMinutes = 30
@@ -20,7 +21,7 @@ enum ReminderMergeEngine {
     struct Placement: Equatable, Sendable {
         let minute: Int
         /// Set when it rings with a fixed reminder: it stacks under that
-        /// reminder's thread and stays silent, so the pair sounds once.
+        /// reminder's thread.
         let joined: Anchor?
     }
 

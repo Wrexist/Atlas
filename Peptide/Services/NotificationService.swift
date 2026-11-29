@@ -476,7 +476,7 @@ final class NotificationService {
     /// One habit reads as itself; several due at once share one banner
     /// that names them. All habit reminders stack in one thread.
     /// One that rings with a meal or weigh-in reminder stacks under it,
-    /// silent, so the pair sounds once.
+    /// keeping its sound for a day that reminder is skipped.
     private func habitReminderContent(
         for habits: [Habit],
         hour: Int,
@@ -498,7 +498,7 @@ final class NotificationService {
             content.body = habits.map(\.name).formatted(.list(type: .and))
             content.userInfo = ["habitIds": ids, "deeplink": "peptidex://habits"]
         }
-        content.sound = anchor == nil ? .default : nil
+        content.sound = .default
         content.threadIdentifier = anchor?.thread ?? "atlas.habits"
         return content
     }
