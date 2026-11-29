@@ -14,6 +14,7 @@ struct ExerciseDetailView: View {
     @State private var loading = true
     @State private var showsTitle = false
     @State private var personalRecord: PersonalRecord?
+    @State private var strengthCurve: StrengthCurveEngine.Curve?
 
     private var exercise: Exercise? {
         library.lookup(id: exerciseID)
@@ -31,14 +32,18 @@ struct ExerciseDetailView: View {
                     // the history it was a scroll away and read as missing.
                     instructionsSection(for: exercise)
                         .sectionAppear(index: 2)
+                    if let strengthCurve {
+                        StrengthCurveCard(curve: strengthCurve, unit: dataStore.profile.bodyMetrics.unit)
+                            .sectionAppear(index: 3)
+                    }
                     ExerciseHistorySection(exercise: exercise)
-                        .sectionAppear(index: 3)
+                        .sectionAppear(index: 4)
                     if let bests = personalRecord?.bests, !bests.isEmpty {
                         PersonalRecordsCard(bests: bests, unit: dataStore.profile.bodyMetrics.unit)
-                            .sectionAppear(index: 4)
+                            .sectionAppear(index: 5)
                     }
                     detailsSection(for: exercise)
-                        .sectionAppear(index: 5)
+                        .sectionAppear(index: 6)
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxxl)
@@ -76,6 +81,16 @@ struct ExerciseDetailView: View {
         // record shows here without leaving the screen.
         .task(id: dataStore.trainingRevision) {
             personalRecord = SwiftDataRepository.shared.loadPersonalRecord(exerciseID: exerciseID)
+        }
+        // Also keyed on the library: a bodyweight lift read before it
+        // loads would count kilograms, find none and hide its curve.
+        .task(id: "\(dataStore.trainingRevision)-\(library.isLoaded)-\(dataStore.profile.program?.startDay ?? "")") {
+            strengthCurve = StrengthCurveEngine.curve(
+                SwiftDataRepository.shared.loadFinishedWorkoutSessions(touching: [exerciseID]),
+                exerciseID: exerciseID,
+                isBodyweight: exercise.map { $0.equipmentKind == .bodyweight } ?? false,
+                programStart: dataStore.profile.program?.start(in: .current)
+            )
         }
     }
 
