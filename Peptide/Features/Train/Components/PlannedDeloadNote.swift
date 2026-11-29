@@ -47,9 +47,9 @@ struct PlannedDeloadNote: View {
     private var detail: String {
         switch timing {
         case .nextWeek(let week):
-            return String(localized: "Week \(week) of your plan: same workouts at about 60% volume, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
+            return String(localized: "Week \(week) of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
         case .thisWeek(let week):
-            return String(localized: "Week \(week) of your plan: suggestions are at about 60% volume this week.", comment: "Train tab note during a planned deload week. The value is the week number.")
+            return String(localized: "Week \(week) of your plan: suggestions have lighter loads and fewer reps this week.", comment: "Train tab note during a planned deload week. The value is the week number.")
         }
     }
 }

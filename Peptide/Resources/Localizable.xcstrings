@@ -9426,22 +9426,22 @@
         }
       }
     },
-    "Week %lld of your plan: same workouts at about 60% volume, so the next block starts fresh.": {
+    "Week %lld of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vecka %lld i din plan: samma pass med ungefär 60 % volym, så att nästa block börjar utvilat."
+            "value": "Vecka %lld i din plan: samma pass med lättare vikter och färre reps, så att nästa block börjar utvilat."
           }
         }
       }
     },
-    "Week %lld of your plan: suggestions are at about 60% volume this week.": {
+    "Week %lld of your plan: suggestions have lighter loads and fewer reps this week.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vecka %lld i din plan: förslagen ligger på ungefär 60 % volym den här veckan."
+            "value": "Vecka %lld i din plan: förslagen har lättare vikter och färre reps den här veckan."
           }
         }
       }
