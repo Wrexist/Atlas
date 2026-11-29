@@ -183,7 +183,7 @@ struct MealEntryEditorSheet: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Subtracts \(initial.calories) kcal from that day's totals. This can't be undone.")
+                Text("Subtracts \(initial.calories) kcal from that day's totals.")
             }
             .sheet(item: $editingComponent) { component in
                 FoodPortionEditor(component: component, isDrink: component.isDrink == true) { grams in

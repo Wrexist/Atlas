@@ -35,14 +35,22 @@ struct HomeMealsSection: View {
     @State private var lastWaterLog: WaterGlassLog?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
-    /// The entries the last copy logged, kept so its toast can undo it.
-    @State private var lastCopiedMeals: [MealEntry] = []
-    @State private var showCopyToast = false
-    @State private var copyToastMessage: LocalizedStringResource = ""
-    @State private var copyToastID = 0
+    /// What the diary's last one-tap change did, kept so its toast can
+    /// undo it.
+    @State private var lastDiaryChange: DiaryChange?
+    @State private var showDiaryToast = false
+    @State private var diaryToastMessage: LocalizedStringResource = ""
+    @State private var diaryToastID = 0
 
     private struct TableRoute: Identifiable {
         let id: UUID
+    }
+
+    /// A diary change the toast's Undo can reverse.
+    private enum DiaryChange {
+        /// Entries a copy or a Log again added.
+        case logged([MealEntry])
+        case deleted(DataStore.DeletedMeal)
     }
 
     private struct CopyRequest: Identifiable {
@@ -136,7 +144,7 @@ struct HomeMealsSection: View {
                 dayTitle: dayOffset == 0 ? nil : MealDaySwitcher.title(for: selectedDay),
                 onEdit: { entry in editingMealEntry = entry },
                 onLogAgain: logAgain,
-                onDelete: { id in dataStore.unlogMealEntry(id: id) },
+                onDelete: deleteMeal,
                 previousDayCategories: Set(dataStore.mealEntries(for: previousDay).map(\.category)),
                 previousDayName: MealDaySwitcher.inlineTitle(for: previousDay),
                 onCopyFromPreviousDay: { category in copyMeals(from: previousDay, category: category) },
@@ -144,11 +152,11 @@ struct HomeMealsSection: View {
             )
             .overlay(alignment: .top) {
                 SyncToast(
-                    isShowing: $showCopyToast,
-                    message: copyToastMessage,
+                    isShowing: $showDiaryToast,
+                    message: diaryToastMessage,
                     autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                    action: .init(label: "Undo", perform: undoCopy),
-                    presentationID: copyToastID
+                    action: .init(label: "Undo", perform: undoDiaryChange),
+                    presentationID: diaryToastID
                 )
                 .padding(.top, Spacing.sm)
             }
@@ -244,8 +252,8 @@ struct HomeMealsSection: View {
                     editingMealEntry = nil
                 },
                 onDelete: { id in
-                    dataStore.unlogMealEntry(id: id)
                     editingMealEntry = nil
+                    deleteMeal(id)
                 },
                 onCancel: { editingMealEntry = nil }
             )
@@ -350,8 +358,23 @@ struct HomeMealsSection: View {
     /// clock time.
     private func logAgain(_ entry: MealEntry) {
         let date = LifestyleDataLogic.logTimestamp(on: selectedDay)
-        dataStore.logMealEntry(LifestyleDataLogic.relogged(entry, at: date))
+        let copy = LifestyleDataLogic.relogged(entry, at: date)
+        dataStore.logMealEntry(copy)
         Haptics.success()
+        offerUndo(.logged([copy]), message: LocalizedStringResource(
+            "Logged \(entry.name) again",
+            comment: "Toast after Log again in the meal diary. The value is the meal's name."
+        ))
+    }
+
+    /// Deletes straight away and offers Undo, rather than asking first.
+    private func deleteMeal(_ id: UUID) {
+        guard let deleted = dataStore.unlogMealEntry(id: id) else { return }
+        Haptics.impact(.medium)
+        offerUndo(.deleted(deleted), message: LocalizedStringResource(
+            "Deleted \(deleted.entry.name)",
+            comment: "Toast after deleting a meal from the diary. The value is the meal's name."
+        ))
     }
 
     /// Copies one meal (or the whole day when `category` is nil) from
@@ -360,20 +383,29 @@ struct HomeMealsSection: View {
         let copies = dataStore.copyMeals(from: sourceDay, to: selectedDay, category: category)
         guard !copies.isEmpty else { return }
         Haptics.success()
-        lastCopiedMeals = copies
-        copyToastMessage = LocalizedStringResource(
+        offerUndo(.logged(copies), message: LocalizedStringResource(
             "Copied from \(MealDaySwitcher.inlineTitle(for: sourceDay))",
             comment: "Toast after copying meals in the diary. The value is the source day, e.g. “yesterday”."
-        )
-        copyToastID += 1
-        showCopyToast = true
+        ))
     }
 
-    private func undoCopy() {
-        for meal in lastCopiedMeals {
-            dataStore.unlogMealEntry(id: meal.id)
+    private func offerUndo(_ change: DiaryChange, message: LocalizedStringResource) {
+        lastDiaryChange = change
+        diaryToastMessage = message
+        diaryToastID += 1
+        showDiaryToast = true
+    }
+
+    private func undoDiaryChange() {
+        switch lastDiaryChange {
+        case .logged(let meals):
+            for meal in meals { dataStore.unlogMealEntry(id: meal.id) }
+        case .deleted(let deleted):
+            dataStore.restoreMeal(deleted)
+        case nil:
+            return
         }
-        lastCopiedMeals = []
+        lastDiaryChange = nil
         Haptics.impact(.light)
     }
 

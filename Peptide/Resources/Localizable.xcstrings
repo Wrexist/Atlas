@@ -57152,6 +57152,28 @@
           }
         }
       }
+    },
+    "Logged %@ again": {
+      "comment": "Toast after Log again in the meal diary. The value is the meal's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggade %@ igen"
+          }
+        }
+      }
+    },
+    "Deleted %@": {
+      "comment": "Toast after deleting a meal from the diary. The value is the meal's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raderade %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
