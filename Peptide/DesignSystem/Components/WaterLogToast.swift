@@ -83,13 +83,14 @@ struct WaterLogToast: View {
         Button {
             onUndo()
         } label: {
-            Label {
+            // Icon and amount read as one "−8 oz"; a Label's default gap
+            // split them into a dash beside a number.
+            HStack(spacing: Spacing.xxs) {
+                Image(systemName: "minus")
+                    .imageScale(.small)
                 Text(verbatim: amount)
                     .monospacedDigit()
-            } icon: {
-                Image(systemName: "minus")
             }
-            .labelStyle(.titleAndIcon)
             .font(AppFont.scaled(13, weight: .semibold))
             .foregroundStyle(AppColor.textPrimary)
             .minimumHitArea()
