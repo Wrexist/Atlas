@@ -853,7 +853,10 @@ final class WorkoutSessionService {
               let next = entry.sets.first(where: { !$0.completed && !$0.isWarmup && $0.supportsRepLogging
                       && abs($0.weightKg - set.weightKg) < 0.01 }),
               let increment = incrementKg(forExerciseID: entry.exerciseID),
-              let load = ProgressionEngine.nextSetLoad(after: set, targetReps: next.reps, incrementKg: increment)
+              let load = ProgressionEngine.nextSetLoad(
+                  after: set, targetReps: next.reps, incrementKg: increment,
+                  snapsToStep: ExerciseLibrary.shared.lookup(id: entry.exerciseID)?.equipmentKind.loadStepKind != nil
+              )
         else { return entry.sets }
         return ProgressionEngine.retuned(entry.sets, fromKg: set.weightKg, toKg: load)
     }
@@ -884,7 +887,11 @@ final class WorkoutSessionService {
     ) -> ProgressionEngine.Adjustment? {
         guard let adjustment, autoProgression else { return nil }
         let lowersASet = exercises.contains { entry in
-            progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: adjustment) != nil
+            let target = targetReps(for: entry, in: routine)
+            guard let adjusted = progression(for: entry.exerciseID, targetReps: target, adjustment: adjustment),
+                  let normal = progression(for: entry.exerciseID, targetReps: target, adjustment: nil)
+            else { return false }
+            return adjusted.weightKg < normal.weightKg - 0.01 || adjusted.reps < normal.reps
         }
         return lowersASet ? adjustment : nil
     }

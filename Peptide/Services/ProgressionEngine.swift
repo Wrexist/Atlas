@@ -112,6 +112,11 @@ enum ProgressionEngine {
         ((weightKg / stepKg) + 1e-6).rounded(.down) * stepKg + stepKg
     }
 
+    /// The multiple of `stepKg` below `weightKg`, with the same tolerance.
+    static func previousStep(below weightKg: Double, stepKg: Double) -> Double {
+        ((weightKg / stepKg) - 1e-6).rounded(.up) * stepKg - stepKg
+    }
+
     /// How heavy a kind loads next to a barbell on the same movement: a
     /// dumbbell is one hand's share, a stack reads lighter through its
     /// levers and pulleys. Nil where load doesn't compare.
@@ -194,14 +199,16 @@ enum ProgressionEngine {
     /// Mid-workout tuning from a set just logged: two or more reps short of
     /// the target drops the remaining sets one step, two or more over at a
     /// manageable effort adds one. Nil keeps the load.
-    static func nextSetLoad(after set: SetEntry, targetReps: Int, incrementKg: Double) -> Double? {
+    /// `snapsToStep` lands the move on the rack's grid, as in `suggestion`.
+    static func nextSetLoad(after set: SetEntry, targetReps: Int, incrementKg: Double, snapsToStep: Bool = false) -> Double? {
         guard incrementKg > 0, set.weightKg > 0, !set.isWarmup, set.supportsRepLogging else { return nil }
         if set.reps <= targetReps - inSessionRepMargin {
-            let lighter = set.weightKg - incrementKg
+            let lighter = snapsToStep ? previousStep(below: set.weightKg, stepKg: incrementKg) : set.weightKg - incrementKg
             return lighter > 0 ? lighter : nil
         }
         if set.reps >= targetReps + inSessionRepMargin, (set.rpe ?? 0) < grindRPE {
-            return SetEntryLimits.clampWeightKg(set.weightKg + incrementKg)
+            let heavier = snapsToStep ? nextStep(above: set.weightKg, stepKg: incrementKg) : set.weightKg + incrementKg
+            return SetEntryLimits.clampWeightKg(heavier)
         }
         return nil
     }

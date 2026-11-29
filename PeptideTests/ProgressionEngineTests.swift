@@ -231,6 +231,16 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertNil(ProgressionEngine.nextSetLoad(after: logged(0, 4), targetReps: 10, incrementKg: 0))
     }
 
+    func test_offGridDumbbellSet_retunesOntoTheRackSteps() {
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(14.5, 6), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 12.5)
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(14.5, 10, rpe: 8), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 15)
+    }
+
+    func test_onGridDumbbellSet_retunesOneFullStep() {
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(15, 6), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 12.5)
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(15, 10, rpe: 8), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 17.5)
+    }
+
     func test_retuned_movesOnlyPendingSetsStillAtTheOldLoad() {
         let done = SetEntry(index: 1, weightKg: 80, reps: 6, completed: true)
         let pending = SetEntry(index: 2, weightKg: 80, reps: 8, completed: false)
