@@ -100,6 +100,9 @@ struct TodayHabitsHero: View {
     /// The day shown. Nil follows the live clock — today.
     var day: Date?
     @State private var addingNew = false
+    /// The last countable tap, for the Undo toast HomeView shows at the
+    /// top of the screen, where it can't scroll away with this card.
+    @Binding var lastHabitTap: HabitTapUndo?
     @ScaledMetric(relativeTo: .headline) private var emptyIconSize: CGFloat = 40
 
     var body: some View {
@@ -232,7 +235,11 @@ struct TodayHabitsHero: View {
                         target: item.target,
                         weeklyCount: item.weeklyCount,
                         weeklyTarget: item.weeklyTarget,
-                        onTap: { dataStore.toggleHabitEntry(habitId: item.habit.id, on: logDay) },
+                        onTap: {
+                            lastHabitTap = HabitTapUndo.record(item.habit, on: logDay, in: dataStore) {
+                                dataStore.toggleHabitEntry(habitId: item.habit.id, on: logDay)
+                            }
+                        },
                         onRemoveOne: { dataStore.removeOneHabitCount(habitId: item.habit.id, on: logDay) },
                         onReset: { dataStore.setHabitEntry(habitId: item.habit.id, date: logDay, value: 0) }
                     )

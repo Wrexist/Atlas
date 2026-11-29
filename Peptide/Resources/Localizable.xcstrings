@@ -57384,6 +57384,17 @@
           }
         }
       }
+    },
+    "%@ %lld/%lld": {
+      "comment": "Toast after tapping a countable habit. Habit name, then today's count over its target, e.g. “Water 3/8”.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld/%lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
