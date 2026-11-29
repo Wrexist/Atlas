@@ -57738,6 +57738,17 @@
           }
         }
       }
+    },
+    "Set deleted": {
+      "comment": "Toast after deleting a set during a workout, with an Undo button.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set raderat"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

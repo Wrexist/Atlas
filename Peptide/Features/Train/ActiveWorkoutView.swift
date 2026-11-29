@@ -29,6 +29,8 @@ struct ActiveWorkoutView: View {
     @State private var saveError: String?
     @State private var pendingEffort: Int?
     @State private var pendingNote: String?
+    @State private var showSetUndo = false
+    @State private var setUndoID = 0
 
     private var unit: MeasurementUnit { dataStore.profile.bodyMetrics.unit }
 
@@ -180,12 +182,35 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Content
 
+    /// Deleting a set is instant; this is the way back, logged sets
+    /// included. Shown on the workout and on the overview sheet, which
+    /// would otherwise cover it.
+    private var setUndoToast: some View {
+        SyncToast(
+            isShowing: $showSetUndo,
+            message: "Set deleted",
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                sessionService.undoRemoveSet()
+                Haptics.impact(.light)
+            },
+            presentationID: setUndoID
+        )
+        .padding(.top, Spacing.sm)
+    }
+
     private func content(for session: WorkoutSession) -> some View {
         WorkoutFocusView(
             session: session, unit: unit,
             onAddExercise: { showExercisePicker = true },
             onFinish: { showFinishSheet = true }
         )
+        .overlay(alignment: .top) { setUndoToast }
+        .onChange(of: sessionService.removedSet) { _, removed in
+            guard removed != nil else { return }
+            setUndoID += 1
+            showSetUndo = true
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -267,6 +292,7 @@ struct ActiveWorkoutView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .background(AppColor.background.ignoresSafeArea())
+                .overlay(alignment: .top) { setUndoToast }
                 .navigationTitle("Workout overview")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

@@ -26,9 +26,28 @@ final class WorkoutSessionService {
     /// The exercise list before the last swap, while nothing else has
     /// changed since, so a mistaken tap can be taken back exactly.
     @ObservationIgnored private var swapUndo: (focus: WorkoutFocusState?, before: [WorkoutExerciseEntry], after: [WorkoutExerciseEntry])?
+    /// The set the last delete removed, so a mistaken delete (a logged set
+    /// included) can be put back where it was. Observed: it opens the
+    /// workout's Undo toast.
+    private(set) var removedSet: RemovedSet?
     /// The routine slot's reps for entries swapped to another lift, which
     /// no longer match their slot by exercise id.
     @ObservationIgnored private var swappedTargets: [UUID: Int] = [:]
+
+    struct RemovedSet: Equatable {
+        let id = UUID()
+        let entryID: UUID
+        /// A swap with no logged sets keeps the entry id, so Undo checks
+        /// the lift too and never files the set under the new one.
+        let exerciseID: String
+        let set: SetEntry
+        let position: Int
+        let sessionID: UUID
+        /// Focus around the delete: deleting a just-logged set drops its
+        /// rest, which Undo brings back while nothing else moved focus.
+        let focusBefore: WorkoutFocusState?
+        let focusAfter: WorkoutFocusState?
+    }
 
     enum StaleClosure: Equatable {
         case discarded, finished
@@ -240,6 +259,7 @@ final class WorkoutSessionService {
         NotificationService.cancelOneShot(id: restNotificationID(for: session.id))
         let detections = PRDetectionService.shared.ingest(session: session)
         activeSession = nil
+        removedSet = nil
         WorkoutSessionClaim.save(.idle)
         lastCompletion = nil
         seedRoutine = nil
@@ -269,6 +289,7 @@ final class WorkoutSessionService {
         NotificationService.cancelOneShot(id: restNotificationID(for: session.id))
         SwiftDataRepository.shared.deleteWorkoutSession(id: session.id)
         activeSession = nil
+        removedSet = nil
         WorkoutSessionClaim.save(.idle)
         lastCompletion = nil
         seedRoutine = nil
@@ -408,6 +429,7 @@ final class WorkoutSessionService {
         cancelFinishAttempt()
         NotificationService.cancelOneShot(id: restNotificationID(for: session.id))
         activeSession = nil
+        removedSet = nil
         WorkoutSessionClaim.save(.idle)
         lastCompletion = nil
         seedRoutine = nil
@@ -569,12 +591,36 @@ final class WorkoutSessionService {
         guard var session = activeSession,
               let exIdx = session.exercises.firstIndex(where: { $0.id == entryID })
         else { return }
-        session.exercises[exIdx].sets.removeAll { $0.id == setID }
-        // Re-index remaining sets so the display reads 1, 2, 3, …
-        for i in session.exercises[exIdx].sets.indices {
-            session.exercises[exIdx].sets[i].index = i + 1
-        }
+        guard let position = session.exercises[exIdx].sets.firstIndex(where: { $0.id == setID }) else { return }
+        let removed = session.exercises[exIdx].sets.remove(at: position)
+        reindexSets(of: &session.exercises[exIdx])
+        let focusBefore = session.focus
         persist(session)
+        removedSet = RemovedSet(entryID: entryID, exerciseID: session.exercises[exIdx].exerciseID, set: removed, position: position, sessionID: session.id,
+                                focusBefore: focusBefore, focusAfter: activeSession?.focus)
+    }
+
+    /// Puts the last deleted set back in its place, values and tick
+    /// intact. A no-op once its exercise or workout is gone.
+    func undoRemoveSet() {
+        guard let removedSet, var session = activeSession, session.id == removedSet.sessionID,
+              let exIdx = session.exercises.firstIndex(where: { $0.id == removedSet.entryID }),
+              session.exercises[exIdx].exerciseID == removedSet.exerciseID,
+              !session.exercises[exIdx].sets.contains(where: { $0.id == removedSet.set.id })
+        else { return }
+        let position = min(removedSet.position, session.exercises[exIdx].sets.count)
+        session.exercises[exIdx].sets.insert(removedSet.set, at: position)
+        reindexSets(of: &session.exercises[exIdx])
+        if session.focus == removedSet.focusAfter { session.focus = removedSet.focusBefore }
+        self.removedSet = nil
+        persist(session)
+    }
+
+    /// Re-index so the display reads 1, 2, 3, …
+    private func reindexSets(of entry: inout WorkoutExerciseEntry) {
+        for i in entry.sets.indices {
+            entry.sets[i].index = i + 1
+        }
     }
 
     /// The set as the session holds it now. Row bindings read through

@@ -374,6 +374,70 @@ final class WorkoutSessionServiceTests: XCTestCase {
                        "Remaining sets should be 1-indexed contiguously after a delete")
     }
 
+    func test_undoRemoveSet_putsTheLoggedSetBackInPlace() {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        guard let entryID = service.activeSession?.exercises.first?.id else {
+            return XCTFail()
+        }
+        service.addSet(toExerciseID: entryID)
+        service.addSet(toExerciseID: entryID)
+        guard var middle = service.activeSession?.exercises.first?.sets[1] else {
+            return XCTFail()
+        }
+        middle.weightKg = 82.5
+        middle.completed = true
+        service.updateSet(middle, inExerciseEntryID: entryID)
+
+        service.removeSet(setID: middle.id, fromExerciseEntryID: entryID)
+        service.undoRemoveSet()
+
+        let sets = service.activeSession?.exercises.first?.sets ?? []
+        XCTAssertEqual(sets.map(\.id)[1], middle.id)
+        XCTAssertEqual(sets[1].weightKg, 82.5)
+        XCTAssertTrue(sets[1].completed)
+        XCTAssertEqual(sets.map(\.index), [1, 2, 3])
+    }
+
+    func test_undoRemoveSet_twice_restoresOnce() {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        guard let entryID = service.activeSession?.exercises.first?.id,
+              let first = service.activeSession?.exercises.first?.sets.first?.id else {
+            return XCTFail()
+        }
+        service.removeSet(setID: first, fromExerciseEntryID: entryID)
+        service.undoRemoveSet()
+        service.undoRemoveSet()
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.count, 1)
+    }
+
+    func test_undoRemoveSet_afterSwappingTheExercise_doesNothing() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        service.addSet(toExerciseID: try XCTUnwrap(service.activeSession?.exercises.first?.id))
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        var logged = try XCTUnwrap(entry.sets.first)
+        logged.completed = true
+        service.updateSet(logged, inExerciseEntryID: entry.id)
+        service.removeSet(setID: logged.id, fromExerciseEntryID: entry.id)
+        let dumbbell = Exercise(
+            id: "Dumbbell_Bench_Press", name: "Dumbbell Bench Press",
+            force: .push, level: .intermediate, mechanic: .compound,
+            equipment: "dumbbell",
+            primaryMuscles: ["chest"], secondaryMuscles: ["triceps", "shoulders"],
+            instructions: [],
+            category: .strength, images: []
+        )
+        service.swapExercise(entryID: entry.id, to: dumbbell)
+
+        service.undoRemoveSet()
+
+        let swapped = try XCTUnwrap(service.activeSession?.exercises.first)
+        XCTAssertEqual(swapped.exerciseID, "Dumbbell_Bench_Press")
+        XCTAssertFalse(swapped.sets.contains { $0.id == logged.id })
+    }
+
     func test_updateSet_stampsCompletedAt_onCheckOff() {
         _ = service.startWorkout()
         service.addExercise(bench())
