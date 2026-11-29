@@ -33,6 +33,11 @@ struct HabitCompletionChip: View {
                 Haptics.impact(.soft)
                 return
             }
+            // Every step and un-tick is felt; the completing tap gets
+            // DataStore's success haptic instead.
+            if isCompleted || target.map({ todayValue + 1 < $0 }) == true {
+                Haptics.impact(.soft)
+            }
             withAnimation(AppAnimation.motionAware(AppAnimation.springSnappy, reduceMotion: reduceMotion)) { onTap() }
         } label: {
             HStack(spacing: Spacing.xs) {

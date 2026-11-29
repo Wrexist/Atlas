@@ -1,0 +1,85 @@
+import SwiftUI
+
+/// The last tap on a countable habit ("Water 3/8"), kept so a toast can
+/// take an over-tap back. A yes/no habit needs none: a second tap
+/// un-ticks it.
+struct HabitTapUndo: Equatable {
+    let habitID: UUID
+    let day: Date
+    let name: String
+    /// The count before the tap, which Undo puts back.
+    let previous: Int
+    let current: Int
+    let target: Int
+
+    /// Records `tap` on `habit`, or nil when the tap changed nothing
+    /// worth a toast.
+    @MainActor
+    static func record(_ habit: Habit, on day: Date, in store: DataStore, tap: () -> Void) -> HabitTapUndo? {
+        let previous = store.habitCount(habitId: habit.id, on: day)
+        tap()
+        let current = store.habitCount(habitId: habit.id, on: day)
+        guard habit.isCountable, current != previous else { return nil }
+        return HabitTapUndo(habitID: habit.id, day: day, name: habit.name,
+                            previous: previous, current: current, target: habit.targetValue ?? current)
+    }
+}
+
+private struct HabitTapUndoToast: ViewModifier {
+    @Binding var lastTap: HabitTapUndo?
+    @Environment(DataStore.self) private var dataStore
+    @State private var isShowing = false
+    @State private var presentationID = 0
+    @State private var shown: HabitTapUndo?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $isShowing,
+                    message: message,
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo", perform: undo),
+                    presentationID: presentationID
+                )
+                .padding(.top, Spacing.sm)
+            }
+            .onChange(of: lastTap) { _, tap in
+                guard let tap else { return }
+                // A run of taps on the same habit undoes back to before
+                // the first, so three over-taps take one Undo.
+                if isShowing, let shown, shown.habitID == tap.habitID, shown.day == tap.day {
+                    self.shown = HabitTapUndo(habitID: tap.habitID, day: tap.day, name: tap.name,
+                                              previous: shown.previous, current: tap.current, target: tap.target)
+                } else {
+                    shown = tap
+                }
+                presentationID += 1
+                isShowing = true
+                lastTap = nil
+            }
+    }
+
+    private var message: LocalizedStringResource {
+        guard let shown else { return "" }
+        return LocalizedStringResource(
+            "\(shown.name) \(shown.current)/\(shown.target)",
+            comment: "Toast after tapping a countable habit. Habit name, then today's count over its target, e.g. “Water 3/8”."
+        )
+    }
+
+    private func undo() {
+        guard let shown else { return }
+        dataStore.setHabitEntry(habitId: shown.habitID, date: shown.day, value: shown.previous)
+        self.shown = nil
+        Haptics.impact(.light)
+    }
+}
+
+extension View {
+    /// Shows "Water 3/8 · Undo" over this view after each countable
+    /// habit tap that `lastTap` reports.
+    func habitTapUndoToast(_ lastTap: Binding<HabitTapUndo?>) -> some View {
+        modifier(HabitTapUndoToast(lastTap: lastTap))
+    }
+}
