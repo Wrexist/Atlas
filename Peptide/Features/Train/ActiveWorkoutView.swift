@@ -182,27 +182,30 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Content
 
+    /// Deleting a set is instant; this is the way back, logged sets
+    /// included. Shown on the workout and on the overview sheet, which
+    /// would otherwise cover it.
+    private var setUndoToast: some View {
+        SyncToast(
+            isShowing: $showSetUndo,
+            message: "Set deleted",
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                sessionService.undoRemoveSet()
+                Haptics.impact(.light)
+            },
+            presentationID: setUndoID
+        )
+        .padding(.top, Spacing.sm)
+    }
+
     private func content(for session: WorkoutSession) -> some View {
         WorkoutFocusView(
             session: session, unit: unit,
             onAddExercise: { showExercisePicker = true },
             onFinish: { showFinishSheet = true }
         )
-        .overlay(alignment: .top) {
-            // Deleting a set is instant; this is the way back, logged
-            // sets included.
-            SyncToast(
-                isShowing: $showSetUndo,
-                message: "Set deleted",
-                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                action: .init(label: "Undo") {
-                    sessionService.undoRemoveSet()
-                    Haptics.impact(.light)
-                },
-                presentationID: setUndoID
-            )
-            .padding(.top, Spacing.sm)
-        }
+        .overlay(alignment: .top) { setUndoToast }
         .onChange(of: sessionService.removedSet) { _, removed in
             guard removed != nil else { return }
             setUndoID += 1
@@ -289,6 +292,7 @@ struct ActiveWorkoutView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .background(AppColor.background.ignoresSafeArea())
+                .overlay(alignment: .top) { setUndoToast }
                 .navigationTitle("Workout overview")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

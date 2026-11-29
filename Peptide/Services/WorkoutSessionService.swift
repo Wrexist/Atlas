@@ -40,6 +40,10 @@ final class WorkoutSessionService {
         let set: SetEntry
         let position: Int
         let sessionID: UUID
+        /// Focus around the delete: deleting a just-logged set drops its
+        /// rest, which Undo brings back while nothing else moved focus.
+        let focusBefore: WorkoutFocusState?
+        let focusAfter: WorkoutFocusState?
     }
 
     enum StaleClosure: Equatable {
@@ -252,6 +256,7 @@ final class WorkoutSessionService {
         NotificationService.cancelOneShot(id: restNotificationID(for: session.id))
         let detections = PRDetectionService.shared.ingest(session: session)
         activeSession = nil
+        removedSet = nil
         WorkoutSessionClaim.save(.idle)
         lastCompletion = nil
         seedRoutine = nil
@@ -281,6 +286,7 @@ final class WorkoutSessionService {
         NotificationService.cancelOneShot(id: restNotificationID(for: session.id))
         SwiftDataRepository.shared.deleteWorkoutSession(id: session.id)
         activeSession = nil
+        removedSet = nil
         WorkoutSessionClaim.save(.idle)
         lastCompletion = nil
         seedRoutine = nil
@@ -420,6 +426,7 @@ final class WorkoutSessionService {
         cancelFinishAttempt()
         NotificationService.cancelOneShot(id: restNotificationID(for: session.id))
         activeSession = nil
+        removedSet = nil
         WorkoutSessionClaim.save(.idle)
         lastCompletion = nil
         seedRoutine = nil
@@ -584,8 +591,10 @@ final class WorkoutSessionService {
         guard let position = session.exercises[exIdx].sets.firstIndex(where: { $0.id == setID }) else { return }
         let removed = session.exercises[exIdx].sets.remove(at: position)
         reindexSets(of: &session.exercises[exIdx])
-        removedSet = RemovedSet(entryID: entryID, set: removed, position: position, sessionID: session.id)
+        let focusBefore = session.focus
         persist(session)
+        removedSet = RemovedSet(entryID: entryID, set: removed, position: position, sessionID: session.id,
+                                focusBefore: focusBefore, focusAfter: activeSession?.focus)
     }
 
     /// Puts the last deleted set back in its place, values and tick
@@ -598,6 +607,7 @@ final class WorkoutSessionService {
         let position = min(removedSet.position, session.exercises[exIdx].sets.count)
         session.exercises[exIdx].sets.insert(removedSet.set, at: position)
         reindexSets(of: &session.exercises[exIdx])
+        if session.focus == removedSet.focusAfter { session.focus = removedSet.focusBefore }
         self.removedSet = nil
         persist(session)
     }
