@@ -9,6 +9,15 @@ struct FastingCard: View {
     @State private var store = FastingStore.shared
     @State private var showSheet = false
     @State private var confirmsEarlyEnd = false
+    /// The last one-tap Start or End, so a mistaken tap can be taken back.
+    @State private var lastAction: QuickAction?
+    @State private var showUndo = false
+    @State private var undoID = 0
+
+    private enum QuickAction {
+        case started(UUID)
+        case ended(UUID)
+    }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -24,6 +33,40 @@ struct FastingCard: View {
                 .liquidGlassPresentation()
         }
         .endFastEarlyConfirmation(isPresented: $confirmsEarlyEnd) { endFast() }
+        // Over the row itself: the card is one line tall, so a toast at its
+        // top edge would cover whatever sits above it.
+        .overlay {
+            SyncToast(
+                isShowing: $showUndo,
+                message: undoMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undo),
+                presentationID: undoID
+            )
+        }
+    }
+
+    private var undoMessage: LocalizedStringResource {
+        switch lastAction {
+        case .started: "Fast started"
+        case .ended: "Fast ended"
+        case nil: ""
+        }
+    }
+
+    private func offerUndo(_ action: QuickAction) {
+        lastAction = action
+        undoID += 1
+        showUndo = true
+    }
+
+    private func undo() {
+        switch lastAction {
+        case .started(let id): store.delete(id: id)
+        case .ended(let id): store.resume(id: id)
+        case nil: return
+        }
+        Haptics.impact(.light)
     }
 
     /// At accessibility sizes Start / End moves under the summary, so the
@@ -98,12 +141,13 @@ struct FastingCard: View {
         Button {
             if store.active == nil {
                 let last = store.lastPlan
-                store.start(
+                let started = store.start(
                     plan: last.plan,
                     targetHours: last.hours,
                     remindsAtEnd: store.sessions.first?.remindsAtEnd ?? false
                 )
                 Haptics.impact(.medium)
+                offerUndo(.started(started.id))
             } else if let active = store.active, FastingEngine.remaining(active, at: Date()) > 0 {
                 confirmsEarlyEnd = true
             } else {
@@ -137,8 +181,10 @@ struct FastingCard: View {
     }
 
     private func endFast() {
+        guard let id = store.active?.id else { return }
         store.end()
         Haptics.success()
+        offerUndo(.ended(id))
     }
 
     /// `duration` is the clock on screen and the spoken form for VoiceOver.

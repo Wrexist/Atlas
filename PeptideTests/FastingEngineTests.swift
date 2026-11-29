@@ -263,6 +263,31 @@ final class FastingStoreTests: XCTestCase {
         XCTAssertTrue(store.ended.first.map(FastingEngine.metGoal) ?? false)
     }
 
+    func test_resume_afterEnd_reopensTheSameFast() {
+        let fast = store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false,
+                               at: Date().addingTimeInterval(-3600))
+        store.end()
+
+        store.resume(id: fast.id)
+        store.load()
+
+        XCTAssertEqual(store.active?.id, fast.id)
+        XCTAssertEqual(store.active?.startedAt, fast.startedAt)
+        XCTAssertEqual(repo.loadFasts().count, 1)
+    }
+
+    func test_resume_olderFast_isIgnored() {
+        let older = store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false,
+                                at: Date().addingTimeInterval(-7200))
+        store.end(at: Date().addingTimeInterval(-5400))
+        store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false, at: Date().addingTimeInterval(-3600))
+        store.end()
+
+        store.resume(id: older.id)
+
+        XCTAssertNil(store.active)
+    }
+
     func test_start_whileFasting_keepsTheOpenFast() {
         let first = store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false)
         let second = store.start(plan: .twenty, targetHours: 20, remindsAtEnd: false)
