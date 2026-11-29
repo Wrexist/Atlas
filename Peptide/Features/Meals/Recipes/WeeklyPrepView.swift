@@ -286,7 +286,7 @@ struct WeeklyPrepView: View {
         self.toastUndo = nil
         AppAnimation.with(AppAnimation.springSnappy) {
             switch toastUndo {
-            case .meal(let mealID): dataStore.unlogMealEntry(id: mealID)
+            case .meal(let mealID): _ = dataStore.unlogMealEntry(id: mealID)
             case .prep: prep.unfinishPrep(calendar: calendar)
             case .dishes(let dishes): prep.setDishes(dishes, calendar: calendar)
             case .batch(let batch): prep.restoreBatch(batch, calendar: calendar)

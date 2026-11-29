@@ -1632,11 +1632,21 @@ final class DataStore {
         }
     }
 
+    /// A meal the diary deleted, with the prep box it was eaten from, so
+    /// the delete's Undo can put both back.
+    struct DeletedMeal {
+        let entry: MealEntry
+        let prepBox: PrepBoxBatch?
+    }
+
     /// Removes a meal entry by id and rolls back its contribution to
     /// the day's aggregate. Used by every review screen's Undo button
-    /// once it switches to the new logging path.
-    func unlogMealEntry(id: UUID) {
+    /// once it switches to the new logging path. Returns what was
+    /// removed, nil when the id wasn't logged.
+    @discardableResult
+    func unlogMealEntry(id: UUID) -> DeletedMeal? {
         let removed = profile.mealHistory.filter { $0.id == id }
+        let prepBox = WeeklyPrepStore.shared.eatenBoxes[id]
         LifestyleDataLogic.unlogMealEntry(from: &profile, id: id)
         save()
         mirrorMealWater(removed, removing: true)
@@ -1646,6 +1656,18 @@ final class DataStore {
             // Queued behind pending writes, so an Undo right after a copy
             // can't delete before the copy's samples exist.
             enqueueMealHealthWrite { await HealthKitService.shared.deleteSamples(forEntryID: id) }
+        }
+        return removed.first.map { DeletedMeal(entry: $0, prepBox: prepBox) }
+    }
+
+    /// Undoes `unlogMealEntry`: logs the same entry again, under its own
+    /// id, and takes its prep box back out of the fridge. A table
+    /// cut-out the delete dropped stays gone; the meal itself is whole.
+    func restoreMeal(_ deleted: DeletedMeal) {
+        guard !profile.mealHistory.contains(where: { $0.id == deleted.entry.id }) else { return }
+        logMealEntry(deleted.entry)
+        if let box = deleted.prepBox {
+            WeeklyPrepStore.shared.eatOne(box.id, loggedAs: deleted.entry.id)
         }
     }
 
