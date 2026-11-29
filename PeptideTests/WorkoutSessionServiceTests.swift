@@ -421,7 +421,14 @@ final class WorkoutSessionServiceTests: XCTestCase {
         logged.completed = true
         service.updateSet(logged, inExerciseEntryID: entry.id)
         service.removeSet(setID: logged.id, fromExerciseEntryID: entry.id)
-        let dumbbell = try XCTUnwrap(ExerciseLibrary.shared.lookup(id: "Dumbbell_Bench_Press"))
+        let dumbbell = Exercise(
+            id: "Dumbbell_Bench_Press", name: "Dumbbell Bench Press",
+            force: .push, level: .intermediate, mechanic: .compound,
+            equipment: "dumbbell",
+            primaryMuscles: ["chest"], secondaryMuscles: ["triceps", "shoulders"],
+            instructions: [],
+            category: .strength, images: []
+        )
         service.swapExercise(entryID: entry.id, to: dumbbell)
 
         service.undoRemoveSet()
