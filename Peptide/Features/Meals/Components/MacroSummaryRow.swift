@@ -147,7 +147,7 @@ struct MacroSummaryRow: View {
     private var waterRow: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .center, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.md))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
         return layout {
             WaterBodyFigure(progress: isRevealed ? waterProgress : 0)
                 .frame(height: Self.waterFigureHeight)
@@ -162,7 +162,7 @@ struct MacroSummaryRow: View {
         }
     }
 
-    private static let waterFigureHeight: CGFloat = 56
+    private static let waterFigureHeight: CGFloat = 64
 
     /// Same legend style as the ring rows, on the same grid: carbs under
     /// the rings, fat under the Calories / Protein / Water column.

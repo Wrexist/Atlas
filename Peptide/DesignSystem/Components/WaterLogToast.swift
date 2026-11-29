@@ -21,7 +21,7 @@ struct WaterLogToast: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
-    private static let figureHeight: CGFloat = 36
+    private static let figureHeight: CGFloat = 44
 
     var body: some View {
         Group {
