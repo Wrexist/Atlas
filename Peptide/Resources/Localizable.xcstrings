@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ e1RM": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ e1RM"
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "sv": {
@@ -137,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@%2$@ sedan dag 1"
+          }
+        }
+      }
+    },
+    "%@%@ since your first workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@%2$@ sedan ditt första pass"
           }
         }
       }
@@ -6750,6 +6770,16 @@
         }
       }
     },
+    "Best estimated one-rep max per workout, from sets of up to 12 reps. The dashed line is where you started.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa uppskattade maxlyft per pass, från set med upp till 12 reps. Den streckade linjen är där du började."
+          }
+        }
+      }
+    },
     "BPC-157 and TB-500 accelerate tissue repair through complementary mechanisms (VEGF/NO and actin regulation). CJC-1295/Ipamorelin elevate GH for systemic anabolism and protein synthesis. Four non-overlapping pathways supporting training recovery.": {
       "localizations": {
         "sv": {
@@ -7247,6 +7277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dag 1 är där räkningen börjar. Vikt, foton och lyft jämförs med den."
+          }
+        }
+      }
+    },
+    "Day 1's best. The next workout shows the change.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa på dag 1. Nästa pass visar skillnaden."
           }
         }
       }
@@ -8070,6 +8110,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minuter per pass"
+          }
+        }
+      }
+    },
+    "Most reps in one set per workout. The dashed line is where you started.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flest reps i ett set per pass. Den streckade linjen är där du började."
           }
         }
       }
@@ -8962,6 +9012,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kortvarig användning. Fastande för maximal GH-puls"
+          }
+        }
+      }
+    },
+    "Shows the curve": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar kurvan"
           }
         }
       }
@@ -9935,6 +9995,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina nuvarande data kopieras först"
+          }
+        }
+      }
+    },
+    "Your first workout's best.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa på ditt första pass."
           }
         }
       }

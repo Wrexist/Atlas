@@ -14,6 +14,7 @@ struct ExerciseDetailView: View {
     @State private var loading = true
     @State private var showsTitle = false
     @State private var personalRecord: PersonalRecord?
+    @State private var strengthCurve: StrengthCurveEngine.Curve?
 
     private var exercise: Exercise? {
         library.lookup(id: exerciseID)
@@ -31,6 +32,10 @@ struct ExerciseDetailView: View {
                     // the history it was a scroll away and read as missing.
                     instructionsSection(for: exercise)
                         .sectionAppear(index: 2)
+                    if let strengthCurve {
+                        StrengthCurveCard(curve: strengthCurve, unit: dataStore.profile.bodyMetrics.unit)
+                            .sectionAppear(index: 3)
+                    }
                     ExerciseHistorySection(exercise: exercise)
                         .sectionAppear(index: 3)
                     if let bests = personalRecord?.bests, !bests.isEmpty {
@@ -76,6 +81,12 @@ struct ExerciseDetailView: View {
         // record shows here without leaving the screen.
         .task(id: dataStore.trainingRevision) {
             personalRecord = SwiftDataRepository.shared.loadPersonalRecord(exerciseID: exerciseID)
+            strengthCurve = StrengthCurveEngine.curve(
+                SwiftDataRepository.shared.loadFinishedWorkoutSessions(touching: [exerciseID]),
+                exerciseID: exerciseID,
+                isBodyweight: exercise.map { $0.equipmentKind == .bodyweight } ?? false,
+                programStart: dataStore.profile.program?.start(in: .current)
+            )
         }
     }
 
