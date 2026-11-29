@@ -37,6 +37,9 @@ final class WorkoutSessionService {
     struct RemovedSet: Equatable {
         let id = UUID()
         let entryID: UUID
+        /// A swap with no logged sets keeps the entry id, so Undo checks
+        /// the lift too and never files the set under the new one.
+        let exerciseID: String
         let set: SetEntry
         let position: Int
         let sessionID: UUID
@@ -593,7 +596,7 @@ final class WorkoutSessionService {
         reindexSets(of: &session.exercises[exIdx])
         let focusBefore = session.focus
         persist(session)
-        removedSet = RemovedSet(entryID: entryID, set: removed, position: position, sessionID: session.id,
+        removedSet = RemovedSet(entryID: entryID, exerciseID: session.exercises[exIdx].exerciseID, set: removed, position: position, sessionID: session.id,
                                 focusBefore: focusBefore, focusAfter: activeSession?.focus)
     }
 
@@ -602,6 +605,7 @@ final class WorkoutSessionService {
     func undoRemoveSet() {
         guard let removedSet, var session = activeSession, session.id == removedSet.sessionID,
               let exIdx = session.exercises.firstIndex(where: { $0.id == removedSet.entryID }),
+              session.exercises[exIdx].exerciseID == removedSet.exerciseID,
               !session.exercises[exIdx].sets.contains(where: { $0.id == removedSet.set.id })
         else { return }
         let position = min(removedSet.position, session.exercises[exIdx].sets.count)

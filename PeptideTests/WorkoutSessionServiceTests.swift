@@ -412,6 +412,25 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertEqual(service.activeSession?.exercises.first?.sets.count, 1)
     }
 
+    func test_undoRemoveSet_afterSwappingTheExercise_doesNothing() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        service.addSet(toExerciseID: try XCTUnwrap(service.activeSession?.exercises.first?.id))
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        var logged = try XCTUnwrap(entry.sets.first)
+        logged.completed = true
+        service.updateSet(logged, inExerciseEntryID: entry.id)
+        service.removeSet(setID: logged.id, fromExerciseEntryID: entry.id)
+        let dumbbell = try XCTUnwrap(ExerciseLibrary.shared.lookup(id: "Dumbbell_Bench_Press"))
+        service.swapExercise(entryID: entry.id, to: dumbbell)
+
+        service.undoRemoveSet()
+
+        let swapped = try XCTUnwrap(service.activeSession?.exercises.first)
+        XCTAssertEqual(swapped.exerciseID, "Dumbbell_Bench_Press")
+        XCTAssertFalse(swapped.sets.contains { $0.id == logged.id })
+    }
+
     func test_updateSet_stampsCompletedAt_onCheckOff() {
         _ = service.startWorkout()
         service.addExercise(bench())
