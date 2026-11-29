@@ -18,6 +18,7 @@ struct HomeView: View {
     /// The evening close, opened from the Now card. Built once on the
     /// tap, so the rotation and boxes aren't re-read on every render.
     @State private var closeDayPrompt: CloseDayPrompt?
+    @State private var showProgramStart = false
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
@@ -441,6 +442,7 @@ struct HomeView: View {
                 ) : nil
             )
             .scrollHandOff()
+            if dayOffset == 0 { programDayRow }
             TodayDayRow(offset: $dayOffset)
             if let pastDayTitle {
                 PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
@@ -463,11 +465,38 @@ struct HomeView: View {
             refreshDerived()
         }
         .sheet(item: $closeDayPrompt) { $0.sheet }
+        .sheet(isPresented: $showProgramStart) {
+            ProgramStartSheet()
+                .environment(dataStore)
+        }
 
         if let nowInput = derived.now {
             NowCard(input: nowInput, onAction: handleNowAction)
                 .sectionAppear(index: 1)
         }
+    }
+
+    /// "Day 23 of 84" and the weight moved since day 1.
+    private var programDayRow: some View {
+        let profile = dataStore.profile
+        let calendar = Calendar.current
+        let now = Date()
+        let plan = profile.program
+        return ProgramDayRow(
+            status: plan.map { ProgramDayEngine.status(of: $0, on: now, calendar: calendar) },
+            dayOneOpen: plan.map { plan in
+                ProgramDayEngine.isDayOneWindow(plan, on: now, calendar: calendar)
+                    && !ProgramDayEngine.dayOne(
+                        plan,
+                        weights: profile.weightHistory,
+                        photoFilenames: profile.progressPhotoFilenames,
+                        calendar: calendar
+                    ).isComplete
+            } ?? false,
+            weightChangeKg: plan.flatMap { ProgramDayEngine.weightChange(profile.weightHistory, plan: $0, on: now, calendar: calendar) },
+            unit: profile.bodyMetrics.unit,
+            onTap: { showProgramStart = true }
+        )
     }
 
     var body: some View {
@@ -1122,7 +1151,7 @@ struct HomeView: View {
                     GoalCountdownCard(
                         goalDate: dataStore.profile.goalDate,
                         primaryGoal: dataStore.profile.primaryGoal,
-                        startDate: dataStore.profile.memberSince
+                        startDate: dataStore.profile.program?.start(in: .current) ?? dataStore.profile.memberSince
                     )
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.98))

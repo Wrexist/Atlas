@@ -28,6 +28,7 @@ enum ProfileMergeEngine {
         merged.minimumDay = mergeMinimumDay(primary.minimumDay, other.minimumDay)
         merged.trainingPreferences = merged.trainingPreferences ?? other.trainingPreferences
         mergeGoalDate(from: other, into: &merged)
+        merged.program = mergeProgram(primary.program, other.program)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -230,6 +231,20 @@ enum ProfileMergeEngine {
             )
         }
 
+        /// The training period: taken from `remote` unless this device
+        /// changed it, else the newer plan wins and keeps the other's waist
+        /// tick for the same start day (`mergeProgram`).
+        static var program: BlobField {
+            BlobField(
+                changed: { $0.program != $1.program },
+                rebase: { merged, baseline, remote in
+                    merged.program = merged.program == baseline.program
+                        ? remote.program
+                        : ProfileMergeEngine.mergeProgram(merged.program, remote.program)
+                }
+            )
+        }
+
         /// A set of ids (favourites): this device's adds and removals since
         /// `baseline` replayed onto `remote`, so two devices hearting
         /// different things both keep theirs.
@@ -293,6 +308,17 @@ enum ProfileMergeEngine {
         merged.goalDateUpdatedAt = theirs
     }
 
+    /// The newer plan wins, keeping a waist tick the other device saved
+    /// for the same day 1.
+    static func mergeProgram(_ mine: ProgramPlan?, _ theirs: ProgramPlan?) -> ProgramPlan? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        var (newer, older) = mine.updatedAt >= theirs.updatedAt ? (mine, theirs) : (theirs, mine)
+        if !newer.waistLogged, older.waistLogged, older.startDay == newer.startDay {
+            newer.waistLoggedDay = older.waistLoggedDay
+        }
+        return newer
+    }
+
     private static var recordLists: [RecordList] {
         [
             .of(\.habits), .of(\.habitEntries), .of(\.weightHistory), .of(\.labHistory),
@@ -314,7 +340,7 @@ enum ProfileMergeEngine {
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
-            .minimumDay,
+            .minimumDay, .program,
         ]
     }
 
