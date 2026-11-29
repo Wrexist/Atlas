@@ -682,7 +682,7 @@ struct ProfileCustomizationSheet: View {
     // MARK: - Body Metrics summary
 
     private var bodyMetricsSummary: some View {
-        let metrics = dataStore.profile.bodyMetrics
+        let metrics = dataStore.currentBodyMetrics
         return GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 Label("Body metrics", systemImage: "figure.arms.open")

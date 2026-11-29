@@ -336,6 +336,21 @@ struct LogWeightSheet: View {
         return String(localized: "Enter a weight between \(low) and \(high).")
     }
 
+    /// Flags a typo like 8.24 for 82.4 that still sits inside the
+    /// plausible range: a change this big from the last weigh-in is rare.
+    private var jumpHint: String? {
+        // Today's own entry is the one Save replaces, so a fix to it is
+        // judged against the weigh-in before today.
+        guard let kg = parsedKg,
+              let last = dataStore.dedupedWeightHistory.last(where: { !Calendar.current.isDateInToday($0.date) }),
+              abs(kg - last.kg) >= Self.unusualJumpKg
+        else { return nil }
+        let change = unit.weightLabel(abs(kg - last.kg), fractionDigits: 1)
+        return String(localized: "That's \(change) from your last weigh-in. Check it before saving.")
+    }
+
+    static let unusualJumpKg = 3.0
+
     private var parsedKg: Double? {
         DailyReminderEngine.parsedWeightKilograms(text, unit: unit)
     }
@@ -347,9 +362,17 @@ struct LogWeightSheet: View {
                     .font(AppFont.title2)
                     .foregroundStyle(AppColor.textPrimary)
                 if let last = dataStore.dedupedWeightHistory.last {
-                    Text("Last: \(unit.weightLabel(last.kg, fractionDigits: 1))")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
+                    // A second save the same day replaces the first, so say
+                    // so before it happens rather than after.
+                    Group {
+                        if Calendar.current.isDateInToday(last.date) {
+                            Text("Logged today: \(unit.weightLabel(last.kg, fractionDigits: 1)). Saving replaces it.")
+                        } else {
+                            Text("Last: \(unit.weightLabel(last.kg, fractionDigits: 1))")
+                        }
+                    }
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
                 }
             }
 
@@ -375,8 +398,8 @@ struct LogWeightSheet: View {
                     }
                     .buttonStyle(ScalePressStyle())
                 }
-                if let rangeHint {
-                    Text(rangeHint)
+                if let hint = rangeHint ?? jumpHint {
+                    Text(hint)
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
                 }

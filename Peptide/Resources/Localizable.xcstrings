@@ -57526,6 +57526,28 @@
           }
         }
       }
+    },
+    "Logged today: %@. Saving replaces it.": {
+      "comment": "Caption in the weight sheet when today already has a weigh-in. The value is today's weight.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggad idag: %@. Om du sparar ersätts den."
+          }
+        }
+      }
+    },
+    "That's %@ from your last weigh-in. Check it before saving.": {
+      "comment": "Hint in the weight sheet when the new value differs a lot from the last weigh-in. The value is the difference.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är %@ från din senaste vägning. Kontrollera innan du sparar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
