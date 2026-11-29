@@ -16,6 +16,8 @@ struct MacroSummaryRow: View {
     /// Water is stored in fluid ounces; this decides what the legend and
     /// the quick-add chips say. They used to disagree with each other.
     let unit: MeasurementUnit
+    /// The day's water goal in fluid ounces (`DailyChecklistGoals`).
+    let waterTargetOz: Double
     /// Exact fluid ounces, so a metric +1 L is 33.81 oz rather than a
     /// rounded 34 (which read back as 1005 mL).
     let onAddWater: (Double) -> Void
@@ -38,17 +40,17 @@ struct MacroSummaryRow: View {
         targets: NutritionTargets,
         consumed: DailyConsumption,
         unit: MeasurementUnit,
+        waterTargetOz: Double,
         onAddWater: @escaping (Double) -> Void,
         onUndoWater: (() -> Void)? = nil
     ) {
         self.targets = targets
         self.consumed = consumed
         self.unit = unit
+        self.waterTargetOz = waterTargetOz
         self.onAddWater = onAddWater
         self.onUndoWater = onUndoWater
     }
-
-    private static let waterTargetOz = TodayChecklistEngine.waterTargetOz
 
     /// Uncapped: past 1 the ring laps (see `ringFill`).
     private var caloriesProgress: Double {
@@ -60,13 +62,13 @@ struct MacroSummaryRow: View {
     }
 
     private var waterProgress: Double {
-        consumed.waterFluidOunces / Double(Self.waterTargetOz)
+        waterTargetOz > 0 ? consumed.waterFluidOunces / waterTargetOz : 0
     }
 
     /// The water target in the unit shown: whole ounces, or millilitres
     /// rounded to 100 so the 100 oz goal reads 3000 mL, not 2957 mL.
     private var waterTargetDisplay: Int {
-        let value = unit.volumeValue(Double(Self.waterTargetOz))
+        let value = unit.volumeValue(waterTargetOz)
         return unit == .metric ? Int((Double(value) / 100).rounded()) * 100 : value
     }
 
@@ -117,7 +119,7 @@ struct MacroSummaryRow: View {
                         target: Self.targetText(waterTargetDisplay, unit: unit == .metric ? "mL" : "oz"),
                         color: AppColor.macroWater,
                         index: 2,
-                        goalMet: consumed.waterFluidOunces >= Double(Self.waterTargetOz)
+                        goalMet: consumed.waterFluidOunces >= waterTargetOz
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -195,6 +197,7 @@ struct MacroSummaryRow: View {
             ring(diameter: 96, progress: proteinProgress, colors: [AppColor.macroProteinLight, AppColor.macroProtein], index: 1)
             ring(diameter: 60, progress: waterProgress, colors: [AppColor.macroWaterLight, AppColor.macroWater], index: 2)
         }
+        .tiltParallax(depth: 3)
         .accessibilityElement()
         .accessibilityLabel(accessibilitySummary)
     }
@@ -206,9 +209,22 @@ struct MacroSummaryRow: View {
     /// up with the card's content edge instead of bleeding past it.
     private func ring(diameter: CGFloat, progress: Double, colors: [Color], index: Int) -> some View {
         ZStack {
+            // Sunk as a groove the arc stands out of, like Today's rings.
             Circle()
-                .strokeBorder(colors[1].opacity(0.16), lineWidth: Self.ringLineWidth)
+                .strokeBorder(
+                    RaisedRingFinish.groove(colors[1].opacity(0.1), strokeWidth: Self.ringLineWidth),
+                    lineWidth: Self.ringLineWidth
+                )
             ringFill(progress: min(1, progress), colors: colors, index: index, diameter: diameter)
+                .appShadow(AppShadow.ringRaise)
+            RaisedRingFinish(
+                progress: isRevealed ? min(1, progress) : 0,
+                diameter: diameter - Self.ringLineWidth,
+                strokeWidth: Self.ringLineWidth,
+                tipColor: colors[1]
+            )
+            .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: progress)
+            .animation(revealAnimation(index: index), value: isRevealed)
             // Past the goal the ring keeps going, Activity style: a second
             // lap in a deeper shade of the same colour, with a soft shadow
             // under its leading cap so the overlap reads as "one more lap".

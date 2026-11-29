@@ -113,6 +113,9 @@ final class SwiftDataRepository {
             }
             fixture.finishedAt = nil
             upsertWorkoutSession(fixture)
+            // An earlier launch in the same simulator leaves this device's
+            // claim idle, and an unclaimed row reads as another device's.
+            WorkoutSessionClaim.save(.session(fixture.id))
             failNextCompletionForTesting = ProcessInfo.processInfo.arguments.contains("--completion-save-failure")
             return
         }
@@ -1239,13 +1242,15 @@ final class SwiftDataRepository {
 
     /// False when a column this build can't read kept an edit out.
     private func write(_ profile: UserProfile, into row: StoredProfile, since baseline: UserProfile?) throws -> Bool {
-        guard let baseline else { return try row.update(from: profile) }
+        guard let baseline else { return try row.update(from: profile, writeLog: profileWriteLog) }
         var rebased = profile
         if ProfileMergeEngine.needsRebase(from: baseline, to: profile) {
             rebased = ProfileMergeEngine.rebasing(local: profile, baseline: baseline, remote: try row.toUserProfile())
         }
-        return try row.update(from: rebased, since: baseline)
+        return try row.update(from: rebased, since: baseline, writeLog: profileWriteLog)
     }
+
+    private let profileWriteLog = ProfileColumnWriteLog()
 
     /// Whether the last profile `loadProfile` returned had its whole meal
     /// diary readable (`StoredProfile.mealsDecodeCleanly`).
@@ -1798,6 +1803,25 @@ final class SwiftDataRepository {
         } catch {
             AppLog.swiftData.error("Load PRs failed: \(error.localizedDescription, privacy: .public)")
             return []
+        }
+    }
+
+    /// The one exercise's record, for a detail screen that should not
+    /// fetch every row. CloudKit can't enforce a unique `exerciseID`, so
+    /// rows another device synced are merged rather than picked at random.
+    func loadPersonalRecord(exerciseID: String) -> PersonalRecord? {
+        guard let context else { return nil }
+        let id = exerciseID
+        let descriptor = FetchDescriptor<StoredPersonalRecord>(
+            predicate: #Predicate { $0.exerciseID == id }
+        )
+        do {
+            return try context.fetch(descriptor)
+                .map { $0.toPersonalRecord() }
+                .reduce(PersonalRecord?.none) { merged, record in merged?.merged(with: record) ?? record }
+        } catch {
+            AppLog.swiftData.error("Load PR failed: \(error.localizedDescription, privacy: .public)")
+            return nil
         }
     }
 

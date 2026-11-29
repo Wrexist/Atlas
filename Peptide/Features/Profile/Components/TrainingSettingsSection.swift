@@ -100,7 +100,7 @@ private struct GymEquipmentEntryRow: View {
                     Text("Gym equipment")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("Plates and bar weights")
+                    Text("Plates, bars and load steps")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
                 }
@@ -133,6 +133,10 @@ private struct GymEquipmentView: View {
                     Divider().overlay(AppColor.glassBorder)
 
                     BarWeightsRow(unit: unit, weight: barWeightBinding)
+
+                    Divider().overlay(AppColor.glassBorder)
+
+                    LoadStepsRow(unit: unit, step: loadStepBinding)
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
@@ -165,6 +169,17 @@ private struct GymEquipmentView: View {
             set: { weight in
                 var updated = preferences
                 updated.setBarWeight(weight, for: bar, unit: unit)
+                dataStore.updateTrainingPreferences(updated)
+            }
+        )
+    }
+
+    private func loadStepBinding(_ kind: LoadStepKind) -> Binding<Double> {
+        Binding(
+            get: { preferences.loadStep(kind, unit: unit) },
+            set: { step in
+                var updated = preferences
+                updated.setLoadStep(step, for: kind, unit: unit)
                 dataStore.updateTrainingPreferences(updated)
             }
         )
@@ -338,6 +353,49 @@ private struct BarWeightsRow: View {
                 }
             }
         }
+    }
+}
+
+/// How far apart the gym's dumbbells and a stack's plates are, in the
+/// display unit. Progression moves those lifts by these steps, so a
+/// suggestion lands on a weight the rack or stack has.
+private struct LoadStepsRow: View {
+    let unit: MeasurementUnit
+    let step: (LoadStepKind) -> Binding<Double>
+
+    var body: some View {
+        SettingsPickerRow(
+            icon: "square.stack.3d.up.fill",
+            title: "Load steps",
+            subtitle: "How far apart your dumbbells and machine plates are"
+        ) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                ForEach(LoadStepKind.allCases) { kind in
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text(kind.displayName)
+                            .font(AppFont.subheadline)
+                            .foregroundStyle(AppColor.textPrimary)
+                        GlassSegmentedControl(
+                            options: choices(for: kind),
+                            selected: step(kind),
+                            label: { LocalizedStringKey(label($0)) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /// A stored step outside the choices (a restored backup) still gets a
+    /// segment, so the control never shows no selection.
+    private func choices(for kind: LoadStepKind) -> [Double] {
+        let presets = kind.choices(for: unit)
+        let current = step(kind).wrappedValue
+        return presets.contains(current) ? presets : (presets + [current]).sorted()
+    }
+
+    private func label(_ step: Double) -> String {
+        "\(step.formatted(.number.precision(.fractionLength(0...2)))) \(unit.weightSuffix)"
     }
 }
 

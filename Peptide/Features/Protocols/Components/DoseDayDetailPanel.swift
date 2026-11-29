@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// Logged marks are interactive: a tap opens the dose-edit sheet for
 /// that entry and a long-press surfaces an Edit / Delete context menu.
-/// A pending entry on today or an earlier day opens the same sheet to
-/// log it. Synthesized future marks are static — there's no entry yet.
+/// A pending dose on today or an earlier day opens the same sheet to
+/// log it, including one on a day the app wasn't opened, which has no
+/// entry yet. Future marks are static.
 ///
 /// The panel itself is purely a view; the caller (`TrackCalendarSection`)
 /// owns the `editingEntry` state and the DataStore handles persistence,
@@ -14,10 +15,11 @@ import SwiftUI
 struct DoseDayDetailPanel: View {
     let day: Date
     let marks: [CalendarDoseMark]
-    /// Fires when the user taps a logged mark (or picks "Edit" from the
-    /// context menu). `nil` when the caller hasn't wired up editing yet,
-    /// in which case logged cards render non-interactively.
-    var onEditEntry: ((UUID) -> Void)? = nil
+    /// Fires when the user taps a mark to log or edit it (or picks it
+    /// from the context menu). The caller resolves the mark to its entry,
+    /// creating one for a synthetic mark. `nil` renders every card
+    /// non-interactively.
+    var onOpenMark: ((CalendarDoseMark) -> Void)? = nil
     /// Fires when the user picks "Delete" from a logged mark's context
     /// menu. Caller is expected to call `DataStore.unlogDose(entryId:)`
     /// so the actual* capture fields are cleared rather than just
@@ -147,20 +149,19 @@ struct DoseDayDetailPanel: View {
 
     @ViewBuilder
     private func doseCard(for mark: CalendarDoseMark) -> some View {
-        // Synthesized scheduled marks have no entryID, so there's nothing
-        // to log or edit — they render as a static row. Real entries wrap
+        // Future marks render as a static row. Anything due or logged wraps
         // in a Button that opens the dose sheet; only a logged one offers
         // Remove in its context menu.
-        if let entryID = mark.entryID, onEditEntry != nil, isActionable(mark) {
+        if isActionable(mark) {
             Button {
-                onEditEntry?(entryID)
+                onOpenMark?(mark)
             } label: {
                 cardContent(for: mark)
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.98))
             .contextMenu {
                 Button {
-                    onEditEntry?(entryID)
+                    onOpenMark?(mark)
                 } label: {
                     if mark.kind == .logged {
                         Label("Edit dose", systemImage: "pencil")
@@ -168,7 +169,7 @@ struct DoseDayDetailPanel: View {
                         Label("Log dose", systemImage: "checkmark.circle")
                     }
                 }
-                if mark.kind == .logged, onDeleteEntry != nil {
+                if mark.kind == .logged, let entryID = mark.entryID, onDeleteEntry != nil {
                     Button(role: .destructive) {
                         pendingDeletion = PendingDeletion(
                             entryID: entryID,
@@ -186,11 +187,12 @@ struct DoseDayDetailPanel: View {
         }
     }
 
-    /// A logged dose can always be edited. A pending one — a real entry not
-    /// yet taken — can be logged from here once its day has arrived, so a
-    /// missed or due dose doesn't need a trip back to Today.
+    /// A logged dose can always be edited. A pending one can be logged
+    /// from here once its day has arrived, so a missed or due dose doesn't
+    /// need a trip back to Today.
     private func isActionable(_ mark: CalendarDoseMark) -> Bool {
-        mark.kind == .logged || mark.day <= Calendar.current.startOfDay(for: Date())
+        guard onOpenMark != nil, mark.canOpen else { return false }
+        return mark.kind == .logged || mark.day <= Calendar.current.startOfDay(for: Date())
     }
 
     private func cardContent(for mark: CalendarDoseMark) -> some View {
@@ -248,7 +250,7 @@ struct DoseDayDetailPanel: View {
 
             Spacer(minLength: 0)
 
-            if mark.entryID != nil, onEditEntry != nil, isActionable(mark) {
+            if isActionable(mark) {
                 Image(systemName: "chevron.right")
                     .font(AppFont.scaled(11, weight: .bold))
                     .foregroundStyle(AppColor.textTertiary)

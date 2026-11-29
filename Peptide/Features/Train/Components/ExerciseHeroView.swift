@@ -23,7 +23,7 @@ struct ExerciseHeroView: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Muscle map for \(exercise.name)"))
+                .accessibilityLabel(Text("Muscle map for \(exercise.displayName)"))
                 .accessibilityValue(Text(ExerciseMuscleLegend.summary(for: highlights)))
                 if interactive && showsLegend {
                     ExerciseMuscleLegend(highlights: highlights)

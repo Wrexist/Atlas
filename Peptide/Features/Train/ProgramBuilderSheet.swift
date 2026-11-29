@@ -271,7 +271,7 @@ struct ProgramBuilderSheet: View {
     private func swap(_ slotID: UUID, to exerciseID: String) {
         guard let program else { return }
         Haptics.selection()
-        let swapped = ProgramGeneratorEngine.swapping(slotID: slotID, to: exerciseID, in: program)
+        let swapped = ProgramGeneratorEngine.swapping(slotID: slotID, to: exerciseID, in: program, catalog: library.bundled)
         refreshAlternatives(for: swapped)
         self.program = swapped
     }

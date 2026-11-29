@@ -72,15 +72,7 @@ struct RecommendedPeptidesCard: View {
         stacks: [PeptideProtocol]
     ) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
-            ZStack {
-                RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                    .fill(rec.peptide.category.color.opacity(0.15))
-                    .frame(width: 40, height: 40)
-
-                Image(systemName: rec.peptide.imageSystemName)
-                    .font(AppFont.scaled(16))
-                    .foregroundStyle(rec.peptide.category.color)
-            }
+            IconTile(rec.peptide.imageSystemName, size: 40)
 
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.sm) {

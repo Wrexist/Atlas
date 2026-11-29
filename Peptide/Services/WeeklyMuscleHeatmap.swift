@@ -87,6 +87,12 @@ enum WeeklyMuscleHeatmap {
         return counts
     }
 
+    /// A head at or below this share of an exercise's stimulus is a
+    /// spill-over (a bench press's rear delt), not training. Dropped in
+    /// `stimulusHeads` so the map never lights a head that the muscle
+    /// history sheet, reading the same heads, then says was never trained.
+    static let minimumHeadWeight = 0.15
+
     /// Resolves an exercise's raw muscle strings to weighted anatomical
     /// heads, biased by the exercise name (an incline press favours the
     /// clavicular pec, a pushdown the lateral triceps, a seated calf
@@ -111,7 +117,10 @@ enum WeeklyMuscleHeatmap {
                 secondary[muscle] = max(secondary[muscle] ?? 0, weight)
             }
         }
-        return (primary, secondary)
+        return (
+            primary.filter { $0.value > minimumHeadWeight },
+            secondary.filter { $0.value > minimumHeadWeight }
+        )
     }
 
     /// The exercises the user actually logged that worked a given muscle
@@ -136,10 +145,8 @@ enum WeeklyMuscleHeatmap {
         for session in sessions where session.startedAt >= (cutoff ?? .distantPast) && session.startedAt <= now {
             for entry in session.exercises {
                 guard let exercise = library.lookup(id: entry.exerciseID) else { continue }
-                let touchesMuscle = (exercise.primaryMuscles + exercise.secondaryMuscles).contains { raw in
-                    (AnatomicalMuscle.headWeights(forRawMuscle: raw, exerciseName: exercise.name)[muscle] ?? 0) > 0.15
-                }
-                guard touchesMuscle else { continue }
+                let heads = stimulusHeads(for: exercise)
+                guard heads.primary[muscle] != nil || heads.secondary[muscle] != nil else { continue }
                 let workingSets = entry.completedWorkingSets.count
                 guard workingSets > 0 else { continue }
 

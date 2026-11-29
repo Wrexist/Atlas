@@ -25,6 +25,7 @@ struct ExercisePickerSheet: View {
     @State private var picks = ExercisePickerSelection()
     @State private var isLoading = true
     @State private var recentExercises: [Exercise] = []
+    @State private var confirmingDiscard = false
 
     /// How many finished sessions feed the Recent section, and how many
     /// exercises it shows.
@@ -46,7 +47,15 @@ struct ExercisePickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", action: cancel)
+                        .confirmationDialog(
+                            "Discard \(picks.exercises.count) selected exercises?",
+                            isPresented: $confirmingDiscard,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Discard", role: .destructive) { dismiss() }
+                            Button("Keep choosing", role: .cancel) {}
+                        }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -82,6 +91,9 @@ struct ExercisePickerSheet: View {
                 }
                 .appAnimation(AppAnimation.springSnappy, value: picks.exercises.isEmpty)
             }
+            // Picks are only handed over on "Add", so a swipe down would
+            // throw away a selection the user spent a while building.
+            .interactiveDismissDisabled(!picks.exercises.isEmpty)
             .task {
                 await loadLibrary()
             }
@@ -118,7 +130,7 @@ struct ExercisePickerSheet: View {
                             Haptics.selection()
                         } label: {
                             HStack(spacing: Spacing.xs) {
-                                Text(exercise.name).font(AppFont.callout)
+                                Text(exercise.displayName).font(AppFont.callout)
                                     .lineLimit(2).multilineTextAlignment(.leading)
                                 Image(systemName: "xmark.circle.fill").accessibilityHidden(true)
                             }
@@ -128,7 +140,7 @@ struct ExercisePickerSheet: View {
                             .background(AppColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: Spacing.chipCornerRadius))
                         }
                         .buttonStyle(ScalePressStyle())
-                        .accessibilityLabel("Remove \(exercise.name) from selection")
+                        .accessibilityLabel("Remove \(exercise.displayName) from selection")
                         .transition(.scale.combined(with: .opacity))
                     }
                 }
@@ -283,6 +295,14 @@ struct ExercisePickerSheet: View {
     private func toggle(_ exercise: Exercise) {
         Haptics.selection()
         picks.toggle(exercise)
+    }
+
+    private func cancel() {
+        if picks.exercises.isEmpty {
+            dismiss()
+        } else {
+            confirmingDiscard = true
+        }
     }
 
     private func commit(adding custom: Exercise? = nil) {

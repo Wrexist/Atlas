@@ -59,6 +59,9 @@ struct FoodLibraryFlow: View {
     /// editor opens already filling itself from it.
     @State private var aiFillQuery: String?
     @State private var pendingDelete: CustomFood?
+    /// A Recent meals row tapped; logging it waits for a confirm, like
+    /// the review the food rows open.
+    @State private var pendingRelog: MealEntry?
     @State private var editingRecipe: Recipe?
     @State private var pendingRecipeDelete: Recipe?
     /// Recipe waiting on a category-pick before logging. Drives a
@@ -274,6 +277,23 @@ struct FoodLibraryFlow: View {
                 } : nil,
                 onCancel: { editingRecipe = nil }
             )
+        }
+        .confirmationDialog(
+            "Log this meal again?",
+            isPresented: Binding(
+                get: { pendingRelog != nil },
+                set: { if !$0 { pendingRelog = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingRelog
+        ) { meal in
+            Button("Log again") {
+                pendingRelog = nil
+                relogMeal(meal)
+            }
+            Button("Cancel", role: .cancel) { pendingRelog = nil }
+        } message: { meal in
+            Text("\(meal.name) · \(meal.calories) kcal · \(MealCategory.auto(for: logTimestamp()).displayName)")
         }
         .confirmationDialog(
             "Delete this recipe?",
@@ -831,7 +851,7 @@ struct FoodLibraryFlow: View {
                             .foregroundStyle(AppColor.textSecondary)
                             .lineLimit(1)
                     }
-                    macroPreview(product.per100g)
+                    macroPreview(product.per100g, isDrink: product.isDrink == true)
                 }
                 Spacer(minLength: 0)
                 quickLogButton(product: product)
@@ -876,7 +896,7 @@ struct FoodLibraryFlow: View {
                         .font(AppFont.scaled(11))
                         .foregroundStyle(AppColor.textSecondary)
                         .lineLimit(1)
-                    macroPreview(food.per100g)
+                    macroPreview(food.per100g, isDrink: food.isDrink == true)
                 }
                 Spacer(minLength: 0)
                 quickLogButton(product: food.toScannedProduct())
@@ -919,64 +939,90 @@ struct FoodLibraryFlow: View {
     }
 
     /// One past meal from `mealHistory` — covers photo scans and manual
-    /// entries, which have no food-library record to re-open. Tapping
-    /// logs it again as it was logged.
+    /// entries, which have no food-library record to re-open. Like the
+    /// food rows, a tap on the row asks first and only the trailing
+    /// button logs at once, so a stray tap while scrolling logs nothing.
     private func recentMealRow(_ meal: MealEntry) -> some View {
-        Button {
-            relogMeal(meal)
-        } label: {
-            HStack(spacing: Spacing.sm) {
-                FoodThumbnail(name: meal.name, imageURL: meal.pictureURL(in: dataStore.profile.customFoods),
-                              barcode: meal.productBarcode)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(meal.name)
-                        .font(AppFont.scaled(16, weight: .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .lineLimit(2)
-                    Text(meal.category.displayName)
-                        .font(AppFont.scaled(11))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(1)
-                    macroPreview(calories: meal.calories, protein: meal.proteinG, carbs: meal.carbsG, fat: meal.fatG)
+        HStack(spacing: Spacing.sm) {
+            Button {
+                pendingRelog = meal
+            } label: {
+                HStack(spacing: Spacing.sm) {
+                    FoodThumbnail(name: meal.name, imageURL: meal.pictureURL(in: dataStore.profile.customFoods),
+                                  barcode: meal.productBarcode)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(meal.name)
+                            .font(AppFont.scaled(16, weight: .semibold))
+                            .foregroundStyle(AppColor.textPrimary)
+                            .lineLimit(2)
+                        Text(meal.category.displayName)
+                            .font(AppFont.scaled(11))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .lineLimit(1)
+                        macroPreview(calories: meal.calories, protein: meal.proteinG, carbs: meal.carbsG, fat: meal.fatG)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(meal.name), \(meal.category.displayName), \(meal.calories) kilocalories"))
+            .accessibilityHint("Asks before logging this meal again.")
+            Button {
+                relogMeal(meal)
+            } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(AppFont.scaled(13, weight: .bold))
                     .foregroundStyle(AppColor.accentLight)
                     .minimumHitArea()
             }
-            .padding(Spacing.md)
-            .insetRowBackground()
+            .buttonStyle(ScalePressStyle(pressedScale: 0.88))
+            .accessibilityLabel("Log again")
         }
-        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(meal.name), \(meal.category.displayName), \(meal.calories) kilocalories"))
-        .accessibilityHint("Logs this meal again.")
+        .padding(Spacing.md)
+        .insetRowBackground()
     }
 
-    private func macroPreview(_ n: ScannedProduct.Nutriments) -> some View {
+    /// What a row's numbers describe. Food rows show the label per
+    /// 100 g (or 100 mL) and say so, since their '+' logs a different
+    /// amount; a past meal shows what was logged.
+    private enum MacroBasis { case logged, per100g, per100mL }
+
+    private func macroPreview(_ n: ScannedProduct.Nutriments, isDrink: Bool) -> some View {
         macroPreview(
             calories: FoodLibraryLogic.wholeNumber(n.calories),
             protein: FoodLibraryLogic.wholeNumber(n.proteinG),
             carbs: FoodLibraryLogic.wholeNumber(n.carbsG),
-            fat: FoodLibraryLogic.wholeNumber(n.fatG)
+            fat: FoodLibraryLogic.wholeNumber(n.fatG),
+            basis: isDrink ? .per100mL : .per100g
         )
     }
 
     /// One line, never wrapped: a kcal pill, then protein, carbs and fat
     /// as coloured macro icons with grams. Narrow rows shrink the icons to
     /// colour dots.
-    private func macroPreview(calories: Int, protein: Int, carbs: Int, fat: Int) -> some View {
+    private func macroPreview(calories: Int, protein: Int, carbs: Int, fat: Int,
+                              basis: MacroBasis = .logged) -> some View {
         ViewThatFits(in: .horizontal) {
-            macroLine(calories: calories, protein: protein, carbs: carbs, fat: fat, withIcons: true)
-            macroLine(calories: calories, protein: protein, carbs: carbs, fat: fat, withIcons: false)
+            macroLine(calories: calories, protein: protein, carbs: carbs, fat: fat, basis: basis, withIcons: true)
+            macroLine(calories: calories, protein: protein, carbs: carbs, fat: fat, basis: basis, withIcons: false)
         }
         .padding(.top, Spacing.xxs)
     }
 
-    private func macroLine(calories: Int, protein: Int, carbs: Int, fat: Int, withIcons: Bool) -> some View {
+    private func kcalText(_ calories: Int, basis: MacroBasis) -> Text {
+        switch basis {
+        case .logged: Text("\(calories) kcal")
+        case .per100g: Text("\(calories) kcal/100 g")
+        case .per100mL: Text("\(calories) kcal/100 mL")
+        }
+    }
+
+    private func macroLine(calories: Int, protein: Int, carbs: Int, fat: Int, basis: MacroBasis,
+                           withIcons: Bool) -> some View {
         HStack(spacing: Spacing.sm) {
-            Text("\(calories) kcal")
+            kcalText(calories, basis: basis)
                 .font(AppFont.scaled(11, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(AppColor.textPrimary)
@@ -1030,8 +1076,19 @@ struct FoodLibraryFlow: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.88))
         .disabled(product.loggable(for: preferredPortion(for: product)) == nil || !FoodLibraryLogic.hasUsableNutrition(product))
-        .accessibilityLabel("Quick log \(product.name)")
+        .accessibilityLabel(quickLogLabel(product))
         .accessibilityHint("Logs your last valid amount, or the default portion if none is saved. Undo is available after saving.")
+    }
+
+    /// Names the amount '+' logs, which the row's per-100 g numbers don't.
+    private func quickLogLabel(_ product: ScannedProduct) -> Text {
+        guard let grams = product.grams(for: preferredPortion(for: product)), grams.isFinite, grams > 0 else {
+            return Text("Quick log \(product.name)")
+        }
+        let amount = Int(grams.rounded())
+        return product.isDrink == true
+            ? Text("Quick log \(amount) mL of \(product.name)")
+            : Text("Quick log \(amount) g of \(product.name)")
     }
 
     /// Builds a MealEntry from the last valid or default portion + the
@@ -1065,10 +1122,14 @@ struct FoodLibraryFlow: View {
     }
 
     /// "Log again" from the Recent meals row: duplicates the entry onto
-    /// the viewed day at the current clock time, keeping its category.
+    /// the viewed day at the current clock time, filed under the meal that
+    /// time belongs to as every other library log is: a 9:00 coffee
+    /// re-logged at 15:00 is a snack.
     private func relogMeal(_ meal: MealEntry) {
         guard phase == .browse else { return }
-        guard commitLibraryEntry(LifestyleDataLogic.relogged(meal, at: logTimestamp())) else { return }
+        var entry = LifestyleDataLogic.relogged(meal, at: logTimestamp())
+        entry.category = MealCategory.auto(for: entry.date)
+        guard commitLibraryEntry(entry) else { return }
         BarcodeHaptics.logCommitted()
     }
 
@@ -1148,6 +1209,9 @@ struct FoodLibraryFlow: View {
                     reviewPortionPicker(product)
                     MealCategoryPicker(selection: $category)
                     reviewMacros(product)
+                    if FoodLibraryLogic.hasUsableNutrition(product), let grams = product.grams(for: portion) {
+                        NutritionFactsCard(product: product, grams: grams)
+                    }
                     reviewActions(product)
                 }
                 .padding(.horizontal, Spacing.screenPadding)
@@ -1207,7 +1271,7 @@ struct FoodLibraryFlow: View {
                     .foregroundStyle(AppColor.textSecondary)
 
                 PortionPicker(product: product, portion: $portion)
-                Button(product.isDrink == true ? "Enter exact millilitres" : "Enter exact grams") { editingExactPortion = true }
+                Button(product.isDrink == true ? "Enter exact milliliters" : "Enter exact grams") { editingExactPortion = true }
                     .minimumHitArea()
                 WaterCreditNote(millilitres: product.waterMillilitres(for: portion), unit: dataStore.profile.bodyMetrics.unit)
                 if let grams = FoodLibraryLogic.previousGrams(for: product, history: profile.mealHistory) {
@@ -1244,7 +1308,7 @@ struct FoodLibraryFlow: View {
     private func reviewActions(_ product: ScannedProduct) -> some View {
         // One full-width action: "Back" already sits in the toolbar, and a
         // second copy here squeezed both buttons until their words broke.
-        GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
+        GlassButton(title: LocalizedStringKey(addButtonTitle), style: .primary, isFullWidth: true) {
             confirmLog(for: product)
         }
         // Block logging an OFF product without usable nutrition despite
@@ -1295,15 +1359,9 @@ struct FoodLibraryFlow: View {
 
     private var profile: UserProfile { dataStore.profile }
 
-    private var isLoggingToday: Bool { Calendar.current.isDateInToday(logDay) }
+    private var addButtonTitle: String { MealDaySwitcher.addTitle(for: logDay) }
 
-    private var addButtonTitle: LocalizedStringKey {
-        isLoggingToday ? "Add to today" : "Add to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
-
-    private var addedTitle: LocalizedStringKey {
-        isLoggingToday ? "Added to today" : "Added to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
+    private var addedTitle: String { MealDaySwitcher.addedTitle(for: logDay) }
 
     /// Timestamp for a log made now from this sheet — see `logDay`.
     private func logTimestamp() -> Date {

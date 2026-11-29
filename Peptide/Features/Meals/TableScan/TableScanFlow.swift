@@ -18,6 +18,7 @@ import SwiftUI
 struct TableScanFlow: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Day the Meals screen was showing when the scan started.
     var logDay: Date = Date()
     /// Set to add more dishes to a table already on file.
@@ -33,6 +34,9 @@ struct TableScanFlow: View {
     @State private var photo: UIImage?
     /// When an imported photo was taken; nil for a shot from the viewfinder.
     @State private var capturedAt: Date?
+    /// The time and meal the user set in the review, over the defaults.
+    @State private var chosenDate: Date?
+    @State private var chosenCategory: MealCategory?
     @State private var dishes: [ReviewDish] = []
     @State private var landed: Set<UUID> = []
     @State private var dissolveStart: Date?
@@ -507,6 +511,7 @@ struct TableScanFlow: View {
 
     private var reviewControls: some View {
         VStack(spacing: Spacing.sm) {
+            whenRow
             GlassButton(title: "Cut it out myself", icon: "scissors", style: .secondary, isFullWidth: true) {
                 isCutting = true
             }
@@ -528,6 +533,40 @@ struct TableScanFlow: View {
                 .foregroundStyle(AppColor.textTertiary)
                 .multilineTextAlignment(.center)
             }
+        }
+    }
+
+    /// Where the dishes will land, so an imported photo from last night
+    /// isn't filed there out of sight. A table on file keeps its own. At
+    /// accessibility sizes the date picker moves under the meal menu.
+    @ViewBuilder
+    private var whenRow: some View {
+        if addingTo == nil {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+                : AnyLayout(HStackLayout(spacing: Spacing.sm))
+            layout {
+                Menu {
+                    Picker("Which meal?", selection: Binding(get: { logCategory }, set: { chosenCategory = $0 })) {
+                        ForEach(MealCategory.allCases) { category in
+                            Label(category.displayName, systemImage: category.icon).tag(category)
+                        }
+                    }
+                } label: {
+                    Label(logCategory.displayName, systemImage: logCategory.icon)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .frame(minHeight: Spacing.minimumHitTarget)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                DatePicker("Log meal on", selection: Binding(get: { logDate }, set: { chosenDate = $0 }),
+                           in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+            }
+        } else {
+            Text("Adding to \(logCategory.displayName), \(MealDaySwitcher.inlineTitle(for: logDate))")
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
         }
     }
 
@@ -602,6 +641,7 @@ struct TableScanFlow: View {
                 return
             }
             capturedAt = nil
+            clearChosenWhen()
             if saveOriginal { Task { await saveToPhotos(image) } }
             await liftDishes(from: image)
         }
@@ -636,6 +676,7 @@ struct TableScanFlow: View {
             return
         }
         capturedAt = PhotoCaptureDate.captureDate(fromImageData: data)
+        clearChosenWhen()
         await liftDishes(from: image)
     }
 
@@ -720,6 +761,7 @@ struct TableScanFlow: View {
         cancelReads()
         photo = nil
         capturedAt = nil
+        clearChosenWhen()
         dishes = []
         errorText = nil
         captureMissed = false
@@ -788,19 +830,32 @@ struct TableScanFlow: View {
 
     private var logDate: Date {
         if let addingTo { return addingTo.date }
+        if let chosenDate { return chosenDate }
         let shotAt = capturedAt ?? Date()
         let calendar = Calendar.current
         if calendar.isDateInToday(logDay) || calendar.isDate(shotAt, inSameDayAs: logDay) { return shotAt }
         return LifestyleDataLogic.logTimestamp(on: logDay)
     }
 
+    /// Follows the time until the user picks a meal by hand.
+    private var logCategory: MealCategory {
+        addingTo?.category ?? chosenCategory ?? MealCategory.auto(for: logDate)
+    }
+
+    /// A new photo brings its own time, so earlier picks don't carry over.
+    private func clearChosenWhen() {
+        chosenDate = nil
+        chosenCategory = nil
+    }
+
     private func draft() -> TableMomentStore.Draft? {
         let date = logDate
-        let category = addingTo?.category ?? MealCategory.auto(for: date)
+        let category = logCategory
         let kept = dishes.compactMap { dish -> TableMomentStore.Draft.Dish? in
             guard dish.include, case .read(let reading) = dish.reading else { return nil }
             let typed = dish.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            let entry = reading.entry(id: dish.id, name: typed.isEmpty ? reading.name : typed, date: date, category: category)
+            let entry = reading.entry(id: dish.id, name: typed.isEmpty ? reading.name : typed, date: date,
+                                     category: category, kind: dish.kind)
             return .init(entry: entry, kind: dish.kind, sticker: dish.sticker)
         }
         guard !kept.isEmpty else { return nil }

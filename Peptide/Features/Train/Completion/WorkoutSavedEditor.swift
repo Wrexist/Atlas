@@ -47,7 +47,11 @@ struct WorkoutSavedEditor: View {
                             DisclosureGroup(isExpanded: expansion(of: set.id)) {
                                 RecapSetEditor(set: $set, unit: unit, finishedAt: draft.finishedAt, invalidFields: $invalidFields, focusedField: $focusedField)
                             } label: {
-                                Text("Set \(set.index) · \(RecapFormat.set(set, unit: unit))")
+                                if let number = entry.workingNumber(of: set) {
+                                    Text("Set \(number) · \(RecapFormat.set(set, unit: unit))")
+                                } else {
+                                    Text("Warm-up · \(RecapFormat.set(set, unit: unit))")
+                                }
                             }
                             .accessibilityIdentifier("recap-edit-set-\(set.id.uuidString)")
                         }

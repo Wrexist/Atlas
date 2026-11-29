@@ -76,6 +76,14 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(library.steps(for: squat, locale: Locale(identifier: "en_US")), squat.instructions)
     }
 
+    func test_stepsAfterWarmup_decodeNothingMore() async throws {
+        await library.warmTranslations(for: "sv")
+        let decodes = library.translationDecodeCount
+        let squat = try XCTUnwrap(library.lookup(id: "Barbell_Squat"))
+        XCTAssertNotEqual(library.steps(for: squat, locale: Locale(identifier: "sv_SE")), squat.instructions)
+        XCTAssertEqual(library.translationDecodeCount, decodes)
+    }
+
     func test_translatedSteps_withoutFile_isEmpty() {
         XCTAssertTrue(ExerciseLibrary.translatedSteps(language: "en").isEmpty)
     }
@@ -265,5 +273,23 @@ final class ExerciseLibraryTests: XCTestCase {
         let stretches = library.filter(category: .stretching)
         XCTAssertFalse(stretches.isEmpty)
         for s in stretches { XCTAssertEqual(s.category, .stretching) }
+    }
+
+    // MARK: - Display name
+
+    func test_displayName_datasetVariant_movesIntoBrackets() {
+        XCTAssertEqual(library.displayName(for: "Barbell_Bench_Press_-_Medium_Grip"), "Barbell Bench Press (Medium Grip)")
+    }
+
+    func test_displayName_everyBundledExercise_hasNoDashedSuffix() {
+        for exercise in library.bundled {
+            XCTAssertFalse(exercise.displayName.contains(" - "), exercise.name)
+            XCTAssertFalse(exercise.displayName.hasPrefix("-"), exercise.name)
+        }
+    }
+
+    func test_displayName_customExercise_isShownAsTyped() {
+        let custom = CustomExercise(name: "Row - Kroc", primaryMuscles: ["lats"]).asExercise()
+        XCTAssertEqual(custom.displayName, "Row - Kroc")
     }
 }

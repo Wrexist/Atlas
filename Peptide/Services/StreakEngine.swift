@@ -33,11 +33,6 @@ enum StreakEngine {
     /// genuinely abandoned protocol coast.
     static let emptyDayTolerance = 2
 
-    /// Hard bound on the backwards walk. A streak longer than a year
-    /// isn't worth the loop, and it stops a clock-confused device from
-    /// spinning.
-    private static let maxLookbackDays = 365
-
     /// How a single day scores against the streak.
     private enum DayVerdict {
         case extends
@@ -58,6 +53,9 @@ enum StreakEngine {
         today: Date = Date(),
         calendar: Calendar = .current
     ) -> Int {
+        // The walk stops at the first logged day, so it ends however long
+        // the run is: a fixed cap froze a years-long streak below its best.
+        guard let earliest = entriesByDay.keys.min().map({ calendar.startOfDay(for: $0) }) else { return 0 }
         let todayStart = calendar.startOfDay(for: today)
 
         // Grace: an un-logged today doesn't break the streak, it just
@@ -68,9 +66,9 @@ enum StreakEngine {
         var streak = 0
         var consecutiveEmptyDays = 0
 
-        for dayOffset in startOffset..<maxLookbackDays {
-            guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: todayStart) else { break }
-
+        var dayOffset = startOffset
+        while let date = calendar.date(byAdding: .day, value: -dayOffset, to: todayStart), date >= earliest {
+            dayOffset += 1
             switch verdict(for: date, in: entriesByDay, frozenDayKeys: frozenDayKeys, calendar: calendar) {
             case .extends:
                 consecutiveEmptyDays = 0

@@ -34,6 +34,10 @@ struct MealsContainerView: View {
     @State private var showCoach = false
     /// The diary day being viewed, shared by the diary and the recipe shelf.
     @State private var mealDayOffset = 0
+    @Environment(\.scenePhase) private var scenePhase
+    /// When the app last left the foreground, so a past day browsed
+    /// before then gives way to today on a later return.
+    @State private var backgroundedAt: Date?
     #if DEBUG
     @State private var fixtureRecipe = RecipeFixture.recipe
     #endif
@@ -78,6 +82,24 @@ struct MealsContainerView: View {
                     .environment(dataStore)
                     .liquidGlassPresentation()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                backgroundedAt = Date()
+            case .active:
+                if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { mealDayOffset = 0 }
+                backgroundedAt = nil
+            default:
+                break
+            }
+        }
+        .onChange(of: appState.todayRequest) { mealDayOffset = 0 }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            mealDayOffset = 0
         }
     }
 

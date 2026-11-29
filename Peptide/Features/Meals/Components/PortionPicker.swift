@@ -109,17 +109,7 @@ struct PortionPicker: View {
                 in: 0.5...10,
                 step: 0.5
             ) {
-                HStack(spacing: Spacing.xs) {
-                    Text(count.formatted(.number.precision(.fractionLength(0...1))))
-                        .font(AppFont.title2)
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textPrimary)
-                        .fixedSize()
-                        .contentTransition(.numericText(value: count))
-                    Text(count == 1 ? "serving" : "servings")
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textSecondary)
-                }
+                servingsLabel(count)
             }
             .tint(AppColor.accentPrimary)
             if let label = product.servingSizeText {
@@ -128,6 +118,21 @@ struct PortionPicker: View {
                     .foregroundStyle(AppColor.textSecondary)
             }
         }
+    }
+
+    /// One phrase per plural form, so a translation can place the number
+    /// and inflect the noun. Only exactly 1 takes the singular in English
+    /// and Swedish; 0.5 and 1.5 are plural.
+    private func servingsLabel(_ count: Double) -> some View {
+        let number = Text(count.formatted(.number.precision(.fractionLength(0...1))))
+            .font(AppFont.title2)
+            .monospacedDigit()
+            .foregroundStyle(AppColor.textPrimary)
+        let phrase: LocalizedStringKey = count == 1 ? "\(number) serving" : "\(number) servings"
+        return Text(phrase)
+            .font(AppFont.subheadline)
+            .foregroundStyle(AppColor.textSecondary)
+            .contentTransition(.numericText(value: count))
     }
 
     private var wholePackage: some View {
@@ -171,10 +176,10 @@ struct PortionPicker: View {
                 step: Self.gramsStep
             )
             .tint(AppColor.accentPrimary)
-            .accessibilityLabel(isDrink ? "Millilitres" : "Grams")
+            .accessibilityLabel(isDrink ? "Milliliters" : "Grams")
             // A slider's default value is the percentage of its range,
             // which for 5…2000 g turns 120 g into "6 percent".
-            .accessibilityValue(isDrink ? Text("\(Int(grams.rounded())) ml") : Text("\(Int(grams.rounded())) g"))
+            .accessibilityValue(isDrink ? Text("\(Int(grams.rounded())) mL") : Text("\(Int(grams.rounded())) g"))
             // A tick every 25 g so dragging has a feel without buzzing
             // on each 5 g step.
             .appSensoryFeedback(.selection, trigger: Int(grams / 25))

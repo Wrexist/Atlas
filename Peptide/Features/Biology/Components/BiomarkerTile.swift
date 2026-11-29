@@ -6,8 +6,8 @@ import SwiftUI
 /// sizes, picked from the card's menu: small sits two to a row, medium
 /// and large take the full width with a longer and a taller line.
 ///
-/// Tapping opens `BiomarkerDetailSheet`. A card with no reading says
-/// how to get one instead of showing a dash.
+/// Tapping opens `BiomarkerDetailSheet`. A card with no reading names
+/// the next step to get one instead of showing a dash.
 struct BiomarkerTile: View {
     let snapshot: BiomarkerSnapshot
     let size: BiomarkerTileSize
@@ -15,6 +15,9 @@ struct BiomarkerTile: View {
     /// Whether this device reads Apple Health, so an empty card asks
     /// for the step still missing rather than one already taken.
     let healthConnected: Bool
+    /// Readings exist, just none inside the card's window, so an empty
+    /// card says the log went quiet instead of asking for a first one.
+    var hasEarlierReadings = false
     var onTap: () -> Void
     var onResize: (BiomarkerTileSize) -> Void
 
@@ -112,22 +115,41 @@ struct BiomarkerTile: View {
         }
     }
 
+    /// One line joined by " · " when it fits; otherwise each part on its
+    /// own line, so a wrap never leaves the separator dangling.
     private var footer: some View {
-        Text(footerText)
-            .font(AppFont.scaled(11, weight: .medium))
-            .foregroundStyle(AppColor.textSecondary)
-            // Small cards pair up: both footers keep two lines so the two
-            // trend lines above them sit on one level.
-            .lineLimit(2, reservesSpace: size == .small)
+        ViewThatFits(in: .horizontal) {
+            footerLine(footerParts.joined(separator: " · "))
+            footerLine(footerParts.joined(separator: "\n"))
+        }
+        .font(AppFont.scaled(11, weight: .medium))
+        .foregroundStyle(AppColor.textSecondary)
     }
 
+    private func footerLine(_ text: String) -> some View {
+        // Small cards pair up: both footers keep two lines so the two
+        // trend lines above them sit on one level.
+        Text(text).lineLimit(2, reservesSpace: size == .small)
+    }
+
+    /// An empty card names the next step, not the missing data: "No
+    /// data yet" over a hint read as a dead end beside the cards that
+    /// have numbers.
     private var emptyBody: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+        let step = emptyStep
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
             Spacer(minLength: 0)
-            Text("No data yet")
-                .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-            Text(emptyHint)
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                Image(systemName: step.icon)
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(step.isAction ? tint : AppColor.textSecondary)
+                    .accessibilityHidden(true)
+                Text(step.title)
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(step.hint)
                 .font(AppFont.scaled(11))
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -145,19 +167,41 @@ struct BiomarkerTile: View {
 
     // MARK: - Text
 
-    private var emptyHint: LocalizedStringKey {
+    private struct EmptyStep {
+        let icon: String
+        let title: LocalizedStringKey
+        let hint: LocalizedStringKey
+        /// Something the user can do now, rather than wait for.
+        let isAction: Bool
+    }
+
+    private var emptyStep: EmptyStep {
         switch biomarker {
         case .latestLabPanel:
-            return "Add results in Labs"
+            return EmptyStep(icon: "plus.circle.fill", title: "Add lab results", hint: "In Labs, further down this page", isAction: true)
         case .weight:
-            return "Log a weigh-in to fill this in"
+            return EmptyStep(
+                icon: "plus.circle.fill",
+                title: "Log weight",
+                hint: hasEarlierReadings
+                    ? "No weigh-in in the last \(BiomarkerSeriesService.windowDays) days"
+                    : "Your trend starts with the first one",
+                isAction: true
+            )
         case .bodyFat, .waist, .bloodPressure, .bodyTemperature:
-            return "Tap to log a reading"
+            return EmptyStep(icon: "plus.circle.fill", title: "Log a reading", hint: "Your trend starts with the first one", isAction: true)
         case .hrvBaseline, .rhrBaseline, .sleepBaseline, .stepsBaseline:
-            guard healthConnected else { return "Connect Apple Health to fill this in" }
-            return biomarker == .stepsBaseline
-                ? "Carry your iPhone or wear Apple Watch to record this"
-                : "Wear Apple Watch to record this"
+            guard healthConnected else {
+                return EmptyStep(icon: "heart.text.square", title: "Connect Apple Health", hint: "Atlas then reads this for you", isAction: false)
+            }
+            return EmptyStep(
+                icon: biomarker == .stepsBaseline ? "iphone" : "applewatch",
+                title: "Waiting for data",
+                hint: biomarker == .stepsBaseline
+                    ? "Carry your iPhone or wear Apple Watch to record this"
+                    : "Wear Apple Watch to record this",
+                isAction: false
+            )
         }
     }
 
@@ -169,12 +213,13 @@ struct BiomarkerTile: View {
         return BiomarkerSeriesService.formatValue(biomarker.displayValue(latest, for: unit), for: biomarker)
     }
 
-    /// "Avg 58 ms · Steady", or the stale note once the reading is old.
+    /// "14-day avg 58 ms" and "Steady", or the stale note once the reading is
+    /// old. The window is named because the detail sheet opens on 30 days.
     /// A lab reading always leads with its panel name, so the number
     /// never stands alone.
-    private var footerText: String {
+    private var footerParts: [String] {
         if let context = snapshot.contextLabel {
-            return [context, snapshot.staleNote()].compactMap { $0 }.joined(separator: " · ")
+            return [context, snapshot.staleNote()].compactMap { $0 }
         }
         let verb = snapshot.changeText.components(separatedBy: " · ").first ?? ""
         var parts: [String] = []
@@ -182,14 +227,14 @@ struct BiomarkerTile: View {
             let mean = snapshot.sparkline.reduce(0, +) / Double(snapshot.sparkline.count)
             let formatted = BiomarkerSeriesService.formatValue(biomarker.displayValue(mean, for: unit), for: biomarker)
             let withUnit = biomarker.displayUnit(for: unit).map { "\(formatted) \($0)" } ?? formatted
-            parts.append(String(localized: "Avg \(withUnit)"))
+            parts.append(String(localized: "\(BiomarkerSeriesService.windowDays)-day avg \(withUnit)"))
         }
         if let stale = snapshot.staleNote() {
             parts.append(stale)
         } else if !verb.isEmpty {
             parts.append(verb)
         }
-        return parts.joined(separator: " · ")
+        return parts
     }
 
     private var trendArrow: String? {

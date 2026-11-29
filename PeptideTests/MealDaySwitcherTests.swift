@@ -56,6 +56,39 @@ final class MealDaySwitcherTests: XCTestCase {
                        MealDaySwitcher.title(for: older, calendar: calendar))
     }
 
+    private func stockholmCalendar() throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        return calendar
+    }
+
+    private func day(_ offset: Int, in calendar: Calendar) throws -> Date {
+        try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: Date())))
+    }
+
+    func test_addTitles_today_useTodayKeys() throws {
+        let calendar = try stockholmCalendar()
+        let today = try day(0, in: calendar)
+        XCTAssertEqual(MealDaySwitcher.addTitle(for: today, calendar: calendar), String(localized: "Add to today"))
+        XCTAssertEqual(MealDaySwitcher.addedTitle(for: today, calendar: calendar), String(localized: "Added to today"))
+    }
+
+    func test_addTitles_yesterday_useYesterdayKeys() throws {
+        let calendar = try stockholmCalendar()
+        let yesterday = try day(-1, in: calendar)
+        XCTAssertEqual(MealDaySwitcher.addTitle(for: yesterday, calendar: calendar), String(localized: "Add to yesterday"))
+        XCTAssertEqual(MealDaySwitcher.addedTitle(for: yesterday, calendar: calendar), String(localized: "Added to yesterday"))
+    }
+
+    func test_addTitles_olderDay_nameTheSwitcherTitle() throws {
+        let calendar = try stockholmCalendar()
+        let older = try day(-4, in: calendar)
+        let title = MealDaySwitcher.title(for: older, calendar: calendar)
+        XCTAssertEqual(MealDaySwitcher.addTitle(for: older, calendar: calendar), String(localized: "Add to day \(title)"))
+        XCTAssertEqual(MealDaySwitcher.addedTitle(for: older, calendar: calendar), String(localized: "Added to day \(title)"))
+        XCTAssertTrue(MealDaySwitcher.addTitle(for: older, calendar: calendar).contains(title))
+    }
+
     func test_loggedOffsets_marksEntryDaysAndLegacyTotalsInWeekOnly() throws {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))

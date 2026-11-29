@@ -302,18 +302,45 @@ final class ProgramGeneratorEngineTests: XCTestCase {
         let program = generate(days: 4)
         let day = program.days[0]
         let slot = try XCTUnwrap(day.routine.exercises.first)
+        // Same side of the loaded/bodyweight line, so the scheme's reps
+        // carry over unchanged; crossing it is covered below.
+        let slotIsBodyweight = byID[slot.exerciseID]?.equipmentKind == .bodyweight
         let replacement = try XCTUnwrap(
             ProgramGeneratorEngine.alternatives(forSlot: slot.id, in: day,
-                                                request: program.request, catalog: catalog).first
+                                                request: program.request, catalog: catalog)
+                .first { (byID[$0]?.equipmentKind == .bodyweight) == slotIsBodyweight }
         )
 
-        let swapped = ProgramGeneratorEngine.swapping(slotID: slot.id, to: replacement, in: program)
+        let swapped = ProgramGeneratorEngine.swapping(slotID: slot.id, to: replacement, in: program, catalog: catalog)
 
         let updated = try XCTUnwrap(swapped.days[0].routine.exercises.first)
         XCTAssertEqual(updated.exerciseID, replacement)
         XCTAssertEqual(updated.targetSets, slot.targetSets)
         XCTAssertEqual(updated.targetReps, slot.targetReps)
         XCTAssertEqual(Array(swapped.days.dropFirst()), Array(program.days.dropFirst()))
+    }
+
+    func test_swappingStrengthSlotToBodyweight_raisesRepsAndSwapBackRestoresThem() throws {
+        let program = generate(goal: .strength)
+        let day = program.days[0]
+        let (slot, bodyweight) = try XCTUnwrap(day.routine.exercises.lazy.compactMap { slot -> (RoutineExercise, String)? in
+            guard slot.targetReps < ProgramGeneratorEngine.bodyweightMinimumReps,
+                  self.byID[slot.exerciseID]?.equipmentKind != .bodyweight,
+                  let option = ProgramGeneratorEngine.alternatives(
+                      forSlot: slot.id, in: day, request: program.request, catalog: self.catalog
+                  ).first(where: { self.byID[$0]?.equipmentKind == .bodyweight })
+            else { return nil }
+            return (slot, option)
+        }.first)
+
+        let toBodyweight = ProgramGeneratorEngine.swapping(slotID: slot.id, to: bodyweight, in: program, catalog: catalog)
+        let raised = try XCTUnwrap(toBodyweight.days[0].routine.exercises.first { $0.id == slot.id })
+        XCTAssertGreaterThanOrEqual(raised.targetReps, ProgramGeneratorEngine.bodyweightMinimumReps)
+        XCTAssertEqual(raised.targetSets, slot.targetSets)
+
+        let back = ProgramGeneratorEngine.swapping(slotID: slot.id, to: slot.exerciseID, in: toBodyweight, catalog: catalog)
+        let restored = try XCTUnwrap(back.days[0].routine.exercises.first { $0.id == slot.id })
+        XCTAssertEqual(restored.targetReps, slot.targetReps)
     }
 
     // MARK: - Prefill

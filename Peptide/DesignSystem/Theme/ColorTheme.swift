@@ -213,6 +213,32 @@ enum AppColor {
         highContrastDark: Color.white.opacity(0.2)
     )
 
+    /// Light on a raised ring (`MetricRing(raised:)`): the sheen on the
+    /// tube's lit side, the shade on its far side, the bright crest along
+    /// its centre, and the groove shadow inside the track it sits in.
+    static let ringSheen = Color.adaptive(
+        light: Color.white.opacity(0.2),
+        dark: Color.white.opacity(0.2)
+    )
+    static let ringShade = Color.adaptive(
+        light: Color.black.opacity(0.08),
+        dark: Color.black.opacity(0.26)
+    )
+    static let ringCrest = Color.adaptive(
+        light: Color.white.opacity(0.12),
+        dark: Color.white.opacity(0.24)
+    )
+    static let ringGroove = Color.adaptive(
+        light: Color.black.opacity(0.12),
+        dark: Color.black.opacity(0.55)
+    )
+    /// The groove's lower lip catching the light, so the track reads as
+    /// cut into the card rather than painted on it.
+    static let ringGrooveLip = Color.adaptive(
+        light: Color.white.opacity(0.7),
+        dark: Color.white.opacity(0.16)
+    )
+
     // MARK: - Directional feedback
     //
     // "This moved the right way" / "this moved the wrong way". Distinct from
@@ -228,19 +254,6 @@ enum AppColor {
     static let negative = Color(light: 0xB4573C, dark: 0xEE8C70)
     /// Below-range lab value — cool counterpart to `negative`.
     static let belowRange = Color(light: 0x2F6E96, dark: 0x8CC7EB)
-
-    // MARK: - Lab panel categories
-    //
-    // One hue per lab category. Each variant keeps ≥ 4.5:1 for the
-    // 11pt short-name label drawn in the tint on a 20% tint tile.
-
-    static let labSexHormones = Color(light: 0xA02A50, dark: 0xF080AA)
-    static let labGrowth = Color(light: 0x15603A, dark: 0x66C78C)
-    static let labThyroid = Color(light: 0x4448B8, dark: 0x9AA0F4)
-    static let labMetabolic = Color(light: 0x874705, dark: 0xF2A64C)
-    static let labLipids = Color(light: 0xA32A2A, dark: 0xF07C7C)
-    static let labOrganHealth = Color(light: 0x1A5F85, dark: 0x8CC7EB)
-    static let labOther = Color(light: 0x55556E, dark: 0xBFBFD9)
 
     // MARK: - Feature accents
 
@@ -267,8 +280,8 @@ enum AppColor {
     /// glance even in a screenshot. Recovery is a yellow-lime no theme ramp
     /// uses: the old green sat right beside the default emerald adherence
     /// ring. Stops run light → deep so the arc reads as having direction.
-    static let ringRecoveryStart = Color(light: 0x7A7A0F, dark: 0xE4F25A)
-    static let ringRecoveryEnd = Color(light: 0x5E6B12, dark: 0xB9D33A)
+    static let ringRecoveryStart = Color(light: 0x689417, dark: 0xE4F25A)
+    static let ringRecoveryEnd = Color(light: 0x557E12, dark: 0xB9D33A)
     static let ringSleepStart = Color(light: 0x6B63C4, dark: 0xA89EF5)
     static let ringSleepEnd = Color(light: 0x453FA8, dark: 0x7366D9)
 

@@ -39,7 +39,7 @@ struct HealthSummaryCard: View {
                     noDataState
                 } else {
                     HStack(spacing: Spacing.md) {
-                        metricView(icon: "heart.fill", value: restingHR.map(Self.wholeNumber), unit: "bpm",
+                        metricView(icon: "heart.fill", value: restingHR.map(Self.wholeNumber), unit: String(localized: "bpm"),
                                    spokenUnit: String(localized: "beats per minute"), label: "Resting HR")
                         metricView(icon: "waveform.path.ecg", value: hrv.map(Self.wholeNumber), unit: "ms",
                                    spokenUnit: String(localized: "milliseconds"), label: "HRV")

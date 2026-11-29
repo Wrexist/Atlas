@@ -31,6 +31,14 @@ struct BioAgeCoverageCard: View {
         )
     }
 
+    /// Before the first estimate, the day it unlocks with the signals
+    /// present, the same count the hero shows; the full window once
+    /// only more signals can unlock it.
+    private var firstEstimateDays: Int {
+        BiologicalAgeEngine.minimumDays(forCoverage: BiologicalAgeEngine.coverage(of: presentKinds))
+            ?? BiologicalAgeEngine.windowDays
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
@@ -58,6 +66,7 @@ struct BioAgeCoverageCard: View {
     private var confidenceHeader: some View {
         let total = BiologicalAgeEngine.Driver.Kind.allCases.count
         let ready = confidence >= BiologicalAgeEngine.minConfidence
+        let dayTarget = ready ? BiologicalAgeEngine.windowDays : firstEstimateDays
         let title = Text(ready ? BioAgeHeroSection.confidenceLabel(confidence) : String(localized: "Not enough data yet"))
             .font(AppFont.scaled(16, weight: .semibold))
             .foregroundStyle(AppColor.textPrimary)
@@ -78,7 +87,7 @@ struct BioAgeCoverageCard: View {
                 }
             }
             GlassProgressBar(progress: confidence)
-            Text("\(min(inputs.healthDataDays, BiologicalAgeEngine.windowDays)) of \(BiologicalAgeEngine.windowDays) days of heart and sleep data")
+            Text("\(min(inputs.healthDataDays, dayTarget)) of \(dayTarget) days of heart and sleep data")
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
         }

@@ -233,6 +233,12 @@ enum ScreenshotSeedData {
             weeklySummaries: buildWeeklySummaries(referenceDate: referenceDate, entries: entries)
         )
         profile.supplements = buildSupplements(referenceDate: referenceDate)
+        // Ephemeral mode never banks points, so the seed carries the score
+        // six months of logging would have built, today's share included.
+        profile.atlasScore = 1_240
+        profile.atlasLevel = MomentumEngine.level(for: profile.atlasScore)
+        profile.momentumAwardedToday = 45
+        profile.lastMomentumAwardDay = Calendar.current.startOfDay(for: referenceDate)
         return profile
     }
 

@@ -57,6 +57,7 @@ struct AIConsentSheet: View {
                 GlassButton(title: "Not now", style: .ghost, isFullWidth: true) {
                     dismiss()
                 }
+                .accessibilityIdentifier("overlay-not-now")
             }
         }
         .padding(.horizontal, Spacing.screenPadding)

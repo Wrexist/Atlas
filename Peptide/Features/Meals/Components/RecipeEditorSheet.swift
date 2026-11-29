@@ -394,13 +394,30 @@ struct RecipeComponentEditorSheet: View {
     let onCancel: () -> Void
 
     @State private var portion: ScannedProduct.Portion = .grams(100)
+    /// The typed weight, read on Save: a value-bound field only commits on
+    /// Return or focus loss, which the number pad and Save never give.
+    @State private var gramsText = ""
     @FocusState private var gramsFocused: Bool
+
+    private var typedGrams: Double? { FoodPortionInput.grams(gramsText) }
+
+    /// What Save stores; nil while the typed weight is out of range.
+    private var savedPortion: ScannedProduct.Portion? {
+        guard case .grams = portion else { return portion }
+        return typedGrams.map { .grams($0) }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section(initial.cachedName) {
+                Section {
                     portionSection
+                } header: {
+                    Text(initial.cachedName)
+                } footer: {
+                    if case .grams = portion {
+                        Text(verbatim: "\(FoodPortionInput.gramsRange.lowerBound.formatted())–\(FoodPortionInput.gramsRange.upperBound.formatted()) g")
+                    }
                 }
                 Section {
                     Button(role: .destructive) {
@@ -419,10 +436,12 @@ struct RecipeComponentEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        guard let savedPortion else { return }
                         var updated = initial
-                        updated.portion = portion
+                        updated.portion = savedPortion
                         onSave(updated)
                     }
+                    .disabled(savedPortion == nil)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -430,7 +449,10 @@ struct RecipeComponentEditorSheet: View {
                 }
             }
         }
-        .onAppear { portion = initial.portion }
+        .onAppear {
+            portion = initial.portion
+            if case .grams(let grams) = initial.portion { gramsText = Self.text(grams: grams) }
+        }
     }
 
     @ViewBuilder
@@ -442,19 +464,16 @@ struct RecipeComponentEditorSheet: View {
                 Spacer()
                 // Type an exact weight; the stepper is for nudging it.
                 Stepper(value: Binding(
-                    get: { g },
-                    set: { portion = .grams($0) }
-                ), in: 5...2000, step: 5) {
+                    get: { typedGrams ?? g },
+                    set: { gramsText = Self.text(grams: $0) }
+                ), in: FoodPortionInput.gramsRange, step: 5) {
                     HStack(spacing: Spacing.xxs) {
-                        TextField("Grams", value: Binding(
-                            get: { g },
-                            set: { portion = .grams(min(2000, max(5, $0))) }
-                        ), format: .number.precision(.fractionLength(0)))
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                        .monospacedDigit()
-                        .focused($gramsFocused)
-                        .accessibilityLabel("Grams")
+                        TextField("Grams", text: $gramsText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .focused($gramsFocused)
+                            .accessibilityLabel("Grams")
                         Text("g")
                             .foregroundStyle(AppColor.textSecondary)
                     }
@@ -475,5 +494,9 @@ struct RecipeComponentEditorSheet: View {
         case .wholePackage:
             Text("Whole package")
         }
+    }
+
+    private static func text(grams: Double) -> String {
+        grams.formatted(.number.precision(.fractionLength(0)).grouping(.never))
     }
 }

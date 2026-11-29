@@ -50,12 +50,14 @@ enum DailyScheduleEngine {
             }
         }
 
-        var caption: String {
+        /// Nil when the title already says it: "Midday" needs no
+        /// "Around midday" beside it.
+        var caption: String? {
             switch self {
             case .morningFasted:    return String(localized: "On waking, empty stomach")
             case .morning:          return String(localized: "Early in the day")
             case .morningWithFood:  return String(localized: "After breakfast")
-            case .midday:           return String(localized: "Around midday")
+            case .midday:           return nil
             case .preWorkout:       return String(localized: "30–45 min before training")
             case .postWorkout:      return String(localized: "Within 30 min of training")
             case .evening:          return String(localized: "Late afternoon / evening")
@@ -196,20 +198,34 @@ enum DailyScheduleEngine {
             return pairs.count
         }
 
-        /// Short, user-facing summary used as the card subtitle.
-        /// Phrased around the next dose still to take, so a logged morning
-        /// dose doesn't keep leading the evening.
-        var headline: String {
+        /// How long past its time a dose still reads as "now" rather than
+        /// as one that slipped by.
+        static let overdueGrace: TimeInterval = 60 * 60
+
+        /// Short, user-facing summary used as the card subtitle, phrased
+        /// around the next dose still to take at `now`: a logged morning
+        /// dose doesn't keep leading the evening, a skipped one doesn't
+        /// keep saying "on waking" all day, and once any dose is taken the
+        /// day has begun, so it's "Next", not "Start with".
+        func headline(now: Date) -> String {
             let doses = slots.flatMap(\.doses)
             guard !doses.isEmpty else { return String(localized: "Nothing scheduled today") }
-            guard let first = doses.first(where: { !$0.entry.completed }) else {
+            let pending = doses.filter { !$0.entry.completed }
+            guard let firstPending = pending.first else {
                 return String(localized: "All doses logged today")
             }
-            let abbrev = first.entry.peptide.abbreviation
-            switch first.slot {
-            case .morningFasted where first.mustBeFasted:
+            let cutoff = now.addingTimeInterval(-Self.overdueGrace)
+            guard let next = pending.first(where: { $0.entry.date >= cutoff }) else {
+                let abbrev = firstPending.entry.peptide.abbreviation
+                return String(localized: "\(abbrev) from \(Self.shortTime(firstPending.entry.date)) isn't logged yet")
+            }
+            let abbrev = next.entry.peptide.abbreviation
+            let time = Self.shortTime(next.entry.date)
+            let dayHasBegun = doses.contains(where: \.entry.completed)
+            switch next.slot {
+            case .morningFasted where !dayHasBegun && next.mustBeFasted:
                 return String(localized: "Start with \(abbrev) — fasted, on waking")
-            case .morningFasted:
+            case .morningFasted where !dayHasBegun:
                 return String(localized: "Start with \(abbrev) on waking")
             case .preBed:
                 return String(localized: "End the day with \(abbrev) before bed")
@@ -218,7 +234,9 @@ enum DailyScheduleEngine {
             case .preWorkout:
                 return String(localized: "Take \(abbrev) before training")
             default:
-                return String(localized: "Begin with \(abbrev) at \(Self.shortTime(first.entry.date))")
+                return dayHasBegun
+                    ? String(localized: "Next: \(abbrev) at \(time)")
+                    : String(localized: "Begin with \(abbrev) at \(time)")
             }
         }
 

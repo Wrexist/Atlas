@@ -49,6 +49,7 @@ const BASE_ENV = {
   APP_ATTEST_APP_ID: undefined,
   STOREKIT_ROOT_CA_FINGERPRINT: undefined,
   PRO_GATE_MODE: undefined,
+  PAYWALL_ENABLED: '1',
 };
 
 function stubUpstream(t) {

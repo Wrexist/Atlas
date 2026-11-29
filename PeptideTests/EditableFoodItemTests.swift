@@ -61,6 +61,60 @@ final class EditableFoodItemTests: XCTestCase {
         XCTAssertEqual(item.loggedName, "Honeydew")
     }
 
+    private var coffee: EditableFoodItem {
+        EditableFoodItem(from: MealScannerService.ScannedFoodItem(
+            name: "black coffee", quantityLabel: "1 mug", grams: 250,
+            calories: 5, proteinG: 0, carbsG: 0, fatG: 0, confidence: 0.9
+        ))
+    }
+
+    func test_waterMillilitres_lightDrinkScan_creditsItsVolume() {
+        let item = coffee.markedAsDrink(true)
+        XCTAssertEqual(item.waterMillilitres, 250)
+        XCTAssertEqual(item.component.isDrink, true)
+    }
+
+    func test_waterMillilitres_foodScan_creditsNothing() {
+        XCTAssertNil(coffee.markedAsDrink(false).waterMillilitres)
+        XCTAssertNil(coffee.component.isDrink)
+    }
+
+    func test_waterMillilitres_caloricDrink_isDrinkWithoutWater() {
+        let juice = EditableFoodItem(from: scanned(confidence: 0.9)).markedAsDrink(true)
+        XCTAssertEqual(juice.isDrink, true)
+        XCTAssertNil(juice.waterMillilitres)
+    }
+
+    func test_waterMillilitres_combinedEntry_sumsOnlyHydratingItems() {
+        let juice = EditableFoodItem(from: scanned(confidence: 0.9)).markedAsDrink(true)
+        var tea = coffee.markedAsDrink(true)
+        tea.grams = 300
+        XCTAssertEqual(EditableFoodItem.waterMillilitres(of: [coffee.markedAsDrink(true), juice, tea]), 550)
+        XCTAssertNil(EditableFoodItem.waterMillilitres(of: [juice]))
+    }
+
+    func test_replaceAndReset_drinkFlagFollowsReplacementThenScan() {
+        var item = coffee.markedAsDrink(true)
+        let product = ScannedProduct(
+            barcode: "7310865000000", name: "Oat bar", brand: nil, imageURL: nil, servingSizeText: nil,
+            servingGrams: nil, packageGrams: nil, per100g: .zero, nutriScore: nil, novaGroup: nil, fetchedAt: Date()
+        )
+        item.replace(with: product)
+        XCTAssertNil(item.isDrink)
+        item.resetNutrition()
+        XCTAssertEqual(item.isDrink, true)
+    }
+
+    func test_describedMealDescription_photoAdvice_isReworded() {
+        typealias ScanError = MealScannerService.ScanError
+        for error in [ScanError.noFoodDetected, .declined, .implausibleResult] {
+            let text = error.describedMealDescription
+            XCTAssertNotNil(text)
+            XCTAssertFalse(text?.localizedCaseInsensitiveContains("photo") ?? true)
+        }
+        XCTAssertNil(ScanError.offline.describedMealDescription)
+    }
+
     private func scanned(confidence: Double, grams: Double = 200) -> MealScannerService.ScannedFoodItem {
         MealScannerService.ScannedFoodItem(
             name: "watermelon",

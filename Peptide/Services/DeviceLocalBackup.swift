@@ -2,8 +2,8 @@ import Foundation
 
 /// The stores that never sync, carried in an Atlas backup so the backup
 /// file is their portable copy: the health journal, fridge and pantry,
-/// weekly prep, shopping-list ticks, equipment profiles and table moments.
-/// Apple Health workout-type picks ride the synced profile instead.
+/// weekly prep, shopping-list ticks, equipment profiles, table moments
+/// and the daily reminder switches and times. Apple Health workout-type picks ride the synced profile instead.
 ///
 /// Photos stay out — fridge cut-outs and table stickers are files, not
 /// JSON. A restored product or dish whose file isn't on the device shows
@@ -27,6 +27,7 @@ struct DeviceLocalBackup: Codable, Sendable {
     var trainingLocation: TrainingLocation?
     var equipmentProfiles: [TrainingLocation: EquipmentProfile]?
     var tableMoments: [TableMoment]?
+    var dailyReminders: DailyReminderSettings?
 
     /// What this device's stores hold now.
     @MainActor
@@ -47,7 +48,8 @@ struct DeviceLocalBackup: Codable, Sendable {
             groceryCleared: grocery.cleared.sorted(),
             trainingLocation: equipment.location,
             equipmentProfiles: equipment.profiles,
-            tableMoments: TableMomentStore.shared.moments
+            tableMoments: TableMomentStore.shared.moments,
+            dailyReminders: DailyReminderSettings.stored()
         )
     }
 
@@ -95,6 +97,14 @@ struct DeviceLocalBackup: Codable, Sendable {
             let tables = TableMomentStore.shared
             tables.restore(Self.merged(tables.moments, tableMoments, replacing: replacing, by: \.id))
         }
+        restoreDailyReminders(replacing: replacing)
+    }
+
+    /// Replace takes the backup's reminders; Merge only fills a device
+    /// that has none set yet. The caller re-plans the reminders after.
+    func restoreDailyReminders(replacing: Bool, defaults: UserDefaults = .standard) {
+        guard let dailyReminders, replacing || DailyReminderSettings.stored(defaults: defaults) == nil else { return }
+        dailyReminders.save(defaults: defaults)
     }
 
     // MARK: - Merge rules
@@ -140,5 +150,6 @@ extension DeviceLocalBackup {
         trainingLocation = try? c.decodeIfPresent(TrainingLocation.self, forKey: .trainingLocation)
         equipmentProfiles = try? c.decodeIfPresent([TrainingLocation: EquipmentProfile].self, forKey: .equipmentProfiles)
         tableMoments = try? c.decodeIfPresent([TableMoment].self, forKey: .tableMoments)
+        dailyReminders = try? c.decodeIfPresent(DailyReminderSettings.self, forKey: .dailyReminders)
     }
 }

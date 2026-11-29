@@ -93,12 +93,20 @@ enum ProgramGeneratorEngine {
             .filter { !taken.contains($0) }
     }
 
-    /// Replaces one slot's exercise, keeping its set scheme and superset.
-    static func swapping(slotID: UUID, to exerciseID: String, in program: GeneratedProgram) -> GeneratedProgram {
+    /// Replaces one slot's exercise, keeping its sets, rest and superset.
+    /// The reps follow the new lift: a bodyweight swap-in gets the
+    /// bodyweight minimum, a loaded one the scheme's own reps.
+    static func swapping(
+        slotID: UUID, to exerciseID: String, in program: GeneratedProgram, catalog: [Exercise]
+    ) -> GeneratedProgram {
         var updated = program
+        let isBodyweight = catalog.first { $0.id == exerciseID }?.equipmentKind == .bodyweight
         for day in updated.days.indices {
             guard let slot = updated.days[day].routine.exercises.firstIndex(where: { $0.id == slotID }) else { continue }
             updated.days[day].routine.exercises[slot].exerciseID = exerciseID
+            if let reps = updated.days[day].schemeReps[slotID] {
+                updated.days[day].routine.exercises[slot].targetReps = isBodyweight ? max(reps, bodyweightMinimumReps) : reps
+            }
         }
         return updated
     }
@@ -225,6 +233,7 @@ enum ProgramGeneratorEngine {
     ) -> GeneratedDay {
         var slots: [RoutineExercise] = []
         var patterns: [UUID: MovementPattern] = [:]
+        var schemeReps: [UUID: Int] = [:]
         for (index, pick) in picks.enumerated() {
             let setScheme = scheme(for: role(of: pick.pattern, at: index), goal: request.goal,
                                    experience: request.experience, trim: trim)
@@ -237,9 +246,11 @@ enum ProgramGeneratorEngine {
             )
             slots.append(slot)
             patterns[slot.id] = pick.pattern
+            schemeReps[slot.id] = setScheme.reps
         }
         if pairs { slots = pairingAntagonists(slots, patterns: patterns) }
-        return GeneratedDay(routine: Routine(name: name, subtitle: subtitle, exercises: slots), patterns: patterns)
+        return GeneratedDay(routine: Routine(name: name, subtitle: subtitle, exercises: slots),
+                            patterns: patterns, schemeReps: schemeReps)
     }
 
     /// The card's estimate plus a transition per exercise — what the

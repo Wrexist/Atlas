@@ -116,7 +116,7 @@ final class MealScanQuotaTests: XCTestCase {
     }
 
     func test_serverHeaders_freeUser_sendsMeteredInstallAndWeek_withoutEntitlement() {
-        let headers = MealScanQuota.serverHeaders(installID: "6F9619FF-8B86-D011-B42D-00C04FC964FF", weekID: "2026-W43", entitlementJWS: nil)
+        let headers = MealScanQuota.serverHeaders(installID: "6F9619FF-8B86-D011-B42D-00C04FC964FF", weekID: "2026-W43", entitlementJWS: nil, paywallEnabled: true)
         XCTAssertEqual(headers, [
             "X-Atlas-Scan-Metered": "1",
             "X-Atlas-Install-Id": "6F9619FF-8B86-D011-B42D-00C04FC964FF",
@@ -125,14 +125,20 @@ final class MealScanQuotaTests: XCTestCase {
     }
 
     func test_serverHeaders_proUser_addsSignedTransaction() {
-        let headers = MealScanQuota.serverHeaders(installID: "id", weekID: "2026-W43", entitlementJWS: "header.payload.signature")
+        let headers = MealScanQuota.serverHeaders(installID: "id", weekID: "2026-W43", entitlementJWS: "header.payload.signature", paywallEnabled: true)
         XCTAssertEqual(headers["X-Atlas-Entitlement"], "header.payload.signature")
         XCTAssertEqual(headers["X-Atlas-Scan-Metered"], "1")
     }
 
     func test_serverHeaders_emptyEntitlement_isOmitted() {
-        let headers = MealScanQuota.serverHeaders(installID: "id", weekID: "2026-W43", entitlementJWS: "")
+        let headers = MealScanQuota.serverHeaders(installID: "id", weekID: "2026-W43", entitlementJWS: "", paywallEnabled: true)
         XCTAssertNil(headers["X-Atlas-Entitlement"])
+    }
+
+    func test_serverHeaders_paywallOff_sendsNoMeteringHeaders() {
+        let headers = MealScanQuota.serverHeaders(
+            installID: "id", weekID: "2026-W43", entitlementJWS: "header.payload.signature", paywallEnabled: false)
+        XCTAssertTrue(headers.isEmpty)
     }
 
     func test_isAllowanceRefusal_onlyForScanQuotaCode() {

@@ -43,6 +43,7 @@ const BASE_ENV = {
   STOREKIT_ROOT_CA_FINGERPRINT: chain.rootFingerprint,
   STOREKIT_BUNDLE_ID: undefined,
   PRO_GATE_MODE: undefined,
+  PAYWALL_ENABLED: '1',
 };
 
 function stubUpstream(t, stopReason = 'end_turn') {

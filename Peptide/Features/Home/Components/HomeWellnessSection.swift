@@ -27,22 +27,17 @@ struct HomeWellnessSection: View {
     }
 }
 
-/// Today's check-in sheet, pre-filled with today's entry or else the
-/// most recent earlier one. Shared so Today can open it even when the
+/// Today's check-in sheet, pre-filled with today's entry or else a
+/// check-in from the last couple of days. Shared so Today can open it even when the
 /// user has hidden this section.
 private struct DailyCheckInSheetModifier: ViewModifier {
     @Environment(DataStore.self) private var dataStore
     @Binding var isPresented: Bool
 
-    /// Most recent outcome entry from before today. Used to pre-fill
-    /// the check-in sheet so the user nudges yesterday's values
-    /// instead of starting from a neutral 3 across the board.
+    /// A recent earlier check-in to pre-fill from, so the user nudges
+    /// yesterday's values instead of starting from a neutral 3.
     private var yesterdayOutcome: OutcomeEntry? {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        return dataStore.profile.outcomeHistory
-            .filter { $0.date < today }
-            .max { $0.date < $1.date }
+        OutcomeEntry.prefillSource(in: dataStore.profile.outcomeHistory, now: Date(), calendar: .current)
     }
 
     func body(content: Content) -> some View {

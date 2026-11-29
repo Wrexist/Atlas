@@ -193,6 +193,10 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     let peptides: [Peptide]
     let schedule: ProtocolSchedule
     let peptideSchedules: [UUID: ProtocolSchedule]
+    /// The user's own dose per peptide. Kept apart from the schedule
+    /// overrides so setting a dose doesn't fork a peptide off the
+    /// protocol's days and times. Read through `dose(for:)`.
+    let peptideDoses: [UUID: String]
     var cycleLengthWeeks: Int
     /// Wash-out duration between repeated cycles, in weeks. `0`
     /// (default) means the protocol runs a single cycle and ends —
@@ -209,6 +213,12 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     let authorHandle: String?
     let forkedFromStackId: UUID?
     let createdAt: Date
+    /// Finished pauses. Nothing is generated while a protocol is paused,
+    /// so without this record its paused days would read as missed doses
+    /// once it resumes.
+    var pausedIntervals: [DateInterval]
+    /// When the current pause began; nil unless the protocol is paused.
+    var pausedSince: Date?
 
     init(
         id: UUID,
@@ -216,6 +226,7 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         peptides: [Peptide],
         schedule: ProtocolSchedule,
         peptideSchedules: [UUID: ProtocolSchedule] = [:],
+        peptideDoses: [UUID: String] = [:],
         cycleLengthWeeks: Int,
         washoutWeeks: Int = 0,
         startDate: Date,
@@ -224,13 +235,16 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         authorName: String? = nil,
         authorHandle: String? = nil,
         forkedFromStackId: UUID? = nil,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        pausedIntervals: [DateInterval] = [],
+        pausedSince: Date? = nil
     ) {
         self.id = id
         self.name = name
         self.peptides = peptides
         self.schedule = schedule
         self.peptideSchedules = peptideSchedules
+        self.peptideDoses = peptideDoses
         self.cycleLengthWeeks = cycleLengthWeeks
         self.washoutWeeks = washoutWeeks
         self.startDate = startDate
@@ -240,6 +254,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         self.authorHandle = authorHandle
         self.forkedFromStackId = forkedFromStackId
         self.createdAt = createdAt
+        self.pausedIntervals = pausedIntervals
+        self.pausedSince = pausedSince
     }
 
     /// A copy with its dosing content replaced. Identity, attribution,
@@ -248,7 +264,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     func with(
         peptides: [Peptide]? = nil,
         schedule: ProtocolSchedule? = nil,
-        peptideSchedules: [UUID: ProtocolSchedule]? = nil
+        peptideSchedules: [UUID: ProtocolSchedule]? = nil,
+        peptideDoses: [UUID: String]? = nil
     ) -> PeptideProtocol {
         PeptideProtocol(
             id: id,
@@ -256,6 +273,7 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
             peptides: peptides ?? self.peptides,
             schedule: schedule ?? self.schedule,
             peptideSchedules: peptideSchedules ?? self.peptideSchedules,
+            peptideDoses: peptideDoses ?? self.peptideDoses,
             cycleLengthWeeks: cycleLengthWeeks,
             washoutWeeks: washoutWeeks,
             startDate: startDate,
@@ -264,13 +282,42 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
             authorName: authorName,
             authorHandle: authorHandle,
             forkedFromStackId: forkedFromStackId,
-            createdAt: createdAt
+            createdAt: createdAt,
+            pausedIntervals: pausedIntervals,
+            pausedSince: pausedSince
         )
+    }
+
+    /// Opens a pause when the protocol moves to `.paused` and closes it
+    /// when it leaves, so `wasPaused(on:)` knows which days had nothing due.
+    mutating func recordStatusChange(from previous: ProtocolStatus, at date: Date = Date()) {
+        if status == .paused, previous != .paused {
+            pausedSince = date
+        } else if status != .paused, let since = pausedSince {
+            pausedIntervals.append(DateInterval(start: since, end: max(since, date)))
+            pausedSince = nil
+        }
+    }
+
+    /// True when any part of `day` fell inside a pause.
+    func wasPaused(on day: Date, calendar: Calendar = .current) -> Bool {
+        let target = calendar.startOfDay(for: day)
+        if let pausedSince, target >= calendar.startOfDay(for: pausedSince) { return true }
+        return pausedIntervals.contains {
+            calendar.startOfDay(for: $0.start) <= target && target <= calendar.startOfDay(for: $0.end)
+        }
     }
 
     /// Returns the override schedule for a peptide, falling back to the protocol default.
     func schedule(for peptideId: UUID) -> ProtocolSchedule {
         peptideSchedules[peptideId] ?? schedule
+    }
+
+    /// The user's own dose for a peptide, or empty when unset. Falls
+    /// back to a dose stored on a custom schedule by earlier builds.
+    func dose(for peptideId: UUID) -> String {
+        let dose = peptideDoses[peptideId]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return dose.isEmpty ? schedule(for: peptideId).resolvedDose : dose
     }
 
     func hasCustomSchedule(for peptideId: UUID) -> Bool {
@@ -281,7 +328,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     /// today included. Entries are only generated on days the app is
     /// opened, so past days take their due count from the schedule — a
     /// day the app never saw counts as missed rather than vanishing.
-    /// Wash-out days and days past the cycle's end have nothing due.
+    /// Wash-out days, paused days and days past the cycle's end have
+    /// nothing due.
     /// Today only counts doses already due or already taken. Nil when
     /// nothing was due in the window.
     func adherence(
@@ -313,7 +361,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         var day = firstDay
         while day < today {
             let dayEntries = windowEntries.filter { calendar.isDate($0.date, inSameDayAs: day) }
-            let scheduled = status == .active && CyclePhaseEngine.isOnCycle(day, protocol: self, calendar: calendar)
+            let scheduled = status == .active
+                && !wasPaused(on: day, calendar: calendar)
+                && CyclePhaseEngine.isOnCycle(day, protocol: self, calendar: calendar)
                 ? scheduledDoseCount(on: day, calendar: calendar)
                 : 0
             due += max(scheduled, dayEntries.count)
@@ -375,12 +425,11 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
     /// math. `weekOfYear` counts calendar-week boundaries crossed — a
     /// Friday start ticks to "week 2" after only 2 days — so it's
     /// wrong for cycle math. Consistent with `CyclePhaseEngine`.
-    private var elapsedWeeksSinceStart: Int {
-        let cal = Calendar.current
-        let days = cal.dateComponents(
+    private func elapsedWeeksSinceStart(now: Date, calendar: Calendar) -> Int {
+        let days = calendar.dateComponents(
             [.day],
-            from: cal.startOfDay(for: startDate),
-            to: cal.startOfDay(for: Date())
+            from: calendar.startOfDay(for: startDate),
+            to: calendar.startOfDay(for: now)
         ).day ?? 0
         return max(0, days) / 7
     }
@@ -407,32 +456,35 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         return max(days, 0)
     }
 
-    var weekNumber: Int {
-        let weeks = elapsedWeeksSinceStart
-        let totalCycleWeeks = cycleLengthWeeks + washoutWeeks
+    var weekNumber: Int { weekNumber(now: Date()) }
+
+    /// Week of the current on-phase, 1-indexed and clamped to the cycle
+    /// length. Only wash-out protocols repeat: a single-cycle protocol on
+    /// or past its last day stays on its final week instead of wrapping
+    /// back to week 1.
+    func weekNumber(now: Date, calendar: Calendar = .current) -> Int {
         guard cycleLengthWeeks > 0 else { return 1 }
-        if totalCycleWeeks > 0 {
-            // Wrap into the current cycle so a user partway through a
-            // second cycle reads "Week 2" of the new cycle rather than
-            // staying clamped at the first cycle's final week. The
-            // cycle index itself is on `cycleNumber`.
-            let weekInCycle = (weeks % totalCycleWeeks) + 1
-            return max(1, min(weekInCycle, cycleLengthWeeks))
-        }
-        return max(1, min(weeks + 1, cycleLengthWeeks))
+        let weeks = elapsedWeeksSinceStart(now: now, calendar: calendar)
+        guard washoutWeeks > 0 else { return max(1, min(weeks + 1, cycleLengthWeeks)) }
+        // Wrap into the current cycle so a user partway through a second
+        // cycle reads "Week 2" of the new cycle rather than staying
+        // clamped at the first cycle's final week. The cycle index
+        // itself is on `cycleNumber`.
+        let weekInCycle = (weeks % (cycleLengthWeeks + washoutWeeks)) + 1
+        return max(1, min(weekInCycle, cycleLengthWeeks))
     }
 
-    /// Which cycle the user is currently in, 1-indexed. Increments
-    /// every `cycleLengthWeeks + washoutWeeks` weeks since `startDate`,
-    /// so an 8-on / 4-off protocol on its 13th calendar week reads as
-    /// "Cycle 2 · Week 1" (audit Library P2.14). Returns 1 for
-    /// protocols without a defined cycle length.
-    var cycleNumber: Int {
-        guard cycleLengthWeeks > 0 else { return 1 }
-        let totalCycleWeeks = cycleLengthWeeks + washoutWeeks
-        guard totalCycleWeeks > 0 else { return 1 }
-        let weeks = elapsedWeeksSinceStart
-        return max(1, (weeks / totalCycleWeeks) + 1)
+    var cycleNumber: Int { cycleNumber(now: Date()) }
+
+    /// Which cycle the user is in, 1-indexed. Increments every
+    /// `cycleLengthWeeks + washoutWeeks` weeks since `startDate`, so an
+    /// 8-on / 4-off protocol on its 13th calendar week reads as
+    /// "Cycle 2 · Week 1" (audit Library P2.14). A protocol without a
+    /// wash-out runs a single cycle, so it always reads 1.
+    func cycleNumber(now: Date, calendar: Calendar = .current) -> Int {
+        guard cycleLengthWeeks > 0, washoutWeeks > 0 else { return 1 }
+        let weeks = elapsedWeeksSinceStart(now: now, calendar: calendar)
+        return max(1, (weeks / (cycleLengthWeeks + washoutWeeks)) + 1)
     }
 
     /// Floor for `cycleLengthWeeks`. The raw value can be 0 on
@@ -446,12 +498,27 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         max(1, cycleLengthWeeks)
     }
 
+    /// `peptideDoses` keyed by UUID string, the shape JSON and the
+    /// SwiftData blob store it in.
+    static func dosesByKey(_ doses: [UUID: String]) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: doses.map { ($0.key.uuidString, $0.value) })
+    }
+
+    /// Inverse of `dosesByKey`. Case-insensitive UUID parsing can map two
+    /// keys to one id; keep the first rather than trap.
+    static func dosesByID(_ raw: [String: String]) -> [UUID: String] {
+        Dictionary(raw.compactMap { key, value in
+            UUID(uuidString: key).map { ($0, value) }
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
     // MARK: - Codable (backwards-compatible: peptideSchedules is optional)
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, peptides, schedule, peptideSchedules
+        case id, name, peptides, schedule, peptideSchedules, peptideDoses
         case cycleLengthWeeks, washoutWeeks, startDate, status, notes
         case authorName, authorHandle, forkedFromStackId, createdAt
+        case pausedIntervals, pausedSince
     }
 
     init(from decoder: Decoder) throws {
@@ -470,6 +537,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         } else {
             self.peptideSchedules = [:]
         }
+        let rawDoses = try c.decodeIfPresent([String: String].self, forKey: .peptideDoses) ?? [:]
+        self.peptideDoses = Self.dosesByID(rawDoses)
         self.cycleLengthWeeks = try c.decode(Int.self, forKey: .cycleLengthWeeks)
         // `washoutWeeks` is new — decode-if-present so protocols
         // persisted before this shipped still decode (they default
@@ -483,6 +552,8 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         self.authorHandle = try c.decodeIfPresent(String.self, forKey: .authorHandle)
         self.forkedFromStackId = try c.decodeIfPresent(UUID.self, forKey: .forkedFromStackId)
         self.createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        self.pausedIntervals = try c.decodeIfPresent([DateInterval].self, forKey: .pausedIntervals) ?? []
+        self.pausedSince = try c.decodeIfPresent(Date.self, forKey: .pausedSince)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -494,6 +565,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         if !peptideSchedules.isEmpty {
             let raw = Dictionary(uniqueKeysWithValues: peptideSchedules.map { ($0.key.uuidString, $0.value) })
             try c.encode(raw, forKey: .peptideSchedules)
+        }
+        if !peptideDoses.isEmpty {
+            try c.encode(Self.dosesByKey(peptideDoses), forKey: .peptideDoses)
         }
         try c.encode(cycleLengthWeeks, forKey: .cycleLengthWeeks)
         // Skip encoding when zero so the on-disk shape stays
@@ -508,5 +582,9 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         try c.encodeIfPresent(authorHandle, forKey: .authorHandle)
         try c.encodeIfPresent(forkedFromStackId, forKey: .forkedFromStackId)
         try c.encode(createdAt, forKey: .createdAt)
+        if !pausedIntervals.isEmpty {
+            try c.encode(pausedIntervals, forKey: .pausedIntervals)
+        }
+        try c.encodeIfPresent(pausedSince, forKey: .pausedSince)
     }
 }

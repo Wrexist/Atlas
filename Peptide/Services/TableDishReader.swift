@@ -20,12 +20,16 @@ enum TableDishReader {
         var fatG: Int { items.reduce(0) { $0 + $1.fatG } }
 
         /// The diary line for this dish. One line per plate: a bowl of
-        /// ramen is what the user ate, not noodles + egg + broth.
-        func entry(id: UUID, name: String, date: Date, category: MealCategory) -> MealEntry {
-            MealEntry(
+        /// ramen is what the user ate, not noodles + egg + broth. `kind`
+        /// is the dish's final sort, so the user's Drinks pick wins over
+        /// the reading: a drink portions in mL and a light one adds water.
+        func entry(id: UUID, name: String, date: Date, category: MealCategory, kind: DishKind) -> MealEntry {
+            let sorted = items.map { $0.markedAsDrink(kind == .drink) }
+            return MealEntry(
                 id: id, date: date, category: category, name: name,
                 calories: calories, proteinG: proteinG, carbsG: carbsG, fatG: fatG,
-                source: .photo, components: items.map(\.component)
+                source: .photo, components: sorted.map(\.component),
+                waterMillilitres: EditableFoodItem.waterMillilitres(of: sorted)
             )
         }
     }

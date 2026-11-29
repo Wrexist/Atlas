@@ -95,8 +95,13 @@ enum BioAgeStateResolver {
     /// tracker that writes resting heart rate and sleep but no HRV still
     /// builds a baseline.
     private static func readSeries(weightHistory: [WeightEntry]) async -> BiologicalAgeEngine.DailySeries {
-        let kit = HealthKitService.shared
         let days = historyDays
+        // The screenshot simulator has no Apple Watch; the biomarker
+        // cards and Sleep card show demo readings there, and so does this.
+        if ScreenshotMode.shared.isEnabled {
+            return BiologyDemoSeries.dailySeries(days: days, vo2Days: vo2HistoryDays, weightHistory: weightHistory)
+        }
+        let kit = HealthKitService.shared
         async let hrv = kit.dailyHRV(days: days)
         async let rhr = kit.dailyRestingHeartRate(days: days)
         async let sleep = kit.dailySleepHours(days: days)

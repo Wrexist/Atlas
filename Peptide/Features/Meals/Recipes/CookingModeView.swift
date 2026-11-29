@@ -255,11 +255,14 @@ private struct CookingStepPage: View {
 
 /// A timed wait as a card you can't miss from the stove: the time large,
 /// one Start button, the live countdown and Stop while it runs, a check
-/// once it has rung.
+/// once it has rung. Only the button acts, so leaning on the card does
+/// nothing, and Stop asks first.
 private struct StepTimerCard: View {
     let key: CookingTimers.Key
     let seconds: Int
     let timers: CookingTimers
+
+    @State private var confirmsStop = false
 
     private var isRunning: Bool { timers.isRunning(key) }
     private var hasRung: Bool { timers.finished.contains(key) }
@@ -271,28 +274,34 @@ private struct StepTimerCard: View {
         TimelineView(.periodic(from: .now, by: isRunning ? 1 : 3600)) { context in
             card(now: context.date)
         }
+        .confirmationDialog("Stop this timer?", isPresented: $confirmsStop, titleVisibility: .visible) {
+            Button("Stop timer", role: .destructive, action: stop)
+            Button("Keep running", role: .cancel) {}
+        } message: {
+            Text("The countdown and its alert are cancelled and can't be resumed.")
+        }
     }
 
     private func card(now: Date) -> some View {
-        Button(action: tap) {
-            HStack(spacing: Spacing.md) {
-                Image(systemName: hasRung ? "checkmark" : "timer")
-                    .font(AppFont.title3)
-                    .foregroundStyle(tint)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                    .background(tint.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    (hasRung ? Text("Done") : Text("Timer"))
-                        .font(AppFont.footnote)
-                        .foregroundStyle(AppColor.textSecondary)
-                    time(now: now)
-                        .font(AppFont.scaled(28, weight: .regular, relativeTo: .title1))
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textPrimary)
-                }
-                Spacer(minLength: Spacing.sm)
+        HStack(spacing: Spacing.md) {
+            Image(systemName: hasRung ? "checkmark" : "timer")
+                .font(AppFont.title3)
+                .foregroundStyle(tint)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
+                .background(tint.opacity(0.14), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                (hasRung ? Text("Done") : Text("Timer"))
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                time(now: now)
+                    .font(AppFont.scaled(28, weight: .regular, relativeTo: .title1))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textPrimary)
+            }
+            Spacer(minLength: Spacing.sm)
+            Button(action: tap) {
                 (isRunning ? Text("Stop") : Text("Start"))
                     .font(AppFont.subheadline.weight(.semibold))
                     .foregroundStyle(isRunning ? AppColor.textPrimary : AppColor.onAccent)
@@ -300,18 +309,18 @@ private struct StepTimerCard: View {
                     .frame(minHeight: Spacing.minimumHitTarget)
                     .background(isRunning ? AppColor.track : AppColor.accentFill, in: Capsule(style: .continuous))
             }
-            .padding(Spacing.cardPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-            .contentShape(RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous))
+            .buttonStyle(ScalePressStyle(pressedScale: 0.95))
         }
-        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .padding(Spacing.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .appAnimation(AppAnimation.springSnappy, value: isRunning)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(hasRung ? Text("Timer done") : Text("Timer, \(CookingTimers.label(seconds: seconds))"))
         .accessibilityValue(remainingValue(now: now))
         .accessibilityHint(isRunning ? Text("Stops the timer") : Text("Starts the timer"))
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default) { tap() }
     }
 
     private func time(now: Date) -> Text {
@@ -328,12 +337,20 @@ private struct StepTimerCard: View {
         return Text("\(CookingTimers.label(seconds: remaining)) left")
     }
 
+    /// Starting is one tap; stopping asks first, since a brush of the
+    /// hand would otherwise lose a long simmer's countdown for good.
     private func tap() {
         if isRunning {
-            timers.cancel(key)
+            confirmsStop = true
         } else {
             timers.start(key, seconds: seconds)
+            Haptics.selection()
         }
+    }
+
+    private func stop() {
+        guard isRunning else { return }
+        timers.cancel(key)
         Haptics.selection()
     }
 }

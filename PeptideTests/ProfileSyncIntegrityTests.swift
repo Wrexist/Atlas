@@ -563,6 +563,39 @@ final class ProfileSyncIntegrityTests: XCTestCase {
         XCTAssertTrue(stored.contains("New lunch"))
     }
 
+    func test_mealFromANewerBuild_afterThisBuildsOwnSave_isStillKept() throws {
+        repo.saveProfile(baseProfile())
+        var saved = try XCTUnwrap(repo.loadProfile())
+        var edited = saved
+        LifestyleDataLogic.logMealEntry(into: &edited, entry: meal("First lunch"))
+        repo.saveProfile(edited, since: saved)
+        // The column now holds this build's own clean write; a sync then
+        // replaces it with a newer build's record.
+        try editStoredMeals { meals in meals[0]["addedByNewerBuild"] = "kept" }
+
+        saved = try XCTUnwrap(repo.loadProfile())
+        edited = saved
+        LifestyleDataLogic.logMealEntry(into: &edited, entry: meal("Second lunch"))
+        repo.saveProfile(edited, since: saved)
+
+        let stored = String(decoding: try XCTUnwrap(loadStoredRow()?.mealsData), as: UTF8.self)
+        XCTAssertTrue(stored.contains("addedByNewerBuild"), "Bytes changed by a sync must take the merging path")
+        XCTAssertTrue(stored.contains("Second lunch"))
+    }
+
+    func test_consecutiveSaves_ofOwnCleanColumn_keepEveryMeal() throws {
+        repo.saveProfile(baseProfile())
+        var saved = try XCTUnwrap(repo.loadProfile())
+        for name in ["One", "Two", "Three"] {
+            var edited = saved
+            LifestyleDataLogic.logMealEntry(into: &edited, entry: meal(name))
+            repo.saveProfile(edited, since: saved)
+            saved = edited
+        }
+
+        XCTAssertEqual(Set(try XCTUnwrap(repo.loadProfile()).mealHistory.map(\.name)), ["Base meal", "One", "Two", "Three"])
+    }
+
     func test_workoutMigrationMarker_survivesARoundTrip() throws {
         var profile = baseProfile()
         profile.workoutLegacyMigrationCompleted = true

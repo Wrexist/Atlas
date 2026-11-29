@@ -106,7 +106,7 @@ enum Biomarker: String, CaseIterable, Codable, Hashable, Sendable {
         switch self {
         case .weight:           return unit == .imperial ? "lb" : "kg"
         case .hrvBaseline:      return "ms"
-        case .rhrBaseline:      return "bpm"
+        case .rhrBaseline:      return String(localized: "bpm")
         case .sleepBaseline:    return "h"
         case .stepsBaseline:    return String(localized: "steps")
         case .bodyTemperature:  return unit == .imperial ? "°F" : "°C"

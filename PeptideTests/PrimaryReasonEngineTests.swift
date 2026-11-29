@@ -141,7 +141,7 @@ final class PrimaryReasonEngineTests: XCTestCase {
         let reason = PrimaryReasonEngine.pick(context: context)
         XCTAssertEqual(reason.priority, .progressInsight)
         XCTAssertEqual(reason.message.eyebrow, "COACHING")
-        XCTAssertTrue(reason.message.title.contains("90"))
+        XCTAssertEqual(reason.message.kind, .strongRecovery)
     }
 
     func test_pick_weeklyReviewHeadline_winsProgressInsightOverStrongRecovery() {

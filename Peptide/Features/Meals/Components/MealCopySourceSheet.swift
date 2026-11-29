@@ -92,13 +92,25 @@ struct MealCopySourceSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Copying one meal names the meal that's missing, since the day may
+    /// still hold others the week strip shows.
+    private var emptyDetail: Text {
+        switch category {
+        case nil: Text("Nothing logged that day.")
+        case .breakfast: Text("No breakfast logged that day.")
+        case .lunch: Text("No lunch logged that day.")
+        case .dinner: Text("No dinner logged that day.")
+        case .snack: Text("No snacks logged that day.")
+        }
+    }
+
     @ViewBuilder
     private var summaryDetail: some View {
         let found = copies
         if isTargetDay {
             Text("Pick another day to copy from.")
         } else if found.isEmpty {
-            Text("Nothing logged that day.")
+            emptyDetail
         } else {
             HStack(spacing: Spacing.xs) {
                 Text("^[\(found.count) entry](inflect: true)")

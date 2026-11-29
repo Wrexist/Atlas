@@ -196,7 +196,7 @@ final class WorkoutActivityStatusTests: XCTestCase {
 
         let mapped = WorkoutLiveActivityService.state(for: session, previous: state())
 
-        XCTAssertEqual(mapped.currentExercise, ExerciseLibrary.shared.lookup(id: "Barbell_Squat")?.name)
+        XCTAssertEqual(mapped.currentExercise, ExerciseLibrary.shared.lookup(id: "Barbell_Squat")?.displayName)
         XCTAssertNotEqual(mapped.currentExercise, "Bench Press")
     }
 

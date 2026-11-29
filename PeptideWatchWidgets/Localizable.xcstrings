@@ -66,7 +66,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld spm"
+            "value": "%lld slag/min"
           }
         }
       }
@@ -761,16 +761,6 @@
         }
       }
     },
-    "Shows your next peptide dose at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visar din nästa peptiddos med en blick."
-          }
-        }
-      }
-    },
     "Silver": {
       "localizations": {
         "sv": {
@@ -1027,6 +1017,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ per sida"
+          }
+        }
+      }
+    },
+    "Open Atlas on iPhone to load last night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas på iPhone för att hämta nattens sömn"
+          }
+        }
+      }
+    },
+    "Overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad"
+          }
+        }
+      }
+    },
+    "Overdue · %@ · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försenad · %@ · %@"
+          }
+        }
+      }
+    },
+    "%lld of %lld doses taken, next one overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld doser tagna, nästa försenad"
+          }
+        }
+      }
+    },
+    "Shows your next scheduled dose at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar din nästa schemalagda dos med en blick."
           }
         }
       }

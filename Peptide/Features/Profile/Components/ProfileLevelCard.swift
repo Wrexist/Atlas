@@ -23,7 +23,8 @@ struct ProfileLevelCard: View {
                 diameter: 64,
                 strokeWidth: 6,
                 gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
-                appearAnimated: true
+                appearAnimated: true,
+                raised: true
             ) {
                 VStack(spacing: 0) {
                     Text("LV")
@@ -44,7 +45,7 @@ struct ProfileLevelCard: View {
                         .foregroundStyle(AppColor.textPrimary)
                     tierBadge(momentum.tier)
                 }
-                Text("Grows with every day you log.")
+                Text(momentum.score == 0 ? "Log anything today to start your score." : "Grows with every day you log.")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

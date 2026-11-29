@@ -223,6 +223,10 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
     /// Start-of-day timestamp in the user's current calendar.
     let date: Date
     var value: Int
+    /// The habit's target when this day was logged. A later target change
+    /// re-judges only days without one, so editing the goal can't rewrite
+    /// history. Nil on entries written before targets were stamped.
+    var target: Int?
     var notes: String?
 
     init(
@@ -230,6 +234,7 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
         habitId: UUID,
         date: Date,
         value: Int = 1,
+        target: Int? = nil,
         notes: String? = nil,
         calendar: Calendar = .current
     ) {
@@ -241,6 +246,7 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
         // `HabitsService` later buckets it into.
         self.date = calendar.startOfDay(for: date)
         self.value = value
+        self.target = target
         self.notes = notes
     }
 }

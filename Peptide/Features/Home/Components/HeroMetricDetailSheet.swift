@@ -1,42 +1,36 @@
 import SwiftUI
 
 /// Detail sheet presented when the user taps one of the Today hero-trio
-/// rings. Same shell for all three metrics; the content switches per
+/// Health rings. Same shell for both metrics; the content switches per
 /// `kind`. A big focal ring, why the number is worth caring about, and
-/// then either what's driving it (Recovery), what it's made of (Sleep),
-/// or what's still outstanding (Adherence).
+/// then either what's driving it (Recovery) or how it stood against the
+/// target (Sleep).
 ///
 /// Every metric carries one colour — ring, medallion, values — so the
-/// three sheets read as three subjects rather than one template filled
-/// in three times.
+/// sheets read as separate subjects rather than one template filled in
+/// twice.
 struct HeroMetricDetailSheet: View {
     let kind: HeroMetricKind
     let snapshot: HeroMetricSnapshot
     /// Optional context the sheet uses to fill in per-metric detail
-    /// (today's dose entries for Adherence, HealthKit baselines for
-    /// Recovery / Sleep). All fields are optional so the sheet
-    /// degrades gracefully when a metric has no data.
+    /// (HealthKit baselines for Recovery / Sleep). All fields are
+    /// optional so the sheet degrades gracefully when a metric has no
+    /// data.
     let context: Context
-    /// Opens dose logging for a tapped Adherence row. Called after this
-    /// sheet has dismissed, so the host can present the next modal.
-    var onLogDose: ((ProtocolEntry) -> Void)?
     /// Asks for Apple Health access. Called after this sheet has
     /// dismissed, so the system permission sheet can present.
     var onConnectHealth: (() -> Void)?
 
     struct Context {
-        let todayEntries: [ProtocolEntry]
         let recoveryComponents: RecoveryScoreEngine.Components?
         let lastSleepHours: Double?
         let sleepTargetHours: Double
 
         init(
-            todayEntries: [ProtocolEntry] = [],
             recoveryComponents: RecoveryScoreEngine.Components? = nil,
             lastSleepHours: Double? = nil,
             sleepTargetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours
         ) {
-            self.todayEntries = todayEntries
             self.recoveryComponents = recoveryComponents
             self.lastSleepHours = lastSleepHours
             self.sleepTargetHours = sleepTargetHours
@@ -46,7 +40,6 @@ struct HeroMetricDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(DataStore.self) private var dataStore
-    @Environment(AppState.self) private var appState
 
     /// Drives the per-signal history sheet a Recovery driver row opens.
     @State private var driverDetail: DriverDetailItem?
@@ -93,6 +86,7 @@ struct HeroMetricDetailSheet: View {
                     historicalFetcher: { await fetchSeries(for: item.biomarker) },
                     unit: dataStore.profile.bodyMetrics.unit
                 )
+                .environment(dataStore)
                 .liquidGlassPresentation()
             }
         }
@@ -100,38 +94,20 @@ struct HeroMetricDetailSheet: View {
 
     // MARK: - Overflow
 
-    /// One real action per metric. An overflow that opens to a single
-    /// disabled item is worse than no overflow, so Adherence routes to
-    /// the protocols that produce its doses and the two HealthKit-backed
-    /// metrics route to the app that owns their data.
-    @ViewBuilder
+    /// One real action: an overflow that opens to a single disabled item
+    /// is worse than no overflow, so both metrics route to the app that
+    /// owns their data.
     private var overflowMenu: some View {
         Menu {
-            switch kind {
-            case .adherence:
-                Button {
-                    dismiss()
-                    // Open the protocol list once this sheet is gone — the
-                    // Library presented in the same tick can be dropped.
-                    Task { @MainActor in
-                        try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
-                        appState.pendingProtocolList = true
-                        appState.showLibrary = true
-                    }
-                } label: {
-                    Label("Manage protocols", systemImage: "list.bullet.rectangle")
+            if offersHealthConnect {
+                Button(action: connectHealth) {
+                    Label("Connect Apple Health", systemImage: "heart.text.square")
                 }
-            case .recovery, .sleep:
-                if offersHealthConnect {
-                    Button(action: connectHealth) {
-                        Label("Connect Apple Health", systemImage: "heart.text.square")
-                    }
-                } else {
-                    Button {
-                        if let url = URL(string: "x-apple-health://") { openURL(url) }
-                    } label: {
-                        Label("Open Apple Health", systemImage: "heart.text.square")
-                    }
+            } else {
+                Button {
+                    if let url = URL(string: "x-apple-health://") { openURL(url) }
+                } label: {
+                    Label("Open Apple Health", systemImage: "heart.text.square")
                 }
             }
         } label: {
@@ -144,7 +120,7 @@ struct HeroMetricDetailSheet: View {
     /// Recovery and Sleep both need Health; without it the sheet names
     /// the fix, so it offers it too rather than being a dead end.
     private var offersHealthConnect: Bool {
-        kind != .adherence && !snapshot.healthConnected && onConnectHealth != nil
+        !snapshot.healthConnected && onConnectHealth != nil
     }
 
     private func connectHealth() {
@@ -167,7 +143,8 @@ struct HeroMetricDetailSheet: View {
                 diameter: 168,
                 strokeWidth: 12,
                 gradient: kind.gradient(active: valueForRing.isAvailable),
-                appearAnimated: true
+                appearAnimated: true,
+                raised: true
             ) {
                 VStack(spacing: Spacing.xxs) {
                     Image(systemName: kind.icon)
@@ -220,7 +197,6 @@ struct HeroMetricDetailSheet: View {
 
     private var valueForRing: HeroMetricValue {
         switch kind {
-        case .adherence: snapshot.adherence
         case .recovery:  snapshot.recovery
         case .sleep:     snapshot.sleep
         }
@@ -228,11 +204,6 @@ struct HeroMetricDetailSheet: View {
 
     private var supportingLine: String? {
         switch kind {
-        case .adherence:
-            let completed = context.todayEntries.filter(\.completed).count
-            let total = context.todayEntries.count
-            guard total > 0 else { return String(localized: "No doses scheduled today.") }
-            return String(format: String(localized: "%d of %d doses logged today"), completed, total)
         case .recovery:
             guard valueForRing.isAvailable else {
                 return snapshot.healthConnected
@@ -281,8 +252,6 @@ struct HeroMetricDetailSheet: View {
 
     private var explainerBody: String {
         switch kind {
-        case .adherence:
-            return String(localized: "Your protocol works when it's followed consistently — adherence captures how much of today's planned dosing you've actually logged.")
         case .recovery:
             return String(localized: "Recovery is a 0–100 read on whether your body is ready to push or rest. Higher HRV + adequate sleep + a steady resting heart rate all push the number up; a short night or a stress spike pull it down.")
         case .sleep:
@@ -295,7 +264,6 @@ struct HeroMetricDetailSheet: View {
     @ViewBuilder
     private var detailContent: some View {
         switch kind {
-        case .adherence: adherenceList
         case .recovery:  recoveryBreakdown
         case .sleep:
             // Three tiles of dashes read as broken; the line under the
@@ -310,93 +278,6 @@ struct HeroMetricDetailSheet: View {
             .textCase(.uppercase)
             .tracking(1.0)
             .foregroundStyle(AppColor.textSecondary)
-    }
-
-    // MARK: - Adherence list
-
-    private var adherenceList: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            sectionHeader("Today's doses")
-
-            if context.todayEntries.isEmpty {
-                emptyDoseCard
-            } else {
-                VStack(spacing: Spacing.xs) {
-                    ForEach(context.todayEntries) { entry in
-                        doseButton(entry)
-                            .accessibilityValue(entry.completed ? "Taken" : "Pending")
-                    }
-                }
-            }
-        }
-    }
-
-    /// An empty schedule is a *good* outcome on this sheet, so it says so
-    /// rather than leaving a bare sentence where the list would be.
-    private var emptyDoseCard: some View {
-        VStack(spacing: Spacing.sm) {
-            Image(systemName: "checkmark.square")
-                .font(AppFont.scaled(28, weight: .light, relativeTo: .title1))
-                .foregroundStyle(AppColor.textSecondary)
-            Text("No doses scheduled.")
-                .font(AppFont.subheadline)
-                .foregroundStyle(AppColor.textSecondary)
-            Text("You're all caught up!")
-                .font(AppFont.subheadline)
-                .fontWeight(.semibold)
-                .foregroundStyle(ringTint)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Spacing.xl)
-        .insetRowBackground()
-        .accessibilityElement(children: .combine)
-    }
-
-    /// A pending dose opened from the ring should be loggable from here,
-    /// not just listed.
-    @ViewBuilder
-    private func doseButton(_ entry: ProtocolEntry) -> some View {
-        if let onLogDose {
-            Button {
-                dismiss()
-                Task { @MainActor in
-                    try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
-                    onLogDose(entry)
-                }
-            } label: {
-                doseRow(entry)
-            }
-            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-            .accessibilityHint("Opens dose logging")
-        } else {
-            doseRow(entry)
-        }
-    }
-
-    private static func doseLine(_ entry: ProtocolEntry) -> String {
-        let time = timeFormatter.string(from: entry.date)
-        return entry.dose.isEmpty ? time : "\(entry.dose) · \(time)"
-    }
-
-    private func doseRow(_ entry: ProtocolEntry) -> some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: entry.completed ? "checkmark.circle.fill" : "circle")
-                .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(entry.completed ? AppColor.success : AppColor.textTertiary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(entry.peptide.name)
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(Self.doseLine(entry))
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
-            }
-            Spacer()
-        }
-        .padding(Spacing.md)
-        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Recovery breakdown
@@ -565,24 +446,29 @@ struct HeroMetricDetailSheet: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionHeader("Last night")
 
+            // The ring and the line under it already give the hours and
+            // the share of target, so this row adds only what they don't:
+            // the target itself and the gap to it.
             HStack(spacing: Spacing.md) {
-                sleepStat(
-                    icon: "clock",
-                    label: "Slept",
-                    value: context.lastSleepHours.map { "\($0.formatted(.number.precision(.fractionLength(1)))) h" } ?? "—"
-                )
                 sleepStat(
                     icon: "target",
                     label: "Target",
                     value: "\(context.sleepTargetHours.formatted(.number.precision(.fractionLength(0)))) h"
                 )
-                sleepStat(
-                    icon: "star.fill",
-                    label: "Of target",
-                    value: valueForRing.isAvailable ? "\(valueForRing.displayPercent)%" : "—"
-                )
+                if let gap = sleepGapHours {
+                    sleepStat(
+                        icon: gap < 0 ? "arrow.down" : "arrow.up",
+                        label: gap < 0 ? "Short of target" : "Over target",
+                        value: "\(abs(gap).formatted(.number.precision(.fractionLength(1)))) h"
+                    )
+                }
             }
         }
+    }
+
+    /// Last night's hours minus the target; negative when short.
+    private var sleepGapHours: Double? {
+        context.lastSleepHours.map { $0 - context.sleepTargetHours }
     }
 
     private func sleepStat(icon: String, label: LocalizedStringKey, value: String) -> some View {
@@ -627,11 +513,4 @@ struct HeroMetricDetailSheet: View {
         )
         return snapshots.first
     }
-
-    private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .none
-        f.timeStyle = .short
-        return f
-    }()
 }
