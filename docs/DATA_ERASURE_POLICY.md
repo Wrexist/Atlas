@@ -17,6 +17,7 @@ future storage surface must be added to.
 | Scanned lab reports | Documents/LabReports | `LabReportStorage.deleteAll()` |
 | Health journal | Documents/health-journal.json | `HealthJournalStore.shared.deleteAll()` |
 | Equipment profiles, Health-workout type overrides, accepted adaptive targets | UserDefaults | `EquipmentProfileStore.deleteAll()`, `WorkoutTypeOverrideStore.deleteLegacy()` (picks now sync in the profile), `AdaptiveTDEESettings.followedTargets = nil` |
+| Evening close (tomorrow's routine, prep box, bedtime) | UserDefaults (`atlas.eveningClose.v1`) | `EveningClose.eraseAll()` |
 | Apple ID linkage (keychain email/name/identifier) | Keychain | `signOut()` |
 | Pending and delivered reminders | Notification Center | `NotificationService.cancelAll()` |
 | Recently scanned products | Caches | `BarcodeProductCache.clear()` |

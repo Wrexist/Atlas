@@ -42,15 +42,20 @@ struct EveningClose: Codable, Equatable, Sendable {
         return closed(on: yesterday, calendar: calendar, defaults: defaults)
     }
 
-    /// Replaces any close of the same evening and drops the ones older
-    /// than last night.
+    /// Replaces any close of the same evening and keeps only last
+    /// night's beside it. A close dated later, left by a clock change,
+    /// goes too.
     func save(calendar: Calendar = .current, defaults: UserDefaults = .standard) {
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: closedOn)) ?? closedOn
-        let kept = Self.stored(defaults: defaults).filter {
-            !calendar.isDate($0.closedOn, inSameDayAs: closedOn) && $0.closedOn >= yesterday
-        }
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: closedOn) ?? closedOn
+        let kept = Self.stored(defaults: defaults).filter { calendar.isDate($0.closedOn, inSameDayAs: yesterday) }
         guard let data = try? JSONEncoder().encode(kept + [self]) else { return }
         defaults.set(data, forKey: Self.key)
+        NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
+    }
+
+    /// Delete All Data: the plan names the user's routines, boxes and sleep.
+    static func eraseAll(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: key)
         NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
     }
 }

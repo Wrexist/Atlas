@@ -262,6 +262,21 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertTrue(due.isDue)
     }
 
+    func test_bedtimeRow_leavesHalfAnHourAfterBed() {
+        var input = doneDay
+        input.bedtimeMinute = at(22)
+        XCTAssertEqual(kinds(input, at(22, 29)), [.bedtime(minute: at(22))])
+        XCTAssertTrue(kinds(input, at(22, 30)).isEmpty)
+    }
+
+    func test_lastNightsLateBedtime_showsJustAfterMidnight() {
+        var input = doneDay
+        input.loggedMeals = []
+        input.bedtimeMinute = 30
+        XCTAssertEqual(NowActionEngine.actions(input, minute: 10).first?.kind, .bedtime(minute: 30))
+        XCTAssertFalse(kinds(input, 60).contains(.bedtime(minute: 30)))
+    }
+
     func test_bedtimeAfterMidnight_stillComesDueBeforeTheDayEnds() {
         var input = doneDay
         input.bedtimeMinute = at(24, 30)

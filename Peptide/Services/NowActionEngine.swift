@@ -206,7 +206,7 @@ enum NowActionEngine {
             add(.closeDay, planned: closeDayMinute, dueFrom: closeDayMinute)
         }
 
-        if let bed = input.bedtimeMinute, now >= bed - bedtimeShowMinutes {
+        if let bed = input.bedtimeMinute, now >= bed - bedtimeShowMinutes, now < bed + leadMinutes {
             // A bedtime after midnight still comes due before the day ends.
             add(
                 .bedtime(minute: bed),

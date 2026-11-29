@@ -15,8 +15,9 @@ struct HomeView: View {
     @State private var sessionService = WorkoutSessionService.shared
     /// The meal a Now card tap came to log; the scanner opens on it.
     @State private var nowMealCategory: MealCategory?
-    /// The evening close, opened from the Now card.
-    @State private var showCloseDay = false
+    /// The evening close, opened from the Now card. Built once on the
+    /// tap, so the rotation and boxes aren't re-read on every render.
+    @State private var closeDayPrompt: CloseDayPrompt?
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
@@ -457,7 +458,7 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
             refreshDerived()
         }
-        .sheet(isPresented: $showCloseDay) { closeDaySheet() }
+        .sheet(item: $closeDayPrompt) { $0.sheet }
 
         if let nowInput = derived.now {
             NowCard(input: nowInput, onAction: handleNowAction)
@@ -1387,7 +1388,8 @@ struct HomeView: View {
         let tonight = EveningClose.closed(on: now)
         let isTrainingDay = plan.map { !$0.isRestDay } ?? checklist.isTrainingDay
         let boxes = freshBoxes(on: now)
-        let box = (boxes.first { $0.id == plan?.boxBatchID } ?? boxes.first).map(\.name)
+        // A plan's "No box", or a box since eaten, suggests none.
+        let box = (plan.map { plan in boxes.first { $0.id == plan.boxBatchID } } ?? boxes.first).map(\.name)
         return NowActionEngine.Input(
             checkedIn: dataStore.outcome(for: now) != nil,
             weighedIn: checklist.weightTodayKg != nil,
@@ -1411,7 +1413,10 @@ struct HomeView: View {
             },
             box: box,
             needsClose: tonight == nil,
-            bedtimeMinute: tonight.flatMap { $0.bedtimeAcknowledged ? nil : $0.bedtimeMinute }
+            bedtimeMinute: bedtimeClose(tonight: tonight, plan: plan).map { close in
+                // Last night's bedtime past midnight reads on today's clock.
+                close.closedOn == tonight?.closedOn ? close.bedtimeMinute : close.bedtimeMinute - 24 * 60
+            }
         )
     }
 
@@ -1444,10 +1449,18 @@ struct HomeView: View {
             }
     }
 
+    /// The close whose bedtime row shows now: tonight's, or after
+    /// midnight last night's when its bedtime was past midnight. Nil once
+    /// the row was tapped away.
+    private func bedtimeClose(tonight: EveningClose?, plan: EveningClose?) -> EveningClose? {
+        let close = tonight ?? plan.flatMap { $0.bedtimeMinute >= 24 * 60 ? $0 : nil }
+        return close?.bedtimeAcknowledged == false ? close : nil
+    }
+
     /// Tomorrow's likely answers: the rotation's next routine first, a
     /// rest day when tomorrow isn't a training day, the boxes still good
     /// tomorrow, and the last bedtime picked.
-    private func closeDaySheet() -> some View {
+    private func makeCloseDaySheet() -> CloseDaySheet {
         let now = Date()
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
@@ -1475,11 +1488,12 @@ struct HomeView: View {
         }
     }
 
-    /// Tapping tonight's bedtime row takes it off the card.
+    /// Tapping the bedtime row takes it off the card.
     private func acknowledgeBedtime() {
-        guard var tonight = EveningClose.closed(on: Date()) else { return }
-        tonight.bedtimeAcknowledged = true
-        tonight.save()
+        let now = Date()
+        guard var close = bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
+        close.bedtimeAcknowledged = true
+        close.save()
     }
 
     /// The routine next in the rotation: the same pick, from the same
@@ -1517,7 +1531,7 @@ struct HomeView: View {
         case .water:
             logWaterGlass()
         case .closeDay:
-            showCloseDay = true
+            closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
         case .bedtime:
             acknowledgeBedtime()
         }
@@ -2057,4 +2071,10 @@ struct HomeView: View {
         .environment(DataStore())
         .environment(AppState())
         .preferredColorScheme(.dark)
+}
+
+/// One opening of the evening close.
+private struct CloseDayPrompt: Identifiable {
+    let id = UUID()
+    let sheet: CloseDaySheet
 }

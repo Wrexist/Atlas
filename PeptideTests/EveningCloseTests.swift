@@ -51,6 +51,18 @@ final class EveningCloseTests: XCTestCase {
         XCTAssertEqual(EveningClose.stored(defaults: defaults).map(\.closedOn), [dec(2), dec(3)])
     }
 
+    func test_eraseAll_removesEveryClose() {
+        close(on: 1).save(calendar: calendar, defaults: defaults)
+        EveningClose.eraseAll(defaults: defaults)
+        XCTAssertTrue(EveningClose.stored(defaults: defaults).isEmpty)
+    }
+
+    func test_aCloseDatedLater_isDroppedOnSave() {
+        close(on: 5).save(calendar: calendar, defaults: defaults)
+        close(on: 2).save(calendar: calendar, defaults: defaults)
+        XCTAssertEqual(EveningClose.stored(defaults: defaults).map(\.closedOn), [dec(2)])
+    }
+
     func test_bedtimeLabel_afterMidnight_readsAsTheNextDaysClock() {
         let label = CloseDaySheet.label(24 * 60 + 30, on: dec(1, 21), calendar: calendar)
         XCTAssertTrue(label.contains("12:30") || label.contains("00:30"), label)
