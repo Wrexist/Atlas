@@ -35,7 +35,7 @@ struct TodayHeroCard: View {
         }
 
         /// Share of the target eaten past which the day counts as over.
-        static let calorieTolerance = 1.05
+        static let calorieTolerance = 1 + CalorieBudget.tolerance
 
         /// Calories peak at the target: within the tolerance the bar is
         /// full, and beyond it the bar drains by the overshoot, so eating

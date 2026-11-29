@@ -1088,6 +1088,57 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Water on Today (checklist glass, toast with the filling body and
+    /// repeated Undo) and on Meals (quick-adds and minus beside the body).
+    func test_captureWaterFill() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+
+            let glass = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "+250 mL", "+8 oz")
+            ).firstMatch
+            if findByScrolling(glass) {
+                glass.tap()
+                glass.tap()
+                // The toast closes 5 s after the last tap and CI captures
+                // are slow, so take the minus before the settled shot.
+                let undo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove")).firstMatch
+                captureNow(named: "water-\(appearance)-01-today-rising", after: 0.1)
+                if undo.waitForExistence(timeout: 2) { undo.tap() }
+                capture(named: "water-\(appearance)-03-today-undo")
+            }
+
+            let meals = app.tabBars.buttons["Meals"]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let addWater = app.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Add 500", "Add 16")
+            ).firstMatch
+            XCTAssertTrue(findByScrolling(addWater), "Water quick-add not found on Meals")
+            capture(named: "water-\(appearance)-04-meals-before")
+            addWater.tap()
+            addWater.tap()
+            captureNow(named: "water-\(appearance)-05-meals-rising", after: 0.1)
+            capture(named: "water-\(appearance)-06-meals-filled")
+            app.buttons["Remove water"].firstMatch.tap()
+            capture(named: "water-\(appearance)-07-meals-minus")
+
+            app.terminate()
+        }
+    }
+
+    /// A capture mid-animation, without `capture`'s settle wait.
+    private func captureNow(named name: String, after delay: TimeInterval) {
+        Thread.sleep(forTimeInterval: delay)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// The Meals tab, which `--recipe-fixture` has opened on the recipe.
     private func openRecipe(named name: String) {
         let meals = app.tabBars.buttons["Meals"]

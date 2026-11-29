@@ -131,7 +131,7 @@ struct TodayChecklistCard: View {
             .padding(.top, Spacing.sm)
             ForEach(Array(supplements.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { rowDivider }
-                supplementRow(row)
+                SupplementCheckRow(row: row, isPastDay: dayTitle != nil, onToggle: onToggleSupplement)
             }
         } else if let onManageSupplements {
             Button {
@@ -167,62 +167,6 @@ struct TodayChecklistCard: View {
         }
         .padding(.top, Spacing.sm)
         .minimumHitArea()
-        .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private func supplementRow(_ row: SupplementEngine.Row) -> some View {
-        if let onToggleSupplement {
-            Button {
-                onToggleSupplement(row.id)
-            } label: {
-                supplementRowContent(row)
-            }
-            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
-            .accessibilityHint(supplementHint(isTaken: row.isTaken))
-        } else {
-            supplementRowContent(row)
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(row.isTaken ? Text("Taken") : Text("Not taken"))
-        }
-    }
-
-    private func supplementHint(isTaken: Bool) -> Text {
-        if isTaken { return Text("Marks it as not taken") }
-        return dayTitle == nil ? Text("Marks it as taken today") : Text("Marks it as taken that day")
-    }
-
-    private func supplementRowContent(_ row: SupplementEngine.Row) -> some View {
-        HStack(spacing: Spacing.md) {
-            ZStack {
-                Circle()
-                    .fill(row.isTaken ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.6))
-                Image(systemName: row.isTaken ? "checkmark" : row.supplement.symbol)
-                    .font(AppFont.scaled(13, weight: .bold))
-                    .foregroundStyle(row.isTaken ? AppColor.onAccent : AppColor.textSecondary)
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, value: row.isTaken)
-            }
-            .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(row.supplement.name)
-                    .font(AppFont.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColor.textPrimary)
-                if !row.supplement.detailText.isEmpty {
-                    Text(row.supplement.detailText)
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
-                }
-            }
-
-            Spacer(minLength: Spacing.sm)
-        }
-        .padding(.vertical, Spacing.sm)
         .contentShape(Rectangle())
     }
 
@@ -392,6 +336,21 @@ struct LogWeightSheet: View {
         return String(localized: "Enter a weight between \(low) and \(high).")
     }
 
+    /// Flags a typo like 8.24 for 82.4 that still sits inside the
+    /// plausible range: a change this big from the last weigh-in is rare.
+    private var jumpHint: String? {
+        // Today's own entry is the one Save replaces, so a fix to it is
+        // judged against the weigh-in before today.
+        guard let kg = parsedKg,
+              let last = dataStore.dedupedWeightHistory.last(where: { !Calendar.current.isDateInToday($0.date) }),
+              abs(kg - last.kg) >= Self.unusualJumpKg
+        else { return nil }
+        let change = unit.weightLabel(abs(kg - last.kg), fractionDigits: 1)
+        return String(localized: "That's \(change) from your last weigh-in. Check it before saving.")
+    }
+
+    static let unusualJumpKg = 3.0
+
     private var parsedKg: Double? {
         DailyReminderEngine.parsedWeightKilograms(text, unit: unit)
     }
@@ -403,9 +362,17 @@ struct LogWeightSheet: View {
                     .font(AppFont.title2)
                     .foregroundStyle(AppColor.textPrimary)
                 if let last = dataStore.dedupedWeightHistory.last {
-                    Text("Last: \(unit.weightLabel(last.kg, fractionDigits: 1))")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
+                    // A second save the same day replaces the first, so say
+                    // so before it happens rather than after.
+                    Group {
+                        if Calendar.current.isDateInToday(last.date) {
+                            Text("Logged today: \(unit.weightLabel(last.kg, fractionDigits: 1)). Saving replaces it.")
+                        } else {
+                            Text("Last: \(unit.weightLabel(last.kg, fractionDigits: 1))")
+                        }
+                    }
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
                 }
             }
 
@@ -431,8 +398,8 @@ struct LogWeightSheet: View {
                     }
                     .buttonStyle(ScalePressStyle())
                 }
-                if let rangeHint {
-                    Text(rangeHint)
+                if let hint = rangeHint ?? jumpHint {
+                    Text(hint)
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
                 }
