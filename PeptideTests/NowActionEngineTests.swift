@@ -215,6 +215,22 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(11, 15)).first, .weighIn)
     }
 
+    func test_uncountedLunch_isNeverAskedFor() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trainingDay: false)
+        input.countedMeals = [.breakfast, .dinner]
+        XCTAssertEqual(kinds(input, at(12, 15)).first, .meal(.dinner, box: nil, beforeDose: false))
+        XCTAssertFalse(kinds(input, at(14)).contains(.eatNow(box: nil)))
+    }
+
+    func test_uncountedBreakfast_weighInKeepsItsOwnTime() {
+        var input = day(checkedIn: true)
+        input.countedMeals = [.lunch, .dinner]
+        let first = NowActionEngine.actions(input, minute: at(7, 15))[0]
+        XCTAssertEqual(first.kind, .weighIn)
+        XCTAssertEqual(first.minute, at(7, 30))
+        XCTAssertFalse(kinds(input, at(8, 30)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
+    }
+
     func test_minuteOfDay_usesTheCalendar() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current

@@ -62,6 +62,9 @@ enum NowActionEngine {
         var checkedIn = false
         var weighedIn = false
         var loggedMeals: Set<MealCategory> = []
+        /// The meals the user counts (Today's checklist goals). A meal
+        /// they skip on purpose is never asked for.
+        var countedMeals: [MealCategory] = TodayChecklistEngine.countableMeals
         /// Planned minute of each main meal, from the meal reminder times.
         var mealMinutes: [MealCategory: Int] = [:]
         var weighInMinute = 7 * 60 + 30
@@ -128,7 +131,8 @@ enum NowActionEngine {
             input.mealMinutes[.breakfast] ?? 8 * 60 + 30,
             morningDose ?? .max
         )
-        let breakfastOpen = !input.loggedMeals.contains(.breakfast)
+        let breakfastOpen = input.countedMeals.contains(.breakfast)
+            && !input.loggedMeals.contains(.breakfast)
             && now < windowEnd(.breakfast, planned: breakfastMinute)
 
         if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
@@ -145,7 +149,8 @@ enum NowActionEngine {
             }
         }
 
-        for meal in TodayChecklistEngine.mainMeals where !input.loggedMeals.contains(meal) {
+        let meals = TodayChecklistEngine.countableMeals.filter(input.countedMeals.contains)
+        for meal in meals where !input.loggedMeals.contains(meal) {
             let planned = meal == .breakfast
                 ? breakfastMinute
                 : input.mealMinutes[meal] ?? defaultMealMinute(meal)

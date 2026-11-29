@@ -1380,6 +1380,7 @@ struct HomeView: View {
             checkedIn: dataStore.outcome(for: now) != nil,
             weighedIn: checklist.weightTodayKg != nil,
             loggedMeals: checklist.loggedMeals,
+            countedMeals: checklist.goals.meals,
             mealMinutes: [
                 .breakfast: minute(.breakfast),
                 .lunch: minute(.lunch),
@@ -1394,7 +1395,7 @@ struct HomeView: View {
                 ? nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
                 : nil,
             proteinRemainingG: protein,
-            waterDone: checklist.waterProgress >= 1,
+            waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
             openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
                 NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
             },
