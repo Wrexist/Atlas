@@ -16,7 +16,9 @@ struct FastingCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum QuickAction {
-        case started(UUID)
+        /// The fast as Start opened it, so an edit in the sheet since
+        /// keeps it out of Undo's reach.
+        case started(FastSession)
         case ended(UUID)
     }
 
@@ -63,11 +65,11 @@ struct FastingCard: View {
     private func undo() {
         let undone: Bool
         switch lastAction {
-        case .started(let id):
-            // Only the fast Start opened, still running: one ended or
-            // edited in the sheet since is history, not a stray tap.
-            undone = store.active?.id == id
-            if undone { store.delete(id: id) }
+        case .started(let started):
+            // Only the fast Start opened, still running and untouched: one
+            // ended or edited in the sheet since is the user's, not a stray tap.
+            undone = store.active == started
+            if undone { store.delete(id: started.id) }
         case .ended(let id):
             undone = store.resume(id: id)
         case nil:
@@ -154,7 +156,9 @@ struct FastingCard: View {
                     remindsAtEnd: store.sessions.first?.remindsAtEnd ?? false
                 )
                 Haptics.impact(.medium)
-                offerUndo(.started(started.id))
+                // As the store reads it back, so Undo's equality check
+                // compares like with like.
+                offerUndo(.started(store.active ?? started))
             } else if let active = store.active, FastingEngine.remaining(active, at: Date()) > 0 {
                 confirmsEarlyEnd = true
             } else {
