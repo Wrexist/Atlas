@@ -26,9 +26,21 @@ final class WorkoutSessionService {
     /// The exercise list before the last swap, while nothing else has
     /// changed since, so a mistaken tap can be taken back exactly.
     @ObservationIgnored private var swapUndo: (focus: WorkoutFocusState?, before: [WorkoutExerciseEntry], after: [WorkoutExerciseEntry])?
+    /// The set the last delete removed, so a mistaken delete (a logged set
+    /// included) can be put back where it was. Observed: it opens the
+    /// workout's Undo toast.
+    private(set) var removedSet: RemovedSet?
     /// The routine slot's reps for entries swapped to another lift, which
     /// no longer match their slot by exercise id.
     @ObservationIgnored private var swappedTargets: [UUID: Int] = [:]
+
+    struct RemovedSet: Equatable {
+        let id = UUID()
+        let entryID: UUID
+        let set: SetEntry
+        let position: Int
+        let sessionID: UUID
+    }
 
     enum StaleClosure: Equatable {
         case discarded, finished
@@ -569,12 +581,32 @@ final class WorkoutSessionService {
         guard var session = activeSession,
               let exIdx = session.exercises.firstIndex(where: { $0.id == entryID })
         else { return }
-        session.exercises[exIdx].sets.removeAll { $0.id == setID }
-        // Re-index remaining sets so the display reads 1, 2, 3, …
-        for i in session.exercises[exIdx].sets.indices {
-            session.exercises[exIdx].sets[i].index = i + 1
-        }
+        guard let position = session.exercises[exIdx].sets.firstIndex(where: { $0.id == setID }) else { return }
+        let removed = session.exercises[exIdx].sets.remove(at: position)
+        reindexSets(of: &session.exercises[exIdx])
+        removedSet = RemovedSet(entryID: entryID, set: removed, position: position, sessionID: session.id)
         persist(session)
+    }
+
+    /// Puts the last deleted set back in its place, values and tick
+    /// intact. A no-op once its exercise or workout is gone.
+    func undoRemoveSet() {
+        guard let removedSet, var session = activeSession, session.id == removedSet.sessionID,
+              let exIdx = session.exercises.firstIndex(where: { $0.id == removedSet.entryID }),
+              !session.exercises[exIdx].sets.contains(where: { $0.id == removedSet.set.id })
+        else { return }
+        let position = min(removedSet.position, session.exercises[exIdx].sets.count)
+        session.exercises[exIdx].sets.insert(removedSet.set, at: position)
+        reindexSets(of: &session.exercises[exIdx])
+        self.removedSet = nil
+        persist(session)
+    }
+
+    /// Re-index so the display reads 1, 2, 3, …
+    private func reindexSets(of entry: inout WorkoutExerciseEntry) {
+        for i in entry.sets.indices {
+            entry.sets[i].index = i + 1
+        }
     }
 
     /// The set as the session holds it now. Row bindings read through

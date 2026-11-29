@@ -29,6 +29,8 @@ struct ActiveWorkoutView: View {
     @State private var saveError: String?
     @State private var pendingEffort: Int?
     @State private var pendingNote: String?
+    @State private var showSetUndo = false
+    @State private var setUndoID = 0
 
     private var unit: MeasurementUnit { dataStore.profile.bodyMetrics.unit }
 
@@ -186,6 +188,26 @@ struct ActiveWorkoutView: View {
             onAddExercise: { showExercisePicker = true },
             onFinish: { showFinishSheet = true }
         )
+        .overlay(alignment: .top) {
+            // Deleting a set is instant; this is the way back, logged
+            // sets included.
+            SyncToast(
+                isShowing: $showSetUndo,
+                message: "Set deleted",
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo") {
+                    sessionService.undoRemoveSet()
+                    Haptics.impact(.light)
+                },
+                presentationID: setUndoID
+            )
+            .padding(.top, Spacing.sm)
+        }
+        .onChange(of: sessionService.removedSet) { _, removed in
+            guard removed != nil else { return }
+            setUndoID += 1
+            showSetUndo = true
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
