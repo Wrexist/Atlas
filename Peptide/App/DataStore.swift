@@ -2582,15 +2582,14 @@ final class DataStore {
         let target = existingIdx.map { HabitsService.entryTarget(profile.habitEntries[$0], habit: habit) }
             ?? habit.targetValue ?? 1
         if habit.isCountable {
-            // Countable habit: increment by one toward the target. If
-            // the user has already hit target, the next tap RESETS to
-            // zero (audit M2 — original impl silently no-op'd past
-            // target with no way back). Zero == remove the entry so
-            // the array doesn't accumulate value-0 zombies (M1).
+            // Countable habit: increment by one toward the target. A tap
+            // on a finished count changes nothing: it used to reset the
+            // day to zero, which one stray tap on "8/8" did by accident.
+            // Remove one, Reset count and the tap's Undo are the ways down.
             if let idx = existingIdx {
                 let current = profile.habitEntries[idx].value
                 if current >= target {
-                    profile.habitEntries.remove(at: idx)
+                    return
                 } else {
                     profile.habitEntries[idx].value = min(target, current + 1)
                     profile.habitEntries[idx].target = target
@@ -2618,12 +2617,19 @@ final class DataStore {
     /// Takes one off a countable habit's count for the day, so an
     /// over-tap can be corrected without the tap-past-target reset to zero.
     func removeOneHabitCount(habitId: UUID, on date: Date = Date()) {
-        let current = profile.habitEntries
+        let current = habitCount(habitId: habitId, on: date)
+        guard current > 0 else { return }
+        setHabitEntry(habitId: habitId, date: date, value: current - 1)
+    }
+
+    /// The day's logged value for the habit: the count, or 1 for a ticked
+    /// yes/no habit; 0 when nothing is logged. The highest of any sync
+    /// duplicates, as the summary shows.
+    func habitCount(habitId: UUID, on date: Date = Date()) -> Int {
+        profile.habitEntries
             .filter { $0.habitId == habitId && Calendar.current.isDate($0.date, inSameDayAs: date) }
             .map(\.value)
             .max() ?? 0
-        guard current > 0 else { return }
-        setHabitEntry(habitId: habitId, date: date, value: current - 1)
     }
 
     /// Set the exact value for a given day. Use for countable habits
@@ -3316,11 +3322,16 @@ final class DataStore {
         // optional so an older phone build (without these in the JSON)
         // still decodes cleanly.
         let snap = momentum
-        let dueHabits = activeHabits.filter { $0.schedule.isDue(on: Date()) }
+        // Due as Today and the Habits tab judge it: a times-per-week habit
+        // whose week is already met drops out instead of showing as open.
+        let summaries = Dictionary(activeHabits.map {
+            ($0.id, HabitsService.summary(for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays))
+        }, uniquingKeysWith: { first, _ in first })
+        let dueHabits = activeHabits.filter { summaries[$0.id]?.isDueToday == true }
         let healthDue = dueHabits.filter { $0.category == .health }
         let trainingDue = dueHabits.filter { $0.category == .fitness }
         func isDone(_ habit: Habit) -> Bool {
-            HabitsService.summary(for: habit, entries: profile.habitEntries).isCompletedToday
+            summaries[habit.id]?.isCompletedToday == true
         }
         WatchSyncService.shared.updateWatchData(
             entries: entries,

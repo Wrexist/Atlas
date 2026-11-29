@@ -18,6 +18,7 @@ struct HabitsView: View {
     @State private var rows: [Row] = []
     @State private var showProgress = false
     @State private var pendingDelete: Habit?
+    @State private var lastHabitTap: HabitTapUndo?
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
@@ -86,7 +87,10 @@ struct HabitsView: View {
                                 summary: row.summary,
                                 weekly: row.weekly,
                                 onToggleToday: {
-                                    dataStore.toggleHabitEntry(habitId: row.habit.id)
+                                    let today = Date()
+                                    lastHabitTap = HabitTapUndo.record(row.habit, on: today, in: dataStore) {
+                                        dataStore.toggleHabitEntry(habitId: row.habit.id, on: today)
+                                    }
                                 },
                                 onRemoveOne: {
                                     dataStore.removeOneHabitCount(habitId: row.habit.id)
@@ -149,6 +153,7 @@ struct HabitsView: View {
             ) { _ in
                 day = Calendar.current.startOfDay(for: .now)
             }
+            .habitTapUndoToast($lastHabitTap)
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)

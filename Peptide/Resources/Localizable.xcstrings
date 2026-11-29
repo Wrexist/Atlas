@@ -46918,6 +46918,16 @@
         }
       }
     },
+    "%lld of %lld taken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld tagna"
+          }
+        }
+      }
+    },
     "One check a day, on Today or in Meals. No cycles, no protocol.": {
       "localizations": {
         "sv": {
@@ -57385,12 +57395,13 @@
         }
       }
     },
-    "%lld of %lld taken": {
+    "%@ %lld/%lld": {
+      "comment": "Toast after tapping a countable habit. Habit name, then today's count over its target, e.g. “Water 3/8”.",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld av %lld tagna"
+            "value": "%@ %lld/%lld"
           }
         }
       }
