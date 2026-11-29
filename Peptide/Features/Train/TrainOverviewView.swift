@@ -95,6 +95,10 @@ struct TrainOverviewView: View {
             VStack(spacing: Spacing.lg) {
                 weekHero
                     .sectionAppear(index: 0)
+                if let plannedDeload {
+                    PlannedDeloadNote(timing: plannedDeload)
+                        .sectionAppear(index: 0)
+                }
                 startWorkoutButton
                     .sectionAppear(index: 1)
                 recentWorkoutsCard
@@ -290,6 +294,22 @@ struct TrainOverviewView: View {
     }
 
     // MARK: - This week
+
+    /// The plan's lighter week, the week before and while it's on. During
+    /// it the note follows the deload the workout will actually apply, so
+    /// one held off by a recent deload doesn't promise lighter sets.
+    private var plannedDeload: PlannedDeloadNote.Timing? {
+        guard let plan = dataStore.profile.program else { return nil }
+        let now = Date()
+        let calendar = Calendar.current
+        if let week = DeloadEngine.plannedDeloadAhead(plan, history: allSessions, on: now, calendar: calendar) {
+            return .nextWeek(week: week)
+        }
+        if case .planned(let week) = DeloadEngine.reason(history: allSessions, now: now, calendar: calendar, plan: plan) {
+            return .thisWeek(week: week)
+        }
+        return nil
+    }
 
     /// Always shown, goal or not: an empty week draws outlined day marks
     /// rather than leaving the top of the tab blank.

@@ -1,15 +1,21 @@
 import Foundation
 
-/// Decides when a block of training has earned a lighter week: volume that
-/// has climbed week after week, or lifts that stopped moving. Reads only
+/// Decides when a block of training has earned a lighter week: the
+/// training period's planned deload weeks (6 and 12), volume that has
+/// climbed week after week, or lifts that stopped moving. Reads only
 /// weeks that have ended, so the verdict holds for the whole current week
 /// and a deload week's own lighter sessions don't cancel it midway.
 enum DeloadEngine {
 
     enum Reason: Equatable, Sendable {
+        /// Week `week` of the training period, planned from its start.
+        case planned(week: Int)
         case risingVolume
         case stalledLifts
     }
+
+    /// Every sixth week of a training period is a deload week.
+    static let plannedEvery = 6
 
     /// Consecutive training weeks, each with more volume than the last.
     static let risingWeeks = 4
@@ -41,7 +47,45 @@ enum DeloadEngine {
         return thisWeek.start == decline.weekStart
     }
 
-    static func reason(history: [WorkoutSession], now: Date, calendar: Calendar) -> Reason? {
+    /// The training period's week holding `date`, 1-based; nil outside it.
+    static func programWeek(_ plan: ProgramPlan, on date: Date, calendar: Calendar) -> Int? {
+        guard let days = calendar.dateComponents([.day], from: plan.start(in: calendar), to: calendar.startOfDay(for: date)).day,
+              (0..<plan.lengthDays).contains(days)
+        else { return nil }
+        return days / 7 + 1
+    }
+
+    /// Whether week `week` of `plan` is a planned deload: weeks 6 and 12
+    /// of 12, but not a short last week that holds only a few days.
+    static func isPlannedDeload(week: Int, in plan: ProgramPlan) -> Bool {
+        week % plannedEvery == 0 && week * 7 <= plan.lengthDays
+    }
+
+    /// The planned deload week starting within the next seven days, for the
+    /// heads-up the week before. Nil while one is already on, and when a
+    /// recent deload will hold it off (see `reason`).
+    static func plannedDeloadAhead(_ plan: ProgramPlan, history: [WorkoutSession], on date: Date, calendar: Calendar) -> Int? {
+        guard let week = programWeek(plan, on: date, calendar: calendar),
+              !isPlannedDeload(week: week, in: plan),
+              isPlannedDeload(week: week + 1, in: plan),
+              let lookbackStart = calendar.date(byAdding: .weekOfYear, value: -(stallLookbackWeeks - 1), to: date),
+              !history.contains(where: { $0.adjustment == .deload && $0.finishedAt != nil && $0.dayAnchor >= lookbackStart })
+        else { return nil }
+        return week + 1
+    }
+
+    /// `date`'s week of `plan` when it is a planned deload week.
+    private static func plannedWeek(_ plan: ProgramPlan?, on date: Date, calendar: Calendar) -> Int? {
+        guard let plan, let week = programWeek(plan, on: date, calendar: calendar),
+              isPlannedDeload(week: week, in: plan)
+        else { return nil }
+        return week
+    }
+
+    /// This week's deload, planned or earned. A planned week comes first,
+    /// but a deload taken in the last few weeks still holds it off: two
+    /// light weeks so close together cost more than they give.
+    static func reason(history: [WorkoutSession], now: Date, calendar: Calendar, plan: ProgramPlan? = nil) -> Reason? {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return nil }
         let finished = history
             .filter { $0.finishedAt != nil && $0.dayAnchor < thisWeek.start }
@@ -49,8 +93,16 @@ enum DeloadEngine {
         guard let lookbackStart = calendar.date(byAdding: .weekOfYear, value: -stallLookbackWeeks, to: thisWeek.start)
         else { return nil }
         let recent = finished.filter { $0.dayAnchor >= lookbackStart }
+        let planned = plannedWeek(plan, on: now, calendar: calendar)
         // A deload just taken needs time to pay off before another is due.
-        guard !recent.contains(where: { $0.adjustment == .deload }) else { return nil }
+        // A planned week that straddles two calendar weeks is one deload,
+        // so its own first days don't cancel the rest of it.
+        let earlierDeload = recent.contains { session in
+            session.adjustment == .deload
+                && (planned == nil || plannedWeek(plan, on: session.dayAnchor, calendar: calendar) != planned)
+        }
+        guard !earlierDeload else { return nil }
+        if let planned { return .planned(week: planned) }
         if risingVolumeWeeks(finished, before: thisWeek.start, calendar: calendar) >= risingWeeks {
             return .risingVolume
         }
