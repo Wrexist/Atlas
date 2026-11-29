@@ -447,7 +447,7 @@ final class ScreenshotTests: XCTestCase {
             start.tap()
             let add = app.buttons["Add exercise"].firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 10))
-            addWater.tap()
+            add.tap()
             let search = app.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             search.tap()
@@ -526,7 +526,7 @@ final class ScreenshotTests: XCTestCase {
             start.tap()
             let add = app.buttons["Add exercise"].firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 10))
-            addWater.tap()
+            add.tap()
             let search = app.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             search.tap()
@@ -579,7 +579,7 @@ final class ScreenshotTests: XCTestCase {
             start.tap()
             let add = app.buttons["Add exercise"].firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 10))
-            addWater.tap()
+            add.tap()
             addExercise("Dumbbell Bicep Curl")
             app.buttons["workout-options"].tap()
             let addMore = app.buttons["Add exercise"].firstMatch
@@ -750,7 +750,7 @@ final class ScreenshotTests: XCTestCase {
             start.tap()
             let add = app.buttons["Add exercise"].firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 10))
-            addWater.tap()
+            add.tap()
             let search = app.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             search.tap()
@@ -1182,7 +1182,7 @@ final class ScreenshotTests: XCTestCase {
             start.tap()
             let add = app.buttons["Add exercise"].firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 10))
-            addWater.tap()
+            add.tap()
             let search = app.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             search.tap()
