@@ -632,7 +632,7 @@ struct HomeView: View {
                         detail: waterToastDetail,
                         progress: todayWaterProgress,
                         startProgress: waterToastStartProgress,
-                        canUndo: waterUndo.canUndo(on: Date(), dayTotal: dataStore.consumption().waterFluidOunces),
+                        undoAmount: nextWaterUndoAmount,
                         onUndo: undoWaterGlass,
                         presentationID: waterToastID
                     )
@@ -1357,6 +1357,14 @@ struct HomeView: View {
         let date = Date()
         dataStore.logWater(fluidOunces: glass, date: date)
         confirmWaterGlass(WaterGlassLog(fluidOunces: glass, date: date))
+    }
+
+    /// The amount the toast's minus takes back next, capped at what the
+    /// day holds; nil once nothing from here is left to take back.
+    private var nextWaterUndoAmount: String? {
+        let total = dataStore.consumption().waterFluidOunces
+        guard let log = waterUndo.latest(on: Date(), dayTotal: total) else { return nil }
+        return dataStore.profile.bodyMetrics.unit.volumeLabel(min(log.fluidOunces, total))
     }
 
     /// Today's water as a share of the goal, for the toast's figure.

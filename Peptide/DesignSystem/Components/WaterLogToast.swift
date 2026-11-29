@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// Top-of-screen pill after a one-tap water log: the body filling to the
-/// day's new level, what was added and the day's total, and Undo. Undo
+/// day's new level, what was added and the day's total, and a minus that
+/// takes the newest add back. It names the amount ("− 8 oz") rather than
+/// saying Undo, which after a removal would read as "bring it back". It
 /// keeps the pill up (the caller re-arms it with a new `presentationID`)
 /// so several mistaken taps can be taken back one after another.
 struct WaterLogToast: View {
@@ -13,8 +15,8 @@ struct WaterLogToast: View {
     /// the pill, so a fresh pill can draw the rise.
     let progress: Double
     let startProgress: Double
-    /// Shows Undo while this screen still has an add to take back.
-    let canUndo: Bool
+    /// The add the minus would take back next, e.g. "8 oz"; nil hides it.
+    let undoAmount: String?
     let onUndo: @MainActor () -> Void
     var presentationID: Int = 0
 
@@ -45,17 +47,17 @@ struct WaterLogToast: View {
                     .accessibilityLabel(Text(spokenSummary))
                     .accessibilityAddTraits(.isStaticText)
                     .accessibilityActions {
-                        if canUndo {
-                            Button(String(localized: "Undo")) { onUndo() }
+                        if let undoAmount {
+                            Button(String(localized: "Remove \(undoAmount)")) { onUndo() }
                         }
                     }
-                    if canUndo {
-                        undoButton
+                    if let undoAmount {
+                        undoButton(amount: undoAmount)
                             .transition(.opacity)
                     }
                 }
                 .padding(.leading, Spacing.md)
-                .padding(.trailing, canUndo ? Spacing.md : Spacing.lg)
+                .padding(.trailing, undoAmount != nil ? Spacing.md : Spacing.lg)
                 .padding(.vertical, Spacing.xs)
                 .glassControl(
                     .capsule,
@@ -64,7 +66,7 @@ struct WaterLogToast: View {
                     interactive: false
                 )
                 .appShadow(AppShadow.toast)
-                .appAnimation(AppAnimation.settle, value: canUndo)
+                .appAnimation(AppAnimation.settle, value: undoAmount)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: presentationID) { await announceThenDismiss() }
                 .accessibilityElement(children: .contain)
@@ -77,14 +79,15 @@ struct WaterLogToast: View {
         "\(String(localized: message)). \(detail)"
     }
 
-    private var undoButton: some View {
+    private func undoButton(amount: String) -> some View {
         Button {
             onUndo()
         } label: {
             Label {
-                Text("Undo")
+                Text(verbatim: amount)
+                    .monospacedDigit()
             } icon: {
-                Image(systemName: "arrow.uturn.backward")
+                Image(systemName: "minus")
             }
             .labelStyle(.titleAndIcon)
             .font(AppFont.scaled(13, weight: .semibold))
@@ -92,6 +95,7 @@ struct WaterLogToast: View {
             .minimumHitArea()
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text("Remove \(amount)"))
     }
 
     /// Keyed on `presentationID`, so a re-show or an Undo restarts it.
@@ -99,7 +103,7 @@ struct WaterLogToast: View {
         AccessibilityNotification.Announcement(spokenSummary).post()
         let delay = SyncToast.dismissDelay(
             base: AppAnimation.logSuccessAutoCloseDelay,
-            hasAction: canUndo,
+            hasAction: undoAmount != nil,
             assistiveTechRunning: voiceOverEnabled || switchControlEnabled
         )
         do {

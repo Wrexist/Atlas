@@ -1102,9 +1102,9 @@ final class ScreenshotTests: XCTestCase {
             if findByScrolling(glass) {
                 glass.tap()
                 glass.tap()
-                captureNow(named: "water-\(appearance)-01-today-rising", after: 0.35)
+                captureNow(named: "water-\(appearance)-01-today-rising", after: 0.1)
                 capture(named: "water-\(appearance)-02-today-toast")
-                let undo = app.buttons["Undo"].firstMatch
+                let undo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove")).firstMatch
                 if undo.waitForExistence(timeout: 2) { undo.tap() }
                 capture(named: "water-\(appearance)-03-today-undo")
             }
@@ -1120,7 +1120,7 @@ final class ScreenshotTests: XCTestCase {
             capture(named: "water-\(appearance)-04-meals-before")
             addWater.tap()
             addWater.tap()
-            captureNow(named: "water-\(appearance)-05-meals-rising", after: 0.35)
+            captureNow(named: "water-\(appearance)-05-meals-rising", after: 0.1)
             capture(named: "water-\(appearance)-06-meals-filled")
             app.buttons["Remove water"].firstMatch.tap()
             capture(named: "water-\(appearance)-07-meals-minus")

@@ -57,6 +57,18 @@ final class WaterUndoStackTests: XCTestCase {
         XCTAssertFalse(stack.canUndo(on: today, dayTotal: 0, calendar: calendar))
     }
 
+    func test_latest_namesTheAddThatPopLatestTakesNext() {
+        var stack = WaterUndoStack()
+        let today = date(day: 29, hour: 9)
+        stack.push(WaterGlassLog(fluidOunces: 8, date: today))
+        stack.push(WaterGlassLog(fluidOunces: 16, date: today))
+
+        let next = stack.latest(on: today, dayTotal: 50, calendar: calendar)
+
+        XCTAssertEqual(next?.fluidOunces, 16)
+        XCTAssertEqual(stack.popLatest(on: today, dayTotal: 50, calendar: calendar)?.fluidOunces, next?.fluidOunces)
+    }
+
     func test_popLatest_neverTakesMoreThanTheDayHolds() {
         var stack = WaterUndoStack()
         stack.push(WaterGlassLog(fluidOunces: 32, date: date(day: 29, hour: 9)))

@@ -22,6 +22,12 @@ struct WaterUndoStack: Equatable {
         dayTotal > Self.emptyEpsilon && logs.contains { calendar.isDate($0.date, inSameDayAs: day) }
     }
 
+    /// The add `popLatest` would take back next on `day`, if any.
+    func latest(on day: Date, dayTotal: Double, calendar: Calendar = .current) -> WaterGlassLog? {
+        guard canUndo(on: day, dayTotal: dayTotal, calendar: calendar) else { return nil }
+        return logs.last { calendar.isDate($0.date, inSameDayAs: day) }
+    }
+
     /// Pops the newest add logged on `day`, capped at what the day still
     /// holds (water removed elsewhere since). Nil when there is none.
     mutating func popLatest(on day: Date, dayTotal: Double, calendar: Calendar = .current) -> WaterGlassLog? {
