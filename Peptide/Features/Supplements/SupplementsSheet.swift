@@ -30,7 +30,7 @@ struct SupplementsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
-                    Text("One check a day on Today. No cycles, no protocol.")
+                    Text("One check a day, on Today or in Meals. No cycles, no protocol.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
 

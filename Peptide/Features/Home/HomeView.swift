@@ -1369,11 +1369,8 @@ struct HomeView: View {
         return { showSupplements = true }
     }
 
-    /// The supplement row's one-tap check, with the same feedback as a
-    /// dose: a success haptic when taken, a soft tap when un-checked.
+    /// The supplement row's one-tap check; the row plays the haptic.
     private func toggleSupplement(_ id: UUID) {
-        let wasTaken = derived.supplements.first(where: { $0.id == id })?.isTaken ?? false
-        if wasTaken { Haptics.impact(.soft) } else { Haptics.success() }
         AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id, on: selectedDay) }
     }
 

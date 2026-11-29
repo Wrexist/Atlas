@@ -47039,12 +47039,22 @@
         }
       }
     },
-    "One check a day on Today. No cycles, no protocol.": {
+    "%lld of %lld taken": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En bock om dagen under Idag. Inga cykler, inget protokoll."
+            "value": "%lld av %lld tagna"
+          }
+        }
+      }
+    },
+    "One check a day, on Today or in Meals. No cycles, no protocol.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bock om dagen, under Idag eller i Måltider. Inga cykler, inget protokoll."
           }
         }
       }
