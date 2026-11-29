@@ -87,10 +87,13 @@ struct HomeView: View {
     /// Steps move without any store mutation, so they're fetched here
     /// and folded into the checklist rather than read from `DataStore`.
     @State private var stepBuckets: [(date: Date, value: Double)] = []
-    /// The last one-tap water glass, kept so its toast can undo it.
-    @State private var lastWaterLog: WaterGlassLog?
+    /// The one-tap water glasses logged here, so the toast's Undo can
+    /// take several mistaken taps back, newest first.
+    @State private var waterUndo = WaterUndoStack()
     @State private var showWaterToast = false
     @State private var waterToastMessage: LocalizedStringResource = ""
+    /// Today's share of the water goal before the change the toast shows.
+    @State private var waterToastStartProgress: Double = 0
     @State private var waterToastID = 0
     /// Identifies which hero-trio ring the user tapped so the
     /// detail sheet can route. Non-optional Identifiable wrapper so
@@ -664,11 +667,14 @@ struct HomeView: View {
                 // the visibility flag and forget about it.
                 VStack(spacing: Spacing.xs) {
                     SyncToast(isShowing: $showSyncToast)
-                    SyncToast(
+                    WaterLogToast(
                         isShowing: $showWaterToast,
                         message: waterToastMessage,
-                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                        action: .init(label: "Undo", perform: undoWaterGlass),
+                        detail: waterToastDetail,
+                        progress: todayWaterProgress,
+                        startProgress: waterToastStartProgress,
+                        undoAmount: nextWaterUndoAmount,
+                        onUndo: undoWaterGlass,
                         presentationID: waterToastID
                     )
                     HabitTapUndoToast(lastTap: $lastHabitTap)
@@ -1571,10 +1577,34 @@ struct HomeView: View {
         confirmWaterGlass(WaterGlassLog(fluidOunces: glass, date: date))
     }
 
+    /// The amount the toast's minus takes back next, capped at what the
+    /// day holds; nil once nothing from here is left to take back.
+    private var nextWaterUndoAmount: String? {
+        let total = dataStore.consumption().waterFluidOunces
+        guard let log = waterUndo.latest(on: Date(), dayTotal: total) else { return nil }
+        return dataStore.profile.bodyMetrics.unit.volumeLabel(min(log.fluidOunces, total))
+    }
+
+    /// Today's water as a share of the goal, for the toast's figure.
+    private var todayWaterProgress: Double {
+        let goal = dataStore.profile.checklistGoalsOrDefault.waterFluidOunces
+        return goal > 0 ? dataStore.consumption().waterFluidOunces / goal : 0
+    }
+
+    /// "1.3 L of 3.0 L", the same wording as the checklist's water row.
+    private var waterToastDetail: String {
+        let unit = dataStore.profile.bodyMetrics.unit
+        let goal = dataStore.profile.checklistGoalsOrDefault.waterFluidOunces
+        return String(localized: "\(unit.volumeLabel(dataStore.consumption().waterFluidOunces)) of \(unit.volumeLabel(goal))")
+    }
+
     /// Shows the "Added" toast with Undo for a glass logged here or by
-    /// the home-screen shortcut.
+    /// the home-screen shortcut. Both have already logged it, so the
+    /// figure rises from the level before it.
     private func confirmWaterGlass(_ log: WaterGlassLog) {
-        lastWaterLog = log
+        waterUndo.push(log)
+        let goal = dataStore.profile.checklistGoalsOrDefault.waterFluidOunces
+        waterToastStartProgress = goal > 0 ? max(0, todayWaterProgress - log.fluidOunces / goal) : 0
         waterToastMessage = LocalizedStringResource(
             "Added \(dataStore.profile.bodyMetrics.unit.volumeLabel(log.fluidOunces))",
             comment: "Toast after a one-tap water log on Today. The value is the amount with its unit."
@@ -1589,11 +1619,17 @@ struct HomeView: View {
         confirmWaterGlass(log)
     }
 
+    /// Takes back the newest glass and keeps the toast up, re-armed,
+    /// so each further tap takes back one more.
     private func undoWaterGlass() {
-        guard let log = lastWaterLog else { return }
+        guard let log = waterUndo.popLatest(on: Date(), dayTotal: dataStore.consumption().waterFluidOunces) else { return }
         dataStore.logWater(fluidOunces: -log.fluidOunces, date: log.date)
         Haptics.impact(.light)
-        lastWaterLog = nil
+        waterToastMessage = LocalizedStringResource(
+            "Removed \(dataStore.profile.bodyMetrics.unit.volumeLabel(log.fluidOunces))",
+            comment: "Toast after undoing a one-tap water log on Today. The value is the amount with its unit."
+        )
+        waterToastID += 1
     }
 
     /// Closes the quick-log menu, then mounts the picked flow once the

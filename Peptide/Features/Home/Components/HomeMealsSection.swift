@@ -31,8 +31,9 @@ struct HomeMealsSection: View {
     /// rather than a Date so the tab still means "today" after midnight.
     /// Owned by the Meals tab so the recipe shelf logs onto the same day.
     @Binding var dayOffset: Int
-    /// Most recent water quick-add, kept briefly so it can be undone.
-    @State private var lastWaterLog: WaterGlassLog?
+    /// This screen's water quick-adds, so minus takes them back newest
+    /// first instead of only the last one.
+    @State private var waterUndo = WaterUndoStack()
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
     /// The one-tap changes made while the diary's toast is up, oldest
@@ -116,7 +117,7 @@ struct HomeMealsSection: View {
                 unit: dataStore.profile.bodyMetrics.unit,
                 waterTargetOz: dataStore.profile.checklistGoalsOrDefault.waterFluidOunces,
                 onAddWater: logWater,
-                onUndoWater: lastWaterLog == nil ? nil : { undoWater() }
+                onRemoveWater: removeWater
             )
             .contextMenu {
                 Button("Edit targets", systemImage: "pencil") {
@@ -272,17 +273,6 @@ struct HomeMealsSection: View {
             .environment(dataStore)
             .liquidGlassPresentation()
         }
-        .task(id: lastWaterLog?.id) {
-            // Undo window for the last water quick-add. A newer log
-            // restarts the window; switching days drops it below.
-            guard lastWaterLog != nil else { return }
-            try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)
-            guard !Task.isCancelled else { return }
-            AppAnimation.with(AppAnimation.fadeIn) { lastWaterLog = nil }
-        }
-        .onChange(of: dayOffset) { _, _ in
-            lastWaterLog = nil
-        }
         .onChange(of: appState.pendingFoodLogID, initial: true) { _, deepLink in
             // Spotlight tapped a food index entry. `initial` covers the
             // tap that also builds the Meals tab for the first time: the
@@ -339,20 +329,23 @@ struct HomeMealsSection: View {
         Task { await TableMomentStore.shared.keep(draft, in: dataStore) }
     }
 
-    /// Logs water onto the viewed day and opens the Undo window.
+    /// Logs water onto the viewed day and remembers it for minus.
     private func logWater(fluidOunces: Double) {
         let date = LifestyleDataLogic.logTimestamp(on: selectedDay)
         dataStore.logWater(fluidOunces: fluidOunces, date: date)
-        AppAnimation.with(AppAnimation.fadeIn) {
-            lastWaterLog = WaterGlassLog(fluidOunces: fluidOunces, date: date)
-        }
+        waterUndo.push(WaterGlassLog(fluidOunces: fluidOunces, date: date))
     }
 
-    private func undoWater() {
-        guard let log = lastWaterLog else { return }
-        dataStore.logWater(fluidOunces: -log.fluidOunces, date: log.date)
-        Haptics.impact(.light)
-        AppAnimation.with(AppAnimation.fadeIn) { lastWaterLog = nil }
+    /// Takes back the viewed day's newest quick-add, or one glass when
+    /// none is left to take back (water logged earlier or elsewhere).
+    private func removeWater() {
+        guard let removal = waterUndo.nextRemoval(
+            on: selectedDay,
+            dayTotal: dataStore.consumption(for: selectedDay).waterFluidOunces,
+            glass: TodayChecklistEngine.glassFluidOunces(for: dataStore.profile.bodyMetrics.unit),
+            fallbackDate: LifestyleDataLogic.logTimestamp(on: selectedDay)
+        ) else { return }
+        dataStore.logWater(fluidOunces: -removal.fluidOunces, date: removal.date)
     }
 
     /// Duplicates a logged meal onto the viewed day at the current

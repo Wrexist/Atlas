@@ -8654,6 +8654,27 @@
         }
       }
     },
+    "Remove water": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort vatten"
+          }
+        }
+      }
+    },
+    "Removed %@": {
+      "comment": "Toast after undoing a one-tap water log on Today. The value is the amount with its unit.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tog bort %@"
+          }
+        }
+      }
+    },
     "Restore point saved %@. Your current data is copied first.": {
       "localizations": {
         "sv": {
@@ -8961,6 +8982,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta %@"
+          }
+        }
+      }
+    },
+    "Takes back your last water add, or one glass": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar tillbaka det senaste vattnet du lade till, eller ett glas"
           }
         }
       }
@@ -39355,16 +39386,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ångra senast slutförda set"
-          }
-        }
-      }
-    },
-    "Undo last water": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ångra senaste vattnet"
           }
         }
       }
