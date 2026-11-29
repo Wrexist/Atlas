@@ -35975,16 +35975,6 @@
         }
       }
     },
-    "Subtracts %lld kcal from that day's totals. This can't be undone.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drar av %lld kcal från summan för den dagen. Det går inte att ångra."
-          }
-        }
-      }
-    },
     "Sugars": {
       "localizations": {
         "sv": {

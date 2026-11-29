@@ -35,9 +35,10 @@ struct HomeMealsSection: View {
     @State private var lastWaterLog: WaterGlassLog?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
-    /// What the diary's last one-tap change did, kept so its toast can
-    /// undo it.
-    @State private var lastDiaryChange: DiaryChange?
+    /// The one-tap changes made while the diary's toast is up, oldest
+    /// first. Undo reverses all of them, so two quick deletes both come
+    /// back.
+    @State private var pendingDiaryChanges: [DiaryChange] = []
     @State private var showDiaryToast = false
     @State private var diaryToastMessage: LocalizedStringResource = ""
     @State private var diaryToastID = 0
@@ -390,22 +391,23 @@ struct HomeMealsSection: View {
     }
 
     private func offerUndo(_ change: DiaryChange, message: LocalizedStringResource) {
-        lastDiaryChange = change
+        pendingDiaryChanges = (showDiaryToast ? pendingDiaryChanges : []) + [change]
         diaryToastMessage = message
         diaryToastID += 1
         showDiaryToast = true
     }
 
     private func undoDiaryChange() {
-        switch lastDiaryChange {
-        case .logged(let meals):
-            for meal in meals { dataStore.unlogMealEntry(id: meal.id) }
-        case .deleted(let deleted):
-            dataStore.restoreMeal(deleted)
-        case nil:
-            return
+        guard !pendingDiaryChanges.isEmpty else { return }
+        for change in pendingDiaryChanges.reversed() {
+            switch change {
+            case .logged(let meals):
+                for meal in meals { dataStore.unlogMealEntry(id: meal.id) }
+            case .deleted(let deleted):
+                dataStore.restoreMeal(deleted)
+            }
         }
-        lastDiaryChange = nil
+        pendingDiaryChanges = []
         Haptics.impact(.light)
     }
 
