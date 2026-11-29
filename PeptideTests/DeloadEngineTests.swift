@@ -194,12 +194,13 @@ final class DeloadEngineTests: XCTestCase {
         XCTAssertEqual(DeloadEngine.plannedDeloadAhead(fifth, history: [], on: now, calendar: calendar), 6)
     }
 
-    func test_plannedWeekAcrossTwoCalendarWeeks_staysOnAfterItsFirstDays() {
-        // Day 1 on a Friday: week 6 runs Friday to Thursday, over a Monday.
-        var weekendDeload = workout(weeksAgo: 0, dayOffset: -4, [("squat", 50, 6)])
-        weekendDeload.adjustment = .deload
+    func test_fridayStart_plannedWeekIsTheWholeCalendarWeek() {
+        // Day 1 on a Friday: week 1 is its calendar week, so week 6 is
+        // Monday to Sunday and a deload on its Monday doesn't end it.
+        var mondayDeload = workout(weeksAgo: 0, dayOffset: -2, [("squat", 50, 6)])
+        mondayDeload.adjustment = .deload
         XCTAssertEqual(
-            DeloadEngine.reason(history: [weekendDeload], now: now, calendar: calendar, plan: plan(startedDaysAgo: 40)),
+            DeloadEngine.reason(history: [mondayDeload], now: now, calendar: calendar, plan: plan(startedDaysAgo: 33)),
             .planned(week: 6)
         )
     }
@@ -213,8 +214,8 @@ final class DeloadEngineTests: XCTestCase {
 
     func test_plannedWeeks_areSixAndTwelveAndNeverAShortLastWeek() {
         let twelveWeeks = plan(startedDaysAgo: 0)
-        XCTAssertEqual((1...12).filter { DeloadEngine.isPlannedDeload(week: $0, in: twelveWeeks) }, [6, 12])
-        XCTAssertFalse(DeloadEngine.isPlannedDeload(week: 12, in: plan(startedDaysAgo: 0, lengthDays: 80)))
+        XCTAssertEqual((1...12).filter { DeloadEngine.isPlannedDeload(week: $0, in: twelveWeeks, calendar: calendar) }, [6, 12])
+        XCTAssertFalse(DeloadEngine.isPlannedDeload(week: 12, in: plan(startedDaysAgo: 0, lengthDays: 80), calendar: calendar))
     }
 
     func test_afterThePeriod_noPlannedDeload() {
