@@ -15,9 +15,11 @@ struct WaterUndoStack: Equatable {
         if logs.count > Self.capacity { logs.removeFirst(logs.count - Self.capacity) }
     }
 
-    /// Whether an add logged on `day` can still be taken back.
-    func canUndo(on day: Date, calendar: Calendar = .current) -> Bool {
-        logs.contains { calendar.isDate($0.date, inSameDayAs: day) }
+    /// Whether an add logged on `day` can still be taken back: the day
+    /// must still hold water, since another surface or device may have
+    /// removed it since.
+    func canUndo(on day: Date, dayTotal: Double, calendar: Calendar = .current) -> Bool {
+        dayTotal > Self.emptyEpsilon && logs.contains { calendar.isDate($0.date, inSameDayAs: day) }
     }
 
     /// Pops the newest add logged on `day`, capped at what the day still

@@ -25,7 +25,7 @@ final class WaterUndoStackTests: XCTestCase {
         }
 
         XCTAssertEqual(amounts, [32, 16, 8])
-        XCTAssertFalse(stack.canUndo(on: today, calendar: calendar))
+        XCTAssertFalse(stack.canUndo(on: today, dayTotal: 100, calendar: calendar))
     }
 
     func test_popLatest_keepsTheLogDateSoTheRightDayIsLowered() {
@@ -46,7 +46,15 @@ final class WaterUndoStackTests: XCTestCase {
         let yesterday = stack.popLatest(on: date(day: 28, hour: 20), dayTotal: 50, calendar: calendar)
 
         XCTAssertEqual(yesterday?.fluidOunces, 8)
-        XCTAssertTrue(stack.canUndo(on: date(day: 29, hour: 20), calendar: calendar))
+        XCTAssertTrue(stack.canUndo(on: date(day: 29, hour: 20), dayTotal: 50, calendar: calendar))
+    }
+
+    func test_canUndo_whenTheDayWasEmptiedElsewhere_isFalse() {
+        var stack = WaterUndoStack()
+        let today = date(day: 29, hour: 9)
+        stack.push(WaterGlassLog(fluidOunces: 8, date: today))
+
+        XCTAssertFalse(stack.canUndo(on: today, dayTotal: 0, calendar: calendar))
     }
 
     func test_popLatest_neverTakesMoreThanTheDayHolds() {

@@ -632,7 +632,7 @@ struct HomeView: View {
                         detail: waterToastDetail,
                         progress: todayWaterProgress,
                         startProgress: waterToastStartProgress,
-                        canUndo: waterUndo.canUndo(on: Date()),
+                        canUndo: waterUndo.canUndo(on: Date(), dayTotal: dataStore.consumption().waterFluidOunces),
                         onUndo: undoWaterGlass,
                         presentationID: waterToastID
                     )
