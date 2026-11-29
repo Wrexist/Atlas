@@ -105,6 +105,12 @@ final class NowWidgetPublisherTests: XCTestCase {
         XCTAssertNil(result.item(at: result.validUntil))
     }
 
+    func test_springForwardMorning_stillExpiresAtLocalNoon() {
+        let saturday = calendar.date(from: DateComponents(year: 2027, month: 3, day: 27, hour: 20)) ?? Date()
+        let noon = calendar.date(from: DateComponents(year: 2027, month: 3, day: 28, hour: 12)) ?? Date()
+        XCTAssertEqual(NowWidgetPublisher.snapshot(for: lunchDay, on: saturday, calendar: calendar).validUntil, noon)
+    }
+
     func test_nextMorning_weighInComesDueWithoutTheApp() {
         let result = make(on: dec1(22))
         let early = result.item(at: dec2(6))
