@@ -107,22 +107,10 @@ struct LoggedCaloriePanel: View {
             : Text("Calories for \(day): \(totalCalories)")
     }
 
-    /// Where the day stands against its calorie target. Landing within 5%
-    /// either side counts as reached; further over is reported as over,
-    /// never as a success.
-    enum Budget: Equatable {
-        case left(Int)
-        case reached
-        case over(Int)
-    }
-
-    nonisolated static func budget(total: Int, target: Int) -> Budget? {
-        guard target > 0 else { return nil }
-        let remaining = target - total
-        let band = Int((Double(target) * 0.05).rounded())
-        if remaining > band { return .left(remaining) }
-        if remaining < -band { return .over(-remaining) }
-        return .reached
+    /// Where the day stands against its calorie target; further over than
+    /// the shared band is reported as over, never as a success.
+    nonisolated static func budget(total: Int, target: Int) -> CalorieBudget? {
+        CalorieBudget.of(total: total, target: target)
     }
 
     /// What the meal leaves of the day's budget, so the success screen

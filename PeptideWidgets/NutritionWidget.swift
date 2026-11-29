@@ -24,17 +24,30 @@ struct NutritionEntry: TimelineEntry {
         return min(1.0, Double(calories) / Double(target))
     }
 
-    var isOver: Bool { target > 0 && calories > target }
+    /// Judged like Today and Meals: within 5% of the target is on
+    /// target, so 2,080 of 2,000 doesn't read "+80 over" here alone.
+    var budget: CalorieBudget? { CalorieBudget.of(total: calories, target: target) }
+
+    var isOver: Bool { budget?.isOver == true }
 
     /// The number the ring leads with: what's left of the budget, how far
-    /// past it the day went, or the plain total when there's no target.
-    /// "What's left" is the figure a glance is for — it answers "can I
-    /// have this?" without arithmetic.
-    var headline: Int { target > 0 ? abs(target - calories) : calories }
+    /// past it the day went, or the plain total when there's no target
+    /// or the day landed on it. "What's left" is the figure a glance is
+    /// for — it answers "can I have this?" without arithmetic.
+    var headline: Int {
+        switch budget {
+        case .left(let kcal), .over(let kcal): kcal
+        case .reached, nil: calories
+        }
+    }
 
     var headlineCaption: LocalizedStringKey {
-        if target == 0 { return "kcal" }
-        return isOver ? "over" : "left"
+        switch budget {
+        case nil: "kcal"
+        case .reached: "on target"
+        case .over: "over"
+        case .left: "left"
+        }
     }
 
     /// The ring's figure with its sign: "+300" past the target, so a
@@ -46,10 +59,12 @@ struct NutritionEntry: TimelineEntry {
 
     /// One-line form for the lock screen.
     var budgetLine: LocalizedStringKey {
-        if target == 0 { return "\(calories.formatted()) kcal today" }
-        return isOver
-            ? "\(headline.formatted()) kcal over"
-            : "\(headline.formatted()) kcal left"
+        switch budget {
+        case nil: "\(calories.formatted()) kcal today"
+        case .reached: "\(calories.formatted()) kcal · on target"
+        case .over: "\(headline.formatted()) kcal over"
+        case .left: "\(headline.formatted()) kcal left"
+        }
     }
 
     static let empty = NutritionEntry(

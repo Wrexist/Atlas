@@ -1458,6 +1458,26 @@
           }
         }
       }
+    },
+    "on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i mål"
+          }
+        }
+      }
+    },
+    "%@ kcal · on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kcal · i mål"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
