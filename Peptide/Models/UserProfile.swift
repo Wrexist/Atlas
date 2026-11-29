@@ -631,6 +631,10 @@ struct UserProfile: Codable, Sendable {
     /// The training period counted on Today ("Day 23 of 84"). Nil until
     /// the user picks a start day.
     var program: ProgramPlan?
+    /// Lose, gain or maintain at a weekly rate, which sets the adaptive
+    /// calories and the check-in's pace. Nil until the user picks one in
+    /// the targets editor.
+    var dietPhase: DietPhase?
 
     init(
         name: String,
@@ -683,7 +687,8 @@ struct UserProfile: Codable, Sendable {
         customPeptides: [Peptide] = [],
         adaptiveTargets: AdaptiveTargetsSetting? = nil,
         minimumDay: MinimumDay? = nil,
-        program: ProgramPlan? = nil
+        program: ProgramPlan? = nil,
+        dietPhase: DietPhase? = nil
     ) {
         self.name = name
         self.goals = goals
@@ -736,6 +741,7 @@ struct UserProfile: Codable, Sendable {
         self.adaptiveTargets = adaptiveTargets
         self.minimumDay = minimumDay
         self.program = program
+        self.dietPhase = dietPhase
     }
 
     init(from decoder: Decoder) throws {
@@ -798,6 +804,7 @@ struct UserProfile: Codable, Sendable {
         adaptiveTargets = try container.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
         minimumDay = try container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
         program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {

@@ -29,6 +29,7 @@ enum ProfileMergeEngine {
         merged.trainingPreferences = merged.trainingPreferences ?? other.trainingPreferences
         mergeGoalDate(from: other, into: &merged)
         merged.program = mergeProgram(primary.program, other.program)
+        merged.dietPhase = [primary.dietPhase, other.dietPhase].compactMap { $0 }.max { $0.updatedAt < $1.updatedAt }
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -340,7 +341,7 @@ enum ProfileMergeEngine {
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
-            .minimumDay, .program,
+            .minimumDay, .program, .of(\.dietPhase),
         ]
     }
 

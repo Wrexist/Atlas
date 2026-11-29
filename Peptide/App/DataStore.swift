@@ -1335,13 +1335,20 @@ final class DataStore {
     }
 
     /// Saves the targets editor's result together with its adaptive
-    /// switch and Today's checklist goals, so every device honours them.
+    /// switch, diet phase and Today's checklist goals, so every device
+    /// honours them.
     func updateNutritionTargets(
         _ targets: NutritionTargets,
         adaptive: AdaptiveTargetsSetting,
-        checklistGoals: DailyChecklistGoals
+        checklistGoals: DailyChecklistGoals,
+        dietPhase: DietPhase
     ) {
         profile.checklistGoals = checklistGoals
+        // An unchanged phase keeps its timestamp, so it can't win a sync
+        // over a phase another device really changed.
+        if !(profile.dietPhase?.isSame(as: dietPhase) ?? false) {
+            profile.dietPhase = dietPhase
+        }
         updateNutritionTargets(targets, adaptive: adaptive)
     }
 
@@ -1383,7 +1390,8 @@ final class DataStore {
             let next = NutritionMath.recommendedTargets(
                 for: LifestyleDataLogic.currentBodyMetrics(profile, now: now),
                 goalRaw: profile.primaryGoal,
-                maintenanceKcal: Double(estimate.kcal)
+                maintenanceKcal: Double(estimate.kcal),
+                phase: profile.dietPhase
             ),
             AdaptiveTDEEEngine.shouldFollow(
                 current: current,

@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ %@ per week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ per vecka"
+          }
+        }
+      }
+    },
     "%@ appear here once Apple Health is connected.": {
       "localizations": {
         "sv": {
@@ -107,6 +117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ mg/L"
+          }
+        }
+      }
+    },
+    "%@ of body weight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ av kroppsvikten"
           }
         }
       }
@@ -6480,6 +6500,16 @@
         }
       }
     },
+    "Ahead of plan (%@ a week)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före planen (%@ per vecka)"
+          }
+        }
+      }
+    },
     "AI & privacy": {
       "localizations": {
         "sv": {
@@ -6766,6 +6796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Före frukost"
+          }
+        }
+      }
+    },
+    "Behind plan (%@ a week)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter planen (%@ per vecka)"
           }
         }
       }
@@ -7241,6 +7281,16 @@
         }
       }
     },
+    "Custom targets": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egna mål"
+          }
+        }
+      }
+    },
     "Daily goals": {
       "localizations": {
         "sv": {
@@ -7367,6 +7417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör incheckningen"
+          }
+        }
+      }
+    },
+    "Drifting from your weight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vikten glider iväg"
           }
         }
       }
@@ -7649,6 +7709,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "GABA-receptormodulering gynnas av regelbunden återställning"
+          }
+        }
+      }
+    },
+    "Gain weight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gå upp"
           }
         }
       }
@@ -8104,12 +8174,32 @@
         }
       }
     },
+    "Lose weight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gå ner"
+          }
+        }
+      }
+    },
     "Lunch isn't logged yet": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Lunchen är inte loggad än"
+          }
+        }
+      }
+    },
+    "Maintain weight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hålla vikten"
           }
         }
       }
@@ -8464,6 +8554,16 @@
         }
       }
     },
+    "On track (%@ a week)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enligt plan (%@ per vecka)"
+          }
+        }
+      }
+    },
     "Once weekly injection": {
       "localizations": {
         "sv": {
@@ -8584,12 +8684,32 @@
         }
       }
     },
+    "Outside the recommended %@ a week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utanför rekommenderade %@ per vecka"
+          }
+        }
+      }
+    },
     "Overall streak": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Total svit"
+          }
+        }
+      }
+    },
+    "Pace": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takt"
           }
         }
       }
@@ -9452,6 +9572,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Väg dig"
+          }
+        }
+      }
+    },
+    "Weigh in %lld times a week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Väg dig %lld gånger i veckan"
           }
         }
       }

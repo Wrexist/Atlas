@@ -1,0 +1,226 @@
+import XCTest
+@testable import Peptide
+
+/// Calories from a planned weekly rate, the rate's soft limits, its sync,
+/// and the check-in's pace line.
+@MainActor
+final class DietPhaseTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// Sunday Jan 11 2026, noon UTC. Week 0 is Mon Jan 5 – Sun Jan 11.
+    private var now: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 1, day: 11, hour: 12))!
+    }
+
+    private func weigh(_ dayOffset: Int, _ kg: Double) -> WeightEntry {
+        let start = calendar.startOfDay(for: now)
+        return WeightEntry(date: calendar.date(byAdding: .hour, value: dayOffset * 24 + 8, to: start)!, kg: kg)
+    }
+
+    /// 80 kg male: BMR 1,780 kcal, so the safety floor is 1,780.
+    private let metrics = BodyMetrics(
+        weightKg: 80, heightCm: 180, age: 30,
+        sex: .male, activityLevel: .moderate, unit: .metric
+    )
+
+    private func phase(_ direction: DietPhase.Direction, _ basisPoints: Int? = nil) -> DietPhase {
+        DietPhase(direction: direction, weeklyBasisPoints: basisPoints, updatedAt: now)
+    }
+
+    private func targets(_ phase: DietPhase) -> NutritionTargets? {
+        NutritionMath.recommendedTargets(for: metrics, goalRaw: nil, maintenanceKcal: 2500, phase: phase)
+    }
+
+    // MARK: - Calories from the rate
+
+    func test_recommendedTargets_losingHalfPercent_subtractsTheWeeklyDeficit() throws {
+        // 0.5 % of 80 kg = 0.4 kg a week = 440 kcal a day.
+        let result = try XCTUnwrap(targets(phase(.lose, 50)))
+        XCTAssertEqual(Double(result.calories), 2060, accuracy: 9)
+        XCTAssertEqual(result.proteinG, 176)
+    }
+
+    func test_recommendedTargets_gainingQuarterPercent_addsTheWeeklySurplus() throws {
+        // 0.25 % of 80 kg = 0.2 kg a week = 220 kcal a day.
+        let result = try XCTUnwrap(targets(phase(.gain, 25)))
+        XCTAssertEqual(Double(result.calories), 2720, accuracy: 9)
+        XCTAssertEqual(result.proteinG, 160)
+    }
+
+    func test_recommendedTargets_maintaining_holdsMaintenance() throws {
+        let result = try XCTUnwrap(targets(phase(.maintain)))
+        XCTAssertEqual(Double(result.calories), 2500, accuracy: 9)
+        XCTAssertEqual(result.proteinG, 144)
+    }
+
+    func test_recommendedTargets_phaseOverridesTheGoal() throws {
+        let gaining = try XCTUnwrap(
+            NutritionMath.recommendedTargets(for: metrics, goalRaw: "loseFat", maintenanceKcal: 2500, phase: phase(.gain, 25))
+        )
+        XCTAssertGreaterThan(gaining.calories, 2500)
+    }
+
+    func test_recommendedTargets_steepLoss_stopsAtTheSafetyFloor() throws {
+        // 1.5 % of 80 kg = 1.2 kg a week = 1,320 kcal a day, below the floor.
+        let result = try XCTUnwrap(targets(phase(.lose, 150)))
+        XCTAssertEqual(Double(result.calories), 1780, accuracy: 9)
+    }
+
+    func test_weeklyChangeKg_losing_isNegative() {
+        XCTAssertEqual(phase(.lose, 50).weeklyChangeKg(atKg: 80), -0.4, accuracy: 0.0001)
+        XCTAssertEqual(phase(.maintain).weeklyChangeKg(atKg: 80), 0)
+    }
+
+    // MARK: - Range
+
+    func test_isRecommendedRate_insideRange_isTrue() {
+        XCTAssertTrue(phase(.lose, 25).isRecommendedRate)
+        XCTAssertTrue(phase(.lose, 100).isRecommendedRate)
+        XCTAssertTrue(phase(.gain, 10).isRecommendedRate)
+        XCTAssertTrue(phase(.gain, 50).isRecommendedRate)
+        XCTAssertTrue(phase(.maintain).isRecommendedRate)
+    }
+
+    func test_isRecommendedRate_pastRange_warns() {
+        XCTAssertFalse(phase(.lose, 125).isRecommendedRate)
+        XCTAssertFalse(phase(.lose, 15).isRecommendedRate)
+        XCTAssertFalse(phase(.gain, 75).isRecommendedRate)
+    }
+
+    func test_allowedRange_reachesPastTheRecommendedRange() {
+        XCTAssertEqual(DietPhase.Direction.lose.allowedBasisPoints.upperBound, 150)
+        XCTAssertEqual(DietPhase.Direction.gain.allowedBasisPoints.upperBound, 100)
+    }
+
+    func test_starting_followsTheGoal() {
+        XCTAssertEqual(DietPhase.starting(goalRaw: "loseFat", now: now).direction, .lose)
+        XCTAssertEqual(DietPhase.starting(goalRaw: "buildMuscle", now: now).weeklyBasisPoints, 25)
+        XCTAssertEqual(DietPhase.starting(goalRaw: nil, now: now).direction, .maintain)
+    }
+
+    // MARK: - Sync
+
+    func test_storedProfile_roundTrip_keepsDietPhase() throws {
+        var profile = UserProfile.fresh
+        profile.dietPhase = phase(.lose, 75)
+
+        XCTAssertEqual(try StoredProfile.make(from: profile).toUserProfile().dietPhase, phase(.lose, 75))
+    }
+
+    func test_storedProfile_blobWithoutDietPhase_decodesNil() throws {
+        let stored = try StoredProfile.make(from: .fresh)
+        stored.extensionData = Data(#"{"supplements":[]}"#.utf8)
+
+        XCTAssertNil(try stored.toUserProfile().dietPhase)
+    }
+
+    func test_reconcile_keepsNewerDietPhase() {
+        var primary = UserProfile.fresh
+        primary.dietPhase = phase(.lose, 50)
+        var other = UserProfile.fresh
+        let newer = DietPhase(direction: .gain, weeklyBasisPoints: 25, updatedAt: now.addingTimeInterval(3600))
+        other.dietPhase = newer
+
+        XCTAssertEqual(ProfileMergeEngine.reconcile(primary, with: other).dietPhase, newer)
+        XCTAssertEqual(ProfileMergeEngine.reconcile(other, with: primary).dietPhase, newer)
+    }
+
+    // MARK: - Check-in pace
+
+    private func week(change: Double?, weighIns: Int = 4) -> WeeklyCheckIn.Weight {
+        WeeklyCheckIn.Weight(currentKg: 80, changeKgPerWeek: change, weighInsThisWeek: weighIns, trend: [])
+    }
+
+    func test_pace_lossOnPlan_isOnTrack() {
+        XCTAssertEqual(
+            WeeklyCheckInEngine.pace(week(change: -0.35), phase: phase(.lose, 50), targetsAreCustom: false),
+            .measured(.onTrack, plannedKgPerWeek: phase(.lose, 50).weeklyChangeKg(atKg: 80))
+        )
+    }
+
+    func test_pace_losingFasterThanPlanned_isAhead() {
+        let pace = WeeklyCheckInEngine.pace(week(change: -0.8), phase: phase(.lose, 50), targetsAreCustom: false)
+        guard case .measured(let verdict, _) = pace else { return XCTFail("No measured pace: \(String(describing: pace))") }
+        XCTAssertEqual(verdict, .ahead)
+    }
+
+    func test_pace_losingSlowerThanPlanned_isBehind() {
+        let pace = WeeklyCheckInEngine.pace(week(change: -0.1), phase: phase(.lose, 50), targetsAreCustom: false)
+        guard case .measured(let verdict, _) = pace else { return XCTFail("No measured pace: \(String(describing: pace))") }
+        XCTAssertEqual(verdict, .behind)
+    }
+
+    func test_pace_gainingFasterThanPlanned_isAhead() {
+        let pace = WeeklyCheckInEngine.pace(week(change: 0.5), phase: phase(.gain, 25), targetsAreCustom: false)
+        guard case .measured(let verdict, _) = pace else { return XCTFail("No measured pace: \(String(describing: pace))") }
+        XCTAssertEqual(verdict, .ahead)
+    }
+
+    func test_pace_maintainingButMoving_isDrifting() {
+        let pace = WeeklyCheckInEngine.pace(week(change: 0.5), phase: phase(.maintain), targetsAreCustom: false)
+        guard case .measured(let verdict, _) = pace else { return XCTFail("No measured pace: \(String(describing: pace))") }
+        XCTAssertEqual(verdict, .drifting)
+    }
+
+    func test_pace_fewerThanThreeWeighIns_asksForMore() {
+        XCTAssertEqual(
+            WeeklyCheckInEngine.pace(week(change: -0.4, weighIns: 2), phase: phase(.lose, 50), targetsAreCustom: false),
+            .weighInMore
+        )
+    }
+
+    func test_pace_noWeighInLastWeek_asksForMore() {
+        XCTAssertEqual(
+            WeeklyCheckInEngine.pace(week(change: nil), phase: phase(.lose, 50), targetsAreCustom: false),
+            .weighInMore
+        )
+    }
+
+    func test_pace_handEditedTargets_saysCustomTargets() {
+        XCTAssertEqual(
+            WeeklyCheckInEngine.pace(week(change: -0.4, weighIns: 1), phase: phase(.lose, 50), targetsAreCustom: true),
+            .customTargets
+        )
+    }
+
+    func test_pace_withoutPhase_isNil() {
+        XCTAssertNil(WeeklyCheckInEngine.pace(week(change: -0.4), phase: nil, targetsAreCustom: false))
+    }
+
+    func test_build_weekOnPlan_reportsOnTrack() throws {
+        let weights = [-13, -11, -9].map { weigh($0, 80.4) } + [-6, -4, -2].map { weigh($0, 80.0) }
+        let checkIn = try XCTUnwrap(build(weights: weights, phase: phase(.lose, 50)))
+        guard case .measured(let verdict, _) = checkIn.pace else { return XCTFail("No measured pace") }
+        XCTAssertEqual(verdict, .onTrack)
+    }
+
+    func test_build_plannedSteepLoss_isNotLosingFast() throws {
+        // 0.9 kg a week at 80 kg is past the 1 % default but within a 1.25 % plan.
+        let weights = [-13, -11, -9].map { weigh($0, 80.9) } + [-6, -4, -2].map { weigh($0, 80.0) }
+        let unplanned = try XCTUnwrap(build(weights: weights, phase: nil))
+        let planned = try XCTUnwrap(build(weights: weights, phase: phase(.lose, 125)))
+
+        XCTAssertEqual(unplanned.suggestion, .losingFast(kcal: WeeklyCheckInEngine.adjustmentKcal))
+        XCTAssertNotEqual(planned.suggestion, .losingFast(kcal: WeeklyCheckInEngine.adjustmentKcal))
+    }
+
+    private func build(weights: [WeightEntry], phase: DietPhase?) -> WeeklyCheckIn? {
+        WeeklyCheckInEngine.build(
+            weights: weights,
+            consumption: [],
+            targets: nil,
+            goalRaw: "loseFat",
+            dietPhase: phase,
+            workoutDates: [],
+            plannedWorkoutsPerWeek: nil,
+            sleepHours: [],
+            now: now,
+            calendar: calendar
+        )
+    }
+}

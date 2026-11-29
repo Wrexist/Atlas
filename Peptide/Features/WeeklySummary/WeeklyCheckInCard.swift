@@ -82,6 +82,9 @@ struct WeeklyCheckInCard: View {
                             .foregroundStyle(AppColor.textSecondary)
                     }
                     changeChip(weight)
+                    if let pace = checkIn.pace {
+                        paceLine(pace)
+                    }
                 }
                 Spacer(minLength: Spacing.sm)
                 if weight.trend.count >= 2 {
@@ -113,6 +116,17 @@ struct WeeklyCheckInCard: View {
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
         .background(accent.opacity(0.15), in: Capsule())
+    }
+
+    private func paceLine(_ pace: WeeklyCheckIn.Pace) -> some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: paceSymbol(pace))
+                .font(AppFont.scaled(11, weight: .semibold))
+            Text(paceText(pace))
+                .font(AppFont.scaled(13, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(paceTint(pace))
     }
 
     private var noWeightRow: some View {
@@ -297,6 +311,37 @@ struct WeeklyCheckInCard: View {
         return String(localized: "\(signedWeight(change)) a week")
     }
 
+    private func paceTint(_ pace: WeeklyCheckIn.Pace) -> Color {
+        if case .measured(.onTrack, _) = pace { return AppColor.positive }
+        return AppColor.textSecondary
+    }
+
+    private func paceText(_ pace: WeeklyCheckIn.Pace) -> String {
+        switch pace {
+        case .measured(let verdict, let planned):
+            let plan = signedWeight(planned)
+            return switch verdict {
+            case .ahead: String(localized: "Ahead of plan (\(plan) a week)")
+            case .onTrack: String(localized: "On track (\(plan) a week)")
+            case .behind: String(localized: "Behind plan (\(plan) a week)")
+            case .drifting: String(localized: "Drifting from your weight")
+            }
+        case .weighInMore:
+            return String(localized: "Weigh in \(WeeklyCheckInEngine.minimumWeighIns) times a week")
+        case .customTargets:
+            return String(localized: "Custom targets")
+        }
+    }
+
+    private func paceSymbol(_ pace: WeeklyCheckIn.Pace) -> String {
+        switch pace {
+        case .measured(.onTrack, _): "checkmark.circle.fill"
+        case .measured: "speedometer"
+        case .weighInMore: "scalemass.fill"
+        case .customTargets: "slider.horizontal.3"
+        }
+    }
+
     private func changeSymbol(_ change: Double?) -> String {
         guard let change else { return "scalemass.fill" }
         if abs(change) < WeeklyCheckInEngine.stallThresholdKg { return "arrow.right" }
@@ -305,7 +350,9 @@ struct WeeklyCheckInCard: View {
 
     private func weightAccessibilityLabel(_ weight: WeeklyCheckIn.Weight) -> String {
         let value = "\(unit.weightValue(weight.currentKg, fractionDigits: 1...1)) \(unit.weightSpokenUnit)"
-        return String(localized: "Weight trend, \(value), \(changeText(weight))")
+        let summary = String(localized: "Weight trend, \(value), \(changeText(weight))")
+        guard let pace = checkIn.pace else { return summary }
+        return "\(summary), \(paceText(pace))"
     }
 
     private func adherenceDetail(_ adherence: Double?, loggedDays: Int) -> String {
@@ -420,7 +467,8 @@ private let previewOnTrack = WeeklyCheckIn(
     ),
     training: WeeklyCheckIn.Training(days: 3, previousDays: 4, goal: 4, goalSource: .planned),
     sleep: WeeklyCheckIn.Sleep(averageHours: 7.4, previousAverageHours: 6.9),
-    suggestion: .planWorkouts(goal: 4)
+    suggestion: .planWorkouts(goal: 4),
+    pace: .measured(.onTrack, plannedKgPerWeek: -0.4)
 )
 
 #Preview("On track") {

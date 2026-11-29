@@ -30,6 +30,8 @@ struct NutritionTargetsEditor: View {
     /// of a DataStore dependency.
     var bodyMetrics: BodyMetrics = .unspecified
     var goalRaw: String? = nil
+    /// The saved diet phase; nil starts from the goal's direction.
+    var savedPhase: DietPhase? = nil
     /// Expenditure estimate from `DataStore.expenditureEstimate()` —
     /// adaptive when enough intake + weigh-ins are logged, else formula.
     var expenditure: AdaptiveTDEEEngine.Estimate? = nil
@@ -38,9 +40,9 @@ struct NutritionTargetsEditor: View {
     /// Today's checklist water goal and counted meals, edited here beside
     /// the calories they sit next to on Today.
     var checklistGoals: DailyChecklistGoals = .default
-    /// The targets, the adaptive switch with what it may follow, and the
-    /// checklist goals.
-    let onSave: (NutritionTargets, AdaptiveTargetsSetting, DailyChecklistGoals) -> Void
+    /// The targets, the adaptive switch with what it may follow, the
+    /// checklist goals and the diet phase.
+    let onSave: (NutritionTargets, AdaptiveTargetsSetting, DailyChecklistGoals, DietPhase) -> Void
     let onCancel: () -> Void
 
     @State private var calories: String = ""
@@ -57,6 +59,9 @@ struct NutritionTargetsEditor: View {
     /// `adaptiveEnabled` on appear.
     @State private var useAdaptiveDraft = true
     @State private var goalsDraft: DailyChecklistGoals = .default
+    /// Seeded from `openedPhase` on appear; the recommendation plans
+    /// calories for it.
+    @State private var phaseDraft = DietPhase(direction: .maintain, updatedAt: .distantPast)
 
     private enum Field: Hashable { case calories, protein, carbs, fat, fiber }
 
@@ -67,8 +72,16 @@ struct NutritionTargetsEditor: View {
     /// the matching preset's fixed default when body metrics are incomplete,
     /// so the editor always leads with a usable target instead of zeros.
     private var recommended: NutritionTargets {
-        NutritionMath.recommendedTargets(for: bodyMetrics, goalRaw: goalRaw, maintenanceKcal: adaptiveMaintenance)
-            ?? NutritionMath.Preset.matching(goalRaw: goalRaw).fallback
+        NutritionMath.recommendedTargets(
+            for: bodyMetrics,
+            goalRaw: goalRaw,
+            maintenanceKcal: adaptiveMaintenance,
+            phase: phaseDraft
+        ) ?? NutritionMath.Preset.matching(phaseDraft.direction.intent).fallback
+    }
+
+    private var openedPhase: DietPhase {
+        savedPhase ?? DietPhase.starting(goalRaw: goalRaw, now: Date())
     }
 
     /// Measured maintenance calories when adaptive targets are on and the
@@ -83,7 +96,7 @@ struct NutritionTargetsEditor: View {
     private var hasPersonalStats: Bool { bodyMetrics.isComplete }
 
     private var goalLabel: String {
-        NutritionMath.GoalIntent(goalRaw: goalRaw).shortLabel
+        phaseDraft.direction.intent.shortLabel
     }
 
     var body: some View {
@@ -96,6 +109,7 @@ struct NutritionTargetsEditor: View {
                         if let expenditure {
                             expenditureCard(expenditure)
                         }
+                        paceCard
                         recommendedCard(recommended)
                         presetsCard
                         caloriesCard
@@ -132,6 +146,7 @@ struct NutritionTargetsEditor: View {
         .onAppear {
             useAdaptiveDraft = adaptiveEnabled
             goalsDraft = checklistGoals
+            phaseDraft = openedPhase
             hydrate()
             openedFields = fields
         }
@@ -226,6 +241,132 @@ struct NutritionTargetsEditor: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Pace
+
+    /// Lose, maintain or gain, and the weekly rate the recommendation
+    /// plans calories for.
+    private var paceCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                Text("Pace")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+
+                HStack(spacing: Spacing.sm) {
+                    ForEach(DietPhase.Direction.allCases) { direction in
+                        directionChip(direction)
+                    }
+                }
+
+                if phaseDraft.direction != .maintain {
+                    rowDivider
+                    rateStepper
+                }
+            }
+        }
+    }
+
+    private func directionChip(_ direction: DietPhase.Direction) -> some View {
+        let isOn = phaseDraft.direction == direction
+        return Button {
+            guard !isOn else { return }
+            Haptics.selection()
+            updatePhase(DietPhase(direction: direction, updatedAt: phaseDraft.updatedAt))
+        } label: {
+            Text(direction.title)
+                .font(AppFont.chipText)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(isOn ? AppColor.onAccent : AppColor.textPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.sm)
+                .background {
+                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+                        .fill(isOn ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.10))
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var rateStepper: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Stepper(
+                value: rateBinding,
+                in: phaseDraft.direction.allowedBasisPoints,
+                step: DietPhase.stepBasisPoints
+            ) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(verbatim: rateTitle)
+                        .font(AppFont.scaled(16, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(AppColor.textPrimary)
+                        .contentTransition(.numericText())
+                    if let rateDetail {
+                        Text(verbatim: rateDetail)
+                            .font(AppFont.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                }
+            }
+            .accessibilityValue(Text(verbatim: [rateTitle, rateDetail].compactMap { $0 }.joined(separator: ", ")))
+            if !phaseDraft.isRecommendedRate {
+                Text("Outside the recommended \(recommendedRangeText) a week")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var ratePercentText: String {
+        String(localized: "\(Self.percent(phaseDraft.weeklyBasisPoints, fractionDigits: 2...2)) of body weight")
+    }
+
+    /// "0.40 kg per week" from the current weight, or the share of body
+    /// weight when no weight is known.
+    private var rateTitle: String {
+        guard let kg = bodyMetrics.weightKg, kg > 0 else { return ratePercentText }
+        let unit = bodyMetrics.unit
+        let weekly = unit.weightValue(abs(phaseDraft.weeklyChangeKg(atKg: kg)), fractionDigits: 2...2)
+        return String(localized: "\(weekly) \(unit.weightSuffix) per week")
+    }
+
+    private var rateDetail: String? {
+        guard let kg = bodyMetrics.weightKg, kg > 0 else { return nil }
+        return ratePercentText
+    }
+
+    private var recommendedRangeText: String {
+        let range = phaseDraft.direction.recommendedBasisPoints
+        return "\(Self.percent(range.lowerBound, fractionDigits: 0...2))–\(Self.percent(range.upperBound, fractionDigits: 0...2))"
+    }
+
+    private static func percent(_ basisPoints: Int, fractionDigits: ClosedRange<Int>) -> String {
+        (Double(basisPoints) / 10_000).formatted(.percent.precision(.fractionLength(fractionDigits)))
+    }
+
+    private var rateBinding: Binding<Int> {
+        Binding(
+            get: { phaseDraft.weeklyBasisPoints },
+            set: { points in
+                var next = phaseDraft
+                next.weeklyBasisPoints = points
+                updatePhase(next)
+            }
+        )
+    }
+
+    /// Moves the draft to `next`, carrying the numbers along while they
+    /// are the recommendation, so the calories follow the pace.
+    private func updatePhase(_ next: DietPhase) {
+        let followsRecommendation = matchesDraft(recommended)
+        phaseDraft = next
+        if followsRecommendation { apply(recommended) }
     }
 
     // MARK: - Recommended
@@ -683,6 +824,7 @@ struct NutritionTargetsEditor: View {
 
     private var hasChanges: Bool {
         fields != openedFields || useAdaptiveDraft != adaptiveEnabled || goalsDraft != checklistGoals
+            || !phaseDraft.isSame(as: openedPhase)
     }
 
     private var isValid: Bool {
@@ -700,10 +842,12 @@ struct NutritionTargetsEditor: View {
         // Remember an accepted recommendation so `refreshAdaptiveTargets`
         // may move it later; custom numbers opt out of auto-updates.
         let targets = NutritionTargets(calories: kcal, proteinG: p, carbsG: c, fatG: f, fiberG: fib)
+        var phase = phaseDraft
+        phase.updatedAt = Date()
         onSave(targets, AdaptiveTargetsSetting(
             isEnabled: useAdaptiveDraft,
             followedTargets: matchesDraft(recommended) ? targets : nil
-        ), goalsDraft)
+        ), goalsDraft, phase)
     }
 }
 
