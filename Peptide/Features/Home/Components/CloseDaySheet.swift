@@ -1,0 +1,154 @@
+import SwiftUI
+
+/// The evening's 30-second close, opened from Today's Now card: tomorrow's
+/// workout, tomorrow's prep box and tonight's bedtime, each one row of
+/// chips with the likely answer already picked. Closing with the defaults
+/// is one tap.
+struct CloseDaySheet: View {
+    struct Option: Identifiable, Equatable {
+        let id: UUID
+        let name: String
+    }
+
+    let closedOn: Date
+    /// Routines that can be started, the rotation's next one first.
+    let routines: [Option]
+    let tomorrowIsTrainingDay: Bool
+    /// Fridge boxes still good tomorrow, soonest eat-by first.
+    let boxes: [Option]
+    let initial: EveningClose?
+    let defaultBedtime: Int
+    let onSave: (EveningClose) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var routineID: UUID?
+    @State private var isRestDay = false
+    @State private var boxID: UUID?
+    @State private var bedtime = 0
+
+    /// The bedtime picked when no close has been made yet.
+    static let usualBedtime = 23 * 60
+    /// 22:00 to 00:30, every half hour.
+    static let bedtimes = Array(stride(from: 22 * 60, through: 24 * 60 + 30, by: 30))
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                header
+                section("Tomorrow's workout") { workoutChips }
+                if !boxes.isEmpty {
+                    section("Tomorrow's prep box") { boxChips }
+                }
+                section("Bed tonight") { bedtimeChips }
+                PrimaryCTAButton(title: "Close the day", icon: "checkmark") {
+                    save()
+                }
+                .accessibilityIdentifier("close-day-save")
+            }
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.top, Spacing.xxl)
+            .padding(.bottom, Spacing.lg)
+        }
+        .onAppear(perform: pickDefaults)
+        .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Close the day")
+                .font(AppFont.title3)
+                .foregroundStyle(AppColor.textPrimary)
+            Text("Decide tonight, and tomorrow starts without choices.")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func section<Chips: View>(_ title: LocalizedStringKey, @ViewBuilder chips: () -> Chips) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text(title)
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.chipSpacing) { chips() }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    @ViewBuilder
+    private var workoutChips: some View {
+        if routines.isEmpty {
+            GlassChip("Train", icon: "dumbbell.fill", isSelected: !isRestDay) { isRestDay = false }
+        }
+        ForEach(routines) { routine in
+            GlassChip(
+                LocalizedStringKey(routine.name),
+                icon: "dumbbell.fill",
+                isSelected: !isRestDay && routineID == routine.id
+            ) {
+                isRestDay = false
+                routineID = routine.id
+            }
+        }
+        GlassChip("Rest day", icon: "leaf.fill", isSelected: isRestDay) { isRestDay = true }
+    }
+
+    @ViewBuilder
+    private var boxChips: some View {
+        ForEach(boxes) { box in
+            GlassChip(LocalizedStringKey(box.name), icon: "shippingbox.fill", isSelected: boxID == box.id) {
+                boxID = box.id
+            }
+        }
+        GlassChip("No box", isSelected: boxID == nil) { boxID = nil }
+    }
+
+    private var bedtimeChips: some View {
+        ForEach(Self.bedtimes, id: \.self) { minute in
+            GlassChip(LocalizedStringKey(Self.label(minute, on: closedOn)), isSelected: bedtime == minute) {
+                bedtime = minute
+            }
+        }
+    }
+
+    /// The last close's answers when there is one, else tomorrow's
+    /// rotation pick (or rest), the first box and the usual bedtime.
+    private func pickDefaults() {
+        let ids = Set(routines.map(\.id))
+        if let initial {
+            isRestDay = initial.isRestDay
+            routineID = initial.routineID.flatMap { ids.contains($0) ? $0 : nil } ?? routines.first?.id
+            boxID = initial.boxBatchID.flatMap { id in boxes.contains { $0.id == id } ? id : nil }
+            bedtime = initial.bedtimeMinute
+        } else {
+            isRestDay = !tomorrowIsTrainingDay
+            routineID = routines.first?.id
+            boxID = boxes.first?.id
+            bedtime = defaultBedtime
+        }
+    }
+
+    private func save() {
+        Haptics.success()
+        onSave(EveningClose(
+            closedOn: Calendar.current.startOfDay(for: closedOn),
+            routineID: isRestDay ? nil : routineID,
+            isRestDay: isRestDay,
+            boxBatchID: boxID,
+            bedtimeMinute: bedtime
+        ))
+        dismiss()
+    }
+
+    /// Wall-clock time, set by hour and minute so a daylight-saving
+    /// evening reads right.
+    static func label(_ minute: Int, on day: Date, calendar: Calendar = .current) -> String {
+        let base = minute >= 24 * 60 ? calendar.date(byAdding: .day, value: 1, to: day) ?? day : day
+        let wall = minute % (24 * 60)
+        let date = calendar.date(bySettingHour: wall / 60, minute: wall % 60, second: 0, of: base) ?? base
+        return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
+    }
+}

@@ -170,6 +170,10 @@ extension NowActionEngine.Kind {
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
         case .water:
             String(localized: "Drink a glass of water", comment: "Today Now card")
+        case .closeDay:
+            String(localized: "Close the day", comment: "Today Now card — the evening's 30-second plan for tomorrow")
+        case .bedtime:
+            String(localized: "Time to wind down", comment: "Today Now card — tonight's bedtime is near")
         }
     }
 
@@ -185,10 +189,16 @@ extension NowActionEngine.Kind {
             String(localized: "Before breakfast", comment: "Today Now card — detail under Weigh in")
         case .checkIn:
             String(localized: "20 seconds", comment: "Today Now card — how long the check-in takes")
+        case .workout(let routine?) where routine.isPlanned:
+            String(localized: "You planned it last night", comment: "Today Now card — detail under Start routine when it was picked in the evening close")
         case .workout(_?):
             String(localized: "Next in your rotation", comment: "Today Now card — detail under Start routine")
         case .workout(nil):
             String(localized: "Built for the time you have", comment: "Today Now card — detail under Plan today's workout")
+        case .closeDay:
+            String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
+        case .bedtime:
+            String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
         default:
             nil
         }
@@ -207,6 +217,8 @@ extension NowActionEngine.Kind {
         case .workout:                  "dumbbell.fill"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
+        case .closeDay:                 "moon.zzz.fill"
+        case .bedtime:                  "bed.double.fill"
         }
     }
 }

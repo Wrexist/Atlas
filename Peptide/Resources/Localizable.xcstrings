@@ -6710,6 +6710,16 @@
         }
       }
     },
+    "Bed tonight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags i kväll"
+          }
+        }
+      }
+    },
     "Before breakfast": {
       "localizations": {
         "sv": {
@@ -7010,6 +7020,16 @@
         }
       }
     },
+    "Close the day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng dagen"
+          }
+        }
+      }
+    },
     "Cognitive/Nootropic": {
       "localizations": {
         "sv": {
@@ -7177,6 +7197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daglig injektion. Morgondosering kan hjälpa aptitkontrollen under dagen"
+          }
+        }
+      }
+    },
+    "Decide tonight, and tomorrow starts without choices.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestäm i kväll, så börjar morgondagen utan val."
           }
         }
       }
@@ -8164,6 +8194,16 @@
         }
       }
     },
+    "No box": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen låda"
+          }
+        }
+      }
+    },
     "No doses are scheduled today.": {
       "localizations": {
         "sv": {
@@ -8410,6 +8450,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per %@"
+          }
+        }
+      }
+    },
+    "Phone away, lights out soon": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg undan mobilen, snart släckt"
           }
         }
       }
@@ -8965,12 +9015,52 @@
         }
       }
     },
+    "Time to wind down": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dags att varva ner"
+          }
+        }
+      }
+    },
     "Tissue Repair (multi-pathway)": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Vävnadsreparation (flera vägar)"
+          }
+        }
+      }
+    },
+    "Tomorrow's prep box": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgondagens matlåda"
+          }
+        }
+      }
+    },
+    "Tomorrow's workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgondagens pass"
+          }
+        }
+      }
+    },
+    "Tomorrow's workout, box and bedtime in 30 seconds": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgondagens pass, matlåda och läggdags på 30 sekunder"
           }
         }
       }
@@ -9653,6 +9743,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du har ingen fasta igång."
+          }
+        }
+      }
+    },
+    "You planned it last night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du planerade det i går kväll"
           }
         }
       }

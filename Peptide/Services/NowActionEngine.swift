@@ -19,6 +19,11 @@ enum NowActionEngine {
         case workout(Routine?)
         case protein(grams: Int)
         case water
+        /// The evening's 30-second close: tomorrow's workout, box and bedtime.
+        case closeDay
+        /// Tonight's bedtime from the close; the minute is past midnight's
+        /// 1440 when it's after midnight.
+        case bedtime(minute: Int)
 
         /// Breaks ties between actions at the same minute.
         fileprivate var rank: Int {
@@ -32,6 +37,8 @@ enum NowActionEngine {
             case .workout:       6
             case .protein:       7
             case .water:         8
+            case .closeDay:      9
+            case .bedtime:       10
             }
         }
     }
@@ -48,6 +55,8 @@ enum NowActionEngine {
     struct Routine: Equatable, Sendable {
         let id: UUID
         let name: String
+        /// Picked in last night's close rather than by the rotation.
+        var isPlanned = false
     }
 
     struct Dose: Equatable, Sendable {
@@ -82,6 +91,10 @@ enum NowActionEngine {
         var openDoses: [Dose] = []
         /// The prep box to eat next, if one is in the fridge.
         var box: String?
+        /// Tonight's evening close isn't done yet.
+        var needsClose = false
+        /// Tonight's bedtime from the close, unless already tapped away.
+        var bedtimeMinute: Int?
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -94,6 +107,8 @@ enum NowActionEngine {
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
     static let maxActions = 3
+    /// The evening close is due from here, and shows as next an hour before.
+    static let closeDayMinute = 21 * 60
 
     /// Each meal's window closes when the next one opens, the same hours
     /// `MealCategory.auto(for:)` files a meal under.
@@ -107,6 +122,9 @@ enum NowActionEngine {
     private static let weighInEnd = 11 * 60
     private static let workoutEnd = 22 * 60
     private static let afternoonStart = 12 * 60
+    private static let dayMinutes = 24 * 60
+    /// The bedtime row shows as next this long before bed.
+    private static let bedtimeShowMinutes = 90
 
     /// Up to three actions, the first one being "now". Empty when the
     /// day has nothing left.
@@ -182,6 +200,20 @@ enum NowActionEngine {
 
         if !input.waterDone, now >= afternoonStart {
             add(.water, planned: nil, dueFrom: .max)
+        }
+
+        if input.needsClose, now >= closeDayMinute - workoutLeadMinutes {
+            add(.closeDay, planned: closeDayMinute, dueFrom: closeDayMinute)
+        }
+
+        if let bed = input.bedtimeMinute, now >= bed - bedtimeShowMinutes {
+            // A bedtime after midnight still comes due before the day ends.
+            add(
+                .bedtime(minute: bed),
+                planned: bed < dayMinutes ? bed : nil,
+                dueFrom: min(bed, dayMinutes) - leadMinutes,
+                sortMinute: bed
+            )
         }
 
         return candidates
