@@ -131,6 +131,16 @@
         }
       }
     },
+    "%@%@ since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@%2$@ sedan dag 1"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld sets this week": {
       "localizations": {
         "sv": {
@@ -147,6 +157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@: %@. Vattenstämpel: Atlas."
+          }
+        }
+      }
+    },
+    "%lld days done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dagar klara"
           }
         }
       }
@@ -6960,6 +6980,16 @@
         }
       }
     },
+    "Choose your start day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj din startdag"
+          }
+        }
+      }
+    },
     "CJC-1295 (GHRH analog) activates cAMP/PKA via the GHRH receptor while Ipamorelin (GHS-R agonist) activates phospholipase C via the ghrelin receptor. Different receptors produce synergistic GH release 2-3x greater than either alone.": {
       "localizations": {
         "sv": {
@@ -7197,6 +7227,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daglig injektion. Morgondosering kan hjälpa aptitkontrollen under dagen"
+          }
+        }
+      }
+    },
+    "Day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag 1"
+          }
+        }
+      }
+    },
+    "Day 1 is where the count starts. Weight, photos and lifts compare back to it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag 1 är där räkningen börjar. Vikt, foton och lyft jämförs med den."
           }
         }
       }
@@ -7543,6 +7593,16 @@
         }
       }
     },
+    "Front photo": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto framifrån"
+          }
+        }
+      }
+    },
     "GABA receptor modulation benefits from periodic reset": {
       "localizations": {
         "sv": {
@@ -7879,6 +7939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läs mer · %@"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längd"
           }
         }
       }
@@ -8916,6 +8986,16 @@
         }
       }
     },
+    "Start day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startdag"
+          }
+        }
+      }
+    },
     "Strong appetite stimulation — time around meals if desired": {
       "localizations": {
         "sv": {
@@ -9262,6 +9342,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Väg dig"
+          }
+        }
+      }
+    },
+    "Weigh in, photos and waist": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vikt, foton och midja"
           }
         }
       }

@@ -1262,6 +1262,15 @@ final class DataStore {
         save()
     }
 
+    /// Saves the training period and points the goal date at its last
+    /// day, so Today's countdown and "Day X of N" agree.
+    func setProgram(_ plan: ProgramPlan) {
+        profile.program = plan
+        profile.goalDate = ProgramDayEngine.lastDay(of: plan, calendar: .current)
+        profile.goalDateUpdatedAt = Date()
+        save()
+    }
+
     func updateGoals(_ goals: Set<String>) {
         profile.goals = Array(goals).sorted()
         // A pinned goal that's no longer in the active goal set is meaningless

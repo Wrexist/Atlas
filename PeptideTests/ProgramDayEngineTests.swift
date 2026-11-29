@@ -1,0 +1,149 @@
+import XCTest
+@testable import Peptide
+
+/// "Day X of 84" and the day-1 comparisons behind Today's program row.
+@MainActor
+final class ProgramDayEngineTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        return calendar
+    }()
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 9) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private var plan: ProgramPlan {
+        ProgramPlan(start: date(2027, 1, 1, hour: 0), lengthDays: 84, updatedAt: date(2026, 12, 1))
+    }
+
+    // MARK: - Status
+
+    func test_status_beforeStart_countsDaysLeft() {
+        XCTAssertEqual(ProgramDayEngine.status(of: plan, on: date(2026, 12, 29), calendar: calendar), .upcoming(daysUntil: 3))
+    }
+
+    func test_status_onStartDay_isDayOne() {
+        XCTAssertEqual(ProgramDayEngine.status(of: plan, on: date(2027, 1, 1, hour: 23), calendar: calendar), .running(day: 1, length: 84))
+    }
+
+    func test_status_onLastDay_isDayEightyFour() {
+        XCTAssertEqual(ProgramDayEngine.status(of: plan, on: date(2027, 3, 25), calendar: calendar), .running(day: 84, length: 84))
+    }
+
+    func test_status_afterLastDay_isFinished() {
+        XCTAssertEqual(ProgramDayEngine.status(of: plan, on: date(2027, 3, 26), calendar: calendar), .finished(length: 84))
+    }
+
+    func test_status_acrossSpringForward_staysOneDayPerDate() {
+        // Stockholm moves its clocks on 28 March 2027; the day count must not skip.
+        let spring = ProgramPlan(start: date(2027, 3, 20, hour: 0), lengthDays: 84, updatedAt: date(2027, 3, 1))
+        XCTAssertEqual(ProgramDayEngine.status(of: spring, on: date(2027, 3, 29, hour: 1), calendar: calendar), .running(day: 10, length: 84))
+    }
+
+    func test_lastDay_isStartPlusLengthMinusOne() {
+        XCTAssertTrue(calendar.isDate(ProgramDayEngine.lastDay(of: plan, calendar: calendar), inSameDayAs: date(2027, 3, 25)))
+    }
+
+    // MARK: - Day one
+
+    func test_dayOneWindow_includesEveBeforeAndDayAfter() {
+        XCTAssertTrue(ProgramDayEngine.isDayOneWindow(plan, on: date(2026, 12, 31, hour: 21), calendar: calendar))
+        XCTAssertTrue(ProgramDayEngine.isDayOneWindow(plan, on: date(2027, 1, 2), calendar: calendar))
+        XCTAssertFalse(ProgramDayEngine.isDayOneWindow(plan, on: date(2026, 12, 30), calendar: calendar))
+        XCTAssertFalse(ProgramDayEngine.isDayOneWindow(plan, on: date(2027, 1, 3), calendar: calendar))
+    }
+
+    func test_dayOne_weighInAndPhotoInWindow_areTicked() {
+        let photo = "progress-\(Int(date(2026, 12, 31, hour: 20).timeIntervalSince1970))-ABCDEF.jpg"
+        let checks = ProgramDayEngine.dayOne(
+            plan,
+            weights: [WeightEntry(date: date(2027, 1, 1, hour: 7), kg: 84)],
+            photoFilenames: [photo],
+            calendar: calendar
+        )
+        XCTAssertEqual(checks, ProgramDayEngine.DayOne(weighed: true, photographed: true, waist: false))
+        XCTAssertFalse(checks.isComplete)
+    }
+
+    func test_dayOne_weighInAWeekEarlier_doesNotCount() {
+        let checks = ProgramDayEngine.dayOne(
+            plan,
+            weights: [WeightEntry(date: date(2026, 12, 24), kg: 85)],
+            photoFilenames: [],
+            calendar: calendar
+        )
+        XCTAssertFalse(checks.weighed)
+    }
+
+    // MARK: - Weight since day 1
+
+    func test_weightChange_comparesLatestToDayOne() throws {
+        let history = [
+            WeightEntry(date: date(2027, 1, 1, hour: 7), kg: 84.0),
+            WeightEntry(date: date(2027, 1, 20, hour: 7), kg: 82.6),
+        ]
+        let change = try XCTUnwrap(ProgramDayEngine.weightChange(history, plan: plan, on: date(2027, 1, 20, hour: 12), calendar: calendar))
+        XCTAssertEqual(change, -1.4, accuracy: 0.001)
+    }
+
+    func test_weightChange_redoOnMorning_replacesEveBefore() throws {
+        let history = [
+            WeightEntry(date: date(2026, 12, 31, hour: 21), kg: 85.0),
+            WeightEntry(date: date(2027, 1, 1, hour: 7), kg: 84.0),
+            WeightEntry(date: date(2027, 1, 10, hour: 7), kg: 83.5),
+        ]
+        let change = try XCTUnwrap(ProgramDayEngine.weightChange(history, plan: plan, on: date(2027, 1, 10, hour: 12), calendar: calendar))
+        XCTAssertEqual(change, -0.5, accuracy: 0.001)
+    }
+
+    func test_weightChange_onlyDayOneWeighIn_isNil() {
+        let history = [WeightEntry(date: date(2027, 1, 1, hour: 7), kg: 84.0)]
+        XCTAssertNil(ProgramDayEngine.weightChange(history, plan: plan, on: date(2027, 1, 1, hour: 12), calendar: calendar))
+    }
+
+    func test_weightChange_noDayOneWeighIn_isNil() {
+        let history = [WeightEntry(date: date(2027, 1, 20), kg: 82.0)]
+        XCTAssertNil(ProgramDayEngine.weightChange(history, plan: plan, on: date(2027, 1, 20, hour: 12), calendar: calendar))
+    }
+
+    // MARK: - Default start
+
+    func test_defaultStart_inDecember_isNextNewYear() {
+        XCTAssertTrue(calendar.isDate(ProgramDayEngine.defaultStart(now: date(2026, 12, 14), calendar: calendar), inSameDayAs: date(2027, 1, 1)))
+    }
+
+    func test_defaultStart_otherMonths_isToday() {
+        XCTAssertTrue(calendar.isDate(ProgramDayEngine.defaultStart(now: date(2027, 5, 3), calendar: calendar), inSameDayAs: date(2027, 5, 3)))
+    }
+
+    // MARK: - Sync
+
+    func test_storedProfile_roundTrip_keepsProgram() throws {
+        var profile = UserProfile.fresh
+        profile.program = plan
+
+        XCTAssertEqual(try StoredProfile.make(from: profile).toUserProfile().program, plan)
+    }
+
+    func test_storedProfile_blobWithoutProgram_decodesNil() throws {
+        let stored = try StoredProfile.make(from: .fresh)
+        stored.extensionData = Data(#"{"supplements":[]}"#.utf8)
+
+        XCTAssertNil(try stored.toUserProfile().program)
+    }
+
+    func test_reconcile_keepsNewerProgram() {
+        var primary = UserProfile.fresh
+        primary.program = plan
+        var other = UserProfile.fresh
+        var newer = plan
+        newer.lengthDays = 56
+        newer.updatedAt = date(2026, 12, 20)
+        other.program = newer
+
+        XCTAssertEqual(ProfileMergeEngine.reconcile(primary, with: other).program, newer)
+    }
+}
