@@ -26,31 +26,30 @@ struct HabitTapUndo: Equatable {
         guard current != previous else { return nil }
         // The day's own target: a day logged under an older goal keeps it.
         let target = HabitsService.summary(for: habit, entries: store.profile.habitEntries, on: day).todayTarget
-        return HabitTapUndo(habitID: habit.id, day: day, name: habit.name,
+        // Callers pass a fresh Date() per tap; the day is what groups a run.
+        return HabitTapUndo(habitID: habit.id, day: Calendar.current.startOfDay(for: day), name: habit.name,
                             previous: previous, current: current, target: target)
     }
 }
 
-private struct HabitTapUndoToast: ViewModifier {
+/// "Water 3/8 · Undo" after each countable habit tap that `lastTap`
+/// reports. A view of its own so Today can stack it with its other toasts.
+struct HabitTapUndoToast: View {
     @Binding var lastTap: HabitTapUndo?
     @Environment(DataStore.self) private var dataStore
     @State private var isShowing = false
     @State private var presentationID = 0
     @State private var shown: HabitTapUndo?
 
-    func body(content: Content) -> some View {
-        content
-            .overlay(alignment: .top) {
-                SyncToast(
-                    isShowing: $isShowing,
-                    message: message,
-                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                    action: .init(label: "Undo", perform: undo),
-                    presentationID: presentationID
-                )
-                .padding(.top, Spacing.sm)
-            }
-            .onChange(of: lastTap) { _, tap in
+    var body: some View {
+        SyncToast(
+            isShowing: $isShowing,
+            message: message,
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo", perform: undo),
+            presentationID: presentationID
+        )
+        .onChange(of: lastTap) { _, tap in
                 guard let tap else { return }
                 // A run of taps on the same habit undoes back to before
                 // the first, so three over-taps take one Undo.
@@ -85,6 +84,9 @@ extension View {
     /// Shows "Water 3/8 · Undo" over this view after each countable
     /// habit tap that `lastTap` reports.
     func habitTapUndoToast(_ lastTap: Binding<HabitTapUndo?>) -> some View {
-        modifier(HabitTapUndoToast(lastTap: lastTap))
+        overlay(alignment: .top) {
+            HabitTapUndoToast(lastTap: lastTap)
+                .padding(.top, Spacing.sm)
+        }
     }
 }

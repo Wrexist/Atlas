@@ -661,10 +661,10 @@ struct HomeView: View {
                         action: .init(label: "Undo", perform: undoWaterGlass),
                         presentationID: waterToastID
                     )
+                    HabitTapUndoToast(lastTap: $lastHabitTap)
                 }
                 .padding(.top, Spacing.sm)
             }
-            .habitTapUndoToast($lastHabitTap)
             // Recompute the derived Today models once per store mutation.
             // `.task(id:)` cancels and re-runs on each new revision, and fires
             // once on first appear, which covers the initial population too.
