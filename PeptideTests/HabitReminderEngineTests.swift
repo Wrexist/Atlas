@@ -149,6 +149,29 @@ final class HabitReminderEngineTests: XCTestCase {
         XCTAssertEqual(planned.dropFirst().first?.fireDate, october(20, 8))
     }
 
+    func test_habitNearTheBreakfastReminder_ringsWithIt() {
+        let breakfast = ReminderMergeEngine.Anchor(minute: 8 * 60 + 15, thread: "daily-breakfast")
+        let planned = HabitReminderEngine.plan(
+            habits: [habit(at: 8)], entries: [], now: monday(7), calendar: calendar, anchors: [breakfast]
+        )
+        XCTAssertEqual(planned.first?.trigger.components.minute, 15)
+        XCTAssertEqual(planned.first?.joined, breakfast)
+    }
+
+    func test_habitMovedOntoADose_stepsPastItAndRingsAlone() {
+        let breakfast = ReminderMergeEngine.Anchor(minute: 8 * 60 + 15, thread: "daily-breakfast")
+        let planned = HabitReminderEngine.plan(
+            habits: [habit(at: 8)],
+            entries: [],
+            now: monday(7),
+            calendar: calendar,
+            occupied: (1...7).map { (weekday: $0, hour: 8, minute: 15) },
+            anchors: [breakfast]
+        )
+        XCTAssertEqual(planned.first?.trigger.components.minute, 25)
+        XCTAssertNil(planned.first?.joined)
+    }
+
     func test_timesPerWeekHabit_targetMetThisWeek_silencesRestOfWeek() {
         let lift = habit(at: 18, schedule: .timesPerWeek(2))
         let entries = [19, 20].map { HabitEntry(habitId: lift.id, date: october($0, 7), calendar: calendar) }

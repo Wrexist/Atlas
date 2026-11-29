@@ -10,12 +10,16 @@ import Foundation
 enum DailyReminderScheduler {
     nonisolated static let mealCategoryID = "MEAL_REMINDER"
     nonisolated static let mealRepeatCategoryID = "MEAL_REMINDER_REPEAT"
+    /// The meal reminders again, with a prep box in the fridge to eat.
+    nonisolated static let mealBoxCategoryID = "MEAL_REMINDER_BOX"
+    nonisolated static let mealRepeatBoxCategoryID = "MEAL_REMINDER_REPEAT_BOX"
     nonisolated static let workoutCategoryID = "WORKOUT_REMINDER"
     nonisolated static let weighInCategoryID = "WEIGH_IN_REMINDER"
     nonisolated static let supplementCategoryID = "SUPPLEMENT_REMINDER"
 
     nonisolated static let scanMealAction = "SCAN_MEAL"
     nonisolated static let repeatMealAction = "REPEAT_MEAL"
+    nonisolated static let eatBoxAction = "EAT_PREP_BOX"
     nonisolated static let startWorkoutAction = "START_WORKOUT"
     nonisolated static let logWeightAction = "LOG_WEIGHT"
     nonisolated static let supplementTakenAction = "SUPPLEMENT_TAKEN"
@@ -45,7 +49,9 @@ enum DailyReminderScheduler {
         let calendar = Calendar.current
         await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
-        let supplementReminders = SupplementEngine.reminderPlan(profile.supplements, now: Date(), calendar: calendar)
+        let supplementReminders = SupplementEngine.reminderPlan(
+            profile.supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings)
+        )
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
             NotificationService.shared.trackDailyReminders([])
             return
@@ -57,6 +63,9 @@ enum DailyReminderScheduler {
         let today = calendar.startOfDay(for: Date())
         let trainedDays = dataStore.workoutSummary(for: today).count > 0 ? [today] : []
         let thisWeek = dataStore.trainedDaysInWeek(of: today, calendar: calendar)
+        // Lunch and dinner offer a box only while one is in the fridge;
+        // the action itself checks again when tapped.
+        let hasBox = !WeeklyPrepStore.shared.freshBoxes(on: Date(), calendar: calendar).isEmpty
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
@@ -67,10 +76,10 @@ enum DailyReminderScheduler {
         }
 
         for reminder in planned {
-            await add(reminder.id, content: content(for: reminder, profile: profile, calendar: calendar), trigger: reminder.trigger)
+            await add(reminder.id, content: content(for: reminder, profile: profile, hasBox: hasBox, calendar: calendar), trigger: reminder.trigger)
         }
         for reminder in supplementReminders {
-            await add(reminder.id, content: supplementContent(for: reminder.supplements), trigger: reminder.trigger)
+            await add(reminder.id, content: supplementContent(for: reminder.supplements, joining: reminder.joined), trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
     }
@@ -106,6 +115,17 @@ enum DailyReminderScheduler {
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         } catch {
             AppLog.notifications.error("Daily reminder add failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// The meal and weigh-in reminders that are on: supplement and habit
+    /// reminders close to one ring with it (see `ReminderMergeEngine`).
+    /// The workout reminder isn't one, as it skips rest days.
+    nonisolated static func mergeAnchors(_ settings: DailyReminderSettings) -> [ReminderMergeEngine.Anchor] {
+        [DailyReminderKind.weighIn, .breakfast, .lunch, .dinner].compactMap { kind in
+            let slot = settings.slot(kind)
+            guard slot.isEnabled else { return nil }
+            return ReminderMergeEngine.Anchor(minute: slot.hour * 60 + slot.minute, thread: NotificationService.dailyIDPrefix + kind.rawValue)
         }
     }
 
@@ -200,6 +220,12 @@ enum DailyReminderScheduler {
             textInputButtonTitle: String(localized: "Save"),
             textInputPlaceholder: String(localized: "Today's weight", comment: "Weigh-in reply field placeholder")
         )
+        let eatBox = UNNotificationAction(
+            identifier: eatBoxAction,
+            title: String(localized: "Eat a prep box", comment: "Meal reminder action — logs one meal-prep box from the fridge"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "shippingbox.fill")
+        )
         let supplementTaken = UNNotificationAction(
             identifier: supplementTakenAction,
             title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
@@ -210,6 +236,8 @@ enum DailyReminderScheduler {
             UNNotificationCategory(identifier: supplementCategoryID, actions: [supplementTaken], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealCategoryID, actions: [scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealRepeatCategoryID, actions: [repeatMeal, scan], intentIdentifiers: []),
+            UNNotificationCategory(identifier: mealBoxCategoryID, actions: [eatBox, scan], intentIdentifiers: []),
+            UNNotificationCategory(identifier: mealRepeatBoxCategoryID, actions: [eatBox, repeatMeal, scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: workoutCategoryID, actions: [startWorkout], intentIdentifiers: []),
             UNNotificationCategory(identifier: weighInCategoryID, actions: [logWeight], intentIdentifiers: []),
         ]
@@ -220,6 +248,7 @@ enum DailyReminderScheduler {
     private static func content(
         for reminder: DailyReminderEngine.Planned,
         profile: UserProfile,
+        hasBox: Bool,
         calendar: Calendar
     ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
@@ -268,15 +297,25 @@ enum DailyReminderScheduler {
                 content.categoryIdentifier = mealRepeatCategoryID
             }
         }
+        if hasBox, reminder.kind == .lunch || reminder.kind == .dinner {
+            content.categoryIdentifier = content.categoryIdentifier == mealRepeatCategoryID
+                ? mealRepeatBoxCategoryID
+                : mealBoxCategoryID
+        }
         return content
     }
 
     /// One supplement keeps its name as the title; several due at the
-    /// same time share one notification listing each with its dose.
-    private static func supplementContent(for supplements: [Supplement]) -> UNMutableNotificationContent {
+    /// same time share one notification listing each with its dose. One
+    /// that rings with a meal or weigh-in reminder stacks under it,
+    /// silent, so the pair sounds once.
+    private static func supplementContent(
+        for supplements: [Supplement],
+        joining anchor: ReminderMergeEngine.Anchor?
+    ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.sound = .default
-        content.threadIdentifier = NotificationService.dailyIDPrefix + "supplement"
+        content.sound = anchor == nil ? .default : nil
+        content.threadIdentifier = anchor?.thread ?? NotificationService.dailyIDPrefix + "supplement"
         if supplements.count == 1, let supplement = supplements.first {
             content.title = supplement.name
             content.body = supplement.dose.isEmpty

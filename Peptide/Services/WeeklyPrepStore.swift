@@ -132,6 +132,24 @@ final class WeeklyPrepStore {
         return WeeklyPrepEngine.sorted(kept, recipes: recipes, calendar: calendar)
     }
 
+    /// Fridge boxes still good on `day`, soonest eat-by first. Visible
+    /// boxes include expired ones kept to be thrown out; those are never
+    /// offered as a meal.
+    func freshBoxes(on day: Date, calendar: Calendar = .current) -> [PrepBoxBatch] {
+        visibleBoxes(now: day, calendar: calendar).filter { batch in
+            guard !batch.isFrozen else { return false }
+            let eatBy = WeeklyPrepEngine.eatBy(batch, fridgeDays: recipes[batch.recipeID]?.fridgeDays, calendar: calendar)
+            return WeeklyPrepEngine.freshness(eatBy: eatBy, now: day, calendar: calendar) != .expired
+        }
+    }
+
+    /// The box to eat on `day`: the one picked in last night's close
+    /// while it's still good, else the soonest eat-by.
+    func boxToEat(on day: Date, planned: UUID?, calendar: Calendar = .current) -> PrepBoxBatch? {
+        let fresh = freshBoxes(on: day, calendar: calendar)
+        return fresh.first { $0.id == planned } ?? fresh.first
+    }
+
     /// Eaten or thrown out: one box fewer.
     func removeOne(_ batchID: UUID) {
         boxes = WeeklyPrepEngine.removingOne(from: boxes, id: batchID)

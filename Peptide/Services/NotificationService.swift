@@ -430,7 +430,8 @@ final class NotificationService {
             entries: entries,
             now: Date(),
             calendar: calendar,
-            occupied: doseReminderSlots
+            occupied: doseReminderSlots,
+            anchors: DailyReminderScheduler.mergeAnchors(DailyReminderSettings.load(training: nil))
         )
         for reminder in HabitReminderEngine.batched(planned) {
             let trigger = UNCalendarNotificationTrigger(
@@ -439,7 +440,7 @@ final class NotificationService {
             )
             let request = UNNotificationRequest(
                 identifier: reminder.id,
-                content: habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0),
+                content: habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0, joining: reminder.joined),
                 trigger: trigger
             )
             do {
@@ -474,7 +475,13 @@ final class NotificationService {
 
     /// One habit reads as itself; several due at once share one banner
     /// that names them. All habit reminders stack in one thread.
-    private func habitReminderContent(for habits: [Habit], hour: Int) -> UNMutableNotificationContent {
+    /// One that rings with a meal or weigh-in reminder stacks under it,
+    /// silent, so the pair sounds once.
+    private func habitReminderContent(
+        for habits: [Habit],
+        hour: Int,
+        joining anchor: ReminderMergeEngine.Anchor?
+    ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         let ids = habits.map(\.id.uuidString)
         if habits.count == 1, let habit = habits.first {
@@ -491,8 +498,8 @@ final class NotificationService {
             content.body = habits.map(\.name).formatted(.list(type: .and))
             content.userInfo = ["habitIds": ids, "deeplink": "peptidex://habits"]
         }
-        content.sound = .default
-        content.threadIdentifier = "atlas.habits"
+        content.sound = anchor == nil ? .default : nil
+        content.threadIdentifier = anchor?.thread ?? "atlas.habits"
         return content
     }
 
