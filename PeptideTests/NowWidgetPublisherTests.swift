@@ -31,6 +31,16 @@ final class NowWidgetPublisherTests: XCTestCase {
         NowWidgetPublisher.snapshot(for: input ?? lunchDay, on: date, calendar: calendar)
     }
 
+    /// The items for `date`'s own day, without the next morning.
+    private func todayItems(on date: Date, _ input: NowActionEngine.Input? = nil) -> [NowWidgetSnapshot.Item] {
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) ?? date
+        return make(on: date, input).items.filter { $0.startsAt < midnight }
+    }
+
+    private func dec2(_ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: hour, minute: minute)) ?? Date()
+    }
+
     func test_firstItemStartsAtTheDayStart() {
         XCTAssertEqual(make(on: dec1(11, 7)).items.first?.startsAt, calendar.startOfDay(for: dec1(11)))
     }
@@ -40,7 +50,7 @@ final class NowWidgetPublisherTests: XCTestCase {
     }
 
     func test_itemsChangeOnlyWhenTheTopActionDoes() {
-        let items = make(on: dec1(11, 7)).items
+        let items = todayItems(on: dec1(11, 7))
         XCTAssertEqual(items.map(\.isDue), [false, true, true, false, true, true])
         for (lhs, rhs) in zip(items, items.dropFirst()) {
             XCTAssertTrue(lhs.title != rhs.title || lhs.detail != rhs.detail || lhs.isDue != rhs.isDue)
@@ -54,6 +64,11 @@ final class NowWidgetPublisherTests: XCTestCase {
             result.item(at: dec1(13, 59))?.systemImage,
             NowActionEngine.Kind.meal(.lunch, box: nil, beforeDose: false).systemImage
         )
+    }
+
+    func test_laterItem_namesItsTimeInTheCalendarsZone() {
+        let detail = make(on: dec1(11)).item(at: dec1(11))?.detail ?? ""
+        XCTAssertTrue(detail.contains("12:30"), detail)
     }
 
     func test_dueItemsStartOnTheirLeadTime() {
@@ -80,19 +95,48 @@ final class NowWidgetPublisherTests: XCTestCase {
         let spring = calendar.date(from: DateComponents(year: 2027, month: 3, day: 28, hour: 12)) ?? Date()
         let items = NowWidgetPublisher.snapshot(for: lunchDay, on: spring, calendar: calendar).items
         XCTAssertEqual(items.map(\.startsAt), items.map(\.startsAt).sorted())
-        XCTAssertEqual(items.count, 6)
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: spring)) ?? spring
+        XCTAssertEqual(items.filter { $0.startsAt < midnight }.count, 6)
     }
 
-    func test_expiresAtMidnight() {
+    func test_expiresAtNextNoon() {
         let result = make(on: dec1(22))
-        XCTAssertEqual(result.validUntil, calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: dec1(22))))
+        XCTAssertEqual(result.validUntil, dec2(12))
         XCTAssertNil(result.item(at: result.validUntil))
+    }
+
+    func test_nextMorning_weighInComesDueWithoutTheApp() {
+        let result = make(on: dec1(22))
+        let early = result.item(at: dec2(6))
+        XCTAssertEqual(early?.title, NowActionEngine.Kind.weighIn.title)
+        XCTAssertEqual(early?.isDue, false)
+        let due = result.item(at: dec2(7, 5))
+        XCTAssertEqual(due?.title, NowActionEngine.Kind.weighIn.title)
+        XCTAssertEqual(due?.isDue, true)
+    }
+
+    func test_nextMorning_keepsNoDosesOrBoxes() {
+        var input = lunchDay
+        input.box = "Kycklinggryta"
+        input.openDoses = [NowActionEngine.Dose(name: "Magnesium", entryID: UUID(), minute: 21 * 60)]
+        let morning = NowWidgetPublisher.nextMorning(after: input)
+        XCTAssertTrue(morning.openDoses.isEmpty)
+        XCTAssertNil(morning.box)
+        XCTAssertEqual(morning.weighInMinute, input.weighInMinute)
+    }
+
+    func test_breakfastBeforeDose_isSensitive() {
+        var input = lunchDay
+        input.loggedMeals = []
+        input.openDoses = [NowActionEngine.Dose(name: "Elvanse", entryID: UUID(), minute: 7 * 60)]
+        let breakfast = make(on: dec1(9), input).items.first { $0.systemImage == "sunrise.fill" }
+        XCTAssertEqual(breakfast?.isSensitive, true)
     }
 
     func test_dayDone_singleDoneItem() {
         var input = lunchDay
         input.loggedMeals = [.breakfast, .lunch, .dinner]
-        let items = make(on: dec1(21), input).items
+        let items = todayItems(on: dec1(21), input)
         XCTAssertEqual(items.count, 1)
         XCTAssertEqual(items.first?.systemImage, "checkmark")
     }

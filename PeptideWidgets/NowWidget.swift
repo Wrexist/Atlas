@@ -32,19 +32,30 @@ struct NowTimelineProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (NowEntry) -> Void) {
         guard !context.isPreview else { return completion(.placeholder) }
         let now = Date.now
-        completion(NowEntry(date: now, item: Self.load()?.item(at: now)))
+        guard case .loaded(let snapshot) = Self.load() else {
+            return completion(NowEntry(date: now, item: nil))
+        }
+        completion(NowEntry(date: now, item: snapshot.item(at: now)))
     }
 
-    /// One entry per change of the top action, written ahead by the app.
-    /// Past midnight the plan is stale, so the timeline ends there and
-    /// the widget asks to open Atlas until the app writes a new one (the
-    /// plan needs Today's data, which only the open app reads). A file
-    /// that can't be read yet, before first unlock, is retried.
+    /// One entry per change of the top action, written ahead by the app
+    /// through the next morning. Past that the plan is stale, so the
+    /// timeline ends and the widget asks to open Atlas until the app
+    /// writes a new one (the plan needs Today's data, which only the open
+    /// app reads). No file yet waits for the app's write, which reloads
+    /// the widget; a file that can't be read yet, before first unlock,
+    /// is retried.
     func getTimeline(in context: Context, completion: @escaping (Timeline<NowEntry>) -> Void) {
         let now = Date.now
-        guard let snapshot = Self.load() else {
+        let snapshot: NowWidgetSnapshot
+        switch Self.load() {
+        case .missing:
+            return completion(Timeline(entries: [NowEntry(date: now, item: nil)], policy: .never))
+        case .unreadable:
             let retry = now.addingTimeInterval(TimeInterval(WidgetStore.unreadableRetryMinutes * 60))
             return completion(Timeline(entries: [NowEntry(date: now, item: nil)], policy: .after(retry)))
+        case .loaded(let loaded):
+            snapshot = loaded
         }
         guard now < snapshot.validUntil else {
             return completion(Timeline(entries: [NowEntry(date: now, item: nil)], policy: .never))
@@ -57,15 +68,21 @@ struct NowTimelineProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: .never))
     }
 
-    private static func load() -> NowWidgetSnapshot? {
+    private enum LoadResult {
+        case loaded(NowWidgetSnapshot)
+        case missing
+        case unreadable
+    }
+
+    private static func load() -> LoadResult {
         guard let url = NowWidgetSnapshot.fileURL,
               FileManager.default.fileExists(atPath: url.path)
-        else { return nil }
+        else { return .missing }
         do {
-            return try NowWidgetSnapshot.decoded(from: Data(contentsOf: url))
+            return .loaded(try NowWidgetSnapshot.decoded(from: Data(contentsOf: url)))
         } catch {
             log.error("now snapshot unreadable: \(error.localizedDescription, privacy: .public)")
-            return nil
+            return .unreadable
         }
     }
 }
@@ -74,7 +91,9 @@ struct NowTimelineProvider: TimelineProvider {
 
 private extension NowEntry {
     var isSensitive: Bool { item?.isSensitive ?? false }
-    var glyph: String { item?.systemImage ?? "sparkles" }
+    /// A pills icon alone gives a dose away on a locked lock screen, so
+    /// a sensitive item shows a neutral one.
+    var glyph: String { isSensitive ? "checklist" : item?.systemImage ?? "sparkles" }
     var title: String { item?.title ?? String(localized: "Open Atlas to plan today") }
     var eyebrow: LocalizedStringKey { item?.isDue == false ? "Next" : "Now" }
 }

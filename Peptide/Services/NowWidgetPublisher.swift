@@ -13,6 +13,8 @@ final class NowWidgetPublisher {
     private var lastPublished: NowWidgetSnapshot?
     private var lastInput: NowActionEngine.Input?
     private var lastDay: Date?
+    /// The latest publish; an older one finishing late is dropped.
+    private var generation = 0
 
     private init() {}
 
@@ -21,10 +23,19 @@ final class NowWidgetPublisher {
         // The whole day is derived from the input alone, so an unchanged
         // input on the same day needs no work at all.
         guard input != lastInput || day != lastDay else { return }
-        let snapshot = Self.snapshot(for: input, on: now, calendar: calendar)
         lastInput = input
         lastDay = day
-        guard snapshot != lastPublished, let url = NowWidgetSnapshot.fileURL else { return }
+        generation += 1
+        let current = generation
+        // Two days of minutes through the engine: off the main thread.
+        Task.detached(priority: .utility) {
+            let snapshot = Self.snapshot(for: input, on: now, calendar: calendar)
+            await self.write(snapshot, generation: current)
+        }
+    }
+
+    private func write(_ snapshot: NowWidgetSnapshot, generation: Int) {
+        guard generation == self.generation, snapshot != lastPublished, let url = NowWidgetSnapshot.fileURL else { return }
         do {
             // The widget reads this on the Lock Screen, while the device is locked.
             try snapshot.encoded().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -44,6 +55,7 @@ final class NowWidgetPublisher {
     func clear() {
         lastPublished = nil
         lastInput = nil
+        generation += 1
         if let url = NowWidgetSnapshot.fileURL {
             try? FileManager.default.removeItem(at: url)
         }
@@ -51,21 +63,39 @@ final class NowWidgetPublisher {
     }
 
     /// The whole of `date`'s day, one item per change of the top action,
-    /// from midnight to midnight. Built from the day's start rather than
-    /// from now, so the same input always gives the same snapshot. Walks
-    /// real minutes, so a daylight-saving day stays in time order.
+    /// then the next morning until noon, planned from the same reminder
+    /// times with nothing logged yet, so the 07:30 weigh-in shows before
+    /// the app is opened. Built from the day's start rather than from
+    /// now, so the same input always gives the same snapshot. Walks real
+    /// minutes, so a daylight-saving day stays in time order.
     /// Pure, internal for the tests.
-    static func snapshot(
+    nonisolated static func snapshot(
         for input: NowActionEngine.Input,
         on date: Date,
         calendar: Calendar = .current
     ) -> NowWidgetSnapshot {
         let dayStart = calendar.startOfDay(for: date)
         let midnight = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        let noon = calendar.date(byAdding: .hour, value: morningHours, to: midnight) ?? midnight
+        var items = walk(input, from: dayStart, to: midnight, calendar: calendar)
+        items += walk(nextMorning(after: input), from: midnight, to: noon, calendar: calendar)
+        return NowWidgetSnapshot(items: items, validUntil: noon)
+    }
+
+    /// How far into the next day the snapshot plans without the app.
+    nonisolated static let morningHours = 12
+
+    /// One item per change of the top action between `start` and `end`.
+    private nonisolated static func walk(
+        _ input: NowActionEngine.Input,
+        from start: Date,
+        to end: Date,
+        calendar: Calendar
+    ) -> [NowWidgetSnapshot.Item] {
         var items: [NowWidgetSnapshot.Item] = []
         var previous: NowActionEngine.Action?
-        var moment = dayStart
-        while moment < midnight {
+        var moment = start
+        while moment < end {
             let action = NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(moment, calendar: calendar)).first
             if items.isEmpty || action != previous {
                 items.append(item(action, startsAt: moment, calendar: calendar))
@@ -73,10 +103,23 @@ final class NowWidgetPublisher {
             }
             moment.addTimeInterval(60)
         }
-        return NowWidgetSnapshot(items: items, validUntil: midnight)
+        return items
     }
 
-    private static func item(_ action: NowActionEngine.Action?, startsAt: Date, calendar: Calendar) -> NowWidgetSnapshot.Item {
+    /// Tomorrow as far as today knows it: the same reminder times and
+    /// counted meals, nothing logged. Doses, training and boxes need the
+    /// app's data, so they wait until it's opened.
+    nonisolated static func nextMorning(after input: NowActionEngine.Input) -> NowActionEngine.Input {
+        NowActionEngine.Input(
+            countedMeals: input.countedMeals,
+            mealMinutes: input.mealMinutes,
+            weighInMinute: input.weighInMinute,
+            workoutMinute: input.workoutMinute,
+            waterDone: true
+        )
+    }
+
+    private nonisolated static func item(_ action: NowActionEngine.Action?, startsAt: Date, calendar: Calendar) -> NowWidgetSnapshot.Item {
         guard let action else {
             return NowWidgetSnapshot.Item(
                 startsAt: startsAt,
@@ -103,7 +146,8 @@ private extension NowActionEngine.Kind {
     /// the lock screen hides it until the phone is unlocked.
     var isSensitive: Bool {
         switch self {
-        case .dose, .eatNow(_?), .meal(_, _?, _): true
+        // "Before your dose" gives a dose schedule away too.
+        case .dose, .eatNow(_?), .meal(_, _?, _), .meal(_, _, true): true
         default: false
         }
     }

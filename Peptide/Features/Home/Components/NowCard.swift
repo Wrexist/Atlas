@@ -139,7 +139,7 @@ extension NowActionEngine.Action {
         guard !isDue, let minute,
               let planned = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
         else { return nil }
-        return planned.formatted(date: .omitted, time: .shortened)
+        return planned.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
     }
 }
 

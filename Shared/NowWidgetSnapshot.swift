@@ -17,10 +17,11 @@ struct NowWidgetSnapshot: Codable, Equatable, Sendable {
         let isSensitive: Bool
     }
 
-    /// In time order, the first at the day's start. Never empty: a day
-    /// with nothing left has a "Nothing left for today" item.
+    /// In time order, the first at the day's start, then the next
+    /// morning's. Never empty: a day with nothing left has a "Nothing
+    /// left for today" item.
     let items: [Item]
-    /// The next midnight: past it the timeline is yesterday's.
+    /// Noon the next day: past it the timeline is yesterday's.
     let validUntil: Date
 
     /// The item showing at `date`, or nil past `validUntil`.
