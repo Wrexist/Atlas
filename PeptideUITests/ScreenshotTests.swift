@@ -1102,9 +1102,10 @@ final class ScreenshotTests: XCTestCase {
             if findByScrolling(glass) {
                 glass.tap()
                 glass.tap()
-                captureNow(named: "water-\(appearance)-01-today-rising", after: 0.1)
-                capture(named: "water-\(appearance)-02-today-toast")
+                // The toast closes 5 s after the last tap and CI captures
+                // are slow, so take the minus before the settled shot.
                 let undo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove")).firstMatch
+                captureNow(named: "water-\(appearance)-01-today-rising", after: 0.1)
                 if undo.waitForExistence(timeout: 2) { undo.tap() }
                 capture(named: "water-\(appearance)-03-today-undo")
             }
