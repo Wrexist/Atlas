@@ -195,13 +195,9 @@ enum NutritionMath {
             }
         }
 
-        /// The preset closest to a stored `primaryGoal` raw value, used to
-        /// flag the recommended chip. Recomp and unknown goals land on
+        /// The preset closest to a calorie strategy, whose fallback stands
+        /// in for the recommendation without body stats. Recomp lands on
         /// `.maintain`.
-        static func matching(goalRaw: String?) -> Preset {
-            matching(GoalIntent(goalRaw: goalRaw))
-        }
-
         static func matching(_ intent: GoalIntent) -> Preset {
             switch intent {
             case .deficit:               return .loseFat
@@ -213,13 +209,15 @@ enum NutritionMath {
 
     /// Targets for a one-tap preset. Personalised from body metrics when
     /// they're complete; otherwise the preset's fixed fallback. Never nil,
-    /// so the editor can always apply a tapped preset.
+    /// so the editor can always apply a tapped preset. With a `phase` the
+    /// preset is planned from its rate instead of the goal's percentage.
     static func presetTargets(
         _ preset: Preset,
         for metrics: BodyMetrics,
-        maintenanceKcal: Double? = nil
+        maintenanceKcal: Double? = nil,
+        phase: DietPhase? = nil
     ) -> NutritionTargets {
-        recommendedTargets(for: metrics, goalRaw: preset.goalRaw, maintenanceKcal: maintenanceKcal)
+        recommendedTargets(for: metrics, goalRaw: preset.goalRaw, maintenanceKcal: maintenanceKcal, phase: phase)
             ?? preset.fallback
     }
 

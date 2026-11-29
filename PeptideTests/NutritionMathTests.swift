@@ -220,10 +220,10 @@ final class NutritionMathTests: XCTestCase {
     /// A stored goal maps to the matching preset chip; unknown / recomp
     /// goals land on maintain.
     func test_presetMatching_mapsGoalRaw() {
-        XCTAssertEqual(NutritionMath.Preset.matching(goalRaw: "loseFat"), .loseFat)
-        XCTAssertEqual(NutritionMath.Preset.matching(goalRaw: "buildMuscle"), .buildMuscle)
-        XCTAssertEqual(NutritionMath.Preset.matching(goalRaw: "getStronger"), .buildMuscle)
-        XCTAssertEqual(NutritionMath.Preset.matching(goalRaw: "recomp"), .maintain)
-        XCTAssertEqual(NutritionMath.Preset.matching(goalRaw: nil), .maintain)
+        XCTAssertEqual(NutritionMath.Preset.matching(NutritionMath.GoalIntent(goalRaw: "loseFat")), .loseFat)
+        XCTAssertEqual(NutritionMath.Preset.matching(NutritionMath.GoalIntent(goalRaw: "buildMuscle")), .buildMuscle)
+        XCTAssertEqual(NutritionMath.Preset.matching(NutritionMath.GoalIntent(goalRaw: "getStronger")), .buildMuscle)
+        XCTAssertEqual(NutritionMath.Preset.matching(NutritionMath.GoalIntent(goalRaw: "recomp")), .maintain)
+        XCTAssertEqual(NutritionMath.Preset.matching(NutritionMath.GoalIntent(goalRaw: nil)), .maintain)
     }
 }

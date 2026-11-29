@@ -29,7 +29,7 @@ enum ProfileMergeEngine {
         merged.trainingPreferences = merged.trainingPreferences ?? other.trainingPreferences
         mergeGoalDate(from: other, into: &merged)
         merged.program = mergeProgram(primary.program, other.program)
-        merged.dietPhase = [primary.dietPhase, other.dietPhase].compactMap { $0 }.max { $0.updatedAt < $1.updatedAt }
+        merged.dietPhase = newerDietPhase(primary.dietPhase, other.dietPhase)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -246,6 +246,17 @@ enum ProfileMergeEngine {
             )
         }
 
+        /// The diet phase carries its own timestamp, so the newer one wins
+        /// whichever device changed it.
+        static var dietPhase: BlobField {
+            BlobField(
+                changed: { $0.dietPhase != $1.dietPhase },
+                rebase: { merged, _, remote in
+                    merged.dietPhase = ProfileMergeEngine.newerDietPhase(merged.dietPhase, remote.dietPhase)
+                }
+            )
+        }
+
         /// A set of ids (favourites): this device's adds and removals since
         /// `baseline` replayed onto `remote`, so two devices hearting
         /// different things both keep theirs.
@@ -299,6 +310,12 @@ enum ProfileMergeEngine {
 
     /// The newer goal-date choice wins, a cleared date included. Rows
     /// that predate the timestamp keep the old first-non-nil rule.
+    /// The phase changed last, from whichever device; a tie keeps `mine`.
+    static func newerDietPhase(_ mine: DietPhase?, _ theirs: DietPhase?) -> DietPhase? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        return theirs.updatedAt > mine.updatedAt ? theirs : mine
+    }
+
     static func mergeGoalDate(from other: UserProfile, into merged: inout UserProfile) {
         guard let theirs = other.goalDateUpdatedAt else {
             if merged.goalDateUpdatedAt == nil { merged.goalDate = merged.goalDate ?? other.goalDate }
@@ -341,7 +358,7 @@ enum ProfileMergeEngine {
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
-            .minimumDay, .program, .of(\.dietPhase),
+            .minimumDay, .program, .dietPhase,
         ]
     }
 

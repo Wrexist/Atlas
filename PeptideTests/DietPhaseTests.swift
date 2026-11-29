@@ -97,12 +97,6 @@ final class DietPhaseTests: XCTestCase {
         XCTAssertEqual(DietPhase.Direction.gain.allowedBasisPoints.upperBound, 100)
     }
 
-    func test_starting_followsTheGoal() {
-        XCTAssertEqual(DietPhase.starting(goalRaw: "loseFat", now: now).direction, .lose)
-        XCTAssertEqual(DietPhase.starting(goalRaw: "buildMuscle", now: now).weeklyBasisPoints, 25)
-        XCTAssertEqual(DietPhase.starting(goalRaw: nil, now: now).direction, .maintain)
-    }
-
     // MARK: - Sync
 
     func test_storedProfile_roundTrip_keepsDietPhase() throws {
@@ -128,6 +122,30 @@ final class DietPhaseTests: XCTestCase {
 
         XCTAssertEqual(ProfileMergeEngine.reconcile(primary, with: other).dietPhase, newer)
         XCTAssertEqual(ProfileMergeEngine.reconcile(other, with: primary).dietPhase, newer)
+    }
+
+    func test_rebasing_bothDevicesChangedPhase_keepsTheNewer() {
+        var baseline = UserProfile.fresh
+        baseline.dietPhase = phase(.maintain)
+        var local = baseline
+        local.dietPhase = DietPhase(direction: .lose, weeklyBasisPoints: 50, updatedAt: now.addingTimeInterval(60))
+        var remote = baseline
+        let newer = DietPhase(direction: .gain, weeklyBasisPoints: 25, updatedAt: now.addingTimeInterval(120))
+        remote.dietPhase = newer
+
+        XCTAssertEqual(ProfileMergeEngine.rebasing(local: local, baseline: baseline, remote: remote).dietPhase, newer)
+    }
+
+    func test_rebasing_olderRemotePhase_keepsTheLocalChange() {
+        var baseline = UserProfile.fresh
+        baseline.dietPhase = phase(.maintain)
+        var local = baseline
+        let newer = DietPhase(direction: .lose, weeklyBasisPoints: 50, updatedAt: now.addingTimeInterval(120))
+        local.dietPhase = newer
+        var remote = baseline
+        remote.dietPhase = DietPhase(direction: .gain, weeklyBasisPoints: 25, updatedAt: now.addingTimeInterval(60))
+
+        XCTAssertEqual(ProfileMergeEngine.rebasing(local: local, baseline: baseline, remote: remote).dietPhase, newer)
     }
 
     // MARK: - Check-in pace

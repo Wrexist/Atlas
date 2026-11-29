@@ -299,9 +299,9 @@ struct WeeklyCheckInCard: View {
 
     // MARK: - Formatting
 
-    private func signedWeight(_ kg: Double) -> String {
+    private func signedWeight(_ kg: Double, fractionDigits: ClosedRange<Int> = 1...1) -> String {
         let sign = kg > 0 ? "+" : (kg < 0 ? "−" : "±")
-        return "\(sign)\(unit.weightValue(abs(kg), fractionDigits: 1...1)) \(unit.weightSuffix)"
+        return "\(sign)\(unit.weightValue(abs(kg), fractionDigits: fractionDigits)) \(unit.weightSuffix)"
     }
 
     private func changeText(_ weight: WeeklyCheckIn.Weight) -> String {
@@ -319,9 +319,12 @@ struct WeeklyCheckInCard: View {
     private func paceText(_ pace: WeeklyCheckIn.Pace) -> String {
         switch pace {
         case .measured(let verdict, let planned):
-            let plan = signedWeight(planned)
+            // Small plans read as "−0.20 kg", not a rounded "−0.2 kg".
+            let plan = signedWeight(planned, fractionDigits: abs(planned) < 0.25 ? 2...2 : 1...1)
             return switch verdict {
             case .ahead: String(localized: "Ahead of plan (\(plan) a week)")
+            // Maintaining plans no change, so there's no number to show.
+            case .onTrack where planned == 0: String(localized: "On track")
             case .onTrack: String(localized: "On track (\(plan) a week)")
             case .behind: String(localized: "Behind plan (\(plan) a week)")
             case .drifting: String(localized: "Drifting from your weight")

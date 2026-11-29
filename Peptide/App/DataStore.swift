@@ -1341,14 +1341,12 @@ final class DataStore {
         _ targets: NutritionTargets,
         adaptive: AdaptiveTargetsSetting,
         checklistGoals: DailyChecklistGoals,
-        dietPhase: DietPhase
+        dietPhase: DietPhase?
     ) {
         profile.checklistGoals = checklistGoals
-        // An unchanged phase keeps its timestamp, so it can't win a sync
-        // over a phase another device really changed.
-        if !(profile.dietPhase?.isSame(as: dietPhase) ?? false) {
-            profile.dietPhase = dietPhase
-        }
+        // Nil leaves the saved phase, and its timestamp, alone, so an
+        // untouched editor can't win a sync over another device's change.
+        if let dietPhase { profile.dietPhase = dietPhase }
         updateNutritionTargets(targets, adaptive: adaptive)
     }
 

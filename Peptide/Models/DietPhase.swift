@@ -80,17 +80,6 @@ struct DietPhase: Codable, Equatable, Sendable {
         self.updatedAt = updatedAt
     }
 
-    /// The phase a profile without one starts from: its stated goal's
-    /// direction at the default rate.
-    static func starting(goalRaw: String?, now: Date) -> DietPhase {
-        let direction: Direction = switch NutritionMath.GoalIntent(goalRaw: goalRaw) {
-        case .deficit: .lose
-        case .surplus: .gain
-        case .recomp, .maintenance: .maintain
-        }
-        return DietPhase(direction: direction, updatedAt: now)
-    }
-
     /// The weekly rate as a fraction of body weight (0.005 = 0.5 %).
     var weeklyFraction: Double { Double(weeklyBasisPoints) / 10_000 }
 

@@ -1092,7 +1092,7 @@ private struct ProfileExtension: Codable {
     /// blob rather than a new column.
     var minimumDay: MinimumDay? = nil
     /// The training period's start and length, likewise small.
-    var program: ProgramPlan? = nil,
+    var program: ProgramPlan? = nil
     /// Lose, gain or maintain and the weekly rate, likewise small.
     var dietPhase: DietPhase? = nil
 
