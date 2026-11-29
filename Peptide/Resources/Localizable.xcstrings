@@ -36195,16 +36195,6 @@
         }
       }
     },
-    "Subtracts %lld kcal from that day's totals. This can't be undone.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drar av %lld kcal från summan för den dagen. Det går inte att ångra."
-          }
-        }
-      }
-    },
     "Sugars": {
       "localizations": {
         "sv": {
@@ -57369,6 +57359,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det här räknas"
+          }
+        }
+      }
+    },
+    "Logged %@ again": {
+      "comment": "Toast after Log again in the meal diary. The value is the meal's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggade %@ igen"
+          }
+        }
+      }
+    },
+    "Deleted %@": {
+      "comment": "Toast after deleting a meal from the diary. The value is the meal's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raderade %@"
           }
         }
       }
