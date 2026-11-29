@@ -21,9 +21,9 @@ struct MacroSummaryRow: View {
     /// Exact fluid ounces, so a metric +1 L is 33.81 oz rather than a
     /// rounded 34 (which read back as 1005 mL).
     let onAddWater: (Double) -> Void
-    /// Non-nil while the last quick-add can still be undone; shows an
-    /// Undo chip beside the quick-adds.
-    let onUndoWater: (() -> Void)?
+    /// Takes back the newest quick-add, or a glass, from the day. Nil
+    /// hides the minus (a read-only surface).
+    let onRemoveWater: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -42,14 +42,14 @@ struct MacroSummaryRow: View {
         unit: MeasurementUnit,
         waterTargetOz: Double,
         onAddWater: @escaping (Double) -> Void,
-        onUndoWater: (() -> Void)? = nil
+        onRemoveWater: (() -> Void)? = nil
     ) {
         self.targets = targets
         self.consumed = consumed
         self.unit = unit
         self.waterTargetOz = waterTargetOz
         self.onAddWater = onAddWater
-        self.onUndoWater = onUndoWater
+        self.onRemoveWater = onRemoveWater
     }
 
     /// Uncapped: past 1 the ring laps (see `ringFill`).
@@ -130,16 +130,7 @@ struct MacroSummaryRow: View {
             Divider()
                 .overlay(AppColor.glassBorder)
 
-            HStack(spacing: Spacing.sm) {
-                ForEach(quickAddOptions) { option in
-                    quickAddButton(option)
-                }
-                if let onUndoWater {
-                    undoWaterButton(onUndoWater)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
-            }
-            .appAnimation(AppAnimation.springSnappy, value: onUndoWater != nil)
+            waterRow
         }
         .padding(Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,6 +140,29 @@ struct MacroSummaryRow: View {
             if selectedWaterAmount != nil && newValue > oldValue { waterFeedback &+= 1 }
         }
     }
+
+    /// The body filling with the day's water beside the minus and the
+    /// quick-adds. At accessibility sizes the figure takes its own line
+    /// so the chips keep the full width.
+    private var waterRow: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .center, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.md))
+        return layout {
+            WaterBodyFigure(progress: isRevealed ? waterProgress : 0)
+                .frame(height: Self.waterFigureHeight)
+            HStack(spacing: Spacing.sm) {
+                if let onRemoveWater {
+                    removeWaterButton(onRemoveWater)
+                }
+                ForEach(quickAddOptions) { option in
+                    quickAddButton(option)
+                }
+            }
+        }
+    }
+
+    private static let waterFigureHeight: CGFloat = 56
 
     /// Same legend style as the ring rows, on the same grid: carbs under
     /// the rings, fat under the Calories / Protein / Water column.
@@ -405,11 +419,17 @@ struct MacroSummaryRow: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func undoWaterButton(_ undo: @escaping () -> Void) -> some View {
-        Button(action: undo) {
-            Image(systemName: "arrow.uturn.backward")
+    /// Stays in place when the day is empty, just dimmed, so the chips
+    /// never shift under a thumb that is tapping minus repeatedly.
+    private func removeWaterButton(_ remove: @escaping () -> Void) -> some View {
+        let hasWater = consumed.waterFluidOunces > 0
+        return Button {
+            Haptics.impact(.light)
+            remove()
+        } label: {
+            Image(systemName: "minus")
                 .font(AppFont.scaled(11, weight: .bold))
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(hasWater ? AppColor.textSecondary : AppColor.textTertiary)
                 .padding(.horizontal, Spacing.md)
                 .padding(.vertical, Spacing.sm)
                 .glassControl(
@@ -421,7 +441,9 @@ struct MacroSummaryRow: View {
                 .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
-        .accessibilityLabel("Undo last water")
+        .disabled(!hasWater)
+        .accessibilityLabel("Remove water")
+        .accessibilityHint("Takes back your last water add, or one glass")
     }
 
     private var accessibilitySummary: String {
