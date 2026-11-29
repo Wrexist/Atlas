@@ -169,6 +169,22 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(session.selectedExercise?.id, session.exercises[1].id)
     }
 
+    func test_swapToDumbbellsWithoutHistory_startsFromTheBarbellLoadPerHand() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        startWorkout(sets: 2)
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        for var set in entry.sets {
+            set.weightKg = 100
+            service.updateSet(set, inExerciseEntryID: entry.id)
+        }
+
+        service.swapExercise(entryID: entry.id, to: try exercise("Dumbbell_Bench_Press"))
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.weightKg), [40, 40])
+    }
+
     func test_finishedExercise_isNotSwapped() throws {
         startWorkout(sets: 1)
         let entry = try XCTUnwrap(service.activeSession?.exercises.first)

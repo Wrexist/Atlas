@@ -25,6 +25,22 @@ enum DeloadEngine {
     /// A lift has stalled when its last this-many sessions brought no progress.
     static let stallSessions = 3
 
+    /// A deload the user turned down: the week it covered and the workout
+    /// they turned it down in.
+    struct Decline: Codable, Equatable, Sendable {
+        let weekStart: Date
+        let sessionID: UUID
+    }
+
+    /// Whether a turned-down deload still holds for a workout at `now`:
+    /// for the rest of that week, except in the workout it was turned down
+    /// in, where the user can still switch back to it.
+    static func isDeclined(_ decline: Decline?, for sessionID: UUID?, now: Date, calendar: Calendar) -> Bool {
+        guard let decline, decline.sessionID != sessionID,
+              let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return false }
+        return thisWeek.start == decline.weekStart
+    }
+
     static func reason(history: [WorkoutSession], now: Date, calendar: Calendar) -> Reason? {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return nil }
         let finished = history

@@ -122,6 +122,70 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertNil(ProgressionEngine.incrementKg(for: .medicineBall, unit: .metric, plates: [25, 5]))
     }
 
+    func test_dumbbellAndStackIncrement_useTheUsersStep() throws {
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .dumbbell, unit: .metric, loadStep: 2.5), 2.5)
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .kettlebell, unit: .metric, loadStep: 1), 1)
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .cable, unit: .metric, loadStep: 5), 5)
+        let pounds = try XCTUnwrap(ProgressionEngine.incrementKg(for: .machine, unit: .imperial, loadStep: 10))
+        XCTAssertEqual(MeasurementUnit.imperial.weightForDisplay(pounds), 10, accuracy: 0.001)
+        XCTAssertEqual(ProgressionEngine.incrementKg(for: .barbell, unit: .metric, loadStep: 5), 2.5,
+                       "A bar moves by its plates, not a rack step")
+    }
+
+    func test_addWeightOnARackStep_offTheGrid_landsOnTheNextStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(14.5, 12), (14.5, 12)]), repRange: 8...12, incrementKg: 2.5, snapsToStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 15)
+    }
+
+    func test_addWeightOnARackStep_onTheGrid_addsOneStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(12.5, 12), (12.5, 12)]), repRange: 8...12, incrementKg: 2.5, snapsToStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 15)
+    }
+
+    func test_addWeightOnAPoundRack_convertedLoad_addsOneStepNotZero() throws {
+        let unit = MeasurementUnit.imperial
+        let step = unit.kilograms(fromDisplayed: 5)
+        let suggestion = try XCTUnwrap(ProgressionEngine.suggestion(
+            previous: sets([(unit.kilograms(fromDisplayed: 50), 12)]), repRange: 8...12, incrementKg: step, snapsToStep: true
+        ))
+        XCTAssertEqual(unit.weightForDisplay(suggestion.weightKg), 55, accuracy: 0.001)
+    }
+
+    func test_addWeightOnABar_offTheStepGrid_addsTheStepWithoutSnapping() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(15, 10)]), repRange: 6...10, incrementKg: 10
+        )
+        XCTAssertEqual(suggestion?.weightKg, 25, "A 15 kg Smith bar loads 25, not the grid's 20")
+    }
+
+    // MARK: - Swapped start load
+
+    func test_swappedLoad_barbellToDumbbell_isAHandsShareOnTheRackStep() {
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .dumbbell, stepKg: 2), 40)
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(85, from: .barbell, to: .dumbbell, stepKg: 2.5), 35)
+    }
+
+    func test_swappedLoad_dumbbellToBarbellOrMachine_scalesBack() {
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(30, from: .dumbbell, to: .barbell, stepKg: 2.5), 75)
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .machine, stepKg: 5), 80)
+    }
+
+    func test_swappedLoad_sameKit_keepsTheLoad() {
+        XCTAssertEqual(ProgressionEngine.swappedLoadKg(61.3, from: .cable, to: .cable, stepKg: 2.5), 61.3)
+    }
+
+    func test_swappedLoad_withoutComparableLoad_isNil() {
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .band, stepKg: nil))
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(100, from: .barbell, to: .bodyweight, stepKg: 0))
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(0, from: .barbell, to: .dumbbell, stepKg: 2))
+        XCTAssertNil(ProgressionEngine.swappedLoadKg(2, from: .barbell, to: .dumbbell, stepKg: 2.5),
+                     "Less than half a step carries nothing over")
+    }
+
     // MARK: - Apply
 
     func test_apply_fillsOnlyPendingWorkingSets() {
@@ -165,6 +229,16 @@ final class ProgressionEngineTests: XCTestCase {
 
     func test_bodyweightSet_keepsTheLoad() {
         XCTAssertNil(ProgressionEngine.nextSetLoad(after: logged(0, 4), targetReps: 10, incrementKg: 0))
+    }
+
+    func test_offGridDumbbellSet_retunesOntoTheRackSteps() {
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(14.5, 6), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 12.5)
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(14.5, 10, rpe: 8), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 15)
+    }
+
+    func test_onGridDumbbellSet_retunesOneFullStep() {
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(15, 6), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 12.5)
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(after: logged(15, 10, rpe: 8), targetReps: 8, incrementKg: 2.5, snapsToStep: true), 17.5)
     }
 
     func test_retuned_movesOnlyPendingSetsStillAtTheOldLoad() {

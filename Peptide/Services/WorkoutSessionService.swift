@@ -52,6 +52,22 @@ final class WorkoutSessionService {
         .string(forKey: WorkoutSessionService.normalSuggestionsKey).flatMap(UUID.init(uuidString:))
 
     private static let normalSuggestionsKey = "workout.normalSuggestionsSessionID"
+    static let deloadDeclineKey = "workout.deloadDecline.v1"
+    /// The week the user turned the deload down, so later workouts that
+    /// week start at normal loads instead of asking again.
+    private var deloadDecline: DeloadEngine.Decline? {
+        get {
+            UserDefaults.standard.data(forKey: Self.deloadDeclineKey)
+                .flatMap { try? JSONDecoder().decode(DeloadEngine.Decline.self, from: $0) }
+        }
+        set {
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else {
+                UserDefaults.standard.removeObject(forKey: Self.deloadDeclineKey)
+                return
+            }
+            UserDefaults.standard.set(data, forKey: Self.deloadDeclineKey)
+        }
+    }
     /// The routine the active workout was started from, for its targets
     /// when the session links no stored routine (a builder session, a
     /// template, or one deleted mid-workout). Saved so a relaunch mid-workout
@@ -112,9 +128,7 @@ final class WorkoutSessionService {
             self.closeIfStale()
             self.closeStaleOrphans()
             if let session = self.activeSession {
-                self.deload = DeloadEngine.reason(
-                    history: SwiftDataRepository.shared.loadWorkoutSessions(), now: session.startedAt, calendar: .current
-                )
+                self.deload = self.dueDeload(now: session.startedAt, sessionID: session.id)
                 await self.refreshReadiness()
             }
         }
@@ -153,7 +167,7 @@ final class WorkoutSessionService {
         // the rest of this workout — reads history as it stands right now.
         cancelFinishAttempt()
         invalidatePreviousSetCache()
-        deload = DeloadEngine.reason(history: SwiftDataRepository.shared.loadWorkoutSessions(), now: now, calendar: .current)
+        deload = dueDeload(now: now, sessionID: nil)
         // Seed from the routine before the session exists, so the weight
         // lookup below still sees the *previous* workout as the newest one.
         let exercises: [WorkoutExerciseEntry] = routine.map { routine in
@@ -378,11 +392,7 @@ final class WorkoutSessionService {
             from: SwiftDataRepository.shared.loadUnfinishedWorkoutSessions()
         )
         invalidatePreviousSetCache()
-        deload = activeSession.flatMap { session in
-            DeloadEngine.reason(
-                history: SwiftDataRepository.shared.loadWorkoutSessions(), now: session.startedAt, calendar: .current
-            )
-        }
+        deload = activeSession.flatMap { dueDeload(now: $0.startedAt, sessionID: $0.id) }
         WorkoutLiveActivityService.shared.reconcile(active: activeSession)
     }
 
@@ -464,10 +474,14 @@ final class WorkoutSessionService {
         let hasLogged = old.sets.contains(where: \.completed)
         let target = targetReps(for: old, in: activeRoutine)
         let seed = lastCompletedSet(forExerciseID: exercise.id)
-        // Without history, a lift on the same kit starts from the load the
-        // old one was set to, rather than an empty bar.
-        let sameKit = ExerciseLibrary.shared.lookup(id: old.exerciseID)?.equipmentKind == exercise.equipmentKind
-        let fallbackKg = sameKit ? pending[0].weightKg : 0
+        // Without history, the new lift starts from the load the old one was
+        // set to, carried over to its kit, rather than an empty bar.
+        let fallbackKg = ExerciseLibrary.shared.lookup(id: old.exerciseID).flatMap { oldExercise in
+            ProgressionEngine.swappedLoadKg(
+                pending[0].weightKg, from: oldExercise.equipmentKind, to: exercise.equipmentKind,
+                stepKg: incrementKg(for: exercise.equipmentKind)
+            )
+        } ?? 0
         var entry = WorkoutExerciseEntry(
             id: hasLogged ? UUID() : old.id,
             exerciseID: exercise.id,
@@ -806,20 +820,28 @@ final class WorkoutSessionService {
         guard let suggestion = ProgressionEngine.suggestion(
             previous: progressionBaselineSets(forExerciseID: id),
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
-            incrementKg: increment
+            incrementKg: increment,
+            snapsToStep: exercise?.equipmentKind.loadStepKind != nil
         ) else { return nil }
         guard let adjustment, let increment else { return suggestion }
         return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)
     }
 
-    /// The exercise's smallest load jump in kilograms, from its equipment
-    /// and the user's lightest plates; nil where load isn't comparable.
+    /// The exercise's smallest load jump in kilograms, from its equipment,
+    /// the user's lightest plates and their dumbbell and stack steps; nil
+    /// where load isn't comparable.
     func incrementKg(forExerciseID id: String) -> Double? {
+        incrementKg(for: ExerciseLibrary.shared.lookup(id: id)?.equipmentKind ?? .other)
+    }
+
+    private func incrementKg(for equipment: EquipmentKind) -> Double? {
         let profile = DataStore.current?.profile
         let unit = profile?.bodyMetrics.unit ?? .metric
-        let plates = (profile?.trainingPreferences ?? TrainingPreferences()).plates(for: unit)
-        let equipment = ExerciseLibrary.shared.lookup(id: id)?.equipmentKind ?? .other
-        return ProgressionEngine.incrementKg(for: equipment, unit: unit, plates: plates)
+        let preferences = profile?.trainingPreferences ?? TrainingPreferences()
+        return ProgressionEngine.incrementKg(
+            for: equipment, unit: unit, plates: preferences.plates(for: unit),
+            loadStep: equipment.loadStepKind.map { preferences.loadStep($0, unit: unit) }
+        )
     }
 
     /// A planned set missed or beaten by two reps moves the exercise's
@@ -831,7 +853,10 @@ final class WorkoutSessionService {
               let next = entry.sets.first(where: { !$0.completed && !$0.isWarmup && $0.supportsRepLogging
                       && abs($0.weightKg - set.weightKg) < 0.01 }),
               let increment = incrementKg(forExerciseID: entry.exerciseID),
-              let load = ProgressionEngine.nextSetLoad(after: set, targetReps: next.reps, incrementKg: increment)
+              let load = ProgressionEngine.nextSetLoad(
+                  after: set, targetReps: next.reps, incrementKg: increment,
+                  snapsToStep: ExerciseLibrary.shared.lookup(id: entry.exerciseID)?.equipmentKind.loadStepKind != nil
+              )
         else { return entry.sets }
         return ProgressionEngine.retuned(entry.sets, fromKg: set.weightKg, toKg: load)
     }
@@ -862,12 +887,25 @@ final class WorkoutSessionService {
     ) -> ProgressionEngine.Adjustment? {
         guard let adjustment, autoProgression else { return nil }
         let lowersASet = exercises.contains { entry in
-            progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: adjustment) != nil
+            let target = targetReps(for: entry, in: routine)
+            guard let adjusted = progression(for: entry.exerciseID, targetReps: target, adjustment: adjustment),
+                  let normal = progression(for: entry.exerciseID, targetReps: target, adjustment: nil)
+            else { return false }
+            return adjusted.weightKg < normal.weightKg - 0.01 || adjusted.reps < normal.reps
         }
         return lowersASet ? adjustment : nil
     }
 
     // MARK: - Readiness and deload
+
+    /// This week's deload, unless the user turned it down in another
+    /// workout this week. `sessionID` is the workout it's for, nil for one
+    /// about to start.
+    private func dueDeload(now: Date, sessionID: UUID?) -> DeloadEngine.Reason? {
+        let calendar = Calendar.current
+        guard !DeloadEngine.isDeclined(deloadDecline, for: sessionID, now: now, calendar: calendar) else { return nil }
+        return DeloadEngine.reason(history: SwiftDataRepository.shared.loadWorkoutSessions(), now: now, calendar: calendar)
+    }
 
     /// What today's suggestions would be lowered for. A due deload outranks
     /// low recovery, being the lighter of the two.
@@ -883,11 +921,26 @@ final class WorkoutSessionService {
         return proposedAdjustment
     }
 
+    /// Whether today's adjustment would lower any set in the workout, so
+    /// the banner doesn't claim lighter suggestions over sets it can't move.
+    /// Reads the proposed adjustment, so the banner stays after "Use normal".
+    var adjustmentAffectsSession: Bool {
+        guard let session = activeSession else { return false }
+        return appliedAdjustment(proposedAdjustment, to: session.exercises, routine: activeRoutine) != nil
+    }
+
     /// The banner's toggle. Only suggestions move: logged sets and sets the
     /// user edited keep their values.
     func useNormalSuggestions(_ normal: Bool) {
-        guard let id = activeSession?.id else { return }
+        guard let session = activeSession else { return }
+        let id = session.id
         let before = activeAdjustment
+        if proposedAdjustment == .deload {
+            deloadDecline = normal
+                ? Calendar.current.dateInterval(of: .weekOfYear, for: session.startedAt)
+                    .map { DeloadEngine.Decline(weekStart: $0.start, sessionID: id) }
+                : nil
+        }
         normalSuggestionsSessionID = normal ? id : nil
         UserDefaults.standard.set(normalSuggestionsSessionID?.uuidString, forKey: Self.normalSuggestionsKey)
         reseedUntouchedSets(from: before)
