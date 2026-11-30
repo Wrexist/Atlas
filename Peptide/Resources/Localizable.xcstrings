@@ -58076,6 +58076,26 @@
           }
         }
       }
+    },
+    "Item used": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använt"
+          }
+        }
+      }
+    },
+    "Item thrown out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slängt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

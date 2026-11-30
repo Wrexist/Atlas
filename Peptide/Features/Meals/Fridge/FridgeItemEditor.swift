@@ -562,3 +562,9 @@ struct FridgeItemEditor: View {
         onClose()
     }
 }
+
+/// How an item left the fridge from the editor, for the host's Undo toast.
+enum FridgeTakeOut {
+    case used
+    case thrownOut
+}

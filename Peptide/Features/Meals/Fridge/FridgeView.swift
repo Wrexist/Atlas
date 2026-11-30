@@ -21,6 +21,9 @@ struct FridgeView: View {
     @State private var toastTask: Task<Void, Never>?
     /// The row as it was before "Used" / "Throw out", for the toast's Undo.
     @State private var undoItem: FridgeItem?
+    /// The fridge right after that take-out. Any other change since (a
+    /// move, an edit, an add) makes the snapshot stale, so Undo goes.
+    @State private var undoBaseline: [FridgeItem] = []
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
@@ -68,6 +71,9 @@ struct FridgeView: View {
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: Text("Search saved products"))
         .overlay(alignment: .bottom) { toastView }
+        .onChange(of: store.items) { _, items in
+            if undoItem != nil, items != undoBaseline { undoItem = nil }
+        }
         .sheet(item: $editor) { target in
             editorSheet(target)
                 .liquidGlassPresentation()
@@ -391,20 +397,21 @@ struct FridgeView: View {
     /// A long-press menu item is easy to hit by mistake, and a thrown-out
     /// row takes its use-by date with it, so both come back with Undo.
     private func takeOut(_ item: FridgeItem, _ kind: FridgeTakeOut) {
-        let name = store.product(for: item)?.displayName ?? ""
+        let name = store.product(for: item)?.displayName
         AppAnimation.with(AppAnimation.springSnappy) {
             switch kind {
             case .used: store.useOne(item.id)
             case .thrownOut: store.remove(item.id)
             }
         }
+        undoBaseline = store.items
         switch kind {
         case .used:
             Haptics.success()
-            show("Used: \(name)", undo: item)
+            show(name.map { "Used: \($0)" } ?? "Item used", undo: item)
         case .thrownOut:
             Haptics.impact(.light)
-            show("Thrown out: \(name)", undo: item)
+            show(name.map { "Thrown out: \($0)" } ?? "Item thrown out", undo: item)
         }
     }
 
@@ -472,22 +479,32 @@ struct FridgeView: View {
                 } icon: {
                     Image(systemName: "checkmark.circle.fill")
                 }
+                .font(AppFont.headline)
                 .foregroundStyle(AppColor.success)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(toast))
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityActions {
+                    if undoItem != nil {
+                        Button(String(localized: "Undo"), action: undoTakeOut)
+                    }
+                }
                 if undoItem != nil {
                     Button(action: undoTakeOut) {
                         Label("Undo", systemImage: "arrow.uturn.backward")
+                            .labelStyle(.titleAndIcon)
+                            .font(AppFont.scaled(16, weight: .semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .minimumHitArea()
                     }
                     .buttonStyle(.plain)
                 }
             }
-                .font(AppFont.headline)
-                .padding(.horizontal, Spacing.xl)
-                .frame(minHeight: Spacing.minimumHitTarget)
-                .glassSurfaceCapsule()
-                .padding(.bottom, Spacing.lg)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            .padding(.horizontal, Spacing.xl)
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .glassSurfaceCapsule()
+            .padding(.bottom, Spacing.lg)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }
@@ -585,10 +602,4 @@ private struct StatChip: View {
     }
     .environment(DataStore(seedSampleData: true))
     .preferredColorScheme(.dark)
-}
-
-/// How an item left the fridge, for the Undo toast's words.
-enum FridgeTakeOut {
-    case used
-    case thrownOut
 }
