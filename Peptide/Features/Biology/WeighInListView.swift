@@ -67,13 +67,14 @@ struct WeighInListView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Deleting also removes that day's sample from Apple Health when sync
-    /// is on, so the dialog says so before it happens.
+    /// With sync on, deleting also removes the sample Atlas wrote to Apple
+    /// Health; a weigh-in another app wrote stays there, so the dialog
+    /// only promises Atlas's own copy.
     private func deleteMessage(for entry: WeightEntry) -> String {
         let weight = unit.weightLabel(entry.kg, fractionDigits: 1)
         let day = entry.date.formatted(.dateTime.weekday(.wide).day().month())
         return HealthSyncSettings.isEnabled
-            ? String(localized: "\(weight) on \(day) is removed here and from Apple Health.")
+            ? String(localized: "\(weight) on \(day) is removed. If Atlas saved it to Apple Health, it goes there too.")
             : String(localized: "\(weight) on \(day) is removed.")
     }
 

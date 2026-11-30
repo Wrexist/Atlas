@@ -58033,17 +58033,6 @@
         }
       }
     },
-    "%@ on %@ is removed here and from Apple Health.": {
-      "comment": "Weight, then weekday and date.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ från %2$@ tas bort här och i Apple Hälsa."
-          }
-        }
-      }
-    },
     "%@ on %@ is removed.": {
       "comment": "Weight, then weekday and date.",
       "localizations": {
@@ -58051,6 +58040,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ från %2$@ tas bort."
+          }
+        }
+      }
+    },
+    "%@ on %@ is removed. If Atlas saved it to Apple Health, it goes there too.": {
+      "comment": "Weight, then weekday and date.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ från %2$@ tas bort. Om Atlas sparade den i Apple Hälsa försvinner den där också."
           }
         }
       }
