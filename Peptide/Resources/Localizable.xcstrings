@@ -58054,6 +58054,28 @@
           }
         }
       }
+    },
+    "Used: %@": {
+      "comment": "Fridge toast after eating or cooking an item; the product name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använt: %@"
+          }
+        }
+      }
+    },
+    "Thrown out: %@": {
+      "comment": "Fridge toast after throwing an item out; the product name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slängt: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
