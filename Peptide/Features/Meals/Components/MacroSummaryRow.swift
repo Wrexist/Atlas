@@ -438,6 +438,7 @@ struct MacroSummaryRow: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
         .accessibilityLabel("Add \(option.spokenAmount(in: unit)) \(unit.volumeSpokenUnit) of water")
+        .accessibilityIdentifier("waterQuickAdd")
         .accessibilityAddTraits(.isButton)
     }
 

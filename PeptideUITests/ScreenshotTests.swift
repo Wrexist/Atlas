@@ -1088,6 +1088,29 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The Meals water row in Swedish, in light mode, and at the largest
+    /// accessibility size: no quick-add label may be cut.
+    func test_captureMealsWaterRow() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let chip = app.buttons["waterQuickAdd"].firstMatch
+            XCTAssertTrue(findByScrolling(chip), "Water quick-add not found on Meals")
+            capture(named: "water-row-\(variant.name)")
+            app.terminate()
+        }
+    }
+
     /// Water on Today (checklist glass, toast with the filling body and
     /// repeated Undo) and on Meals (minus and equal-width quick-adds).
     func test_captureWaterFill() {
