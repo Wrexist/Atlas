@@ -247,12 +247,20 @@ enum ProfileMergeEngine {
         }
 
         /// The diet phase carries its own timestamp, so the newer one wins
-        /// whichever device changed it.
+        /// whichever device changed it. When both devices picked a pace and
+        /// the remote one wins, its targets come along, so the saved
+        /// calories match the saved pace.
         static var dietPhase: BlobField {
             BlobField(
                 changed: { $0.dietPhase != $1.dietPhase },
-                rebase: { merged, _, remote in
-                    merged.dietPhase = ProfileMergeEngine.newerDietPhase(merged.dietPhase, remote.dietPhase)
+                rebase: { merged, baseline, remote in
+                    let winner = ProfileMergeEngine.newerDietPhase(merged.dietPhase, remote.dietPhase)
+                    let bothChanged = merged.dietPhase != baseline.dietPhase && remote.dietPhase != baseline.dietPhase
+                    if bothChanged, winner == remote.dietPhase, winner != merged.dietPhase {
+                        merged.nutritionTargets = remote.nutritionTargets
+                        merged.adaptiveTargets = remote.adaptiveTargets
+                    }
+                    merged.dietPhase = winner
                 }
             )
         }
@@ -308,14 +316,14 @@ enum ProfileMergeEngine {
         }
     }
 
-    /// The newer goal-date choice wins, a cleared date included. Rows
-    /// that predate the timestamp keep the old first-non-nil rule.
     /// The phase changed last, from whichever device; a tie keeps `mine`.
     static func newerDietPhase(_ mine: DietPhase?, _ theirs: DietPhase?) -> DietPhase? {
         guard let mine, let theirs else { return mine ?? theirs }
         return theirs.updatedAt > mine.updatedAt ? theirs : mine
     }
 
+    /// The newer goal-date choice wins, a cleared date included. Rows
+    /// that predate the timestamp keep the old first-non-nil rule.
     static func mergeGoalDate(from other: UserProfile, into merged: inout UserProfile) {
         guard let theirs = other.goalDateUpdatedAt else {
             if merged.goalDateUpdatedAt == nil { merged.goalDate = merged.goalDate ?? other.goalDate }

@@ -136,6 +136,20 @@ final class DietPhaseTests: XCTestCase {
         XCTAssertEqual(ProfileMergeEngine.rebasing(local: local, baseline: baseline, remote: remote).dietPhase, newer)
     }
 
+    func test_rebasing_newerRemotePhase_bringsItsTargets() {
+        var baseline = UserProfile.fresh
+        baseline.dietPhase = phase(.maintain)
+        var local = baseline
+        local.dietPhase = DietPhase(direction: .lose, weeklyBasisPoints: 50, updatedAt: now.addingTimeInterval(60))
+        local.nutritionTargets = NutritionTargets(calories: 2_100, proteinG: 180, carbsG: 200, fatG: 65, fiberG: 30)
+        var remote = baseline
+        remote.dietPhase = DietPhase(direction: .gain, weeklyBasisPoints: 25, updatedAt: now.addingTimeInterval(120))
+        let remoteTargets = NutritionTargets(calories: 2_900, proteinG: 180, carbsG: 360, fatG: 85, fiberG: 35)
+        remote.nutritionTargets = remoteTargets
+
+        XCTAssertEqual(ProfileMergeEngine.rebasing(local: local, baseline: baseline, remote: remote).nutritionTargets, remoteTargets)
+    }
+
     func test_rebasing_olderRemotePhase_keepsTheLocalChange() {
         var baseline = UserProfile.fresh
         baseline.dietPhase = phase(.maintain)
