@@ -57971,6 +57971,17 @@
           }
         }
       }
+    },
+    "Journal day deleted": {
+      "comment": "Toast after swiping away a health journal day; its button brings the day back.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journaldag raderad"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

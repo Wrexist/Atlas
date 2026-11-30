@@ -223,12 +223,15 @@ struct HealthJournalNoteSheet: View {
     }
 }
 
-/// Every journal day, newest first, with swipe to delete. Each day's
-/// mood is that day's check-in mood.
+/// Every journal day, newest first, with swipe to delete and Undo. Each
+/// day's mood is that day's check-in mood.
 struct HealthJournalHistorySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(DataStore.self) private var dataStore
     @State private var store = HealthJournalStore.shared
+    @State private var deleted: [HealthJournalEntry] = []
+    @State private var isUndoShowing = false
+    @State private var undoToastID = 0
 
     var body: some View {
         let entries = HealthJournalEntry.withCheckInMoods(
@@ -264,11 +267,21 @@ struct HealthJournalHistorySheet: View {
                     .listRowBackground(Color.clear)
                 }
                 .onDelete { offsets in
-                    for id in offsets.map({ entries[$0].id }) { store.delete(id: id) }
+                    delete(offsets.map { entries[$0].id })
                 }
             }
             .scrollContentBackground(.hidden)
             .background(AppColor.background)
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $isUndoShowing,
+                    message: "Journal day deleted",
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo", perform: undoDelete),
+                    presentationID: undoToastID
+                )
+                .padding(.top, Spacing.sm)
+            }
             .navigationTitle("Journal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -277,5 +290,21 @@ struct HealthJournalHistorySheet: View {
                 }
             }
         }
+    }
+
+    /// A swipe is easy to make by accident, and a journal day is the
+    /// user's own words, so it comes back with one tap.
+    private func delete(_ ids: [UUID]) {
+        let removed = ids.compactMap { store.delete(id: $0) }
+        guard !removed.isEmpty else { return }
+        // A second swipe while the toast is up keeps the first day undoable.
+        deleted = isUndoShowing ? deleted + removed : removed
+        undoToastID += 1
+        isUndoShowing = true
+    }
+
+    private func undoDelete() {
+        deleted.forEach(store.reinsert)
+        deleted = []
     }
 }
