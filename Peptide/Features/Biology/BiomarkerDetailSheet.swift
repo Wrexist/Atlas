@@ -64,6 +64,7 @@ struct BiomarkerDetailSheet: View {
                         logReadingButton
                     } else if biomarker == .weight {
                         logWeightButton
+                        weighInsLink
                     }
                     chartBlock
                     if hasComparison {
@@ -126,6 +127,21 @@ struct BiomarkerDetailSheet: View {
             Haptics.impact(.light)
             showWeightSheet = true
         }
+    }
+
+    /// A mistyped weigh-in from an earlier day is fixed by deleting it
+    /// here; the log sheet only replaces today's.
+    private var weighInsLink: some View {
+        NavigationLink {
+            WeighInListView(unit: unit, onDeleted: readingLogged)
+        } label: {
+            GlassEntryRowLabel(
+                icon: "list.bullet",
+                title: "All weigh-ins",
+                surface: .card
+            )
+        }
+        .buttonStyle(.cardPress)
     }
 
     private var logReadingButton: some View {
