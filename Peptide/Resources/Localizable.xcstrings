@@ -57799,6 +57799,28 @@
           }
         }
       }
+    },
+    "Fast started": {
+      "comment": "Toast after one-tap Start on the fasting card, with an Undo button.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasta startad"
+          }
+        }
+      }
+    },
+    "Fast ended": {
+      "comment": "Toast after one-tap End on the fasting card, with an Undo button.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasta avslutad"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

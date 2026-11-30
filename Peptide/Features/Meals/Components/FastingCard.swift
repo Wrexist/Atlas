@@ -9,7 +9,18 @@ struct FastingCard: View {
     @State private var store = FastingStore.shared
     @State private var showSheet = false
     @State private var confirmsEarlyEnd = false
+    /// The last one-tap Start or End, so a mistaken tap can be taken back.
+    @State private var lastAction: QuickAction?
+    @State private var showUndo = false
+    @State private var undoID = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private enum QuickAction {
+        /// The fast as Start opened it, so an edit in the sheet since
+        /// keeps it out of Undo's reach.
+        case started(FastSession)
+        case ended(UUID)
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -24,6 +35,47 @@ struct FastingCard: View {
                 .liquidGlassPresentation()
         }
         .endFastEarlyConfirmation(isPresented: $confirmsEarlyEnd) { endFast() }
+        // Over the row itself: the card is one line tall, so a toast at its
+        // top edge would cover whatever sits above it.
+        .overlay {
+            SyncToast(
+                isShowing: $showUndo,
+                message: undoMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undo),
+                presentationID: undoID
+            )
+        }
+    }
+
+    private var undoMessage: LocalizedStringResource {
+        switch lastAction {
+        case .started: "Fast started"
+        case .ended: "Fast ended"
+        case nil: ""
+        }
+    }
+
+    private func offerUndo(_ action: QuickAction) {
+        lastAction = action
+        undoID += 1
+        showUndo = true
+    }
+
+    private func undo() {
+        let undone: Bool
+        switch lastAction {
+        case .started(let started):
+            // Only the fast Start opened, still running and untouched: one
+            // ended or edited in the sheet since is the user's, not a stray tap.
+            undone = store.active == started
+            if undone { store.delete(id: started.id) }
+        case .ended(let id):
+            undone = store.resume(id: id)
+        case nil:
+            undone = false
+        }
+        if undone { Haptics.impact(.light) }
     }
 
     /// At accessibility sizes Start / End moves under the summary, so the
@@ -98,12 +150,15 @@ struct FastingCard: View {
         Button {
             if store.active == nil {
                 let last = store.lastPlan
-                store.start(
+                let started = store.start(
                     plan: last.plan,
                     targetHours: last.hours,
                     remindsAtEnd: store.sessions.first?.remindsAtEnd ?? false
                 )
                 Haptics.impact(.medium)
+                // As the store reads it back, so Undo's equality check
+                // compares like with like.
+                offerUndo(.started(store.active ?? started))
             } else if let active = store.active, FastingEngine.remaining(active, at: Date()) > 0 {
                 confirmsEarlyEnd = true
             } else {
@@ -137,8 +192,10 @@ struct FastingCard: View {
     }
 
     private func endFast() {
+        guard let id = store.active?.id else { return }
         store.end()
         Haptics.success()
+        offerUndo(.ended(id))
     }
 
     /// `duration` is the clock on screen and the spoken form for VoiceOver.
