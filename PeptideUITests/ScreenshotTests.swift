@@ -1089,7 +1089,7 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Water on Today (checklist glass, toast with the filling body and
-    /// repeated Undo) and on Meals (quick-adds and minus beside the body).
+    /// repeated Undo) and on Meals (minus and equal-width quick-adds).
     func test_captureWaterFill() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)

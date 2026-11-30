@@ -5453,12 +5453,12 @@
         }
       }
     },
-    "+1 L": {
+    "1 L": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+1 L"
+            "value": "1 L"
           }
         }
       }
@@ -5473,42 +5473,42 @@
         }
       }
     },
-    "+16 oz": {
+    "16 oz": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+16 oz"
+            "value": "16 oz"
           }
         }
       }
     },
-    "+250 mL": {
+    "250 mL": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+250 ml"
+            "value": "250 ml"
           }
         }
       }
     },
-    "+32 oz": {
+    "32 oz": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+32 oz"
+            "value": "32 oz"
           }
         }
       }
     },
-    "+500 mL": {
+    "500 mL": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+500 ml"
+            "value": "500 ml"
           }
         }
       }
@@ -5523,12 +5523,12 @@
         }
       }
     },
-    "+8 oz": {
+    "8 oz": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+8 oz"
+            "value": "8 oz"
           }
         }
       }

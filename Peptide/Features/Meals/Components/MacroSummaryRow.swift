@@ -142,28 +142,33 @@ struct MacroSummaryRow: View {
         }
     }
 
-    /// The body filling with the day's water beside the minus and the
-    /// quick-adds. At accessibility sizes the figure takes its own line
-    /// so the chips keep the full width.
+    /// Minus and three equal-width quick-adds on one line. The water ring
+    /// and legend above already show the day's progress, so the row is
+    /// controls only. When the line is too narrow (large Dynamic Type)
+    /// the chips take their own line with the minus under them, then
+    /// stack, so no label is ever cut.
     private var waterRow: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .center, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
-        return layout {
-            WaterBodyFigure(progress: isRevealed ? waterProgress : 0)
-                .frame(height: Self.waterFigureHeight)
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.sm) {
-                if let onRemoveWater {
-                    removeWaterButton(onRemoveWater)
-                }
-                ForEach(quickAddOptions) { option in
-                    quickAddButton(option)
-                }
+                if let onRemoveWater { removeWaterButton(onRemoveWater) }
+                quickAddButtons
+            }
+            VStack(spacing: Spacing.sm) {
+                HStack(spacing: Spacing.sm) { quickAddButtons }
+                if let onRemoveWater { removeWaterButton(onRemoveWater) }
+            }
+            VStack(spacing: Spacing.sm) {
+                quickAddButtons
+                if let onRemoveWater { removeWaterButton(onRemoveWater) }
             }
         }
     }
 
-    private static let waterFigureHeight: CGFloat = 64
+    private var quickAddButtons: some View {
+        ForEach(quickAddOptions) { option in
+            quickAddButton(option)
+        }
+    }
 
     /// Same legend style as the ring rows, on the same grid: carbs under
     /// the rings, fat under the Calories / Protein / Water column.
@@ -369,25 +374,25 @@ struct MacroSummaryRow: View {
     /// "+1 L" records 1000 mL, not the 1005 mL a whole 34 oz came to.
     private var quickAddOptions: [QuickAddOption] {
         unit == .metric
-            ? [.init(label: "+250 mL", millilitres: 250),
-               .init(label: "+500 mL", millilitres: 500),
-               .init(label: "+1 L", millilitres: 1_000)]
-            : [.init(label: "+8 oz", fluidOunces: 8),
-               .init(label: "+16 oz", fluidOunces: 16),
-               .init(label: "+32 oz", fluidOunces: 32)]
+            ? [.init(label: "250 mL", millilitres: 250),
+               .init(label: "500 mL", millilitres: 500),
+               .init(label: "1 L", millilitres: 1_000)]
+            : [.init(label: "8 oz", fluidOunces: 8),
+               .init(label: "16 oz", fluidOunces: 16),
+               .init(label: "32 oz", fluidOunces: 32)]
     }
 
     private struct QuickAddOption: Identifiable {
-        let label: String
+        let label: LocalizedStringResource
         let fluidOunces: Double
-        var id: String { label }
+        var id: Double { fluidOunces }
 
-        init(label: String, fluidOunces: Double) {
+        init(label: LocalizedStringResource, fluidOunces: Double) {
             self.label = label
             self.fluidOunces = fluidOunces
         }
 
-        init(label: String, millilitres: Double) {
+        init(label: LocalizedStringResource, millilitres: Double) {
             self.init(label: label, fluidOunces: LifestyleDataLogic.fluidOunces(millilitres: millilitres))
         }
 
@@ -413,14 +418,14 @@ struct MacroSummaryRow: View {
                     .foregroundStyle(AppColor.macroWaterInk)
                     .completionPulse(trigger: waterFeedback, isActive: selectedWaterAmount == option.fluidOunces)
                 Text(option.label)
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.textSecondary)
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .fixedSize()
             }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
             // ScalePressStyle owns the press; interactive glass would run a
             // second, competing scale on iOS 26.
             .glassControl(
@@ -429,7 +434,7 @@ struct MacroSummaryRow: View {
                 border: AppColor.glassBorder,
                 interactive: false
             )
-            .minimumHitArea()
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
         .accessibilityLabel("Add \(option.spokenAmount(in: unit)) \(unit.volumeSpokenUnit) of water")
@@ -445,17 +450,16 @@ struct MacroSummaryRow: View {
             remove()
         } label: {
             Image(systemName: "minus")
-                .font(AppFont.scaled(11, weight: .bold))
-                .foregroundStyle(hasWater ? AppColor.textSecondary : AppColor.textTertiary)
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.sm)
+                .font(AppFont.scaled(13, weight: .bold))
+                .foregroundStyle(hasWater ? AppColor.textPrimary : AppColor.textTertiary)
+                .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
                 .glassControl(
-                    .capsule,
+                    .circle,
                     tint: AppColor.surfaceElevated.opacity(0.3),
                     border: AppColor.glassBorder,
                     interactive: false
                 )
-                .minimumHitArea()
+                .contentShape(Circle())
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
         .disabled(!hasWater)
