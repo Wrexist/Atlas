@@ -57982,6 +57982,78 @@
           }
         }
       }
+    },
+    "All weigh-ins": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla vägningar"
+          }
+        }
+      }
+    },
+    "Weigh-ins": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vägningar"
+          }
+        }
+      }
+    },
+    "No weigh-ins yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga vägningar än"
+          }
+        }
+      }
+    },
+    "Weigh-ins you log show up here.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vägningar du loggar visas här."
+          }
+        }
+      }
+    },
+    "Delete this weigh-in?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera vägningen?"
+          }
+        }
+      }
+    },
+    "%@ on %@ is removed.": {
+      "comment": "Weight, then weekday and date.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ från %2$@ tas bort."
+          }
+        }
+      }
+    },
+    "%@ on %@ is removed. If Atlas saved it to Apple Health, it goes there too.": {
+      "comment": "Weight, then weekday and date.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ från %2$@ tas bort. Om Atlas sparade den i Apple Hälsa försvinner den där också."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

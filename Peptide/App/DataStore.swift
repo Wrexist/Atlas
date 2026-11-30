@@ -1494,6 +1494,18 @@ final class DataStore {
         LifestyleDataLogic.dedupedWeightHistory(profile)
     }
 
+    /// Removes every weigh-in on `date`'s day. Lists show one entry per
+    /// day, so a second same-day entry (from another device) must not take
+    /// the deleted one's place. Targets follow the weigh-in that is left.
+    func deleteWeighIns(onDayOf date: Date, calendar: Calendar = .current) {
+        let ids = profile.weightHistory
+            .filter { calendar.isDate($0.date, inSameDayAs: date) }
+            .map(\.id)
+        guard !ids.isEmpty else { return }
+        ids.forEach(deleteWeight(id:))
+        refreshAdaptiveTargets()
+    }
+
     func deleteWeight(id: UUID) {
         let deleted = profile.weightHistory.first { $0.id == id }
         let wasRecordedImport = repo.isHealthWeightImport(id)

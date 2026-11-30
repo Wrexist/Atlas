@@ -128,6 +128,23 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertFalse(store.profile.weightHistory.contains(where: { $0.id == entry.id }))
     }
 
+    func test_deleteWeighIns_removesEveryEntryThatDayAndKeepsOtherDays() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        // 2025-10-09 12:00 UTC, and the same day from a second device.
+        let noon = Date(timeIntervalSince1970: 1_760_011_200)
+        let store = makeStore()
+        store.profile.weightHistory = [
+            WeightEntry(date: noon.addingTimeInterval(-86_400), kg: 80.1),
+            WeightEntry(date: noon, kg: 8.04),
+            WeightEntry(date: noon.addingTimeInterval(600), kg: 80.4)
+        ]
+
+        store.deleteWeighIns(onDayOf: noon, calendar: utc)
+
+        XCTAssertEqual(store.profile.weightHistory.map(\.kg), [80.1])
+    }
+
     // MARK: - Consumption
 
     func test_consumption_unloggedDay_returnsEmptyBucket() {

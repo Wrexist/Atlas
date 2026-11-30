@@ -68,8 +68,8 @@ enum LifestyleDataLogic {
         return metrics
     }
 
-    /// Removes a bodyweight entry by id. Used by the entry-list editor
-    /// inside the weight log sheet.
+    /// Removes a bodyweight entry by id. Used by the weigh-in list on the
+    /// weight detail sheet.
     static func deleteWeight(from profile: inout UserProfile, id: UUID) {
         profile.weightHistory.removeAll { $0.id == id }
     }
