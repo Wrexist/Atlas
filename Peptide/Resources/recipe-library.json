@@ -15789,6 +15789,12 @@
         "pantryKey": "chicken breast"
       },
       {
+        "name": "Rapeseed oil",
+        "name_sv": "Rapsolja",
+        "grams": 5,
+        "pantryKey": "rapeseed oil"
+      },
+      {
         "name": "Onion",
         "name_sv": "Lök",
         "grams": 50,
@@ -15807,8 +15813,8 @@
         "pantryKey": "ginger"
       },
       {
-        "name": "Curry powder",
-        "name_sv": "Curry",
+        "name": "Mild curry powder",
+        "name_sv": "Mild curry",
         "grams": 3,
         "pantryKey": "curry powder"
       },
@@ -15845,22 +15851,22 @@
     ],
     "steps": [
       "Cook the rice.",
-      "Cut the chicken into bite-size pieces. Fry with onion, garlic and ginger in a little of the coconut milk until the chicken has colour.",
-      "Stir in the mild curry powder and tomato purée, add the sliced pepper and the rest of the coconut milk and simmer for ten minutes.",
+      "Cut the chicken into bite-size pieces. Fry with onion, garlic and ginger in the oil until the chicken has colour.",
+      "Stir in the mild curry powder and tomato purée, add the sliced pepper and the coconut milk and simmer for ten minutes.",
       "Stir the spinach through until it wilts and season with salt and a little lime or lemon.",
       "Pack with the rice. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
     ],
     "steps_sv": [
       "Koka riset.",
-      "Skär kycklingen i bitar. Stek med lök, vitlök och ingefära i lite av kokosmjölken tills kycklingen fått färg.",
-      "Rör ner den milda curryn och tomatpurén, lägg i skivad paprika och resten av kokosmjölken och låt sjuda i tio minuter.",
+      "Skär kycklingen i bitar. Stek den med lök, vitlök och ingefära i oljan tills kycklingen fått färg.",
+      "Rör ner den milda curryn och tomatpurén, lägg i skivad paprika och kokosmjölken och låt sjuda i tio minuter.",
       "Rör ner spenaten tills den mjuknat och smaka av med salt och lite lime eller citron.",
       "Packa med riset. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
     ],
-    "calories": 670,
+    "calories": 715,
     "proteinG": 54.3,
     "carbsG": 68.4,
-    "fatG": 18.7,
+    "fatG": 23.7,
     "fiberG": 4.8,
     "micros": {
       "sodiumMg": 164,
@@ -16038,9 +16044,9 @@
     ],
     "steps_sv": [
       "Sätt ugnen på 200 °C och koka potatisen.",
-      "Fräs spenaten med vitlöken i en panna, häll i grädden, smula ner fetaosten och låt sjuda i två minuter.",
+      "Fräs spenaten med vitlöken i en panna tills den sjunkit ihop, häll i grädden, smula ner fetaosten och låt sjuda i två minuter.",
       "Lägg laxen i en ugnsform, krydda med salt, peppar och citron och häll spenatkrämen runt.",
-      "Baka i 15 till 18 minuter tills laxen flagnar.",
+      "Tillaga i ugnen i 15 till 18 minuter tills laxen är klar och lätt delar sig.",
       "Packa med potatisen. Kyl snabbt och ät inom 3 dagar. Värm försiktigt på medelhög effekt så att laxen förblir saftig."
     ],
     "calories": 715,
@@ -16138,7 +16144,7 @@
     "steps_sv": [
       "Låt ströbrödet svälla i mjölken. Blanda med färsen, hälften av löken, salt och peppar och rulla små bullar.",
       "Bryn köttbullarna i oljan och lyft upp dem.",
-      "Fräs resten av löken och vitlöken mjuk i pannan, häll i de krossade tomaterna och lite basilika och låt sjuda i tio minuter. Lägg tillbaka köttbullarna och låt sjuda fem minuter till.",
+      "Fräs resten av löken och vitlöken mjuka i pannan, häll i de krossade tomaterna och lite basilika och låt sjuda i tio minuter. Lägg tillbaka köttbullarna och låt sjuda fem minuter till.",
       "Koka spaghettin och vänd den med lite av såsen. Toppa med parmesan.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
     ],
@@ -16289,8 +16295,8 @@
     ],
     "ingredients": [
       {
-        "name": "Pork chops",
-        "name_sv": "Fläskkotletter",
+        "name": "Boneless pork chops",
+        "name_sv": "Benfria fläskkotletter",
         "grams": 180,
         "pantryKey": "pork chop"
       },
@@ -16439,7 +16445,7 @@
     "steps_sv": [
       "Sätt ugnen på 220 °C. Skär potatisen i bitar.",
       "Vänd kyckling och potatis med olja, citronsaft, hälften av vitlöken, oregano, salt och peppar i en långpanna.",
-      "Rosta i 35 minuter och vänd en gång, tills kycklingen är gyllene och potatisen krispig i kanterna.",
+      "Låt stå i ugnen i 35 minuter och vänd en gång, tills kycklingen är gyllene och potatisen krispig i kanterna.",
       "Riv gurkan, krama ur den och rör ner i yoghurten med resten av vitlöken och en nypa salt.",
       "Packa kyckling och potatis och lägg tzatzikin i en egen liten burk. Kyl snabbt och ät inom 4 dagar. Värm i ugn eller mikro."
     ],
@@ -16631,8 +16637,8 @@
     "steps_sv": [
       "Sätt ugnen på 200 °C och koka potatisen. Ånga broccolin de sista fyra minuterna.",
       "Lägg fisken i en smord form och krydda med salt, peppar och citron.",
-      "Vispa grädden med senapen och häll över fisken.",
-      "Baka i 15 till 20 minuter tills fisken flagnar. Strö över hackad dill.",
+      "Rör ihop grädden med senapen och häll över fisken.",
+      "Tillaga i ugnen i 15 till 20 minuter tills fisken är klar och lätt delar sig. Strö över hackad dill.",
       "Packa med potatis och broccoli. Kyl snabbt och ät inom 3 dagar. Värm försiktigt på medelhög effekt."
     ],
     "calories": 567,
@@ -16670,6 +16676,12 @@
         "name_sv": "Laxfilé",
         "grams": 160,
         "pantryKey": "salmon"
+      },
+      {
+        "name": "Butter",
+        "name_sv": "Smör",
+        "grams": 3,
+        "pantryKey": "butter"
       },
       {
         "name": "Potatoes",
@@ -16717,21 +16729,21 @@
     ],
     "steps_sv": [
       "Sätt ugnen på 200 °C. Skiva potatisen tunt och purjolöken i ringar.",
-      "Varva potatis och purjo i en smord form, krydda och häll över grädde och mjölk. Baka i 20 minuter.",
+      "Varva potatis och purjo i en smord form, krydda och häll över grädde och mjölk. Ställ in i ugnen i 20 minuter.",
       "Skär laxen i stora bitar, tryck ner dem i gratängen med hälften av dillen och strö osten över.",
-      "Baka 15 till 20 minuter till tills potatisen är mjuk och ytan gyllene. Toppa med resten av dillen.",
+      "Låt stå i ugnen 15 till 20 minuter till tills potatisen är mjuk och ytan gyllene. Toppa med resten av dillen.",
       "Packa i lådor. Kyl snabbt och ät inom 3 dagar. Värm försiktigt på medelhög effekt."
     ],
-    "calories": 715,
+    "calories": 737,
     "proteinG": 47.3,
     "carbsG": 44.6,
-    "fatG": 37.3,
+    "fatG": 39.8,
     "fiberG": 4.5,
     "micros": {
-      "sodiumMg": 273,
-      "potassiumMg": 1860,
+      "sodiumMg": 288,
+      "potassiumMg": 1861,
       "ironMg": 2.5,
-      "calciumMg": 366,
+      "calciumMg": 367,
       "vitaminDUg": 14.7,
       "vitaminB12Ug": 5.9
     },
@@ -16893,7 +16905,7 @@
     "steps_sv": [
       "Sätt ugnen på högsta värmen, 250–275 °C, med en plåt inne i ugnen.",
       "Kavla ut degen tunt på bakplåtspapper.",
-      "Bred över de passerade tomaterna, krydda med oregano och toppa med skinka, skivade champinjoner och riven mozzarella.",
+      "Bred över de passerade tomaterna, krydda med oregano och toppa med skinka, skivade champinjoner och mozzarella i bitar.",
       "Dra över på den heta plåten och grädda i 8 till 10 minuter tills kanten är gyllene och osten bubblar."
     ],
     "calories": 784,
@@ -16984,7 +16996,7 @@
     ],
     "steps_sv": [
       "Koka riset.",
-      "Dela kycklingfiléerna på längden, krydda och stek i smöret tre till fyra minuter per sida. Lyft upp dem.",
+      "Dela kycklingfiléerna till två tunnare filéer, krydda och stek i smöret tre till fyra minuter per sida. Lyft upp dem.",
       "Fräs vitlöken i pannan en minut, häll i buljong och grädde och rör ner parmesanen.",
       "Låt sjuda tills såsen tjocknar, rör ner spenaten och lägg tillbaka kycklingen.",
       "Packa med riset. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten."
@@ -17024,6 +17036,12 @@
         "name_sv": "Nötfärs 10 %",
         "grams": 170,
         "pantryKey": "minced beef"
+      },
+      {
+        "name": "Butter",
+        "name_sv": "Smör",
+        "grams": 3,
+        "pantryKey": "butter"
       },
       {
         "name": "Onion",
@@ -17076,14 +17094,14 @@
       "Gratinera i 40 till 45 minuter tills potatisen är mjuk och ytan gyllene.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm i mikron. Går bra att frysa."
     ],
-    "calories": 707,
+    "calories": 730,
     "proteinG": 50.7,
     "carbsG": 47.6,
-    "fatG": 33.7,
+    "fatG": 36.1,
     "fiberG": 4.9,
     "micros": {
-      "sodiumMg": 340,
-      "potassiumMg": 1902,
+      "sodiumMg": 355,
+      "potassiumMg": 1903,
       "ironMg": 5.7,
       "calciumMg": 382,
       "vitaminDUg": 0.8,
@@ -17471,7 +17489,7 @@
     "steps_sv": [
       "Sätt ugnen på 200 °C och koka potatisen. Ånga broccolin de sista fyra minuterna.",
       "Skär en djup ficka i varje kycklingfilé, fyll med skivad ost och linda in i bacon.",
-      "Baka på en plåt i 25 minuter tills kycklingen är genomstekt.",
+      "Lägg på en plåt och tillaga i ugnen i 25 minuter tills kycklingen är genomstekt.",
       "Häll skyn från plåten i en kastrull med buljong och grädde och låt sjuda i tre minuter till en sås.",
       "Packa med potatis, broccoli och sås. Kyl snabbt och ät inom 4 dagar. Värm på medelhög effekt."
     ],
@@ -17509,7 +17527,7 @@
       {
         "name": "Salmon fillet",
         "name_sv": "Laxfilé",
-        "grams": 130,
+        "grams": 150,
         "pantryKey": "salmon"
       },
       {
@@ -17517,6 +17535,12 @@
         "name_sv": "Skalade räkor",
         "grams": 50,
         "pantryKey": "shrimp"
+      },
+      {
+        "name": "Butter",
+        "name_sv": "Smör",
+        "grams": 5,
+        "pantryKey": "butter"
       },
       {
         "name": "Leek",
@@ -17563,37 +17587,37 @@
     ],
     "steps": [
       "Cook the rice.",
-      "Soften the sliced leek and carrot in a little butter or oil, then add stock and cream and simmer for five minutes.",
+      "Soften the sliced leek and carrot in the butter, then add stock and cream and simmer for five minutes.",
       "Add the salmon in chunks and simmer gently for four minutes.",
       "Stir in the shrimp and dill, season with lemon, salt and pepper and take off the heat as soon as the shrimp are warm.",
       "Pack with the rice. Chill quickly and eat within 3 days. Reheat gently at medium power."
     ],
     "steps_sv": [
       "Koka riset.",
-      "Fräs skivad purjolök och morot mjuka i lite smör eller olja. Häll i buljong och grädde och låt sjuda i fem minuter.",
+      "Fräs skivad purjolök och morot mjuka i smöret. Häll i buljong och grädde och låt sjuda i fem minuter.",
       "Lägg i laxen i bitar och låt sjuda försiktigt i fyra minuter.",
       "Rör ner räkor och dill, smaka av med citron, salt och peppar och ta av plattan så fort räkorna är varma.",
       "Packa med riset. Kyl snabbt och ät inom 3 dagar. Värm försiktigt på medelhög effekt."
     ],
-    "calories": 690,
-    "proteinG": 42.0,
+    "calories": 767,
+    "proteinG": 46.0,
     "carbsG": 63.4,
-    "fatG": 28.7,
+    "fatG": 35.4,
     "fiberG": 2.7,
     "micros": {
-      "sodiumMg": 814,
-      "potassiumMg": 975,
+      "sodiumMg": 849,
+      "potassiumMg": 1048,
       "ironMg": 1.9,
-      "calciumMg": 168,
-      "vitaminDUg": 11.8,
-      "vitaminB12Ug": 5.0
+      "calciumMg": 171,
+      "vitaminDUg": 13.6,
+      "vitaminB12Ug": 5.6
     },
     "image": "recipe-prep-salmon-shrimp-dill-stew-rice"
   },
   {
     "id": "prep-caprese-chicken-pasta",
-    "name": "Baked chicken with tomato and mozzarella and pasta",
-    "name_sv": "Ugnsbakad kyckling med tomat och mozzarella och pasta",
+    "name": "Baked chicken with tomato, mozzarella and pasta",
+    "name_sv": "Ugnsbakad kyckling med tomat, mozzarella och pasta",
     "category": "dinner",
     "mealPrep": true,
     "minutes": 35,
@@ -17657,7 +17681,7 @@
     "steps_sv": [
       "Sätt ugnen på 200 °C.",
       "Häll de passerade tomaterna med vitlöken i en ugnsform och lägg kycklingen ovanpå. Bred lite pesto på varje filé.",
-      "Täck med tomatskivor och riven mozzarella, krydda och baka i 25 minuter.",
+      "Täck med tomatskivor och mozzarella i bitar, krydda och tillaga i ugnen i 25 minuter.",
       "Koka pastan och vänd den med tomatsåsen från formen.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm på medelhög effekt."
     ],
@@ -17749,7 +17773,7 @@
     ],
     "steps_sv": [
       "Skär kycklingen i bitar, krydda och stek i smöret tills den är gyllene och genomstekt. Lyft upp den.",
-      "Stek gnocchin i samma panna i fyra till fem minuter tills den fått färg.",
+      "Stek gnocchin i samma panna i fyra till fem minuter tills de fått färg.",
       "Lägg i vitlök och hackade soltorkade tomater, häll i grädden med en skvätt vatten och rör ner parmesanen.",
       "Rör ner spenaten tills den mjuknat och lägg tillbaka kycklingen.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten."
@@ -17777,7 +17801,7 @@
     "mealPrep": true,
     "minutes": 20,
     "servings": 4,
-    "fridgeDays": 4,
+    "fridgeDays": 3,
     "tags": [
       "high-protein",
       "fish",
@@ -17934,7 +17958,7 @@
     ],
     "steps_sv": [
       "Skiva kycklingen tunt, krydda med mild tacokrydda och stek tills den är genomstekt.",
-      "Lägg ut två tortillabröd, täck halva brödet med ost, kyckling, tärnad paprika och majs och vik ihop.",
+      "Lägg ut två tortillabröd, täck ena halvan av varje bröd med ost, kyckling, tärnad paprika och majs och vik ihop.",
       "Stek i torr panna två till tre minuter per sida tills de är gyllene och osten smält.",
       "Skär i trianglar och servera med gräddfil och tärnad tomat."
     ],
@@ -17996,6 +18020,12 @@
         "pantryKey": "greek yogurt"
       },
       {
+        "name": "Dijon mustard",
+        "name_sv": "Dijonsenap",
+        "grams": 3,
+        "pantryKey": "dijon mustard"
+      },
+      {
         "name": "Mixed salad leaves",
         "name_sv": "Sallad",
         "grams": 15,
@@ -18021,21 +18051,21 @@
       "Toast the buns and build the burgers with lettuce, chicken, tomato and coleslaw. Serve with the fries."
     ],
     "steps_sv": [
-      "Sätt på ugnen och baka pommesen enligt förpackningen.",
+      "Sätt på ugnen och tillaga pommesen enligt anvisningen på förpackningen.",
       "Platta ut kycklingfiléerna till jämn tjocklek, krydda med salt, peppar och paprikapulver och stek fyra minuter per sida tills de är genomstekta.",
       "Strimla vitkålen och riv moroten och rör ner i yoghurten med en nypa salt och lite senap.",
-      "Rosta bröden och bygg burgarna med sallad, kyckling, tomat och coleslaw. Servera med pommesen."
+      "Rosta bröden och fyll dem med sallad, kyckling, tomat och coleslaw. Servera med pommesen."
     ],
-    "calories": 619,
-    "proteinG": 51.9,
-    "carbsG": 67.5,
-    "fatG": 14.4,
-    "fiberG": 7.5,
+    "calories": 623,
+    "proteinG": 52.1,
+    "carbsG": 67.7,
+    "fatG": 14.7,
+    "fiberG": 7.6,
     "micros": {
-      "sodiumMg": 824,
-      "potassiumMg": 1536,
-      "ironMg": 3.7,
-      "calciumMg": 137,
+      "sodiumMg": 869,
+      "potassiumMg": 1540,
+      "ironMg": 3.8,
+      "calciumMg": 140,
       "vitaminDUg": 0.3,
       "vitaminB12Ug": 0.8
     },
