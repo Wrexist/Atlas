@@ -45,8 +45,21 @@ final class HealthJournalStore {
         persist()
     }
 
-    func delete(id: UUID) {
-        entries.removeAll { $0.id == id }
+    /// Returns the removed entry, so a swipe-delete can offer Undo.
+    @discardableResult
+    func delete(id: UUID) -> HealthJournalEntry? {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }
+        let removed = entries.remove(at: index)
+        persist()
+        return removed
+    }
+
+    /// Undo for `delete(id:)`. A day written again since the delete wins:
+    /// the newer words are never overwritten by the old ones.
+    func reinsert(_ entry: HealthJournalEntry) {
+        guard !entries.contains(where: { $0.id == entry.id || $0.dayKey == entry.dayKey }) else { return }
+        entries.append(entry)
+        entries.sort { $0.day > $1.day }
         persist()
     }
 

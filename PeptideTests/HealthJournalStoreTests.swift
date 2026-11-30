@@ -88,4 +88,38 @@ final class HealthJournalStoreTests: XCTestCase {
         XCTAssertTrue(store.entries.isEmpty)
         XCTAssertTrue(HealthJournalStore(fileURL: fileURL).entries.isEmpty)
     }
+
+    func test_undoDelete_bringsTheDayBackInPlaceAndOnDisk() throws {
+        let store = HealthJournalStore(fileURL: fileURL)
+        store.save(mood: .okay, note: "Newer", on: morning, calendar: utc)
+        store.save(mood: .low, note: "Middle", on: morning.addingTimeInterval(-86_400), calendar: utc)
+        store.save(mood: .great, note: "Older", on: morning.addingTimeInterval(-2 * 86_400), calendar: utc)
+        let middle = try XCTUnwrap(store.entries.first { $0.note == "Middle" })
+
+        let removed = try XCTUnwrap(store.delete(id: middle.id))
+        XCTAssertEqual(HealthJournalStore(fileURL: fileURL).entries.count, 2)
+        store.reinsert(removed)
+
+        XCTAssertEqual(store.entries.map(\.note), ["Newer", "Middle", "Older"])
+        XCTAssertEqual(HealthJournalStore(fileURL: fileURL).entries.map(\.note), ["Newer", "Middle", "Older"])
+    }
+
+    func test_undoDelete_afterTheDayWasWrittenAgain_keepsTheNewWords() throws {
+        let store = HealthJournalStore(fileURL: fileURL)
+        store.save(mood: .low, note: "Old words", on: morning, calendar: utc)
+        let removed = try XCTUnwrap(store.delete(id: try XCTUnwrap(store.entries.first).id))
+        store.save(mood: .good, note: "New words", on: morning, calendar: utc)
+
+        store.reinsert(removed)
+
+        XCTAssertEqual(store.entries.map(\.note), ["New words"])
+    }
+
+    func test_delete_unknownID_returnsNil() {
+        let store = HealthJournalStore(fileURL: fileURL)
+        store.save(mood: .okay, note: "", on: morning, calendar: utc)
+
+        XCTAssertNil(store.delete(id: UUID()))
+        XCTAssertEqual(store.entries.count, 1)
+    }
 }
