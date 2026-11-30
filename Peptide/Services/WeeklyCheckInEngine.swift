@@ -26,6 +26,10 @@ enum WeeklyCheckInEngine {
     static let poorAdherence = 0.5
     static let sleepFloorHours = 7.0
     static let minimumWeighIns = 3
+    /// A week within this much of the planned change, or this share of
+    /// it when larger, is on track: weekly averages wobble with water.
+    static let paceToleranceKg = 0.15
+    static let paceToleranceShare = 0.25
 
     /// The check-in is surfaced on Today at the turn of the week.
     static func isCheckInDay(_ now: Date, calendar: Calendar) -> Bool {
@@ -39,6 +43,8 @@ enum WeeklyCheckInEngine {
         consumption: [DailyConsumption],
         targets: NutritionTargets?,
         goalRaw: String?,
+        dietPhase: DietPhase? = nil,
+        targetsAreCustom: Bool = false,
         workoutDates: [Date],
         plannedWorkoutsPerWeek: Int?,
         sleepHours: [(date: Date, value: Double)],
@@ -54,7 +60,7 @@ enum WeeklyCheckInEngine {
         let sleep = sleepSection(sleepHours, weeks: weeks)
         guard weight != nil || nutrition != nil || training != nil || sleep != nil else { return nil }
 
-        let intent = NutritionMath.GoalIntent(goalRaw: goalRaw)
+        let intent = dietPhase?.direction.intent ?? NutritionMath.GoalIntent(goalRaw: goalRaw)
         return WeeklyCheckIn(
             weight: weight,
             nutrition: nutrition,
@@ -66,8 +72,10 @@ enum WeeklyCheckInEngine {
                 nutrition: nutrition,
                 training: training,
                 sleep: sleep,
-                intent: intent
-            )
+                intent: intent,
+                plannedFraction: dietPhase?.weeklyFraction ?? 0
+            ),
+            pace: pace(weight, phase: dietPhase, targetsAreCustom: targetsAreCustom)
         )
     }
 
@@ -132,6 +140,42 @@ enum WeeklyCheckInEngine {
         let averages = weeks.prefix(3).map { range in average(weights.filter { range.contains($0.date) }.map(\.kg)) }
         guard let now = averages[0], let last = averages[1], let before = averages[2] else { return false }
         return abs(now - last) < stallThresholdKg && abs(last - before) < stallThresholdKg
+    }
+
+    // MARK: - Pace
+
+    /// Custom targets first, since they no longer follow the plan; then
+    /// whether the week has enough weigh-ins to compare.
+    static func pace(
+        _ weight: WeeklyCheckIn.Weight?,
+        phase: DietPhase?,
+        targetsAreCustom: Bool
+    ) -> WeeklyCheckIn.Pace? {
+        guard let phase, let weight else { return nil }
+        if targetsAreCustom { return .customTargets }
+        guard weight.weighInsThisWeek >= minimumWeighIns, let actual = weight.changeKgPerWeek else {
+            return .weighInMore
+        }
+        let planned = phase.weeklyChangeKg(atKg: weight.currentKg)
+        return .measured(
+            verdict(actualKg: actual, plannedKg: planned, direction: phase.direction),
+            plannedKgPerWeek: planned
+        )
+    }
+
+    static func verdict(
+        actualKg: Double,
+        plannedKg: Double,
+        direction: DietPhase.Direction
+    ) -> WeeklyCheckIn.Pace.Verdict {
+        let tolerance = max(paceToleranceKg, abs(plannedKg) * paceToleranceShare)
+        let gap = actualKg - plannedKg
+        guard abs(gap) > tolerance else { return .onTrack }
+        switch direction {
+        case .lose:     return gap < 0 ? .ahead : .behind
+        case .gain:     return gap > 0 ? .ahead : .behind
+        case .maintain: return .drifting
+        }
     }
 
     // MARK: - Nutrition
@@ -225,14 +269,15 @@ enum WeeklyCheckInEngine {
         nutrition: WeeklyCheckIn.Nutrition?,
         training: WeeklyCheckIn.Training?,
         sleep: WeeklyCheckIn.Sleep?,
-        intent: NutritionMath.GoalIntent
+        intent: NutritionMath.GoalIntent,
+        plannedFraction: Double
     ) -> WeeklyCheckIn.Suggestion {
         let coachable = (nutrition?.loggedDays ?? 0) >= minimumLoggedDays
         // A calorie nudge means nothing until the current target is met.
         if coachable, let adherence = nutrition?.kcalAdherence, adherence < poorAdherence {
             return .hitCalorieTarget
         }
-        if let weightAdvice = weightSuggestion(weight, stalled: stalled, intent: intent) {
+        if let weightAdvice = weightSuggestion(weight, stalled: stalled, intent: intent, plannedFraction: plannedFraction) {
             return weightAdvice
         }
         if coachable, let adherence = nutrition?.proteinAdherence, adherence < poorAdherence {
@@ -254,8 +299,12 @@ enum WeeklyCheckInEngine {
     private static func weightSuggestion(
         _ weight: WeeklyCheckIn.Weight?,
         stalled: Bool,
-        intent: NutritionMath.GoalIntent
+        intent: NutritionMath.GoalIntent,
+        plannedFraction: Double
     ) -> WeeklyCheckIn.Suggestion? {
+        // A planned rate past the default limit isn't "fast" while on plan.
+        let lossLimit = max(fastLossFraction, plannedFraction)
+        let gainLimit = max(fastGainFraction, plannedFraction)
         guard let weight else { return nil }
         switch intent {
         case .deficit:
@@ -263,7 +312,7 @@ enum WeeklyCheckInEngine {
             if let change = weight.changeKgPerWeek, change >= stallThresholdKg {
                 return .gainingOnCut(kcal: adjustmentKcal)
             }
-            if let change = weight.changeKgPerWeek, -change > weight.currentKg * fastLossFraction {
+            if let change = weight.changeKgPerWeek, -change > weight.currentKg * lossLimit {
                 return .losingFast(kcal: adjustmentKcal)
             }
         case .surplus:
@@ -271,7 +320,7 @@ enum WeeklyCheckInEngine {
             if let change = weight.changeKgPerWeek, change <= -stallThresholdKg {
                 return .losingOnBulk(kcal: adjustmentKcal)
             }
-            if let change = weight.changeKgPerWeek, change > weight.currentKg * fastGainFraction {
+            if let change = weight.changeKgPerWeek, change > weight.currentKg * gainLimit {
                 return .gainingFast(kcal: adjustmentKcal)
             }
         case .recomp, .maintenance:

@@ -235,11 +235,12 @@ struct HomeMealsSection: View {
                 initial: dataStore.profile.nutritionTargets ?? .zero,
                 bodyMetrics: dataStore.currentBodyMetrics,
                 goalRaw: dataStore.profile.primaryGoal,
+                savedPhase: dataStore.profile.dietPhase,
                 expenditure: dataStore.expenditureEstimate(),
                 adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
                 checklistGoals: dataStore.profile.checklistGoalsOrDefault,
-                onSave: { targets, adaptive, goals in
-                    dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals)
+                onSave: { targets, adaptive, goals, phase in
+                    dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals, dietPhase: phase)
                     showTargetsEditor = false
                 },
                 onCancel: { showTargetsEditor = false }

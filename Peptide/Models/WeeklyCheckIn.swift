@@ -11,6 +11,9 @@ struct WeeklyCheckIn: Equatable, Sendable {
     let training: Training?
     let sleep: Sleep?
     let suggestion: Suggestion
+    /// The scale against the planned weekly rate. Nil without a diet
+    /// phase or a weigh-in in two weeks.
+    var pace: Pace? = nil
 
     struct Weight: Equatable, Sendable {
         /// Average of this week's weigh-ins, or the latest reading when
@@ -62,6 +65,24 @@ struct WeeklyCheckIn: Equatable, Sendable {
     struct Sleep: Equatable, Sendable {
         let averageHours: Double
         let previousAverageHours: Double?
+    }
+
+    enum Pace: Equatable, Sendable {
+        /// The week's change against the plan, in kg a week (negative
+        /// when losing).
+        case measured(Verdict, plannedKgPerWeek: Double)
+        /// Fewer than three weigh-ins in the last seven days: too noisy
+        /// to compare.
+        case weighInMore
+        /// The targets were hand-edited, so they no longer follow the
+        /// planned rate.
+        case customTargets
+
+        enum Verdict: Equatable, Sendable {
+            case ahead, onTrack, behind
+            /// Maintaining, but the weight moved past the tolerance.
+            case drifting
+        }
     }
 
     /// One thing to change next week, most important first.

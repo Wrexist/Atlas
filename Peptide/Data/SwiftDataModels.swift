@@ -799,7 +799,8 @@ final class StoredProfile {
             customPeptides: ext.customPeptides,
             adaptiveTargets: ext.adaptiveTargets,
             minimumDay: ext.minimumDay,
-            program: ext.program
+            program: ext.program,
+            dietPhase: ext.dietPhase
         )
     }
 }
@@ -1092,6 +1093,8 @@ private struct ProfileExtension: Codable {
     var minimumDay: MinimumDay? = nil
     /// The training period's start and length, likewise small.
     var program: ProgramPlan? = nil
+    /// Lose, gain or maintain and the weekly rate, likewise small.
+    var dietPhase: DietPhase? = nil
 
     static let empty = ProfileExtension()
 
@@ -1145,6 +1148,7 @@ private struct ProfileExtension: Codable {
         adaptiveTargets = try c.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
         minimumDay = try c.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
         program = try c.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try c.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
     }
 
     /// Snapshot of everything that still lives in the blob. The split
@@ -1180,6 +1184,7 @@ private struct ProfileExtension: Codable {
         ext.adaptiveTargets = profile.adaptiveTargets
         ext.minimumDay = profile.minimumDay
         ext.program = profile.program
+        ext.dietPhase = profile.dietPhase
         return ext
     }
 }

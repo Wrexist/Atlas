@@ -92,10 +92,15 @@ enum NutritionMath {
     /// `maintenanceKcal` replaces the formula TDEE with a measured one
     /// (`AdaptiveTDEEEngine`) — the goal's deficit / surplus then applies
     /// to what the user actually burns.
+    ///
+    /// `phase` replaces the goal's fixed percentage with the calories that
+    /// move the scale at the planned weekly rate, and its direction sets
+    /// the protein.
     static func recommendedTargets(
         for metrics: BodyMetrics,
         goalRaw: String?,
-        maintenanceKcal: Double? = nil
+        maintenanceKcal: Double? = nil,
+        phase: DietPhase? = nil
     ) -> NutritionTargets? {
         guard
             let weightKg = metrics.weightKg, weightKg > 0,
@@ -104,13 +109,14 @@ enum NutritionMath {
             return nil
         }
 
-        let intent = GoalIntent(goalRaw: goalRaw)
+        let intent = phase?.direction.intent ?? GoalIntent(goalRaw: goalRaw)
         // A deficit never drops below the common clinical floor (or BMR,
         // when that is higher), capped at maintenance so the floor itself
         // can't become a surplus for a very small, sedentary user.
         let basal = bmr(for: metrics) ?? 0
         let safetyFloor = min(tdee, max(minimumDailyCalories(for: metrics.sex), basal))
-        let targetCalories = max(tdee * intent.calorieMultiplier, safetyFloor)
+        let planned = phase.map { tdee + $0.dailyCalorieOffset(atKg: weightKg) } ?? tdee * intent.calorieMultiplier
+        let targetCalories = max(planned, safetyFloor)
 
         let fatCalories = targetCalories * fatCalorieFraction
         let fatGRaw = fatCalories / kcalPerGramFat
@@ -189,11 +195,11 @@ enum NutritionMath {
             }
         }
 
-        /// The preset closest to a stored `primaryGoal` raw value, used to
-        /// flag the recommended chip. Recomp and unknown goals land on
+        /// The preset closest to a calorie strategy, whose fallback stands
+        /// in for the recommendation without body stats. Recomp lands on
         /// `.maintain`.
-        static func matching(goalRaw: String?) -> Preset {
-            switch GoalIntent(goalRaw: goalRaw) {
+        static func matching(_ intent: GoalIntent) -> Preset {
+            switch intent {
             case .deficit:               return .loseFat
             case .surplus:               return .buildMuscle
             case .recomp, .maintenance:  return .maintain
@@ -203,13 +209,15 @@ enum NutritionMath {
 
     /// Targets for a one-tap preset. Personalised from body metrics when
     /// they're complete; otherwise the preset's fixed fallback. Never nil,
-    /// so the editor can always apply a tapped preset.
+    /// so the editor can always apply a tapped preset. With a `phase` the
+    /// preset is planned from its rate instead of the goal's percentage.
     static func presetTargets(
         _ preset: Preset,
         for metrics: BodyMetrics,
-        maintenanceKcal: Double? = nil
+        maintenanceKcal: Double? = nil,
+        phase: DietPhase? = nil
     ) -> NutritionTargets {
-        recommendedTargets(for: metrics, goalRaw: preset.goalRaw, maintenanceKcal: maintenanceKcal)
+        recommendedTargets(for: metrics, goalRaw: preset.goalRaw, maintenanceKcal: maintenanceKcal, phase: phase)
             ?? preset.fallback
     }
 
