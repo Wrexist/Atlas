@@ -18,6 +18,9 @@ struct FridgeItemEditor: View {
     var product: FridgeProduct?
     /// Opens the camera or the barcode scanner straight away.
     var shortcut: Shortcut?
+    /// "Used it up" / "Throw out" on an edited row. The host does it, so
+    /// it can offer Undo once the sheet is gone.
+    var onTakeOut: (FridgeItem, FridgeTakeOut) -> Void = { _, _ in }
     let onClose: () -> Void
 
     @Environment(\.locale) private var locale
@@ -317,15 +320,13 @@ struct FridgeItemEditor: View {
     private func editActions(_ item: FridgeItem) -> some View {
         Section {
             Button {
-                store.useOne(item.id)
-                Haptics.success()
+                onTakeOut(item, .used)
                 onClose()
             } label: {
                 Label(item.count > 1 ? "Used one" : "Used it up", systemImage: "fork.knife")
             }
             Button(role: .destructive) {
-                store.remove(item.id)
-                Haptics.impact(.light)
+                onTakeOut(item, .thrownOut)
                 onClose()
             } label: {
                 Label("Throw out", systemImage: "trash")
@@ -560,4 +561,10 @@ struct FridgeItemEditor: View {
         if date != nil { Task { await store.askForRemindersIfNeeded() } }
         onClose()
     }
+}
+
+/// How an item left the fridge from the editor, for the host's Undo toast.
+enum FridgeTakeOut {
+    case used
+    case thrownOut
 }

@@ -260,6 +260,19 @@ final class FridgeStore {
         changed()
     }
 
+    /// Undo for `useOne` / `remove`: the row as it was before, count and
+    /// use-by included. A row that is still there (one of several used) is
+    /// replaced; a gone one comes back.
+    func putBack(_ item: FridgeItem) {
+        guard products.contains(where: { $0.id == item.productID }) else { return }
+        if let index = items.firstIndex(where: { $0.id == item.id }) {
+            items[index] = item
+        } else {
+            items.append(item)
+        }
+        changed()
+    }
+
     /// Forgets a saved product, along with anything of it still in.
     func forget(_ productID: UUID) {
         items.removeAll { $0.productID == productID }

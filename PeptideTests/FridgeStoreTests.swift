@@ -67,6 +67,38 @@ final class FridgeStoreTests: XCTestCase {
         XCTAssertEqual(store.products.count, 1)
     }
 
+    func test_putBack_afterThrowingOut_restoresTheRowWithItsUseBy() {
+        let store = FridgeStore(directory: directory)
+        let item = store.add(FridgeProduct(name: "Mjölk"), count: 2, expiresOn: date(day: 31), now: date(), calendar: calendar)
+
+        store.remove(item.id)
+        store.putBack(item)
+
+        XCTAssertEqual(store.items, [item])
+        XCTAssertEqual(FridgeStore(directory: directory).items.first?.expiresOn, item.expiresOn)
+    }
+
+    func test_putBack_afterUsingOneOfSeveral_restoresTheCount() {
+        let store = FridgeStore(directory: directory)
+        let item = store.add(FridgeProduct(name: "Ägg"), count: 3, now: date(), calendar: calendar)
+
+        store.useOne(item.id)
+        store.putBack(item)
+
+        XCTAssertEqual(store.items.count, 1)
+        XCTAssertEqual(store.items.first?.count, 3)
+    }
+
+    func test_putBack_afterTheProductWasForgotten_doesNothing() {
+        let store = FridgeStore(directory: directory)
+        let item = store.add(FridgeProduct(name: "Ost"), now: date(), calendar: calendar)
+
+        store.forget(item.productID)
+        store.putBack(item)
+
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
     func test_forget_dropsTheProductAndWhatIsLeftOfIt() {
         let store = FridgeStore(directory: directory)
         let item = store.add(FridgeProduct(name: "Ost"), now: date(), calendar: calendar)
