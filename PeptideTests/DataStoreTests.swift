@@ -404,10 +404,10 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.totalDoses, 2)
     }
 
-    func test_totalDaysLogged_countsUniqueDays() {
+    func test_doseDaysLogged_countsUniqueDays() {
         let calendar = Calendar.current
         let uniqueDays = Set(store.entries.filter(\.completed).map { calendar.startOfDay(for: $0.date) })
-        XCTAssertEqual(store.totalDaysLogged, uniqueDays.count)
+        XCTAssertEqual(store.doseDaysLogged, uniqueDays.count)
     }
 
     /// Logged today and the two days before, missed day 3, and an older

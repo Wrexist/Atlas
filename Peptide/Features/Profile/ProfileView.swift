@@ -17,6 +17,8 @@ struct ProfileView: View {
     /// Read in a task rather than in `body`: the count is a SwiftData
     /// fetch. Re-read whenever a workout is finished or deleted.
     @State private var workoutCount = 0
+    /// Same reason: counting it reads the whole workout history.
+    @State private var daysLogged = 0
 
     /// Single source of truth for the goal catalog. Reads from
     /// OnboardingView.PrimaryGoal so a goal selected during the new
@@ -39,7 +41,7 @@ struct ProfileView: View {
                     ProfileHeader(
                         name: dataStore.profile.name,
                         memberSince: dataStore.profile.memberSince,
-                        daysLogged: dataStore.totalDaysLogged,
+                        daysLogged: daysLogged,
                         workoutCount: workoutCount,
                         avatarImageData: dataStore.profile.avatarImageData,
                         bio: dataStore.profile.bio,
@@ -136,6 +138,9 @@ struct ProfileView: View {
             }
             .task { await authService.validateCredential() }
             .task(id: dataStore.trainingRevision) { workoutCount = SwiftDataRepository.shared.workoutSessionCount() }
+            // Every log bumps the store's revision, so the count follows
+            // meals, weigh-ins and habit ticks too.
+            .task(id: dataStore.revision) { daysLogged = dataStore.daysLogged }
             // Re-checked on return from iOS Settings too, where the notice's
             // own button sends the user to grant read access.
             .task(id: "\(dataStore.profile.healthConnected)-\(scenePhase)") {

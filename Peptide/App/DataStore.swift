@@ -121,7 +121,7 @@ final class DataStore {
 
     @ObservationIgnored private var _todayEntries: (version: Int, value: [ProtocolEntry])?
     @ObservationIgnored private var _currentStreak: (version: Int, value: Int)?
-    @ObservationIgnored private var _totalDaysLogged: (version: Int, value: Int)?
+    @ObservationIgnored private var _doseDaysLogged: (version: Int, value: Int)?
     @ObservationIgnored private var _bestStreak: (version: Int, value: Int)?
     @ObservationIgnored private var _nextDose: (version: Int, value: ProtocolEntry?)?
     @ObservationIgnored private var _entriesByDay: (version: Int, value: [Date: [ProtocolEntry]])?
@@ -143,7 +143,7 @@ final class DataStore {
     }
 
     /// Entries keyed by start-of-day. Cached against `cacheVersion`, so all
-    /// the per-day stats (currentStreak, totalDaysLogged, bestStreak)
+    /// the per-day stats (currentStreak, doseDaysLogged, bestStreak)
     /// share one O(n) group pass per mutation instead of re-filtering the
     /// entries array per day.
     var entriesByDay: [Date: [ProtocolEntry]] {
@@ -1117,13 +1117,34 @@ final class DataStore {
         return streak
     }
 
-    var totalDaysLogged: Int {
-        if let cached = _totalDaysLogged, cached.version == cacheVersion { return cached.value }
+    /// Days with a taken dose. Dose achievements count these; Profile's
+    /// "Days logged" reads `daysLogged`, which counts any log.
+    var doseDaysLogged: Int {
+        if let cached = _doseDaysLogged, cached.version == cacheVersion { return cached.value }
         let result = entriesByDay.values.filter { dayEntries in
             dayEntries.contains(where: \.completed)
         }.count
-        _totalDaysLogged = (cacheVersion, result)
+        _doseDaysLogged = (cacheVersion, result)
         return result
+    }
+
+    /// Days with anything logged: a taken dose, a meal, a weigh-in, a
+    /// habit tick or a finished workout. Profile used to count dose days
+    /// only, so someone who trains and logs food read 0. Reads the
+    /// workout history (a SwiftData fetch on a cache miss), so views
+    /// read it in a task, not in `body`.
+    var daysLogged: Int {
+        let doses = entries.filter(\.completed).map(\.date)
+        let meals = profile.mealHistory.map(\.date)
+        let weights = profile.weightHistory.map(\.date)
+        let habits = profile.habitEntries.filter { $0.value > 0 }.map(\.date)
+        let workouts = finishedWorkoutHistory().map(\.startedAt)
+        let checkIns = profile.outcomeHistory.map(\.date)
+        let supplementDays = profile.supplements.flatMap(\.takenDays)
+        return LoggedDaysEngine.count(
+            doses + meals + weights + habits + workouts + checkIns,
+            dayKeys: supplementDays
+        )
     }
 
     var totalDoses: Int {
@@ -3450,7 +3471,7 @@ final class DataStore {
             currentStreak: self.currentStreak,
             bestStreak: self.bestStreak,
             protocolCount: self.protocols.count,
-            daysLogged: self.totalDaysLogged
+            daysLogged: self.doseDaysLogged
         )
         // Lifestyle and habit milestones run on the same hook; every
         // unlock joins one FIFO toast queue.
