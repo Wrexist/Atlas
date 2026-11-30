@@ -295,8 +295,10 @@ struct HealthJournalHistorySheet: View {
     /// A swipe is easy to make by accident, and a journal day is the
     /// user's own words, so it comes back with one tap.
     private func delete(_ ids: [UUID]) {
-        deleted = ids.compactMap { store.delete(id: $0) }
-        guard !deleted.isEmpty else { return }
+        let removed = ids.compactMap { store.delete(id: $0) }
+        guard !removed.isEmpty else { return }
+        // A second swipe while the toast is up keeps the first day undoable.
+        deleted = isUndoShowing ? deleted + removed : removed
         undoToastID += 1
         isUndoShowing = true
     }
