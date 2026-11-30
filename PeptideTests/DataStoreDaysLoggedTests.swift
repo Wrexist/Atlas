@@ -47,4 +47,14 @@ final class DataStoreDaysLoggedTests: XCTestCase {
         store.setHabitEntry(habitId: habit.id, date: Calendar.current.startOfDay(for: longAgo(3)), value: 0)
         XCTAssertEqual(store.daysLogged, before)
     }
+
+    func test_checkInAndSupplementOnSeparateDays_countEach() {
+        let store = makeDataStore()
+        let before = store.daysLogged
+        let supplement = Supplement(name: "Creatine")
+        store.saveSupplement(supplement)
+        store.toggleSupplement(id: supplement.id, on: longAgo(4))
+        store.logOutcome(OutcomeEntry(date: longAgo(5), energy: 3, sleepQuality: 3, recovery: 3, mood: 3, focus: 3))
+        XCTAssertEqual(store.daysLogged, before + 2)
+    }
 }

@@ -22,4 +22,12 @@ final class LoggedDaysEngineTests: XCTestCase {
     func test_count_noDates_isZero() {
         XCTAssertEqual(LoggedDaysEngine.count([], calendar: calendar), 0)
     }
+
+    /// A supplement check-off is stored as a day key, not a date; a day
+    /// with both a check-off and a meal still counts once.
+    func test_count_dayKeysJoinTheDates() {
+        let dates = [date(2, 12)]
+        let keys = ["2026-11-02", "2026-11-04", "2026-11-04"]
+        XCTAssertEqual(LoggedDaysEngine.count(dates, dayKeys: keys, calendar: calendar), 2)
+    }
 }

@@ -1139,7 +1139,12 @@ final class DataStore {
         let weights = profile.weightHistory.map(\.date)
         let habits = profile.habitEntries.filter { $0.value > 0 }.map(\.date)
         let workouts = finishedWorkoutHistory().map(\.startedAt)
-        return LoggedDaysEngine.count(doses + meals + weights + habits + workouts)
+        let checkIns = profile.outcomeHistory.map(\.date)
+        let supplementDays = profile.supplements.flatMap(\.takenDays)
+        return LoggedDaysEngine.count(
+            doses + meals + weights + habits + workouts + checkIns,
+            dayKeys: supplementDays
+        )
     }
 
     var totalDoses: Int {
