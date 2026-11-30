@@ -23,9 +23,13 @@ enum ProfileMergeEngine {
         merged.primaryGoal = merged.primaryGoal ?? other.primaryGoal
         merged.avatarImageData = merged.avatarImageData ?? other.avatarImageData
         merged.nutritionTargets = merged.nutritionTargets ?? other.nutritionTargets
+        merged.checklistGoals = merged.checklistGoals ?? other.checklistGoals
         merged.adaptiveTargets = merged.adaptiveTargets ?? other.adaptiveTargets
+        merged.minimumDay = mergeMinimumDay(primary.minimumDay, other.minimumDay)
         merged.trainingPreferences = merged.trainingPreferences ?? other.trainingPreferences
-        merged.goalDate = merged.goalDate ?? other.goalDate
+        mergeGoalDate(from: other, into: &merged)
+        merged.program = mergeProgram(primary.program, other.program)
+        merged.dietPhase = newerDietPhase(primary.dietPhase, other.dietPhase)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -57,6 +61,14 @@ enum ProfileMergeEngine {
         merged.momentumHistory = union(primary.momentumHistory, other.momentumHistory).sorted { $0.date < $1.date }
 
         mergeMeals(from: other, into: &merged, primary: primary)
+        return merged
+    }
+
+    /// The newer row's chosen parts, with the met days of both: a day
+    /// met on either copy stays in the total.
+    private static func mergeMinimumDay(_ primary: MinimumDay?, _ other: MinimumDay?) -> MinimumDay? {
+        guard var merged = primary ?? other else { return nil }
+        merged.metDayKeys = (primary?.metDayKeys ?? []).union(other?.metDayKeys ?? [])
         return merged
     }
 
@@ -200,6 +212,59 @@ enum ProfileMergeEngine {
             )
         }
 
+        /// The minimum day: met days from both copies (a met day is never
+        /// lost), the chosen parts taken from `remote` unless this device
+        /// changed them. Recording a day alone doesn't count as choosing
+        /// parts, so it can't overwrite a choice made elsewhere.
+        static var minimumDay: BlobField {
+            BlobField(
+                changed: { $0.minimumDay != $1.minimumDay },
+                rebase: { merged, baseline, remote in
+                    let local = merged.minimumDay
+                    guard local != nil || remote.minimumDay != nil else { return }
+                    let localParts = (local ?? .default).parts
+                    let choseHere = localParts != (baseline.minimumDay ?? .default).parts
+                    merged.minimumDay = MinimumDay(
+                        parts: choseHere ? localParts : (remote.minimumDay ?? .default).parts,
+                        metDayKeys: (local?.metDayKeys ?? []).union(remote.minimumDay?.metDayKeys ?? [])
+                    )
+                }
+            )
+        }
+
+        /// The training period: taken from `remote` unless this device
+        /// changed it, else the newer plan wins and keeps the other's waist
+        /// tick for the same start day (`mergeProgram`).
+        static var program: BlobField {
+            BlobField(
+                changed: { $0.program != $1.program },
+                rebase: { merged, baseline, remote in
+                    merged.program = merged.program == baseline.program
+                        ? remote.program
+                        : ProfileMergeEngine.mergeProgram(merged.program, remote.program)
+                }
+            )
+        }
+
+        /// The diet phase carries its own timestamp, so the newer one wins
+        /// whichever device changed it. When both devices picked a pace and
+        /// the remote one wins, its targets come along, so the saved
+        /// calories match the saved pace.
+        static var dietPhase: BlobField {
+            BlobField(
+                changed: { $0.dietPhase != $1.dietPhase },
+                rebase: { merged, baseline, remote in
+                    let winner = ProfileMergeEngine.newerDietPhase(merged.dietPhase, remote.dietPhase)
+                    let bothChanged = merged.dietPhase != baseline.dietPhase && remote.dietPhase != baseline.dietPhase
+                    if bothChanged, winner == remote.dietPhase, winner != merged.dietPhase {
+                        merged.nutritionTargets = remote.nutritionTargets
+                        merged.adaptiveTargets = remote.adaptiveTargets
+                    }
+                    merged.dietPhase = winner
+                }
+            )
+        }
+
         /// A set of ids (favourites): this device's adds and removals since
         /// `baseline` replayed onto `remote`, so two devices hearting
         /// different things both keep theirs.
@@ -251,6 +316,35 @@ enum ProfileMergeEngine {
         }
     }
 
+    /// The phase changed last, from whichever device; a tie keeps `mine`.
+    static func newerDietPhase(_ mine: DietPhase?, _ theirs: DietPhase?) -> DietPhase? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        return theirs.updatedAt > mine.updatedAt ? theirs : mine
+    }
+
+    /// The newer goal-date choice wins, a cleared date included. Rows
+    /// that predate the timestamp keep the old first-non-nil rule.
+    static func mergeGoalDate(from other: UserProfile, into merged: inout UserProfile) {
+        guard let theirs = other.goalDateUpdatedAt else {
+            if merged.goalDateUpdatedAt == nil { merged.goalDate = merged.goalDate ?? other.goalDate }
+            return
+        }
+        if let mine = merged.goalDateUpdatedAt, mine >= theirs { return }
+        merged.goalDate = other.goalDate
+        merged.goalDateUpdatedAt = theirs
+    }
+
+    /// The newer plan wins, keeping a waist tick the other device saved
+    /// for the same day 1.
+    static func mergeProgram(_ mine: ProgramPlan?, _ theirs: ProgramPlan?) -> ProgramPlan? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        var (newer, older) = mine.updatedAt >= theirs.updatedAt ? (mine, theirs) : (theirs, mine)
+        if !newer.waistLogged, older.waistLogged, older.startDay == newer.startDay {
+            newer.waistLoggedDay = older.waistLoggedDay
+        }
+        return newer
+    }
+
     private static var recordLists: [RecordList] {
         [
             .of(\.habits), .of(\.habitEntries), .of(\.weightHistory), .of(\.labHistory),
@@ -265,12 +359,14 @@ enum ProfileMergeEngine {
     private static var blobFields: [BlobField] {
         [
             .idSet(\.favoriteFoodIDs), .idSet(\.favoriteRecipeIDs),
-            .of(\.nutritionTargets), .of(\.adaptiveTargets),
+            .of(\.nutritionTargets), .of(\.checklistGoals), .of(\.adaptiveTargets),
             .of(\.emailSubscription), .idList(\.progressPhotoFilenames),
             .of(\.healthKitNutritionEnabled), .of(\.workoutLegacyMigrationCompleted),
             .of(\.lastKnownTimezoneIdentifier), .idSet(\.streakFreezeDays), .of(\.biologyConfig),
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
-            .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .keyed(\.workoutTypeOverrides),
+            .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
+            .keyed(\.workoutTypeOverrides),
+            .minimumDay, .program, .dietPhase,
         ]
     }
 
@@ -352,7 +448,12 @@ enum ProfileMergeEngine {
         var indexByKey = Dictionary(primary.indices.map { (key(primary[$0]), $0) }, uniquingKeysWith: { first, _ in first })
         for entry in other {
             if let index = indexByKey[key(entry)] {
-                merged[index].value = max(merged[index].value, entry.value)
+                // The larger count stays with the target it was logged against.
+                if entry.value > merged[index].value {
+                    merged[index].value = entry.value
+                    merged[index].target = entry.target
+                }
+                merged[index].target = merged[index].target ?? entry.target
             } else {
                 indexByKey[key(entry)] = merged.count
                 merged.append(entry)

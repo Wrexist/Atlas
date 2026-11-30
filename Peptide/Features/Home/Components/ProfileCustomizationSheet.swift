@@ -28,6 +28,8 @@ struct ProfileCustomizationSheet: View {
     @State private var isShowingCamera = false
     @State private var isShowingPresetPicker = false
     @State private var cameraDeniedReason: CameraDeniedReason?
+    /// Read in a task: counting it reads the whole workout history.
+    @State private var daysLogged = 0
 
     private enum CameraDeniedReason: Identifiable {
         case denied
@@ -46,6 +48,7 @@ struct ProfileCustomizationSheet: View {
 
                     statsRow
                         .sectionAppear(index: 1)
+                        .task(id: dataStore.revision) { daysLogged = dataStore.daysLogged }
 
                     identityCard
                         .sectionAppear(index: 2)
@@ -372,11 +375,11 @@ struct ProfileCustomizationSheet: View {
             }
             StatTile(
                 label: "Days",
-                value: "\(dataStore.totalDaysLogged)",
+                value: "\(daysLogged)",
                 icon: "calendar",
                 tint: AppColor.accentPrimary,
                 surface: .glass,
-                accessibilityLabel: String(localized: "Days logged: \(dataStore.totalDaysLogged)")
+                accessibilityLabel: String(localized: "Days logged: \(daysLogged)")
             )
             // Same rule as ProfileHeader: a training-only user never sees 0.
             if !dataStore.protocols.isEmpty {
@@ -682,7 +685,7 @@ struct ProfileCustomizationSheet: View {
     // MARK: - Body Metrics summary
 
     private var bodyMetricsSummary: some View {
-        let metrics = dataStore.profile.bodyMetrics
+        let metrics = dataStore.currentBodyMetrics
         return GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 Label("Body metrics", systemImage: "figure.arms.open")

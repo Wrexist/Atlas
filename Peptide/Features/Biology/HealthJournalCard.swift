@@ -1,21 +1,40 @@
 import SwiftUI
 
-/// "How are you feeling today?" on the Biology tab: one tap logs today's
-/// mood, a note says why, and Ask Atlas can read the last two weeks next
-/// to the signals. The journal stays on this device.
+/// The journal on the Biology tab: one tap sets today's mood, a note
+/// says why, and Ask Atlas can read the last two weeks next to the
+/// signals. The mood is today's daily check-in mood, the same one Today
+/// asks for, so the question is answered once; the notes stay on this
+/// device.
 struct HealthJournalCard: View {
     var onReflect: () -> Void
 
+    @Environment(DataStore.self) private var dataStore
     @State private var store = HealthJournalStore.shared
     @State private var editingNote = false
     @State private var showHistory = false
 
-    private var today: HealthJournalEntry? { store.entry(on: .now) }
+    /// Today's journal day, its mood read from today's check-in. Nil
+    /// until either holds something for today.
+    private var today: HealthJournalEntry? {
+        let entries = store.entry(on: .now).map { [$0] } ?? []
+        let outcomes = dataStore.outcome().map { [$0] } ?? []
+        return HealthJournalEntry.withCheckInMoods(entries, outcomes: outcomes, addingCheckInDays: true).first
+    }
+
+    /// Days Ask Atlas can reflect on: noted days and check-in days alike,
+    /// since a mood picked here is stored as the check-in, not a note.
+    private var reflectableDayCount: Int {
+        HealthJournalEntry.withCheckInMoods(
+            store.entries,
+            outcomes: dataStore.profile.outcomeHistory,
+            addingCheckInDays: true
+        ).count
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(alignment: .firstTextBaseline) {
-                HomeSectionHeader(title: "Journal", subtitle: "How are you feeling today?")
+                HomeSectionHeader(title: "Journal", subtitle: "Anything worth noting today?")
                 if !store.entries.isEmpty {
                     Button("See all") { showHistory = true }
                         .font(AppFont.subheadline)
@@ -33,7 +52,7 @@ struct HealthJournalCard: View {
                     if let today {
                         noteRow(today)
                     }
-                    if store.entries.count >= 3 {
+                    if reflectableDayCount >= 3 {
                         Button(action: onReflect) {
                             Label("Find patterns in your journal", systemImage: "sparkles")
                                 .font(AppFont.scaled(16, weight: .semibold))
@@ -57,6 +76,7 @@ struct HealthJournalCard: View {
         }
         .sheet(isPresented: $showHistory) {
             HealthJournalHistorySheet()
+                .environment(dataStore)
                 .liquidGlassPresentation()
         }
     }
@@ -68,7 +88,7 @@ struct HealthJournalCard: View {
                 Button {
                     Haptics.selection()
                     AppAnimation.with(AppAnimation.springSnappy) {
-                        store.save(mood: mood, note: today?.note ?? "")
+                        dataStore.logMood(mood.rawValue)
                     }
                 } label: {
                     VStack(spacing: Spacing.xs) {
@@ -81,12 +101,12 @@ struct HealthJournalCard: View {
                             .foregroundStyle(selected ? AppColor.onAccent : AppColor.textSecondary)
                             .frame(width: 44, height: 44)
                             .background {
-                                Circle().fill(selected ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.5))
+                                Circle().fill(selected ? AppColor.accentFill : AppColor.surfaceSecondary)
                             }
                             .scaleEffect(selected ? 1.08 : 1)
                         Text(mood.label)
                             .font(AppFont.scaled(11, weight: selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? AppColor.textPrimary : AppColor.textSecondary)
+                            .foregroundStyle(AppColor.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
@@ -203,15 +223,25 @@ struct HealthJournalNoteSheet: View {
     }
 }
 
-/// Every journal day, newest first, with swipe to delete.
+/// Every journal day, newest first, with swipe to delete and Undo. Each
+/// day's mood is that day's check-in mood.
 struct HealthJournalHistorySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(DataStore.self) private var dataStore
     @State private var store = HealthJournalStore.shared
+    @State private var deleted: [HealthJournalEntry] = []
+    @State private var isUndoShowing = false
+    @State private var undoToastID = 0
 
     var body: some View {
-        NavigationStack {
+        let entries = HealthJournalEntry.withCheckInMoods(
+            store.entries,
+            outcomes: dataStore.profile.outcomeHistory,
+            addingCheckInDays: false
+        )
+        return NavigationStack {
             List {
-                ForEach(store.entries) { entry in
+                ForEach(entries) { entry in
                     HStack(alignment: .top, spacing: Spacing.md) {
                         Image(systemName: entry.mood.icon)
                             .font(AppFont.scaled(16, weight: .semibold))
@@ -237,11 +267,21 @@ struct HealthJournalHistorySheet: View {
                     .listRowBackground(Color.clear)
                 }
                 .onDelete { offsets in
-                    for id in offsets.map({ store.entries[$0].id }) { store.delete(id: id) }
+                    delete(offsets.map { entries[$0].id })
                 }
             }
             .scrollContentBackground(.hidden)
             .background(AppColor.background)
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $isUndoShowing,
+                    message: "Journal day deleted",
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo", perform: undoDelete),
+                    presentationID: undoToastID
+                )
+                .padding(.top, Spacing.sm)
+            }
             .navigationTitle("Journal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -250,5 +290,21 @@ struct HealthJournalHistorySheet: View {
                 }
             }
         }
+    }
+
+    /// A swipe is easy to make by accident, and a journal day is the
+    /// user's own words, so it comes back with one tap.
+    private func delete(_ ids: [UUID]) {
+        let removed = ids.compactMap { store.delete(id: $0) }
+        guard !removed.isEmpty else { return }
+        // A second swipe while the toast is up keeps the first day undoable.
+        deleted = isUndoShowing ? deleted + removed : removed
+        undoToastID += 1
+        isUndoShowing = true
+    }
+
+    private func undoDelete() {
+        deleted.forEach(store.reinsert)
+        deleted = []
     }
 }

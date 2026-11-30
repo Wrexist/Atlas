@@ -1,25 +1,14 @@
 import WidgetKit
 import SwiftUI
 
-/// Deep-link targets for widget taps, routed by the app's
-/// `DeepLinkRouter`. Before these, every home-screen widget tap just
-/// foregrounded the app on whatever tab was last open — a nutrition
-/// widget tap could land on Biology. `widgetURL` needs no
-/// CFBundleURLTypes registration for same-app links, but the scheme
-/// is registered anyway so notification and Shortcuts links resolve.
-enum WidgetDeepLink {
-    static let today = URL(string: "peptidex://today")
-    static let meals = URL(string: "peptidex://meals")
-    static let train = URL(string: "peptidex://train")
-}
-
 // MARK: - Widget Bundle
 
-/// Gallery order is fitness-first: training and nutrition lead, the
+/// Gallery order: the Now line leads, then training and nutrition; the
 /// protocol widgets follow for the people who track one.
 @main
 struct PeptideWidgetBundle: WidgetBundle {
     var body: some Widget {
+        NowWidget()
         TrainingWidget()
         NutritionWidget()
         FastingWidget()
@@ -27,6 +16,13 @@ struct PeptideWidgetBundle: WidgetBundle {
         ComplianceWidget()
         // Nested: a bundle builder takes at most ten widgets directly.
         LiveActivityBundle().body
+        ControlsBundle().body
+    }
+}
+
+/// The Control Center controls, folded in the same way.
+struct ControlsBundle: WidgetBundle {
+    var body: some Widget {
         ScanMealControl()
         LogWaterControl()
         StartWorkoutControl()

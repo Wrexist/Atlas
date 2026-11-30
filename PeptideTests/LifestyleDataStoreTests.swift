@@ -128,6 +128,23 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertFalse(store.profile.weightHistory.contains(where: { $0.id == entry.id }))
     }
 
+    func test_deleteWeighIns_removesEveryEntryThatDayAndKeepsOtherDays() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        // 2025-10-09 12:00 UTC, and the same day from a second device.
+        let noon = Date(timeIntervalSince1970: 1_760_011_200)
+        let store = makeStore()
+        store.profile.weightHistory = [
+            WeightEntry(date: noon.addingTimeInterval(-86_400), kg: 80.1),
+            WeightEntry(date: noon, kg: 8.04),
+            WeightEntry(date: noon.addingTimeInterval(600), kg: 80.4)
+        ]
+
+        store.deleteWeighIns(onDayOf: noon, calendar: utc)
+
+        XCTAssertEqual(store.profile.weightHistory.map(\.kg), [80.1])
+    }
+
     // MARK: - Consumption
 
     func test_consumption_unloggedDay_returnsEmptyBucket() {
@@ -259,6 +276,54 @@ final class LifestyleDataStoreTests: XCTestCase {
         store.toggleHabitEntry(habitId: stretch.id)
 
         XCTAssertFalse(store.profile.habitEntries.contains { $0.habitId == stretch.id })
+    }
+
+    /// A backfilled tap on a day logged under a higher goal adds one
+    /// toward that goal instead of reading as finished and wiping the day.
+    func test_toggleHabitEntry_pastDayLoggedUnderHigherTarget_addsOneInsteadOfResetting() {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 10)
+        store.addHabit(water)
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        store.setHabitEntry(habitId: water.id, date: yesterday, value: 9)
+        var lowered = water
+        lowered.targetValue = 8
+        store.updateHabit(lowered)
+
+        store.toggleHabitEntry(habitId: water.id, on: yesterday)
+
+        let entry = store.profile.habitEntries.first {
+            $0.habitId == water.id && Calendar.current.isDate($0.date, inSameDayAs: yesterday)
+        }
+        XCTAssertEqual(entry?.value, 10)
+        XCTAssertEqual(entry?.target, 10)
+    }
+
+    /// One stray tap on a finished "8/8" used to wipe the day to zero.
+    func test_toggleHabitEntry_countAtTarget_keepsTheCount() {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 2)
+        store.addHabit(water)
+        for _ in 0..<3 { store.toggleHabitEntry(habitId: water.id) }
+
+        XCTAssertEqual(store.habitCount(habitId: water.id), 2)
+    }
+
+    /// The tap's Undo puts the count back to what it was before.
+    func test_habitTapUndo_restoresThePreviousCount() throws {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)
+        store.addHabit(water)
+        store.setHabitEntry(habitId: water.id, date: Date(), value: 3)
+
+        let tap = try XCTUnwrap(HabitTapUndo.record(water, on: Date(), in: store) {
+            store.toggleHabitEntry(habitId: water.id)
+        })
+        XCTAssertEqual(tap.previous, 3)
+        XCTAssertEqual(tap.current, 4)
+
+        store.setHabitEntry(habitId: water.id, date: tap.day, value: tap.previous)
+        XCTAssertEqual(store.habitCount(habitId: water.id), 3)
     }
 
     func test_removeOneHabitCount_sameDayDuplicateFromSync_stepsDownFromTheShownCount() {

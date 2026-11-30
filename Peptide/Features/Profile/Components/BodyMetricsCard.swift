@@ -26,8 +26,15 @@ struct BodyMetricsCard: View {
                             .font(AppFont.subheadline)
                             .fontWeight(.semibold)
                             .foregroundStyle(AppColor.accentPrimary)
+                            // Trailing, so the word ends on the card edge
+                            // instead of centring inside a 44 pt target.
+                            .frame(
+                                minWidth: Spacing.minimumHitTarget,
+                                minHeight: Spacing.minimumHitTarget,
+                                alignment: .trailing
+                            )
+                            .contentShape(Rectangle())
                     }
-                    .minimumHitArea()
                     .accessibilityLabel(metrics.isComplete ? "Edit body metrics" : "Add body metrics")
                 }
 
@@ -54,7 +61,8 @@ struct BodyMetricsCard: View {
             BodyMetricsEditSheet(
                 metrics: $draft,
                 onSave: {
-                    onUpdate(draft)
+                    // Wheels left untouched show a default; save what they showed.
+                    onUpdate(BodyMetricsRanges.filledWithDefaults(draft))
                     isEditing = false
                 },
                 onCancel: { isEditing = false }

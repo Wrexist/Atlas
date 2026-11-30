@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 
 /// One blood-work data point. Captures the result of a single lab
 /// test on a specific date, plus the unit and an optional source
@@ -65,7 +64,7 @@ struct LabValue: Codable, Hashable, Identifiable, Sendable {
 /// signature marker for HGH-axis peptides, the thyroid trio and
 /// the metabolic panel matter for GLP-1 / general health users.
 ///
-/// Each case carries its display name, SF Symbol, accent tint, the
+/// Each case carries its display name, SF Symbol, the
 /// canonical unit, and a *general* reference range. The range is a
 /// guideline only — labs use different methodologies, and the user
 /// should always interpret against their own lab's reference.
@@ -380,21 +379,6 @@ enum LabPanel: String, Codable, CaseIterable, Identifiable, Sendable {
             return .organHealth
         case .vitaminD, .ferritin, .hematocrit, .cortisolMorning, .other:
             return .other
-        }
-    }
-
-    /// Single source of truth for the section accent tint —
-    /// consumed by the list rows and the per-panel chart so a
-    /// "thyroid" page reads as one design idiom end to end.
-    var tint: Color {
-        switch category {
-        case .sexHormones: AppColor.labSexHormones
-        case .growth:      AppColor.labGrowth
-        case .thyroid:     AppColor.labThyroid
-        case .metabolic:   AppColor.labMetabolic
-        case .lipids:      AppColor.labLipids
-        case .organHealth: AppColor.labOrganHealth
-        case .other:       AppColor.labOther
         }
     }
 

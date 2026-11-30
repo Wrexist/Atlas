@@ -17,6 +17,9 @@ on:
       - "Peptide/**"
       - "PeptideWidgets/**"
       - "Shared/**"
+      - "PeptideWatch/**"
+      - "PeptideWatchWidgets/**"
+      - "WatchShared/**"
       - "project.yml"
       - ".github/workflows/binary-size.yml"
 

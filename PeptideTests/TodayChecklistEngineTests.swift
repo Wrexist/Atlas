@@ -112,6 +112,12 @@ final class TodayChecklistEngineTests: XCTestCase {
         XCTAssertFalse(s.isDone(.training))
     }
 
+    func test_zeroDaysPerWeek_usesTheDefaultGoalLikeTodayAndTrain() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(daysPerWeek: 0, preferredDays: [])
+        XCTAssertTrue(state(profile: profile, weekTrainedDays: 2).isTrainingDay)
+    }
+
     func test_emptyPreferredDays_targetMetByTodaysSession_staysTrainingDay() {
         var profile = UserProfile.fresh
         profile.trainingPreferences = TrainingPreferences(daysPerWeek: 3, preferredDays: [])
@@ -127,8 +133,61 @@ final class TodayChecklistEngineTests: XCTestCase {
     }
 
     func test_water_doneAtTarget() {
-        XCTAssertFalse(state(waterOz: TodayChecklistEngine.waterTargetOz - 1).isDone(.water))
-        XCTAssertTrue(state(waterOz: TodayChecklistEngine.waterTargetOz).isDone(.water))
+        let target = Int(DailyChecklistGoals.default.waterFluidOunces)
+        XCTAssertFalse(state(waterOz: target - 1).isDone(.water))
+        XCTAssertTrue(state(waterOz: target).isDone(.water))
+    }
+
+    func test_water_customGoal_doneAtTheUsersTarget() {
+        var profile = UserProfile.fresh
+        profile.checklistGoals = DailyChecklistGoals(waterFluidOunces: 68, meals: [.breakfast, .lunch, .dinner])
+        XCTAssertFalse(state(profile: profile, waterOz: 67).isDone(.water))
+        XCTAssertTrue(state(profile: profile, waterOz: 68).isDone(.water))
+        XCTAssertEqual(state(profile: profile, waterOz: 34).waterProgress, 0.5, accuracy: 0.001)
+    }
+
+    func test_meals_twoMealsADay_doneWhenBothLogged() {
+        var profile = UserProfile.fresh
+        profile.checklistGoals = DailyChecklistGoals(waterFluidOunces: 100, meals: [.lunch, .dinner])
+        profile.mealHistory = [meal(.lunch, at: monday(12)), meal(.dinner, at: monday(18))]
+        let s = state(profile: profile, hour: 19)
+        XCTAssertTrue(s.isDone(.meals))
+        XCTAssertEqual(s.mainMealCount, 2)
+    }
+
+    func test_nextMeal_skipsMealsTheUserDoesNotCount() {
+        var profile = UserProfile.fresh
+        profile.checklistGoals = DailyChecklistGoals(waterFluidOunces: 100, meals: [.lunch, .dinner])
+        XCTAssertEqual(state(profile: profile, hour: 8).nextMeal, .lunch)
+    }
+
+    func test_tracksWater_noGoalAndNoWaterThisWeek_isFalse() {
+        var profile = UserProfile.fresh
+        var old = DailyConsumption.empty(on: calendar.date(byAdding: .day, value: -9, to: monday(12)) ?? Date(), calendar: calendar)
+        old.waterOz = 40
+        profile.dailyConsumption = ["old": old]
+        XCTAssertFalse(TodayChecklistEngine.tracksWater(profile: profile, now: monday(12), calendar: calendar))
+    }
+
+    func test_tracksWater_waterLoggedThreeDaysAgo_isTrue() {
+        var profile = UserProfile.fresh
+        var recent = DailyConsumption.empty(on: calendar.date(byAdding: .day, value: -3, to: monday(12)) ?? Date(), calendar: calendar)
+        recent.waterOz = 16
+        profile.dailyConsumption = ["recent": recent]
+        XCTAssertTrue(TodayChecklistEngine.tracksWater(profile: profile, now: monday(12), calendar: calendar))
+    }
+
+    func test_tracksWater_customGoalSet_isTrue() {
+        var profile = UserProfile.fresh
+        profile.checklistGoals = .default
+        XCTAssertTrue(TodayChecklistEngine.tracksWater(profile: profile, now: monday(12), calendar: calendar))
+    }
+
+    func test_checklistGoals_emptyMealsDecode_fallsBackToDefault() throws {
+        let data = Data(#"{"waterFluidOunces": 50, "meals": []}"#.utf8)
+        let goals = try JSONDecoder().decode(DailyChecklistGoals.self, from: data)
+        XCTAssertEqual(goals.waterFluidOunces, 50)
+        XCTAssertEqual(goals.meals, DailyChecklistGoals.default.meals)
     }
 
     func test_weight_usesTodaysLatestEntry() {

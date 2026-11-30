@@ -6,12 +6,15 @@ import SwiftUI
 struct ExerciseDetailView: View {
     let exerciseID: String
     @State private var library = ExerciseLibrary.shared
+    @Environment(DataStore.self) private var dataStore
     /// Follows the in-app language picker, so the steps match the UI.
     @Environment(\.locale) private var locale
     /// Step-number circle, scaled with the text so "10" still fits.
     @ScaledMetric(relativeTo: .headline) private var stepNumberWidth: CGFloat = 26
     @State private var loading = true
     @State private var showsTitle = false
+    @State private var personalRecord: PersonalRecord?
+    @State private var strengthCurve: StrengthCurveEngine.Curve?
 
     private var exercise: Exercise? {
         library.lookup(id: exerciseID)
@@ -29,10 +32,18 @@ struct ExerciseDetailView: View {
                     // the history it was a scroll away and read as missing.
                     instructionsSection(for: exercise)
                         .sectionAppear(index: 2)
+                    if let strengthCurve {
+                        StrengthCurveCard(curve: strengthCurve, unit: dataStore.profile.bodyMetrics.unit)
+                            .sectionAppear(index: 3)
+                    }
                     ExerciseHistorySection(exercise: exercise)
-                        .sectionAppear(index: 3)
-                    detailsSection(for: exercise)
                         .sectionAppear(index: 4)
+                    if let bests = personalRecord?.bests, !bests.isEmpty {
+                        PersonalRecordsCard(bests: bests, unit: dataStore.profile.bodyMetrics.unit)
+                            .sectionAppear(index: 5)
+                    }
+                    detailsSection(for: exercise)
+                        .sectionAppear(index: 6)
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxxl)
@@ -62,10 +73,25 @@ struct ExerciseDetailView: View {
         } action: { _, scrolledPast in
             AppAnimation.with(AppAnimation.quick) { showsTitle = scrolledPast }
         }
-        .navigationTitle(showsTitle ? exercise?.name ?? "" : "")
+        .navigationTitle(showsTitle ? exercise?.displayName ?? "" : "")
         .navigationBarTitleDisplayMode(.inline)
         .solidTopScrollEdge(showsTitle)
         .task { await loadLibrary() }
+        // Keyed on the training revision so an edit or delete that moves a
+        // record shows here without leaving the screen.
+        .task(id: dataStore.trainingRevision) {
+            personalRecord = SwiftDataRepository.shared.loadPersonalRecord(exerciseID: exerciseID)
+        }
+        // Also keyed on the library: a bodyweight lift read before it
+        // loads would count kilograms, find none and hide its curve.
+        .task(id: "\(dataStore.trainingRevision)-\(library.isLoaded)-\(dataStore.profile.program?.startDay ?? "")") {
+            strengthCurve = StrengthCurveEngine.curve(
+                SwiftDataRepository.shared.loadFinishedWorkoutSessions(touching: [exerciseID]),
+                exerciseID: exerciseID,
+                isBodyweight: exercise.map { $0.equipmentKind == .bodyweight } ?? false,
+                programStart: dataStore.profile.program?.start(in: .current)
+            )
+        }
     }
 
     private func loadLibrary() async {
@@ -82,7 +108,7 @@ struct ExerciseDetailView: View {
                 .font(AppFont.eyebrow)
                 .tracking(1)
                 .foregroundStyle(AppColor.textSecondary)
-            Text(exercise.name)
+            Text(exercise.displayName)
                 .font(AppFont.scaled(30, weight: .regular, relativeTo: .title1))
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.leading)

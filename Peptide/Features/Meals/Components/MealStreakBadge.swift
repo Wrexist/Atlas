@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Compact, low-key streak chip under the Meals diary: an accent flame
-/// that pulses on crossing a milestone, held in a neutral paper capsule
+/// that pulses on crossing a milestone, held in a full-width glass card
 /// so it reads as one object rather than loose text, without competing
 /// with the macro rings or Log food for attention.
 ///
@@ -48,8 +48,8 @@ struct MealStreakBadge: View {
         .padding(.leading, Spacing.md)
         .padding(.trailing, Spacing.lg)
         .padding(.vertical, Spacing.sm)
-        .glassSurfaceCapsule()
         .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(voiceOverLabel)
         .onChange(of: currentStreak) { oldValue, newValue in

@@ -124,6 +124,14 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(rows.first?.isTaken, true)
     }
 
+    /// Meals passes its diary day (local midnight) and Today passes now;
+    /// a check from either must read back the same on the other.
+    func test_rows_checkedAtMealsDayMidnight_showsTakenAtAnyTimeThatDay() {
+        let checked = SupplementEngine.toggled(supplement(), on: calendar.startOfDay(for: october(27)), calendar: calendar)
+        XCTAssertEqual(SupplementEngine.rows([checked], on: october(27, 21, 45), calendar: calendar).first?.isTaken, true)
+        XCTAssertEqual(SupplementEngine.rows([checked], on: october(28, 0, 5), calendar: calendar).first?.isTaken, false)
+    }
+
     func test_rows_dayItWasAdded_includesIt() {
         let added = supplement(createdOn: 28)
         XCTAssertEqual(SupplementEngine.rows([added], on: october(28, 22), calendar: calendar).count, 1)
@@ -176,10 +184,64 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(planned.map(\.fireDate), (8..<13).map { october(28, $0) })
     }
 
+    func test_reminderPlan_twoTakenEarlyOverTheLimit_eachKeepsAPendingTrigger() {
+        // Taken at 20:30, both turn their daily repeat into seven triggers.
+        let early = supplement(taken: [28], minuteOfDay: 21 * 60, reminder: true)
+        let later = supplement(taken: [28], minuteOfDay: 21 * 60 + 30, reminder: true)
+
+        let planned = SupplementEngine.reminderPlan([early, later], now: october(28, 20, 30), calendar: calendar)
+
+        XCTAssertLessThanOrEqual(planned.count, SupplementEngine.reminderLimit)
+        let laterPlanned = planned.filter { $0.trigger.nextFireDate == october(29, 21, 30) }
+        XCTAssertEqual(laterPlanned.count, 1)
+        XCTAssertEqual(laterPlanned.first?.trigger.repeats, false)
+        XCTAssertEqual(planned.filter { $0.trigger.nextFireDate == october(29, 21) }.count, 1)
+    }
+
+    func test_reminderPlan_sameTimeSupplements_shareOneReminder() {
+        var creatine = supplement(minuteOfDay: 8 * 60, reminder: true)
+        creatine.name = "Creatine"
+        var vitaminD = supplement(minuteOfDay: 8 * 60, reminder: true)
+        vitaminD.name = "Vitamin D"
+        let omega = supplement(minuteOfDay: 20 * 60, reminder: true)
+
+        let planned = SupplementEngine.reminderPlan([creatine, vitaminD, omega], now: october(28, 6), calendar: calendar)
+
+        XCTAssertEqual(planned.count, 2)
+        XCTAssertEqual(planned.first?.supplements.map(\.name), ["Creatine", "Vitamin D"])
+        XCTAssertEqual(planned.first?.fireDate, october(28, 8))
+    }
+
+    func test_reminderPlan_twentyMinutesApart_shareOneReminderAtTheFirst() {
+        let early = supplement(minuteOfDay: 20 * 60, reminder: true)
+        let later = supplement(minuteOfDay: 20 * 60 + 20, reminder: true)
+        let planned = SupplementEngine.reminderPlan([early, later], now: october(28, 6), calendar: calendar)
+        XCTAssertEqual(planned.count, 1)
+        XCTAssertEqual(planned.first?.supplements.count, 2)
+        XCTAssertEqual(planned.first?.fireDate, october(28, 20))
+    }
+
+    func test_reminderPlan_nearTheLunchReminder_ringsWithIt() {
+        let lunch = ReminderMergeEngine.Anchor(minute: 12 * 60 + 30, thread: "daily-lunch")
+        let planned = SupplementEngine.reminderPlan(
+            [supplement(minuteOfDay: 12 * 60 + 10, reminder: true)], now: october(28, 6), calendar: calendar, anchors: [lunch]
+        )
+        XCTAssertEqual(planned.first?.fireDate, october(28, 12, 30))
+        XCTAssertEqual(planned.first?.joined, lunch)
+    }
+
+    func test_reminderPlan_sameTimeOnlyOneTaken_stillRemindsToday() {
+        let taken = supplement(taken: [28], minuteOfDay: 20 * 60, reminder: true)
+        let open = supplement(minuteOfDay: 20 * 60, reminder: true)
+
+        let planned = SupplementEngine.reminderPlan([taken, open], now: october(28, 8), calendar: calendar)
+
+        XCTAssertEqual(planned.first?.fireDate, october(28, 20))
+    }
+
     func test_reminderIdentifier_isInTheDailyNamespaceAndUniquePerSlot() {
-        let id = UUID()
-        let monday = SupplementEngine.reminderIdentifier(supplementID: id, triggerKey: "w2")
-        let tuesday = SupplementEngine.reminderIdentifier(supplementID: id, triggerKey: "w3")
+        let monday = SupplementEngine.reminderIdentifier(minuteOfDay: 8 * 60, triggerKey: "w2")
+        let tuesday = SupplementEngine.reminderIdentifier(minuteOfDay: 8 * 60, triggerKey: "w3")
         XCTAssertTrue(monday.hasPrefix(NotificationService.dailyIDPrefix))
         XCTAssertTrue(monday.hasSuffix("w2"))
         XCTAssertNotEqual(monday, tuesday)

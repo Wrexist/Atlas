@@ -65,14 +65,21 @@ struct PeptideApp: App {
         let launch = MainActor.assumeIsolated {
             MigrationService.shared.migrateIfNeeded()
             let store = DataStore()
+            // A Watch tap can wake Atlas in the background, and the message
+            // id is recorded as handled before these run, so a debounced
+            // save lost to suspension couldn't be resent: write at once,
+            // as NotificationDelegate does.
             WatchSyncService.shared.onMarkComplete = { entryId, _, takenAt in
                 store.markEntryComplete(entryId, at: takenAt)
+                store.flushPendingSave()
             }
             WatchSyncService.shared.onMarkIncomplete = { entryId, _ in
                 store.markEntryIncomplete(entryId)
+                store.flushPendingSave()
             }
             WatchSyncService.shared.onLogWater = { fluidOunces, date in
                 store.logWater(fluidOunces: fluidOunces, date: date)
+                store.flushPendingSave()
             }
             // Resolve haptics against the live profile so the global
             // "Haptic feedback" toggle is honoured everywhere without
@@ -135,6 +142,14 @@ struct PeptideApp: App {
                     await FridgeStore.shared.reconcileReminders()
                     await WeeklyPrepStore.shared.reconcileReminders()
                     backgroundTask.end()
+                }
+                // About once a day, a full copy to roll back to if a bug
+                // damages the data. Its own task: encoding years of
+                // history must not hold up the reminder work above.
+                let restorePointTask = BackgroundTaskHandle(name: "Restore point")
+                Task { @MainActor in
+                    await RestorePointService.writeIfDue(dataStore: dataStore)
+                    restorePointTask.end()
                 }
             }
             if phase == .active {
@@ -322,7 +337,7 @@ struct PeptideApp: App {
             // (the meals section's `.onChange`) doesn't race the
             // mirror mount still on Today.
             appState.dismissModalsForRouting()
-            appState.selectedTab = .meals
+            appState.openOnToday(.meals)
             appState.afterRoutingDismissals { appState.pendingFoodLogID = deepLink }
         }
         .onReceive(NotificationCenter.default.publisher(
@@ -553,23 +568,29 @@ struct PeptideApp: App {
             dataStore.acknowledgeTimezone(TimeZone.current.identifier)
             return
         }
-        // Not over onboarding: the prompt is about protocols the user
-        // hasn't set up yet. Nor over another presentation, which would
+        guard let change = TimezoneChangeDetector.detect(previousIdentifier: stored) else { return }
+        // Both answers only differ in protocol times; with none to move,
+        // the new zone becomes the baseline without asking. Not while the
+        // store waits on an iCloud account decision: its protocols aren't
+        // loaded yet, so an empty list there says nothing.
+        guard !dataStore.isAwaitingCloudAccountDecision else { return }
+        guard TravelModeLogic.hasShiftableTimes(in: dataStore.protocols) else {
+            dataStore.acknowledgeTimezone(TimeZone.current.identifier)
+            return
+        }
+        // Not over onboarding, nor over another presentation, which would
         // refuse it and leave `travelChange` set, blocking the prompt
         // and the win-back for the session. The stored zone is only
         // updated once the user answers, so the next `.active` detects
         // the same change again.
-        guard hasCompletedOnboarding,
-              canPresentRootModal,
-              let change = TimezoneChangeDetector.detect(previousIdentifier: stored)
-        else { return }
+        guard hasCompletedOnboarding, canPresentRootModal else { return }
         travelChange = change
     }
 
     /// First active protocol's first preferred time, paired with
     /// what it would shift to under the proposed delta. Returns
-    /// nil when the user has no active protocols (the prompt is
-    /// still useful — they can apply the shift before adding any).
+    /// nil when only paused protocols or per-peptide schedules hold
+    /// the times the prompt would shift.
     private func travelExampleShift(
         for change: TimezoneChangeDetector.Change
     ) -> (original: String, shifted: String)? {

@@ -30,7 +30,6 @@ struct MealEntryEditorSheet: View {
     /// chip, or a re-weighed food). Typed values that differ no longer
     /// match `components`, so those are dropped on save.
     @State private var appliedMacros: LoggableMeal
-    @State private var showDeleteConfirm: Bool = false
     @FocusState private var focusedField: MacroField?
 
     private enum MacroField: Hashable {
@@ -72,6 +71,13 @@ struct MealEntryEditorSheet: View {
             let fat = MacroInput.parse(fatG)
         else { return nil }
         return LoggableMeal(calories: kcal, proteinG: protein, carbsG: carbs, fatG: fat)
+    }
+
+    /// Typed macros on a meal of several foods can't be spread back
+    /// over them, so saving drops the food list; say so before it does.
+    private var dropsFoodList: Bool {
+        guard let editedMacros, let components, components.count > 1 else { return false }
+        return editedMacros != appliedMacros
     }
 
     private var originalMacros: LoggableMeal {
@@ -117,7 +123,9 @@ struct MealEntryEditorSheet: View {
                                                 .foregroundStyle(AppColor.textPrimary)
                                                 .lineLimit(1)
                                             Spacer(minLength: 0)
-                                            Text("\(component.grams.formatted()) g")
+                                            Text(component.isDrink == true
+                                                 ? "\(component.grams.formatted()) mL"
+                                                 : "\(component.grams.formatted()) g")
                                                 .font(AppFont.scaled(13))
                                                 .monospacedDigit()
                                                 .foregroundStyle(AppColor.textSecondary)
@@ -135,9 +143,9 @@ struct MealEntryEditorSheet: View {
                                     }
                                     .buttonStyle(.plain)
                                 }
-                                MealNutrientDetails(components: components)
                             }
                         }
+                        NutritionFactsCard(components: components)
                     }
                     deleteButton
                 }
@@ -163,18 +171,6 @@ struct MealEntryEditorSheet: View {
                     Spacer()
                     Button("Done") { focusedField = nil }
                 }
-            }
-            .confirmationDialog(
-                "Delete this entry?",
-                isPresented: $showDeleteConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
-                    onDelete(initial.id)
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Subtracts \(initial.calories) kcal from that day's totals. This can't be undone.")
             }
             .sheet(item: $editingComponent) { component in
                 FoodPortionEditor(component: component, isDrink: component.isDrink == true) { grams in
@@ -240,6 +236,10 @@ struct MealEntryEditorSheet: View {
                 macroField(label: "Fat",      unit: "g",    text: $fatG,     field: .fat)
                 if editedMacros == nil {
                     Text("Enter whole numbers from 0 to 100,000 in every field.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.warning)
+                } else if dropsFoodList {
+                    Text("Saving typed values removes the food list, fiber, sugar and vitamins from this meal.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
                 }
@@ -347,7 +347,8 @@ struct MealEntryEditorSheet: View {
             style: .destructive,
             isFullWidth: true
         ) {
-            showDeleteConfirm = true
+            // No confirm: the diary's toast offers Undo.
+            onDelete(initial.id)
         }
     }
 
@@ -356,7 +357,7 @@ struct MealEntryEditorSheet: View {
         guard let macros = editedMacros, !trimmedName.isEmpty else { return }
         var updated = initial
         updated.name = trimmedName
-        updated.components = macros == appliedMacros ? components : nil
+        updated.components = Self.savedComponents(components, typed: macros, applied: appliedMacros)
         updated.category = category
         updated.calories = macros.calories
         updated.proteinG = macros.proteinG
@@ -364,5 +365,23 @@ struct MealEntryEditorSheet: View {
         updated.fatG = macros.fatG
         updated.date = date
         onSave(updated)
+    }
+
+    /// The foods to keep with the saved entry. Values the sheet filled in
+    /// itself still match them. Typed values rescale a single food, so its
+    /// fibre, sugar, micronutrients, drink flag and grams survive; several
+    /// foods can't be split back, so the list is dropped.
+    nonisolated static func savedComponents(
+        _ components: [MealFoodComponent]?, typed: LoggableMeal, applied: LoggableMeal
+    ) -> [MealFoodComponent]? {
+        guard typed != applied else { return components }
+        guard let components, components.count == 1 else { return nil }
+        let asFilled = LoggableMeal(
+            calories: applied.calories, proteinG: applied.proteinG, carbsG: applied.carbsG,
+            fatG: applied.fatG, components: components
+        )
+        return EditNutritionSheet.corrected(
+            asFilled, calories: typed.calories, proteinG: typed.proteinG, carbsG: typed.carbsG, fatG: typed.fatG
+        ).components
     }
 }

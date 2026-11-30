@@ -161,6 +161,46 @@ enum MealPlanEngine {
         return byID.values.sorted { $0.id < $1.id }
     }
 
+    /// Today's diary as fixed meals, one per slot that already has
+    /// entries, so a plan fills only the empty slots and counts what was
+    /// eaten toward the targets. Several entries in a slot add up to one.
+    /// A zero-calorie entry (water, black coffee) doesn't make a slot eaten.
+    static func loggedMeals(in history: [MealEntry], on day: Date, calendar: Calendar) -> [PlannedMeal] {
+        let today = history
+            .filter { $0.calories > 0 && calendar.isDate($0.date, inSameDayAs: day) }
+            .sorted { $0.date < $1.date }
+        return slots.compactMap { slot in
+            let entries = today.filter { $0.category == slot }
+            guard let first = entries.first else { return nil }
+            let single = entries.count == 1
+            let food = Food(
+                id: single ? key(for: first) : "logged:\(slot.rawValue)",
+                name: entries.map(\.name).formatted(.list(type: .and)),
+                calories: Double(entries.reduce(0) { $0 + $1.calories }),
+                proteinG: Double(entries.reduce(0) { $0 + $1.proteinG }),
+                carbsG: Double(entries.reduce(0) { $0 + $1.carbsG }),
+                fatG: Double(entries.reduce(0) { $0 + $1.fatG }),
+                slots: [slot],
+                source: single ? first.source : .manual,
+                sourceID: single ? first.sourceID : nil,
+                components: eatenComponents(of: entries),
+                servingLabel: nil
+            )
+            return PlannedMeal(slot: slot, food: food, portion: 1)
+        }
+    }
+
+    /// Every entry's ingredients, so the shopping list names what was
+    /// eaten; nil when any entry has none, which the list then names whole.
+    private static func eatenComponents(of entries: [MealEntry]) -> [MealFoodComponent]? {
+        var components: [MealFoodComponent] = []
+        for entry in entries {
+            guard let parts = entry.components, !parts.isEmpty else { return nil }
+            components += parts
+        }
+        return components
+    }
+
     private static func key(for entry: MealEntry) -> String {
         entry.sourceID ?? "name:" + entry.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
@@ -196,35 +236,44 @@ enum MealPlanEngine {
 
     // MARK: - Planning
 
+    /// `pinned` meals (what is already in the diary) keep their slots as
+    /// they are and count toward the targets; the rest of the day is
+    /// planned around them.
     static func generate(
         targets: NutritionTargets,
         foods: [Food],
-        avoiding: Set<String> = []
+        avoiding: Set<String> = [],
+        pinned: [PlannedMeal] = []
     ) -> Outcome {
         guard foods.count >= minimumFoods else { return .notEnoughFoods(found: foods.count) }
         let foods = foods.sorted { $0.id < $1.id }
         let goal = Goal(targets: targets, avoiding: avoiding)
         var meals: [PlannedMeal] = []
         for slot in slots {
-            if let pick = greedyPick(for: slot, foods: foods, taken: meals, goal: goal) {
+            if let kept = pinned.first(where: { $0.slot == slot }) {
+                meals.append(kept)
+            } else if let pick = greedyPick(for: slot, foods: foods, taken: meals, goal: goal) {
                 meals.append(pick)
             }
         }
-        meals = optimise(meals, foods: foods, goal: goal, swappable: Set(slots), allowSkip: true)
+        meals = optimise(meals, foods: foods, goal: goal, swappable: Set(slots),
+                         fixed: Set(pinned.map(\.slot)), allowSkip: true)
         return .plan(Plan(meals: meals, targetCalories: targets.calories, targetProteinG: targets.proteinG))
     }
 
     /// Replaces the food in `slot` with the best *different* food, then
-    /// re-tunes every portion around it so the day still lands.
+    /// re-tunes every portion around it so the day still lands. `fixed`
+    /// slots (already logged) are neither swapped nor re-portioned.
     static func swapping(
         _ slot: MealCategory,
         in plan: Plan,
         foods: [Food],
-        targets: NutritionTargets
+        targets: NutritionTargets,
+        fixed: Set<MealCategory> = []
     ) -> Plan {
         let foods = foods.sorted { $0.id < $1.id }
         let goal = Goal(targets: targets, avoiding: [])
-        guard let index = plan.meals.firstIndex(where: { $0.slot == slot }) else { return plan }
+        guard !fixed.contains(slot), let index = plan.meals.firstIndex(where: { $0.slot == slot }) else { return plan }
         let current = plan.meals[index].food.id
         let alternatives = foods.filter { $0.id != current }
         var meals = plan.meals
@@ -234,7 +283,7 @@ enum MealPlanEngine {
         meals[index] = replacement
         // Portions only, and no dropping the snack: the user asked for a
         // different food in this slot, not a different day.
-        meals = optimise(meals, foods: foods, goal: goal, swappable: [], allowSkip: false)
+        meals = optimise(meals, foods: foods, goal: goal, swappable: [], fixed: fixed, allowSkip: false)
         return Plan(meals: meals, targetCalories: targets.calories, targetProteinG: targets.proteinG)
     }
 
@@ -295,6 +344,7 @@ enum MealPlanEngine {
         foods: [Food],
         goal: Goal,
         swappable: Set<MealCategory>,
+        fixed: Set<MealCategory>,
         allowSkip: Bool
     ) -> [PlannedMeal] {
         var meals = start
@@ -303,6 +353,7 @@ enum MealPlanEngine {
             var improved = false
             for index in meals.indices {
                 let slot = meals[index].slot
+                guard !fixed.contains(slot) else { continue }
                 let others = meals.enumerated().filter { $0.offset != index }.map(\.element)
                 let pool = swappable.contains(slot) ? foods : [meals[index].food]
                 guard let candidate = bestOption(for: slot, at: index, in: meals, foods: pool,

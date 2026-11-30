@@ -363,11 +363,12 @@ final class AuthService {
         DeviceLocalData.eraseAll()
         // Outputs built from the erased records: reminders carry protocol
         // names and times, Live Activities and the fasting widget show
-        // doses and fasts.
+        // doses and fasts, the Now widget doses and dishes.
         NotificationService.shared.cancelAll()
         DoseLiveActivityService.shared.endAll()
         FastingLiveActivityService.shared.endAll()
         FastingWidgetPublisher.shared.clear()
+        NowWidgetPublisher.shared.clear()
         // After an erase the next meal scan or research question has to
         // ask again before anything reaches the AI proxy.
         AIDataConsent.revoke()

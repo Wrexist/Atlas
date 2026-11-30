@@ -386,17 +386,19 @@ enum WeeklySummaryEngine {
 
         let bothWeeksDosed = current.keyStats.dosesTotal > 0 && previous.keyStats.dosesTotal > 0
         let complianceDeltaPoints = (current.keyStats.compliancePct - previous.keyStats.compliancePct) * 100
-        if bothWeeksDosed && abs(complianceDeltaPoints) >= meaningfulCompliancePercentPoints {
-            let points = Int(abs(complianceDeltaPoints).rounded())
-            return complianceDeltaPoints > 0
-                ? String(localized: "Adherence up \(points) points from last week")
-                : String(localized: "Adherence down \(points) points from last week")
+        // Only a rise leads the Sunday push: opening the week with a
+        // reprimand reads as nagging, so a drop falls through to the next
+        // signal or the generic body. Both name doses, since meals,
+        // habits and fasting keep streaks too.
+        if bothWeeksDosed && complianceDeltaPoints >= meaningfulCompliancePercentPoints {
+            let points = Int(complianceDeltaPoints.rounded())
+            return String(localized: "Dose adherence up \(points) points from last week")
         }
 
         let streakDelta = current.keyStats.currentStreak - previous.keyStats.currentStreak
         if streakDelta >= meaningfulStreakDays {
             // `meaningfulStreakDays` ≥ 2, so "days" is always plural.
-            return String(localized: "Your streak grew by \(streakDelta) days this week")
+            return String(localized: "Your dose streak grew by \(streakDelta) days this week")
         }
 
         if let hrvDelta = current.keyStats.hrvDelta, abs(hrvDelta) >= meaningfulHRVDeltaMs {

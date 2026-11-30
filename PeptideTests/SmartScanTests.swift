@@ -191,6 +191,9 @@ final class SmartScanTests: XCTestCase {
         let micros = try XCTUnwrap(scan.items.first?.per100g?.micros)
         XCTAssertEqual(micros.potassiumMg, 363)
         XCTAssertEqual(micros.vitaminB12Ug, 3.2)
+        XCTAssertEqual(micros.saturatedFatG, 3.1)
+        XCTAssertEqual(micros.unsaturatedFatG, 9.4)
+        XCTAssertEqual(micros.cholesterolMg, 55)
         XCTAssertNil(micros.vitaminDUg, "a negative amount is unknown, not zero")
         XCTAssertNil(scan.items.last?.per100g?.micros, "null from the model stores nothing")
     }
@@ -246,6 +249,43 @@ final class SmartScanTests: XCTestCase {
         XCTAssertEqual(memory.corrections.count, ScanCorrectionMemory.maxStored)
         XCTAssertEqual(memory.recent.count, ScanCorrectionMemory.maxSent)
         XCTAssertEqual(memory.recent.first?.loggedAs, "mine \(ScanCorrectionMemory.maxStored + 4)")
+    }
+
+    @MainActor
+    func test_correctionMemoryRevert_undoneLog_restoresReplacedFix() throws {
+        let memory = ScanCorrectionMemory(defaults: freshDefaults())
+        memory.record(seen: "spaghetti", seenGrams: 250, loggedAs: "Pasta", grams: 250, brand: nil,
+                      now: Date(timeIntervalSince1970: 1))
+        let recorded = try XCTUnwrap(memory.record(seen: "spaghetti", seenGrams: 250, loggedAs: "Rice", grams: 120,
+                                                   brand: nil, now: Date(timeIntervalSince1970: 2)))
+        memory.revert([recorded])
+        XCTAssertEqual(memory.corrections.map(\.loggedAs), ["Pasta"])
+    }
+
+    @MainActor
+    func test_correctionMemoryRevert_sameFoodTwiceInOneLog_unwindsToFixBeforeLog() {
+        let memory = ScanCorrectionMemory(defaults: freshDefaults())
+        memory.record(seen: "oats", seenGrams: 100, loggedAs: "Porridge", grams: 100, brand: nil,
+                      now: Date(timeIntervalSince1970: 1))
+        let recorded = [
+            memory.record(seen: "oats", seenGrams: 100, loggedAs: "Muesli", grams: 100, brand: nil,
+                          now: Date(timeIntervalSince1970: 2)),
+            memory.record(seen: "oats", seenGrams: 100, loggedAs: "Granola", grams: 100, brand: nil,
+                          now: Date(timeIntervalSince1970: 3)),
+        ].compactMap { $0 }
+        memory.revert(recorded)
+        XCTAssertEqual(memory.corrections.map(\.loggedAs), ["Porridge"])
+    }
+
+    @MainActor
+    func test_correctionMemoryRevert_overwrittenByLaterScan_keepsLaterFix() throws {
+        let memory = ScanCorrectionMemory(defaults: freshDefaults())
+        let undone = try XCTUnwrap(memory.record(seen: "tea", seenGrams: 250, loggedAs: "Green tea", grams: 250,
+                                                 brand: nil, now: Date(timeIntervalSince1970: 1)))
+        memory.record(seen: "tea", seenGrams: 250, loggedAs: "Rooibos", grams: 250, brand: nil,
+                      now: Date(timeIntervalSince1970: 2))
+        memory.revert([undone])
+        XCTAssertEqual(memory.corrections.map(\.loggedAs), ["Rooibos"])
     }
 
     // MARK: - Mapping
@@ -319,6 +359,25 @@ final class SmartScanTests: XCTestCase {
         XCTAssertEqual(food.per100g.carbsG, 67.5)
         XCTAssertEqual(food.per100g.fatG, 7.5)
         XCTAssertEqual(food.toScannedProduct(barcode: "7310865000000").barcode, "7310865000000")
+    }
+
+    func test_correctedFood_keepsFiberSugarsAndMicros() throws {
+        let label = ScannedProduct.Nutriments(
+            calories: 60, proteinG: 4, carbsG: 7, fatG: 1.5, fiberG: 0.5, sugarsG: 6,
+            micros: Micronutrients(sodiumMg: 40, calciumMg: 120)
+        )
+        let yoghurt = ScannedProduct(
+            barcode: "7310865000000", name: "Yoghurt", brand: nil, imageURL: nil,
+            servingSizeText: nil, servingGrams: nil, packageGrams: 1000, per100g: label,
+            nutriScore: nil, novaGroup: nil, fetchedAt: Date()
+        )
+        let food = try XCTUnwrap(SmartFoodLogic.correctedFood(
+            yoghurt, portionGrams: 200, typed: LoggableMeal(calories: 140, proteinG: 8, carbsG: 14, fatG: 3), existing: nil
+        ))
+        XCTAssertEqual(food.per100g.calories, 70)
+        XCTAssertEqual(food.per100g.fiberG, 0.5)
+        XCTAssertEqual(food.per100g.sugarsG, 6)
+        XCTAssertEqual(food.per100g.micros, Micronutrients(sodiumMg: 40, calciumMg: 120))
     }
 
     func test_correctedFood_zeroPortion_isNil() {
@@ -551,7 +610,7 @@ private enum SmartFixtures {
       "items":[
         {"name":"Salmon","brand":null,"portion_label":"1 fillet","grams":150,"portion_options":[],
          "per_100g":{"calories":208,"protein_g":20,"carbs_g":0,"fat_g":13,"fiber_g":0,"sugars_g":0},
-         "micros_per_100g":{"sodium_mg":59,"potassium_mg":363,"iron_mg":0.3,"calcium_mg":9,"vitamin_d_ug":-1,"vitamin_b12_ug":3.2},
+         "micros_per_100g":{"sodium_mg":59,"potassium_mg":363,"iron_mg":0.3,"calcium_mg":9,"vitamin_d_ug":-1,"vitamin_b12_ug":3.2,"saturated_fat_g":3.1,"unsaturated_fat_g":9.4,"cholesterol_mg":55},
          "confidence":0.9,"price":null},
         {"name":"Lemon","brand":null,"portion_label":"1 wedge","grams":10,"portion_options":[],
          "per_100g":{"calories":29,"protein_g":1.1,"carbs_g":9,"fat_g":0.3,"fiber_g":2.8,"sugars_g":2.5},

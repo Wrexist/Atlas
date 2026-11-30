@@ -31,18 +31,28 @@ struct HomeMealsSection: View {
     /// rather than a Date so the tab still means "today" after midnight.
     /// Owned by the Meals tab so the recipe shelf logs onto the same day.
     @Binding var dayOffset: Int
-    /// Most recent water quick-add, kept briefly so it can be undone.
-    @State private var lastWaterLog: WaterLog?
+    /// This screen's water quick-adds, so minus takes them back newest
+    /// first instead of only the last one.
+    @State private var waterUndo = WaterUndoStack()
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
-    /// The entries the last copy logged, kept so its toast can undo it.
-    @State private var lastCopiedMeals: [MealEntry] = []
-    @State private var showCopyToast = false
-    @State private var copyToastMessage: LocalizedStringResource = ""
-    @State private var copyToastID = 0
+    /// The one-tap changes made while the diary's toast is up, oldest
+    /// first. Undo reverses all of them, so two quick deletes both come
+    /// back.
+    @State private var pendingDiaryChanges: [DiaryChange] = []
+    @State private var showDiaryToast = false
+    @State private var diaryToastMessage: LocalizedStringResource = ""
+    @State private var diaryToastID = 0
 
     private struct TableRoute: Identifiable {
         let id: UUID
+    }
+
+    /// A diary change the toast's Undo can reverse.
+    private enum DiaryChange {
+        /// Entries a copy or a Log again added.
+        case logged([MealEntry])
+        case deleted(DataStore.DeletedMeal)
     }
 
     private struct CopyRequest: Identifiable {
@@ -53,12 +63,6 @@ struct HomeMealsSection: View {
     private enum PendingLibraryHandoff {
         case barcode
         case photo
-    }
-
-    private struct WaterLog: Equatable {
-        let id = UUID()
-        let fluidOunces: Double
-        let date: Date
     }
 
     private var selectedDay: Date {
@@ -88,13 +92,32 @@ struct HomeMealsSection: View {
                 targetsPrompt
             }
 
+            if dayOffset == 0, let change = dataStore.unacknowledgedAdaptiveTargetChange {
+                AdaptiveTargetNote(
+                    change: change,
+                    currentCalories: targets.calories,
+                    onUndo: {
+                        Haptics.impact(.light)
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.undoAdaptiveTargetChange() }
+                    },
+                    onDetails: {
+                        dataStore.acknowledgeAdaptiveTargetChange()
+                        showTargetsEditor = true
+                    },
+                    onDismiss: {
+                        AppAnimation.with(AppAnimation.fadeIn) { dataStore.acknowledgeAdaptiveTargetChange() }
+                    }
+                )
+            }
+
             let dailyConsumption = dataStore.consumption(for: selectedDay)
             MacroSummaryRow(
                 targets: targets,
                 consumed: dailyConsumption,
                 unit: dataStore.profile.bodyMetrics.unit,
+                waterTargetOz: dataStore.profile.checklistGoalsOrDefault.waterFluidOunces,
                 onAddWater: logWater,
-                onUndoWater: lastWaterLog == nil ? nil : { undoWater() }
+                onRemoveWater: removeWater
             )
             .contextMenu {
                 Button("Edit targets", systemImage: "pencil") {
@@ -123,7 +146,7 @@ struct HomeMealsSection: View {
                 dayTitle: dayOffset == 0 ? nil : MealDaySwitcher.title(for: selectedDay),
                 onEdit: { entry in editingMealEntry = entry },
                 onLogAgain: logAgain,
-                onDelete: { id in dataStore.unlogMealEntry(id: id) },
+                onDelete: deleteMeal,
                 previousDayCategories: Set(dataStore.mealEntries(for: previousDay).map(\.category)),
                 previousDayName: MealDaySwitcher.inlineTitle(for: previousDay),
                 onCopyFromPreviousDay: { category in copyMeals(from: previousDay, category: category) },
@@ -131,11 +154,11 @@ struct HomeMealsSection: View {
             )
             .overlay(alignment: .top) {
                 SyncToast(
-                    isShowing: $showCopyToast,
-                    message: copyToastMessage,
+                    isShowing: $showDiaryToast,
+                    message: diaryToastMessage,
                     autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                    action: .init(label: "Undo", perform: undoCopy),
-                    presentationID: copyToastID
+                    action: .init(label: "Undo", perform: undoDiaryChange),
+                    presentationID: diaryToastID
                 )
                 .padding(.top, Spacing.sm)
             }
@@ -212,10 +235,12 @@ struct HomeMealsSection: View {
                 initial: dataStore.profile.nutritionTargets ?? .zero,
                 bodyMetrics: dataStore.currentBodyMetrics,
                 goalRaw: dataStore.profile.primaryGoal,
+                savedPhase: dataStore.profile.dietPhase,
                 expenditure: dataStore.expenditureEstimate(),
                 adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                onSave: { targets, adaptive in
-                    dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                onSave: { targets, adaptive, goals, phase in
+                    dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals, dietPhase: phase)
                     showTargetsEditor = false
                 },
                 onCancel: { showTargetsEditor = false }
@@ -230,8 +255,8 @@ struct HomeMealsSection: View {
                     editingMealEntry = nil
                 },
                 onDelete: { id in
-                    dataStore.unlogMealEntry(id: id)
                     editingMealEntry = nil
+                    deleteMeal(id)
                 },
                 onCancel: { editingMealEntry = nil }
             )
@@ -249,19 +274,11 @@ struct HomeMealsSection: View {
             .environment(dataStore)
             .liquidGlassPresentation()
         }
-        .task(id: lastWaterLog?.id) {
-            // Undo window for the last water quick-add. A newer log
-            // restarts the window; switching days drops it below.
-            guard lastWaterLog != nil else { return }
-            try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)
-            guard !Task.isCancelled else { return }
-            AppAnimation.with(AppAnimation.fadeIn) { lastWaterLog = nil }
-        }
-        .onChange(of: dayOffset) { _, _ in
-            lastWaterLog = nil
-        }
-        .onChange(of: appState.pendingFoodLogID) { _, deepLink in
-            // Spotlight tapped a food index entry.
+        .onChange(of: appState.pendingFoodLogID, initial: true) { _, deepLink in
+            // Spotlight tapped a food index entry. `initial` covers the
+            // tap that also builds the Meals tab for the first time: the
+            // link is already set when this view appears, so a plain
+            // onChange never fires and the food was dropped.
             guard let deepLink else { return }
             pendingFoodLogID = deepLink
             appState.pendingFoodLogID = nil
@@ -313,28 +330,46 @@ struct HomeMealsSection: View {
         Task { await TableMomentStore.shared.keep(draft, in: dataStore) }
     }
 
-    /// Logs water onto the viewed day and opens the Undo window.
+    /// Logs water onto the viewed day and remembers it for minus.
     private func logWater(fluidOunces: Double) {
         let date = LifestyleDataLogic.logTimestamp(on: selectedDay)
         dataStore.logWater(fluidOunces: fluidOunces, date: date)
-        AppAnimation.with(AppAnimation.fadeIn) {
-            lastWaterLog = WaterLog(fluidOunces: fluidOunces, date: date)
-        }
+        waterUndo.push(WaterGlassLog(fluidOunces: fluidOunces, date: date))
     }
 
-    private func undoWater() {
-        guard let log = lastWaterLog else { return }
-        dataStore.logWater(fluidOunces: -log.fluidOunces, date: log.date)
-        Haptics.impact(.light)
-        AppAnimation.with(AppAnimation.fadeIn) { lastWaterLog = nil }
+    /// Takes back the viewed day's newest quick-add, or one glass when
+    /// none is left to take back (water logged earlier or elsewhere).
+    private func removeWater() {
+        guard let removal = waterUndo.nextRemoval(
+            on: selectedDay,
+            dayTotal: dataStore.consumption(for: selectedDay).waterFluidOunces,
+            glass: TodayChecklistEngine.glassFluidOunces(for: dataStore.profile.bodyMetrics.unit),
+            fallbackDate: LifestyleDataLogic.logTimestamp(on: selectedDay)
+        ) else { return }
+        dataStore.logWater(fluidOunces: -removal.fluidOunces, date: removal.date)
     }
 
     /// Duplicates a logged meal onto the viewed day at the current
     /// clock time.
     private func logAgain(_ entry: MealEntry) {
         let date = LifestyleDataLogic.logTimestamp(on: selectedDay)
-        dataStore.logMealEntry(LifestyleDataLogic.relogged(entry, at: date))
+        let copy = LifestyleDataLogic.relogged(entry, at: date)
+        dataStore.logMealEntry(copy)
         Haptics.success()
+        offerUndo(.logged([copy]), message: LocalizedStringResource(
+            "Logged \(entry.name) again",
+            comment: "Toast after Log again in the meal diary. The value is the meal's name."
+        ))
+    }
+
+    /// Deletes straight away and offers Undo, rather than asking first.
+    private func deleteMeal(_ id: UUID) {
+        guard let deleted = dataStore.unlogMealEntry(id: id) else { return }
+        Haptics.impact(.medium)
+        offerUndo(.deleted(deleted), message: LocalizedStringResource(
+            "Deleted \(deleted.entry.name)",
+            comment: "Toast after deleting a meal from the diary. The value is the meal's name."
+        ))
     }
 
     /// Copies one meal (or the whole day when `category` is nil) from
@@ -343,20 +378,30 @@ struct HomeMealsSection: View {
         let copies = dataStore.copyMeals(from: sourceDay, to: selectedDay, category: category)
         guard !copies.isEmpty else { return }
         Haptics.success()
-        lastCopiedMeals = copies
-        copyToastMessage = LocalizedStringResource(
+        offerUndo(.logged(copies), message: LocalizedStringResource(
             "Copied from \(MealDaySwitcher.inlineTitle(for: sourceDay))",
             comment: "Toast after copying meals in the diary. The value is the source day, e.g. “yesterday”."
-        )
-        copyToastID += 1
-        showCopyToast = true
+        ))
     }
 
-    private func undoCopy() {
-        for meal in lastCopiedMeals {
-            dataStore.unlogMealEntry(id: meal.id)
+    private func offerUndo(_ change: DiaryChange, message: LocalizedStringResource) {
+        pendingDiaryChanges = (showDiaryToast ? pendingDiaryChanges : []) + [change]
+        diaryToastMessage = message
+        diaryToastID += 1
+        showDiaryToast = true
+    }
+
+    private func undoDiaryChange() {
+        guard !pendingDiaryChanges.isEmpty else { return }
+        for change in pendingDiaryChanges.reversed() {
+            switch change {
+            case .logged(let meals):
+                for meal in meals { dataStore.unlogMealEntry(id: meal.id) }
+            case .deleted(let deleted):
+                dataStore.restoreMeal(deleted)
+            }
         }
-        lastCopiedMeals = []
+        pendingDiaryChanges = []
         Haptics.impact(.light)
     }
 

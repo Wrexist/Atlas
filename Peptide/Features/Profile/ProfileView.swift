@@ -14,10 +14,11 @@ struct ProfileView: View {
     @State private var authService = AuthService.shared
     @State private var showProfileCustomization = false
     @State private var showProgress = false
-    /// Read once on appear rather than in `body`: the count is a
-    /// SwiftData fetch, and the header only shows it to users with no
-    /// protocols.
+    /// Read in a task rather than in `body`: the count is a SwiftData
+    /// fetch. Re-read whenever a workout is finished or deleted.
     @State private var workoutCount = 0
+    /// Same reason: counting it reads the whole workout history.
+    @State private var daysLogged = 0
 
     /// Single source of truth for the goal catalog. Reads from
     /// OnboardingView.PrimaryGoal so a goal selected during the new
@@ -40,7 +41,7 @@ struct ProfileView: View {
                     ProfileHeader(
                         name: dataStore.profile.name,
                         memberSince: dataStore.profile.memberSince,
-                        daysLogged: dataStore.totalDaysLogged,
+                        daysLogged: daysLogged,
                         workoutCount: workoutCount,
                         avatarImageData: dataStore.profile.avatarImageData,
                         bio: dataStore.profile.bio,
@@ -72,7 +73,8 @@ struct ProfileView: View {
                     GoalsSectionCard(
                         goalCatalog: goalCatalog,
                         selectedKeys: Set(dataStore.profile.goals),
-                        onToggle: toggleGoal
+                        onToggle: toggleGoal,
+                        goalDate: dataStore.profile.goalDate
                     )
                     .scrollReveal()
 
@@ -104,10 +106,9 @@ struct ProfileView: View {
                     NavigationLink {
                         ProfileProtocolToolsView(dismissProfile: dismiss)
                     } label: {
-                        GlassEntryRowLabel(icon: "flask.fill", title: "Protocols")
+                        GlassEntryRowLabel(icon: "flask.fill", title: "Protocols", surface: .card)
                     }
                     .buttonStyle(.cardPress)
-                    .padding(.top, Spacing.lg)
                     .scrollReveal()
                 }
                 .padding(.horizontal, Spacing.screenPadding)
@@ -136,7 +137,10 @@ struct ProfileView: View {
                 }
             }
             .task { await authService.validateCredential() }
-            .task { workoutCount = SwiftDataRepository.shared.workoutSessionCount() }
+            .task(id: dataStore.trainingRevision) { workoutCount = SwiftDataRepository.shared.workoutSessionCount() }
+            // Every log bumps the store's revision, so the count follows
+            // meals, weigh-ins and habit ticks too.
+            .task(id: dataStore.revision) { daysLogged = dataStore.daysLogged }
             // Re-checked on return from iOS Settings too, where the notice's
             // own button sends the user to grant read access.
             .task(id: "\(dataStore.profile.healthConnected)-\(scenePhase)") {

@@ -16,12 +16,14 @@ struct MacroSummaryRow: View {
     /// Water is stored in fluid ounces; this decides what the legend and
     /// the quick-add chips say. They used to disagree with each other.
     let unit: MeasurementUnit
+    /// The day's water goal in fluid ounces (`DailyChecklistGoals`).
+    let waterTargetOz: Double
     /// Exact fluid ounces, so a metric +1 L is 33.81 oz rather than a
     /// rounded 34 (which read back as 1005 mL).
     let onAddWater: (Double) -> Void
-    /// Non-nil while the last quick-add can still be undone; shows an
-    /// Undo chip beside the quick-adds.
-    let onUndoWater: (() -> Void)?
+    /// Takes back the newest quick-add, or a glass, from the day. Nil
+    /// hides the minus (a read-only surface).
+    let onRemoveWater: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -38,17 +40,17 @@ struct MacroSummaryRow: View {
         targets: NutritionTargets,
         consumed: DailyConsumption,
         unit: MeasurementUnit,
+        waterTargetOz: Double,
         onAddWater: @escaping (Double) -> Void,
-        onUndoWater: (() -> Void)? = nil
+        onRemoveWater: (() -> Void)? = nil
     ) {
         self.targets = targets
         self.consumed = consumed
         self.unit = unit
+        self.waterTargetOz = waterTargetOz
         self.onAddWater = onAddWater
-        self.onUndoWater = onUndoWater
+        self.onRemoveWater = onRemoveWater
     }
-
-    private static let waterTargetOz = TodayChecklistEngine.waterTargetOz
 
     /// Uncapped: past 1 the ring laps (see `ringFill`).
     private var caloriesProgress: Double {
@@ -60,13 +62,13 @@ struct MacroSummaryRow: View {
     }
 
     private var waterProgress: Double {
-        consumed.waterFluidOunces / Double(Self.waterTargetOz)
+        waterTargetOz > 0 ? consumed.waterFluidOunces / waterTargetOz : 0
     }
 
     /// The water target in the unit shown: whole ounces, or millilitres
     /// rounded to 100 so the 100 oz goal reads 3000 mL, not 2957 mL.
     private var waterTargetDisplay: Int {
-        let value = unit.volumeValue(Double(Self.waterTargetOz))
+        let value = unit.volumeValue(waterTargetOz)
         return unit == .metric ? Int((Double(value) / 100).rounded()) * 100 : value
     }
 
@@ -98,8 +100,9 @@ struct MacroSummaryRow: View {
                         target: Self.targetText(targets.calories, unit: "kcal"),
                         color: AppColor.macroCalories,
                         index: 0,
-                        overBy: max(0, consumed.caloriesKcal - targets.calories),
-                        remaining: targets.calories > 0 ? targets.calories - consumed.caloriesKcal : nil
+                        overBy: calorieOverBy,
+                        remaining: calorieRemaining,
+                        goalMet: calorieBudget == .reached
                     )
                     legend(
                         title: "Protein",
@@ -117,7 +120,7 @@ struct MacroSummaryRow: View {
                         target: Self.targetText(waterTargetDisplay, unit: unit == .metric ? "mL" : "oz"),
                         color: AppColor.macroWater,
                         index: 2,
-                        goalMet: consumed.waterFluidOunces >= Double(Self.waterTargetOz)
+                        goalMet: consumed.waterFluidOunces >= waterTargetOz
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,16 +131,7 @@ struct MacroSummaryRow: View {
             Divider()
                 .overlay(AppColor.glassBorder)
 
-            HStack(spacing: Spacing.sm) {
-                ForEach(quickAddOptions) { option in
-                    quickAddButton(option)
-                }
-                if let onUndoWater {
-                    undoWaterButton(onUndoWater)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
-            }
-            .appAnimation(AppAnimation.springSnappy, value: onUndoWater != nil)
+            waterRow
         }
         .padding(Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,6 +141,29 @@ struct MacroSummaryRow: View {
             if selectedWaterAmount != nil && newValue > oldValue { waterFeedback &+= 1 }
         }
     }
+
+    /// The body filling with the day's water beside the minus and the
+    /// quick-adds. At accessibility sizes the figure takes its own line
+    /// so the chips keep the full width.
+    private var waterRow: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .center, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
+        return layout {
+            WaterBodyFigure(progress: isRevealed ? waterProgress : 0)
+                .frame(height: Self.waterFigureHeight)
+            HStack(spacing: Spacing.sm) {
+                if let onRemoveWater {
+                    removeWaterButton(onRemoveWater)
+                }
+                ForEach(quickAddOptions) { option in
+                    quickAddButton(option)
+                }
+            }
+        }
+    }
+
+    private static let waterFigureHeight: CGFloat = 64
 
     /// Same legend style as the ring rows, on the same grid: carbs under
     /// the rings, fat under the Calories / Protein / Water column.
@@ -195,6 +212,7 @@ struct MacroSummaryRow: View {
             ring(diameter: 96, progress: proteinProgress, colors: [AppColor.macroProteinLight, AppColor.macroProtein], index: 1)
             ring(diameter: 60, progress: waterProgress, colors: [AppColor.macroWaterLight, AppColor.macroWater], index: 2)
         }
+        .tiltParallax(depth: 3)
         .accessibilityElement()
         .accessibilityLabel(accessibilitySummary)
     }
@@ -206,9 +224,22 @@ struct MacroSummaryRow: View {
     /// up with the card's content edge instead of bleeding past it.
     private func ring(diameter: CGFloat, progress: Double, colors: [Color], index: Int) -> some View {
         ZStack {
+            // Sunk as a groove the arc stands out of, like Today's rings.
             Circle()
-                .strokeBorder(colors[1].opacity(0.16), lineWidth: Self.ringLineWidth)
+                .strokeBorder(
+                    RaisedRingFinish.groove(colors[1].opacity(0.1), strokeWidth: Self.ringLineWidth),
+                    lineWidth: Self.ringLineWidth
+                )
             ringFill(progress: min(1, progress), colors: colors, index: index, diameter: diameter)
+                .appShadow(AppShadow.ringRaise)
+            RaisedRingFinish(
+                progress: isRevealed ? min(1, progress) : 0,
+                diameter: diameter - Self.ringLineWidth,
+                strokeWidth: Self.ringLineWidth,
+                tipColor: colors[1]
+            )
+            .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: progress)
+            .animation(revealAnimation(index: index), value: isRevealed)
             // Past the goal the ring keeps going, Activity style: a second
             // lap in a deeper shade of the same colour, with a soft shadow
             // under its leading cap so the overlap reads as "one more lap".
@@ -240,6 +271,22 @@ struct MacroSummaryRow: View {
             .rotationEffect(.degrees(-90))
             .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: progress)
             .animation(revealAnimation(index: index), value: isRevealed)
+    }
+
+    /// Judged like Today and the widget: within 5% of the target is
+    /// reached, not "+80 over".
+    private var calorieBudget: CalorieBudget? {
+        CalorieBudget.of(total: consumed.caloriesKcal, target: targets.calories)
+    }
+
+    private var calorieOverBy: Int {
+        if case .over(let kcal) = calorieBudget { return kcal }
+        return 0
+    }
+
+    private var calorieRemaining: Int? {
+        if case .left(let kcal) = calorieBudget { return kcal }
+        return nil
     }
 
     /// The number rolls up from zero alongside its ring via `numericText`,
@@ -389,11 +436,17 @@ struct MacroSummaryRow: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func undoWaterButton(_ undo: @escaping () -> Void) -> some View {
-        Button(action: undo) {
-            Image(systemName: "arrow.uturn.backward")
+    /// Stays in place when the day is empty, just dimmed, so the chips
+    /// never shift under a thumb that is tapping minus repeatedly.
+    private func removeWaterButton(_ remove: @escaping () -> Void) -> some View {
+        let hasWater = consumed.waterFluidOunces > 0
+        return Button {
+            Haptics.impact(.light)
+            remove()
+        } label: {
+            Image(systemName: "minus")
                 .font(AppFont.scaled(11, weight: .bold))
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(hasWater ? AppColor.textSecondary : AppColor.textTertiary)
                 .padding(.horizontal, Spacing.md)
                 .padding(.vertical, Spacing.sm)
                 .glassControl(
@@ -405,7 +458,9 @@ struct MacroSummaryRow: View {
                 .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
-        .accessibilityLabel("Undo last water")
+        .disabled(!hasWater)
+        .accessibilityLabel("Remove water")
+        .accessibilityHint("Takes back your last water add, or one glass")
     }
 
     private var accessibilitySummary: String {

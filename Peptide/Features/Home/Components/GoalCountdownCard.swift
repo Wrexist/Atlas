@@ -24,8 +24,8 @@ struct GoalCountdownCard: View {
     }
 
     /// Days the "Goal reached" state stays on Today before the card
-    /// retires. Nothing on Today can set a new goal date, so a passed
-    /// goal would otherwise hold the Momentum section indefinitely.
+    /// retires, so a passed goal the user doesn't replace doesn't hold
+    /// the Momentum section indefinitely. Tapping the card sets a new one.
     static let reachedGraceDays = 7
 
     /// Whether Today should show the card for `goalDate` at `now`:
@@ -129,7 +129,8 @@ struct GoalCountdownCard: View {
                     diameter: 56,
                     strokeWidth: 6,
                     gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
-                    appearAnimated: true
+                    appearAnimated: true,
+                    raised: true
                 ) {
                     Text("\(Int((fraction * 100).rounded()))%")
                         .font(AppFont.scaled(16, weight: .semibold))
@@ -160,14 +161,14 @@ struct GoalCountdownCard: View {
                 Text("Goal reached!")
                     .font(AppFont.scaled(20, weight: .medium))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Time to set your next one.")
+                Text("Set a new goal date")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
             }
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Goal reached. Time to set your next one.")
+        .accessibilityLabel("Goal reached. Set a new goal date.")
     }
 
     /// Counts down in weeks, switching to days in the final week so the

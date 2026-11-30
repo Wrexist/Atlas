@@ -19,6 +19,13 @@ struct FridgeView: View {
     @State private var shelfFloating = false
     @State private var toast: LocalizedStringResource?
     @State private var toastTask: Task<Void, Never>?
+    /// The row as it was before "Used" / "Throw out", for the toast's Undo.
+    @State private var undoItem: FridgeItem?
+    /// The fridge right after that take-out. Any other change since (a
+    /// move, an edit, an add) makes the snapshot stale, so Undo goes.
+    @State private var undoBaseline: [FridgeItem] = []
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
     private var calendar: Calendar { .current }
 
@@ -64,6 +71,9 @@ struct FridgeView: View {
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: Text("Search saved products"))
         .overlay(alignment: .bottom) { toastView }
+        .onChange(of: store.items) { _, items in
+            if undoItem != nil, items != undoBaseline { undoItem = nil }
+        }
         .sheet(item: $editor) { target in
             editorSheet(target)
                 .liquidGlassPresentation()
@@ -305,16 +315,13 @@ struct FridgeView: View {
 
     @ViewBuilder
     private func itemMenu(_ item: FridgeItem) -> some View {
-        Button { useOne(item) } label: {
+        Button { takeOut(item, .used) } label: {
             Label(item.count > 1 ? "Used one" : "Used it up", systemImage: "fork.knife")
         }
         if item.place != .freezer {
             Button { move(item, to: .freezer) } label: { Label("Move to freezer", systemImage: "snowflake") }
         }
-        Button(role: .destructive) {
-            AppAnimation.with(AppAnimation.springSnappy) { store.remove(item.id) }
-            Haptics.impact(.light)
-        } label: {
+        Button(role: .destructive) { takeOut(item, .thrownOut) } label: {
             Label("Throw out", systemImage: "trash")
         }
     }
@@ -360,7 +367,12 @@ struct FridgeView: View {
             )
         case .item(let id):
             if let item = store.items.first(where: { $0.id == id }) {
-                FridgeItemEditor(item: item, product: store.product(for: item), onClose: { editor = nil })
+                FridgeItemEditor(
+                    item: item,
+                    product: store.product(for: item),
+                    onTakeOut: takeOut,
+                    onClose: { editor = nil }
+                )
             }
         case .product(let id):
             FridgeItemEditor(product: store.products.first { $0.id == id }, onClose: { editor = nil })
@@ -382,16 +394,42 @@ struct FridgeView: View {
         show("\(product.name) put in")
     }
 
-    private func useOne(_ item: FridgeItem) {
-        AppAnimation.with(AppAnimation.springSnappy) { store.useOne(item.id) }
-        Haptics.success()
+    /// A long-press menu item is easy to hit by mistake, and a thrown-out
+    /// row takes its use-by date with it, so both come back with Undo.
+    private func takeOut(_ item: FridgeItem, _ kind: FridgeTakeOut) {
+        let name = store.product(for: item)?.displayName
+        AppAnimation.with(AppAnimation.springSnappy) {
+            switch kind {
+            case .used: store.useOne(item.id)
+            case .thrownOut: store.remove(item.id)
+            }
+        }
+        undoBaseline = store.items
+        switch kind {
+        case .used:
+            Haptics.success()
+            show(name.map { "Used: \($0)" } ?? "Item used", undo: item)
+        case .thrownOut:
+            Haptics.impact(.light)
+            show(name.map { "Thrown out: \($0)" } ?? "Item thrown out", undo: item)
+        }
+    }
+
+    private func undoTakeOut() {
+        guard let item = undoItem else { return }
+        AppAnimation.with(AppAnimation.springSnappy) { store.putBack(item) }
+        Haptics.impact(.light)
+        undoItem = nil
+        dismissToast()
     }
 
     private func move(_ item: FridgeItem, to place: FridgePlace) {
         var moved = item
         moved.place = place
         if place == .freezer {
-            moved.expiresOn = FridgeEngine.expiry(from: .now, shelfDays: FridgeEngine.defaultShelfDays(place: .freezer, pantryKey: nil), calendar: calendar)
+            moved.expiresOn = FridgeEngine.freezerExpiry(
+                from: item.expiresOn, product: store.product(for: item), now: .now, calendar: calendar
+            )
         }
         AppAnimation.with(AppAnimation.springSnappy) { store.update(moved) }
         Haptics.impact(.light)
@@ -409,32 +447,64 @@ struct FridgeView: View {
 
     /// A resource rather than a key so the same words reach VoiceOver:
     /// the toast appears at the foot of the screen, away from focus.
-    private func show(_ message: LocalizedStringResource) {
+    private func show(_ message: LocalizedStringResource, undo: FridgeItem? = nil) {
+        undoItem = undo
         AppAnimation.with(AppAnimation.toast) { toast = message }
         AccessibilityNotification.Announcement(String(localized: message)).post()
+        let delay = SyncToast.dismissDelay(
+            base: AppAnimation.logSuccessAutoCloseDelay,
+            hasAction: undo != nil,
+            assistiveTechRunning: voiceOverEnabled || switchControlEnabled
+        )
         toastTask?.cancel()
         toastTask = Task {
-            try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            AppAnimation.with(AppAnimation.toast) { toast = nil }
+            dismissToast()
         }
+    }
+
+    private func dismissToast() {
+        toastTask?.cancel()
+        undoItem = nil
+        AppAnimation.with(AppAnimation.toast) { toast = nil }
     }
 
     @ViewBuilder
     private var toastView: some View {
         if let toast {
-            Label {
-                Text(toast)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-            }
+            HStack(spacing: Spacing.md) {
+                Label {
+                    Text(toast)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                }
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.success)
-                .padding(.horizontal, Spacing.xl)
-                .frame(minHeight: Spacing.minimumHitTarget)
-                .glassSurfaceCapsule()
-                .padding(.bottom, Spacing.lg)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(toast))
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityActions {
+                    if undoItem != nil {
+                        Button(String(localized: "Undo"), action: undoTakeOut)
+                    }
+                }
+                if undoItem != nil {
+                    Button(action: undoTakeOut) {
+                        Label("Undo", systemImage: "arrow.uturn.backward")
+                            .labelStyle(.titleAndIcon)
+                            .font(AppFont.scaled(16, weight: .semibold))
+                            .foregroundStyle(AppColor.textPrimary)
+                            .minimumHitArea()
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, Spacing.xl)
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .glassSurfaceCapsule()
+            .padding(.bottom, Spacing.lg)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }

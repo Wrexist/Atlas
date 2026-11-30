@@ -70,6 +70,20 @@ final class SwiftDataRepositoryTests: XCTestCase {
         XCTAssertEqual(Set(loaded.map(\.id)), Set(input.map(\.id)))
     }
 
+    func test_saveProtocols_dosesAndPauseHistory_surviveTheStore() {
+        var proto = MockProtocols.recoveryStack
+        let peptideID = proto.peptides[0].id
+        proto = proto.with(peptideDoses: [peptideID: "300 mcg"])
+        let pauseStart = Date(timeIntervalSince1970: 1_767_000_000)
+        proto.pausedIntervals = [DateInterval(start: pauseStart, duration: 3 * 86_400)]
+
+        repo.saveProtocols([proto])
+        let loaded = repo.loadProtocols().first { $0.id == proto.id }
+
+        XCTAssertEqual(loaded?.dose(for: peptideID), "300 mcg")
+        XCTAssertEqual(loaded?.pausedIntervals, proto.pausedIntervals)
+    }
+
     func test_saveProtocols_isUpsert_notAppend() {
         // A second save with the same IDs should keep the row count at
         // input.count — not duplicate.
@@ -202,6 +216,21 @@ final class SwiftDataRepositoryTests: XCTestCase {
 
         let rows = try context.fetch(FetchDescriptor<StoredEntry>())
         XCTAssertEqual(rows.map(\.completed), [entry.completed, entry.completed])
+    }
+
+    func test_upsertEntries_sameIDAtShiftedDate_storesNewDate() throws {
+        let entry = try XCTUnwrap(sampleEntries().first)
+        repo.upsertEntries([entry])
+        let shifted = ProtocolEntry(
+            id: entry.id, protocolId: entry.protocolId, peptide: entry.peptide,
+            date: entry.date.addingTimeInterval(5 * 3600), dose: entry.dose,
+            notes: entry.notes, completed: entry.completed
+        )
+
+        repo.upsertEntries([shifted])
+
+        XCTAssertEqual(repo.loadEntries().map(\.date), [shifted.date],
+                       "A dose moved to a new absolute time must keep that time on disk")
     }
 
     func test_loadProtocols_withDuplicateStoredRows_returnsOneProtocol() throws {

@@ -60,9 +60,35 @@ final class FastingStore {
         return fast
     }
 
-    func end(at now: Date = Date()) {
+    /// Ends the open fast at `date` — now, or the earlier time the user
+    /// actually ate.
+    func end(at date: Date = Date(), now: Date = Date()) {
         guard var fast = active else { return }
-        fast.endedAt = max(now, fast.startedAt)
+        fast.endedAt = FastingEngine.clamp(date, to: FastingEngine.endRange(of: fast, in: sessions, now: max(now, date)))
+        save(fast)
+    }
+
+    /// Takes back an End: the newest fast runs again from its own start.
+    /// A no-op while another fast is running or when a later one exists.
+    /// Returns whether it reopened.
+    @discardableResult
+    func resume(id: UUID) -> Bool {
+        guard active == nil, var fast = sessions.first, fast.id == id, fast.endedAt != nil else { return false }
+        fast.endedAt = nil
+        save(fast)
+        return true
+    }
+
+    /// Corrects a finished fast's times — for one ended late, hours after
+    /// the user ate. Clamped so history never overlaps or runs into the
+    /// future.
+    func updateEnded(id: UUID, startedAt: Date, endedAt: Date, now: Date = Date()) {
+        guard var fast = sessions.first(where: { $0.id == id }), !fast.isActive else { return }
+        // Bound the start by the new end, so both can move later together.
+        var moved = fast
+        moved.endedAt = min(endedAt, FastingEngine.endRange(of: fast, in: sessions, now: now).upperBound)
+        fast.startedAt = FastingEngine.clamp(startedAt, to: FastingEngine.startRange(of: moved, in: sessions, now: now))
+        fast.endedAt = FastingEngine.clamp(endedAt, to: FastingEngine.endRange(of: fast, in: sessions, now: now))
         save(fast)
     }
 
@@ -99,6 +125,11 @@ final class FastingStore {
     // MARK: - Internals
 
     static let reminderID = "atlas.fasting.end"
+    static let overrunReminderID = "atlas.fasting.overrun"
+
+    /// How long past the goal a still-running fast gets its "did you eat?"
+    /// nudge, so one left running by mistake can be ended at the real time.
+    static let overrunNudgeDelay: TimeInterval = 4 * 3600
 
     private func save(_ fast: FastSession) {
         repository.upsertFast(fast)
@@ -118,15 +149,26 @@ final class FastingStore {
     /// edited start time or a cancelled fast never leaves a stale buzz.
     private func syncReminder(now: Date = Date()) {
         NotificationService.cancelOneShot(id: Self.reminderID)
+        NotificationService.cancelOneShot(id: Self.overrunReminderID)
         guard let fast = active, fast.remindsAtEnd else { return }
         let remaining = FastingEngine.remaining(fast, at: now)
-        guard remaining > 0 else { return }
+        if remaining > 0 {
+            NotificationService.scheduleOneShot(
+                id: Self.reminderID,
+                title: String(localized: "Fast complete"),
+                body: String(localized: "You reached your \(Int(fast.targetHours))-hour fasting goal. End the fast in Atlas when you eat."),
+                after: remaining,
+                // Meals holds the fasting card and its End button.
+                deeplink: "peptidex://meals"
+            )
+        }
+        let untilOverrun = fast.targetEnd.addingTimeInterval(Self.overrunNudgeDelay).timeIntervalSince(now)
+        guard untilOverrun > 0 else { return }
         NotificationService.scheduleOneShot(
-            id: Self.reminderID,
-            title: String(localized: "Fast complete"),
-            body: String(localized: "You reached your \(Int(fast.targetHours))-hour fasting goal. End the fast in Atlas when you eat."),
-            after: remaining,
-            // Meals holds the fasting card and its End button.
+            id: Self.overrunReminderID,
+            title: String(localized: "Still fasting?"),
+            body: String(localized: "If you've eaten, end the fast at the time you ate."),
+            after: untilOverrun,
             deeplink: "peptidex://meals"
         )
     }

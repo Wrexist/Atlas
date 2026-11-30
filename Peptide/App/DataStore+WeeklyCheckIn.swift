@@ -9,6 +9,8 @@ extension DataStore {
             consumption: Array(profile.dailyConsumption.values),
             targets: profile.nutritionTargets,
             goalRaw: profile.primaryGoal,
+            dietPhase: profile.dietPhase,
+            targetsAreCustom: profile.nutritionTargets != adaptiveTargetsSetting.followedTargets,
             // Four weeks: the usual-week baseline averages the three
             // before this one.
             workoutDates: recentWorkoutDates(days: 28),

@@ -285,6 +285,38 @@ struct NutritionTargets: Codable, Hashable, Sendable {
     var fiberG: Int
 }
 
+/// What makes Today's checklist "done" for water and meals: the day's
+/// water goal and the main meals the user actually eats. A missing value
+/// decodes to the default, so a blob from a newer build that adds a field
+/// still reads.
+struct DailyChecklistGoals: Codable, Hashable, Sendable {
+    /// Daily water goal in fluid ounces — the unit water is stored in.
+    var waterFluidOunces: Double
+    /// The meals the checklist counts, in day order. Never empty.
+    var meals: [MealCategory]
+
+    static let `default` = DailyChecklistGoals(waterFluidOunces: 100, meals: [.breakfast, .lunch, .dinner])
+
+    /// The water goals the editor offers, as fluid ounces, by unit: half
+    /// a litre or 16 oz up to 6 L / 200 oz.
+    static func waterRange(for unit: MeasurementUnit) -> ClosedRange<Double> {
+        unit == .metric ? (500 / 29.5735)...(6_000 / 29.5735) : 16...200
+    }
+
+    init(waterFluidOunces: Double, meals: [MealCategory]) {
+        self.waterFluidOunces = waterFluidOunces
+        self.meals = meals
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        waterFluidOunces = try container.decodeIfPresent(Double.self, forKey: .waterFluidOunces)
+            ?? Self.default.waterFluidOunces
+        let meals = try container.decodeIfPresent([MealCategory].self, forKey: .meals) ?? []
+        self.meals = meals.isEmpty ? Self.default.meals : meals
+    }
+}
+
 /// Email captured during the onboarding mailing-list step. Stored locally
 /// so the address survives a relaunch; pushing it to the spec'd
 /// `email_subscribers` Supabase table + Resend welcome email + 7-day
@@ -390,6 +422,9 @@ struct UserProfile: Codable, Sendable {
     /// the numbers later. Optional so older profiles decode cleanly and so
     /// the Meals tab can detect "not yet computed" and re-prompt.
     var nutritionTargets: NutritionTargets?
+    /// Water goal and counted meals for Today's checklist. Nil until the
+    /// user changes them; read through `checklistGoalsOrDefault`.
+    var checklistGoals: DailyChecklistGoals?
     /// Set when the user opts in on the onboarding email-capture step.
     /// Local-only today; will be drained into Supabase + Resend when the
     /// backend ships.
@@ -483,14 +518,10 @@ struct UserProfile: Codable, Sendable {
     /// Stored as `String` (the IANA identifier) for stable diffs;
     /// `nil` only on a fresh install before the first launch.
     var lastKnownTimezoneIdentifier: String?
-    /// Calendar days the user has "frozen" their streak against —
-    /// either deliberately (tapped Use freeze before a missed
-    /// day) or earned from a milestone reward. Keyed by start-of-
-    /// day so the streak engine can treat them as
-    /// counted-as-completed. Stored as ISO yyyy-MM-dd strings
-    /// because Set<Date> would need a hashing strategy that
-    /// matched the engine's day key; strings are unambiguous and
-    /// human-readable in the JSON dump.
+    /// Calendar days the streaks treat as kept: a missed day covered
+    /// by the monthly freeze, which is spent automatically. Stored as
+    /// local `DayKey.compact` strings ("yyyyMMdd") so they match the
+    /// engines' day keys in any time zone.
     var streakFreezeDays: Set<String>
     /// Saved recipes — named combinations of one or more foods.
     /// Lets the user one-tap-log a composite meal ("breakfast
@@ -543,6 +574,10 @@ struct UserProfile: Codable, Sendable {
     /// decode cleanly and so the field can be edited later without
     /// re-running onboarding.
     var goalDate: Date?
+    /// When `goalDate` was last set or cleared, so a sync keeps the newer
+    /// choice — including a cleared date — instead of the first non-nil.
+    /// Nil on profiles that predate it.
+    var goalDateUpdatedAt: Date?
     /// User-defined habits surfaced on Home (Morning Workout, Read 20
     /// pages, …). New-style data — older profiles decode to an empty
     /// list. See `HabitsService` for the streak / heatmap math.
@@ -589,6 +624,17 @@ struct UserProfile: Codable, Sendable {
     /// it; `DataStore.adaptiveTargetsSetting` then reads the device's
     /// older UserDefaults value.
     var adaptiveTargets: AdaptiveTargetsSetting?
+    /// The chosen minimum day and the days it was met. Nil until the
+    /// user first changes it or meets it; readers fall back to
+    /// `MinimumDay.default`.
+    var minimumDay: MinimumDay?
+    /// The training period counted on Today ("Day 23 of 84"). Nil until
+    /// the user picks a start day.
+    var program: ProgramPlan?
+    /// Lose, gain or maintain at a weekly rate, which sets the adaptive
+    /// calories and the check-in's pace. Nil until the user picks one in
+    /// the targets editor.
+    var dietPhase: DietPhase?
 
     init(
         name: String,
@@ -600,6 +646,7 @@ struct UserProfile: Codable, Sendable {
         biometricLockEnabled: Bool = false,
         bodyMetrics: BodyMetrics = .unspecified,
         nutritionTargets: NutritionTargets? = nil,
+        checklistGoals: DailyChecklistGoals? = nil,
         emailSubscription: EmailSubscription? = nil,
         weightHistory: [WeightEntry] = [],
         progressPhotoFilenames: [String] = [],
@@ -627,6 +674,7 @@ struct UserProfile: Codable, Sendable {
         todayLayout: TodayLayout = .default,
         trainingPreferences: TrainingPreferences? = nil,
         goalDate: Date? = nil,
+        goalDateUpdatedAt: Date? = nil,
         habits: [Habit] = [],
         habitEntries: [HabitEntry] = [],
         atlasScore: Int = 0,
@@ -637,7 +685,10 @@ struct UserProfile: Codable, Sendable {
         supplements: [Supplement] = [],
         workoutTypeOverrides: [String: String] = [:],
         customPeptides: [Peptide] = [],
-        adaptiveTargets: AdaptiveTargetsSetting? = nil
+        adaptiveTargets: AdaptiveTargetsSetting? = nil,
+        minimumDay: MinimumDay? = nil,
+        program: ProgramPlan? = nil,
+        dietPhase: DietPhase? = nil
     ) {
         self.name = name
         self.goals = goals
@@ -648,6 +699,7 @@ struct UserProfile: Codable, Sendable {
         self.biometricLockEnabled = biometricLockEnabled
         self.bodyMetrics = bodyMetrics.backfillingAgeRecordedAt(Date())
         self.nutritionTargets = nutritionTargets
+        self.checklistGoals = checklistGoals
         self.emailSubscription = emailSubscription
         self.weightHistory = weightHistory
         self.progressPhotoFilenames = progressPhotoFilenames
@@ -675,6 +727,7 @@ struct UserProfile: Codable, Sendable {
         self.todayLayout = todayLayout
         self.trainingPreferences = trainingPreferences
         self.goalDate = goalDate
+        self.goalDateUpdatedAt = goalDateUpdatedAt
         self.habits = habits
         self.habitEntries = habitEntries
         self.atlasScore = atlasScore
@@ -686,6 +739,9 @@ struct UserProfile: Codable, Sendable {
         self.workoutTypeOverrides = workoutTypeOverrides
         self.customPeptides = customPeptides
         self.adaptiveTargets = adaptiveTargets
+        self.minimumDay = minimumDay
+        self.program = program
+        self.dietPhase = dietPhase
     }
 
     init(from decoder: Decoder) throws {
@@ -700,6 +756,7 @@ struct UserProfile: Codable, Sendable {
         bodyMetrics = (try container.decodeIfPresent(BodyMetrics.self, forKey: .bodyMetrics) ?? .unspecified)
             .backfillingAgeRecordedAt(Date())
         nutritionTargets = try container.decodeIfPresent(NutritionTargets.self, forKey: .nutritionTargets)
+        checklistGoals = try container.decodeIfPresent(DailyChecklistGoals.self, forKey: .checklistGoals)
         emailSubscription = try container.decodeIfPresent(EmailSubscription.self, forKey: .emailSubscription)
         weightHistory = try container.decodeIfPresent([WeightEntry].self, forKey: .weightHistory) ?? []
         progressPhotoFilenames = try container.decodeIfPresent([String].self, forKey: .progressPhotoFilenames) ?? []
@@ -733,6 +790,7 @@ struct UserProfile: Codable, Sendable {
         todayLayout = try container.decodeIfPresent(TodayLayout.self, forKey: .todayLayout) ?? .default
         trainingPreferences = try container.decodeIfPresent(TrainingPreferences.self, forKey: .trainingPreferences)
         goalDate = try container.decodeIfPresent(Date.self, forKey: .goalDate)
+        goalDateUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .goalDateUpdatedAt)
         habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
         atlasScore = try container.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0
@@ -744,6 +802,13 @@ struct UserProfile: Codable, Sendable {
         workoutTypeOverrides = try container.decodeIfPresent([String: String].self, forKey: .workoutTypeOverrides) ?? [:]
         customPeptides = try container.decodeIfPresent([Peptide].self, forKey: .customPeptides) ?? []
         adaptiveTargets = try container.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
+        minimumDay = try container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
+        program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+    }
+
+    var checklistGoalsOrDefault: DailyChecklistGoals {
+        checklistGoals ?? .default
     }
 
     static var fresh: UserProfile {

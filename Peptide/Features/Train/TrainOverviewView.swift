@@ -95,6 +95,10 @@ struct TrainOverviewView: View {
             VStack(spacing: Spacing.lg) {
                 weekHero
                     .sectionAppear(index: 0)
+                if let plannedDeload {
+                    PlannedDeloadNote(timing: plannedDeload)
+                        .sectionAppear(index: 0)
+                }
                 startWorkoutButton
                     .sectionAppear(index: 1)
                 recentWorkoutsCard
@@ -291,12 +295,28 @@ struct TrainOverviewView: View {
 
     // MARK: - This week
 
+    /// The plan's lighter week, the week before and while it's on. During
+    /// it the note follows the deload the workout will actually apply, so
+    /// one held off by a recent deload doesn't promise lighter sets.
+    private var plannedDeload: PlannedDeloadNote.Timing? {
+        guard let plan = dataStore.profile.program else { return nil }
+        let now = Date()
+        let calendar = Calendar.current
+        if let week = DeloadEngine.plannedDeloadAhead(plan, history: allSessions, on: now, calendar: calendar) {
+            return .nextWeek(week: week)
+        }
+        if case .planned(let week) = DeloadEngine.reason(history: allSessions, now: now, calendar: calendar, plan: plan) {
+            return .thisWeek(week: week)
+        }
+        return nil
+    }
+
     /// Always shown, goal or not: an empty week draws outlined day marks
     /// rather than leaving the top of the tab blank.
     private var weekHero: some View {
         TrainWeekHeroCard(
             summary: weekSummary,
-            target: (dataStore.profile.trainingPreferences?.daysPerWeek).flatMap { $0 > 0 ? $0 : nil },
+            target: TrainingPreferences.weeklyTargetDays(dataStore.profile.trainingPreferences),
             unit: unit
         )
     }
@@ -390,18 +410,18 @@ struct TrainOverviewView: View {
                         Text("Muscles trained")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
-                        Text(weekHasTraining
-                             ? "Completed working sets · \(selectedPeriod.detail.lowercased())"
-                             : "Log a workout and watch your body light up.")
+                        mapSubtitle
                             .font(AppFont.subheadline)
                             .foregroundStyle(AppColor.textSecondary)
                     }
                     Spacer(minLength: 0)
-                    if weekHasTraining {
-                        HStack(spacing: Spacing.sm) {
+                    // The info stays put across periods so the header doesn't
+                    // jump; turning the body only helps with muscles lit.
+                    HStack(spacing: Spacing.sm) {
+                        if weekHasTraining {
                             BodyFacingButton(facing: $bodyFacing)
-                            mapInfoButton
                         }
+                        mapInfoButton
                     }
                 }
 
@@ -427,6 +447,18 @@ struct TrainOverviewView: View {
                 }
             }
         }
+    }
+
+    /// The card only shows with training in the last 30 days, so an empty
+    /// period is a quiet stretch, not a first run.
+    private var mapSubtitle: Text {
+        if weekHasTraining {
+            return Text("Completed working sets · \(selectedPeriod.detail.lowercased())")
+        }
+        if selectedPeriod == .today {
+            return Text("Nothing logged today")
+        }
+        return Text("Nothing logged in the last \(selectedPeriod.rawValue) days")
     }
 
     /// The how-to and the scoring note, on demand instead of two
@@ -479,11 +511,13 @@ struct TrainOverviewView: View {
         .accessibilityLabel("View workout history")
     }
 
+    /// Quick start is hidden while a workout runs: `sessions` is finished
+    /// history only, so before the first save it would otherwise sit under
+    /// the Resume banner, and starting from it discards the active session.
+    @ViewBuilder
     private var recentWorkoutsCard: some View {
-        GlassCard {
-            if sessions.isEmpty {
-                quickStartCard
-            } else {
+        if !sessions.isEmpty {
+            GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     latestWorkoutHeader
                     VStack(spacing: 0) {
@@ -493,6 +527,8 @@ struct TrainOverviewView: View {
                     }
                 }
             }
+        } else if sessionService.activeSession == nil {
+            GlassCard { quickStartCard }
         }
     }
 

@@ -11,6 +11,8 @@ enum HabitReminderEngine {
         let habit: Habit
         let trigger: ReminderTriggerEngine.Trigger
         let id: String
+        /// The meal or weigh-in reminder it rings with, if any.
+        var joined: ReminderMergeEngine.Anchor?
 
         var fireDate: Date { trigger.nextFireDate }
     }
@@ -19,6 +21,10 @@ enum HabitReminderEngine {
     ///   - occupied: dose reminder slots (Calendar weekday, hour, minute) a
     ///     habit reminder steps past — see
     ///     `NotificationService.resolvedHabitFireTime`.
+    ///   - anchors: meal and weigh-in reminders a habit less than half an
+    ///     hour away rings with; habits that close to each other ring
+    ///     together too (see `ReminderMergeEngine`). A dose slot still
+    ///     wins: a habit moved onto one steps past it again.
     ///   - limit: the habit share of iOS's pending-request budget. Habits
     ///     are kept whole, in the given order, while they fit (see
     ///     `ReminderTriggerEngine.capped`).
@@ -28,18 +34,25 @@ enum HabitReminderEngine {
         now: Date,
         calendar: Calendar = .current,
         occupied: [(weekday: Int, hour: Int, minute: Int)] = [],
+        anchors: [ReminderMergeEngine.Anchor] = [],
         limit: Int = NotificationService.habitRequestLimit
     ) -> [Planned] {
         let today = calendar.startOfDay(for: now)
         let week = (0..<ReminderTriggerEngine.horizonDays).compactMap {
             calendar.date(byAdding: .day, value: $0, to: today)
         }
-        var groups: [[Planned]] = []
+        var groups: [(owner: Habit, triggers: [ReminderTriggerEngine.Trigger])] = []
+        let active = habits.filter { !$0.archived }
+        let placements = ReminderMergeEngine.placements(
+            for: active.compactMap { $0.reminderClock(calendar: calendar).map { $0.hour * 60 + $0.minute } },
+            anchors: anchors
+        )
 
-        for habit in habits where !habit.archived {
+        for habit in active {
             guard let clock = habit.reminderClock(calendar: calendar) else { continue }
-            let hour = clock.hour
-            let minute = clock.minute
+            let placed = placements[clock.hour * 60 + clock.minute]?.minute ?? clock.hour * 60 + clock.minute
+            let hour = placed / 60
+            let minute = placed % 60
 
             let slots = week
                 .filter { habit.schedule.isDue(on: $0, calendar: calendar) }
@@ -53,12 +66,65 @@ enum HabitReminderEngine {
             let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) {
                 isDone(habit, on: $0, entries: entries, calendar: calendar)
             }
-            groups.append(triggers.map {
-                Planned(habit: habit, trigger: $0, id: identifier(habitID: habit.id, triggerKey: $0.key))
-            })
+            groups.append((owner: habit, triggers: triggers))
         }
-        return ReminderTriggerEngine.capped(groups, limit: limit)
+        return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
+            .map {
+                Planned(
+                    habit: $0.owner,
+                    trigger: $0.trigger,
+                    id: identifier(habitID: $0.owner.id, triggerKey: $0.trigger.key),
+                    joined: joinedAnchor(at: $0.trigger, in: anchors)
+                )
+            }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+    }
+
+    /// The anchor a trigger rings with: one at its exact minute. A habit
+    /// that stepped past a dose rings alone.
+    private static func joinedAnchor(at trigger: ReminderTriggerEngine.Trigger, in anchors: [ReminderMergeEngine.Anchor]) -> ReminderMergeEngine.Anchor? {
+        let minute = (trigger.components.hour ?? 0) * 60 + (trigger.components.minute ?? 0)
+        return anchors.first { $0.minute == minute }
+    }
+
+    /// Reminders that fire at the same moment, delivered as one
+    /// notification so five morning habits don't ring five times.
+    struct Batch: Equatable, Sendable {
+        let habits: [Habit]
+        let trigger: ReminderTriggerEngine.Trigger
+        let id: String
+        let joined: ReminderMergeEngine.Anchor?
+    }
+
+    /// Folds planned reminders with the same trigger into one batch, in
+    /// plan order. A lone reminder keeps its per-habit id; a shared one
+    /// takes an id from the slot, so a habit ticked off drops out of the
+    /// batch on the next re-plan. Only merges, so it never needs more
+    /// requests than `plan` was capped to.
+    static func batched(_ planned: [Planned]) -> [Batch] {
+        struct Moment: Hashable {
+            let components: DateComponents
+            let repeats: Bool
+        }
+        var order: [Moment] = []
+        var byMoment: [Moment: [Planned]] = [:]
+        for reminder in planned {
+            let moment = Moment(components: reminder.trigger.components, repeats: reminder.trigger.repeats)
+            if byMoment[moment] == nil { order.append(moment) }
+            byMoment[moment, default: []].append(reminder)
+        }
+        return order.compactMap { moment in
+            guard let group = byMoment[moment], let first = group.first else { return nil }
+            let id = group.count == 1 ? first.id : batchIdentifier(for: first.trigger)
+            return Batch(habits: group.map(\.habit), trigger: first.trigger, id: id, joined: first.joined)
+        }
+    }
+
+    private static func batchIdentifier(for trigger: ReminderTriggerEngine.Trigger) -> String {
+        let hour = trigger.components.hour ?? 0
+        let minute = trigger.components.minute ?? 0
+        let once = trigger.repeats ? "" : "-once"
+        return "\(NotificationService.habitIDPrefix)batch-\(hour)-\(minute)-\(trigger.key)\(once)"
     }
 
     static func identifier(habitID: UUID, triggerKey: String) -> String {
@@ -68,10 +134,9 @@ enum HabitReminderEngine {
     /// Done that day, or — for a times-per-week habit — done often
     /// enough that week already, so the rest of the week stays quiet and
     /// the next week starts nudging again.
-    private static func isDone(_ habit: Habit, on day: Date, entries: [HabitEntry], calendar: Calendar) -> Bool {
-        let target = habit.targetValue ?? 1
+    static func isDone(_ habit: Habit, on day: Date, entries: [HabitEntry], calendar: Calendar) -> Bool {
         let own = entries.filter { $0.habitId == habit.id }
-        if own.contains(where: { $0.value >= target && calendar.isDate($0.date, inSameDayAs: day) }) {
+        if own.contains(where: { HabitsService.isComplete($0, habit: habit) && calendar.isDate($0.date, inSameDayAs: day) }) {
             return true
         }
         guard let weekly = HabitsService.weeklyProgress(for: habit, entries: own, on: day, calendar: calendar) else {

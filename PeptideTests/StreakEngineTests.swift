@@ -149,6 +149,29 @@ final class StreakEngineTests: XCTestCase {
         )
     }
 
+    func test_currentStreak_moreThanAYearUnbroken_matchesBestStreak() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let today = stockholm.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 12))!
+        let entries = (0..<400).map { daysAgo in
+            ProtocolEntry(
+                id: UUID(),
+                protocolId: protocolID,
+                peptide: MockPeptides.bpc157,
+                date: stockholm.date(byAdding: .day, value: -daysAgo, to: today)!,
+                dose: "250mcg",
+                notes: "",
+                completed: true
+            )
+        }
+        let byDay = StreakEngine.activeEntriesByDay(entries: entries, protocols: [activeProtocol()], calendar: stockholm)
+
+        let current = StreakEngine.currentStreak(entriesByDay: byDay, frozenDayKeys: [], today: today, calendar: stockholm)
+        let best = StreakEngine.bestStreak(entriesByDay: byDay, frozenDayKeys: [], today: today, calendar: stockholm)
+        XCTAssertEqual(current, 400)
+        XCTAssertEqual(best, 400)
+    }
+
     // MARK: - Today grace
 
     func test_currentStreak_todayNotYetLogged_keepsYesterdaysStreak() {

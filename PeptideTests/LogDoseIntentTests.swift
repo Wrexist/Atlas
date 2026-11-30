@@ -127,8 +127,22 @@ final class LogDoseIntentTests: XCTestCase {
         defer { PendingDoseLogStore.applyInProcess = nil }
         let entryId = try XCTUnwrap(store.entries.first?.id)
 
-        _ = try await LogDoseLiveActivityIntent(entryId: entryId).perform()
+        _ = try await LogDoseLiveActivityIntent(entryIds: [entryId]).perform()
 
         XCTAssertEqual(store.entries.first { $0.id == entryId }?.completed, true)
+    }
+
+    /// One card covers every dose a protocol schedules at that minute, so
+    /// its Log button logs them all.
+    func test_liveActivityLogTapForSlot_logsEveryDoseInTheSlot() async throws {
+        let store = makeStore(hours: [8, 8])
+        DataStore.current = store
+        PendingDoseLogStore.applyInProcess = { PendingDoseLogProcessor.drainAndReconcile() }
+        defer { PendingDoseLogStore.applyInProcess = nil }
+        let ids = store.entries.map(\.id)
+
+        _ = try await LogDoseLiveActivityIntent(entryIds: ids).perform()
+
+        XCTAssertTrue(store.entries.filter { ids.contains($0.id) }.allSatisfy(\.completed))
     }
 }

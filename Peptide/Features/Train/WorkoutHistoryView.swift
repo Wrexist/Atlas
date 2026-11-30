@@ -21,6 +21,10 @@ struct WorkoutHistoryView: View {
     /// the user hasn't been asked for them yet.
     @State private var needsWorkoutAccess = false
     @State private var inspectedCardio: ImportedCardioWorkout?
+    /// The Health list opens capped, so a Watch that records every walk
+    /// doesn't push Atlas's own workouts a month of rows down.
+    @State private var showsAllCardio = false
+    private static let cardioPreviewCount = 3
     @Environment(DataStore.self) private var dataStore
     @ScaledMetric(relativeTo: .headline) private var activityIconWidth: CGFloat = 28
 
@@ -191,7 +195,8 @@ struct WorkoutHistoryView: View {
                     )
                     .accessibilityHint("Asks Apple Health for access to workouts")
                 }
-                ForEach(shownCardio) { workout in
+                let cardio = shownCardio
+                ForEach(showsAllCardio ? cardio : Array(cardio.prefix(Self.cardioPreviewCount))) { workout in
                     Button {
                         inspectedCardio = workout
                     } label: {
@@ -205,6 +210,14 @@ struct WorkoutHistoryView: View {
                             onPick: { setType($0, for: workout.id) }
                         )
                     }
+                }
+                if cardio.count > Self.cardioPreviewCount {
+                    Button(showsAllCardio ? "Show fewer" : "Show all (\(cardio.count))") {
+                        AppAnimation.with(AppAnimation.springSnappy) { showsAllCardio.toggle() }
+                    }
+                    .font(AppFont.subheadline)
+                    .minimumHitArea()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         } header: {

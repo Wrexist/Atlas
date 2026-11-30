@@ -14,6 +14,7 @@ struct RecapInfoButton<Notes: View>: View {
             Label(title, systemImage: "info.circle")
                 .labelStyle(InfoLabelStyle(showsTitle: showsTitle))
                 .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.accentPrimary)
                 .frame(minHeight: Spacing.minimumHitTarget)
                 .contentShape(Rectangle())
         }
@@ -145,33 +146,30 @@ struct RecapMetrics: View {
         if horizontal { Divider().frame(height: 64) }
         metric(String(localized: "Working sets"), value: summary.workingSetLabel, icon: "square.stack")
         if horizontal { Divider().frame(height: 64) }
-        metric(String(localized: "Volume"), value: RecapFormat.volume(summary.volumeKg, unit: unit), icon: "dumbbell")
+        // The unit rides in the label, so a third-width column holds the
+        // number at the same size as its neighbours.
+        metric(
+            summary.volumeKg == nil ? String(localized: "Volume") : String(localized: "Volume (\(unit.weightSuffix))"),
+            value: summary.volumeKg.map { unit.weightForDisplay($0).formatted(.number.precision(.fractionLength(0))) } ?? "—",
+            icon: "dumbbell",
+            spoken: String(localized: "Volume, \(RecapFormat.volume(summary.volumeKg, unit: unit).replacingOccurrences(of: " " + unit.weightSuffix, with: " " + unit.weightSpokenUnit))")
+        )
     }
-    private func metric(_ title: String, value: String, icon: String) -> some View {
+    private func metric(_ title: String, value: String, icon: String, spoken: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             // One row height for every glyph, so the three columns' values
-            // and labels sit on the same lines.
+            // and labels sit on the same lines; centred in it, so a flat
+            // glyph (the dumbbell) leaves the same space above as a tall one.
             Image(systemName: icon).foregroundStyle(AppColor.accentPrimary).accessibilityHidden(true)
-                .frame(height: iconRowHeight, alignment: .bottomLeading)
-            valueText(value).monospacedDigit().contentTransition(.numericText())
+                .frame(height: iconRowHeight, alignment: .leading)
+            Text(value).font(AppFont.title).monospacedDigit().contentTransition(.numericText())
                 .fixedSize(horizontal: false, vertical: true)
             Text(title).font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value.replacingOccurrences(of: " " + unit.weightSuffix, with: " " + unit.weightSpokenUnit))")
-    }
-
-    /// Sets a trailing weight suffix ("12,500 kg") smaller than the number.
-    /// Anything else, such as a duration of "1h 12m", stays one size.
-    private func valueText(_ value: String) -> Text {
-        let parts = value.split(separator: " ", maxSplits: 1)
-        if parts.count == 2, String(parts[1]) == unit.weightSuffix {
-            return Text(String(parts[0])).font(AppFont.title)
-                + Text(" " + String(parts[1])).font(AppFont.subheadline)
-        }
-        return Text(value).font(AppFont.title)
+        .accessibilityLabel(spoken ?? "\(title), \(value)")
     }
 }
 

@@ -67,6 +67,38 @@ final class FridgeStoreTests: XCTestCase {
         XCTAssertEqual(store.products.count, 1)
     }
 
+    func test_putBack_afterThrowingOut_restoresTheRowWithItsUseBy() {
+        let store = FridgeStore(directory: directory)
+        let item = store.add(FridgeProduct(name: "Mjölk"), count: 2, expiresOn: date(day: 31), now: date(), calendar: calendar)
+
+        store.remove(item.id)
+        store.putBack(item)
+
+        XCTAssertEqual(store.items, [item])
+        XCTAssertEqual(FridgeStore(directory: directory).items.first?.expiresOn, item.expiresOn)
+    }
+
+    func test_putBack_afterUsingOneOfSeveral_restoresTheCount() {
+        let store = FridgeStore(directory: directory)
+        let item = store.add(FridgeProduct(name: "Ägg"), count: 3, now: date(), calendar: calendar)
+
+        store.useOne(item.id)
+        store.putBack(item)
+
+        XCTAssertEqual(store.items.count, 1)
+        XCTAssertEqual(store.items.first?.count, 3)
+    }
+
+    func test_putBack_afterTheProductWasForgotten_doesNothing() {
+        let store = FridgeStore(directory: directory)
+        let item = store.add(FridgeProduct(name: "Ost"), now: date(), calendar: calendar)
+
+        store.forget(item.productID)
+        store.putBack(item)
+
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
     func test_forget_dropsTheProductAndWhatIsLeftOfIt() {
         let store = FridgeStore(directory: directory)
         let item = store.add(FridgeProduct(name: "Ost"), now: date(), calendar: calendar)
@@ -229,5 +261,38 @@ final class FridgeStoreTests: XCTestCase {
         let product = store.products.first
         XCTAssertEqual(product?.shelfLife(in: .fridge), 7)
         XCTAssertNil(product?.shelfLife(in: .freezer))
+    }
+
+    func test_typedProductWithoutBarcode_matchesTheSavedBarcodedOneAndKeepsItsBarcode() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Mjölk", brand: "Arla", barcode: "7310865004703"), now: date(day: 20), calendar: calendar)
+
+        store.add(FridgeProduct(name: "mjolk", brand: "arla"), now: date(), calendar: calendar)
+
+        XCTAssertEqual(store.products.count, 1)
+        XCTAssertEqual(store.products.first?.barcode, "7310865004703")
+        XCTAssertEqual(store.items.first?.count, 2)
+    }
+
+    func test_savedWithoutBarcode_thenScannedWithOne_isTheSameProduct() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Smör"), now: date(day: 20), calendar: calendar)
+
+        store.add(FridgeProduct(name: "Smör", barcode: "7310865000000"), now: date(), calendar: calendar)
+
+        XCTAssertEqual(store.products.count, 1)
+        XCTAssertEqual(store.products.first?.barcode, "7310865000000")
+    }
+
+    func test_saveProduct_forAnEditedRow_leavesTheOldProductAlone() {
+        let store = FridgeStore(directory: directory)
+        let milk = store.add(FridgeProduct(name: "Mjölk", barcode: "111"), now: date(), calendar: calendar)
+
+        let oat = store.saveProduct(FridgeProduct(name: "Havredryck", barcode: "222"), place: .fridge, now: date(), calendar: calendar)
+
+        XCTAssertNotEqual(oat.id, milk.productID)
+        XCTAssertEqual(store.products.count, 2)
+        XCTAssertEqual(store.products.first { $0.id == milk.productID }?.name, "Mjölk")
+        XCTAssertEqual(store.items.count, 1, "saving a product puts nothing in")
     }
 }

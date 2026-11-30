@@ -116,6 +116,26 @@ final class WatchOfflineWorkoutTests: XCTestCase {
         XCTAssertEqual(finished.finished(at: now.addingTimeInterval(999)).finishedAt, now.addingTimeInterval(60))
     }
 
+    // MARK: - Complication mirror
+
+    /// The complication can't retire a forgotten workout itself, so the
+    /// mirror carries the last set and stops showing once the workout
+    /// would count as abandoned, instead of a timer counting for days.
+    func test_complicationMirror_untouchedPastStaleWindow_isHidden() throws {
+        let workout = try completingNext(WatchOfflineWorkout(routine: routine, at: now), at: now.addingTimeInterval(600))
+        let mirror = workout.complicationMirror
+
+        XCTAssertEqual(mirror.lastActivity, now.addingTimeInterval(600))
+        XCTAssertTrue(mirror.isShown(at: now.addingTimeInterval(600 + WatchData.workoutStaleAfter - 60)))
+        XCTAssertFalse(mirror.isShown(at: now.addingTimeInterval(600 + WatchData.workoutStaleAfter + 60)))
+    }
+
+    func test_complicationMirror_roundTripsThroughTheAppGroupFile() throws {
+        let mirror = WatchOfflineWorkout(routine: routine, at: now).complicationMirror
+        let decoded = try JSONDecoder().decode(WatchOfflineWorkoutMirror.self, from: JSONEncoder().encode(mirror))
+        XCTAssertEqual(decoded, mirror)
+    }
+
     // MARK: - Outbox and receipts
 
     func test_enqueue_keepsOnlyFinishedWorkoutsWithWork_once() throws {

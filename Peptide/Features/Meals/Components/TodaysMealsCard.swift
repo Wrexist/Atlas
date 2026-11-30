@@ -29,8 +29,6 @@ struct TodaysMealsCard: View {
     /// Opens the day picker to copy one meal (or the whole day when nil).
     var onCopyFromAnotherDay: (MealCategory?) -> Void = { _ in }
 
-    @State private var pendingDelete: MealEntry?
-
     var body: some View {
         // The default card inset, like every other card on the tab.
         GlassCard {
@@ -47,22 +45,6 @@ struct TodaysMealsCard: View {
             // The first log replaces the empty note with a fade instead
             // of a cut; the rows animate their own inserts.
             .appAnimation(AppAnimation.springSnappy, value: entries.isEmpty)
-        }
-        .confirmationDialog(
-            "Delete this entry?",
-            isPresented: Binding(
-                get: { pendingDelete != nil },
-                set: { if !$0 { pendingDelete = nil } }
-            ),
-            presenting: pendingDelete
-        ) { entry in
-            Button("Delete \(entry.name)", role: .destructive) {
-                onDelete(entry.id)
-                pendingDelete = nil
-            }
-            Button("Cancel", role: .cancel) { pendingDelete = nil }
-        } message: { entry in
-            Text("Subtracts \(entry.calories) kcal from that day's totals.")
         }
     }
 
@@ -130,7 +112,7 @@ struct TodaysMealsCard: View {
                 } onLogAgain: {
                     onLogAgain(entry)
                 } onDelete: {
-                    pendingDelete = entry
+                    onDelete(entry.id)
                 }
                 .transition(.asymmetric(
                     insertion: .move(edge: .top).combined(with: .opacity),
@@ -141,13 +123,16 @@ struct TodaysMealsCard: View {
         .transition(.opacity)
     }
 
-    /// Names the meal and what it added up to, so the diary reads the
-    /// way the day went instead of as one undivided list.
+    /// Names the meal and, when it has more than one entry, what it
+    /// added up to — a one-item meal's row already shows that number.
+    /// The total shares the rows' trailing edge; the meal's copy options
+    /// sit in a long-press menu, beside the card header's menu for the
+    /// whole day, rather than as one more ellipsis per meal.
     private func sectionHeader(_ section: MealDiarySection) -> some View {
         HStack(spacing: Spacing.xs) {
-            HStack(spacing: Spacing.xs) {
-                categoryLabel(section.category)
-                Spacer(minLength: 0)
+            categoryLabel(section.category)
+            Spacer(minLength: 0)
+            if section.entries.count > 1 {
                 Text("\(section.calories) kcal")
                     .font(AppFont.scaled(11, weight: .semibold))
                     .monospacedDigit()
@@ -155,13 +140,14 @@ struct TodaysMealsCard: View {
                     .fixedSize()
                     .contentTransition(.numericText())
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            copyMenu(for: section.category)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
         // In line with the row content below, which sits `Spacing.sm`
         // inside each row's wash.
         .padding(.horizontal, Spacing.sm)
+        .contentShape(Rectangle())
+        .contextMenu { copyMenuItems(for: section.category) }
     }
 
     /// An empty meal slot the previous day filled: one tap copies it.
@@ -206,23 +192,7 @@ struct TodaysMealsCard: View {
     /// is nil.
     private func copyMenu(for category: MealCategory?) -> some View {
         Menu {
-            if category.map({ previousDayCategories.contains($0) }) ?? !previousDayCategories.isEmpty {
-                Button {
-                    onCopyFromPreviousDay(category)
-                } label: {
-                    Label(
-                        category == nil
-                            ? String(localized: "Copy all meals from \(previousDayName)")
-                            : String(localized: "Copy from \(previousDayName)"),
-                        systemImage: "doc.on.doc"
-                    )
-                }
-            }
-            Button {
-                onCopyFromAnotherDay(category)
-            } label: {
-                Label("Copy from another day…", systemImage: "calendar")
-            }
+            copyMenuItems(for: category)
         } label: {
             Image(systemName: "ellipsis.circle")
                 .font(AppFont.scaled(13, weight: .semibold))
@@ -230,6 +200,27 @@ struct TodaysMealsCard: View {
                 .minimumHitArea()
         }
         .accessibilityLabel(category.map { String(localized: "Copy options for \($0.displayName)") } ?? String(localized: "Copy meals"))
+    }
+
+    @ViewBuilder
+    private func copyMenuItems(for category: MealCategory?) -> some View {
+        if category.map({ previousDayCategories.contains($0) }) ?? !previousDayCategories.isEmpty {
+            Button {
+                onCopyFromPreviousDay(category)
+            } label: {
+                Label(
+                    category == nil
+                        ? String(localized: "Copy all meals from \(previousDayName)")
+                        : String(localized: "Copy from \(previousDayName)"),
+                    systemImage: "doc.on.doc"
+                )
+            }
+        }
+        Button {
+            onCopyFromAnotherDay(category)
+        } label: {
+            Label("Copy from another day…", systemImage: "calendar")
+        }
     }
 }
 

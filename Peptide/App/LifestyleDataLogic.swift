@@ -68,8 +68,8 @@ enum LifestyleDataLogic {
         return metrics
     }
 
-    /// Removes a bodyweight entry by id. Used by the entry-list editor
-    /// inside the weight log sheet.
+    /// Removes a bodyweight entry by id. Used by the weigh-in list on the
+    /// weight detail sheet.
     static func deleteWeight(from profile: inout UserProfile, id: UUID) {
         profile.weightHistory.removeAll { $0.id == id }
     }
@@ -557,7 +557,14 @@ enum LifestyleDataLogic {
     /// "5 day streak, keep it up" instead of "streak broken, start
     /// over". The streak only breaks if both today and yesterday
     /// are empty.
-    static func mealLoggingStreak(in profile: UserProfile, asOf reference: Date = Date()) -> Int {
+    ///
+    /// `graceToday: false` drops that pass, for a finished day read back
+    /// as a record: a past day with nothing logged had no streak.
+    static func mealLoggingStreak(
+        in profile: UserProfile,
+        asOf reference: Date = Date(),
+        graceToday: Bool = true
+    ) -> Int {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: reference)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
@@ -584,7 +591,7 @@ enum LifestyleDataLogic {
         let anchor: Date
         if isCovered(today) {
             anchor = today
-        } else if isCovered(yesterday) {
+        } else if graceToday, isCovered(yesterday) {
             anchor = yesterday
         } else {
             return 0
@@ -678,6 +685,37 @@ enum LifestyleDataLogic {
             calendar.isDate($0.date, inSameDayAs: date)
         }
     }
+
+    /// The day's check-in with `mood` set, for a mood picked outside the
+    /// check-in sheet. The day's own entry keeps its other ratings; a
+    /// first entry of the day starts from the most recent earlier
+    /// check-in's, as the sheet pre-fills, else the neutral middle.
+    static func outcome(
+        settingMood mood: Int,
+        on date: Date,
+        in profile: UserProfile,
+        calendar: Calendar = .current
+    ) -> OutcomeEntry {
+        if var existing = profile.outcomeHistory.first(where: { calendar.isDate($0.date, inSameDayAs: date) }) {
+            existing.mood = mood
+            return existing
+        }
+        let dayStart = calendar.startOfDay(for: date)
+        let previous = profile.outcomeHistory
+            .filter { $0.date < dayStart }
+            .max { $0.date < $1.date }
+        return OutcomeEntry(
+            date: date,
+            energy: previous?.energy ?? neutralRating,
+            sleepQuality: previous?.sleepQuality ?? neutralRating,
+            recovery: previous?.recovery ?? neutralRating,
+            mood: mood,
+            focus: previous?.focus ?? neutralRating
+        )
+    }
+
+    /// The middle of the check-in's 1–5 scale, where the sheet starts too.
+    static let neutralRating = 3
 
     /// All check-ins from the last `days` calendar days (inclusive of
     /// today), sorted oldest-first. Powers the trend sparkline and

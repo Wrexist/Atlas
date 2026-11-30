@@ -1,10 +1,11 @@
+import SwiftData
 import XCTest
 @testable import Peptide
 
 @MainActor
 final class DataStoreTests: XCTestCase {
 
-    private var store: DataStore!
+    private var store: AppDataStore!
 
     override func setUp() {
         super.setUp()
@@ -69,6 +70,132 @@ final class DataStoreTests: XCTestCase {
         store.updateProtocolStatus(id: proto.id, to: .paused)
         let updated = store.protocols.first { $0.id == proto.id }
         XCTAssertEqual(updated?.status, .paused)
+    }
+
+    func test_pauseThenResume_recordsThePause() {
+        guard let proto = store.protocols.first(where: { $0.status == .active }) else {
+            XCTFail("No active protocols")
+            return
+        }
+        store.updateProtocolStatus(id: proto.id, to: .paused)
+        XCTAssertNotNil(store.protocols.first { $0.id == proto.id }?.pausedSince)
+
+        store.updateProtocolStatus(id: proto.id, to: .active)
+        let resumed = store.protocols.first { $0.id == proto.id }
+        XCTAssertNil(resumed?.pausedSince)
+        XCTAssertEqual(resumed?.pausedIntervals.count, 1)
+    }
+
+    func test_resume_todaysSlotThatFellInThePause_isNotBroughtBackAsMissed() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Midnight",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["12:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -3, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.updateProtocolStatus(id: proto.id, to: .paused)
+        // The pause began before today's 00:00 slot, so that dose was never due.
+        let index = store.protocols.firstIndex { $0.id == proto.id }!
+        store.protocols[index].pausedSince = calendar.date(byAdding: .day, value: -1, to: today)!
+
+        store.updateProtocolStatus(id: proto.id, to: .active)
+
+        XCTAssertFalse(store.entries.contains {
+            $0.protocolId == proto.id && calendar.isDateInToday($0.date) && !$0.isLogged
+        })
+    }
+
+    func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Dose",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.startOfDay(for: Date()),
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+
+        store.setPeptideSchedule(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, schedule: nil, dose: " 300 mcg ")
+
+        let updated = store.protocols.first { $0.id == proto.id }
+        XCTAssertEqual(updated?.peptideSchedules.isEmpty, true, "A dose alone must not fork the schedule")
+        XCTAssertEqual(updated?.dose(for: MockPeptides.bpc157.id), "300 mcg")
+        let today = store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) }
+        XCTAssertFalse(today.isEmpty)
+        XCTAssertTrue(today.allSatisfy { $0.dose == "300 mcg" })
+    }
+
+    func test_materializeEntry_pastDayTheAppWasNotOpened_createsTheSlotOnce() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Backfill",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -5, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        let day = calendar.date(byAdding: .day, value: -3, to: today)!
+
+        let entry = store.materializeEntry(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, day: day, time: "8:00 AM")
+        let again = store.materializeEntry(protocolId: proto.id, peptideId: MockPeptides.bpc157.id, day: day, time: "8:00 AM")
+
+        XCTAssertEqual(entry?.date, calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day))
+        XCTAssertEqual(entry?.completed, false)
+        XCTAssertEqual(again?.id, entry?.id)
+        XCTAssertEqual(store.entries.filter { $0.protocolId == proto.id && calendar.isDate($0.date, inSameDayAs: day) }.count, 1)
+    }
+
+    func test_materializeEntry_futureDay_createsNothing() {
+        let calendar = Calendar.current
+        guard let proto = store.protocols.first(where: { $0.status == .active }),
+              let peptide = proto.peptides.first else {
+            XCTFail("No active protocol with peptides")
+            return
+        }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+
+        XCTAssertNil(store.materializeEntry(protocolId: proto.id, peptideId: peptide.id, day: tomorrow, time: "8:00 AM"))
+    }
+
+    func test_updateProtocol_startMovedLater_dropsDosesThatWereNeverDue() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Moved",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: calendar.date(byAdding: .day, value: -3, to: today)!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.entries.append(fixtureEntry(proto, daysAgo: 2, completed: false))
+        let newStart = calendar.date(byAdding: .day, value: 7, to: today)!
+
+        store.updateProtocol(
+            id: proto.id, name: proto.name, peptides: proto.peptides, schedule: proto.schedule,
+            cycleLengthWeeks: proto.cycleLengthWeeks, startDate: newStart, notes: proto.notes
+        )
+
+        XCTAssertEqual(store.protocols.first { $0.id == proto.id }?.startDate, newStart)
+        XCTAssertFalse(store.entries.contains { $0.protocolId == proto.id && !$0.isLogged })
     }
 
     func test_restartProtocol_completedCycle_resetsStartDateAndActivates() {
@@ -277,10 +404,10 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.totalDoses, 2)
     }
 
-    func test_totalDaysLogged_countsUniqueDays() {
+    func test_doseDaysLogged_countsUniqueDays() {
         let calendar = Calendar.current
         let uniqueDays = Set(store.entries.filter(\.completed).map { calendar.startOfDay(for: $0.date) })
-        XCTAssertEqual(store.totalDaysLogged, uniqueDays.count)
+        XCTAssertEqual(store.doseDaysLogged, uniqueDays.count)
     }
 
     /// Logged today and the two days before, missed day 3, and an older
@@ -298,10 +425,39 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.bestStreak, 5)
     }
 
-    func test_averageCompliance_isBetweenZeroAndOne() {
-        let avg = store.averageCompliance
-        XCTAssertGreaterThanOrEqual(avg, 0)
-        XCTAssertLessThanOrEqual(avg, 1)
+    // MARK: - Adaptive target notice
+
+    private func kcalTargets(_ kcal: Int) -> NutritionTargets {
+        NutritionTargets(calories: kcal, proteinG: 150, carbsG: 200, fatG: 70, fiberG: 30)
+    }
+
+    private func applyAutomaticChange(from previous: Int, to next: Int) {
+        store.updateNutritionTargets(kcalTargets(next), adaptive: AdaptiveTargetsSetting(
+            isEnabled: true,
+            followedTargets: kcalTargets(next),
+            lastAutomaticChange: AdaptiveTargetChange(previous: kcalTargets(previous), date: Date())
+        ))
+    }
+
+    func test_undoAdaptiveTargetChange_targetsStillFollowed_restoresPrevious() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+
+        store.undoAdaptiveTargetChange()
+
+        XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(2_000))
+        XCTAssertNil(store.unacknowledgedAdaptiveTargetChange)
+    }
+
+    func test_undoAdaptiveTargetChange_targetsReplacedSince_keepsNewTargets() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+        store.updateNutritionTargets(kcalTargets(1_800))
+
+        XCTAssertNil(store.unacknowledgedAdaptiveTargetChange,
+                     "The note must not name a target that is no longer saved")
+        store.undoAdaptiveTargetChange()
+
+        XCTAssertEqual(store.profile.nutritionTargets, kcalTargets(1_800),
+                       "Undo must not overwrite targets set after the automatic change")
     }
 
     // MARK: - Profile
@@ -456,6 +612,26 @@ final class DataStoreTests: XCTestCase {
                              "Strips keyed on revision must redraw after midnight")
     }
 
+    func test_handleAppActivation_afterDayChange_incrementsTrainingRevision() throws {
+        store.handleAppActivation()
+        let before = store.trainingRevision
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+
+        store.handleAppActivation(now: tomorrow)
+
+        XCTAssertNotEqual(store.trainingRevision, before,
+                          "The Train overview's week and 7-day map must refresh on a new day")
+    }
+
+    func test_handleAppActivation_sameDay_keepsTrainingRevision() {
+        store.handleAppActivation()
+        let before = store.trainingRevision
+
+        store.handleAppActivation()
+
+        XCTAssertEqual(store.trainingRevision, before)
+    }
+
     func test_handleAppActivation_withNothingToSave_stillPushesWidget() {
         store.handleAppActivation()
         let baseline = store.widgetUpdateCountForTesting
@@ -467,6 +643,23 @@ final class DataStoreTests: XCTestCase {
     }
 
     // MARK: - Atlas Score day boundary
+
+    /// A meal that reached the profile without a local save (a sync pull)
+    /// still counts once Atlas comes to the foreground.
+    func test_handleAppActivation_mealInProfileNotYetBanked_banksTodaysPoints() {
+        store.profile.atlasScore = 0
+        store.profile.momentumAwardedToday = 0
+        store.profile.lastMomentumAwardDay = nil
+        store.profile.mealHistory = [MealEntry(
+            date: Date(), category: .lunch, name: "Salad",
+            calories: 500, proteinG: 30, carbsG: 40, fatG: 20, source: .manual
+        )]
+
+        store.handleAppActivation()
+
+        XCTAssertGreaterThan(store.profile.atlasScore, 0)
+        XCTAssertEqual(store.momentum.todayEarned, store.profile.momentumAwardedToday)
+    }
 
     func test_momentumSnapshot_dayAfterAward_reportsNothingEarnedToday() throws {
         var calendar = Calendar(identifier: .gregorian)
@@ -498,9 +691,30 @@ final class DataStoreTests: XCTestCase {
             calories: 600, proteinG: 45, carbsG: 50, fatG: 20, source: .manual
         ))
 
-        store.repeatMeals(.dinner, from: reminder)
+        let copies = store.repeatMeals(.dinner, from: reminder)
 
+        XCTAssertEqual(copies.map(\.name), ["Salmon bowl"])
         XCTAssertEqual(store.mealEntries(for: yesterday).map(\.name), ["Salmon bowl"])
+        XCTAssertTrue(store.mealEntries(for: today).isEmpty)
+    }
+
+    /// The notification reports "Nothing to repeat" off this empty result,
+    /// so a day before with no meal in the slot must come back empty.
+    func test_repeatMeals_previousDayHasNoMealInSlot_returnsNoCopies() throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: today))
+        let reminder = try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 30, second: 0, of: today))
+        let yesterdayBreakfast = try XCTUnwrap(calendar.date(bySettingHour: 8, minute: 0, second: 0, of: yesterday))
+        store.profile.mealHistory = []
+        LifestyleDataLogic.logMealEntry(into: &store.profile, entry: MealEntry(
+            date: yesterdayBreakfast, category: .breakfast, name: "Oats",
+            calories: 400, proteinG: 15, carbsG: 60, fatG: 10, source: .manual
+        ))
+
+        let copies = store.repeatMeals(.lunch, from: reminder)
+
+        XCTAssertTrue(copies.isEmpty)
         XCTAssertTrue(store.mealEntries(for: today).isEmpty)
     }
 
@@ -908,19 +1122,49 @@ final class DataStoreTests: XCTestCase {
         )
         store.addProtocol(proto)
         // Entry generated before the flight: 8:00 in the old zone reads
-        // as 13:00 here.
+        // as 13:00 here, and carries the slot id the old zone gave it,
+        // which is the id the regenerated 8:00 dose gets here.
         let oldZoneTime = try XCTUnwrap(Calendar.current.date(bySettingHour: 13, minute: 0, second: 0, of: Date()))
+        var oldZoneCalendar = Calendar(identifier: .gregorian)
+        oldZoneCalendar.timeZone = try XCTUnwrap(
+            TimeZone(secondsFromGMT: TimeZone.current.secondsFromGMT(for: oldZoneTime) - 5 * 3600)
+        )
+        let slotID = ProtocolEntry.scheduledID(
+            protocolId: proto.id, peptideId: MockPeptides.bpc157.id,
+            date: oldZoneTime, calendar: oldZoneCalendar
+        )
         store.entries.removeAll { $0.protocolId == proto.id }
         store.entries.append(ProtocolEntry(
-            id: UUID(), protocolId: proto.id, peptide: MockPeptides.bpc157,
+            id: slotID, protocolId: proto.id, peptide: MockPeptides.bpc157,
             date: oldZoneTime, dose: "250 mcg", notes: "", completed: false
         ))
+        store.flushPendingSave()
 
         store.acknowledgeTimezone(TimeZone.current.identifier)
+        store.flushPendingSave()
+        store.reloadFromDisk()
 
         let todays = store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) }
         XCTAssertEqual(todays.map { Calendar.current.component(.hour, from: $0.date) }, [8],
-                       "Keep must put today's dose at the wall-clock time its reminder fires")
+                       "Keep must put today's dose at the wall-clock time its reminder fires, on disk too")
+    }
+
+    func test_toggleOneEntry_otherEntryEditedOnDisk_keepsDiskEdit() throws {
+        store.flushPendingSave()
+        let toggled = try XCTUnwrap(store.entries.first)
+        let untouched = try XCTUnwrap(store.entries.first { $0.id != toggled.id })
+        let context = try XCTUnwrap(SwiftDataRepository.shared.contextForTesting)
+        let untouchedID = untouched.id
+        let rows = try context.fetch(FetchDescriptor<StoredEntry>(predicate: #Predicate { $0.id == untouchedID }))
+        let row = try XCTUnwrap(rows.first)
+        row.notes = "Edited on another device"
+        try context.save()
+
+        store.toggleEntry(toggled.id)
+        store.flushPendingSave()
+
+        XCTAssertEqual(row.notes, "Edited on another device",
+                       "A save must write only the doses this device changed")
     }
 
     // MARK: - Persistence failure must not update projections

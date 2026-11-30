@@ -13,12 +13,16 @@ struct TodayHeroCard: View {
         let fraction: Double
         /// What the bar's trailing figure reads, already formatted.
         let value: String
+        /// Past a target that is a ceiling, not a floor — the calorie
+        /// bar then reads as a warning instead of a met goal.
+        let isOverTarget: Bool
         var id: Kind { kind }
 
-        init(kind: Kind, fraction: Double, value: String) {
+        init(kind: Kind, fraction: Double, value: String, isOverTarget: Bool = false) {
             self.kind = kind
             self.fraction = min(max(fraction, 0), 1)
             self.value = value
+            self.isOverTarget = isOverTarget
         }
 
         /// A goal read as a share of its target.
@@ -27,6 +31,26 @@ struct TodayHeroCard: View {
                 kind: kind,
                 fraction: goal > 0 ? amount / goal : 0,
                 value: (goal > 0 ? amount / goal : 0).formatted(.percent.precision(.fractionLength(0)))
+            )
+        }
+
+        /// Share of the target eaten past which the day counts as over.
+        static let calorieTolerance = 1 + CalorieBudget.tolerance
+
+        /// Calories peak at the target: within the tolerance the bar is
+        /// full, and beyond it the bar drains by the overshoot, so eating
+        /// 150% of a cut's target doesn't count as a met goal. The
+        /// figure still reads the true share.
+        static func calories(amount: Double, goal: Double) -> Part {
+            guard goal > 0 else { return Part(kind: .calories, amount: amount, goal: goal) }
+            let ceiling = goal * calorieTolerance
+            let isOver = amount > ceiling
+            let fraction = isOver ? 1 - (amount - ceiling) / goal : amount / goal
+            return Part(
+                kind: .calories,
+                fraction: fraction,
+                value: (amount / goal).formatted(.percent.precision(.fractionLength(0))),
+                isOverTarget: isOver
             )
         }
 
@@ -41,6 +65,8 @@ struct TodayHeroCard: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Grows with the percent inside it, so "68%" never truncates.
+    @ScaledMetric(relativeTo: .title3) private var ringSize: CGFloat = 96
     @State private var drawn = false
     @State private var isOnScreen = true
     @State private var isShown = false
@@ -63,7 +89,7 @@ struct TodayHeroCard: View {
             .padding(Spacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { TodayHeroSurface(isLive: isLive) }
-            .modifier(TodayHeroTilt(isLive: isLive))
+            .heroTilt(isLive: isLive)
             .onScrollVisibilityChange { isOnScreen = $0 }
             .onAppear {
                 isShown = true
@@ -104,7 +130,7 @@ struct TodayHeroCard: View {
 
     private var ring: some View {
         TodayHeroRing(progress: drawn ? progress : 0)
-            .frame(width: 96, height: 96)
+            .frame(width: ringSize, height: ringSize)
     }
 
     private var bars: some View {
@@ -118,7 +144,10 @@ struct TodayHeroCard: View {
 
     private var accessibilityValue: String {
         let percent = progress.formatted(.percent.precision(.fractionLength(0)))
-        let lines = parts.map { "\(String(localized: $0.title)) \($0.value)" }
+        let lines = parts.map { part in
+            let line = "\(String(localized: part.title)) \(part.value)"
+            return part.isOverTarget ? String(localized: "\(line), over target") : line
+        }
         return ([percent] + lines).joined(separator: ", ")
     }
 }
@@ -218,59 +247,6 @@ private struct TodayHeroSurface: View {
     }
 }
 
-// MARK: - Tilt
-
-/// Two sources of depth: the phone's own tilt nudges the card a few
-/// degrees toward the hand, and scrolling it under the bar tips it back
-/// like a lid closing.
-private struct TodayHeroTilt: ViewModifier {
-    let isLive: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var tilt = DeviceTilt.shared
-    @State private var leased = false
-
-    /// Degrees of card swing per radian of phone tilt.
-    private static let gain = 22.0
-
-    func body(content: Content) -> some View {
-        content
-            .rotation3DEffect(
-                .degrees(isLive ? tilt.pitch * Self.gain : 0),
-                axis: (x: 1, y: 0, z: 0),
-                perspective: 0.6
-            )
-            .rotation3DEffect(
-                .degrees(isLive ? -tilt.roll * Self.gain : 0),
-                axis: (x: 0, y: 1, z: 0),
-                perspective: 0.6
-            )
-            .appAnimation(AppAnimation.springSnappy, value: tilt.pitch)
-            .appAnimation(AppAnimation.springSnappy, value: tilt.roll)
-            .visualEffect { [reduceMotion] effect, proxy in
-                let lift = reduceMotion ? 0 : Self.scrollLift(minY: proxy.frame(in: .scrollView).minY)
-                return effect
-                    .rotation3DEffect(.degrees(lift * 18), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
-                    .scaleEffect(1 - lift * 0.06, anchor: .bottom)
-                    .opacity(1 - lift * 0.5)
-            }
-            .onChange(of: isLive, initial: true) { _, live in lease(live) }
-            .onDisappear { lease(false) }
-    }
-
-    /// 0 while the card sits below the bar, rising to 1 over the next
-    /// 160pt as it scrolls up beneath it.
-    private nonisolated static func scrollLift(minY: CGFloat) -> Double {
-        min(max((96 - minY) / 160, 0), 1)
-    }
-
-    private func lease(_ live: Bool) {
-        guard live != leased else { return }
-        leased = live
-        live ? tilt.start() : tilt.stop()
-    }
-}
-
 // MARK: - Ring
 
 /// The day's ring, drawn on the accent: a recessed track and a bright
@@ -294,7 +270,7 @@ private struct TodayHeroRing: View {
                 .monospacedDigit()
                 .foregroundStyle(AppColor.onAccent)
                 .contentTransition(.numericText())
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .padding(.horizontal, Self.stroke + Spacing.xs)
         }
@@ -317,6 +293,11 @@ private struct TodayHeroBar: View {
                 Text(part.title)
                     .font(AppFont.chipText)
                 Spacer(minLength: Spacing.xs)
+                if part.isOverTarget {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(AppFont.chipText)
+                        .accessibilityHidden(true)
+                }
                 Text(verbatim: part.value)
                     .font(AppFont.chipText)
                     .monospacedDigit()
@@ -329,7 +310,7 @@ private struct TodayHeroBar: View {
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Capsule()
-                            .fill(AppColor.onAccent)
+                            .fill(part.isOverTarget ? AppColor.warning : AppColor.onAccent)
                             .frame(width: max(6, geo.size.width * (drawn ? part.fraction : 0)))
                             .opacity(part.fraction > 0 && drawn ? 1 : 0)
                     }
@@ -367,7 +348,7 @@ struct TodayBackdrop: View {
 
 #Preview {
     TodayHeroCard(parts: [
-        .init(kind: .calories, amount: 1620, goal: 2400),
+        .calories(amount: 1620, goal: 2400),
         .init(kind: .steps, amount: 6210, goal: 8000),
         .init(kind: .water, amount: 48, goal: 100),
         .init(kind: .habits, done: 3, total: 5),

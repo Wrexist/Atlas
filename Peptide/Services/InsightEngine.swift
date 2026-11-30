@@ -9,10 +9,27 @@ enum InsightEngine {
         let type: InsightType
     }
 
-    enum InsightType {
+    enum InsightType: String {
         case positive
         case warning
         case neutral
+
+        /// A warning is the one thing worth acting on, so it outranks a
+        /// neutral pattern, which outranks praise.
+        fileprivate var rank: Int {
+            switch self {
+            case .warning: 2
+            case .neutral: 1
+            case .positive: 0
+            }
+        }
+    }
+
+    /// The category the weekly summary reports. `generateInsights` emits
+    /// in a fixed order with the streak first, so taking `.first` would
+    /// report "positive" even when a warning sits behind it.
+    static func topCategory(of insights: [Insight]) -> InsightType? {
+        insights.map(\.type).max { $0.rank < $1.rank }
     }
 
     /// `frozenDayKeys` comes from `UserProfile.streakFreezeDays`. It

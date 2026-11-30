@@ -84,11 +84,40 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let categoryRaw, let category = MealCategory(rawValue: categoryRaw) else { return }
-                dataStore.repeatMeals(category, from: firedAt)
+                let copies = dataStore.repeatMeals(category, from: firedAt)
                 // A background action: iOS may suspend the moment the
                 // completion handler runs, before the debounced save lands.
                 dataStore.flushPendingSave()
+                if !copies.isEmpty {
+                    await Self.reportRepeatedMeals(copies, category: category)
+                } else if !dataStore.mealEntries(for: firedAt).contains(where: { $0.category == category }) {
+                    await Self.reportNothingToRepeat(category)
+                }
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
+            }
+            return
+
+        case DailyReminderScheduler.eatBoxAction:
+            let categoryRaw = response.notification.request.content.userInfo["mealCategory"] as? String
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                let category = categoryRaw.flatMap(MealCategory.init(rawValue:))
+                if let entry = Self.eatPrepBox(as: category, dataStore: dataStore) {
+                    await Self.reportBoxEaten(entry)
+                } else {
+                    await Self.reportNoBox()
+                }
+                await DailyReminderScheduler.reconcile(dataStore: dataStore)
+            }
+            return
+
+        case DailyReminderScheduler.scanMealAction:
+            // Straight into the root scanner, which logs to now — not the
+            // Meals tab's own, which logs to whatever day the tab shows.
+            Task { @MainActor [appState] in
+                defer { completionHandler() }
+                appState.openOnToday(.meals)
+                appState.pendingQuickAction = .scanMeal
             }
             return
 
@@ -110,21 +139,55 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case DailyReminderScheduler.supplementTakenAction:
+            let ids = (response.notification.request.content.userInfo["supplementIds"] as? [String] ?? [])
+                .compactMap(UUID.init(uuidString:))
+            let firedAt = response.notification.date
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                let calendar = Calendar.current
+                for supplement in dataStore.profile.supplements
+                where ids.contains(supplement.id) && !SupplementEngine.isTaken(supplement, on: firedAt, calendar: calendar) {
+                    dataStore.toggleSupplement(id: supplement.id, on: firedAt)
+                }
+                dataStore.flushPendingSave()
+                await DailyReminderScheduler.reconcile(dataStore: dataStore)
+            }
+            return
+
+        case NotificationService.habitDoneAction:
+            let habitID = (response.notification.request.content.userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
+            let firedAt = response.notification.date
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                guard let habitID,
+                      let habit = dataStore.profile.habits.first(where: { $0.id == habitID }),
+                      !HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: firedAt).isCompletedToday
+                else { return }
+                dataStore.toggleHabitEntry(habitId: habitID, on: firedAt)
+                dataStore.flushPendingSave()
+                await dataStore.rescheduleHabitReminders()
+            }
+            return
+
+        case DailyReminderScheduler.startWorkoutAction:
+            // The button names the thing it does, so start the session
+            // rather than only switching tabs.
+            Task { @MainActor [appState] in
+                defer { completionHandler() }
+                appState.pendingQuickAction = .startWorkout
+            }
+            return
+
         default:
             break
         }
 
-        // Deep-link routing for a plain tap on the notification body, and
-        // for the foreground actions that only need to land somewhere.
+        // Deep-link routing for a plain tap on the notification body.
         // Local-notification taps never pass through `onOpenURL`, so mirror
         // it: hand the embedded `deeplink` to the same router the widgets
         // and Live Activities use.
-        let opensDeepLink = [
-            UNNotificationDefaultActionIdentifier,
-            DailyReminderScheduler.scanMealAction,
-            DailyReminderScheduler.startWorkoutAction,
-        ].contains(action)
-        if opensDeepLink,
+        if action == UNNotificationDefaultActionIdentifier,
            let deeplink = response.notification.request.content.userInfo["deeplink"] as? String,
            let url = URL(string: deeplink) {
             Task { @MainActor [appState] in
@@ -168,22 +231,107 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// otherwise believe it was saved. Says so at once, and a tap opens
     /// the weight sheet.
     private static func reportUnreadableWeight() async {
+        await postNotice(
+            id: "weigh-in-unread",
+            title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
+            body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
+            deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
+    /// Logs one prep box, last night's pick while it's still good, as the
+    /// reminder's meal and takes it out of the fridge, as eating it in
+    /// the app does. Nil when the fridge has no good box left. Judged at
+    /// the tap, not the delivery: a reminder left in Notification Center
+    /// overnight must not offer a box that went off since.
+    @MainActor
+    private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
+        let prep = WeeklyPrepStore.shared
+        let calendar = Calendar.current
+        let now = Date()
+        guard let batch = prep.boxToEat(on: now, planned: EveningClose.plan(for: now)?.boxBatchID, calendar: calendar),
+              let recipe = prep.recipes[batch.recipeID]
+        else { return nil }
+        let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
+        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: now, calendar: calendar)
+        if let category { entry.category = category }
+        dataStore.logMealEntry(entry)
+        prep.eatOne(batch.id, loggedAs: entry.id, calendar: calendar)
+        // A background action: iOS may suspend once the handler returns.
+        dataStore.flushPendingSave()
+        return entry
+    }
+
+    private static func reportBoxEaten(_ entry: MealEntry) async {
+        await postNotice(
+            id: "prep-box-eaten",
+            title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Same as yesterday' copied a meal. The value is the meal slot, e.g. Lunch."),
+            body: String(localized: "\(entry.name) · \(entry.calories) kcal", comment: "Notification body after eating a prep box from a reminder: the dish, then its calories."),
+            deeplink: "peptidex://meals",
+            sound: nil
+        )
+    }
+
+    /// The box was eaten or went off since the reminder was planned.
+    private static func reportNoBox() async {
+        await postNotice(
+            id: "prep-box-empty",
+            title: String(localized: "No prep box left", comment: "Notification title when 'Eat a prep box' found no good box in the fridge"),
+            body: String(localized: "Tap to log what you ate instead.", comment: "Notification body when 'Eat a prep box' found no box"),
+            deeplink: QuickAction.scanMeal.url?.absoluteString
+        )
+    }
+
+    /// "Same as yesterday" ran from the lock screen, so confirm what it
+    /// logged. Quiet: the user just asked for it.
+    private static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
+        let names = copies.map(\.name).joined(separator: ", ")
+        let calories = copies.reduce(0) { $0 + $1.calories }
+        await postNotice(
+            id: "meal-repeat-done",
+            title: String(localized: "\(category.displayName) logged", comment: "Notification title after 'Same as yesterday' copied a meal. The value is the meal slot, e.g. Lunch."),
+            body: String(localized: "\(names) · \(calories) kcal", comment: "Notification body after 'Same as yesterday': the meals copied, then their total calories."),
+            deeplink: "peptidex://meals",
+            sound: nil
+        )
+    }
+
+    /// Yesterday had nothing in that slot, so the action logged nothing;
+    /// without this the user would believe the meal is in.
+    private static func reportNothingToRepeat(_ category: MealCategory) async {
+        await postNotice(
+            id: "meal-repeat-empty",
+            title: String(localized: "Nothing to repeat", comment: "Notification title when 'Same as yesterday' found no meal to copy"),
+            body: String(localized: "\(category.displayName) wasn't logged yesterday. Tap to log it now.", comment: "Notification body when 'Same as yesterday' found no meal to copy. The value is the meal slot, e.g. Lunch."),
+            deeplink: QuickAction.scanMeal.url?.absoluteString
+        )
+    }
+
+    /// An immediate local notice reporting the outcome of an action taken
+    /// from a notification, which otherwise completes without a trace.
+    private static func postNotice(
+        id: String,
+        title: String,
+        body: String,
+        deeplink: String?,
+        sound: UNNotificationSound? = .default
+    ) async {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read")
-        content.body = String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read")
-        content.sound = .default
-        if let link = QuickAction.logWeight.url?.absoluteString {
-            content.userInfo = ["deeplink": link]
+        content.title = title
+        content.body = body
+        content.sound = sound
+        if let deeplink {
+            content.userInfo = ["deeplink": deeplink]
         }
         let request = UNNotificationRequest(
-            identifier: NotificationService.adHocIDPrefix + "weigh-in-unread",
+            identifier: NotificationService.adHocIDPrefix + id,
             content: content,
             trigger: nil
         )
         do {
             try await UNUserNotificationCenter.current().add(request)
         } catch {
-            AppLog.notifications.error("Weigh-in failure notice failed: \(error.localizedDescription, privacy: .public)")
+            AppLog.notifications.error("Action notice failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

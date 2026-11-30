@@ -11,10 +11,20 @@ struct HomeView: View {
     /// but a computed read from a non-observed singleton wouldn't re-render
     /// the View on its own.
     @State private var notificationService = NotificationService.shared
+    /// Observed so the Now card swaps to "Resume your workout" and back.
+    @State private var sessionService = WorkoutSessionService.shared
+    /// The meal a Now card tap came to log; the scanner opens on it.
+    @State private var nowMealCategory: MealCategory?
+    /// The evening close, opened from the Now card. Built once on the
+    /// tap, so the rotation and boxes aren't re-read on every render.
+    @State private var closeDayPrompt: CloseDayPrompt?
+    @State private var showProgramStart = false
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
     @State private var showTargetsEditor = false
+    @State private var showGoalDateEditor = false
+    @State private var showMinimumDay = false
     @State private var showResearchAssistant = false
     @State private var showEditToday = false
     /// 0…1 fade progress for the inline navigation title. Driven
@@ -34,14 +44,6 @@ struct HomeView: View {
     /// derived models; `checkInSleep` is the Health part, fetched apart.
     @State private var weeklyCheckIn: WeeklyCheckIn?
     @State private var checkInSleep: [(date: Date, value: Double)] = []
-    /// Cycle-milestone prompt state. Both are nil unless the
-    /// CycleMilestoneService has surfaced a pending (protocol,
-    /// milestone) pair on appear; the prompt sheet routes into the
-    /// share preview by setting `milestoneShareProtocol`, which drives
-    /// a separate `.sheet(item:)` so SwiftUI cleanly chains the two
-    /// modals across runloop ticks.
-    @State private var milestonePrompt: MilestonePromptItem?
-    @State private var milestoneShareProtocol: PeptideProtocol?
     /// Drives the cycle-completion sheet (Plan A). Set when a user's
     /// active protocol has passed its cycle end and they haven't
     /// already dismissed past the threshold. Cleared via the four
@@ -78,6 +80,7 @@ struct HomeView: View {
     /// each successful refresh of the hero + health-range snapshots
     /// so the user gets visible confirmation the dashboard is fresh.
     @State private var showSyncToast = false
+    @State private var lastHabitTap: HabitTapUndo?
     /// The first successful range build of a HomeView only fills an
     /// empty snapshot — that's a launch, not a sync worth announcing.
     @State private var hasLoadedHealthRange = false
@@ -85,10 +88,13 @@ struct HomeView: View {
     /// Steps move without any store mutation, so they're fetched here
     /// and folded into the checklist rather than read from `DataStore`.
     @State private var stepBuckets: [(date: Date, value: Double)] = []
-    /// The last one-tap water glass, kept so its toast can undo it.
-    @State private var lastWaterLog: WaterLog?
+    /// The one-tap water glasses logged here, so the toast's Undo can
+    /// take several mistaken taps back, newest first.
+    @State private var waterUndo = WaterUndoStack()
     @State private var showWaterToast = false
     @State private var waterToastMessage: LocalizedStringResource = ""
+    /// Today's share of the water goal before the change the toast shows.
+    @State private var waterToastStartProgress: Double = 0
     @State private var waterToastID = 0
     /// Identifies which hero-trio ring the user tapped so the
     /// detail sheet can route. Non-optional Identifiable wrapper so
@@ -108,6 +114,10 @@ struct HomeView: View {
     @State private var dayOffset = 0
     @State private var summaryService = OnDeviceSummaryService.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
+    /// When the app last left the foreground, so a past day browsed
+    /// before then gives way to today on a later return.
+    @State private var backgroundedAt: Date?
 
     /// What `refreshDerived()` reruns on: any store mutation, or a
     /// different day picked in the switcher.
@@ -150,16 +160,13 @@ struct HomeView: View {
         var checklist: TodayChecklistEngine.State?
         /// The shown day's supplements with their checks, under the checklist.
         var supplements: [SupplementEngine.Row] = []
+        /// What the Now card picks from. Nil on a past day.
+        var now: NowActionEngine.Input?
     }
 
     private struct HeroDetailItem: Identifiable {
         let kind: HeroMetricKind
         var id: HeroMetricKind { kind }
-    }
-
-    private struct WaterLog {
-        let fluidOunces: Double
-        let date: Date
     }
 
     private enum QuickLogAction: Identifiable {
@@ -181,27 +188,25 @@ struct HomeView: View {
         return (entries, score, completed, total)
     }
 
-    /// Today's dose adherence for the trio — `nil` on a day with no doses
-    /// scheduled so the ring rests instead of reading 0%.
-    private var adherenceRatio: Double? {
-        let stats = todayStats
-        return stats.total > 0 ? stats.score : nil
-    }
-
     /// The hero card's goals: the day's food, movement and water, then
     /// habits. Doses stay out: protocols are an optional extra with their
-    /// own section at the bottom of Today. Each shows only when
-    /// it has a target, so the ring never counts a goal the user hasn't set.
+    /// own section at the bottom of Today. Calories show with a target,
+    /// steps with Health data, water once the user set a goal or logged
+    /// water this week, habits when any are due — so the ring never waits
+    /// on a goal the user doesn't track. Calories past the target drain
+    /// their bar rather than counting as met.
     private var heroParts: [TodayHeroCard.Part] {
         var parts: [TodayHeroCard.Part] = []
         if let overview = derived.overview, let target = overview.calorieTarget, target > 0 {
-            parts.append(.init(kind: .calories, amount: Double(overview.caloriesToday), goal: Double(target)))
+            parts.append(.calories(amount: Double(overview.caloriesToday), goal: Double(target)))
         }
         if let checklist = derived.checklist {
             if let steps = checklist.steps {
                 parts.append(.init(kind: .steps, amount: steps, goal: Double(checklist.stepGoal)))
             }
-            parts.append(.init(kind: .water, fraction: checklist.waterProgress, value: checklist.waterProgress.formatted(.percent.precision(.fractionLength(0)))))
+            if checklist.tracksWater {
+                parts.append(.init(kind: .water, fraction: checklist.waterProgress, value: checklist.waterProgress.formatted(.percent.precision(.fractionLength(0)))))
+            }
         }
         if derived.habits.dueCount > 0 {
             parts.append(.init(kind: .habits, done: derived.habits.doneCount, total: derived.habits.dueCount))
@@ -259,10 +264,19 @@ struct HomeView: View {
             minutes: (daySessions.reduce(0) { $0 + $1.elapsedSeconds() } + 30) / 60
         )
         let reason = isViewingToday ? buildPrimaryReason(plan: plan, habits: habits) : nil
+        let checklist = TodayChecklistEngine.state(
+            profile: dataStore.profile,
+            consumption: dataStore.consumption(for: day),
+            trainedToday: workoutSummary.count > 0,
+            weekTrainedDays: shownDay.weekTrainedDays,
+            steps: steps(on: day),
+            now: reference
+        )
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
                 now: reference,
+                steps: steps(on: day),
                 includesInsight: isViewingToday
             ),
             plan: plan,
@@ -272,18 +286,14 @@ struct HomeView: View {
             coachingFacts: reason.flatMap { coachingFacts(for: $0) },
             workoutsThisWeek: TrainingWeekEngine.trainedDaysThisWeek(weekSessions),
             workoutSummary: workoutSummary,
-            checklist: TodayChecklistEngine.state(
-                profile: dataStore.profile,
-                consumption: dataStore.consumption(for: day),
-                trainedToday: workoutSummary.count > 0,
-                weekTrainedDays: shownDay.weekTrainedDays,
-                steps: steps(on: day),
-                now: reference
-            ),
-            supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current)
+            checklist: checklist,
+            supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
+            now: isViewingToday ? buildNowInput(checklist: checklist) : nil
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
+        // The lock screen gets the same plan, ahead for the rest of the day.
+        if let now = next.now { NowWidgetPublisher.shared.publish(now) }
         refreshWeeklyCheckIn()
     }
 
@@ -333,9 +343,14 @@ struct HomeView: View {
         } else {
             stepBuckets = await HealthKitService.shared.dailySteps(days: StepGoalEngine.fetchDays)
         }
+        // Last night's steps can finish a day's minimum after the fact. A
+        // recorded day changes the profile, which rebuilds Today by itself.
+        dataStore.recordMinimumDays { steps(on: $0) }
         let count = steps(on: selectedDay)
         guard derived.checklist?.steps != count else { return }
-        AppAnimation.with(AppAnimation.springSmooth) { derived.checklist?.steps = count }
+        // The Minimum day tile reads steps as well as the checklist, so a
+        // new count rebuilds the overview rather than patching one row.
+        refreshDerived()
     }
 
     /// The week's finished sessions — one fetch that also covers today, so
@@ -403,47 +418,93 @@ struct HomeView: View {
             || derived.workoutsThisWeek > 0
     }
 
-    /// Adherence leads for protocol users; everyone else sees this
-    /// week's training against their days-per-week target, so Today
-    /// doesn't open on a dose metric they never asked for.
-    /// Workouts lead the rings for everyone: protocols are an optional
-    /// extra, so dose adherence no longer takes the first ring.
-    private var heroLeading: HeroLeadingMetric {
-        .workouts(
-            done: derived.workoutsThisWeek,
-            target: max(1, dataStore.profile.trainingPreferences?.daysPerWeek ?? TrainingPreferences().daysPerWeek)
+    /// The trio's first ring: this week's training days against the
+    /// days-per-week target.
+    private var weeklyTrainingTarget: Int {
+        TrainingPreferences.weeklyTargetDays(dataStore.profile.trainingPreferences)
+    }
+
+    /// Greeting, date row and the Now card. Split out of `body`, which
+    /// is past what the type checker handles in one expression.
+    @ViewBuilder
+    private var todayTop: some View {
+        // Greeting and date, two lines of chrome before the
+        // first card. The date row steps back through earlier
+        // days on the same offsets as the Meals tab's strip.
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            WelcomeHeader(
+                greeting: greeting,
+                name: dataStore.profile.name,
+                logButton: shows(.quickActions) ? TodayLogButton(
+                    isOpen: showQuickLogSheet,
+                    includesDose: dataStore.nextDose != nil,
+                    action: openQuickLog
+                ) : nil
+            )
+            .scrollHandOff()
+            if dayOffset == 0 { programDayRow }
+            TodayDayRow(offset: $dayOffset)
+            if let pastDayTitle {
+                PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
+                    .padding(.top, Spacing.xs)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .sectionAppear(index: 0)
+        // Starting or finishing a workout doesn't bump the store's
+        // revision, and the Now card has to follow it.
+        .onChange(of: sessionService.activeSession?.id) { _, _ in
+            refreshDerived()
+        }
+        // Reminder times and the evening close live outside the store;
+        // the Now card plans by them.
+        .onReceive(NotificationCenter.default.publisher(for: .dailyRemindersDidChange)) { _ in
+            refreshDerived()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
+            refreshDerived()
+        }
+        .sheet(item: $closeDayPrompt) { $0.sheet }
+        .sheet(isPresented: $showProgramStart) {
+            ProgramStartSheet()
+                .environment(dataStore)
+        }
+
+        if let nowInput = derived.now {
+            NowCard(input: nowInput, onAction: handleNowAction)
+                .sectionAppear(index: 1)
+        }
+    }
+
+    /// "Day 23 of 84" and the weight moved since day 1.
+    private var programDayRow: some View {
+        let profile = dataStore.profile
+        let calendar = Calendar.current
+        let now = Date()
+        let plan = profile.program
+        return ProgramDayRow(
+            status: plan.map { ProgramDayEngine.status(of: $0, on: now, calendar: calendar) },
+            dayOneOpen: plan.map { plan in
+                ProgramDayEngine.isDayOneWindow(plan, on: now, calendar: calendar)
+                    && !ProgramDayEngine.dayOne(
+                        plan,
+                        weights: profile.weightHistory,
+                        photoFilenames: profile.progressPhotoFilenames,
+                        calendar: calendar
+                    ).isComplete
+            } ?? false,
+            weightChangeKg: plan.flatMap { ProgramDayEngine.weightChange(profile.weightHistory, plan: $0, on: now, calendar: calendar) },
+            unit: profile.bodyMetrics.unit,
+            onTap: { showProgramStart = true }
         )
     }
 
     var body: some View {
-        let stats = todayStats
-
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.xxl) {
-                    // Greeting and date, two lines of chrome before the
-                    // first card. The date row steps back through earlier
-                    // days on the same offsets as the Meals tab's strip.
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        WelcomeHeader(
-                            greeting: greeting,
-                            name: dataStore.profile.name,
-                            logButton: shows(.quickActions) ? TodayLogButton(
-                                isOpen: showQuickLogSheet,
-                                includesDose: dataStore.nextDose != nil,
-                                action: openQuickLog
-                            ) : nil
-                        )
-                        .scrollHandOff()
-                        TodayDayRow(offset: $dayOffset)
-                        if let pastDayTitle {
-                            PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
-                                .padding(.top, Spacing.xs)
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
-                    }
-                    .sectionAppear(index: 0)
+                    todayTop
 
                     if !heroParts.isEmpty {
                         TodayHeroCard(parts: heroParts)
@@ -554,49 +615,34 @@ struct HomeView: View {
                 EditTodaySheet(layout: todayLayoutBinding, note: editTodayNote)
                     .liquidGlassPresentation()
             }
+            .sheet(isPresented: $showMinimumDay) {
+                MinimumDaySheet(todaySteps: steps(on: Date()))
+            }
             // Stack-warning / stack-adjustment / paywall sheets
             // moved to ProtocolsStackHealthSection in Phase 34 —
             // their host cards live on the Protocols tab now, so
             // chaining the sheets there avoids a cross-tab modal
             // dance.
+            .sheet(isPresented: $showGoalDateEditor) {
+                GoalDateSheet()
+                    .liquidGlassPresentation(detents: [.large])
+            }
             .sheet(isPresented: $showTargetsEditor) {
                 NutritionTargetsEditor(
                     initial: dataStore.profile.nutritionTargets ?? .zero,
                     bodyMetrics: dataStore.currentBodyMetrics,
                     goalRaw: dataStore.profile.primaryGoal,
+                    savedPhase: dataStore.profile.dietPhase,
                     expenditure: dataStore.expenditureEstimate(),
                     adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
-                    onSave: { targets, adaptive in
-                        dataStore.updateNutritionTargets(targets, adaptive: adaptive)
+                    checklistGoals: dataStore.profile.checklistGoalsOrDefault,
+                    onSave: { targets, adaptive, goals, phase in
+                        dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals, dietPhase: phase)
                         showTargetsEditor = false
                     },
                     onCancel: { showTargetsEditor = false }
                 )
                 .liquidGlassPresentation()
-            }
-            .sheet(item: $milestonePrompt) { item in
-                CycleMilestonePromptSheet(
-                    proto: item.proto,
-                    milestone: item.milestone,
-                    onShare: {
-                        let proto = item.proto
-                        milestonePrompt = nil
-                        // Defer one runloop tick so the prompt sheet has
-                        // finished dismissing before the share sheet mounts —
-                        // SwiftUI can't chain two sheets in the same tick.
-                        Task { @MainActor in
-                            try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
-                            milestoneShareProtocol = proto
-                        }
-                    },
-                    onDismiss: { milestonePrompt = nil }
-                )
-                .liquidGlassPresentation(detents: [.medium])
-                // Every exit — share, dismiss or swipe-down — marks the
-                // milestone shown so it doesn't re-fire on the next appear.
-                .onDisappear {
-                    CycleMilestoneService.shared.markShown(item.milestone, for: item.proto)
-                }
             }
             .sheet(item: $completionPrompt) { item in
                 CycleCompletionPromptSheet(
@@ -645,36 +691,25 @@ struct HomeView: View {
                     completionPromptResolved = false
                 }
             }
-            .sheet(item: $milestoneShareProtocol) { proto in
-                ShareCardSheet(subject: .singleProtocol(proto))
-                    .environment(dataStore)
-                    .liquidGlassPresentation()
-            }
             .overlay(alignment: .top) {
                 // Bevel-style sync-complete pill. The toast manages
                 // its own auto-dismiss timer (2.4s) so we just bind
                 // the visibility flag and forget about it.
                 VStack(spacing: Spacing.xs) {
                     SyncToast(isShowing: $showSyncToast)
-                    SyncToast(
+                    WaterLogToast(
                         isShowing: $showWaterToast,
                         message: waterToastMessage,
-                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                        action: .init(label: "Undo", perform: undoWaterGlass),
+                        detail: waterToastDetail,
+                        progress: todayWaterProgress,
+                        startProgress: waterToastStartProgress,
+                        undoAmount: nextWaterUndoAmount,
+                        onUndo: undoWaterGlass,
                         presentationID: waterToastID
                     )
+                    HabitTapUndoToast(lastTap: $lastHabitTap)
                 }
                 .padding(.top, Spacing.sm)
-            }
-            // Single handler for adherence-ratio changes: update only the
-            // trio's Adherence ring so a logged/unlogged dose shows
-            // immediately without re-reading HealthKit. Keyed on the
-            // optional ratio so going from no doses to N untaken (nil → 0)
-            // still reaches the ring.
-            .onChange(of: adherenceRatio) { _, newRatio in
-                AppAnimation.with(AppAnimation.springSmooth) {
-                    heroSnapshot = heroSnapshot.withAdherence(newRatio)
-                }
             }
             // Recompute the derived Today models once per store mutation.
             // `.task(id:)` cancels and re-runs on each new revision, and fires
@@ -694,17 +729,27 @@ struct HomeView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background { backgroundedAt = Date() }
                 guard phase == .active else { return }
+                // A past day left open would keep habit and supplement
+                // taps disabled as read-only.
+                if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { backToToday() }
+                backgroundedAt = nil
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
-                checkMilestonePrompt()
+                checkCompletionPrompt()
             }
+            .onChange(of: appState.todayRequest) { dayOffset = 0 }
             // Neither notification promises main-thread delivery.
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
                     .receive(on: DispatchQueue.main)
             ) { _ in
+                backToToday()
                 refreshForCurrentTime()
+                // Saturday → Sunday brings the recap in, Monday → Tuesday
+                // takes it out.
+                Task { await refreshWeeklyRecap() }
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
@@ -731,10 +776,10 @@ struct HomeView: View {
                 }
             }
             .onAppear {
-                checkMilestonePrompt()
+                checkCompletionPrompt()
                 consumePendingDoseDeepLink()
                 consumeWeeklyDeepLink()
-                Task { await loadWeeklySummary(forceRefresh: false) }
+                Task { await refreshWeeklyRecap() }
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
                 Task { await refreshCheckInSleep() }
@@ -747,6 +792,9 @@ struct HomeView: View {
             }
             .onChange(of: appState.pendingWeeklyRecap) { _, _ in
                 consumeWeeklyDeepLink()
+            }
+            .onChange(of: appState.pendingWaterToast, initial: true) { _, _ in
+                consumePendingWaterToast()
             }
             .navigationDestination(item: $detailWeekStart) { weekStart in
                 if let binding = bindingForWeeklySummary(weekStart: weekStart) {
@@ -774,17 +822,16 @@ struct HomeView: View {
                     )
                 }
             }
-            .sheet(item: $quickLogAction, content: quickLogSheet)
+            // Every other way into the scanner opens on the time of day.
+            .sheet(item: $quickLogAction, onDismiss: { nowMealCategory = nil }, content: quickLogSheet)
             .sheet(item: $heroDetailKind) { item in
                 HeroMetricDetailSheet(
                     kind: item.kind,
                     snapshot: heroSnapshot,
                     context: .init(
-                        todayEntries: stats.entries,
                         recoveryComponents: heroSnapshot.recoveryComponents,
                         lastSleepHours: heroSnapshot.lastSleepHours
                     ),
-                    onLogDose: { entry in selectedEntry = entry },
                     onConnectHealth: connectHealth
                 )
                 .environment(dataStore)
@@ -859,13 +906,9 @@ struct HomeView: View {
     private func atAGlanceSection(appearIndex: Int) -> some View {
         if showsAtAGlance {
             VStack(spacing: Spacing.sm) {
-                // A heading over a single hint line is a heading for
-                // nothing; it only labels the rings.
-                if HeroMetricTrio.showsRingRow(snapshot: heroSnapshot, leading: heroLeading, isLoading: isHeroLoading) {
-                    HomeSectionHeader(title: "At a glance")
-                }
+                HomeSectionHeader(title: "At a glance")
 
-                // Bevel-style hero trio — Adherence / Recovery /
+                // Bevel-style hero trio — Training days / Recovery /
                 // Sleep. Three at-a-glance numbers mapping to the
                 // user's mental model from Whoop / Oura / Bevel.
                 HeroMetricTrio(
@@ -875,7 +918,8 @@ struct HomeView: View {
                         heroDetailKind = HeroDetailItem(kind: kind)
                     },
                     onConnectHealth: connectHealth,
-                    leading: heroLeading,
+                    workoutsDone: derived.workoutsThisWeek,
+                    workoutsTarget: weeklyTrainingTarget,
                     onTapWorkouts: {
                         Haptics.impact(.light)
                         appState.selectedTab = .train
@@ -947,7 +991,8 @@ struct HomeView: View {
     @ViewBuilder
     private func habitsSection(appearIndex: Int) -> some View {
         if isViewingToday || !dataStore.activeHabits.isEmpty {
-            TodayHabitsHero(snapshot: derived.habits, day: isViewingToday ? nil : selectedDay)
+            TodayHabitsHero(snapshot: derived.habits, day: isViewingToday ? nil : selectedDay,
+                            lastHabitTap: $lastHabitTap)
                 .sectionAppear(index: appearIndex)
                 .id(TodaySection.habits)
         }
@@ -1100,11 +1145,18 @@ struct HomeView: View {
             VStack(spacing: Spacing.sm) {
                 HomeSectionHeader(title: "Your goal")
 
-                GoalCountdownCard(
-                    goalDate: dataStore.profile.goalDate,
-                    primaryGoal: dataStore.profile.primaryGoal,
-                    startDate: dataStore.profile.memberSince
-                )
+                Button {
+                    Haptics.impact(.light)
+                    showGoalDateEditor = true
+                } label: {
+                    GoalCountdownCard(
+                        goalDate: dataStore.profile.goalDate,
+                        primaryGoal: dataStore.profile.primaryGoal,
+                        startDate: dataStore.profile.program?.start(in: .current) ?? dataStore.profile.memberSince
+                    )
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                .accessibilityHint("Changes or clears your goal date")
             }
             .scrollReveal()
         }
@@ -1180,6 +1232,12 @@ struct HomeView: View {
             return String(localized: "Needs Atlas Pro")
         case .weeklyRecap where !WeeklySummaryService.shared.isAvailable(profile: dataStore.profile):
             return String(localized: "Turn on Weekly recap in Profile")
+        case .weeklyRecap where !shouldShowWeeklyRecapOnToday:
+            return String(localized: "Shows on Sundays and Mondays")
+        case .momentum where !GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) && dataStore.momentum.score == 0:
+            return String(localized: "Shows once you earn Atlas Score or set a goal date")
+        case .overview where !(derived.overview?.hasAnySignal ?? false):
+            return String(localized: "Shows once you log a meal, water or a check-in, or set a calorie target")
         case .timeline where derived.timeline.isEmpty:
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
@@ -1305,8 +1363,8 @@ struct HomeView: View {
             } else {
                 appState.selectedTab = .meals
             }
-        case .mealStreak:
-            appState.selectedTab = .meals
+        case .minimumDay:
+            showMinimumDay = true
         }
     }
 
@@ -1329,10 +1387,11 @@ struct HomeView: View {
         AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleEntry(entry.id) }
     }
 
-    /// Nil on a past day: its supplement checks are a record, not a control.
-    private var supplementToggle: ((UUID) -> Void)? {
-        guard isViewingToday else { return nil }
-        return toggleSupplement
+    /// Checks a supplement off for the shown day, so one taken but not
+    /// ticked yesterday can still be logged. A past day only lists the
+    /// supplements that already existed then.
+    private var supplementToggle: (UUID) -> Void {
+        toggleSupplement
     }
 
     private var supplementManager: (() -> Void)? {
@@ -1340,12 +1399,176 @@ struct HomeView: View {
         return { showSupplements = true }
     }
 
-    /// The supplement row's one-tap check, with the same feedback as a
-    /// dose: a success haptic when taken, a soft tap when un-checked.
+    /// The supplement row's one-tap check; the row plays the haptic.
     private func toggleSupplement(_ id: UUID) {
-        let wasTaken = derived.supplements.first(where: { $0.id == id })?.isTaken ?? false
-        if wasTaken { Haptics.impact(.soft) } else { Haptics.success() }
-        AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id) }
+        AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleSupplement(id: id, on: selectedDay) }
+    }
+
+    // MARK: - Now card
+
+    /// Everything the Now card picks from, read once per store change.
+    /// The clock is applied in the card, every minute.
+    private func buildNowInput(checklist: TodayChecklistEngine.State) -> NowActionEngine.Input {
+        let profile = dataStore.profile
+        let now = Date()
+        // The reminder times are the day's plan whether or not the
+        // reminder itself is on; with none set they're the defaults.
+        let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
+        func minute(_ kind: DailyReminderKind) -> Int {
+            let slot = reminders.slot(kind)
+            return slot.hour * 60 + slot.minute
+        }
+        let protein = profile.nutritionTargets.map { max(0, $0.proteinG - dataStore.consumption(for: now).proteinG) }
+        // Last night's close is today's plan; tonight's holds the bedtime.
+        let plan = EveningClose.plan(for: now)
+        let tonight = EveningClose.closed(on: now)
+        let isTrainingDay = plan.map { !$0.isRestDay } ?? checklist.isTrainingDay
+        let boxes = freshBoxes(on: now)
+        // A plan's "No box", or a box since eaten, suggests none.
+        let box = (plan.map { plan in boxes.first { $0.id == plan.boxBatchID } } ?? boxes.first).map(\.name)
+        return NowActionEngine.Input(
+            checkedIn: dataStore.outcome(for: now) != nil,
+            weighedIn: checklist.weightTodayKg != nil,
+            loggedMeals: checklist.loggedMeals,
+            countedMeals: checklist.goals.meals,
+            mealMinutes: [
+                .breakfast: minute(.breakfast),
+                .lunch: minute(.lunch),
+                .dinner: minute(.dinner),
+            ],
+            weighInMinute: minute(.weighIn),
+            isTrainingDay: isTrainingDay,
+            trainedToday: checklist.trainedToday,
+            workoutActive: sessionService.activeSession != nil,
+            workoutMinute: minute(.workout),
+            nextRoutine: isTrainingDay ? todaysRoutine(planned: plan?.routineID) : nil,
+            proteinRemainingG: protein,
+            waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
+            openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
+                NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
+            },
+            box: box,
+            needsClose: tonight == nil,
+            bedtimeMinute: bedtimeClose(tonight: tonight, plan: plan).map { close in
+                // Last night's bedtime past midnight reads on today's clock.
+                close.closedOn == tonight?.closedOn ? close.bedtimeMinute : close.bedtimeMinute - 24 * 60
+            }
+        )
+    }
+
+    /// The routine picked in last night's close when it can still be
+    /// started, else the rotation's next.
+    private func todaysRoutine(planned id: UUID?) -> NowActionEngine.Routine? {
+        if let id, let routine = startableRoutines().first(where: { $0.id == id }) {
+            return NowActionEngine.Routine(id: routine.id, name: routine.name, isPlanned: true)
+        }
+        return nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
+    }
+
+    private func startableRoutines() -> [Routine] {
+        RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }
+    }
+
+    /// Fridge boxes still good on `day`, soonest eat-by first, by name.
+    private func freshBoxes(on day: Date) -> [CloseDaySheet.Option] {
+        let prep = WeeklyPrepStore.shared
+        return prep.freshBoxes(on: day)
+            .compactMap { batch in
+                prep.recipes[batch.recipeID].map { CloseDaySheet.Option(id: batch.id, name: $0.displayName(locale: locale)) }
+            }
+    }
+
+    /// The close whose bedtime row shows now: tonight's, or after
+    /// midnight last night's when its bedtime was past midnight. Nil once
+    /// the row was tapped away.
+    private func bedtimeClose(tonight: EveningClose?, plan: EveningClose?) -> EveningClose? {
+        let close = tonight ?? plan.flatMap { $0.bedtimeMinute >= 24 * 60 ? $0 : nil }
+        return close?.bedtimeAcknowledged == false ? close : nil
+    }
+
+    /// Tomorrow's likely answers: the rotation's next routine first, a
+    /// rest day when tomorrow isn't a training day, the boxes still good
+    /// tomorrow, and the last bedtime picked.
+    private func makeCloseDaySheet() -> CloseDaySheet {
+        let now = Date()
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        let next = nextRoutine()
+        let routines = ([next].compactMap { $0 } + startableRoutines().filter { $0.id != next?.id })
+            .map { CloseDaySheet.Option(id: $0.id, name: $0.name) }
+        // A new week starts its count again.
+        let sameWeek = calendar.isDate(tomorrow, equalTo: now, toGranularity: .weekOfYear)
+        let trainingTomorrow = TodayChecklistEngine.isTrainingDay(
+            preferences: dataStore.profile.trainingPreferences,
+            trainedToday: false,
+            weekTrainedDays: sameWeek ? derived.workoutsThisWeek : 0,
+            now: tomorrow,
+            calendar: calendar
+        )
+        return CloseDaySheet(
+            closedOn: now,
+            routines: routines,
+            tomorrowIsTrainingDay: trainingTomorrow,
+            boxes: freshBoxes(on: calendar.date(byAdding: .hour, value: 12, to: tomorrow) ?? tomorrow),
+            initial: EveningClose.closed(on: now),
+            defaultBedtime: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+        ) { close in
+            close.save()
+        }
+    }
+
+    /// Tapping the bedtime row takes it off the card.
+    private func acknowledgeBedtime() {
+        let now = Date()
+        guard var close = bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
+        close.bedtimeAcknowledged = true
+        close.save()
+    }
+
+    /// The routine next in the rotation: the same pick, from the same
+    /// cached history, as Train's start button.
+    private func nextRoutine() -> Routine? {
+        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory())
+    }
+
+    private func handleNowAction(_ kind: NowActionEngine.Kind) {
+        switch kind {
+        case .resumeWorkout:
+            appState.selectedTab = .train
+        case .eatNow:
+            openMealScan(.lunch)
+        case .meal(let category, _, _):
+            openMealScan(category)
+        case .protein:
+            openMealScan(nil)
+        case .weighIn:
+            showWeightSheet = true
+        case .checkIn:
+            showCheckIn = true
+        case .dose(_, let entryID):
+            selectedEntry = dataStore.todayEntries.first { $0.id == entryID }
+        case .workout(let shown):
+            // Starts exactly the routine the card named, looked up by id.
+            // "Plan today's workout", or a routine since deleted or
+            // emptied, only opens Train.
+            if sessionService.activeSession == nil,
+               let id = shown?.id,
+               let routine = RoutineStore.shared.routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
+                RoutineStore.shared.startWorkout(from: routine)
+            }
+            appState.selectedTab = .train
+        case .water:
+            logWaterGlass()
+        case .closeDay:
+            closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
+        case .bedtime:
+            acknowledgeBedtime()
+        }
+    }
+
+    private func openMealScan(_ category: MealCategory?) {
+        nowMealCategory = category
+        quickLogAction = .meal
     }
 
     private func handleChecklistAction(_ item: TodayChecklistEngine.Item) {
@@ -1371,20 +1594,62 @@ struct HomeView: View {
         let glass = TodayChecklistEngine.glassFluidOunces(for: dataStore.profile.bodyMetrics.unit)
         let date = Date()
         dataStore.logWater(fluidOunces: glass, date: date)
-        lastWaterLog = WaterLog(fluidOunces: glass, date: date)
+        confirmWaterGlass(WaterGlassLog(fluidOunces: glass, date: date))
+    }
+
+    /// The amount the toast's minus takes back next, capped at what the
+    /// day holds; nil once nothing from here is left to take back.
+    private var nextWaterUndoAmount: String? {
+        let total = dataStore.consumption().waterFluidOunces
+        guard let log = waterUndo.latest(on: Date(), dayTotal: total) else { return nil }
+        return dataStore.profile.bodyMetrics.unit.volumeLabel(min(log.fluidOunces, total))
+    }
+
+    /// Today's water as a share of the goal, for the toast's figure.
+    private var todayWaterProgress: Double {
+        let goal = dataStore.profile.checklistGoalsOrDefault.waterFluidOunces
+        return goal > 0 ? dataStore.consumption().waterFluidOunces / goal : 0
+    }
+
+    /// "1.3 L of 3.0 L", the same wording as the checklist's water row.
+    private var waterToastDetail: String {
+        let unit = dataStore.profile.bodyMetrics.unit
+        let goal = dataStore.profile.checklistGoalsOrDefault.waterFluidOunces
+        return String(localized: "\(unit.volumeLabel(dataStore.consumption().waterFluidOunces)) of \(unit.volumeLabel(goal))")
+    }
+
+    /// Shows the "Added" toast with Undo for a glass logged here or by
+    /// the home-screen shortcut. Both have already logged it, so the
+    /// figure rises from the level before it.
+    private func confirmWaterGlass(_ log: WaterGlassLog) {
+        waterUndo.push(log)
+        let goal = dataStore.profile.checklistGoalsOrDefault.waterFluidOunces
+        waterToastStartProgress = goal > 0 ? max(0, todayWaterProgress - log.fluidOunces / goal) : 0
         waterToastMessage = LocalizedStringResource(
-            "Added \(dataStore.profile.bodyMetrics.unit.volumeLabel(glass))",
+            "Added \(dataStore.profile.bodyMetrics.unit.volumeLabel(log.fluidOunces))",
             comment: "Toast after a one-tap water log on Today. The value is the amount with its unit."
         )
         waterToastID += 1
         showWaterToast = true
     }
 
+    private func consumePendingWaterToast() {
+        guard let log = appState.pendingWaterToast else { return }
+        appState.pendingWaterToast = nil
+        confirmWaterGlass(log)
+    }
+
+    /// Takes back the newest glass and keeps the toast up, re-armed,
+    /// so each further tap takes back one more.
     private func undoWaterGlass() {
-        guard let log = lastWaterLog else { return }
+        guard let log = waterUndo.popLatest(on: Date(), dayTotal: dataStore.consumption().waterFluidOunces) else { return }
         dataStore.logWater(fluidOunces: -log.fluidOunces, date: log.date)
         Haptics.impact(.light)
-        lastWaterLog = nil
+        waterToastMessage = LocalizedStringResource(
+            "Removed \(dataStore.profile.bodyMetrics.unit.volumeLabel(log.fluidOunces))",
+            comment: "Toast after undoing a one-tap water log on Today. The value is the amount with its unit."
+        )
+        waterToastID += 1
     }
 
     /// Closes the quick-log menu, then mounts the picked flow once the
@@ -1434,7 +1699,10 @@ struct HomeView: View {
     /// consume it without an async hop.
     private func buildCoachingContext() -> CoachingMessageEngine.Context {
         let stats = todayStats
-        let next = dataStore.nextDose
+        // Only a dose still ahead is "next": `nextDose` falls back to an
+        // overdue one, which would read as an instruction for the past.
+        let now = Date()
+        let next = dataStore.nextDose.flatMap { $0.date > now ? $0 : nil }
         let nextTimeDisplay: String? = next.map {
             DateFormatter.localizedString(from: $0.date, dateStyle: .none, timeStyle: .short)
         }
@@ -1469,7 +1737,7 @@ struct HomeView: View {
     ) -> PrimaryReasonEngine.Reason {
         let context = PrimaryReasonEngine.Context(
             coaching: buildCoachingContext(),
-            dailyPlanHeadline: plan.hasAny ? plan.headline : nil,
+            dailyPlanHeadline: plan.hasAny ? plan.headline(now: Date()) : nil,
             habitsDueCount: habits.dueCount,
             habitsDoneCount: habits.doneCount,
             weeklyReviewHeadline: currentWeeklyReviewChangeHeadline()
@@ -1489,19 +1757,18 @@ struct HomeView: View {
         return WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
     }
 
-    /// Rebuilds the hero metric trio snapshot. Adherence is read
-    /// synchronously from `todayStats`; Recovery + Sleep round-trip
-    /// to HealthKit. Cheap to call — the underlying queries are
+    /// Rebuilds the hero metric trio snapshot. Recovery + Sleep
+    /// round-trip to HealthKit. Cheap to call — the underlying queries are
     /// cached for short windows by HealthKit itself.
     private func refreshHeroSnapshot() async {
-        let snapshot = await HeroMetricSnapshot.build(
-            adherenceRatio: adherenceRatio,
-            healthConnected: dataStore.profile.healthConnected
-        )
+        // The screenshot simulator has no Apple Watch nights, so the
+        // capture shows believable Recovery and Sleep rings, as Biology's
+        // sleep card does.
+        let snapshot = ScreenshotMode.shared.isEnabled
+            ? HeroMetricSnapshot.demo
+            : await HeroMetricSnapshot.build(healthConnected: dataStore.profile.healthConnected)
         AppAnimation.with(AppAnimation.springSmooth) {
-            // A dose toggled while HealthKit answered already moved the
-            // ring; the ratio captured before the await is stale.
-            heroSnapshot = snapshot.withAdherence(adherenceRatio)
+            heroSnapshot = snapshot
             isHeroLoading = false
         }
     }
@@ -1531,7 +1798,7 @@ struct HomeView: View {
     private func quickLogSheet(for action: QuickLogAction) -> some View {
         switch action {
         case .meal:
-            MealScanFlow(onClose: { quickLogAction = nil })
+            MealScanFlow(initialCategory: nowMealCategory, onClose: { quickLogAction = nil })
                 .environment(dataStore)
                 .liquidGlassPresentation()
         case .dose(let next):
@@ -1565,14 +1832,64 @@ struct HomeView: View {
         }
     }
 
-    /// Whether to surface the weekly recap card on Today. Always
-    /// true for Pro users with the toggle on — the card's own
-    /// state machine handles the empty/insufficient-data case
-    /// gracefully by rendering its `.empty` branch. View layer
-    /// reads `WeeklySummaryService.isAvailable(...)` separately
-    /// to suppress entirely for free users + opt-outs.
+    /// Whether to surface the weekly recap card on Today: on Sunday for
+    /// the week ending, on Monday for the one just finished
+    /// (`WeeklyRecapScheduleEngine`), and never as the "not enough data
+    /// yet" placeholder. View layer reads
+    /// `WeeklySummaryService.isAvailable(...)` separately to suppress
+    /// entirely for free users + opt-outs.
     private var shouldShowWeeklyRecapOnToday: Bool {
-        weeklySummaryState != nil
+        guard let state = weeklySummaryState,
+              WeeklyRecapScheduleEngine.role(on: Date(), calendar: .current) != nil
+        else { return false }
+        if case .empty = state { return false }
+        return true
+    }
+
+    /// Loads the recap Today shows for the day: Sunday generates or
+    /// refreshes the current week, Monday shows last week's, other days
+    /// show none.
+    private func refreshWeeklyRecap() async {
+        let now = Date()
+        switch WeeklyRecapScheduleEngine.role(on: now, calendar: .current) {
+        case .currentWeek:
+            await loadWeeklySummary(forceRefresh: false)
+        case .lastWeek:
+            await loadLastWeekRecap(dayInWeek: WeeklyRecapScheduleEngine.dayInLastWeek(from: now, calendar: .current))
+        case nil:
+            weeklySummaryState = nil
+        }
+    }
+
+    /// Monday's recap of the week just finished: the cached one, or —
+    /// when Today wasn't opened on Sunday — one generated for that week
+    /// now. Nothing shows if the week had too little to recap.
+    private func loadLastWeekRecap(dayInWeek: Date) async {
+        let service = WeeklySummaryService.shared
+        guard service.isAvailable(profile: dataStore.profile) else {
+            weeklySummaryState = nil
+            return
+        }
+        if let cached = service.cached(in: dataStore.profile, for: dayInWeek) {
+            weeklySummaryState = .ready(cached)
+            return
+        }
+        weeklySummaryState = nil
+        let hrv = dataStore.profile.healthConnected
+            ? await HealthKitService.shared.dailyHRV(days: 21)
+            : []
+        guard let summary = try? await service.generate(
+            profile: dataStore.profile,
+            protocols: dataStore.protocols,
+            entries: dataStore.entries,
+            workoutDates: dataStore.recentWorkoutDates(),
+            hrvSeries: hrv,
+            topInsightCategory: dataStore.topInsightCategory?.rawValue,
+            referenceDate: dayInWeek
+        ) else { return }
+        service.record(summary, in: &dataStore.profile)
+        dataStore.persistProfile()
+        weeklySummaryState = .ready(summary)
     }
 
     /// Builds the binding into `profile.weeklySummaries[weekStart]`
@@ -1649,13 +1966,7 @@ struct HomeView: View {
                 // dose timing / protocol count that the aggregate's
                 // privacy contract says we never send. The proxy
                 // model has the numeric fields to infer the situation.
-                topInsightCategory: dataStore.topInsight.map { insight in
-                    switch insight.type {
-                    case .positive: return "positive"
-                    case .warning:  return "warning"
-                    case .neutral:  return "neutral"
-                    }
-                },
+                topInsightCategory: dataStore.topInsightCategory?.rawValue,
                 forceRefresh: forceRefresh
             )
             WeeklySummaryService.shared.record(summary, in: &dataStore.profile)
@@ -1681,6 +1992,7 @@ struct HomeView: View {
     private func consumeWeeklyDeepLink() {
         guard appState.pendingWeeklyRecap else { return }
         appState.pendingWeeklyRecap = false
+        backToToday()
 
         let latest = dataStore.profile.weeklySummaries
             .values
@@ -1705,28 +2017,24 @@ struct HomeView: View {
     private func consumePendingDoseDeepLink() {
         guard let pendingId = appState.pendingDoseLogEntryId else { return }
         appState.pendingDoseLogEntryId = nil
+        backToToday()
         guard let entry = dataStore.entries.first(where: { $0.id == pendingId })
         else { return }
         selectedEntry = entry
     }
 
-    /// Surfaces the next pending Day-7 / Day-30 / cycle-complete prompt
-    /// when Home becomes visible. Skipped when another sheet is already
-    /// up so we never stack modals on top of each other.
-    ///
-    /// Cycle-completion prompts (Plan A: an `.active` protocol whose
-    /// cycle window ended) take priority over share milestones — the
-    /// user has to resolve state-transition decisions before we ask
-    /// them to share. Only one prompt fires per Home appear.
-    private func checkMilestonePrompt() {
+    /// Surfaces the cycle-completion prompt (Plan A: an `.active`
+    /// protocol whose cycle window ended) when Home becomes visible.
+    /// Skipped when another sheet is already up so we never stack modals
+    /// on top of each other. Sharing is never prompted here: it stays on
+    /// the protocol detail's share button.
+    private func checkCompletionPrompt() {
         // TabView can call onAppear for retained, off-screen tabs during
         // modal transitions. A Today prompt must never replace Train's
         // workout cover or completion summary. Screenshot runs stay
         // clear of prompts so captures and tab taps aren't covered.
         guard !ScreenshotMode.shared.isEnabled,
               appState.selectedTab == .today,
-              milestonePrompt == nil,
-              milestoneShareProtocol == nil,
               completionPrompt == nil
         else { return }
 
@@ -1739,27 +2047,16 @@ struct HomeView: View {
         // sweep here too keeps the two surfaces consistent.
         dataStore.performCycleAutoCompletion()
         CycleCompletionService.shared.pruneState(keeping: dataStore.protocols)
-        CycleMilestoneService.shared.pruneSuppression(keeping: dataStore.protocols)
 
-        // Completion prompt wins when present.
-        if let pending = CycleCompletionService.shared.pendingCompletion(in: dataStore.protocols) {
-            let days = max(0, daysPastCycleEnd(of: pending))
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(800))
-                guard appState.selectedTab == .today, completionPrompt == nil, !Self.isAnotherPromptShowing else { return }
-                completionPrompt = CompletionPromptItem(proto: pending, daysPastEnd: days)
-            }
+        guard let pending = CycleCompletionService.shared.pendingCompletion(in: dataStore.protocols) else {
             return
         }
-
-        guard let pending = CycleMilestoneService.shared.pendingMilestone(in: dataStore.protocols) else {
-            return
-        }
+        let days = max(0, daysPastCycleEnd(of: pending))
         // Defer slightly so the home tab's appear animation lands first.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(800))
-            guard appState.selectedTab == .today, milestonePrompt == nil, !Self.isAnotherPromptShowing else { return }
-            milestonePrompt = MilestonePromptItem(proto: pending.proto, milestone: pending.milestone)
+            guard appState.selectedTab == .today, completionPrompt == nil, !Self.isAnotherPromptShowing else { return }
+            completionPrompt = CompletionPromptItem(proto: pending, daysPastEnd: days)
         }
     }
 
@@ -1787,12 +2084,6 @@ struct HomeView: View {
         let proto: PeptideProtocol
         let daysPastEnd: Int
         var id: String { "\(proto.id.uuidString):\(Int(proto.startDate.timeIntervalSince1970))" }
-    }
-
-    private struct MilestonePromptItem: Identifiable {
-        let proto: PeptideProtocol
-        let milestone: CycleMilestoneService.Milestone
-        var id: String { "\(proto.id.uuidString):\(milestone.rawValue)" }
     }
 
     // The "Create your first protocol" empty state moved to the
@@ -1839,4 +2130,10 @@ struct HomeView: View {
         .environment(DataStore())
         .environment(AppState())
         .preferredColorScheme(.dark)
+}
+
+/// One opening of the evening close.
+private struct CloseDayPrompt: Identifiable {
+    let id = UUID()
+    let sheet: CloseDaySheet
 }

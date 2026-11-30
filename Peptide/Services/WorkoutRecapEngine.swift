@@ -9,7 +9,7 @@ enum WorkoutRecapEngine {
             case .notTracked: return String(localized: "Not tracked")
             case .unavailable: return "—"
             case .tracked(let seconds):
-                if seconds < 60 { return String(localized: "<1 min") }
+                if seconds < 60 { return String(localized: "<1m") }
                 let formatter = DateComponentsFormatter()
                 formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute]
                 formatter.unitsStyle = .abbreviated
@@ -114,7 +114,7 @@ enum WorkoutRecapEngine {
             let primary = Array(Set(exercise?.primaryMuscles.map { $0.lowercased() } ?? [])).sorted()
             let supporting = Array(Set(exercise?.secondaryMuscles.map { $0.lowercased() } ?? [])
                 .subtracting(primary)).sorted()
-            let name = exercise?.name ?? fallbackName(for: entry.exerciseID)
+            let name = exercise?.displayName ?? fallbackName(for: entry.exerciseID)
             let volumes = sets.compactMap { set -> Double? in
                 // Older cardio/stretching records have no timed/distance schema;
                 // retain the record but do not reinterpret reps as external work.

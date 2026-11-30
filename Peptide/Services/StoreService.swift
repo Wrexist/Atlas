@@ -9,7 +9,9 @@ final class StoreService {
     /// Master switch for the Pro paywall. While `false`, everything Pro is
     /// unlocked and every paywall, trial and upsell surface is hidden;
     /// StoreKit still runs underneath. Set back to `true` to re-enable
-    /// (and `ScreenshotTests.paywallEnabled` with it). A `var` only so
+    /// (and `ScreenshotTests.paywallEnabled` with it, and the proxy's
+    /// `PAYWALL_ENABLED=1` env var so the server Pro gate refuses
+    /// unsubscribed AI requests again). A `var` only so
     /// tests can exercise the paywall logic.
     nonisolated(unsafe) static var paywallEnabled = false
 

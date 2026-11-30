@@ -277,7 +277,7 @@ final class WatchStore: NSObject, ObservableObject {
         guard let url = FileManager.default
                 .containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?
                 .appendingPathComponent(WatchWorkoutSnapshot.offlineFileName) else { return }
-        if let snapshot = offlineWorkout?.snapshot, let data = try? JSONEncoder().encode(snapshot) {
+        if let mirror = offlineWorkout?.complicationMirror, let data = try? JSONEncoder().encode(mirror) {
             try? data.write(to: url, options: .atomic)
         } else {
             try? FileManager.default.removeItem(at: url)

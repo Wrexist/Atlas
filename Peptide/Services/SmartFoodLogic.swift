@@ -54,7 +54,8 @@ enum SmartFoodLogic {
     static func product(_ product: ScannedProduct, fillingFrom scan: MealScannerService.SmartScan) -> ScannedProduct {
         let package = scan.package
         var nutriments = product.hasNutrition ? product.per100g : scan.items.first.map(Self.per100g(of:)) ?? product.per100g
-        if nutriments.micros == nil { nutriments.micros = scan.items.first?.per100g?.micros }
+        nutriments.micros = (nutriments.micros ?? Micronutrients())
+            .filling(from: scan.items.first?.per100g?.micros).nonEmpty
         // A database record with no product name is titled with its brand
         // or "Unknown product"; Atlas AI's identification reads better.
         let identified = product.nameMissing == true ? scan.items.first : nil
@@ -114,13 +115,18 @@ enum SmartFoodLogic {
         guard portionGrams.isFinite, portionGrams > 0 else { return nil }
         let scale = 100 / portionGrams
         var food = customFood(from: product, pricePer100g: existing?.pricePer100g, id: existing?.id ?? UUID())
+        // Only the four macros were typed; the label's fibre, sugar and
+        // micronutrients still describe the product, and this food wins
+        // over the database record on every later scan.
+        let label = product.per100g
         food.per100g = ScannedProduct.Nutriments(
             calories: (Double(typed.calories) * scale).rounded(),
             proteinG: (Double(typed.proteinG) * scale * 10).rounded() / 10,
             carbsG: (Double(typed.carbsG) * scale * 10).rounded() / 10,
             fatG: (Double(typed.fatG) * scale * 10).rounded() / 10,
-            fiberG: nil,
-            sugarsG: nil
+            fiberG: label.fiberG,
+            sugarsG: label.sugarsG,
+            micros: label.micros
         )
         return food
     }

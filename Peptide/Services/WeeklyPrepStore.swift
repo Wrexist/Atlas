@@ -54,7 +54,12 @@ final class WeeklyPrepStore {
 
     func suggestWeek(context: RecipeLibraryEngine.Context) {
         let dishes = WeeklyPrepEngine.suggestWeek(from: ranked(context: context))
-        update(now: context.now, calendar: context.calendar) { $0.dishes = dishes }
+        setDishes(dishes, now: context.now, calendar: context.calendar)
+    }
+
+    /// Replaces the week's dishes, for Undo after "Suggest again".
+    func setDishes(_ dishes: [PrepDish], now: Date = .now, calendar: Calendar = .current) {
+        update(now: now, calendar: calendar) { $0.dishes = dishes }
     }
 
     /// Puts `recipe` in place of `recipeID`, or adds it when `recipeID` is nil.
@@ -127,10 +132,41 @@ final class WeeklyPrepStore {
         return WeeklyPrepEngine.sorted(kept, recipes: recipes, calendar: calendar)
     }
 
+    /// Fridge boxes still good on `day`, soonest eat-by first. Visible
+    /// boxes include expired ones kept to be thrown out; those are never
+    /// offered as a meal.
+    func freshBoxes(on day: Date, calendar: Calendar = .current) -> [PrepBoxBatch] {
+        visibleBoxes(now: day, calendar: calendar).filter { batch in
+            guard !batch.isFrozen else { return false }
+            let eatBy = WeeklyPrepEngine.eatBy(batch, fridgeDays: recipes[batch.recipeID]?.fridgeDays, calendar: calendar)
+            return WeeklyPrepEngine.freshness(eatBy: eatBy, now: day, calendar: calendar) != .expired
+        }
+    }
+
+    /// The box to eat on `day`: the one picked in last night's close
+    /// while it's still good, else the soonest eat-by.
+    func boxToEat(on day: Date, planned: UUID?, calendar: Calendar = .current) -> PrepBoxBatch? {
+        let fresh = freshBoxes(on: day, calendar: calendar)
+        return fresh.first { $0.id == planned } ?? fresh.first
+    }
+
     /// Eaten or thrown out: one box fewer.
     func removeOne(_ batchID: UUID) {
         boxes = WeeklyPrepEngine.removingOne(from: boxes, id: batchID)
         boxesChanged()
+    }
+
+    /// Past its eat-by: the whole batch goes in one tap.
+    func removeBatch(_ batchID: UUID, now: Date = .now, calendar: Calendar = .current) {
+        boxes.removeAll { $0.id == batchID }
+        boxesChanged(now: now, calendar: calendar)
+    }
+
+    /// A batch thrown out by mistake comes back as it was.
+    func restoreBatch(_ batch: PrepBoxBatch, now: Date = .now, calendar: Calendar = .current) {
+        guard !boxes.contains(where: { $0.id == batch.id }) else { return }
+        boxes.append(batch)
+        boxesChanged(now: now, calendar: calendar)
     }
 
     /// Eaten and logged as `mealID`: one box fewer, remembered so deleting

@@ -370,6 +370,8 @@ struct PrepBoxesCard: View {
     let eat: (PrepBoxBatch) -> Void
     let freeze: (PrepBoxBatch) -> Void
     let discard: (PrepBoxBatch) -> Void
+    /// Throws out a whole batch past its eat-by.
+    let discardAll: (PrepBoxBatch) -> Void
 
     /// "3 in the fridge · 2 frozen", leaving out a place with none.
     private var subtitle: String {
@@ -395,7 +397,8 @@ struct PrepBoxesCard: View {
                         now: now,
                         eat: { eat(batch) },
                         freeze: { freeze(batch) },
-                        discard: { discard(batch) }
+                        discard: { discard(batch) },
+                        discardAll: { discardAll(batch) }
                     )
                     .transition(.opacity)
                 }
@@ -414,6 +417,7 @@ private struct PrepBoxRow: View {
     let eat: () -> Void
     let freeze: () -> Void
     let discard: () -> Void
+    let discardAll: () -> Void
 
     @Environment(\.locale) private var locale
 
@@ -460,7 +464,7 @@ private struct PrepBoxRow: View {
     @ViewBuilder
     private var actions: some View {
         if freshness == .expired {
-            Button(action: discard) {
+            Button(action: discardAll) {
                 Label("Throw out", systemImage: "trash")
                     .labelStyle(.iconOnly)
                     .font(AppFont.scaled(13, weight: .semibold))
@@ -470,7 +474,7 @@ private struct PrepBoxRow: View {
                     .minimumHitArea()
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.9))
-            .accessibilityLabel(Text("Throw out one box"))
+            .accessibilityLabel(batch.count == 1 ? Text("Throw out one box") : Text("Throw out all \(batch.count)"))
         } else {
             Menu {
                 Button(action: eat) {

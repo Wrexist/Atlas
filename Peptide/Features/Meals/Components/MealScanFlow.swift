@@ -16,6 +16,17 @@ import UIKit
 struct MealScanFlow: View {
     @Environment(DataStore.self) private var dataStore
     let onClose: () -> Void
+    /// The meal the user came to log (Today's Now card), kept over the
+    /// time of day for a photo taken today.
+    private let initialCategory: MealCategory?
+
+    init(initialCategory: MealCategory? = nil, onClose: @escaping () -> Void, logDay: Date = Date()) {
+        self.initialCategory = initialCategory
+        self.onClose = onClose
+        self.logDay = logDay
+        _category = State(initialValue: initialCategory ?? MealCategory.auto(for: Date()))
+        _categoryPickedByHand = State(initialValue: initialCategory != nil)
+    }
 
     @State private var selectedItem: PhotosPickerItem?
     @State private var image: UIImage?
@@ -85,17 +96,21 @@ struct MealScanFlow: View {
     @State private var discardIsRetake = false
     @State private var pendingEntries: [MealEntry] = []
     @State private var undoRequested = false
+    /// What the last log taught the scanner, so Undo can take it back.
+    @State private var recordedCorrections: [ScanCorrectionMemory.Recorded] = []
     /// Day the Meals screen was showing when the scan started.
     var logDay: Date = Date()
 
     /// When the meal is logged. Viewing today keeps the photo's own
-    /// capture time (a photo of last night's dinner lands last night);
-    /// viewing a past day puts it on that day unless the photo was taken
-    /// on it, since the user chose the day explicitly.
+    /// capture time (a photo of last night's dinner lands last night).
+    /// Viewing a past day puts it on that day unless the photo was taken
+    /// on it, or today: a past day left open overnight must not swallow
+    /// this morning's breakfast. The review names a day that isn't today.
     private var logDate: Date {
         if let chosenLogDate { return chosenLogDate }
         let calendar = Calendar.current
-        if calendar.isDateInToday(logDay) || calendar.isDate(capturedAtDate, inSameDayAs: logDay) {
+        if calendar.isDateInToday(logDay) || calendar.isDate(capturedAtDate, inSameDayAs: logDay)
+            || (image != nil && calendar.isDateInToday(capturedAtDate)) {
             return capturedAtDate
         }
         return LifestyleDataLogic.logTimestamp(on: logDay)
@@ -533,7 +548,13 @@ struct MealScanFlow: View {
     private var totalProtein: Int { includedItems.reduce(0) { $0 + $1.proteinG } }
     private var totalCarbs: Int { includedItems.reduce(0) { $0 + $1.carbsG } }
     private var totalFat: Int { includedItems.reduce(0) { $0 + $1.fatG } }
-    private var totalPrice: FoodPriceEstimate? { FoodPriceEstimate.total(includedItems.compactMap(\.price)) }
+    /// Only a price for the whole meal: an item without one (a replaced
+    /// food, or one the scanner didn't price) would make it read low.
+    private var totalPrice: FoodPriceEstimate? {
+        let prices = includedItems.compactMap(\.price)
+        guard prices.count == includedItems.count else { return nil }
+        return FoodPriceEstimate.total(prices)
+    }
 
     /// True when the model was unsure about most of what it saw.
     ///
@@ -572,6 +593,12 @@ struct MealScanFlow: View {
                     reviewHeaderRow
                 }
 
+                if !Calendar.current.isDateInToday(logDate) {
+                    Label("Logs to \(MealDaySwitcher.inlineTitle(for: logDate))", systemImage: "calendar")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.warning)
+                }
+
                 if let insight {
                     ScanInsightCard(insight: insight, totalPrice: totalPrice)
                 }
@@ -600,6 +627,7 @@ struct MealScanFlow: View {
                 ForEach($items) { $item in
                     FoodItemEditCard(
                         item: $item,
+                        waterUnit: dataStore.profile.bodyMetrics.unit,
                         onSave: { saveToLibrary(item.id) }
                     )
                 }
@@ -778,7 +806,16 @@ struct MealScanFlow: View {
     }
 
     private var newPhotoAction: EmptyStateView.Action {
-        .init(title: image == nil ? "Try again" : "Choose another photo", icon: "photo.on.rectangle") { chooseAnotherPhoto() }
+        if describedMeal != nil {
+            return .init(title: "Edit description", icon: "pencil") { editDescription() }
+        }
+        return .init(title: image == nil ? "Try again" : "Choose another photo", icon: "photo.on.rectangle") { chooseAnotherPhoto() }
+    }
+
+    /// Reopens the description sheet; `mealText` still holds what was typed.
+    private func editDescription() {
+        chooseAnotherPhoto()
+        isDescribing = true
     }
 
     /// Re-runs analysis on the photo already loaded, or the meal already
@@ -992,7 +1029,9 @@ struct MealScanFlow: View {
                 ? result.insight.title.nilIfEmpty : nil
             await MainActor.run {
                 draftPhoto = image.flatMap { ($0.resizedTo(maxEdge: 1200) ?? $0).jpegData(compressionQuality: 0.75) }
-                items = grounded.map(EditableFoodItem.init(from:))
+                // The scan's kind covers the whole photo or text, so a
+                // drink marks every item and earns water like a barcode drink.
+                items = grounded.map { EditableFoodItem(from: $0).markedAsDrink(result.insight.kind == .drink) }
                 insight = result.insight
                 suggestedMealName = dishName
                 mealName = dishName ?? ""
@@ -1004,8 +1043,13 @@ struct MealScanFlow: View {
                 // the analyze-finished time. Otherwise a yesterday-
                 // dinner photo picked at 10am gets bucketed as snack
                 // (audit Meals M1).
-                category = MealCategory.auto(for: logDate)
-                categoryPickedByHand = false
+                if let initialCategory, Calendar.current.isDateInToday(logDate) {
+                    category = initialCategory
+                    categoryPickedByHand = true
+                } else {
+                    category = MealCategory.auto(for: logDate)
+                    categoryPickedByHand = false
+                }
                 chosenLogDate = logDate
                 phase = .review
                 _ = persistDraft()
@@ -1017,7 +1061,9 @@ struct MealScanFlow: View {
         } catch {
             guard !Task.isCancelled else { return }
             await MainActor.run {
-                if let described = (error as? LocalizedError)?.errorDescription {
+                if image == nil, let described = (error as? MealScannerService.ScanError)?.describedMealDescription {
+                    errorText = described
+                } else if let described = (error as? LocalizedError)?.errorDescription {
                     errorText = described
                 } else {
                     AppLog.diagnostics.error("Meal scan failed: \(error.localizedDescription, privacy: .public)")
@@ -1043,12 +1089,14 @@ struct MealScanFlow: View {
             pendingEntries = [MealEntry(date: logDate, category: category,
                 name: name.isEmpty ? (suggestedMealName ?? String(localized: "Meal")) : name,
                 calories: totalCalories, proteinG: totalProtein, carbsG: totalCarbs, fatG: totalFat,
-                source: .photo, components: toLog.map(\.component))]
+                source: .photo, components: toLog.map(\.component),
+                waterMillilitres: EditableFoodItem.waterMillilitres(of: toLog))]
         } else {
             pendingEntries = toLog.map { item in
                 MealEntry(id: item.id, date: logDate, category: category, name: item.loggedName,
                           calories: item.calories, proteinG: item.proteinG, carbsG: item.carbsG,
-                          fatG: item.fatG, source: .photo, components: [item.component])
+                          fatG: item.fatG, source: .photo, components: [item.component],
+                          waterMillilitres: item.waterMillilitres)
             }
         }
         savePending()
@@ -1066,6 +1114,8 @@ struct MealScanFlow: View {
             do {
                 let draftCleared = try MealScanDraftStore.shared.commit(pendingEntries, undo: undoRequested, to: dataStore)
                 if undoRequested {
+                    ScanCorrectionMemory.shared.revert(recordedCorrections)
+                    recordedCorrections = []
                     pendingEntries = []
                     undoRequested = false
                     hasLogged = false
@@ -1090,11 +1140,12 @@ struct MealScanFlow: View {
 
     /// Teaches the scanner the renames and portion fixes in what was just
     /// logged, so the next scan of the same food starts from them.
+    /// Undo takes them back through `recordedCorrections`.
     private func rememberCorrections() {
-        for item in includedItems {
-            guard let seen = item.aiName else { continue }
-            ScanCorrectionMemory.shared.record(seen: seen, seenGrams: item.aiGrams, loggedAs: item.loggedName,
-                                               grams: item.grams, brand: item.brand)
+        recordedCorrections = includedItems.compactMap { item in
+            guard let seen = item.aiName else { return nil }
+            return ScanCorrectionMemory.shared.record(seen: seen, seenGrams: item.aiGrams, loggedAs: item.loggedName,
+                                                      grams: item.grams, brand: item.brand)
         }
     }
 
@@ -1122,9 +1173,7 @@ struct MealScanFlow: View {
         case .error:
             return errorText ?? String(localized: "Something went wrong. Check your connection and retry.")
         case .logged:
-            return Calendar.current.isDateInToday(logDate)
-                ? String(localized: "Added to today")
-                : String(localized: "Added to \(MealDaySwitcher.inlineTitle(for: logDate))")
+            return MealDaySwitcher.addedTitle(for: logDate)
         case .saveError:
             return String(localized: "Meal save needs attention")
         case .pickImage, .analyzing, .saving:
@@ -1132,11 +1181,7 @@ struct MealScanFlow: View {
         }
     }
 
-    private var addedTitle: LocalizedStringKey {
-        Calendar.current.isDateInToday(logDate)
-            ? "Added to today"
-            : "Added to \(MealDaySwitcher.inlineTitle(for: logDate))"
-    }
+    private var addedTitle: String { MealDaySwitcher.addedTitle(for: logDate) }
 
     private var loggedCard: some View {
         VStack(spacing: Spacing.lg) {
@@ -1234,7 +1279,8 @@ struct MealScanFlow: View {
             // saving, so the library's "Serving" mode stays accurate on re-log.
             servingGrams: item.servingGrams.flatMap { $0 > 0 ? $0 : nil },
             servingLabel: item.servingLabel,
-            pricePer100g: item.pricePer100g
+            pricePer100g: item.pricePer100g,
+            isDrink: item.isDrink
         )
         dataStore.saveCustomFood(food)
         Haptics.success()
@@ -1292,6 +1338,32 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     var question: ScanQuestion?
     var answerIndex: Int?
     var verifiedBy: VerifiedFoodSource?
+    /// The scan read the whole photo or text as a drink.
+    var scanIsDrink: Bool?
+    /// A replacement product's own drink flag.
+    var replacementIsDrink: Bool?
+
+    var isDrink: Bool? { replacementSourceID == nil ? scanIsDrink : replacementIsDrink }
+
+    /// Water a hydrating drink adds when logged, the same rule a barcode
+    /// drink follows. Nil for food and for drinks with real calories.
+    var waterMillilitres: Double? {
+        guard isDrink == true, per100g.calories <= ScannedProduct.hydratingCaloriesPer100ml,
+              grams.isFinite, grams > 0 else { return nil }
+        return grams
+    }
+
+    /// The water a combined entry of `items` adds, or nil when none count.
+    static func waterMillilitres(of items: [EditableFoodItem]) -> Double? {
+        let water = items.compactMap(\.waterMillilitres)
+        return water.isEmpty ? nil : water.reduce(0, +)
+    }
+
+    func markedAsDrink(_ isDrink: Bool) -> EditableFoodItem {
+        var copy = self
+        copy.scanIsDrink = isDrink ? true : nil
+        return copy
+    }
 
     /// Below this the row asks the user to confirm the name.
     ///
@@ -1354,7 +1426,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     var component: MealFoodComponent {
         MealFoodComponent(id: id.uuidString, name: loggedName, grams: grams,
                           servingGrams: servingGrams, servingLabel: servingLabel,
-                          per100g: per100g, sourceID: replacementSourceID)
+                          per100g: per100g, sourceID: replacementSourceID, isDrink: isDrink)
     }
 
     init(from item: MealScannerService.ScannedFoodItem) {
@@ -1441,6 +1513,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         replacementSourceID = nil
         replacementServingGrams = nil
         replacementServingLabel = nil
+        replacementIsDrink = nil
         if let replacedName {
             name = replacedName
             brand = replacedBrand
@@ -1462,6 +1535,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         replacementSourceID = product.barcode
         replacementServingGrams = product.servingGrams
         replacementServingLabel = product.servingSizeText
+        replacementIsDrink = product.isDrink
         quantityLabel = ""
         portionMode = .grams
         nutritionEdited = true
@@ -1483,6 +1557,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
 /// without the camera.
 private struct FoodItemEditCard: View {
     @Binding var item: EditableFoodItem
+    let waterUnit: MeasurementUnit
     let onSave: () -> Void
     /// Drives the sliding selection pill on the Servings/Grams control.
     /// Lets the low-confidence hint put the cursor in the name field —
@@ -1508,6 +1583,7 @@ private struct FoodItemEditCard: View {
                 modePicker
                 portionStepper
                 presetChips
+                WaterCreditNote(millilitres: item.waterMillilitres, unit: waterUnit)
                 // Macros on the left, save affordance on the right —
                 // one balanced row instead of two stacked ones.
                 HStack(spacing: Spacing.sm) {

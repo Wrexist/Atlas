@@ -12,7 +12,8 @@ import SwiftUI
 /// food taps land here: the router switches to `.meals` and the
 /// section opens the food library on the pending deep-link.
 ///
-/// Under today's meals sits the recipe shelf: hearted recipes, each one
+/// Under the diary sit the day's supplements, the same checks as Today's
+/// checklist, then the recipe shelf: hearted recipes, each one
 /// tap from the diary, with the full library behind "See all".
 ///
 /// "Fridge" heads the tools: what is at home, use-by dates, and recipes
@@ -33,6 +34,10 @@ struct MealsContainerView: View {
     @State private var showCoach = false
     /// The diary day being viewed, shared by the diary and the recipe shelf.
     @State private var mealDayOffset = 0
+    @Environment(\.scenePhase) private var scenePhase
+    /// When the app last left the foreground, so a past day browsed
+    /// before then gives way to today on a later return.
+    @State private var backgroundedAt: Date?
     #if DEBUG
     @State private var fixtureRecipe = RecipeFixture.recipe
     #endif
@@ -42,6 +47,8 @@ struct MealsContainerView: View {
             ScrollView {
                 VStack(spacing: Spacing.lg) {
                     HomeMealsSection(dayOffset: $mealDayOffset)
+                    MealsSupplementsCard(day: LifestyleDataLogic.mealDay(offset: mealDayOffset))
+                        .scrollReveal()
                     MealsRecipeShelf(logDay: LifestyleDataLogic.mealDay(offset: mealDayOffset))
                         .scrollReveal()
                     FastingCard()
@@ -75,6 +82,24 @@ struct MealsContainerView: View {
                     .environment(dataStore)
                     .liquidGlassPresentation()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                backgroundedAt = Date()
+            case .active:
+                if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { mealDayOffset = 0 }
+                backgroundedAt = nil
+            default:
+                break
+            }
+        }
+        .onChange(of: appState.todayRequest) { mealDayOffset = 0 }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            mealDayOffset = 0
         }
     }
 

@@ -3,8 +3,11 @@ import Foundation
 /// Weekly allowance of AI meal-photo scans on the free tier. Every photo
 /// scan is a paid vision call through the proxy, so free users get
 /// `freeScansPerWeek` successful scans per ISO week (Monday start, in the
-/// user's time zone); Pro is unlimited. Barcode and nutrition-label scans
-/// run on-device and are never metered.
+/// user's time zone); Pro is unlimited. Every AI vision read is metered:
+/// meal photos and typed meals, a package photo read for an unknown
+/// barcode, a custom-food label fill, and fridge and grocery scans.
+/// Barcode lookups and on-device label text are not. Nothing is metered
+/// while the paywall is off, since every user is then unlimited.
 ///
 /// Counts live in UserDefaults under one key per week
 /// (`mealScanCount-2026-W39`), so a new week starts at zero without a
@@ -91,8 +94,13 @@ enum MealScanQuota {
 
     /// Headers on a scan that spends the allowance. The proxy counts it
     /// against `installID` unless `entitlementJWS` — the StoreKit signed
-    /// transaction of a Pro entitlement — verifies.
-    static func serverHeaders(installID: String, weekID: String, entitlementJWS: String?) -> [String: String] {
+    /// transaction of a Pro entitlement — verifies. Empty while the
+    /// paywall is off: the app then treats everyone as unlimited, so the
+    /// proxy must not count (and refuse) a fourth scan in the week.
+    static func serverHeaders(
+        installID: String, weekID: String, entitlementJWS: String?, paywallEnabled: Bool
+    ) -> [String: String] {
+        guard paywallEnabled else { return [:] }
         var headers = [Header.metered: "1", Header.installID: installID, Header.week: weekID]
         if let entitlementJWS, !entitlementJWS.isEmpty {
             headers[Header.entitlement] = entitlementJWS

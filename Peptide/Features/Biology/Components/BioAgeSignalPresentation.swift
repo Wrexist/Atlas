@@ -120,7 +120,7 @@ extension BiologicalAgeEngine.Driver.Kind {
         case .rhr:
             String(localized: "Neutral at \(Int(reference.rounded())) bpm")
         case .sleep:
-            String(localized: "Target: \(reference.formatted(.number.precision(.fractionLength(1)))) h")
+            String(localized: "No penalty from \(reference.formatted(.number.precision(.fractionLength(1)))) h")
         case .steps:
             String(localized: "Neutral at \(reference.formatted(.number.precision(.fractionLength(0)))) steps")
         case .bodyMassIndex:

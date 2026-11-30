@@ -13,6 +13,13 @@ struct WorkoutFocusView: View {
     @State private var service = WorkoutSessionService.shared
     @State private var library = ExerciseLibrary.shared
     @State private var detailExercise: Exercise?
+    @AppStorage("experienceLevel") private var storedExperience = "beginner"
+    /// Next-best lifts for the current exercise, best first; worked out
+    /// when the exercise changes, not on every render.
+    @State private var swaps: [SessionBuilderEngine.Alternative] = []
+    /// Set by a swap: until the new lift's first set is logged (or the user
+    /// moves on), the swap pill offers to take it back.
+    @State private var undoOffer: UndoOffer?
     /// The screen's height without the keyboard, so raising the decimal
     /// pad never resizes the artwork under the user's finger.
     @State private var availableHeight: CGFloat = 0
@@ -26,6 +33,10 @@ struct WorkoutFocusView: View {
             VStack(spacing: Spacing.md) {
                 adjustmentBanner
                 if let entry {
+                    WorkoutProgressHeader(session: session, unit: unit) { exerciseID in
+                        service.previousSessionSets(forExerciseID: exerciseID)
+                    }
+                    .padding(.top, Spacing.sm)
                     WorkoutExerciseHero(exercise: exercise)
                         .id(exercise?.id)
                         .transition(.opacity)
@@ -34,6 +45,7 @@ struct WorkoutFocusView: View {
                         .padding(.top, Spacing.sm)
                     exerciseStrip
                     setPanel(entry)
+                    WorkoutMuscleProgressCard(session: session)
                 } else {
                     EmptyStateView(
                         icon: "dumbbell", title: "Your workout starts here",
@@ -55,6 +67,7 @@ struct WorkoutFocusView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(AppColor.background.ignoresSafeArea())
         .task { await library.load() }
+        .task(id: SwapKey(exerciseID: entry?.exerciseID, isLoaded: !library.bundled.isEmpty)) { refreshSwaps() }
         .sheet(item: $detailExercise) { exercise in
                 NavigationStack {
                     ExerciseDetailView(exerciseID: exercise.id)
@@ -69,7 +82,7 @@ struct WorkoutFocusView: View {
 
     @ViewBuilder
     private var adjustmentBanner: some View {
-        if let proposed = service.proposedAdjustment {
+        if let proposed = service.proposedAdjustment, service.adjustmentAffectsSession {
             let applied = service.activeAdjustment != nil
             TrainingAdjustmentBanner(
                 adjustment: proposed, readiness: service.readiness.reason, deload: service.deload,
@@ -179,17 +192,131 @@ struct WorkoutFocusView: View {
 
     private var howToButton: some View {
         Button { detailExercise = exercise } label: {
-            Label("How to do it", systemImage: "info.circle")
-                .font(AppFont.chipText)
-                .foregroundStyle(AppColor.textPrimary)
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.sm)
-                .glassControl(.capsule, interactive: false)
-                .fixedSize()
-                .minimumHitArea()
+            pill("How to do it", systemImage: "info.circle")
         }
         .buttonStyle(ScalePressStyle())
         .disabled(exercise == nil)
+    }
+
+    // MARK: - Swapping
+
+    private struct SwapKey: Equatable {
+        let exerciseID: String?
+        let isLoaded: Bool
+    }
+
+    private struct UndoOffer {
+        let entryID: UUID
+        let replacedID: String
+        let replacedName: String
+        let at = Date()
+    }
+
+    private func exerciseActions(_ entry: WorkoutExerciseEntry) -> some View {
+        HStack(spacing: Spacing.sm) {
+            swapControl(entry)
+            howToButton
+        }
+    }
+
+    /// Tap swaps to the next-best lift for the same muscle; touch and hold
+    /// lists the others. Right after a swap, tap takes it back instead,
+    /// until a set of the new lift is logged. Hidden once every working
+    /// set is done: nothing is left to move. It stays in its slot either
+    /// way, so nothing below it moves.
+    @ViewBuilder
+    private func swapControl(_ entry: WorkoutExerciseEntry) -> some View {
+        let undo = undoOffer.flatMap { $0.entryID == entry.id && service.canUndoSwap ? $0 : nil }
+        if undo != nil || (!swaps.isEmpty && entry.sets.contains(where: { !$0.completed && !$0.isWarmup })) {
+            Menu {
+                if let undo {
+                    Section("Swapped from \(undo.replacedName)") {
+                        Button("Undo swap", systemImage: "arrow.uturn.backward") { takeBack(undo) }
+                    }
+                }
+                // Undo is the one way back, so the replaced lift isn't listed twice.
+                let others = swaps.filter { $0.id != undo?.replacedID }
+                if let best = others.first {
+                    Section("Best match") {
+                        Button(library.displayName(for: best.id)) { swap(entry, to: best.id) }
+                    }
+                }
+                ForEach(SessionBuilderEngine.Alternative.Match.allCases.reversed(), id: \.self) { match in
+                    let group = others.dropFirst().filter { $0.match == match }
+                    if !group.isEmpty {
+                        Section(match.title) {
+                            ForEach(group, id: \.id) { alternative in
+                                Button(library.displayName(for: alternative.id)) { swap(entry, to: alternative.id) }
+                            }
+                        }
+                    }
+                }
+            } label: {
+                if undo != nil {
+                    // Accent while the swap can still be taken back.
+                    pill("Undo swap", systemImage: "arrow.uturn.backward", tint: AppColor.accentPrimary)
+                } else {
+                    pill("Swap", systemImage: "arrow.triangle.2.circlepath")
+                }
+            } primaryAction: {
+                if let undo { takeBack(undo) } else if let best = swaps.first { swap(entry, to: best.id) }
+            }
+            .menuStyle(.button)
+            .buttonStyle(ScalePressStyle())
+            .accessibilityHint(hint(undo: undo))
+            .contentTransition(.opacity)
+        }
+    }
+
+    private func hint(undo: UndoOffer?) -> Text {
+        if let undo { return Text("Swaps back to \(undo.replacedName). Touch and hold for other exercises.") }
+        let best = swaps.first.map { library.displayName(for: $0.id) } ?? ""
+        return Text("Swaps to \(best). Touch and hold for other exercises.")
+    }
+
+    private func takeBack(_ undo: UndoOffer) {
+        // Absorbs the second tap of a quick double tap on Swap.
+        guard Date().timeIntervalSince(undo.at) > 0.5 else { return }
+        Haptics.impact(.light)
+        AppAnimation.with(AppAnimation.springSnappy) {
+            service.undoSwap()
+            undoOffer = nil
+        }
+    }
+
+    private func pill(_ title: LocalizedStringKey, systemImage: String, tint: Color = AppColor.textPrimary) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(AppFont.chipText)
+            .foregroundStyle(tint)
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.sm)
+            .glassControl(.capsule, interactive: false)
+            .fixedSize()
+            .minimumHitArea()
+    }
+
+    private func swap(_ entry: WorkoutExerciseEntry, to exerciseID: String) {
+        guard let exercise = library.lookup(id: exerciseID) else { return }
+        Haptics.impact(.medium)
+        let replacedName = library.displayName(for: entry.exerciseID)
+        AppAnimation.with(AppAnimation.springSnappy) {
+            service.swapExercise(entryID: entry.id, to: exercise)
+            undoOffer = service.activeSession?.selectedExercise.map {
+                UndoOffer(entryID: $0.id, replacedID: entry.exerciseID, replacedName: replacedName)
+            }
+        }
+    }
+
+    private func refreshSwaps() {
+        guard let entry else { swaps = []; return }
+        swaps = SessionBuilderEngine.alternatives(
+            for: entry.exerciseID,
+            taken: Set(session.exercises.map(\.exerciseID)),
+            equipment: EquipmentProfileStore.shared.current,
+            experience: ProgramRequest(profile: dataStore.profile, experienceRaw: storedExperience).experience,
+            familiar: Set(dataStore.finishedWorkoutHistory().flatMap { $0.exercises.map(\.exerciseID) }),
+            catalog: library.bundled
+        )
     }
 
     private func setPanel(_ entry: WorkoutExerciseEntry) -> some View {
@@ -203,11 +330,11 @@ struct WorkoutFocusView: View {
                 HStack(alignment: .firstTextBaseline) {
                     exerciseTitle
                     Spacer(minLength: Spacing.xs)
-                    howToButton
+                    exerciseActions(entry)
                 }
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     exerciseTitle
-                    howToButton
+                    exerciseActions(entry)
                 }
             }
             if let letter = session.supersetLetter(for: entry.id) {
@@ -244,7 +371,9 @@ struct WorkoutFocusView: View {
                         previousSet: hints[set.id], displayNumber: entry.workingNumber(of: set), unit: unit,
                         onDelete: { service.removeSet(setID: set.id, fromExerciseEntryID: entry.id) },
                         focusStyle: true, isCurrent: entry.nextSetToDo?.id == set.id,
-                        isPaused: session.isPaused
+                        isPaused: session.isPaused,
+                        stepKg: service.incrementKg(forExerciseID: entry.exerciseID),
+                        bar: exercise?.equipmentKind.bar
                     )
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -349,7 +478,7 @@ struct WorkoutFocusView: View {
               }
             } else if let rest = session.focus?.rest {
                 WorkoutFocusRestHeader(
-                    rest: rest, target: restTitle(rest),
+                    rest: rest, target: Self.restTitle(rest, in: session, currentEntryID: entry.id, library: library),
                     onSkip: { Haptics.selection(); service.skipRest() },
                     onAdjust: { Haptics.selection(); service.adjustRest(by: $0) },
                     onUndo: { Haptics.selection(); service.undoRestSourceSet() }
@@ -395,16 +524,20 @@ struct WorkoutFocusView: View {
         return String(localized: "Set \(position) of \(workingCount)")
     }
 
-    private func restTitle(_ rest: WorkoutRestContext) -> String {
+    /// What a rest counts down to, said from `currentEntryID`'s exercise:
+    /// "Rest before set 3" there, "Up next: …" for any other.
+    static func restTitle(
+        _ rest: WorkoutRestContext, in session: WorkoutSession, currentEntryID: UUID?, library: ExerciseLibrary
+    ) -> String {
         guard let target = session.exercises.first(where: { $0.id == rest.targetEntryID }),
               let set = target.sets.first(where: { $0.id == rest.targetSetID }) else { return String(localized: "Rest") }
         let name = library.displayName(for: target.exerciseID)
         if set.isWarmup {
-            if target.id == entry?.id { return String(localized: "Rest before warm-up") }
+            if target.id == currentEntryID { return String(localized: "Rest before warm-up") }
             return String(localized: "Up next: \(name) · Warm-up")
         }
         let position = target.workingNumber(of: set) ?? 1
-        if target.id == entry?.id { return String(localized: "Rest before set \(position)") }
+        if target.id == currentEntryID { return String(localized: "Rest before set \(position)") }
         return String(localized: "Up next: \(name) · Set \(position)")
     }
 }
@@ -412,124 +545,6 @@ struct WorkoutFocusView: View {
 private struct DoneState: Equatable {
     let entryID: UUID
     let done: Bool
-}
-
-private struct WorkoutFocusRestHeader: View {
-    let rest: WorkoutRestContext
-    let target: String
-    let onSkip: () -> Void
-    let onAdjust: (TimeInterval) -> Void
-    let onUndo: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1, paused: rest.frozenSeconds != nil)) { context in
-            let seconds = Int(ceil(rest.remaining(at: context.date)))
-            let remaining = WorkoutClock.label(seconds)
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                // The title gets the full width so a long "Up next" line
-                // never squeezes the countdown into one digit per line.
-                Text(target)
-                    .font(AppFont.callout).foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.lg) {
-                        countdown(remaining, seconds: seconds)
-                        Spacer(minLength: Spacing.xs)
-                        skipButton
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.sm) {
-                        countdown(remaining, seconds: seconds)
-                        skipButton
-                    }
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.sm) {
-                        undoButton
-                        Spacer()
-                        adjustButtons
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.sm) {
-                        undoButton
-                        HStack(spacing: Spacing.sm) { adjustButtons }
-                    }
-                }
-                .font(AppFont.subheadline)
-            }
-        }
-    }
-
-    private func countdown(_ remaining: String, seconds: Int) -> some View {
-        HStack(spacing: Spacing.lg) {
-            RestCountdownRing(rest: rest)
-                .frame(width: 64, height: 64)
-            Text(remaining)
-                .font(AppFont.statValueSmall).monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
-                .contentTransition(.numericText(countsDown: true))
-                .appAnimation(AppAnimation.quick, value: remaining)
-                .accessibilityLabel("Rest remaining")
-                .accessibilityValue(WorkoutClock.spoken(seconds))
-        }
-    }
-
-    private var skipButton: some View {
-        GlassButton(title: "Skip", icon: "forward.end.fill", style: .secondary, action: onSkip)
-            .fixedSize()
-    }
-
-    private var undoButton: some View {
-        Button(action: onUndo) {
-            Label("Undo set", systemImage: "arrow.uturn.backward")
-                .lineLimit(1)
-                .fixedSize()
-                .minimumHitArea()
-        }
-        .accessibilityLabel("Undo last completed set")
-        .accessibilityIdentifier("workout-undo-rest-set")
-    }
-
-    @ViewBuilder private var adjustButtons: some View {
-        adjustButton("−15s", seconds: -15, label: "Remove 15 seconds")
-        adjustButton("+15s", seconds: 15, label: "Add 15 seconds")
-    }
-
-    private func adjustButton(_ title: LocalizedStringKey, seconds: TimeInterval, label: LocalizedStringKey) -> some View {
-        Button { onAdjust(seconds) } label: {
-            Text(title)
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, Spacing.md)
-                .minimumHitArea()
-                .background(AppColor.surfaceSecondary, in: Capsule())
-        }
-        .buttonStyle(ScalePressStyle())
-        .accessibilityLabel(label)
-    }
-}
-
-/// Drains continuously rather than stepping once a second, so the rest
-/// reads as time running out instead of a number changing.
-private struct RestCountdownRing: View {
-    let rest: WorkoutRestContext
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: rest.frozenSeconds != nil)) { context in
-            ZStack {
-                Circle()
-                    .stroke(AppColor.track, lineWidth: 6)
-                Circle()
-                    .trim(from: 0, to: rest.remainingFraction(at: context.date))
-                    .stroke(AppColor.accentPrimary, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-        }
-        .accessibilityHidden(true)
-    }
 }
 
 private struct WorkoutFocusMetrics: View {

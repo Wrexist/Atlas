@@ -28,6 +28,7 @@ enum FridgeScanService {
             "image": try MealScannerService.shared.uploadJPEG(photo).base64EncodedString(),
             "locale": MealScannerService.localeIdentifier,
             "pantry_keys": pantryKeys,
+            "today": isoDay(.now, calendar: .current),
         ]
         let data = try await MealScannerService.shared.post(payload, toSiblingRoute: "fridge-scan", metered: true)
         return try parse(data, pantryKeys: Set(pantryKeys), calendar: .current)
@@ -121,9 +122,21 @@ enum FridgeScanService {
         )
     }
 
-    /// Days either side of today a printed date may fall: a misread one
-    /// outside it falls back to the shelf-life guess.
-    static let printedExpiryWindow = -365...1100
+    /// Days either side of today a printed date may fall; outside it the
+    /// date is a misread and the shelf-life guess stands in. The past side
+    /// is wide on purpose: a guess there would show long-expired food as
+    /// fresh, while a yearless date read into last year shows as expired,
+    /// which the user sees and corrects.
+    static let printedExpiryWindow = -540...1100
+
+    /// `now` as the Gregorian yyyy-MM-dd day in `calendar`'s time zone,
+    /// the anchor the model resolves a printed date without a year from.
+    static func isoDay(_ now: Date, calendar: Calendar) -> String {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let parts = gregorian.dateComponents([.year, .month, .day], from: now)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
 
     /// The model writes ISO dates, which are Gregorian whatever calendar
     /// the phone uses; only the time zone comes from `calendar`. A date

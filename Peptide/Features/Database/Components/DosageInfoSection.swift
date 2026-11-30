@@ -17,7 +17,7 @@ struct DosageInfoSection: View {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 HStack(spacing: Spacing.sm) {
                     Image(systemName: "chart.bar.doc.horizontal")
-                        .foregroundStyle(peptide.category.color)
+                        .foregroundStyle(AppColor.accentPrimary)
                         .accessibilityHidden(true)
                     Text("Reported in research")
                         .font(AppFont.headline)

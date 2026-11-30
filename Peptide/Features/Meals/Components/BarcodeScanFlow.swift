@@ -408,11 +408,14 @@ struct BarcodeScanFlow: View {
                             scan: insight,
                             isLoading: isLoadingInsight,
                             portionGrams: manualOverride == nil ? product.grams(for: portion) : nil,
-                            onPickPortion: { grams in portion = .grams(grams) }
+                            onPickPortion: manualOverride == nil ? { (grams: Double) in portion = .grams(grams) } : nil
                         )
                     }
                     MealCategoryPicker(selection: $category)
                     macroPanel(for: product)
+                    if manualOverride == nil, product.hasNutrition, let grams = product.grams(for: portion) {
+                        NutritionFactsCard(product: product, grams: grams)
+                    }
                     saveToMyFoodsButton(product)
                 }
             }
@@ -537,7 +540,7 @@ struct BarcodeScanFlow: View {
                     .foregroundStyle(AppColor.textSecondary)
 
                 PortionPicker(product: product, portion: $portion)
-                Button(product.isDrink == true ? "Enter exact millilitres" : "Enter exact grams") { editingExactPortion = true }
+                Button(product.isDrink == true ? "Enter exact milliliters" : "Enter exact grams") { editingExactPortion = true }
                     .minimumHitArea()
                 WaterCreditNote(millilitres: product.waterMillilitres(for: portion), unit: dataStore.profile.bodyMetrics.unit)
             }
@@ -612,7 +615,7 @@ struct BarcodeScanFlow: View {
             resetForRescan()
         }
 
-        GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
+        GlassButton(title: LocalizedStringKey(addButtonTitle), style: .primary, isFullWidth: true) {
             confirm()
         }
         .disabled(!canLog(product))
@@ -1060,15 +1063,9 @@ struct BarcodeScanFlow: View {
         }
     }
 
-    private var isLoggingToday: Bool { Calendar.current.isDateInToday(logDay) }
+    private var addButtonTitle: String { MealDaySwitcher.addTitle(for: logDay) }
 
-    private var addButtonTitle: LocalizedStringKey {
-        isLoggingToday ? "Add to today" : "Add to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
-
-    private var addedTitle: LocalizedStringKey {
-        isLoggingToday ? "Added to today" : "Added to \(MealDaySwitcher.inlineTitle(for: logDay))"
-    }
+    private var addedTitle: String { MealDaySwitcher.addedTitle(for: logDay) }
 
     // MARK: - Actions
 
@@ -1078,6 +1075,12 @@ struct BarcodeScanFlow: View {
             let fixture = BarcodeDrinkFixture.product()
             product = fixture
             portion = .grams(330)
+            phase = .review
+            return
+        }
+        if BarcodeFoodFixture.isRequested {
+            product = BarcodeFoodFixture.product()
+            portion = .grams(150)
             phase = .review
             return
         }

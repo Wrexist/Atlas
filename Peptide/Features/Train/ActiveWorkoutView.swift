@@ -29,6 +29,8 @@ struct ActiveWorkoutView: View {
     @State private var saveError: String?
     @State private var pendingEffort: Int?
     @State private var pendingNote: String?
+    @State private var showSetUndo = false
+    @State private var setUndoID = 0
 
     private var unit: MeasurementUnit { dataStore.profile.bodyMetrics.unit }
 
@@ -74,7 +76,9 @@ struct ActiveWorkoutView: View {
         // with the summary. A sheet attached to content(for:) vanished with
         // that branch and its dismiss action could close the workout cover.
         .sheet(isPresented: $showFinishSheet) {
-            FinishWorkoutSheet { effort, note in
+            // Seeded with what a failed save carried back, so returning to
+            // the workout doesn't lose the rating and note.
+            FinishWorkoutSheet(initialEffort: pendingEffort, initialNote: pendingNote) { effort, note in
                 finish(perceivedEffort: effort, note: note)
             }
         }
@@ -159,6 +163,8 @@ struct ActiveWorkoutView: View {
             if let finished = sessionService.finishWorkout(perceivedEffort: perceivedEffort, note: note) {
                 finishedSession = finished.session
                 finishedPRs = finished.detectedPRs
+                pendingEffort = nil
+                pendingNote = nil
             } else {
                 saveError = sessionService.lastFinishError ?? String(localized: "Could not save workout. Return to your workout and try again.")
                 AccessibilityNotification.Announcement(String(localized: "Could not save workout")).post()
@@ -176,12 +182,35 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Content
 
+    /// Deleting a set is instant; this is the way back, logged sets
+    /// included. Shown on the workout and on the overview sheet, which
+    /// would otherwise cover it.
+    private var setUndoToast: some View {
+        SyncToast(
+            isShowing: $showSetUndo,
+            message: "Set deleted",
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                sessionService.undoRemoveSet()
+                Haptics.impact(.light)
+            },
+            presentationID: setUndoID
+        )
+        .padding(.top, Spacing.sm)
+    }
+
     private func content(for session: WorkoutSession) -> some View {
         WorkoutFocusView(
             session: session, unit: unit,
             onAddExercise: { showExercisePicker = true },
             onFinish: { showFinishSheet = true }
         )
+        .overlay(alignment: .top) { setUndoToast }
+        .onChange(of: sessionService.removedSet) { _, removed in
+            guard removed != nil else { return }
+            setUndoID += 1
+            showSetUndo = true
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -233,6 +262,21 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: Spacing.lg) {
                         if let liveSession = sessionService.activeSession {
                             heroHeader(for: liveSession)
+                            // A set checked here starts a rest; without this
+                            // it would run unseen until the haptic.
+                            if let rest = liveSession.focus?.rest, !liveSession.isPaused {
+                                GlassCard {
+                                    WorkoutFocusRestHeader(
+                                        rest: rest,
+                                        target: WorkoutFocusView.restTitle(
+                                            rest, in: liveSession, currentEntryID: nil, library: library
+                                        ),
+                                        onSkip: { Haptics.selection(); sessionService.skipRest() },
+                                        onAdjust: { Haptics.selection(); sessionService.adjustRest(by: $0) },
+                                        onUndo: { Haptics.selection(); sessionService.undoRestSourceSet() }
+                                    )
+                                }
+                            }
                             SessionMuscleCard(session: liveSession)
                             if liveSession.isPaused {
                                 // Says why the sets' checks don't respond.
@@ -248,6 +292,7 @@ struct ActiveWorkoutView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .background(AppColor.background.ignoresSafeArea())
+                .overlay(alignment: .top) { setUndoToast }
                 .navigationTitle("Workout overview")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -255,7 +300,7 @@ struct ActiveWorkoutView: View {
                         Button("Done") { commitWorkoutName(); showOverview = false }
                             .accessibilityIdentifier("workout-overview-done")
                     }
-                    // The set rows' decimal and number pads have no return key.
+                    // The workout name and notes fields close their keyboard here.
                     ToolbarItemGroup(placement: .keyboard) {
                         Spacer()
                         Button("Done") {
@@ -282,6 +327,8 @@ struct ActiveWorkoutView: View {
         .alert("Discard this workout?", isPresented: $showDiscardConfirm) {
             Button("Discard", role: .destructive) {
                 discarding = true
+                pendingEffort = nil
+                pendingNote = nil
                 sessionService.discardWorkout()
                 dismiss()
             }
@@ -356,6 +403,7 @@ struct ActiveWorkoutView: View {
                             sessionService.previousSessionSets(forExerciseID: entry.exerciseID)
                         },
                         progression: sessionService.progression(for: entry),
+                        stepKg: sessionService.incrementKg(forExerciseID: entry.exerciseID),
                         defaultRestSeconds: defaultRestSeconds,
                         supersetLetter: session.supersetLetter(for: entry.id),
                         canSupersetWithNext: session.entryBelow(entry.id).map {
@@ -429,13 +477,19 @@ private struct FinishWorkoutSheet: View {
     let onFinish: (_ perceivedEffort: Int?, _ note: String?) -> Void
 
     @State private var effort: Int?
-    @State private var note = ""
+    @State private var note: String
     @FocusState private var noteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     /// `WorkoutSession.perceivedEffort` is a 1–5 rating; label n names n.
     private static let effortLabels = [String(localized: "Easy"), String(localized: "effort.moderate", defaultValue: "Moderate"), String(localized: "Hard"), String(localized: "Very hard"), String(localized: "Max")]
     private static let noteLimit = 500
+
+    init(initialEffort: Int?, initialNote: String?, onFinish: @escaping (_ perceivedEffort: Int?, _ note: String?) -> Void) {
+        self.onFinish = onFinish
+        _effort = State(initialValue: initialEffort)
+        _note = State(initialValue: initialNote ?? "")
+    }
 
     var body: some View {
         NavigationStack {

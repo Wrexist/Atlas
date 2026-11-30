@@ -208,3 +208,11 @@ extension WorkoutSession {
         calendar.startOfDay(for: dayAnchor)
     }
 }
+
+extension WorkoutSession {
+    /// `WorkoutExerciseEntry.workingNumber(of:)` for a set handed over
+    /// without its entry, as the recap's filtered lists do.
+    func workingNumber(of set: SetEntry, inEntry entryID: UUID) -> Int? {
+        exercises.first { $0.id == entryID }?.workingNumber(of: set)
+    }
+}

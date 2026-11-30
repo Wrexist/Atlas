@@ -32,12 +32,15 @@ final class CookingTimers {
 
     private(set) var endDates: [Key: Date] = [:]
     private(set) var finished: Set<Key> = []
+    /// The method steps ticked off, kept beside the timers so going back
+    /// mid-cook doesn't untick them while a step's timer keeps running.
+    var doneSteps: Set<Int> = []
     @ObservationIgnored private var tasks: [Key: Task<Void, Never>] = [:]
 
     func isRunning(_ key: Key) -> Bool { endDates[key] != nil }
 
-    /// Nothing running and nothing rung, so there is nothing to come back to.
-    var isIdle: Bool { endDates.isEmpty && finished.isEmpty }
+    /// Nothing running, rung or ticked off, so there is nothing to come back to.
+    var isIdle: Bool { endDates.isEmpty && finished.isEmpty && doneSteps.isEmpty }
 
     struct Running: Identifiable, Hashable {
         let key: Key

@@ -49,7 +49,8 @@ struct TodayTimelineCard: View {
 
     /// One VoiceOver stop per row: "7:15 AM, Oats and berries, 420 kcal · 28 g protein".
     private func accessibilityLabel(for event: TodayTimelineEvent) -> String {
-        var parts = [event.date.formatted(date: .omitted, time: .shortened), event.title]
+        var parts = event.showsTime ? [event.date.formatted(date: .omitted, time: .shortened)] : []
+        parts.append(event.title)
         if let subtitle = event.subtitle { parts.append(subtitle) }
         return parts.joined(separator: ", ")
     }
@@ -78,10 +79,12 @@ struct TodayTimelineCard: View {
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                    Text(event.date, format: .dateTime.hour().minute())
-                        .font(AppFont.scaled(11, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textSecondary)
+                    if event.showsTime {
+                        Text(event.date, format: .dateTime.hour().minute())
+                            .font(AppFont.scaled(11, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
                     Text(event.title)
                         .font(AppFont.subheadline)
                         .fontWeight(.semibold)
@@ -120,6 +123,9 @@ struct TodayTimelineEvent: Identifiable, Equatable, Sendable {
     let tint: TimelineTint
     let title: String
     let subtitle: String?
+    /// False when `date` is only a day, not a moment — the row then has
+    /// no clock time rather than a made-up midnight.
+    var showsTime = true
 
     enum TimelineTint: Equatable, Sendable {
         case meal, checkIn, workout
@@ -131,7 +137,8 @@ struct TodayTimelineEvent: Identifiable, Equatable, Sendable {
     static func build(
         meals: [MealEntry],
         checkIn: OutcomeEntry?,
-        workouts: [WorkoutEntry]
+        workouts: [WorkoutEntry],
+        calendar: Calendar = .current
     ) -> [TodayTimelineEvent] {
         var events: [TodayTimelineEvent] = []
 
@@ -148,13 +155,18 @@ struct TodayTimelineEvent: Identifiable, Equatable, Sendable {
 
         if let checkIn {
             let avg = Double(checkIn.energy + checkIn.sleepQuality + checkIn.recovery + checkIn.mood + checkIn.focus) / 5.0
+            // `date` is normalised to the day; the save stamp is when it
+            // was filled in — unless it was saved on another day (a
+            // back-filled check-in), which leaves no real time to show.
+            let savedThatDay = calendar.isDate(checkIn.updatedAt, inSameDayAs: checkIn.date)
             events.append(TodayTimelineEvent(
                 id: "checkin-\(checkIn.id)",
-                date: checkIn.date,
+                date: savedThatDay ? checkIn.updatedAt : checkIn.date,
                 icon: "heart.text.square.fill",
                 tint: .checkIn,
                 title: String(localized: "Daily check-in"),
-                subtitle: String(localized: "\(avg.formatted(.number.precision(.fractionLength(1)))) / 5 across energy, sleep, recovery, mood, focus")
+                subtitle: String(localized: "\(avg.formatted(.number.precision(.fractionLength(1)))) / 5 across energy, sleep, recovery, mood, focus"),
+                showsTime: savedThatDay
             ))
         }
 

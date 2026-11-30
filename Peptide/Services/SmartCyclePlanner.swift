@@ -119,6 +119,10 @@ enum SmartCyclePlanner {
 
     // MARK: - Heuristics
 
+    /// How far back `idleNudge` looks for doses due: two weeks covers two
+    /// doses of a weekly protocol and one or two of a 10-day one.
+    private static let idleWindowDays = 14
+
     /// Within 5 days of cycle end → "wrapping up" nudge so the user
     /// can plan whether to extend, pause, or move on. A wash-out protocol
     /// doesn't end: its current on-phase hands over to the wash-out on
@@ -151,12 +155,16 @@ enum SmartCyclePlanner {
         let remaining = calendar.dateComponents(
             [.day], from: calendar.startOfDay(for: today), to: end
         ).day ?? -1
-        guard remaining >= 0, remaining <= 5 else { return nil }
+        // On the end day itself the cycle is already over and the
+        // completion prompt takes it from there.
+        guard remaining >= 1, remaining <= 5 else { return nil }
 
         return Suggestion(
             protocolID: proto.id,
             kind: .cycleWrappingUp(daysRemaining: remaining),
-            title: String(localized: "\(proto.name) wraps up in \(remaining) days"),
+            title: remaining == 1
+                ? String(localized: "\(proto.name) wraps up tomorrow", comment: "Smart planner — a single-cycle protocol's last day is today.")
+                : String(localized: "\(proto.name) wraps up in \(remaining) days"),
             rationale: String(localized: "Plan whether to extend, take an off-cycle break, or transition to your next protocol while it's still fresh."),
             confidence: remaining <= 2 ? .high : .medium
         )
@@ -180,11 +188,13 @@ enum SmartCyclePlanner {
         }
     }
 
-    /// No completed entries in the past 7 days for an "active" protocol
-    /// → recommend pausing rather than silently abandoning. Gated on
-    /// the protocol being at least 7 days old — a brand-new
-    /// protocol naturally has no completed entries yet and triggering
-    /// "Pause this stack?" on day one is wrong (audit Library P1.7).
+    /// At least two doses fell due in the last `idleWindowDays` and none
+    /// was logged → recommend pausing rather than silently abandoning.
+    /// Measured against doses due, not the calendar, so a weekly or
+    /// every-10-days protocol logged on schedule never reads as idle
+    /// between doses. Gated on the run being at least 7 days old — a
+    /// brand-new protocol has nothing logged yet and triggering "Pause
+    /// this stack?" on day one is wrong (audit Library P1.7).
     private static func idleNudge(
         for proto: PeptideProtocol,
         entries: [ProtocolEntry],
@@ -197,19 +207,19 @@ enum SmartCyclePlanner {
         let daysSinceStart = calendar.dateComponents([.day], from: runStart, to: today).day ?? 0
         guard daysSinceStart >= 7 else { return nil }
 
-        let cutoff = calendar.date(byAdding: .day, value: -7, to: today) ?? today
-        let recent = entries.filter { $0.completed && $0.date >= cutoff }
-        guard recent.isEmpty else { return nil }
+        let window = proto.adherenceCounts(entries: entries, days: idleWindowDays, now: today, calendar: calendar)
+        guard window.due >= 2, window.completed == 0 else { return nil }
 
-        let lastCompleted = entries.filter { $0.completed && $0.date >= runStart }.map(\.date).max()
+        let lastCompleted = entries
+            .filter { $0.completed && $0.date >= runStart }
+            .map { $0.actualTime ?? $0.date }
+            .max()
         let idleDays: Int = {
             guard let last = lastCompleted else {
-                // No completions in this run, but it's ≥7 days old —
-                // measure idle from its start rather than the
-                // misleading fallback of 30.
+                // No completions in this run: measure idle from its start.
                 return daysSinceStart
             }
-            return max(7, calendar.dateComponents([.day], from: last, to: today).day ?? 7)
+            return max(1, calendar.dateComponents([.day], from: last, to: today).day ?? 1)
         }()
 
         return Suggestion(

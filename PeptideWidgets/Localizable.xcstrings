@@ -403,16 +403,6 @@
         }
       }
     },
-    "Entry ID": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post-ID"
-          }
-        }
-      }
-    },
     "Fast ID": {
       "localizations": {
         "sv": {
@@ -623,6 +613,16 @@
         }
       }
     },
+    "Log lunch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga lunch"
+          }
+        }
+      }
+    },
     "Log water": {
       "localizations": {
         "sv": {
@@ -789,6 +789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppna Atlas för att läsa in dagens doser."
+          }
+        }
+      }
+    },
+    "Open Atlas to plan today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas för att planera dagen"
           }
         }
       }
@@ -1013,6 +1023,16 @@
         }
       }
     },
+    "The one thing to do next, from today's plan.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det enda att göra härnäst, från dagens plan."
+          }
+        }
+      }
+    },
     "This week": {
       "localizations": {
         "sv": {
@@ -1059,16 +1079,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Träning"
-          }
-        }
-      }
-    },
-    "Upcoming": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kommande"
           }
         }
       }
@@ -1415,6 +1425,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tryck för att starta en fasta."
+          }
+        }
+      }
+    },
+    "Due": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dags"
+          }
+        }
+      }
+    },
+    "Log all": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga alla"
+          }
+        }
+      }
+    },
+    "Entry IDs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post-ID:n"
+          }
+        }
+      }
+    },
+    "on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i mål"
+          }
+        }
+      }
+    },
+    "%@ kcal · on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kcal · i mål"
           }
         }
       }

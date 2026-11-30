@@ -110,6 +110,9 @@ server-side from a small app payload.
        "Free scan quota" below.
      - `STOREKIT_BUNDLE_ID` — bundle ID a Pro transaction must carry.
        Default `com.peptidesai.app`; only set it for a different app.
+     - `PAYWALL_ENABLED` — `1` turns the Pro gate on. Unset (the default)
+       lets every request through the Pro-only routes, matching the app's
+       `StoreService.paywallEnabled = false` — flip both together.
      - `PRO_GATE_MODE` — `enforce` (default) or `report`; see "Free scan
        quota" below for the Pro-only routes (lab-scan, ai-research,
        weekly-summary).
@@ -314,8 +317,10 @@ The app gives free users `FREE_SCANS_PER_WEEK` AI meal scans (photo or
 described meal) per week and counts them in UserDefaults for instant UI —
 which a reinstall wipes. The proxy keeps the authoritative count:
 
-- The app sends `X-Atlas-Scan-Metered: 1` on those scans only (barcode
-  and package reads stay free), plus `X-Atlas-Install-Id`, a UUID kept
+- The app sends `X-Atlas-Scan-Metered: 1` on every AI vision read
+  (meal photos and typed meals, a package photo for an unknown barcode,
+  a custom-food label fill, fridge and grocery scans; barcode lookups
+  stay free), and only while the app's paywall is on, plus `X-Atlas-Install-Id`, a UUID kept
   in the Keychain so it survives deleting the app, and
   `X-Atlas-Scan-Week`, its local ISO week so both counters turn over at
   the user's Monday midnight.
@@ -340,7 +345,9 @@ Pro-only, as they are in the app (the Labs scanner, the research chat
 and Meals diet coach, and the Sunday recap), and use the same check
 without a free allowance: no `X-Atlas-Entitlement` that verifies means
 `403 { error: { code: "pro_required" } }` before any quota or budget is
-spent. All three pass `requirePro` to `forwardToAnthropic`. The
+spent. The gate only runs while `PAYWALL_ENABLED=1`; with it unset the
+three routes log `pro gate off` and forward every request, because the
+app's paywall is switched off and every user is treated as Pro. All three pass `requirePro` to `forwardToAnthropic`. The
 app answers a refused research question with an "Atlas Pro" alert and a
 refused recap with its offline summary. The check needs no env vars in production — it pins
 Apple Root CA - G3 and defaults to `com.peptidesai.app` (leave

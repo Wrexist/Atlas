@@ -58,8 +58,9 @@ struct ReviewGrocery: Identifiable {
     }
 
     var product: FridgeProduct {
-        FridgeProduct(
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? String(localized: "Item") : name,
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return FridgeProduct(
+            name: trimmed.isEmpty ? String(localized: "Item") : trimmed,
             brand: brand,
             pantryKey: pantryKey,
             amount: amount,
@@ -78,6 +79,7 @@ struct FridgeScanCell: View {
     let namespace: Namespace.ID
 
     @Environment(\.locale) private var locale
+    @FocusState private var nameFocused: Bool
 
     static let stickerHeight: CGFloat = 110
 
@@ -95,7 +97,9 @@ struct FridgeScanCell: View {
                 .padding(.horizontal, Spacing.md)
                 .frame(minHeight: Spacing.minimumHitTarget)
                 .glassControl(.capsule, interactive: false)
+                .focused($nameFocused)
                 .accessibilityLabel("Item name")
+                .onChange(of: grocery.name) { _, name in endOnReturn(name) }
             countStepper
             HStack(spacing: Spacing.xs) {
                 placeMenu
@@ -221,6 +225,14 @@ struct FridgeScanCell: View {
             chip(dateText)
         }
         .accessibilityLabel(Text("Use by"))
+        .accessibilityValue(dateText)
+    }
+
+    /// A wrapping field types Done as a line break: take it out and finish.
+    private func endOnReturn(_ name: String) {
+        guard name.contains(where: \.isNewline) else { return }
+        grocery.name = name.filter { !$0.isNewline }
+        nameFocused = false
     }
 
     private var dateText: Text {

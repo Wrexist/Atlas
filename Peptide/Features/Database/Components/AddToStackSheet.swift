@@ -67,14 +67,7 @@ struct AddToStackSheet: View {
     private var header: some View {
         GlassCard(tinted: true) {
             HStack(spacing: Spacing.md) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                        .fill(peptide.category.color.opacity(0.15))
-                        .frame(width: 44, height: 44)
-                    Image(systemName: peptide.imageSystemName)
-                        .font(AppFont.scaled(16))
-                        .foregroundStyle(peptide.category.color)
-                }
+                IconTile(peptide.imageSystemName, size: 44)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(peptide.abbreviation)

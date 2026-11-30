@@ -34,6 +34,29 @@ final class CyclePhaseEngineTests: XCTestCase {
         )
     }
 
+    // MARK: - Outside the cycle
+
+    func test_outsideCycleStatus_futureStart_isUpcomingWithDaysToGo() {
+        let proto = makeProtocol(startDate: day(10), washoutWeeks: 0)
+        XCTAssertEqual(CyclePhaseEngine.outsideCycleStatus(for: proto, at: day(0))?.phase, .upcoming(daysUntilStart: 10))
+    }
+
+    func test_outsideCycleStatus_singleCyclePastItsEnd_isCompleted() {
+        let proto = makeProtocol(startDate: day(-14), cycleLengthWeeks: 2, washoutWeeks: 0)
+        XCTAssertEqual(CyclePhaseEngine.outsideCycleStatus(for: proto, at: day(0))?.phase, .completed)
+    }
+
+    func test_outsideCycleStatus_onCycleOrWashout_isNil() {
+        XCTAssertNil(CyclePhaseEngine.outsideCycleStatus(for: makeProtocol(startDate: day(-3)), at: day(0)))
+        XCTAssertNil(CyclePhaseEngine.outsideCycleStatus(for: makeProtocol(startDate: day(-15)), at: day(0)))
+    }
+
+    func test_outsideCycleStatus_pausedProtocol_isNil() {
+        var proto = makeProtocol(startDate: day(10), washoutWeeks: 0)
+        proto.status = .paused
+        XCTAssertNil(CyclePhaseEngine.outsideCycleStatus(for: proto, at: day(0)))
+    }
+
     // MARK: - Days until the phase ends
 
     func test_daysUntilPhaseEnd_secondWashoutDay_countsToNextCycle() {
