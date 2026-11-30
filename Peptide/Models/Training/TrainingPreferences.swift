@@ -9,6 +9,14 @@ import Foundation
 /// a different cadence (gym moves, schedule shifts) than body
 /// composition.
 struct TrainingPreferences: Codable, Hashable, Sendable {
+    /// The week's training-days goal, the same number on Today and Train:
+    /// the saved days per week, or the default when none is saved or it
+    /// is zero.
+    static func weeklyTargetDays(_ preferences: TrainingPreferences?) -> Int {
+        let days = preferences?.daysPerWeek ?? 0
+        return days > 0 ? days : TrainingPreferences().daysPerWeek
+    }
+
     var daysPerWeek: Int
     var preferredDays: Set<Weekday>
     var timeOfDay: PreferredTimeOfDay

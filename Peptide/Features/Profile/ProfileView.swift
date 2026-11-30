@@ -14,9 +14,8 @@ struct ProfileView: View {
     @State private var authService = AuthService.shared
     @State private var showProfileCustomization = false
     @State private var showProgress = false
-    /// Read once on appear rather than in `body`: the count is a
-    /// SwiftData fetch, and the header only shows it to users with no
-    /// protocols.
+    /// Read in a task rather than in `body`: the count is a SwiftData
+    /// fetch. Re-read whenever a workout is finished or deleted.
     @State private var workoutCount = 0
 
     /// Single source of truth for the goal catalog. Reads from
@@ -136,7 +135,7 @@ struct ProfileView: View {
                 }
             }
             .task { await authService.validateCredential() }
-            .task { workoutCount = SwiftDataRepository.shared.workoutSessionCount() }
+            .task(id: dataStore.trainingRevision) { workoutCount = SwiftDataRepository.shared.workoutSessionCount() }
             // Re-checked on return from iOS Settings too, where the notice's
             // own button sends the user to grant read access.
             .task(id: "\(dataStore.profile.healthConnected)-\(scenePhase)") {

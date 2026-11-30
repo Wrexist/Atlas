@@ -316,7 +316,7 @@ struct TrainOverviewView: View {
     private var weekHero: some View {
         TrainWeekHeroCard(
             summary: weekSummary,
-            target: (dataStore.profile.trainingPreferences?.daysPerWeek).flatMap { $0 > 0 ? $0 : nil },
+            target: TrainingPreferences.weeklyTargetDays(dataStore.profile.trainingPreferences),
             unit: unit
         )
     }

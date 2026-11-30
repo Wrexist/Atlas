@@ -51,4 +51,11 @@ final class TrainingPreferencesLoadingTests: XCTestCase {
         XCTAssertEqual(decoded, prefs)
         XCTAssertEqual(decoded.barWeight(.smith, unit: .metric), 0)
     }
+
+    func test_weeklyTargetDays_usesSavedDaysAndFallsBackToDefault() {
+        XCTAssertEqual(TrainingPreferences.weeklyTargetDays(TrainingPreferences(daysPerWeek: 5)), 5)
+        XCTAssertEqual(TrainingPreferences.weeklyTargetDays(TrainingPreferences(daysPerWeek: 0)), 3)
+        XCTAssertEqual(TrainingPreferences.weeklyTargetDays(TrainingPreferences(daysPerWeek: -1)), 3)
+        XCTAssertEqual(TrainingPreferences.weeklyTargetDays(nil), 3)
+    }
 }
