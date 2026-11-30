@@ -7993,6 +7993,26 @@
         }
       }
     },
+    "Lighter week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättare vecka"
+          }
+        }
+      }
+    },
+    "Lighter week next week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättare vecka nästa vecka"
+          }
+        }
+      }
+    },
     "Loading phase typically sufficient; maintain with lower frequency": {
       "localizations": {
         "sv": {
@@ -9392,6 +9412,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mycket kortverkande – använd kring träningen för akuta pulser"
+          }
+        }
+      }
+    },
+    "Week %lld of your plan is a planned lighter week, so the next block starts fresh.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vecka %lld i din plan är en planerad lättare vecka, så att nästa block börjar utvilat."
+          }
+        }
+      }
+    },
+    "Week %lld of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vecka %lld i din plan: samma pass med lättare vikter och färre reps, så att nästa block börjar utvilat."
+          }
+        }
+      }
+    },
+    "Week %lld of your plan: suggestions have lighter loads and fewer reps this week.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vecka %lld i din plan: förslagen har lättare vikter och färre reps den här veckan."
           }
         }
       }

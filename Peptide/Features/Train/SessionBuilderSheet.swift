@@ -780,7 +780,7 @@ struct SessionBuilderSheet: View {
         await library.load()
         await sessionService.refreshReadiness()
         history = dataStore.finishedWorkoutHistory()
-        isDeload = DeloadEngine.reason(history: history, now: Date(), calendar: .current) != nil
+        isDeload = DeloadEngine.reason(history: history, now: Date(), calendar: .current, plan: dataStore.profile.program) != nil
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
                                                  readiness: sessionService.readiness.level)
         states = SessionBuilderEngine.states(

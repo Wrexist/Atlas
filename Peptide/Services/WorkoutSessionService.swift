@@ -950,7 +950,12 @@ final class WorkoutSessionService {
     private func dueDeload(now: Date, sessionID: UUID?) -> DeloadEngine.Reason? {
         let calendar = Calendar.current
         guard !DeloadEngine.isDeclined(deloadDecline, for: sessionID, now: now, calendar: calendar) else { return nil }
-        return DeloadEngine.reason(history: SwiftDataRepository.shared.loadWorkoutSessions(), now: now, calendar: calendar)
+        return DeloadEngine.reason(
+            history: SwiftDataRepository.shared.loadWorkoutSessions(),
+            now: now,
+            calendar: calendar,
+            plan: DataStore.current?.profile.program
+        )
     }
 
     /// What today's suggestions would be lowered for. A due deload outranks
