@@ -249,4 +249,27 @@ final class WeeklyMuscleHeatmapTests: XCTestCase {
             XCTAssertFalse(history.isEmpty, "\(muscle) is lit but its history sheet is empty")
         }
     }
+
+    func test_historyOfVariantLift_usesDisplayName() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 3, day: 10, hour: 18)))
+        let started = now.addingTimeInterval(-86_400)
+        let bench = WorkoutSession(
+            startedAt: started,
+            finishedAt: started.addingTimeInterval(3600),
+            exercises: [WorkoutExerciseEntry(
+                exerciseID: "Barbell_Bench_Press_-_Medium_Grip", index: 0,
+                sets: [SetEntry(index: 1, weightKg: 80, reps: 8, completed: true)]
+            )]
+        )
+        let lit = WeeklyMuscleHeatmap.frequencies(from: [bench], library: library, now: now, calendar: calendar)
+        let muscle = try XCTUnwrap(lit.keys.first)
+
+        let history = WeeklyMuscleHeatmap.history(
+            for: muscle, from: [bench], library: library, days: 7, now: now, calendar: calendar
+        )
+
+        XCTAssertEqual(history.first?.name, "Barbell Bench Press (Medium Grip)")
+    }
 }

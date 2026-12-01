@@ -11,6 +11,7 @@ struct RecapLevelHero: View {
     let onLevelUp: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var level: Int
     @State private var fill: Double
     @State private var earned = 0
@@ -78,21 +79,21 @@ struct RecapLevelHero: View {
                 .appShadow(AppShadow.ringRaise)
             RaisedRingFinish(progress: fill, diameter: Self.diameter, strokeWidth: Self.stroke, tipColor: AppColor.accentPrimary)
             VStack(spacing: 0) {
+                // The ring is a fixed size, so its label stops growing before
+                // it reaches the stroke. AppFont.scaled ignores a
+                // `.dynamicTypeSize` clamp, so the cap goes into the fonts.
                 Text("Level")
-                    .font(AppFont.eyebrow)
+                    .font(AppFont.scaled(AppFont.Scale.badge, weight: .semibold, relativeTo: .caption1, in: labelTypeSize))
                     .textCase(.uppercase)
                     .foregroundStyle(AppColor.textSecondary)
                 Text("\(level)")
-                    .font(AppFont.scaled(52, weight: .bold, relativeTo: .largeTitle))
+                    .font(AppFont.scaled(52, weight: .bold, relativeTo: .largeTitle, in: labelTypeSize))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(level)))
                     .foregroundStyle(AppColor.textPrimary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            // The ring is a fixed size, so its label stops growing before
-            // it reaches the stroke.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .padding(Self.stroke * 2)
         }
         .frame(width: Self.diameter, height: Self.diameter)
@@ -100,6 +101,8 @@ struct RecapLevelHero: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Level \(gain.after.level), \(gain.after.xpToNextLevel) XP to level \(gain.after.level + 1)"))
     }
+
+    private var labelTypeSize: DynamicTypeSize { min(dynamicTypeSize, .xxxLarge) }
 
     private var progressLine: String {
         if levelledUp {
