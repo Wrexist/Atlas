@@ -385,7 +385,7 @@ private struct FastingStageRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: stage.icon)
-                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(isCurrent ? AppColor.accentLight : AppColor.textSecondary)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)

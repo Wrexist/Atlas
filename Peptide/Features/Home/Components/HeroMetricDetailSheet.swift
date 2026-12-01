@@ -225,7 +225,7 @@ struct HeroMetricDetailSheet: View {
     private var explainer: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: kind.explainerIcon)
-                .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge))
+                .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(ringTint)
                 .frame(width: 48, height: 48)
                 .background { Circle().fill(ringTint.opacity(0.18)) }
