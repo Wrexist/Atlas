@@ -5494,6 +5494,50 @@
         }
       }
     },
+    ", %lld week streak": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": ", %lld veckas svit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": ", %lld veckors svit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    ", ^[%lld week](inflect: true) streak": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": ", %lld veckas svit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": ", %lld veckors svit"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "1 L": {
       "localizations": {
         "sv": {

@@ -21,8 +21,11 @@ struct HabitsHeroSnapshot: Equatable {
     let dueCount: Int
     let doneCount: Int
     let bestCurrentStreak: Int
+    /// The best running week streak among times-per-week habits, shown
+    /// when no habit has a day streak.
+    let bestWeekStreak: Int
 
-    static let empty = HabitsHeroSnapshot(items: [], dueCount: 0, doneCount: 0, bestCurrentStreak: 0)
+    static let empty = HabitsHeroSnapshot(items: [], dueCount: 0, doneCount: 0, bestCurrentStreak: 0, bestWeekStreak: 0)
 
     /// 0…1 of the day's due habits completed.
     var progress: Double {
@@ -46,6 +49,7 @@ struct HabitsHeroSnapshot: Equatable {
         var due = 0
         var done = 0
         var best = 0
+        var bestWeeks = 0
         for habit in activeHabits {
             let summary = HabitsService.summary(
                 for: habit,
@@ -72,12 +76,16 @@ struct HabitsHeroSnapshot: Equatable {
                 due += 1
                 if summary.isCompletedToday { done += 1 }
             }
-            // Weekly habits count weeks; the hero's figure is days.
-            if !habit.schedule.countsStreakInWeeks {
+            // Weekly habits count weeks, so they keep a figure of their own.
+            if habit.schedule.countsStreakInWeeks {
+                bestWeeks = max(bestWeeks, summary.currentStreak)
+            } else {
                 best = max(best, summary.currentStreak)
             }
         }
-        return HabitsHeroSnapshot(items: items, dueCount: due, doneCount: done, bestCurrentStreak: best)
+        return HabitsHeroSnapshot(
+            items: items, dueCount: due, doneCount: done, bestCurrentStreak: best, bestWeekStreak: bestWeeks
+        )
     }
 }
 
@@ -208,6 +216,16 @@ struct TodayHabitsHero: View {
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
             }
+        } else if snapshot.bestWeekStreak > 0 {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "flame.fill")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .symbolEffect(.bounce, value: snapshot.bestWeekStreak)
+                Text("\(snapshot.bestWeekStreak) week streak")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
         } else if isPastDay {
             (snapshot.dueCount > 0 ? Text("No streak running") : Text("Nothing was due"))
                 .font(AppFont.subheadline)
@@ -285,7 +303,7 @@ struct TodayHabitsHero: View {
             : (isPastDay ? String(localized: "No habits due that day") : String(localized: "No habits due today"))
         let streak = snapshot.bestCurrentStreak > 0
             ? String(localized: ", \(snapshot.bestCurrentStreak) day streak")
-            : ""
+            : snapshot.bestWeekStreak > 0 ? String(localized: ", \(snapshot.bestWeekStreak) week streak") : ""
         return progress + streak
     }
 
