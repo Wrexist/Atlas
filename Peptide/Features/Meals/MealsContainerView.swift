@@ -72,13 +72,16 @@ struct MealsContainerView: View {
             // On the screen rather than the diary card, so a delete made far
             // down a long day still shows its Undo.
             .overlay(alignment: .top) {
-                SyncToast(
-                    isShowing: $diaryUndo.isShowing,
-                    message: diaryUndo.message,
-                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                    action: .init(label: "Undo") { diaryUndo.undo(in: dataStore) },
-                    presentationID: diaryUndo.presentationID
-                )
+                VStack(spacing: Spacing.xs) {
+                    SyncToast(
+                        isShowing: $diaryUndo.isShowing,
+                        message: diaryUndo.message,
+                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                        action: .init(label: "Undo") { diaryUndo.undo(in: dataStore) },
+                        presentationID: diaryUndo.presentationID
+                    )
+                    FastMealOfferToast(tab: .meals)
+                }
                 .padding(.top, Spacing.sm)
             }
             .navigationTitle("Meals")

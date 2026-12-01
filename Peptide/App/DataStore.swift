@@ -1642,7 +1642,14 @@ final class DataStore {
     /// fire-and-forget — failures log and disappear because they
     /// shouldn't block the in-app log. Undo removes the matching
     /// samples by metadata anchor.
+    ///
+    /// A meal eaten during a running fast offers to end the fast then.
     func logMealEntry(_ entry: MealEntry) {
+        insertMealEntry(entry)
+        FastingStore.shared.noteMealsLogged([entry])
+    }
+
+    private func insertMealEntry(_ entry: MealEntry) {
         LifestyleDataLogic.logMealEntry(into: &profile, entry: entry)
         save()
         mirrorMealWater([entry])
@@ -1690,6 +1697,7 @@ final class DataStore {
                 for copy in copies { await HealthKitService.shared.writeMealEntry(copy) }
             }
         }
+        FastingStore.shared.noteMealsLogged(copies)
         return copies
     }
 
@@ -1719,6 +1727,7 @@ final class DataStore {
         // other pending changes; the meals above already have durable storage.
         save()
         mirrorMealWater(changed, removing: undo)
+        if !undo { FastingStore.shared.noteMealsLogged(changed) }
         if HealthSyncSettings.isNutritionEnabled && !isEphemeral {
             let previous = mealHealthWriteTask
             mealHealthWriteTask = Task {
@@ -1789,7 +1798,8 @@ final class DataStore {
     /// cut-out the delete dropped stays gone; the meal itself is whole.
     func restoreMeal(_ deleted: DeletedMeal) {
         guard !profile.mealHistory.contains(where: { $0.id == deleted.entry.id }) else { return }
-        logMealEntry(deleted.entry)
+        // Putting back a deleted meal isn't eating it again.
+        insertMealEntry(deleted.entry)
         if let box = deleted.prepBox {
             WeeklyPrepStore.shared.eatOne(box.id, loggedAs: deleted.entry.id)
         }

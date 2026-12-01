@@ -46380,6 +46380,26 @@
         }
       }
     },
+    "End fast at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta fastan kl. %@"
+          }
+        }
+      }
+    },
+    "Fasting since %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fastar sedan %@"
+          }
+        }
+      }
+    },
     "Keep fasting": {
       "localizations": {
         "sv": {

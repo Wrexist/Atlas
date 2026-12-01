@@ -135,7 +135,8 @@ final class AppState {
     /// Meals own their sheets, and a root sheet can't present over them.
     private(set) var tabSheetDismissalRequest = 0
     /// The `closesSheetsForRouting` views presenting a sheet right now.
-    @ObservationIgnored private(set) var tabSheetOwners: Set<UUID> = []
+    /// Observed: a toast waits for the sheet it would hide behind.
+    private(set) var tabSheetOwners: Set<UUID> = []
     /// Set while the sheets a route closed are still animating out.
     @ObservationIgnored private var isClosingTabSheets = false
     @ObservationIgnored private var tabSheetWait: Task<Void, Never>?

@@ -725,6 +725,7 @@ struct HomeView: View {
                         action: .init(label: "Undo", perform: undoPrepBox),
                         presentationID: prepBoxToastID
                     )
+                    FastMealOfferToast(tab: .today)
                 }
                 .padding(.top, Spacing.sm)
             }
