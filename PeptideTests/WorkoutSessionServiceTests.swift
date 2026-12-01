@@ -382,9 +382,10 @@ final class WorkoutSessionServiceTests: XCTestCase {
         }
         service.addSet(toExerciseID: entryID)
         service.addSet(toExerciseID: entryID)
-        guard var middle = service.activeSession?.exercises.first?.sets[1] else {
-            return XCTFail()
+        guard let added = service.activeSession?.exercises.first?.sets, added.count == 3 else {
+            return XCTFail("Expected three sets after adding two")
         }
+        var middle = added[1]
         middle.weightKg = 82.5
         middle.completed = true
         service.updateSet(middle, inExerciseEntryID: entryID)
@@ -393,7 +394,10 @@ final class WorkoutSessionServiceTests: XCTestCase {
         service.undoRemoveSet()
 
         let sets = service.activeSession?.exercises.first?.sets ?? []
-        XCTAssertEqual(sets.map(\.id)[1], middle.id)
+        guard sets.count == 3 else {
+            return XCTFail("Undo must put the removed set back; found \(sets.count) sets")
+        }
+        XCTAssertEqual(sets[1].id, middle.id)
         XCTAssertEqual(sets[1].weightKg, 82.5)
         XCTAssertTrue(sets[1].completed)
         XCTAssertEqual(sets.map(\.index), [1, 2, 3])
