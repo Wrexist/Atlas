@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Top-of-screen "Sync Complete" pill that auto-dismisses after a
+/// Top-of-screen "Sync complete" pill that auto-dismisses after a
 /// short delay. Mirrors Bevel's checkmark pill — quiet
 /// reassurance that data is fresh, especially after the user has
 /// pulled to refresh or a HealthKit observer fired.
@@ -23,7 +23,7 @@ struct SyncToast: View {
     }
 
     @Binding var isShowing: Bool
-    var message: LocalizedStringResource = "Sync Complete"
+    var message: LocalizedStringResource = "Sync complete"
     /// What VoiceOver says instead of `message`, when the visible text
     /// reads wrong aloud ("3/8" is spoken as a fraction or a date).
     var spokenMessage: LocalizedStringResource?

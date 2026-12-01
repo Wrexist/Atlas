@@ -166,7 +166,7 @@ struct MealScanFlow: View {
             .padding(Spacing.xl)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(AppColor.background)
-            .navigationTitle("Meal Scan")
+            .navigationTitle("Meal scan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -269,13 +269,13 @@ struct MealScanFlow: View {
                             UIApplication.shared.open(url)
                         }
                     },
-                    secondaryButton: .cancel(Text("Use Library")) { isShowingLibrary = true }
+                    secondaryButton: .cancel(Text("Use library")) { isShowingLibrary = true }
                 )
             case .restricted:
                 Alert(
-                    title: Text("Camera Unavailable"),
+                    title: Text("Camera unavailable"),
                     message: Text("The camera is restricted on this device — likely by Screen Time or a profile policy. Pick a photo from your library to continue."),
-                    dismissButton: .default(Text("Use Library")) { isShowingLibrary = true }
+                    dismissButton: .default(Text("Use library")) { isShowingLibrary = true }
                 )
             }
         }

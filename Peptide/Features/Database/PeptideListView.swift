@@ -276,7 +276,7 @@ struct PeptideListView: View {
         if presentedModally {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Done") { dismiss() }
-                    .accessibilityLabel("Close Library")
+                    .accessibilityLabel("Close library")
             }
         }
         ToolbarItem(placement: .topBarLeading) {

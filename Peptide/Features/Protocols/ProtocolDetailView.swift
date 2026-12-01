@@ -382,7 +382,7 @@ struct ProtocolDetailView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 HStack(alignment: .firstTextBaseline) {
-                    Label("Recent Logs", systemImage: "list.bullet")
+                    Label("Recent logs", systemImage: "list.bullet")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
                     Spacer()

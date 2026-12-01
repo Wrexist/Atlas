@@ -61,7 +61,7 @@ struct RestoreBackupSheet: View {
                 .padding(.vertical, Spacing.xl)
             }
             .background(AppColor.background.ignoresSafeArea())
-            .navigationTitle("Restore Backup")
+            .navigationTitle("Restore backup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if phase != .applying {

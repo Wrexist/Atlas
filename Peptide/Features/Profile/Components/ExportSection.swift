@@ -16,7 +16,7 @@ struct ExportSection: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 HStack {
-                    Label("Data Export", systemImage: "square.and.arrow.up")
+                    Label("Data export", systemImage: "square.and.arrow.up")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
                     if !isPro {

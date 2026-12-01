@@ -7126,6 +7126,16 @@
         }
       }
     },
+    "Camera unavailable": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameran är inte tillgänglig"
+          }
+        }
+      }
+    },
     "Check Health access": {
       "localizations": {
         "sv": {
@@ -7142,6 +7152,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kolesterol"
+          }
+        }
+      }
+    },
+    "Choose avatar": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj avatar"
           }
         }
       }
@@ -7212,6 +7232,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj en GHRP och kombinera den med en GHRH-analog för verklig synergi."
+          }
+        }
+      }
+    },
+    "Close library": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng biblioteket"
           }
         }
       }
@@ -7407,6 +7437,16 @@
         }
       }
     },
+    "Data export": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dataexport"
+          }
+        }
+      }
+    },
     "Day 1": {
       "localizations": {
         "sv": {
@@ -7453,6 +7493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Djupsömn"
+          }
+        }
+      }
+    },
+    "Default schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardschema"
           }
         }
       }
@@ -7533,6 +7583,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör incheckningen"
+          }
+        }
+      }
+    },
+    "Dose times": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostider"
           }
         }
       }
@@ -9111,6 +9171,16 @@
         }
       }
     },
+    "Recent logs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senaste loggar"
+          }
+        }
+      }
+    },
     "Redundant GHS-R1a activation. Both have unfavorable side effect profiles (cortisol, prolactin). Combining them worsens these without proportional efficacy gain.": {
       "localizations": {
         "sv": {
@@ -9160,6 +9230,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tog bort %@"
+          }
+        }
+      }
+    },
+    "Restore backup": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återställ säkerhetskopia"
           }
         }
       }
@@ -9365,6 +9445,16 @@
         }
       }
     },
+    "Select peptides": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj peptider"
+          }
+        }
+      }
+    },
     "Select the single best GHRP for your needs and combine with a GHRH analog.": {
       "localizations": {
         "sv": {
@@ -9521,6 +9611,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Föreslå vikten och repsen att slå"
+          }
+        }
+      }
+    },
+    "Sync complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synkningen är klar"
           }
         }
       }
@@ -9721,6 +9821,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Använd Ipamorelin ensamt (selektivt, ingen höjning av kortisol/prolaktin) tillsammans med en GHRH-analog som CJC-1295 i stället."
+          }
+        }
+      }
+    },
+    "Use library": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd bibliotek"
           }
         }
       }
@@ -14671,16 +14781,6 @@
         }
       }
     },
-    "Camera Unavailable": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kameran är inte tillgänglig"
-          }
-        }
-      }
-    },
     "Camera access is off for Atlas. Turn it on in Settings, or import a photo.": {
       "localizations": {
         "sv": {
@@ -15171,16 +15271,6 @@
         }
       }
     },
-    "Choose Avatar": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Välj avatar"
-          }
-        }
-      }
-    },
     "Choose Instagram in Share if available, or save to Photos and select the file in Instagram. Add music and stickers there before posting.": {
       "localizations": {
         "sv": {
@@ -15447,16 +15537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stäng"
-          }
-        }
-      }
-    },
-    "Close Library": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stäng biblioteket"
           }
         }
       }
@@ -18638,16 +18718,6 @@
         }
       }
     },
-    "Data Export": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dataexport"
-          }
-        }
-      }
-    },
     "Data behind it": {
       "localizations": {
         "sv": {
@@ -18824,16 +18894,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standard (%@)"
-          }
-        }
-      }
-    },
-    "Default Schedule": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standardschema"
           }
         }
       }
@@ -19534,16 +19594,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dospåminnelser"
-          }
-        }
-      }
-    },
-    "Dose Times": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dostider"
           }
         }
       }
@@ -26048,16 +26098,6 @@
         }
       }
     },
-    "Meal Scan": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Måltidsskanning"
-          }
-        }
-      }
-    },
     "Meal action failed": {
       "localizations": {
         "sv": {
@@ -32318,16 +32358,6 @@
         }
       }
     },
-    "Recent Logs": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senaste loggar"
-          }
-        }
-      }
-    },
     "Recent adherence dropped to %lld%%. Prior average was %lld%%.": {
       "localizations": {
         "sv": {
@@ -33474,16 +33504,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återställ"
-          }
-        }
-      }
-    },
-    "Restore Backup": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återställ säkerhetskopia"
           }
         }
       }
@@ -34826,16 +34846,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj Framsida eller Baksida för att se närmare. Tryck på en muskel för att se dess övningar."
-          }
-        }
-      }
-    },
-    "Select Peptides": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Välj peptider"
           }
         }
       }
@@ -37183,16 +37193,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Byt till: %@"
-          }
-        }
-      }
-    },
-    "Sync Complete": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synkningen är klar"
           }
         }
       }
@@ -39568,16 +39568,6 @@
         }
       }
     },
-    "Try Again": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Försök igen"
-          }
-        }
-      }
-    },
     "Try a %lld-week cycle next time": {
       "localizations": {
         "sv": {
@@ -40456,16 +40446,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Använd"
-          }
-        }
-      }
-    },
-    "Use Library": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Använd bibliotek"
           }
         }
       }

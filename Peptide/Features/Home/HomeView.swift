@@ -76,7 +76,7 @@ struct HomeView: View {
     /// personal-range envelopes. Same refresh cadence as the hero
     /// trio so a freshly-synced HealthKit write updates both at once.
     @State private var healthRange: HealthRangeService.Snapshot = .init(hrv: nil, rhr: nil, sleep: nil)
-    /// Drives the Bevel-style "Sync Complete" toast. Set true after
+    /// Drives the Bevel-style "Sync complete" toast. Set true after
     /// each successful refresh of the hero + health-range snapshots
     /// so the user gets visible confirmation the dashboard is fresh.
     @State private var showSyncToast = false
@@ -1784,7 +1784,7 @@ struct HomeView: View {
         }
         let previous = healthRange
         healthRange = await HealthRangeService.build()
-        // "Sync Complete" only when the refresh brought something new.
+        // "Sync complete" only when the refresh brought something new.
         // Firing on any non-empty result announced a sync on every tab
         // return, and stacked on top of an achievement toast.
         let hasData = healthRange.hrv != nil || healthRange.rhr != nil || healthRange.sleep != nil

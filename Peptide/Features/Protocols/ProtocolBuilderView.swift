@@ -407,7 +407,7 @@ struct ProtocolBuilderView: View {
 
                 GlassCard {
                     VStack(alignment: .leading, spacing: Spacing.md) {
-                        Label("Select Peptides", systemImage: "flask.fill")
+                        Label("Select peptides", systemImage: "flask.fill")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
 
@@ -637,7 +637,7 @@ struct ProtocolBuilderView: View {
                 GlassCard {
                     VStack(alignment: .leading, spacing: Spacing.lg) {
                         HStack(alignment: .firstTextBaseline) {
-                            Label("Default Schedule", systemImage: "calendar")
+                            Label("Default schedule", systemImage: "calendar")
                                 .font(AppFont.headline)
                                 .foregroundStyle(AppColor.textPrimary)
                             Spacer()
