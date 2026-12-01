@@ -223,7 +223,46 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(service.activeSession?.exercises.first?.exerciseID, "Dumbbell_Bench_Press")
     }
 
+    func test_halfDoneSupersetMember_keepsTheNewLiftInTheRound() throws {
+        startWorkout(sets: 3)
+        let entries = try XCTUnwrap(service.activeSession?.exercises)
+        service.supersetWithNext(entries[0].id)
+        try logFirstOpenSet(of: entries[0].id)
+        try logFirstOpenSet(of: entries[1].id)
+
+        service.swapExercise(entryID: entries[0].id, to: try exercise("Dumbbell_Bench_Press"))
+        let session = try XCTUnwrap(service.activeSession)
+        let swapped = session.exercises[1]
+        XCTAssertEqual(swapped.exerciseID, "Dumbbell_Bench_Press")
+        XCTAssertEqual(session.supersetPartners(of: entries[1].id).map(\.id), [entries[0].id, swapped.id])
+        try logFirstOpenSet(of: entries[1].id)
+
+        XCTAssertEqual(service.activeSession?.focus?.selectedEntryID, swapped.id)
+        XCTAssertNil(service.activeSession?.focus?.rest, "the round goes on to the new lift without a rest")
+    }
+
+    func test_undo_afterPausing_keepsTheWorkoutPaused() throws {
+        startWorkout(sets: 3)
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        service.swapExercise(entryID: entry.id, to: try exercise("Dumbbell_Bench_Press"))
+        service.togglePause()
+
+        service.undoSwap()
+
+        let session = try XCTUnwrap(service.activeSession)
+        XCTAssertEqual(session.exercises.first?.exerciseID, Self.bench)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertEqual(session.focus?.selectedEntryID, entry.id)
+    }
+
     // MARK: - Helpers
+
+    private func logFirstOpenSet(of entryID: UUID) throws {
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first { $0.id == entryID })
+        var set = try XCTUnwrap(entry.sets.first { !$0.completed && !$0.isWarmup })
+        set.completed = true
+        service.updateSet(set, inExerciseEntryID: entryID)
+    }
 
     private func alternatives(
         for id: String,
