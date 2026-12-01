@@ -4,8 +4,8 @@ import SwiftUI
 /// drag weight (whole units and a fraction) and reps up or down, or nudge
 /// the weight one equipment step with the minus and plus buttons — the
 /// step comes from the user's lightest plates for a loaded bar, as the
-/// progression suggestions use. Every turn writes straight to the set, so
-/// Done only closes. The keyboard stays one tap away for an exact entry.
+/// progression suggestions use. Each turn writes to the set once the wheel
+/// comes to rest, so Done only closes. The keyboard stays one tap away for an exact entry.
 struct SetValuePickerSheet: View {
     enum Field: Hashable, Identifiable {
         case weight, reps
@@ -65,25 +65,30 @@ struct SetValuePickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: Spacing.lg) {
-                if typing {
-                    keyboardEntry
-                } else {
-                    wheels
-                    stepButtons
+            // The plate strip and the previous-set button together outgrow
+            // the medium detent; scrolling keeps the last row reachable.
+            ScrollView {
+                VStack(spacing: Spacing.lg) {
+                    if typing {
+                        keyboardEntry
+                    } else {
+                        wheels
+                        stepButtons
+                    }
+                    if let bar, set.isWholeBarLoad, set.weightKg > 0 {
+                        PlateLoadStrip(weightKg: set.weightKg, unit: unit, bar: bar)
+                    }
+                    if let previousSet, !set.isWarmup, previousSet.supportsRepLogging,
+                       previousSet.weightKg != set.weightKg || previousSet.reps != set.reps {
+                        previousButton(previousSet)
+                    }
                 }
-                if let bar, set.isWholeBarLoad, set.weightKg > 0 {
-                    PlateLoadStrip(weightKg: set.weightKg, unit: unit, bar: bar)
-                }
-                if let previousSet, !set.isWarmup, previousSet.supportsRepLogging,
-                   previousSet.weightKg != set.weightKg || previousSet.reps != set.reps {
-                    previousButton(previousSet)
-                }
-                Spacer(minLength: 0)
+                .padding(.horizontal, Spacing.screenPadding)
+                .padding(.top, Spacing.sm)
+                .padding(.bottom, Spacing.lg)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, Spacing.screenPadding)
-            .padding(.top, Spacing.sm)
-            .frame(maxWidth: .infinity)
+            .scrollBounceBehavior(.basedOnSize)
             .background(AppColor.background.ignoresSafeArea())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -266,6 +271,9 @@ struct SetValuePickerSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(previous.weightKg > 0
+            ? Text("Same as last time: \(unit.weightValue(previous.weightKg, fractionDigits: 0...2)) \(unit.weightSpokenUnit) for \(previous.reps) reps")
+            : Text("Same as last time: \(previous.reps) reps"))
         .accessibilityIdentifier("set-picker-previous")
     }
 
