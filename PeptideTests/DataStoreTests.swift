@@ -262,6 +262,59 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(updated?.startDate, Calendar.current.startOfDay(for: Date()))
     }
 
+    func test_restartProtocol_everyThreeDaysOffCadence_dosesStartToday() {
+        for other in store.protocols {
+            store.updateProtocolStatus(id: other.id, to: .paused)
+        }
+        let today = Calendar.current.startOfDay(for: Date())
+        let finished = PeptideProtocol(
+            id: UUID(),
+            name: "Every three days",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(
+                daysOfWeek: [], timesPerDay: 1, preferredTimes: ["12:00 AM"],
+                intervalDays: 3, intervalAnchor: Calendar.current.date(byAdding: .day, value: -4, to: today)!
+            ),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.date(byAdding: .day, value: -4, to: today)!,
+            status: .completed,
+            notes: ""
+        )
+        store.addProtocol(finished)
+
+        XCTAssertTrue(store.restartProtocol(id: finished.id))
+
+        XCTAssertTrue(store.entries.contains {
+            $0.protocolId == finished.id && Calendar.current.isDateInToday($0.date)
+        })
+    }
+
+    func test_restartProtocol_completedEarlierToday_bringsBackTheRestOfTheDay() {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Twice daily",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 2, preferredTimes: ["12:00 AM", "11:59 PM"]),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.date(byAdding: .day, value: -3, to: Date())!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        let todays = { self.store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) } }
+        guard let first = todays().min(by: { $0.date < $1.date }) else {
+            XCTFail("No dose today")
+            return
+        }
+        store.logDose(entryId: first.id, actualDose: nil, actualTime: nil, injectionSite: nil, notes: "")
+        store.updateProtocolStatus(id: proto.id, to: .completed)
+
+        XCTAssertTrue(store.restartProtocol(id: proto.id))
+
+        XCTAssertEqual(todays().count, 2)
+        XCTAssertEqual(todays().filter(\.completed).map(\.id), [first.id])
+    }
+
     func test_restartProtocol_activeProtocolAtFreeCap_restartsCycle() throws {
         StoreService.paywallEnabled = true
         defer { StoreService.paywallEnabled = false }

@@ -71,6 +71,20 @@ struct ProtocolSchedule: Hashable, Codable, Sendable {
         return anchored.isActive(on: date, calendar: calendar)
     }
 
+    /// A copy whose every-N-days cadence counts from `day`, as a fresh
+    /// cycle does. A weekly schedule comes back unchanged.
+    func anchoringInterval(at day: Date) -> ProtocolSchedule {
+        guard isInterval else { return self }
+        return ProtocolSchedule(
+            daysOfWeek: daysOfWeek,
+            timesPerDay: timesPerDay,
+            preferredTimes: preferredTimes,
+            customDose: customDose,
+            intervalDays: intervalDays,
+            intervalAnchor: day
+        )
+    }
+
     /// `preferredTimes` are stored as en_US_POSIX "h:mm a" keys; this
     /// renders one in the user's own clock format ("08:00" on a 24-hour
     /// device). Unparseable keys pass through unchanged.

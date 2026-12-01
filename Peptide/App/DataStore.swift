@@ -663,13 +663,23 @@ final class DataStore {
         guard let index = protocols.firstIndex(where: { $0.id == id }),
               protocols[index].status == .active || !activationExceedsFreeCap(id: id)
         else { return false }
-        protocols[index].startDate = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.startOfDay(for: Date())
+        // Every-N-days cadences count from the new start, so doses
+        // really do start again today.
+        let previous = protocols[index]
+        protocols[index] = previous.with(
+            schedule: previous.schedule.anchoringInterval(at: start),
+            peptideSchedules: previous.peptideSchedules.mapValues { $0.anchoringInterval(at: start) }
+        )
+        protocols[index].startDate = start
         protocols[index].status = .active
         // A fresh cycle starts after any earlier pause, so the old
         // record can't excuse a day of it.
         protocols[index].pausedIntervals = []
         protocols[index].pausedSince = nil
-        appendTodayEntries(for: protocols[index])
+        // Completing earlier today kept the logged doses, so appending
+        // would see "already has today" and skip the rest of the day.
+        regenerateTodayEntriesPreservingLogs(for: protocols[index])
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
