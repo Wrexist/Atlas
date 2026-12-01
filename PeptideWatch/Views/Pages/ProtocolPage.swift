@@ -20,9 +20,13 @@ struct ProtocolPage: View {
                         .foregroundStyle(.secondary)
                 } else {
                     header(data)
-                    ForEach(Array(data.todayEntries.enumerated()), id: \.element.id) { index, entry in
-                        DoseRowView(entry: entry)
-                            .entrance(index)
+                    TimelineView(.everyMinute) { context in
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(data.todayEntries.enumerated()), id: \.element.id) { index, entry in
+                                DoseRowView(entry: entry, now: context.date)
+                                    .entrance(index)
+                            }
+                        }
                     }
                 }
                 stats(data)

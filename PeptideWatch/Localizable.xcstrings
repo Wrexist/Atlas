@@ -1409,6 +1409,16 @@
         }
       }
     },
+    "overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "försenad"
+          }
+        }
+      }
+    },
     "reps": {
       "localizations": {
         "sv": {
