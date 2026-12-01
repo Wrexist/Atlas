@@ -32,6 +32,7 @@ struct MealsSupplementsCard: View {
                 .environment(dataStore)
                 .liquidGlassPresentation()
         }
+        .closesSheetForRouting($showSupplements)
     }
 
     private func list(_ rows: [SupplementEngine.Row]) -> some View {

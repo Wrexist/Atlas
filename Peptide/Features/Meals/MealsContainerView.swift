@@ -100,6 +100,10 @@ struct MealsContainerView: View {
                     .environment(dataStore)
                     .liquidGlassPresentation()
             }
+            .closesSheetsForRouting(isPresenting: showMealPlan || showCoach) {
+                showMealPlan = false
+                showCoach = false
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

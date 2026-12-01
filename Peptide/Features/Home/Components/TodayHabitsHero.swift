@@ -130,6 +130,7 @@ struct TodayHabitsHero: View {
             } onDelete: { _ in }
                 .liquidGlassPresentation()
         }
+        .closesSheetForRouting($addingNew)
     }
 
     private var isPastDay: Bool { day != nil }

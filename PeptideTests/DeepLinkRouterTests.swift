@@ -186,4 +186,54 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertEqual(route("atlas://train").state.selectedTab, .train)
         XCTAssertEqual(route("peptidex://pro").state.presentedPaywall, .deepLink)
     }
+
+    // MARK: - Sheets owned by Today and Meals (E005)
+
+    func test_doseHost_withNoTabSheet_parksEntryAtOnce() {
+        let state = AppState()
+        let id = UUID()
+        DeepLinkRouter.route(XCTUnwrapURL("peptidex://dose/\(id.uuidString)"), appState: state)
+        XCTAssertEqual(state.tabSheetDismissalRequest, 1)
+        XCTAssertEqual(state.pendingDoseLogEntryId, id)
+    }
+
+    func test_doseHost_withTabSheetOpen_parksEntryOnlyAfterSheetCloses() async {
+        let state = AppState()
+        state.tabSheetSettleDelay = .milliseconds(10)
+        let checkIn = UUID()
+        state.reportTabSheet(checkIn, isPresented: true)
+        let id = UUID()
+
+        DeepLinkRouter.route(XCTUnwrapURL("peptidex://dose/\(id.uuidString)"), appState: state)
+
+        XCTAssertEqual(state.tabSheetDismissalRequest, 1)
+        XCTAssertNil(state.pendingDoseLogEntryId,
+                     "A root sheet can't present while Today's check-in is still up")
+
+        state.reportTabSheet(checkIn, isPresented: false)
+        XCTAssertNil(state.pendingDoseLogEntryId, "The check-in is still animating out")
+
+        await waitForLanding { state.pendingDoseLogEntryId == id }
+        XCTAssertEqual(state.pendingDoseLogEntryId, id)
+    }
+
+    func test_route_withTabSheetThatNeverReports_landsAfterTimeout() async {
+        let state = AppState()
+        state.tabSheetReportTimeout = .milliseconds(10)
+        state.reportTabSheet(UUID(), isPresented: true)
+
+        DeepLinkRouter.route(XCTUnwrapURL("peptidex://weekly/current"), appState: state)
+        XCTAssertFalse(state.pendingWeeklyRecap)
+
+        await waitForLanding { state.pendingWeeklyRecap }
+        XCTAssertTrue(state.pendingWeeklyRecap)
+        XCTAssertTrue(state.tabSheetOwners.isEmpty, "A stale owner mustn't hold the next route")
+    }
+
+    /// Polls for up to a second, so a slow simulator doesn't fail the test.
+    private func waitForLanding(_ landed: () -> Bool) async {
+        for _ in 0..<100 where !landed() {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
 }
