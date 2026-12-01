@@ -104,6 +104,11 @@ struct HabitsView: View {
                                     } label: {
                                         Label("Remove one", systemImage: "minus.circle")
                                     }
+                                    Button(role: .destructive) {
+                                        resetCount(row.habit)
+                                    } label: {
+                                        Label("Reset count", systemImage: "arrow.counterclockwise")
+                                    }
                                 }
                                 Button {
                                     editing = .existing(row.habit)
@@ -226,6 +231,15 @@ struct HabitsView: View {
         let today = Date()
         lastHabitTap = HabitTapUndo.record(habit, on: today, in: dataStore) {
             dataStore.removeOneHabitCount(habitId: habit.id, on: today)
+        }
+    }
+
+    /// Clears today's count in one step, as the same habit's chip on
+    /// Today does, with the same Undo toast.
+    private func resetCount(_ habit: Habit) {
+        let today = Date()
+        lastHabitTap = HabitTapUndo.record(habit, on: today, in: dataStore) {
+            dataStore.setHabitEntry(habitId: habit.id, date: today, value: 0)
         }
     }
 
