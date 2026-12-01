@@ -7677,6 +7677,16 @@
         }
       }
     },
+    "Enter the dose your clinician advised. Atlas does not recommend or calculate doses.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ange den dos din läkare har rekommenderat. Atlas rekommenderar eller beräknar inte doser."
+          }
+        }
+      }
+    },
     "Epitalon activates telomerase for telomere maintenance. GHK-Cu stimulates collagen/elastin synthesis and has broad gene-resetting activity. BPC-157 provides systemic cytoprotection. Addresses aging at genetic (telomeres), structural (collagen), and protective levels.": {
       "localizations": {
         "sv": {

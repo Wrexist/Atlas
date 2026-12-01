@@ -212,7 +212,10 @@ struct PeptideScheduleSheet: View {
                     }
                 }
 
-                Text("Enter the dose your clinician advised. The research range above is reference only — Atlas does not recommend or calculate doses.")
+                // Only point at the range when there is one to point at.
+                Text(peptide.dosageRange.isEmpty
+                     ? LocalizedStringKey("Enter the dose your clinician advised. Atlas does not recommend or calculate doses.")
+                     : LocalizedStringKey("Enter the dose your clinician advised. The research range above is reference only — Atlas does not recommend or calculate doses."))
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
