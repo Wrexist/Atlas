@@ -2691,8 +2691,10 @@ final class DataStore {
     /// Set the exact value for a given day. Use for countable habits
     /// where the user wants to type "6 glasses" rather than tap +1
     /// six times. Value 0 = uncompleted (removes the entry to keep
-    /// the storage compact).
-    func setHabitEntry(habitId: UUID, date: Date, value: Int) {
+    /// the storage compact). `target` is the goal a re-created entry
+    /// carries, for an Undo that brings back a day logged under an older
+    /// one; nil uses the habit's current goal.
+    func setHabitEntry(habitId: UUID, date: Date, value: Int, target restoredTarget: Int? = nil) {
         let day = Calendar.current.startOfDay(for: date)
         let habit = profile.habits.first { $0.id == habitId }
         let wasCompleted = habit.map {
@@ -2706,7 +2708,7 @@ final class DataStore {
             profile.habitEntries[idx].value = value
             profile.habitEntries[idx].target = profile.habitEntries[idx].target ?? target
         } else {
-            profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: target))
+            profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: restoredTarget ?? target))
         }
         save()
         if let habit {

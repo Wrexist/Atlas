@@ -326,6 +326,32 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertEqual(store.habitCount(habitId: water.id), 3)
     }
 
+    /// Undoing a reset brings back the count and the goal the day was
+    /// logged under, not the habit's newer goal.
+    func test_habitResetUndo_pastDayUnderOlderGoal_restoresCountAndGoal() throws {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 10)
+        store.addHabit(water)
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        store.setHabitEntry(habitId: water.id, date: yesterday, value: 7)
+        var lowered = water
+        lowered.targetValue = 8
+        store.updateHabit(lowered)
+
+        let reset = try XCTUnwrap(HabitTapUndo.record(lowered, on: yesterday, in: store) {
+            store.setHabitEntry(habitId: water.id, date: yesterday, value: 0)
+        })
+        XCTAssertEqual(reset.current, 0)
+        XCTAssertEqual(reset.target, 10)
+        store.setHabitEntry(habitId: water.id, date: reset.day, value: reset.previous, target: reset.target)
+
+        let entry = store.profile.habitEntries.first {
+            $0.habitId == water.id && Calendar.current.isDate($0.date, inSameDayAs: yesterday)
+        }
+        XCTAssertEqual(entry?.value, 7)
+        XCTAssertEqual(entry?.target, 10)
+    }
+
     func test_removeOneHabitCount_sameDayDuplicateFromSync_stepsDownFromTheShownCount() {
         let store = makeStore()
         let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)
