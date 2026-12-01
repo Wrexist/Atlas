@@ -143,4 +143,40 @@ enum ProtocolAdjustmentEngine {
             return Relocation(peptide: peptide, options: options)
         }
     }
+
+    // MARK: - Spin-off
+
+    /// The protocol a `.createStack` move builds for `peptide`, with its
+    /// schedule, dose, cycle length and wash-out.
+    ///
+    /// It starts today, at the start of the day like every other new
+    /// protocol. Starting it at `source.startDate` would keep the cycle
+    /// position, but the model has one start date for both the cycle and
+    /// the dosing calendar, so every day since then would count as a
+    /// missed dose with no entries under the new id. An every-N-days
+    /// schedule that counted from the source's start keeps doing so, so
+    /// the doses stay on the days the user was already injecting.
+    static func spinOff(
+        _ peptide: Peptide,
+        from source: PeptideProtocol,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> PeptideProtocol {
+        var schedule = source.schedule(for: peptide.id)
+        if schedule.isInterval, schedule.intervalAnchor == nil {
+            schedule = schedule.anchoringInterval(at: calendar.startOfDay(for: source.startDate))
+        }
+        return PeptideProtocol(
+            id: UUID(),
+            name: String(localized: "\(peptide.abbreviation) Solo"),
+            peptides: [peptide],
+            schedule: schedule,
+            peptideDoses: source.peptideDoses.filter { $0.key == peptide.id },
+            cycleLengthWeeks: source.cycleLengthWeeks,
+            washoutWeeks: source.washoutWeeks,
+            startDate: calendar.startOfDay(for: now),
+            status: .active,
+            notes: String(localized: "Spun off from \(source.name).")
+        )
+    }
 }

@@ -141,19 +141,7 @@ struct ProtocolsStackHealthSection: View {
                     deferredPaywall = true
                     continue
                 }
-                let newStack = PeptideProtocol(
-                    id: UUID(),
-                    name: String(localized: "\(move.peptide.abbreviation) Solo"),
-                    peptides: [move.peptide],
-                    schedule: source.schedule(for: move.peptide.id),
-                    peptideDoses: source.peptideDoses.filter { $0.key == move.peptide.id },
-                    cycleLengthWeeks: source.cycleLengthWeeks,
-                    washoutWeeks: source.washoutWeeks,
-                    startDate: Date(),
-                    status: .active,
-                    notes: String(localized: "Spun off from \(source.name).")
-                )
-                dataStore.addProtocol(newStack)
+                dataStore.addProtocol(ProtocolAdjustmentEngine.spinOff(move.peptide, from: source))
             }
         }
         if deferredPaywall { showPaywall = true }
