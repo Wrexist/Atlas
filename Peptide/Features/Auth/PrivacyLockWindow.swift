@@ -22,6 +22,9 @@ final class PrivacyLockWindow {
 
     private init() {}
 
+    /// True while the lock or the privacy cover is up over the app.
+    var isShowing: Bool { shown != nil }
+
     func show(_ cover: Cover, content: some View) {
         guard cover != shown,
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
