@@ -39,6 +39,10 @@ struct MealsContainerView: View {
     /// When the app last left the foreground, so a past day browsed
     /// before then gives way to today on a later return.
     @State private var backgroundedAt: Date?
+    /// The calendar day the diary was drawn for. The days below derive
+    /// from `Date()` while rendering, so a midnight that leaves the offset
+    /// at 0 still has to redraw them, or yesterday keeps showing as today.
+    @State private var today = Calendar.current.startOfDay(for: .now)
     #if DEBUG
     @State private var fixtureRecipe = RecipeFixture.recipe
     #endif
@@ -57,6 +61,7 @@ struct MealsContainerView: View {
                     planningTools
                         .scrollReveal()
                 }
+                .id(today)
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.top, Spacing.lg)
                 .padding(.bottom, Spacing.xxxxl)
@@ -103,6 +108,7 @@ struct MealsContainerView: View {
             case .active:
                 if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { mealDayOffset = 0 }
                 backgroundedAt = nil
+                today = Calendar.current.startOfDay(for: .now)
             default:
                 break
             }
@@ -113,6 +119,7 @@ struct MealsContainerView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in
             mealDayOffset = 0
+            today = Calendar.current.startOfDay(for: .now)
         }
     }
 
@@ -171,11 +178,12 @@ struct MealsContainerView: View {
 
     /// Items at or past their use-by day, flagged so they get eaten.
     private var fridgeBadge: Badge? {
+        // Counts items, not rows, as the Fridge screen's own chip does.
         let soon = fridge.items.filter {
             FridgeEngine.freshness($0.expiresOn, now: .now, calendar: .current).needsUse
-        }.count
+        }.reduce(0) { $0 + $1.count }
         guard soon > 0 else { return nil }
-        return Badge("\(soon) use soon", icon: "clock.fill", tint: AppColor.warning)
+        return Badge("\(soon) to use soon", icon: "clock.fill", tint: AppColor.warning)
     }
 
     /// Same Pro gate as the research chat it reuses: free users get the

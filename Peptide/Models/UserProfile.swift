@@ -142,11 +142,13 @@ extension MeasurementUnit {
     /// "2960 mL".
     /// Takes the exact `Double` total so a 250 mL glass reads "250 mL",
     /// not the 237 mL of its rounded 8 oz.
-    func volumeLabel(_ fluidOunces: Double) -> String {
+    /// `litreDigits` lets a 250 mL step read "3.25 L" where it matters.
+    func volumeLabel(_ fluidOunces: Double, litreDigits: ClosedRange<Int> = 1...1) -> String {
         let value = volumeValue(fluidOunces)
         guard self == .metric else { return "\(value) oz" }
         guard value >= 1_000 else { return "\(value) \(volumeSuffix)" }
-        return "\((Double(value) / 1_000).formatted(.number.precision(.fractionLength(1)))) L"
+        let litres = (Double(value) / 1_000).formatted(.number.precision(.fractionLength(litreDigits)))
+        return String(localized: "\(litres) L")
     }
 
     /// Bare number, for a value shown next to a separate unit suffix.
@@ -301,6 +303,17 @@ struct DailyChecklistGoals: Codable, Hashable, Sendable {
     /// a litre or 16 oz up to 6 L / 200 oz.
     static func waterRange(for unit: MeasurementUnit) -> ClosedRange<Double> {
         unit == .metric ? (500 / 29.5735)...(6_000 / 29.5735) : 16...200
+    }
+
+    /// A stepped goal on the unit's own grid, 250 mL or a whole ounce, so
+    /// stepping from the 100 oz default reads 3.25, 3.5 L rather than
+    /// 3.2, 3.5, 3.7 L.
+    static func snappedWater(_ fluidOunces: Double, for unit: MeasurementUnit) -> Double {
+        let range = waterRange(for: unit)
+        let snapped = unit == .metric
+            ? (fluidOunces * 29.5735 / 250).rounded() * 250 / 29.5735
+            : fluidOunces.rounded()
+        return min(max(snapped, range.lowerBound), range.upperBound)
     }
 
     init(waterFluidOunces: Double, meals: [MealCategory]) {

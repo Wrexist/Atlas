@@ -5,6 +5,9 @@ import SwiftUI
 struct RecipeFavoriteButton: View {
     let recipe: LibraryRecipe
     var diameter: CGFloat = 36
+    /// Called after a tap un-hearts the recipe, so a shelf the card then
+    /// leaves can offer Undo.
+    var onUnfavorited: (() -> Void)?
 
     @Environment(DataStore.self) private var dataStore
 
@@ -14,7 +17,9 @@ struct RecipeFavoriteButton: View {
 
     var body: some View {
         Button {
+            let wasFavorite = isFavorite
             dataStore.toggleFavoriteRecipeWithFeedback(recipe)
+            if wasFavorite { onUnfavorited?() }
         } label: {
             Image(systemName: isFavorite ? "heart.fill" : "heart")
                 .font(AppFont.scaled(diameter * 0.45, weight: .semibold))
