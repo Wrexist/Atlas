@@ -196,7 +196,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld av %3$lld set denna vecka"
+            "value": "%1$@, %2$lld av %3$lld set den här veckan"
           }
         }
       }
@@ -4062,7 +4062,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld av %2$lld set denna vecka"
+            "value": "%1$lld av %2$lld set den här veckan"
           }
         }
       }
@@ -7175,7 +7175,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stäng dagen"
+            "value": "Avsluta dagen"
           }
         }
       }
@@ -9974,7 +9974,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "set denna vecka"
+            "value": "set den här veckan"
           }
         }
       }
@@ -10306,7 +10306,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du planerade det i går kväll"
+            "value": "Du planerade det igår kväll"
           }
         }
       }
@@ -49699,7 +49699,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gick ut i går"
+            "value": "Gick ut igår"
           }
         }
       }
@@ -55360,7 +55360,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld av %3$lld set denna vecka, %4$lld från det här passet"
+            "value": "%1$@, %2$lld av %3$lld set den här veckan, %4$lld från det här passet"
           }
         }
       }
@@ -56221,7 +56221,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doser och påminnelser börjar igen i dag."
+            "value": "Doser och påminnelser börjar igen idag."
           }
         }
       }
@@ -57178,7 +57178,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inget loggat i dag"
+            "value": "Inget loggat idag"
           }
         }
       }
@@ -57962,7 +57962,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inte än i dag"
+            "value": "Inte än idag"
           }
         }
       }
