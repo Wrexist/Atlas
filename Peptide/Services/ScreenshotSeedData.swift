@@ -82,12 +82,12 @@ enum ScreenshotSeedData {
                 schedule: ProtocolSchedule(
                     daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
                     timesPerDay: 2,
-                    preferredTimes: ["9:00 AM", "2:00 PM"]
+                    preferredTimes: ["9:00 AM", "6:00 PM"]
                 ),
                 cycleLengthWeeks: 4,
                 startDate: weekAgo,
                 status: .active,
-                notes: "Intranasal — 2× daily, focus blocks."
+                notes: "Intranasal — morning focus, evening wind-down."
             ),
             PeptideProtocol(
                 id: UUID(),

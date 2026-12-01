@@ -116,7 +116,7 @@ struct WeeklySummaryToggleRow: View {
         }
         return canNotify
             ? Text("\(Self.deliveryTime, format: .dateTime.weekday(.wide).hour().minute()) — your week in one recap")
-            : Text("On — it shows on Today on Sundays and Mondays. Turn on notifications for the Sunday reminder.")
+            : Text("Shows on Today, Sunday and Monday. Allow notifications for a reminder.")
     }
 
     private func refreshNotificationStatus() async {

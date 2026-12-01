@@ -16,6 +16,7 @@ struct AboutSection: View {
     }
 
     private static let privacyURL = URL.staticHTTPS("https://wrexist.github.io/Atlas/privacy.html")
+    private static let logoSize: CGFloat = 56
 
     var body: some View {
         GlassCard {
@@ -71,7 +72,19 @@ struct AboutSection: View {
                 HStack {
                     Spacer()
                     VStack(spacing: Spacing.xs) {
-                        MilestoneArtwork(size: 32, style: .emblem, isActive: false, playsOnArrival: false)
+                        // The app icon itself, the way iOS shows it: inside
+                        // a small emblem its dark glass mark all but vanished
+                        // on a dark card. The rim keeps the dark square's
+                        // edge visible in dark mode.
+                        Image("AtlasLogo")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: Self.logoSize, height: Self.logoSize)
+                            .clipShape(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+                                    .strokeBorder(AppColor.glassBorder, lineWidth: 0.5)
+                            }
                             .accessibilityHidden(true)
 
                         Text("Atlas")

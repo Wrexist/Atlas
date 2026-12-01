@@ -1468,16 +1468,6 @@
         }
       }
     },
-    "%@ · Atlas Score": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Atlas-poäng"
-          }
-        }
-      }
-    },
     "%@ · goal %lld h": {
       "localizations": {
         "sv": {
@@ -7529,6 +7519,16 @@
         }
       }
     },
+    "Days kept this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar klarade den här veckan"
+          }
+        }
+      }
+    },
     "Decide tonight, and tomorrow starts without choices.": {
       "localizations": {
         "sv": {
@@ -9573,6 +9573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Semax uppreglerar BDNF för neuroplasticitet. Selank modulerar GABA för stresstålighet. TA1 överbryggar neuro-immun samverkan genom att förstärka T-cellsfunktion som stöder immunövervakningen i CNS. Täcker hjärna–immunaxeln."
+          }
+        }
+      }
+    },
+    "Shows on Today, Sunday and Monday. Allow notifications for a reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas på Idag, söndag och måndag. Tillåt aviseringar för en påminnelse."
           }
         }
       }
@@ -57227,16 +57237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inget att upprepa"
-          }
-        }
-      }
-    },
-    "On — it shows on Today on Sundays and Mondays. Turn on notifications for the Sunday reminder.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "På – den visas på Idag på söndagar och måndagar. Slå på aviseringar för söndagspåminnelsen."
           }
         }
       }

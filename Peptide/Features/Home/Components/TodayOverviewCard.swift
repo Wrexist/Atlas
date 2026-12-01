@@ -44,8 +44,9 @@ struct TodayOverviewCard: View {
 
     // MARK: - Stats grid
 
-    /// One row that splits its width between the tiles shown, so a lone
-    /// minimum-day tile spans the card instead of leaving half of it empty.
+    /// One row that splits its width between the tiles shown. A lone
+    /// minimum-day tile spans the card and lays out wide, so its text
+    /// fills the width instead of leaving most of the tile empty.
     private var statsGrid: some View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             if snapshot.calorieTarget == nil {
@@ -110,6 +111,7 @@ struct TodayOverviewCard: View {
             tint: AppColor.accentPrimary,
             footnote: minimumFootnote,
             progress: minimum.weekProgress,
+            layout: snapshot.calorieTarget == nil ? .stacked : .wide,
             accessibilityLabel: minimum.metThisWeek > 0
                 ? String(localized: "Minimum day, \(minimum.shownThisWeek) of \(MinimumDay.weeklyGoal) days this week. \(minimumFootnote)")
                 : String(localized: "Minimum day. \(minimumFootnote)")
@@ -127,7 +129,7 @@ struct TodayOverviewCard: View {
         case .start: String(localized: "Do the minimum to count today")
         case .newWeek: String(localized: "New week. Start with the minimum")
         case .newDay: String(localized: "New day. Do the minimum")
-        case .keepGoing: String(localized: "this week")
+        case .keepGoing: String(localized: "Days kept this week")
         }
     }
 

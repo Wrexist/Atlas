@@ -7,6 +7,8 @@ struct NowCard: View {
     let input: NowActionEngine.Input
     let onAction: (NowActionEngine.Kind) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         TimelineView(.everyMinute) { context in
             content(
@@ -82,8 +84,10 @@ struct NowCard: View {
             onAction(action.kind)
         } label: {
             HStack(spacing: Spacing.md) {
+                // The glyph sits in a fixed hit-target column, so it stops
+                // growing at xxxLarge like IconTile's.
                 Image(systemName: action.kind.systemImage)
-                    .font(AppFont.scaled(16, weight: .medium))
+                    .font(AppFont.scaled(16, weight: .medium, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(width: Spacing.minimumHitTarget)
                     .accessibilityHidden(true)

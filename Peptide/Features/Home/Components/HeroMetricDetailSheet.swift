@@ -496,7 +496,9 @@ struct HeroMetricDetailSheet: View {
         }
         .padding(.vertical, Spacing.lg)
         .frame(maxWidth: .infinity)
-        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
+        // They sit straight on the sheet beside the explainer, so they
+        // take its card surface; the inset well is for rows inside a card.
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value)

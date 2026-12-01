@@ -66,21 +66,24 @@ struct ExportSection: View {
     }
 
     /// The protocol CSV is empty for anyone not running a protocol, so it
-    /// only shows for those who are.
+    /// only shows for those who are. The buttons share the row equally
+    /// rather than hugging their titles and leaving a ragged gap.
     @ViewBuilder
     private var primaryExports: some View {
         if !dataStore.protocols.isEmpty {
-            GlassButton(title: "CSV", icon: "tablecells", style: .secondary) {
+            GlassButton(title: "CSV", icon: "tablecells", style: .secondary, fillsRow: true) {
                 isPro ? exportCSV() : (showPaywall = true)
             }
         }
 
-        GlassButton(title: isPreparingBackup ? "Preparing…" : "Backup", icon: "externaldrive.fill", style: .secondary) {
+        GlassButton(title: isPreparingBackup ? "Preparing…" : "Backup", icon: "externaldrive.fill", style: .secondary,
+                    fillsRow: true) {
             isPro ? exportJSON() : (showPaywall = true)
         }
         .disabled(isPreparingBackup)
 
-        GlassButton(title: isPreparingPDF ? "Preparing…" : "PDF", icon: "doc.richtext", style: .secondary) {
+        GlassButton(title: isPreparingPDF ? "Preparing…" : "PDF", icon: "doc.richtext", style: .secondary,
+                    fillsRow: true) {
             isPro ? exportPDF() : (showPaywall = true)
         }
         .disabled(isPreparingPDF)
