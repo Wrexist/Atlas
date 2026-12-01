@@ -20,6 +20,7 @@ import SwiftUI
 struct TrainOverviewView: View {
     @Binding var scrollPosition: ScrollPosition
     @Environment(DataStore.self) private var dataStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var library = ExerciseLibrary.shared
     /// Finished sessions, newest first, capped like the History list:
     /// the recent row, calendar, period maps and regularity.
@@ -37,6 +38,9 @@ struct TrainOverviewView: View {
     /// `refresh()` runs (i.e. when sessions actually change).
     @State private var frequencies: [AnatomicalMuscle: Double] = [:]
     @State private var weekSummary = TrainWeekSummary.empty
+    /// The day the cached engine output was built for, so a tab left open
+    /// across midnight (or a Monday) rebuilds instead of showing yesterday.
+    @State private var refreshedDay = Calendar.current.startOfDay(for: .now)
     /// All-time per-muscle volume + 12-week training regularity for the
     /// "Muscle gains" card. Memoised alongside `frequencies` — same
     /// O(sessions × exercises × muscles) scan, same refresh cadence.
@@ -137,6 +141,14 @@ struct TrainOverviewView: View {
             await library.load()
             routineStore.load()
             refresh()
+        }
+        // The notification doesn't promise main-thread delivery.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in refreshIfDayChanged() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshIfDayChanged() }
         }
         .onChange(of: selectedPeriod) { _, _ in
             AppAnimation.with(AppAnimation.springSmooth) { refreshFrequencies() }
@@ -340,6 +352,12 @@ struct TrainOverviewView: View {
         )
         trainingContextCaption = Self.trainingContextCaption(for: sessions)
         weekSummary = TrainWeekSummary.make(from: sessions, calendar: .current)
+        refreshedDay = Calendar.current.startOfDay(for: .now)
+    }
+
+    private func refreshIfDayChanged() {
+        guard Calendar.current.startOfDay(for: .now) != refreshedDay else { return }
+        refresh()
     }
 
     /// Newest first, without the in-progress workout: a minimized
