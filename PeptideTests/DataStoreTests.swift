@@ -62,6 +62,21 @@ final class DataStoreTests: XCTestCase {
         XCTAssertFalse(store.entries.contains { $0.protocolId == protocolId })
     }
 
+    func test_deleteProtocol_removesItsJournalNotesOnly() {
+        guard let proto = store.protocols.first else {
+            XCTFail("No protocols in store")
+            return
+        }
+        let otherID = UUID()
+        store.saveProtocolNote(ProtocolNote(protocolID: proto.id, body: "Felt flat"))
+        store.saveProtocolNote(ProtocolNote(protocolID: otherID, body: "Keep"))
+
+        store.deleteProtocol(id: proto.id)
+
+        XCTAssertTrue(store.protocolNotes(for: proto.id).isEmpty)
+        XCTAssertEqual(store.protocolNotes(for: otherID).map(\.body), ["Keep"])
+    }
+
     func test_updateProtocolStatus_changesStatus() {
         guard let proto = store.protocols.first(where: { $0.status == .active }) else {
             XCTFail("No active protocols")

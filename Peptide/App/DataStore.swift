@@ -597,6 +597,9 @@ final class DataStore {
         pendingEntryDeletions.formUnion(removedEntryIDs)
         protocols.removeAll { $0.id == id }
         entries.removeAll { $0.protocolId == id }
+        // Its journal notes go too: the timeline that shows them is gone,
+        // and they are the user's own words about their health.
+        profile.protocolNotes.removeAll { $0.protocolID == id }
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
