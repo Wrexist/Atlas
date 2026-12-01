@@ -85,6 +85,12 @@ struct BarcodeScanFlow: View {
     @State private var showScanLimitPaywall = false
     /// Camera access was declined (not restricted), so Settings can fix it.
     @State private var cameraDenied = false
+    /// Screen Time or a profile blocks the camera; Settings can't lift it.
+    @State private var cameraRestricted = false
+    /// The GTIN forms of a lookup that failed on the network, so "Try
+    /// again" re-runs it instead of dropping the code. Nil for any other
+    /// error on the shared error card.
+    @State private var retryableLookup: [String]?
     @State private var storeService = StoreService.shared
 
     private enum Phase: Equatable {
@@ -324,16 +330,16 @@ struct BarcodeScanFlow: View {
                 .font(AppFont.title2)
                 .foregroundStyle(AppColor.textPrimary)
 
-            if let errorText {
-                // Camera was denied (or the device is unsupported) —
-                // tell the user why they landed on manual entry so they
-                // can re-enable in Settings or just type the code.
-                Text(errorText)
+            if let manualEntryNote {
+                // Camera was denied or restricted — tell the user why
+                // they landed on manual entry so they can re-enable it in
+                // Settings or just type the code.
+                Text(manualEntryNote)
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.warning)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Spacing.lg)
-            } else {
+            } else if !BarcodeScannerView.canScan {
                 Text("This device can't open the live scanner, so enter the digits manually.")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
@@ -729,7 +735,7 @@ struct BarcodeScanFlow: View {
                     manualBarcode = ""
                     errorText = nil
                     resetScanResults()
-                    phase = BarcodeScannerView.canScan ? .scanning : .manualEntry
+                    phase = lastInputWasTyped || !canUseCamera ? .manualEntry : .scanning
                 }
             }
             .padding(.top, Spacing.sm)
@@ -887,7 +893,7 @@ struct BarcodeScanFlow: View {
                 GlassButton(title: anotherCodeTitle, style: .primary) {
                     errorText = nil
                     resetScanResults()
-                    phase = lastInputWasTyped || !BarcodeScannerView.canScan ? .manualEntry : .scanning
+                    phase = lastInputWasTyped || !canUseCamera ? .manualEntry : .scanning
                 }
                 GlassButton(title: "Scan meal photo", icon: "camera.fill", style: .secondary) {
                     onRequestPhotoFallback()
@@ -1003,15 +1009,9 @@ struct BarcodeScanFlow: View {
                     openSettingsButton
                 }
 
-                GlassButton(title: "Try again", style: .primary) {
-                    errorText = nil
-                    product = nil
-                    manualBarcode = ""
-                    resetScanResults()
-                    phase = BarcodeScannerView.canScan ? .scanning : .manualEntry
-                }
+                GlassButton(title: "Try again", style: .primary, action: tryAgain)
 
-                if BarcodeScannerView.canScan {
+                if canUseCamera {
                     GlassButton(title: "Type the code", icon: "keyboard", style: .secondary) {
                         errorText = nil
                         product = nil
@@ -1069,6 +1069,43 @@ struct BarcodeScanFlow: View {
 
     // MARK: - Actions
 
+    /// The live scanner is usable: the device has one and the camera is
+    /// allowed. Otherwise every "scan again" lands on manual entry.
+    private var canUseCamera: Bool {
+        BarcodeScannerView.canScan && !cameraDenied && !cameraRestricted
+    }
+
+    /// Why manual entry is showing: the last error, else a blocked camera.
+    /// Nil only when the device itself can't scan.
+    private var manualEntryNote: String? {
+        if let errorText { return errorText }
+        if cameraDenied {
+            return String(localized: "Camera access is off. Enable it in Settings to scan barcodes, or type a code below.")
+        }
+        if cameraRestricted {
+            return String(localized: "The camera is restricted on this device. Type the code below instead.")
+        }
+        return nil
+    }
+
+    /// A failed lookup runs again with the same code, typed or scanned;
+    /// any other error goes back to where the code came from.
+    private func tryAgain() {
+        errorText = nil
+        if let candidates = retryableLookup {
+            retryableLookup = nil
+            resetScanResults()
+            phase = .lookingUp
+            lookupTask?.cancel()
+            lookupTask = Task { await lookupProduct(candidates: candidates) }
+            return
+        }
+        product = nil
+        manualBarcode = ""
+        resetScanResults()
+        phase = lastInputWasTyped || !canUseCamera ? .manualEntry : .scanning
+    }
+
     private func preflightCheck() async {
         #if DEBUG
         if BarcodeDrinkFixture.isRequested {
@@ -1090,11 +1127,10 @@ struct BarcodeScanFlow: View {
         case .granted:
             phase = BarcodeScannerView.canScan ? .scanning : .manualEntry
         case .denied, .restricted:
+            // Settings can't lift a Screen Time or profile restriction;
+            // `manualEntryNote` says which one it is.
             cameraDenied = outcome == .denied
-            // Settings can't lift a Screen Time or profile restriction.
-            errorText = cameraDenied
-                ? String(localized: "Camera access is off. Enable it in Settings to scan barcodes, or type a code below.")
-                : String(localized: "The camera is restricted on this device. Type the code below instead.")
+            cameraRestricted = outcome == .restricted
             phase = .manualEntry
         }
     }
@@ -1107,6 +1143,7 @@ struct BarcodeScanFlow: View {
         guard phase == .scanning || phase == .manualEntry else { return }
         resetScanResults()
         lastInputWasTyped = typed
+        retryableLookup = nil
 
         // Classification is pure string work, so deciding here rather
         // than inside the network task keeps a QR code from flashing the
@@ -1125,11 +1162,10 @@ struct BarcodeScanFlow: View {
     }
 
     /// OCR fallback: load the picked image, run on-device text
-    /// recognition, parse the panel, hand the synthetic
-    /// `ScannedProduct` to the existing review flow. The result
-    /// carries an `ocr:<uuid>` synthetic barcode so it doesn't pollute
-    /// the OFF cache or the recents row, and history-based portion
-    /// restore is intentionally skipped (each OCR scan is unique).
+    /// recognition, parse the panel, hand the `ScannedProduct` to the
+    /// existing review flow. Like a package read, the label is filed
+    /// under the barcode that wasn't found, so the next scan of it opens
+    /// this product instead of "not found" again.
     private func runOCR(on item: PhotosPickerItem) async {
         do {
             guard
@@ -1143,7 +1179,9 @@ struct BarcodeScanFlow: View {
                 }
                 return
             }
-            let recognised = try await NutritionLabelOCR.recognize(image: image)
+            let barcode = await MainActor.run { lastBarcode }
+            let recognised = try await NutritionLabelOCR.recognize(image: image, barcode: barcode)
+            await OpenFoodFactsService.shared.remember(recognised)
             await MainActor.run {
                 product = recognised
                 portion = recognised.defaultPortion
@@ -1202,6 +1240,7 @@ struct BarcodeScanFlow: View {
                     await MainActor.run {
                         errorText = lookupError.errorDescription
                         phase = (lookupError == .notFound) ? .notFound : .error
+                        if lookupError != .notFound { retryableLookup = candidates }
                         BarcodeHaptics.lookupFailure()
                         if lookupError == .notFound {
                             // A clean miss means the barcode scanned fine
@@ -1219,6 +1258,7 @@ struct BarcodeScanFlow: View {
                 AppLog.diagnostics.error("Barcode lookup failed: \(error.localizedDescription, privacy: .public)")
                 await MainActor.run {
                     errorText = String(localized: "Couldn't look up this product. Check your connection and try again.")
+                    retryableLookup = candidates
                     phase = .error
                     BarcodeHaptics.lookupFailure()
                 }
@@ -1287,6 +1327,9 @@ struct BarcodeScanFlow: View {
                 let filled = SmartFoodLogic.product(result, fillingFrom: scan)
                 nutritionEstimatedByAI = !result.hasNutrition && filled.hasNutrition
                 product = filled
+                if !productFromMyFoods, let named = SmartFoodLogic.record(result, namedAs: filled) {
+                    Task { await OpenFoodFactsService.shared.remember(named) }
+                }
             }
         }
     }
@@ -1294,6 +1337,7 @@ struct BarcodeScanFlow: View {
     private func openPackageCamera() async {
         let outcome = await CameraAuthorization.resolve()
         cameraDenied = outcome == .denied
+        cameraRestricted = outcome == .restricted
         if outcome == .granted {
             isShowingPackageCamera = true
         } else {
@@ -1556,7 +1600,7 @@ struct BarcodeScanFlow: View {
         manualBarcode = ""
         manualOverride = nil
         portion = .grams(100)
-        phase = BarcodeScannerView.canScan ? .scanning : .manualEntry
+        phase = canUseCamera ? .scanning : .manualEntry
         // Refresh the row so the product the user just scanned shows
         // up next time. The cache write happens during the OFF fetch,
         // so by now the new entry is on disk.

@@ -40,6 +40,19 @@ final class MealScanRecoveryTests: XCTestCase {
         XCTAssertNil(try MealScanDraftStore(url: url).load())
     }
 
+    func test_draftWithRecordedCorrections_relaunch_keepsThemForUndo() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "draft.json")
+        let fix = ScanCorrection(seen: "spaghetti", seenGrams: 250, loggedAs: "Fullkornspasta", grams: 180,
+                                 brand: nil, date: Date(timeIntervalSince1970: 200))
+        var value = draft()
+        value.recordedCorrections = [ScanCorrectionMemory.Recorded(inserted: fix, removed: [])]
+        try MealScanDraftStore(url: url).save(value)
+        let reopened = try XCTUnwrap(MealScanDraftStore(url: url).load())
+        XCTAssertEqual(reopened.recordedCorrections, value.recordedCorrections)
+    }
+
     func testCorruptDraftIsNotSilentlyRemovedAndWriteFailureThrows() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

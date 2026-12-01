@@ -34,6 +34,28 @@ enum TableDishReader {
         }
     }
 
+    /// A kept dish moved between Food and Drinks on the table: its diary
+    /// line follows, as `Reading.entry` sorted it when it was kept. A drink
+    /// portions in mL and a light one adds water; food adds none.
+    static func entry(_ entry: MealEntry, sortedAs kind: DishKind) -> MealEntry {
+        guard let components = entry.components else { return entry }
+        let sorted = components.map { component -> MealFoodComponent in
+            var copy = component
+            copy.isDrink = kind == .drink ? true : nil
+            return copy
+        }
+        let water = sorted.compactMap { component -> Double? in
+            guard component.isDrink == true,
+                  component.per100g.calories <= ScannedProduct.hydratingCaloriesPer100ml,
+                  component.grams.isFinite, component.grams > 0 else { return nil }
+            return component.grams
+        }
+        var resorted = entry
+        resorted.components = sorted
+        resorted.waterMillilitres = water.isEmpty ? nil : water.reduce(0, +)
+        return resorted
+    }
+
     /// Steers the model toward one dish rather than a scene.
     static let hint = "One dish cut out of a photo of a shared table, on a plain background."
 

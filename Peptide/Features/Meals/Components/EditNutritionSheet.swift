@@ -117,13 +117,13 @@ struct EditNutritionSheet: View {
 
     /// Calories implied by the macros (4 / 4 / 9 kcal per gram).
     private var macroCalories: Int {
-        4 * (Int(protein) ?? 0) + 4 * (Int(carbs) ?? 0) + 9 * (Int(fat) ?? 0)
+        4 * (MacroInput.parse(protein) ?? 0) + 4 * (MacroInput.parse(carbs) ?? 0) + 9 * (MacroInput.parse(fat) ?? 0)
     }
 
     /// A soft check, not a gate: labels round and fibre/alcohol skew the
     /// sum, so only a gap over 15% is worth pointing out.
     private var macrosDisagree: Bool {
-        guard let kcal = Int(calories), kcal > 0 else { return false }
+        guard let kcal = MacroInput.parse(calories), kcal > 0 else { return false }
         return Double(abs(kcal - macroCalories)) > Double(kcal) * 0.15
     }
 

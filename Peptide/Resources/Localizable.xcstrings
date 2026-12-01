@@ -181,12 +181,32 @@
         }
       }
     },
+    "%@, %@, per 100 milliliters:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, per 100 milliliter:"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld sets this week": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$lld av %3$lld set denna vecka"
+          }
+        }
+      }
+    },
+    "%@, per 100 milliliters:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, per 100 milliliter:"
           }
         }
       }
@@ -5523,6 +5543,16 @@
         }
       }
     },
+    "7-fast average %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt för 7 fastor: %@"
+          }
+        }
+      }
+    },
     "8 oz": {
       "localizations": {
         "sv": {
@@ -6500,6 +6530,16 @@
         }
       }
     },
+    "Add your height and age in Profile to plan calories from a weekly rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till din längd och ålder i Profil för att planera kalorier utifrån en veckotakt"
+          }
+        }
+      }
+    },
     "Ahead of plan (%@ a week)": {
       "localizations": {
         "sv": {
@@ -6816,6 +6856,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa uppskattade maxlyft per pass, från set med upp till 12 reps. Den streckade linjen är där du började."
+          }
+        }
+      }
+    },
+    "Box moved to the freezer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lådan flyttad till frysen"
           }
         }
       }
@@ -7362,6 +7412,16 @@
         }
       }
     },
+    "Decrease milliliters": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minska milliliter"
+          }
+        }
+      }
+    },
     "Deep sleep": {
       "localizations": {
         "sv": {
@@ -7572,6 +7632,16 @@
         }
       }
     },
+    "Enter the nutrition values per 100 millilitres of this drink. Portion math at log time scales these up or down automatically.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ange näringsvärdena per 100 milliliter av drycken. Portionsberäkningen vid loggning skalar dem automatiskt upp eller ner."
+          }
+        }
+      }
+    },
     "Epitalon activates telomerase for telomere maintenance. GHK-Cu stimulates collagen/elastin synthesis and has broad gene-resetting activity. BPC-157 provides systemic cytoprotection. Addresses aging at genetic (telomeres), structural (collagen), and protective levels.": {
       "localizations": {
         "sv": {
@@ -7588,6 +7658,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Epitalon för telomerunderhåll, GHK-Cu för vävnadsregeneration, BPC-157 för organskydd, TA1 för föryngring av immunsystemet (tymusfunktionen avtar med åldern). Täcker åldrandets fyra pelare: genetisk, strukturell, skyddande och immunologisk."
+          }
+        }
+      }
+    },
+    "Estimated per 100 mL by Atlas AI.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppskattat per 100 ml av Atlas AI."
           }
         }
       }
@@ -7930,6 +8010,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Immunmodulering"
+          }
+        }
+      }
+    },
+    "Increase milliliters": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öka milliliter"
           }
         }
       }
@@ -8755,6 +8845,16 @@
         }
       }
     },
+    "Per 100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 ml"
+          }
+        }
+      }
+    },
     "Phone away, lights out soon": {
       "localizations": {
         "sv": {
@@ -8971,6 +9071,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta bort vatten"
+          }
+        }
+      }
+    },
+    "Removed from favorites": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borttaget från favoriter"
           }
         }
       }
@@ -50034,16 +50144,6 @@
         }
       }
     },
-    "%lld use soon": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ät snart"
-          }
-        }
-      }
-    },
     "In your fridge": {
       "localizations": {
         "sv": {
@@ -55431,6 +55531,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ångra byte"
+          }
+        }
+      }
+    },
+    "≈ %lld mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %lld ml"
           }
         }
       }

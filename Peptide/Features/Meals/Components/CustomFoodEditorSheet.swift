@@ -211,10 +211,10 @@ struct CustomFoodEditorSheet: View {
                     macroField(title: "Fiber",    text: $fiber,    suffix: "g",    focus: .fiber, optional: true)
                     macroField(title: "Sugars",   text: $sugars,   suffix: "g",    focus: .sugars, optional: true)
                 } header: {
-                    Text("Per 100 g")
+                    Text(macroHeader)
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text("Enter the nutrition values per 100 grams of this food. Portion math at log time scales these up or down automatically.")
+                        Text(macroFootnote)
                         if let inputProblem, inputProblem != .servingOutOfRange {
                             Text(inputProblem.message)
                                 .foregroundStyle(AppColor.warning)
@@ -226,7 +226,7 @@ struct CustomFoodEditorSheet: View {
                 }
 
                 Section {
-                    macroField(title: "Serving size", text: $servingGrams, suffix: "g", focus: .servingGrams, optional: true)
+                    macroField(title: "Serving size", text: $servingGrams, suffix: servingUnit, focus: .servingGrams, optional: true)
                     TextField("Label (e.g. \"1 cup\", \"1 slice\")", text: $servingLabel)
                         .focused($focused, equals: .servingLabel)
                         .textInputAutocapitalization(.words)
@@ -368,7 +368,23 @@ struct CustomFoodEditorSheet: View {
     }
 
     private var priceFootnote: LocalizedStringKey {
-        draftFood.servingGrams == nil ? "Estimated per 100 g by Atlas AI." : "Estimated per serving by Atlas AI."
+        guard draftFood.servingGrams == nil else { return "Estimated per serving by Atlas AI." }
+        return isDrink == true ? "Estimated per 100 mL by Atlas AI." : "Estimated per 100 g by Atlas AI."
+    }
+
+    /// A drink's label and portions are per millilitre, not per gram.
+    private var macroHeader: LocalizedStringKey {
+        isDrink == true ? "Per 100 mL" : "Per 100 g"
+    }
+
+    private var macroFootnote: LocalizedStringKey {
+        isDrink == true
+            ? "Enter the nutrition values per 100 millilitres of this drink. Portion math at log time scales these up or down automatically."
+            : "Enter the nutrition values per 100 grams of this food. Portion math at log time scales these up or down automatically."
+    }
+
+    private var servingUnit: String {
+        isDrink == true ? String(localized: "mL") : "g"
     }
 
     /// The food as currently typed, for live previews like the price row.
