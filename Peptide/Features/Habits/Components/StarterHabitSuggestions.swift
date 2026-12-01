@@ -98,8 +98,8 @@ struct StarterHabitSuggestions: View {
 /// starter with an add glyph, so every option is visible without a sideways
 /// scroll. Presentational — the parent supplies `onPick`.
 struct StarterHabitList: View {
-    /// Five rows fill the empty tab without scrolling; the supplement starter
-    /// stays one tap in, in the editor.
+    /// Five rows fill the empty tab without scrolling, so the supplement
+    /// starter is left to Today's chip row, which lists every starter.
     var templates: [HabitTemplate] = Array(HabitTemplate.starters.prefix(5))
     let onPick: (HabitTemplate) -> Void
 
