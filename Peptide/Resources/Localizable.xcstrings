@@ -6861,6 +6861,17 @@
         }
       }
     },
+    "Best weeks": {
+      "comment": "Habit history stat: a times-per-week habit's longest run, counted in weeks.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa veckor"
+          }
+        }
+      }
+    },
     "BPC-157 and TB-500 accelerate tissue repair through complementary mechanisms (VEGF/NO and actin regulation). CJC-1295/Ipamorelin elevate GH for systemic anabolism and protein synthesis. Four non-overlapping pathways supporting training recovery.": {
       "localizations": {
         "sv": {
@@ -9745,6 +9756,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vecka %lld i din plan: förslagen har lättare vikter och färre reps den här veckan."
+          }
+        }
+      }
+    },
+    "Week streak": {
+      "comment": "Habit history stat: a times-per-week habit's current run, counted in weeks.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckosvit"
           }
         }
       }

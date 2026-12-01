@@ -154,8 +154,11 @@ struct HabitEditSheet: View {
     private func historyCard(_ history: History) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(spacing: Spacing.lg) {
-                stat(value: history.summary.currentStreak, label: "Streak")
-                stat(value: history.summary.bestStreak, label: "Best")
+                // A times-per-week habit's streaks count weeks, as its
+                // row says; the summary was built from the saved schedule.
+                let inWeeks = editing?.schedule.countsStreakInWeeks == true
+                stat(value: history.summary.currentStreak, label: inWeeks ? "Week streak" : "Streak")
+                stat(value: history.summary.bestStreak, label: inWeeks ? "Best weeks" : "Best")
                 stat(value: history.summary.totalCompletedDays, label: "Days done")
                 Spacer(minLength: 0)
             }
