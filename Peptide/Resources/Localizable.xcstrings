@@ -392,6 +392,17 @@
         }
       }
     },
+    "%@ is %@ from your last weigh-in. Open Atlas to check it and log it.": {
+      "comment": "Notification body when a weigh-in reply differs a lot from the last weigh-in. The first value is the typed weight, the second the difference.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ skiljer sig %@ från din senaste vägning. Öppna Atlas för att kontrollera den och logga den."
+          }
+        }
+      }
+    },
     "%@ is %lld weeks past its cycle": {
       "localizations": {
         "en": {

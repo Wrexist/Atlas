@@ -133,6 +133,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                     await Self.reportUnreadableWeight()
                     return
                 }
+                // The in-app sheet asks for a second look at a jump this
+                // big; with no sheet here, send the user to it instead.
+                if let jump = DailyReminderEngine.unusualWeightJump(kilograms, history: dataStore.dedupedWeightHistory) {
+                    await Self.reportUnusualWeight(kilograms, jump: jump, unit: dataStore.profile.bodyMetrics.unit)
+                    return
+                }
                 dataStore.logWeight(kg: kilograms)
                 dataStore.flushPendingSave()
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
@@ -235,6 +241,20 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             id: "weigh-in-unread",
             title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
             body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
+            deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
+    private static func reportUnusualWeight(_ kilograms: Double, jump: Double, unit: MeasurementUnit) async {
+        let typed = unit.weightLabel(kilograms, fractionDigits: 1)
+        let change = unit.weightLabel(jump, fractionDigits: 1)
+        await postNotice(
+            id: "weigh-in-unusual",
+            title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
+            body: String(
+                localized: "\(typed) is \(change) from your last weigh-in. Open Atlas to check it and log it.",
+                comment: "Notification body when a weigh-in reply differs a lot from the last weigh-in. The first value is the typed weight, the second the difference."
+            ),
             deeplink: QuickAction.logWeight.url?.absoluteString
         )
     }
