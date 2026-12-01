@@ -92,7 +92,12 @@ struct NumberWheel<Value: Hashable>: View {
             guard value != centred else { return }
             AppAnimation.with(AppAnimation.springSnappy) { centred = value }
         }
-        .appSensoryFeedback(.selection, trigger: centred)
+        // Tick only for rows a finger moves past; a programmatic turn
+        // (Previous, a step button, VoiceOver) passes every row in
+        // between and would play a burst.
+        .appSensoryFeedback(.selection, trigger: centred) { _, _ in
+            phase == .interacting || phase == .decelerating
+        }
         .accessibilityElement()
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(Text(label(selection)))

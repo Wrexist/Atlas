@@ -17,6 +17,8 @@ struct IconTile: View {
     var size: CGFloat = 40
     var silhouette: Silhouette = .rounded
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     init(_ systemName: String, size: CGFloat = 40, silhouette: Silhouette = .rounded) {
         self.init(glyph: .system(systemName), size: size, silhouette: silhouette)
     }
@@ -28,7 +30,10 @@ struct IconTile: View {
     }
 
     var body: some View {
-        GlyphImage(glyph: glyph, size: size * 0.4, weight: .medium)
+        // The tile is a fixed size, so its glyph stops growing at
+        // xxxLarge instead of spilling past the face.
+        GlyphImage(glyph: glyph, size: size * 0.4, weight: .medium,
+                   dynamicTypeSize: min(dynamicTypeSize, .xxxLarge))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(AppColor.textPrimary)
             .frame(width: size, height: size)
