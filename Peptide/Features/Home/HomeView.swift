@@ -1861,16 +1861,23 @@ struct HomeView: View {
         }
     }
 
-    /// Monday's recap of the week just finished: the cached one, or —
-    /// when Today wasn't opened on Sunday — one generated for that week
-    /// now. Nothing shows if the week had too little to recap.
+    /// Monday's recap of the week just finished: the cached one while
+    /// it still matches that week, or one generated for it now. Nothing shows if the week had too little to recap.
     private func loadLastWeekRecap(dayInWeek: Date) async {
         let service = WeeklySummaryService.shared
         guard service.isAvailable(profile: dataStore.profile) else {
             weeklySummaryState = nil
             return
         }
-        if let cached = service.cached(in: dataStore.profile, for: dayInWeek) {
+        // A summary written on Sunday predates that evening's doses, so
+        // it is reused only while the finished week still reads the same.
+        if let cached = service.cachedIfFresh(
+            profile: dataStore.profile,
+            protocols: dataStore.protocols,
+            entries: dataStore.entries,
+            workoutDates: dataStore.recentWorkoutDates(),
+            referenceDate: dayInWeek
+        ) {
             weeklySummaryState = .ready(cached)
             return
         }
