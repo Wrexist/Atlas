@@ -8800,7 +8800,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utanför rekommenderade %@ per vecka"
+            "value": "Utanför de rekommenderade %@ per vecka"
           }
         }
       }
@@ -8870,7 +8870,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välj en takt för att planera kalorierna efter veckotakt"
+            "value": "Välj en veckotakt att planera kalorierna efter"
           }
         }
       }
@@ -16764,7 +16764,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slutför ett arbetsset för att tända dina muskler."
+            "value": "Slutför ett arbetsset så lyser musklerna upp."
           }
         }
       }
@@ -25626,7 +25626,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maskiner och kabel"
+            "value": "Maskiner och kabeldrag"
           }
         }
       }
@@ -55430,7 +55430,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bäst match"
+            "value": "Bästa matchning"
           }
         }
       }
@@ -55510,7 +55510,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bytte från %@"
+            "value": "Bytt från %@"
           }
         }
       }
@@ -56054,7 +56054,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avslutades"
+            "value": "Slutade"
           }
         }
       }
@@ -57490,7 +57490,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visas när du tjänar Atlas Score eller sätter ett måldatum"
+            "value": "Visas när du har samlat Atlas-poäng eller satt ett måldatum"
           }
         }
       }
@@ -57700,7 +57700,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En fjärdedel klar"
+            "value": "En fjärdedel klart"
           }
         }
       }
@@ -57892,7 +57892,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minimum klart"
+            "value": "Minimum uppnått"
           }
         }
       }
@@ -57902,7 +57902,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minimum inte klart"
+            "value": "Minimum inte uppnått"
           }
         }
       }
