@@ -601,10 +601,19 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(countAfterFirst, countAfterSecond)
     }
 
+    /// Noon today, so an activation pinned to it and one a day later never
+    /// straddle midnight however long the test runs. `Calendar.current`
+    /// because that is the calendar `handleAppActivation` keys its
+    /// revision day on.
+    private func activationNoon() throws -> Date {
+        try XCTUnwrap(Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()))
+    }
+
     func test_handleAppActivation_afterDayChange_incrementsRevision() throws {
-        store.handleAppActivation()
+        let now = try activationNoon()
+        store.handleAppActivation(now: now)
         let before = store.revision
-        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: now))
 
         store.handleAppActivation(now: tomorrow)
 
@@ -613,9 +622,10 @@ final class DataStoreTests: XCTestCase {
     }
 
     func test_handleAppActivation_afterDayChange_incrementsTrainingRevision() throws {
-        store.handleAppActivation()
+        let now = try activationNoon()
+        store.handleAppActivation(now: now)
         let before = store.trainingRevision
-        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: now))
 
         store.handleAppActivation(now: tomorrow)
 
@@ -623,11 +633,12 @@ final class DataStoreTests: XCTestCase {
                           "The Train overview's week and 7-day map must refresh on a new day")
     }
 
-    func test_handleAppActivation_sameDay_keepsTrainingRevision() {
-        store.handleAppActivation()
+    func test_handleAppActivation_sameDay_keepsTrainingRevision() throws {
+        let now = try activationNoon()
+        store.handleAppActivation(now: now)
         let before = store.trainingRevision
 
-        store.handleAppActivation()
+        store.handleAppActivation(now: now.addingTimeInterval(60))
 
         XCTAssertEqual(store.trainingRevision, before)
     }
