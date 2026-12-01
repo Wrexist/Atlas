@@ -141,7 +141,7 @@ struct DoseLoggingSheet: View {
                                             }
                                             .font(AppFont.caption2)
                                             .fontWeight(.semibold)
-                                            .foregroundStyle(isSelected ? AppColor.accentLight : AppColor.textSecondary)
+                                            .foregroundStyle(isSelected ? AppColor.accentInkOnWash : AppColor.textSecondary)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, Spacing.sm)
                                             .frame(minHeight: Spacing.minimumHitTarget)

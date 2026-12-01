@@ -158,7 +158,7 @@ struct SupplementEditSheet: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(isSelected ? AppColor.accentLight : AppColor.textSecondary)
+            .foregroundStyle(isSelected ? AppColor.accentInkOnWash : AppColor.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.md)
             .frame(minHeight: Spacing.minimumHitTarget)
