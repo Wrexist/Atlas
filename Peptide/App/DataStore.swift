@@ -1142,7 +1142,8 @@ final class DataStore {
     }
 
     /// Days with anything logged: a taken dose, a meal, a weigh-in, a
-    /// habit tick or a finished workout. Profile used to count dose days
+    /// habit tick, a finished workout, water or a finished fast (counted
+    /// on the day it ended, when it was logged). Profile used to count dose days
     /// only, so someone who trains and logs food read 0. Reads the
     /// workout history (a SwiftData fetch on a cache miss), so views
     /// read it in a task, not in `body`.
@@ -1153,9 +1154,11 @@ final class DataStore {
         let habits = profile.habitEntries.filter { $0.value > 0 }.map(\.date)
         let workouts = finishedWorkoutHistory().map(\.startedAt)
         let checkIns = profile.outcomeHistory.map(\.date)
+        let water = profile.dailyConsumption.values.filter { $0.waterOz > 0 }.map(\.date)
+        let fasts = FastingStore.shared.sessions.compactMap(\.endedAt)
         let supplementDays = profile.supplements.flatMap(\.takenDays)
         return LoggedDaysEngine.count(
-            doses + meals + weights + habits + workouts + checkIns,
+            doses + meals + weights + habits + workouts + checkIns + water + fasts,
             dayKeys: supplementDays
         )
     }
