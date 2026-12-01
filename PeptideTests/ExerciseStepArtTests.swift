@@ -193,7 +193,7 @@ final class ExerciseStepArtTests: XCTestCase {
     }
 
     func test_exerciseWithoutPictures_returnsNone() {
-        XCTAssertTrue(ExerciseStepArt.assetNames(for: "Arm_Circles").isEmpty)
+        XCTAssertTrue(ExerciseStepArt.assetNames(for: "Clean_and_Jerk").isEmpty)
     }
 
     func test_illustratedExercise_thumbnailIsTheMiddleStep() {
@@ -201,6 +201,6 @@ final class ExerciseStepArtTests: XCTestCase {
     }
 
     func test_exerciseWithoutPictures_hasNoThumbnail() {
-        XCTAssertNil(ExerciseStepArt.thumbnailName(for: "Arm_Circles"))
+        XCTAssertNil(ExerciseStepArt.thumbnailName(for: "Clean_and_Jerk"))
     }
 }
