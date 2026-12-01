@@ -163,4 +163,34 @@ final class DailyReminderEngineTests: XCTestCase {
         s.save(defaults: defaults)
         XCTAssertEqual(DailyReminderSettings.load(training: nil, defaults: defaults), s)
     }
+
+    // MARK: - Weigh-in typo check
+
+    private func weight(_ kg: Double, on date: Date) -> WeightEntry {
+        WeightEntry(date: date, kg: kg)
+    }
+
+    func test_weightJump_typoInRange_isFlagged() {
+        let history = [weight(82.4, on: monday(7).addingTimeInterval(-86_400))]
+        let jump = DailyReminderEngine.unusualWeightJumpKilograms(28.2, history: history, now: monday(8), calendar: calendar)
+        XCTAssertEqual(jump ?? 0, 54.2, accuracy: 0.001)
+    }
+
+    func test_weightJump_normalDayToDayChange_isNotFlagged() {
+        let history = [weight(82.4, on: monday(7).addingTimeInterval(-86_400))]
+        XCTAssertNil(DailyReminderEngine.unusualWeightJumpKilograms(82.9, history: history, now: monday(8), calendar: calendar))
+    }
+
+    func test_weightJump_fixingTodaysTypo_comparesWithTheDayBefore() {
+        let history = [
+            weight(82.0, on: monday(7).addingTimeInterval(-86_400)),
+            weight(28.2, on: monday(7)),
+        ]
+        XCTAssertNil(DailyReminderEngine.unusualWeightJumpKilograms(82.4, history: history, now: monday(8), calendar: calendar))
+    }
+
+    func test_weightJump_noEarlierWeighIn_isNotFlagged() {
+        let history = [weight(82.0, on: monday(7))]
+        XCTAssertNil(DailyReminderEngine.unusualWeightJumpKilograms(60, history: history, now: monday(8), calendar: calendar))
+    }
 }

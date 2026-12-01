@@ -49,6 +49,15 @@ final class ProgramDayEngineTests: XCTestCase {
 
     // MARK: - Day one
 
+    func test_beforeEveningWeighIn_morningOfTheDayBefore_isTrue() {
+        XCTAssertTrue(ProgramDayEngine.isBeforeEveningWeighIn(plan, on: date(2026, 12, 31, hour: 9), calendar: calendar))
+    }
+
+    func test_beforeEveningWeighIn_eveningBeforeOrDayOne_isFalse() {
+        XCTAssertFalse(ProgramDayEngine.isBeforeEveningWeighIn(plan, on: date(2026, 12, 31, hour: 17), calendar: calendar))
+        XCTAssertFalse(ProgramDayEngine.isBeforeEveningWeighIn(plan, on: date(2027, 1, 1, hour: 9), calendar: calendar))
+    }
+
     func test_dayOneWindow_includesEveBeforeAndDayAfter() {
         XCTAssertTrue(ProgramDayEngine.isDayOneWindow(plan, on: date(2026, 12, 31, hour: 21), calendar: calendar))
         XCTAssertTrue(ProgramDayEngine.isDayOneWindow(plan, on: date(2027, 1, 2), calendar: calendar))

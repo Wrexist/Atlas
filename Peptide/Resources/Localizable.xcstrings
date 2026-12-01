@@ -7271,6 +7271,17 @@
         }
       }
     },
+    "Counts from %@ tonight or tomorrow morning": {
+      "comment": "Training period start sheet: the day-1 weigh-in can't be logged yet. The value is a clock time, e.g. 17:00.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknas från %@ i kväll eller i morgon bitti"
+          }
+        }
+      }
+    },
     "Crash details only — never health data": {
       "localizations": {
         "sv": {
@@ -10277,6 +10288,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden."
+          }
+        }
+      }
+    },
+    "Your minimum-day count never goes down. Once a month, a missed day is covered for your streaks by itself.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antalet minimidagar minskar aldrig. En gång i månaden täcks en missad dag automatiskt för dina sviter."
           }
         }
       }
@@ -57692,16 +57713,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "A missed day never resets anything. When a streak would break, your monthly freeze covers the day by itself.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En missad dag nollställer aldrig något. Om en svit skulle brytas täcker månadens frysning dagen av sig själv."
           }
         }
       }

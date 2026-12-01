@@ -47,6 +47,13 @@ enum ProgramDayEngine {
             ?? on(dayOneGraceDays).min { $0.date < $1.date }
     }
 
+    /// True on the day before day 1, before the evening: a weigh-in made
+    /// now wouldn't count as day 1's yet.
+    static func isBeforeEveningWeighIn(_ plan: ProgramPlan, on date: Date, calendar: Calendar) -> Bool {
+        dayIndex(of: date, in: plan, calendar: calendar) == -dayOneLeadDays
+            && calendar.component(.hour, from: date) < eveningStartHour
+    }
+
     /// Change in kilograms from day 1's weigh-in to the latest one on or
     /// before `date`. Nil until a later day has its own weigh-in.
     static func weightChange(_ history: [WeightEntry], plan: ProgramPlan, on date: Date, calendar: Calendar) -> Double? {
