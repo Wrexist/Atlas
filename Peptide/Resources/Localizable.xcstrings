@@ -5474,12 +5474,12 @@
         }
       }
     },
-    "+%lld points this week": {
+    "+%lld points in the last 7 days": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "+%lld poäng den här veckan"
+            "value": "+%lld poäng de senaste 7 dagarna"
           }
         }
       }
@@ -8556,6 +8556,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ingen låda"
+          }
+        }
+      }
+    },
+    "No current streak, best %lld": {
+      "comment": "VoiceOver for a streak tile after a run broke: the best run still shows.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen pågående svit, bäst %lld"
           }
         }
       }

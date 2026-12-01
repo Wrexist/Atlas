@@ -119,7 +119,9 @@ struct AtlasProgressView: View {
             }
 
             if week > 0 {
-                Text("+\(week) points this week")
+                // A rolling window, not the Monday-to-Sunday week the
+                // recap uses, so it says so.
+                Text("+\(week) points in the last 7 days")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.streak)
             }
@@ -203,8 +205,15 @@ struct AtlasProgressView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             Text(label) + Text(verbatim: ": ")
-                + (current > 0 ? Text("^[\(current) day](inflect: true) streak, best \(best)") : Text("New start"))
+                + streakAccessibilityText(current: current, best: best)
         )
+    }
+
+    /// Says what the tile shows: after a broken run, the best one still
+    /// stands, and "New start" only when there has been none.
+    private func streakAccessibilityText(current: Int, best: Int) -> Text {
+        if current > 0 { return Text("^[\(current) day](inflect: true) streak, best \(best)") }
+        return best > 0 ? Text("No current streak, best \(best)") : Text("New start")
     }
 
     // MARK: - Consistency
