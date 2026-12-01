@@ -20,6 +20,7 @@ struct WeeklyPrepView: View {
         case prep
         case dishes([PrepDish])
         case batch(PrepBoxBatch)
+        case box(PrepBoxBatch)
     }
 
     private var calendar: Calendar { .current }
@@ -290,6 +291,7 @@ struct WeeklyPrepView: View {
             case .prep: prep.unfinishPrep(calendar: calendar)
             case .dishes(let dishes): prep.setDishes(dishes, calendar: calendar)
             case .batch(let batch): prep.restoreBatch(batch, calendar: calendar)
+            case .box(let batch): prep.putBackOne(batch, calendar: calendar)
             }
         }
         Haptics.impact(.light)
@@ -301,8 +303,9 @@ struct WeeklyPrepView: View {
     }
 
     private func discard(_ batch: PrepBoxBatch) {
-        AppAnimation.with(AppAnimation.springSnappy) { prep.removeOne(batch.id) }
+        AppAnimation.with(AppAnimation.springSnappy) { prep.removeOne(batch.id, calendar: calendar) }
         Haptics.impact(.light)
+        presentToast("Box thrown out", undo: .box(batch))
     }
 
     private func discardAll(_ batch: PrepBoxBatch) {

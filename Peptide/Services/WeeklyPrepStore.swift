@@ -151,9 +151,15 @@ final class WeeklyPrepStore {
     }
 
     /// Eaten or thrown out: one box fewer.
-    func removeOne(_ batchID: UUID) {
+    func removeOne(_ batchID: UUID, now: Date = .now, calendar: Calendar = .current) {
         boxes = WeeklyPrepEngine.removingOne(from: boxes, id: batchID)
-        boxesChanged()
+        boxesChanged(now: now, calendar: calendar)
+    }
+
+    /// One box thrown out by mistake goes back into its batch.
+    func putBackOne(_ batch: PrepBoxBatch, now: Date = .now, calendar: Calendar = .current) {
+        boxes = WeeklyPrepEngine.returningOne(batch, to: boxes)
+        boxesChanged(now: now, calendar: calendar)
     }
 
     /// Past its eat-by: the whole batch goes in one tap.

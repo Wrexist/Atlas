@@ -485,6 +485,35 @@ final class WeeklyPrepStoreTests: XCTestCase {
         XCTAssertEqual(store.boxes, [batch], "a second restore adds nothing")
     }
 
+    func test_removeOne_thenPutBack_restoresTheCount() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let batch = try XCTUnwrap(store.boxes.first)
+        XCTAssertEqual(batch.count, 2)
+
+        store.removeOne(batch.id, now: date(day: 27), calendar: calendar)
+        store.putBackOne(batch, now: date(day: 27), calendar: calendar)
+
+        XCTAssertEqual(store.boxes, [batch])
+    }
+
+    func test_removeLastBox_thenPutBack_bringsTheBatchBack() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let batch = try XCTUnwrap(store.boxes.first)
+        store.removeOne(batch.id, now: date(day: 27), calendar: calendar)
+        let last = try XCTUnwrap(store.boxes.first)
+
+        store.removeOne(last.id, now: date(day: 27), calendar: calendar)
+        XCTAssertTrue(store.boxes.isEmpty)
+        store.putBackOne(last, now: date(day: 27), calendar: calendar)
+
+        XCTAssertEqual(store.boxes.map(\.id), [batch.id])
+        XCTAssertEqual(store.boxes.first?.count, 1)
+    }
+
     func test_setDishes_bringsBackHandSetBoxCounts() {
         let (defaults, suite) = scratchDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
