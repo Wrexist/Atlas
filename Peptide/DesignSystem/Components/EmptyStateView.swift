@@ -70,11 +70,14 @@ struct EmptyStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
+                    // Capped with the title so the body never outgrows
+                    // the headline above it.
                     Text(message)
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
                 .padding(.horizontal, Spacing.sm)
                 .accessibilityElement(children: .combine)

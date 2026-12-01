@@ -70,7 +70,7 @@ struct GlassButton: View {
     }
 
     private var label: some View {
-        HStack(spacing: Spacing.sm) {
+        HStack(spacing: fillsRow ? Spacing.xs : Spacing.sm) {
             // Beside a title wrapped to several lines the glyph centres on
             // a middle line and splits the sentence, so it is left out.
             if let icon, !dynamicTypeSize.isAccessibilitySize {
@@ -90,7 +90,7 @@ struct GlassButton: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: isFullWidth || fillsRow ? .infinity : nil)
-        .padding(.horizontal, isFullWidth ? Spacing.xl : Spacing.md)
+        .padding(.horizontal, isFullWidth ? Spacing.xl : (fillsRow ? Spacing.sm : Spacing.md))
         .padding(.vertical, Spacing.md)
         .frame(minHeight: Spacing.minimumHitTarget)
         .foregroundStyle(foregroundColor)
