@@ -322,7 +322,7 @@ private struct DoseWindowLockView: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .heavy))
                         .accessibilityHidden(true)
-                    Text("Log")
+                    Text(attributes.entryIds.count > 1 ? "Log all" : "Log")
                         .font(.system(size: 14, weight: .heavy))
                 }
                 .foregroundStyle(labelColor(on: accent, in: colorScheme))
