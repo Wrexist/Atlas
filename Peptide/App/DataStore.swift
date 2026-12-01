@@ -1882,9 +1882,13 @@ final class DataStore {
     }
 
     /// Sets the day's check-in mood from the Biology journal, so the
-    /// check-in stays the one record of how the user felt.
-    func logMood(_ mood: Int, on date: Date = Date()) {
-        logOutcome(LifestyleDataLogic.outcome(settingMood: mood, on: date, in: profile))
+    /// check-in stays the one record of how the user felt. Returns false,
+    /// saving nothing, when the day has no check-in to update.
+    @discardableResult
+    func logMood(_ mood: Int, on date: Date = Date()) -> Bool {
+        guard let entry = LifestyleDataLogic.outcome(settingMood: mood, on: date, in: profile) else { return false }
+        logOutcome(entry)
+        return true
     }
 
     /// Today's check-in if the user has filled one in already, else
