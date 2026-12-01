@@ -376,6 +376,23 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(rate), 0.5, accuracy: 0.0001)
     }
 
+    func test_summary_targetLoweredBelowTodaysCount_capsTodayValueAtTarget() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let today = utc.date(from: DateComponents(year: 2025, month: 10, day: 20, hour: 9))!
+        let habit = makeHabit(target: 5)
+        let entries = HabitsService.restampingTargets(
+            [HabitEntry(habitId: habit.id, date: today, value: 7, target: 8, calendar: utc)],
+            habitId: habit.id, from: 8, to: 5, on: today, calendar: utc
+        )
+
+        let summary = HabitsService.summary(for: habit, entries: entries, on: today, calendar: utc)
+
+        XCTAssertEqual(summary.todayValue, 5)
+        XCTAssertEqual(summary.todayTarget, 5)
+        XCTAssertTrue(summary.isCompletedToday)
+    }
+
     // MARK: - Streak freeze
 
     func test_currentStreak_frozenDayBridgesMissedDueDay() {

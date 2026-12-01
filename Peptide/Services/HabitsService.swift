@@ -53,8 +53,10 @@ enum HabitsService {
         let todayEntry = habitEntries
             .filter { calendar.isDate($0.date, inSameDayAs: today) }
             .max { $0.value < $1.value }
-        let todayValue = todayEntry?.value ?? 0
         let target = todayEntry.map { entryTarget($0, habit: habit) } ?? habit.targetValue ?? 1
+        // Capped like a tap is: lowering the goal mid-day re-stamps the
+        // day's target but keeps its count, which would read "7/5".
+        let todayValue = min(todayEntry?.value ?? 0, target)
         let isCompletedToday = todayValue >= target
         let progress = min(1.0, Double(todayValue) / Double(target))
         let completed = completedDays(habit: habit, entries: habitEntries, calendar: calendar)
