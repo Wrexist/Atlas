@@ -73,7 +73,7 @@ struct PrivacySummaryView: View {
                 PrivacyRow(row: .init(
                     icon: "sparkles",
                     title: "AI features ask first.",
-                    detail: "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Turning sharing off also turns off the weekly recap."
+                    detail: "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary, and from Biology a summary of your Biological Age signals with two weeks of check-in moods and journal notes. Turning sharing off also turns off the weekly recap."
                 ))
                 if aiConsentGranted {
                     GlassButton(title: "Turn off AI data sharing", style: .secondary, isFullWidth: true) {
@@ -133,7 +133,7 @@ struct PrivacySummaryView: View {
         .init(
             icon: "network.slash",
             title: "No user-data backend.",
-            detail: "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages — to answer your request."
+            detail: "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods and journal notes — to answer your request."
         ),
         .init(
             icon: "ladybug.fill",

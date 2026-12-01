@@ -122,7 +122,9 @@ struct RestoreBackupSheet: View {
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
             ForEach(restorePoints) { info in
-                SafetyCopyRow(info: info) { validateSnapshot(info) }
+                SafetyCopyRow(info: info, hint: "Shows what this restore point holds before restoring it") {
+                    validateSnapshot(info)
+                }
                     .contextMenu {
                         ShareLink(item: info.url) {
                             Label("Share", systemImage: "square.and.arrow.up")
@@ -145,7 +147,9 @@ struct RestoreBackupSheet: View {
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
             ForEach(snapshots) { info in
-                SafetyCopyRow(info: info) { validateSnapshot(info) }
+                SafetyCopyRow(info: info, hint: "Shows what this safety copy holds before restoring it") {
+                    validateSnapshot(info)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -452,6 +456,7 @@ private struct BackupSummaryCard: View {
 
 private struct SafetyCopyRow: View {
     let info: BackupSnapshotService.Info
+    let hint: LocalizedStringKey
     let onTap: () -> Void
 
     var body: some View {
@@ -485,7 +490,7 @@ private struct SafetyCopyRow: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityHint(Text("Shows what this safety copy holds before restoring it"))
+        .accessibilityHint(Text(hint))
     }
 }
 

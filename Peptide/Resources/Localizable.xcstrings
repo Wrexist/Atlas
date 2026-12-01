@@ -6755,6 +6755,16 @@
         }
       }
     },
+    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary, and from Biology a summary of your Biological Age signals with two weeks of check-in moods and journal notes. Turning sharing off also turns off the weekly recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar och journalanteckningar. Stänger du av delningen stängs även veckosammanfattningen av."
+          }
+        }
+      }
+    },
     "Ask about your Biological Age…": {
       "localizations": {
         "sv": {
@@ -7126,16 +7136,6 @@
         }
       }
     },
-    "Camera unavailable": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kameran är inte tillgänglig"
-          }
-        }
-      }
-    },
     "Check Health access": {
       "localizations": {
         "sv": {
@@ -7152,16 +7152,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kolesterol"
-          }
-        }
-      }
-    },
-    "Choose avatar": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Välj avatar"
           }
         }
       }
@@ -7437,16 +7427,6 @@
         }
       }
     },
-    "Data export": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dataexport"
-          }
-        }
-      }
-    },
     "Day 1": {
       "localizations": {
         "sv": {
@@ -7493,16 +7473,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Djupsömn"
-          }
-        }
-      }
-    },
-    "Default schedule": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standardschema"
           }
         }
       }
@@ -7583,16 +7553,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör incheckningen"
-          }
-        }
-      }
-    },
-    "Dose times": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dostider"
           }
         }
       }
@@ -7914,7 +7874,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gå upp"
+            "value": "Gå upp i vikt"
           }
         }
       }
@@ -8375,7 +8335,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gå ner"
+            "value": "Gå ner i vikt"
           }
         }
       }
@@ -8395,7 +8355,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hålla vikten"
+            "value": "Behåll vikten"
           }
         }
       }
@@ -9171,16 +9131,6 @@
         }
       }
     },
-    "Recent logs": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senaste loggar"
-          }
-        }
-      }
-    },
     "Redundant GHS-R1a activation. Both have unfavorable side effect profiles (cortisol, prolactin). Combining them worsens these without proportional efficacy gain.": {
       "localizations": {
         "sv": {
@@ -9615,16 +9565,6 @@
         }
       }
     },
-    "Sync complete": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synkningen är klar"
-          }
-        }
-      }
-    },
     "Systemic action — injection site less important than BPC-157": {
       "localizations": {
         "sv": {
@@ -9821,16 +9761,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Använd Ipamorelin ensamt (selektivt, ingen höjning av kortisol/prolaktin) tillsammans med en GHRH-analog som CJC-1295 i stället."
-          }
-        }
-      }
-    },
-    "Use library": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Använd bibliotek"
           }
         }
       }
@@ -12964,16 +12894,6 @@
         }
       }
     },
-    "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages — to answer your request.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas har ingen server som lagrar dina loggar. AI-funktioner du använder skickar bara det som behövs – en måltidsbild, veckosnitt – för att besvara din förfrågan."
-          }
-        }
-      }
-    },
     "Atlas Score: level %lld, %@ tier, %lld points. %lld to the next level.": {
       "localizations": {
         "sv": {
@@ -14781,6 +14701,16 @@
         }
       }
     },
+    "Camera unavailable": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameran är inte tillgänglig"
+          }
+        }
+      }
+    },
     "Camera access is off for Atlas. Turn it on in Settings, or import a photo.": {
       "localizations": {
         "sv": {
@@ -15311,6 +15241,16 @@
         }
       }
     },
+    "Choose avatar": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj avatar"
+          }
+        }
+      }
+    },
     "Choose a muscle": {
       "localizations": {
         "sv": {
@@ -15727,6 +15667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dospåminnelser"
+          }
+        }
+      }
+    },
+    "Dose times": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostider"
           }
         }
       }
@@ -16460,6 +16410,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sparas på den här enheten före varje återställning."
+          }
+        }
+      }
+    },
+    "Shows what this restore point holds before restoring it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar vad återställningspunkten innehåller innan den återställs"
           }
         }
       }
@@ -18718,6 +18678,16 @@
         }
       }
     },
+    "Data export": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dataexport"
+          }
+        }
+      }
+    },
     "Data behind it": {
       "localizations": {
         "sv": {
@@ -18904,6 +18874,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standardtid för vila"
+          }
+        }
+      }
+    },
+    "Default schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardschema"
           }
         }
       }
@@ -31978,6 +31958,16 @@
         }
       }
     },
+    "Recent logs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senaste loggar"
+          }
+        }
+      }
+    },
     "Recent trend": {
       "localizations": {
         "sv": {
@@ -37203,6 +37193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synka mellan enheter"
+          }
+        }
+      }
+    },
+    "Sync complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synkningen är klar"
           }
         }
       }
@@ -46909,6 +46909,16 @@
         }
       }
     },
+    "Use library": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd bibliotek"
+          }
+        }
+      }
+    },
     "Use lighter": {
       "localizations": {
         "sv": {
@@ -49411,6 +49421,16 @@
         }
       }
     },
+    "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods and journal notes — to answer your request.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas har ingen server som lagrar dina loggar. AI-funktioner du använder skickar bara det som behövs – en måltidsbild, veckosnitt, en sammanfattning av kost eller biologisk ålder med humör från de senaste incheckningarna och journalanteckningar – för att besvara din förfrågan."
+          }
+        }
+      }
+    },
     "Counts as": {
       "localizations": {
         "sv": {
@@ -51638,16 +51658,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtning (HRV)"
-          }
-        }
-      }
-    },
-    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Turning sharing off also turns off the weekly recap.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Stänger du av delningen stängs även veckosammanfattningen av."
           }
         }
       }

@@ -522,7 +522,8 @@ private struct TurnBubble: View {
             return String(localized: "Assistant is typing")
         }
         let speaker = turn.role == .user ? String(localized: "You") : String(localized: "Assistant")
-        return "\(speaker): \(turn.content)"
+        // The rendered text, so VoiceOver doesn't read the Markdown syntax.
+        return "\(speaker): \(String(renderedContent.characters))"
     }
 
     /// Claude answers in Markdown; render inline emphasis, code and links
