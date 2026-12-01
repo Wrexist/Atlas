@@ -468,8 +468,14 @@ private struct CircularNutritionView: View {
         Gauge(value: entry.progress) {
             Image(systemName: "fork.knife")
         } currentValueLabel: {
-            Text(entry.signedHeadline)
-                .foregroundStyle(entry.isOver ? WidgetPalette.over : Color.primary)
+            // A check, not the eaten total: the bare figure elsewhere
+            // means kcal left, so "2,100" on a full gauge read as that.
+            if entry.budget == .reached {
+                Image(systemName: "checkmark")
+            } else {
+                Text(entry.signedHeadline)
+                    .foregroundStyle(entry.isOver ? WidgetPalette.over : Color.primary)
+            }
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
