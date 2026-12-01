@@ -391,17 +391,19 @@ struct FridgeItemEditor: View {
     }
 
     /// An edited row going into the freezer gets its freezer date, as
-    /// "Move to freezer" on the row does, unless the date was set here.
+    /// "Move to freezer" on the row does; one taken out to thaw gets a
+    /// fresh date for its new place; one moved back gets its own date
+    /// again. A date set here is left alone.
     private func placeChanged(_ place: FridgePlace) {
-        guard let item, place == .freezer, item.place != .freezer, !dateSetHere else {
+        guard let item, !dateSetHere else {
             seedDate()
             return
         }
-        let frozen = FridgeEngine.freezerExpiry(
-            from: hasDate ? expiresOn : nil, product: baseProduct, now: .now, calendar: calendar
+        let moved = FridgeEngine.movedExpiry(
+            of: item, to: place, product: baseProduct, pantryKey: pantryKey, now: .now, calendar: calendar
         )
-        hasDate = frozen != nil
-        if let frozen { expiresOn = frozen }
+        hasDate = moved != nil
+        if let moved { expiresOn = moved }
     }
 
     /// A date from how long the saved product kept in this place last time,
@@ -515,8 +517,14 @@ struct FridgeItemEditor: View {
             let found = try await OpenFoodFactsService.shared.fetch(barcode: code)
             name = found.name
             brand = found.brand ?? ""
-            if let grams = found.packageGrams { amount = "\(Int(grams.rounded())) g" }
-            per100g = found.nutritionMissing ? per100g : found.per100g
+            // A different product starts clean; a re-scan of the same one
+            // keeps what the database lacks.
+            if let grams = found.packageGrams {
+                amount = "\(Int(grams.rounded())) g"
+            } else if replacesBase {
+                amount = ""
+            }
+            per100g = found.nutritionMissing ? (replacesBase ? nil : per100g) : found.per100g
             imageURL = found.imageURL
             barcode = found.barcode
             keyPicked = false
@@ -524,7 +532,11 @@ struct FridgeItemEditor: View {
             status = nil
         } catch {
             barcode = code
-            if replacesBase { imageURL = nil }
+            if replacesBase {
+                imageURL = nil
+                per100g = nil
+                amount = ""
+            }
             status = String(localized: "That barcode isn't in Open Food Facts. Name it yourself or take a photo.")
         }
     }

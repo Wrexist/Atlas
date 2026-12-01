@@ -63,7 +63,7 @@ struct FridgeCookCard: View {
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.98))
 
-            if suggestion.recipe.mealPrep {
+            if WeeklyPrepEngine.isCandidate(suggestion.recipe) {
                 prepButton(suggestion.recipe)
             }
         }

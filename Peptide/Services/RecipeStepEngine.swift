@@ -183,7 +183,11 @@ enum RecipeStepEngine {
     private static let timerPattern: String = {
         let words = numberWords.keys.sorted { $0.count > $1.count }.joined(separator: "|")
         let amount = #"(\d+(?:[.,]\d+)?(?:\s*[½¼¾])?|[½¼¾]|"# + words + ")"
-        let unit = "(minuter|minuten|minutes|minute|minut|min|timmar|timme|timmen|hours|hour|sekunder|seconds|sek|sec)"
-        return #"(?<![\p{L}\d])"# + amount + #"(?:\s*(?:–|-|to|till)\s*"# + amount + #")?\s*"# + unit + #"(?!\p{L})"#
+        // Definite plurals first ("de sista 12 minuterna"), and "3 more
+        // minutes" reads like the Swedish "3 minuter till".
+        let unit = "(minuterna|minuter|minuten|minutes|minute|minut|min|timmarna|timmar|timme|timmen|hours|hour"
+            + "|sekunderna|sekunder|seconds|sek|sec)"
+        return #"(?<![\p{L}\d])"# + amount + #"(?:\s*(?:–|-|to|till)\s*"# + amount + #")?\s*"#
+            + #"(?:(?:more|further|extra)\s+)?"# + unit + #"(?!\p{L})"#
     }()
 }

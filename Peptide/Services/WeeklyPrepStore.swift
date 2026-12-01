@@ -64,6 +64,7 @@ final class WeeklyPrepStore {
 
     /// Puts `recipe` in place of `recipeID`, or adds it when `recipeID` is nil.
     func replace(_ recipeID: String?, with recipe: LibraryRecipe, now: Date = .now, calendar: Calendar = .current) {
+        guard WeeklyPrepEngine.isCandidate(recipe) else { return }
         update(now: now, calendar: calendar) { plan in
             guard !plan.recipeIDs.contains(recipe.id) else { return }
             let dish = PrepDish(recipeID: recipe.id, servings: recipe.servings)
@@ -214,6 +215,12 @@ final class WeeklyPrepStore {
     func freezeOne(_ batchID: UUID, now: Date = .now) {
         boxes = WeeklyPrepEngine.freezingOne(from: boxes, id: batchID, at: now)
         boxesChanged()
+    }
+
+    /// A box moved to the freezer by mistake goes back to the fridge.
+    func unfreezeOne(_ batch: PrepBoxBatch, now: Date = .now, calendar: Calendar = .current) {
+        boxes = WeeklyPrepEngine.unfreezingOne(batch, from: boxes)
+        boxesChanged(now: now, calendar: calendar)
     }
 
     private func boxesChanged(now: Date = .now, calendar: Calendar = .current) {
