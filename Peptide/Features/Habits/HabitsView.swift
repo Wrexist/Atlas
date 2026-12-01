@@ -256,7 +256,9 @@ struct HabitsView: View {
         let next = habits.map { habit in
             let summary = HabitsService.summary(for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays)
             let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
-            let days = HabitsService.heatmap(for: habit, entries: entries, dayCount: 182)
+            let days = HabitsService.heatmap(
+                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays, dayCount: 182
+            )
             let columns = HabitsService.heatmapColumns(from: days)
             return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)
         }

@@ -8019,6 +8019,16 @@
         }
       }
     },
+    "Habit heatmap. %lld of %lld days completed, %lld covered by a streak freeze.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Värmekarta för vanor. %lld av %lld dagar klara, %lld täckta av en svitfrysning."
+          }
+        }
+      }
+    },
     "How has it moved over the last 90 days?": {
       "localizations": {
         "sv": {
@@ -8877,6 +8887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PEGylerad för förlängd halveringstid. Efter träning på dagar utan IGF"
+          }
+        }
+      }
+    },
+    "Peptide/Resources/Localizable.xcstrings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/tmp/claude-0/-home-user/59b0e212-8538-5352-98f2-d9aa54aefda2/scratchpad/pairs.json"
           }
         }
       }

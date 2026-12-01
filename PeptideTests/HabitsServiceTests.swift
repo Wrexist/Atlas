@@ -562,6 +562,28 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(days.map { $0.status }, [.notDue, .notDue, .due, .due, .due])
     }
 
+    func test_heatmap_timesPerWeekOffDays_areNotDue() {
+        let habit = makeHabit(schedule: .timesPerWeek(3))
+        let entries = [HabitEntry(habitId: habit.id, date: october(20), calendar: mondayFirstUTC)]
+
+        let days = HabitsService.heatmap(
+            for: habit, entries: entries, endDate: october(21), dayCount: 2, calendar: mondayFirstUTC
+        )
+
+        XCTAssertEqual(days.map { $0.status }, [.completed, .notDue])
+    }
+
+    func test_heatmap_frozenMissedDueDay_isFrozen() {
+        let habit = makeHabit()
+        let frozen: Set<String> = [StreakFreezeService.dayKey(for: october(20), calendar: mondayFirstUTC)]
+
+        let days = HabitsService.heatmap(
+            for: habit, entries: [], frozenDayKeys: frozen, endDate: october(21), dayCount: 2, calendar: mondayFirstUTC
+        )
+
+        XCTAssertEqual(days.map { $0.status }, [.frozen, .due])
+    }
+
     // MARK: - Perfect week
 
     func test_isPerfectWeek_oneDayOldHabitDoneToday_isFalse() {

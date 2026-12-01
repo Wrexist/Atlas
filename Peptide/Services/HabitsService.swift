@@ -207,6 +207,9 @@ enum HabitsService {
     enum HeatmapStatus: Sendable, Equatable {
         case notDue
         case due
+        /// A missed due day a streak freeze covered, so the streak runs
+        /// through it.
+        case frozen
         case partial(Double)   // 0…1 fraction toward target
         case completed
     }
@@ -218,6 +221,7 @@ enum HabitsService {
     static func heatmap(
         for habit: Habit,
         entries: [HabitEntry],
+        frozenDayKeys: Set<String> = [],
         endDate: Date = Date(),
         dayCount: Int,
         calendar: Calendar = .current
@@ -244,10 +248,14 @@ enum HabitsService {
                 status = .completed
             } else if value > 0 {
                 status = .partial(min(1.0, Double(value) / Double(target)))
-            } else if isDue {
-                status = .due
-            } else {
+            } else if !isDue || habit.schedule.countsStreakInWeeks {
+                // A times-per-week habit is never owed on a given day, so
+                // an un-ticked day is an off day, not a missed one.
                 status = .notDue
+            } else if frozenDayKeys.contains(StreakFreezeService.dayKey(for: day, calendar: calendar)) {
+                status = .frozen
+            } else {
+                status = .due
             }
             return (day, status)
         }
