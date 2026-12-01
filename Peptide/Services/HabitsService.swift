@@ -293,6 +293,10 @@ enum HabitsService {
         guard !completedDays.isEmpty else { return 0 }
 
         var streak = 0
+        // Frozen days count only once the walk reaches a completion before
+        // them, as in `StreakFreezeService.bridgedRun`: a freeze spent for
+        // another streak must not give a stalled habit a run of its own.
+        var pendingFrozen = 0
         var cursor = today
         let created = calendar.startOfDay(for: habit.createdAt)
         // Walk back day-by-day. A non-due day (rest day in a weekday
@@ -307,14 +311,15 @@ enum HabitsService {
         for _ in 0..<3650 {
             let isDue = habit.schedule.isDue(on: cursor, calendar: calendar)
             if completedDays.contains(cursor) {
-                streak += 1
+                streak += pendingFrozen + 1
+                pendingFrozen = 0
             } else if isDue {
                 // A freeze from before the habit existed can't cover a day
                 // it was never due, so it can't stretch this habit's run.
                 if cursor >= created, !frozenDayKeys.isEmpty, frozenDayKeys.contains(StreakFreezeService.dayKey(for: cursor, calendar: calendar)) {
                     // A used streak-freeze shields this missed due day — it
                     // counts as covered, matching the dose-streak behavior.
-                    streak += 1
+                    pendingFrozen += 1
                 } else if !allowsMissingDay || !calendar.isDate(cursor, inSameDayAs: today) {
                     // Today is allowed to be missing without breaking — a
                     // user opening the app at 09:00 hasn't necessarily

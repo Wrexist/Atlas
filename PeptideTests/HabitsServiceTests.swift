@@ -395,6 +395,27 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(shielded.currentStreak, 4)
     }
 
+    func test_currentStreak_frozenYesterdayAfterStalledHabit_isZero() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let today = utc.date(from: DateComponents(year: 2025, month: 10, day: 20))!
+        let ago: (Int) -> Date = { utc.date(byAdding: .day, value: -$0, to: today)! }
+        let habit = makeHabit()
+        let frozen: Set<String> = [StreakFreezeService.dayKey(for: ago(1), calendar: utc)]
+
+        let stalled = HabitsService.summary(
+            for: habit, entries: [HabitEntry(habitId: habit.id, date: ago(3))],
+            frozenDayKeys: frozen, on: today, calendar: utc
+        )
+        XCTAssertEqual(stalled.currentStreak, 0, "A freeze spent elsewhere must not start a run")
+
+        let doneToday = HabitsService.summary(
+            for: habit, entries: [HabitEntry(habitId: habit.id, date: today)],
+            frozenDayKeys: frozen, on: today, calendar: utc
+        )
+        XCTAssertEqual(doneToday.currentStreak, 1)
+    }
+
     func test_bestStreak_frozenDayBridgesMissedDueDay() {
         let habit = makeHabit()
         let entries = [
