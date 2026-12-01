@@ -103,7 +103,7 @@ struct HabitEditSheet: View {
             enableReminder: base.reminderTime != nil,
             reminderTime: savedReminder ?? HabitReminderSlot.morning.time()
         )
-        initialForm = form
+        _initialForm = State(initialValue: form)
         _name = State(initialValue: form.name)
         _iconSymbol = State(initialValue: form.iconSymbol)
         _tintHex = State(initialValue: form.tintHex)
@@ -119,7 +119,7 @@ struct HabitEditSheet: View {
 
     /// Everything the form edits, so Cancel and a swipe-down can tell
     /// whether there is anything to lose.
-    private struct FormState: Equatable {
+    private struct FormState {
         var name: String
         var iconSymbol: String
         var tintHex: UInt32
@@ -131,9 +131,28 @@ struct HabitEditSheet: View {
         var targetValue: Int
         var enableReminder: Bool
         var reminderTime: Date
+
+        /// What the habit would save as: the other schedule's values and a
+        /// target or reminder that's switched off don't count, and the
+        /// reminder compares by clock time only.
+        var savedShape: [AnyHashable] {
+            let schedule: AnyHashable = switch scheduleKind {
+            case .daily: AnyHashable(0)
+            case .weekdays: AnyHashable(weekdays)
+            case .timesPerWeek: AnyHashable(timesPerWeek)
+            }
+            let clock = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
+            return [
+                name, iconSymbol, tintHex, category, scheduleKind, schedule,
+                enableTarget ? targetValue : -1,
+                enableReminder ? (clock.hour ?? 0) * 60 + (clock.minute ?? 0) : -1,
+            ]
+        }
     }
 
-    private let initialForm: FormState
+    /// In @State so a parent re-render (e.g. at midnight, which moves
+    /// the default reminder Date to a new day) can't rebuild the baseline.
+    @State private var initialForm: FormState
 
     private var hasChanges: Bool {
         FormState(
@@ -148,7 +167,7 @@ struct HabitEditSheet: View {
             targetValue: targetValue,
             enableReminder: enableReminder,
             reminderTime: reminderTime
-        ) != initialForm
+        ).savedShape != initialForm.savedShape
     }
 
     private func historyCard(_ history: History) -> some View {

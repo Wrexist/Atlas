@@ -37,6 +37,12 @@ struct SupplementEditSheet: View {
         _reminderEnabled = State(initialValue: supplement.reminderEnabled)
     }
 
+    /// Cancel and swipe-down ask before throwing away typed edits.
+    private var hasChanges: Bool {
+        name != supplement.name || dose != supplement.dose
+            || minuteOfDay != supplement.minuteOfDay || reminderEnabled != supplement.reminderEnabled
+    }
+
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -73,9 +79,10 @@ struct SupplementEditSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
                 }
             }
+            .interactiveDismissDisabled(hasChanges)
             .onAppear {
                 if isNew { nameFocused = true }
             }
