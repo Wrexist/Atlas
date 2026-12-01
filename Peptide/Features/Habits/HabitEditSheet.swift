@@ -375,8 +375,9 @@ struct HabitEditSheet: View {
                     Haptics.selection()
                     if isSelected { weekdays.remove(day) } else { weekdays.insert(day) }
                 } label: {
+                    // Capped to fit its seventh of the row at accessibility sizes.
                     Text(day.shortName)
-                        .font(AppFont.scaled(13, weight: .bold))
+                        .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                         .foregroundStyle(isSelected ? AppColor.background : AppColor.textPrimary)
                         .frame(maxWidth: .infinity)
                         .frame(height: Spacing.minimumHitTarget)
@@ -386,6 +387,7 @@ struct HabitEditSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isLastSelected)
+                .accessibilityShowsLargeContentViewer()
                 .accessibilityLabel(day.fullName)
                 .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
             }
