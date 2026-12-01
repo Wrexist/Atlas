@@ -985,6 +985,16 @@ final class WorkoutSessionService {
         )
     }
 
+    /// The deload the next workout started would apply, after a decline.
+    func upcomingDeload(now: Date = Date()) -> DeloadEngine.Reason? {
+        dueDeload(now: now, sessionID: nil)
+    }
+
+    /// Whether the user turned this week's deload down in a workout.
+    var isDeloadDeclined: Bool {
+        DeloadEngine.isDeclined(deloadDecline, for: nil, now: Date(), calendar: .current)
+    }
+
     /// What today's suggestions would be lowered for. A due deload outranks
     /// low recovery, being the lighter of the two.
     var proposedAdjustment: ProgressionEngine.Adjustment? {

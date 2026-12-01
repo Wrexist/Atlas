@@ -181,12 +181,12 @@
         }
       }
     },
-    "%@, %lld of %lld sets this week": {
+    "%@, %lld of %lld sets in the last 7 days": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld av %3$lld set denna vecka"
+            "value": "%1$@, %2$lld av %3$lld set de senaste 7 dagarna"
           }
         }
       }
@@ -7391,6 +7391,26 @@
         }
       }
     },
+    "Deload week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avlastningsvecka"
+          }
+        }
+      }
+    },
+    "Deload week next week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avlastningsvecka nästa vecka"
+          }
+        }
+      }
+    },
     "Deload week: lighter on purpose so you come back stronger.": {
       "localizations": {
         "sv": {
@@ -8059,26 +8079,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Längd"
-          }
-        }
-      }
-    },
-    "Lighter week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lättare vecka"
-          }
-        }
-      }
-    },
-    "Lighter week next week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lättare vecka nästa vecka"
           }
         }
       }
@@ -9248,6 +9248,16 @@
         }
       }
     },
+    "sets in the last 7 days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "set de senaste 7 dagarna"
+          }
+        }
+      }
+    },
     "Share all": {
       "localizations": {
         "sv": {
@@ -9648,12 +9658,12 @@
         }
       }
     },
-    "Week %lld of your plan is a planned lighter week, so the next block starts fresh.": {
+    "Week %lld of your plan is a planned deload week, so the next block starts fresh.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vecka %lld i din plan är en planerad lättare vecka, så att nästa block börjar utvilat."
+            "value": "Vecka %lld i din plan är en planerad avlastningsvecka, så att nästa block börjar utvilat."
           }
         }
       }
@@ -9914,16 +9924,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visa alla"
-          }
-        }
-      }
-    },
-    "sets this week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "set denna vecka"
           }
         }
       }

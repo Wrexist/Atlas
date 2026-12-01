@@ -816,6 +816,21 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertEqual(later.exercises[0].sets.map(\.weightKg), [102.5, 102.5])
     }
 
+    func test_deloadDeclined_upcomingDeloadLaterThatWeek_isNil() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try pinnedNow()
+        try logStalledBlock(before: now, deloadLastWeek: false)
+        XCTAssertNotNil(service.upcomingDeload(now: now))
+
+        _ = service.startWorkout(now: now)
+        service.useNormalSuggestions(true)
+
+        XCTAssertNil(service.upcomingDeload(now: now.addingTimeInterval(86_400)),
+                     "Plan a workout must not preview a deload the next workout won't apply")
+    }
+
     func test_deloadDeclinedThenRestored_laterWorkoutThatWeek_isLighter() throws {
         let saved = DataStore.current
         DataStore.current = nil

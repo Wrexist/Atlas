@@ -121,6 +121,32 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(swapped.targetReps, ProgramGeneratorEngine.bodyweightMinimumReps)
     }
 
+    func test_swappingBackFromABodyweightLift_restoresTheSchemeReps() throws {
+        let slot = RoutineExercise(exerciseID: Self.bench, index: 0, targetSets: 3, targetReps: 8)
+        let routine = Routine(name: "Chest", exercises: [slot])
+
+        let toPushups = Engine.swapping(slotID: slot.id, to: "Pushups", in: routine,
+                                        catalog: catalog, schemeReps: 8)
+        let back = Engine.swapping(slotID: slot.id, to: "Dumbbell_Bench_Press", in: toPushups,
+                                   catalog: catalog, schemeReps: 8)
+
+        XCTAssertEqual(toPushups.exercises.first?.targetReps, ProgramGeneratorEngine.bodyweightMinimumReps)
+        XCTAssertEqual(back.exercises.first?.targetReps, 8)
+    }
+
+    func test_builtPlan_recordsEachSlotsSchemeReps() throws {
+        let request = Engine.Request(
+            focus: .chest, companions: [], minutes: 45, experience: .intermediate,
+            equipment: EquipmentProfile(access: Self.fullGym), states: [:]
+        )
+        let plan = Engine.build(request, catalog: catalog)
+
+        XCTAssertFalse(plan.routine.exercises.isEmpty)
+        for slot in plan.routine.exercises {
+            XCTAssertNotNil(plan.schemeReps[slot.id], slot.exerciseID)
+        }
+    }
+
     // MARK: - Workout swap
 
     func test_untouchedExercise_swapsInPlace() throws {
