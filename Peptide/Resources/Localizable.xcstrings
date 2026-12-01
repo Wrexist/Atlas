@@ -8964,6 +8964,28 @@
         }
       }
     },
+    "Removed from routine: %@": {
+      "comment": "Undo toast after swiping an exercise out of a routine. The value is the exercise name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borttagen ur rutinen: %@"
+          }
+        }
+      }
+    },
+    "%lld exercises removed": {
+      "comment": "Undo toast after removing several exercises from a routine at once.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld övningar borttagna"
+          }
+        }
+      }
+    },
     "Removed %@": {
       "comment": "Toast after undoing a one-tap water log on Today. The value is the amount with its unit.",
       "localizations": {

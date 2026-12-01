@@ -22,7 +22,18 @@ struct RoutineBuilderView: View {
     @State private var promptedForName = false
     @State private var pendingStart: Routine?
     @State private var confirmingDelete = false
+    /// The last swipe-removal, so its toast can put the exercises back
+    /// with their sets, reps and rest.
+    @State private var removal: Removal?
+    @State private var isUndoShowing = false
+    @State private var undoToastID = 0
     @Environment(\.dismiss) private var dismiss
+
+    private struct Removal {
+        let before: [RoutineExercise]
+        let after: [RoutineExercise]
+        let message: LocalizedStringResource
+    }
 
     /// The rest the timer runs for a slot and routine that set none.
     private var defaultRestSeconds: Int {
@@ -54,6 +65,22 @@ struct RoutineBuilderView: View {
             }
         }
         .background(AppColor.background.ignoresSafeArea())
+        .overlay(alignment: .top) {
+            SyncToast(
+                isShowing: $isUndoShowing,
+                message: removal?.message ?? "",
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undoRemove),
+                presentationID: undoToastID
+            )
+            .padding(.top, Spacing.sm)
+        }
+        // A later edit makes the Undo stale, so the toast goes with it
+        // rather than offering a button that does nothing.
+        .onChange(of: routine?.exercises) { _, exercises in
+            guard let removal, isUndoShowing, Set(exercises ?? []) != Set(removal.after) else { return }
+            isUndoShowing = false
+        }
         // An editable title: the editor role puts Rename in the title's own
         // menu, so naming a new routine doesn't hide behind the overflow.
         .navigationTitle(nameBinding)
@@ -286,6 +313,35 @@ struct RoutineBuilderView: View {
             updated = RoutineEditEngine.removingSlot(id: ordered[index].id, from: updated)
         }
         store.save(updated)
+        let removed = offsets.filter { ordered.indices.contains($0) }.map { ordered[$0] }
+        guard !removed.isEmpty else { return }
+        removal = Removal(
+            before: routine.exercises,
+            after: updated.exercises,
+            message: removed.count == 1
+                ? LocalizedStringResource(
+                    "Removed from routine: \(name(of: removed[0].exerciseID))",
+                    comment: "Undo toast after swiping an exercise out of a routine. The value is the exercise name."
+                )
+                : LocalizedStringResource(
+                    "\(removed.count) exercises removed",
+                    comment: "Undo toast after removing several exercises from a routine at once."
+                )
+        )
+        undoToastID += 1
+        isUndoShowing = true
+    }
+
+    /// Puts the removed exercises back, unless the list has changed since,
+    /// so an Undo never writes over a later edit.
+    private func undoRemove() {
+        // `removal` stays set so the toast keeps its text while it leaves;
+        // the Set check stops a second Undo.
+        guard let removal, var current = routine else { return }
+        guard Set(current.exercises) == Set(removal.after) else { return }
+        current.exercises = removal.before
+        store.save(current)
+        Haptics.impact(.light)
     }
 
     private func updateTargets(slotID: UUID, sets: Int, reps: Int, restSeconds: Int?) {
