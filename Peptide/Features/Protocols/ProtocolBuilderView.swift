@@ -224,13 +224,16 @@ struct ProtocolBuilderView: View {
         let name: String
         let peptideIDs: [UUID]
         let cycleLengthWeeks: Int
+        /// The card says "Starts <date>" or counts days from it.
+        let startDay: Date
     }
 
     private var previewKey: PreviewKey {
         PreviewKey(
             name: name,
             peptideIDs: orderedSelectedPeptides.map(\.id),
-            cycleLengthWeeks: cycleLengthWeeks
+            cycleLengthWeeks: cycleLengthWeeks,
+            startDay: Calendar.current.startOfDay(for: startDate)
         )
     }
 
