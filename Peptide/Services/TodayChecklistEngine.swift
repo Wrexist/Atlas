@@ -96,6 +96,7 @@ enum TodayChecklistEngine {
         trainedToday: Bool,
         weekTrainedDays: Int = 0,
         steps: Double? = nil,
+        plannedRestDay: Bool? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> State {
@@ -104,7 +105,8 @@ enum TodayChecklistEngine {
                 .filter { calendar.isDate($0.date, inSameDayAs: now) }
                 .map(\.category)),
             trainedToday: trainedToday,
-            isTrainingDay: isTrainingDay(
+            // Last night's close, when there is one, decides the day.
+            isTrainingDay: plannedRestDay.map { !$0 } ?? isTrainingDay(
                 preferences: profile.trainingPreferences,
                 trainedToday: trainedToday,
                 weekTrainedDays: weekTrainedDays,

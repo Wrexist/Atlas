@@ -528,4 +528,27 @@ final class WeeklyPrepStoreTests: XCTestCase {
 
         XCTAssertEqual(store.plan(now: now, calendar: calendar).dishes, [PrepDish(recipeID: "chili", servings: 6)])
     }
+
+    // MARK: - Box to eat
+
+    private func close(box: UUID?) -> EveningClose {
+        EveningClose(closedOn: date(day: 27), routineID: nil, isRestDay: false, boxBatchID: box, bedtimeMinute: 23 * 60)
+    }
+
+    func test_boxToEat_noClose_isTheSoonest() {
+        let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
+        let later = PrepBoxBatch(id: UUID(), recipeID: "b", cookedAt: date(day: 27), frozenAt: nil, count: 2)
+        XCTAssertEqual(WeeklyPrepEngine.boxToEat(from: [soonest, later], plan: nil), soonest)
+    }
+
+    func test_boxToEat_closePickedABox_isThatBox() {
+        let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
+        let later = PrepBoxBatch(id: UUID(), recipeID: "b", cookedAt: date(day: 27), frozenAt: nil, count: 2)
+        XCTAssertEqual(WeeklyPrepEngine.boxToEat(from: [soonest, later], plan: close(box: later.id)), later)
+    }
+
+    func test_boxToEat_closeChoseNoBox_isNone() {
+        let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
+        XCTAssertNil(WeeklyPrepEngine.boxToEat(from: [soonest], plan: close(box: nil)))
+    }
 }

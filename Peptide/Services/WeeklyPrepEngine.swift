@@ -411,6 +411,15 @@ enum WeeklyPrepEngine {
         return days <= 1 ? .soon : .fresh
     }
 
+    /// The box to eat from `fresh` (soonest eat-by first) under last
+    /// night's close: the one it picked while still good, else the
+    /// soonest. A close that chose "No box" offers none.
+    static func boxToEat(from fresh: [PrepBoxBatch], plan: EveningClose?) -> PrepBoxBatch? {
+        guard let plan else { return fresh.first }
+        guard let planned = plan.boxBatchID else { return nil }
+        return fresh.first { $0.id == planned } ?? fresh.first
+    }
+
     /// One box fewer; the batch goes when it is empty.
     static func removingOne(from batches: [PrepBoxBatch], id: UUID) -> [PrepBoxBatch] {
         batches.compactMap { batch -> PrepBoxBatch? in
