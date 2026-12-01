@@ -105,6 +105,47 @@ final class DoseDayMapTests: XCTestCase {
         XCTAssertEqual(Set(marks.map(\.id)).count, 2)
     }
 
+    func test_build_twiceDailyWithOneSlotMaterialized_keepsTheOtherSlot() {
+        let proto = dailyProtocol(times: ["8:00 AM", "8:00 PM"])
+        let morning = ProtocolEntry(
+            id: UUID(),
+            protocolId: proto.id,
+            peptide: MockPeptides.bpc157,
+            date: calendar.date(byAdding: .hour, value: 8, to: day(offset: -2))!,
+            dose: "250mcg",
+            notes: "",
+            completed: true
+        )
+
+        let map = DoseDayMap.build(
+            for: referenceDay, entries: [morning], protocols: [proto], today: referenceDay, calendar: calendar
+        )
+        let marks = map[day(offset: -2)] ?? []
+
+        XCTAssertEqual(marks.map(\.kind), [.logged, .missed])
+        XCTAssertEqual(marks.last?.time, "8:00 PM")
+        XCTAssertEqual(marks.last?.canOpen, true)
+    }
+
+    func test_build_everySlotHasAnEntry_emitsNoSyntheticMark() {
+        let proto = dailyProtocol(times: ["8:00 AM"])
+        let logged = ProtocolEntry(
+            id: UUID(),
+            protocolId: proto.id,
+            peptide: MockPeptides.bpc157,
+            date: calendar.date(byAdding: .hour, value: 9, to: day(offset: -2))!,
+            dose: "250mcg",
+            notes: "",
+            completed: true
+        )
+
+        let map = DoseDayMap.build(
+            for: referenceDay, entries: [logged], protocols: [proto], today: referenceDay, calendar: calendar
+        )
+
+        XCTAssertEqual(map[day(offset: -2)]?.map(\.kind), [.logged])
+    }
+
     func test_build_mark_carriesPeptideCategory() {
         XCTAssertEqual(marks(for: [entry(completed: true)]).first?.peptideCategory, MockPeptides.bpc157.category)
         XCTAssertEqual(scheduleMap()[day(offset: 1)]?.first?.peptideCategory, MockPeptides.bpc157.category)
