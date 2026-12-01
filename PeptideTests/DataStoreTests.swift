@@ -340,6 +340,20 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(updated?.startDate, Calendar.current.startOfDay(for: Date()))
     }
 
+    func test_totalHabitCompletions_partialAndDuplicateDays_countOnlyFinishedDays() {
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)
+        let now = Date()
+        let earlier = Calendar.current.date(byAdding: .day, value: -1, to: now)!
+        store.profile.habits = [water]
+        store.profile.habitEntries = [
+            HabitEntry(habitId: water.id, date: now, value: 1),
+            HabitEntry(habitId: water.id, date: earlier, value: 8),
+            HabitEntry(habitId: water.id, date: earlier, value: 8),
+        ]
+
+        XCTAssertEqual(store.totalHabitCompletions, 1)
+    }
+
     // MARK: - Entry Management
 
     func test_toggleEntry_flipsCompletionState() {

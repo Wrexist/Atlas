@@ -2881,9 +2881,13 @@ final class DataStore {
         }
     }
 
-    /// Count of completed habit-days across all habits (value > 0).
+    /// Count of completed habit-days across all habits: a countable habit
+    /// counts only on days it reached its target, and duplicate rows for
+    /// one day count once.
     var totalHabitCompletions: Int {
-        profile.habitEntries.filter { $0.value > 0 }.count
+        profile.habits.reduce(0) { total, habit in
+            total + HabitsService.summary(for: habit, entries: profile.habitEntries).totalCompletedDays
+        }
     }
 
     /// True when every habit due today is completed (and at least one was
