@@ -167,6 +167,18 @@ final class DoseDayMapTests: XCTestCase {
         XCTAssertEqual(result.first?.dose, String(localized: "Dose not set"))
     }
 
+    func test_build_loggedEntryWithActualDose_showsLoggedAmount() {
+        var logged = entry(completed: true, dose: "300mcg")
+        logged.actualDose = "250mcg"
+        XCTAssertEqual(marks(for: [logged]).first?.dose, "250mcg")
+    }
+
+    func test_build_pendingEntryWithActualDose_showsPlannedDose() {
+        var pending = entry(completed: false, dose: "300mcg")
+        pending.actualDose = "250mcg"
+        XCTAssertEqual(marks(for: [pending]).first?.dose, "300mcg")
+    }
+
     func test_build_entryWithActualTime_showsActualTime() {
         var logged = entry(completed: true)
         let takenAt = referenceDay.addingTimeInterval(100 * 60)

@@ -34,6 +34,12 @@ struct ProtocolEntry: Identifiable, Hashable, Codable, Sendable {
         completed || actualDose != nil || !notes.isEmpty
     }
 
+    /// The amount to show for this dose: what the user logged once it is
+    /// taken, else the planned dose. Empty when neither is set.
+    var displayDose: String {
+        completed ? (actualDose ?? dose) : dose
+    }
+
     /// True when every field the store keeps for a dose matches, unlike
     /// `==`, which compares only the id and completion.
     func storesSameRow(as other: ProtocolEntry) -> Bool {

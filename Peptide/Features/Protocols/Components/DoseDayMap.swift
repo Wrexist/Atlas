@@ -97,7 +97,7 @@ enum DoseDayMap {
                 peptideCategory: entry.peptide.category,
                 peptideAbbreviation: entry.peptide.abbreviation,
                 protocolID: entry.protocolId,
-                dose: entry.dose.isEmpty ? String(localized: "Dose not set") : entry.dose,
+                dose: entry.displayDose.isEmpty ? String(localized: "Dose not set") : entry.displayDose,
                 time: timeString(for: entry.actualTime ?? entry.date, calendar: cal),
                 injectionSite: entry.injectionSite,
                 entryID: entry.id,
