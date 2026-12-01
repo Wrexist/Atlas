@@ -231,7 +231,6 @@ struct HabitsView: View {
 
     /// The editor shows the habit's half-year heatmap and stats; the
     /// list rows stay a checklist.
-
     private func history(for habit: Habit) -> HabitEditSheet.History? {
         rows.first { $0.id == habit.id }.map {
             HabitEditSheet.History(summary: $0.summary, columns: $0.columns, start: $0.heatmapStart)
