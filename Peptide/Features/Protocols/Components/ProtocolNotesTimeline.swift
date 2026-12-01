@@ -194,6 +194,8 @@ struct ProtocolNotesTimeline: View {
             .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        // The mood is only a dot's shade on screen, so say it.
+        .accessibilityValue(note.mood.map { String(localized: "Mood \($0) of 5") } ?? "")
         .contextMenu {
             Button { editingNote = note } label: {
                 Label("Edit", systemImage: "pencil")
