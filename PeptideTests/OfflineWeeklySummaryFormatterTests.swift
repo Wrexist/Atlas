@@ -10,7 +10,8 @@ final class OfflineWeeklySummaryFormatterTests: XCTestCase {
         nutrition: WeeklyAggregate.Nutrition? = nil,
         hrvDelta: Int? = nil,
         training: WeeklyAggregate.Training? = nil,
-        newPanels: Int = 0
+        newPanels: Int = 0,
+        streak: WeeklyAggregate.Streak = .init(current: 0, best: 0)
     ) -> WeeklyAggregate {
         WeeklyAggregate(
             weekStart: "2026-01-05",
@@ -21,7 +22,7 @@ final class OfflineWeeklySummaryFormatterTests: XCTestCase {
                 bestDayPct: 1,
                 activeDaysCount: 5
             ),
-            streak: .init(current: 0, best: 0),
+            streak: streak,
             outcomes: outcomes,
             nutrition: nutrition,
             biometrics: hrvDelta.map { WeeklyAggregate.Biometrics(hrvAvg: 60, hrvDelta: $0) },
@@ -37,6 +38,17 @@ final class OfflineWeeklySummaryFormatterTests: XCTestCase {
 
     private func nutrition(avgCalories: Int) -> WeeklyAggregate.Nutrition {
         .init(avgCalories: avgCalories, targetCalories: 2000, mealLoggingDays: 5, proteinAvgG: 120, proteinTargetG: 150)
+    }
+
+    // MARK: - Streak
+
+    func test_summary_longStreak_namesItTheDoseStreak() {
+        let text = summary(aggregate(streak: .init(current: 9, best: 12)))
+        XCTAssertTrue(text.contains("You're on a 9-day dose streak — your best is 12."))
+    }
+
+    func test_summary_shortStreak_namesItTheDoseStreak() {
+        XCTAssertTrue(summary(aggregate(streak: .init(current: 4, best: 4))).contains("Current dose streak: 4 days."))
     }
 
     // MARK: - Compliance bands

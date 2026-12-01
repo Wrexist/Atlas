@@ -18158,7 +18158,7 @@
         }
       }
     },
-    "Current streak: %lld days.": {
+    "Current dose streak: %lld days.": {
       "localizations": {
         "sv": {
           "variations": {
@@ -18166,13 +18166,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Nuvarande svit: %lld dag."
+                  "value": "Nuvarande dossvit: %lld dag."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Nuvarande svit: %lld dagar."
+                  "value": "Nuvarande dossvit: %lld dagar."
                 }
               }
             }
@@ -18184,13 +18184,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Current streak: %lld day."
+                  "value": "Current dose streak: %lld day."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Current streak: %lld days."
+                  "value": "Current dose streak: %lld days."
                 }
               }
             }
@@ -42754,12 +42754,12 @@
         }
       }
     },
-    "You're on a %lld-day streak — your best is %lld.": {
+    "You're on a %lld-day dose streak — your best is %lld.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du har en svit på %#@arg1@ – ditt bästa är %2$lld."
+            "value": "Du har en dossvit på %#@arg1@ – ditt bästa är %2$lld."
           },
           "substitutions": {
             "arg1": {
