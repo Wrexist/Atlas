@@ -87,7 +87,11 @@ struct HabitTapUndoToast: View {
 
     private func undo() {
         guard let shown else { return }
-        dataStore.setHabitEntry(habitId: shown.habitID, date: shown.day, value: shown.previous, target: shown.target)
+        // Undo puts back a state the user already had; a day that was done
+        // before the slip must not replay its completion celebration.
+        dataStore.setHabitEntry(
+            habitId: shown.habitID, date: shown.day, value: shown.previous, target: shown.target, celebrates: false
+        )
         Haptics.impact(.light)
     }
 }
