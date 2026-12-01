@@ -202,30 +202,62 @@ struct ProfileStacksCard: View {
             parts.append(abbreviations)
         }
         if stack.status == .active {
-            parts.append(String(localized: "Week \(stack.weekNumber) of \(stack.cycleLengthWeeks)"))
-            parts.append(String(localized: "\(stack.daysRemaining) days remaining"))
+            if let phase = offCyclePhase(for: stack) {
+                parts.append(CyclePhaseEngine.labels(for: phase).title)
+                if let detail = offCycleDetail(phase) { parts.append(detail) }
+            } else {
+                parts.append(String(localized: "Week \(stack.weekNumber) of \(stack.cycleLengthWeeks)"))
+                parts.append(String(localized: "\(stack.daysRemaining) days remaining"))
+            }
         }
         return parts.joined(separator: ". ")
     }
 
+    /// The phase of an active protocol that is waiting for its start, in
+    /// its wash-out, or past its single cycle, where the week and
+    /// days-left counters would count the wait or the break as cycle
+    /// time. Nil while it's on cycle.
+    private func offCyclePhase(for stack: PeptideProtocol) -> CyclePhaseEngine.Status? {
+        let status = CyclePhaseEngine.status(for: stack)
+        if case .onCycle = status.phase { return nil }
+        return status
+    }
+
+    /// "Starts in 10 days" or "Day 3 of 28"; a finished cycle has only
+    /// its title.
+    private func offCycleDetail(_ phase: CyclePhaseEngine.Status) -> String? {
+        if case .completed = phase.phase { return nil }
+        return CyclePhaseEngine.labels(for: phase).subtitle
+    }
+
     private func cycleProgressBar(for stack: PeptideProtocol) -> some View {
-        let progress = stack.cycleProgress
+        let offCycle = offCyclePhase(for: stack)
+        let progress = offCycle?.phaseProgress ?? stack.cycleProgress
+        let tint = offCycle.map { CyclePhaseEngine.tint(for: $0.phase) } ?? color(for: stack.status)
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(AppColor.surfaceElevated)
                     Capsule()
-                        .fill(color(for: stack.status))
+                        .fill(tint)
                         .frame(width: max(4, geo.size.width * progress))
                 }
             }
             .frame(height: 4)
 
             HStack {
-                Text("Week \(stack.weekNumber) of \(stack.cycleLengthWeeks)")
-                Spacer()
-                Text("^[\(stack.daysRemaining) day](inflect: true) left")
+                if let offCycle {
+                    Text(CyclePhaseEngine.labels(for: offCycle).title)
+                    Spacer()
+                    if let detail = offCycleDetail(offCycle) {
+                        Text(detail)
+                    }
+                } else {
+                    Text("Week \(stack.weekNumber) of \(stack.cycleLengthWeeks)")
+                    Spacer()
+                    Text("^[\(stack.daysRemaining) day](inflect: true) left")
+                }
             }
             .font(AppFont.caption2)
             .foregroundStyle(AppColor.textTertiary)

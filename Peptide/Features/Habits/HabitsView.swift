@@ -279,7 +279,7 @@ struct HabitsView: View {
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                        Text("today")
+                        Text("done")
                             .font(AppFont.badgeSmall)
                             .foregroundStyle(AppColor.textTertiary)
                     }

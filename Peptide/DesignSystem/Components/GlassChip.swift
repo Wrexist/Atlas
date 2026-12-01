@@ -18,7 +18,7 @@ enum GlassChipStyle {
 /// "selected" trait, so every chip row behaves the same. Rows of chips,
 /// scrolling or wrapping, space them by `Spacing.chipSpacing`.
 struct GlassChip: View {
-    private let title: LocalizedStringKey
+    private let title: Text
     private let glyph: AppGlyph?
     /// `nil` means the theme accent.
     private let tint: Color?
@@ -38,10 +38,27 @@ struct GlassChip: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) {
-        self.title = title
+        self.title = Text(title)
         self.glyph = icon.map(AppGlyph.system)
         self.tint = tint
         self.style = style
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    /// For text the user typed or that is already localized, such as a
+    /// routine name or a formatted time. It is shown as is, never looked up
+    /// in the string catalog.
+    init(
+        verbatim title: String,
+        icon: String? = nil,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) {
+        self.title = Text(verbatim: title)
+        self.glyph = icon.map(AppGlyph.system)
+        self.tint = nil
+        self.style = .glass
         self.isSelected = isSelected
         self.action = action
     }
@@ -55,7 +72,7 @@ struct GlassChip: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) {
-        self.title = title
+        self.title = Text(title)
         self.glyph = glyph
         self.tint = tint
         self.style = style
@@ -73,7 +90,7 @@ struct GlassChip: View {
                     GlyphImage(glyph: glyph)
                         .accessibilityHidden(true)
                 }
-                Text(title)
+                title
                     .font(AppFont.chipText)
             }
             .foregroundStyle(ink)

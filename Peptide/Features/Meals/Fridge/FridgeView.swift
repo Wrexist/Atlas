@@ -549,12 +549,13 @@ private struct AddTile: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: Spacing.xs) {
                 Image(systemName: icon)
-                    .font(AppFont.scaled(20, weight: .semibold))
+                    .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge))
                     .foregroundStyle(AppColor.accentLight)
                     .frame(width: 40, height: 40)
                     .background(AppColor.accentPrimary.opacity(0.15), in: Circle())

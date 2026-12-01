@@ -34,6 +34,7 @@ struct MealsContainerView: View {
     @State private var showCoach = false
     /// The diary day being viewed, shared by the diary and the recipe shelf.
     @State private var mealDayOffset = 0
+    @State private var diaryUndo = DiaryUndoToast()
     @Environment(\.scenePhase) private var scenePhase
     /// When the app last left the foreground, so a past day browsed
     /// before then gives way to today on a later return.
@@ -46,7 +47,7 @@ struct MealsContainerView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.lg) {
-                    HomeMealsSection(dayOffset: $mealDayOffset)
+                    HomeMealsSection(dayOffset: $mealDayOffset, diaryUndo: diaryUndo)
                     MealsSupplementsCard(day: LifestyleDataLogic.mealDay(offset: mealDayOffset))
                         .scrollReveal()
                     MealsRecipeShelf(logDay: LifestyleDataLogic.mealDay(offset: mealDayOffset))
@@ -63,6 +64,18 @@ struct MealsContainerView: View {
             }
             .pageBackground()
             .overlay { TableSaveToast() }
+            // On the screen rather than the diary card, so a delete made far
+            // down a long day still shows its Undo.
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $diaryUndo.isShowing,
+                    message: diaryUndo.message,
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo") { diaryUndo.undo(in: dataStore) },
+                    presentationID: diaryUndo.presentationID
+                )
+                .padding(.top, Spacing.sm)
+            }
             .navigationTitle("Meals")
             .navigationBarTitleDisplayMode(.large)
             .solidTopScrollEdge()
