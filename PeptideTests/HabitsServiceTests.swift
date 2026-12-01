@@ -562,6 +562,17 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(days.map { $0.status }, [.notDue, .notDue, .due, .due, .due])
     }
 
+    func test_weeklyProgress_browsedMondayBeforeLaterTicks_countsNone() {
+        let habit = makeHabit(schedule: .timesPerWeek(3))
+        let entries = [20, 21, 22].map { HabitEntry(habitId: habit.id, date: october($0), calendar: mondayFirstUTC) }
+
+        let progress = HabitsService.weeklyProgress(for: habit, entries: entries, on: october(19), calendar: mondayFirstUTC)
+        let monday = HabitsService.summary(for: habit, entries: entries, on: october(19), calendar: mondayFirstUTC)
+
+        XCTAssertEqual(progress?.count, 0)
+        XCTAssertTrue(monday.isDueToday, "Monday still had all three check-ins to do")
+    }
+
     func test_heatmap_timesPerWeekOffDays_areNotDue() {
         let habit = makeHabit(schedule: .timesPerWeek(3))
         let entries = [HabitEntry(habitId: habit.id, date: october(20), calendar: mondayFirstUTC)]

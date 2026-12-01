@@ -445,9 +445,12 @@ enum HabitsService {
             .flatMap { calendar.dateInterval(of: .weekOfYear, for: $0)?.start }
     }
 
+    /// Completions in `date`'s week up to and including `date`: a browsed
+    /// past day reads the week as it stood then, not with later ticks.
     private static func completedCount(in date: Date, completedDays: Set<Date>, calendar: Calendar) -> Int {
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: date) else { return 0 }
-        return completedDays.filter { $0 >= interval.start && $0 < interval.end }.count
+        let day = calendar.startOfDay(for: date)
+        return completedDays.filter { $0 >= interval.start && $0 <= day }.count
     }
 
     /// De-duplicated set of calendar days on which the habit hit
