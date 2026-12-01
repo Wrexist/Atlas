@@ -108,6 +108,25 @@ final class RecipeStepEngineTests: XCTestCase {
         XCTAssertEqual(CookingTimers.clock(-3), "0:00")
     }
 
+    func test_steps_fishButterYogurtAndBeefDinners_listEveryIngredientInBothLanguages() throws {
+        let ids = [
+            "prep-saithe-mustard-cream-potatoes", "prep-salmon-potato-gratin-dill", "prep-beef-potato-gratin",
+            "prep-chicken-gyros-tzatziki-rice", "prep-lemon-chicken-thighs-potatoes-tzatziki",
+            "prep-beef-kebab-rice-garlic-sauce", "prep-greek-beef-patties-tzatziki-potatoes",
+            "prep-beef-stroganoff-rice",
+        ]
+        for id in ids {
+            let recipe = try XCTUnwrap(RecipeLibraryEngine.bundled.first { $0.id == id })
+            for identifier in ["en", "sv"] {
+                let locale = Locale(identifier: identifier)
+                let listed = Set(RecipeStepEngine.steps(for: recipe, servings: recipe.servings, locale: locale)
+                    .flatMap { $0.ingredients.map(\.name) })
+                let missing = recipe.ingredients.map { $0.displayName(locale: locale) }.filter { !listed.contains($0) }
+                XCTAssertEqual(missing, [], "\(id) (\(identifier))")
+            }
+        }
+    }
+
     private func ingredientsByStep(_ id: String) throws -> [[String]] {
         let recipe = try XCTUnwrap(RecipeLibraryEngine.bundled.first { $0.id == id })
         return RecipeStepEngine.steps(for: recipe, servings: recipe.servings, locale: Locale(identifier: "en"))
