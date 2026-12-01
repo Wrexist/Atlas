@@ -44,6 +44,9 @@ struct TrainOverviewView: View {
     /// Worked out in `refresh()`: `DeloadEngine` walks the whole history,
     /// and `body` reads this on every render.
     @State private var plannedDeload: PlannedDeloadNote.Timing?
+    /// The routine picked in last night's close, which the start button
+    /// offers ahead of the rotation.
+    @State private var plannedRoutineID: UUID?
     /// All-time per-muscle volume + 12-week training regularity for the
     /// "Muscle gains" card. Memoised alongside `frequencies` — same
     /// O(sessions × exercises × muscles) scan, same refresh cadence.
@@ -153,6 +156,9 @@ struct TrainOverviewView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshIfDayChanged() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
+            plannedRoutineID = EveningClose.plan(for: .now)?.routineID
+        }
         .onChange(of: dataStore.profile.program) { _, _ in refreshPlannedDeload() }
         // A deload turned down in a workout that was then discarded bumps
         // no training revision.
@@ -238,7 +244,7 @@ struct TrainOverviewView: View {
     @ViewBuilder
     private var startWorkoutButton: some View {
         if sessionService.activeSession == nil {
-            let nextRoutine = Self.suggestedRoutine(from: routineStore.routines, history: sessions)
+            let nextRoutine = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)
             VStack(spacing: Spacing.sm) {
                 if let nextRoutine {
                     PrimaryCTAButton(title: "Start \(nextRoutine.name)", icon: "play.fill", shape: .rounded) {
@@ -299,6 +305,17 @@ struct TrainOverviewView: View {
     /// recently, wrapping round, so a Push / Pull / Legs rotation suggests
     /// Pull after Push. The first routine when none has been trained yet;
     /// routines with no exercises can't be started and are skipped.
+    /// The routine picked in last night's close while it can still be
+    /// started, else the rotation's next. Every "start workout" path (this
+    /// button, Today's Now card, the reminder and the shortcut) asks here,
+    /// so they all start the same routine.
+    static func todaysRoutine(planned id: UUID?, from routines: [Routine], history: [WorkoutSession]) -> Routine? {
+        if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
+            return planned
+        }
+        return suggestedRoutine(from: routines, history: history)
+    }
+
     static func suggestedRoutine(from routines: [Routine], history: [WorkoutSession]) -> Routine? {
         let ready = routines.filter { !$0.exercises.isEmpty }
         guard let first = ready.first else { return nil }
@@ -366,6 +383,7 @@ struct TrainOverviewView: View {
         trainingContextCaption = Self.trainingContextCaption(for: sessions)
         weekSummary = TrainWeekSummary.make(from: sessions, calendar: .current)
         refreshPlannedDeload()
+        plannedRoutineID = EveningClose.plan(for: .now)?.routineID
         refreshedDay = Calendar.current.startOfDay(for: .now)
     }
 
@@ -605,7 +623,7 @@ struct TrainOverviewView: View {
 
     private var quickStartRoutines: [Routine] {
         // Without the routine the primary button already offers.
-        let suggested = Self.suggestedRoutine(from: routineStore.routines, history: sessions)?.id
+        let suggested = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)?.id
         let own = routineStore.routines.filter { !$0.exercises.isEmpty && $0.id != suggested }
         guard own.isEmpty else { return Array(own.prefix(Self.quickStartCount)) }
         return Self.starterRoutines

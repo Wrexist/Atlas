@@ -1459,10 +1459,12 @@ struct HomeView: View {
     /// The routine picked in last night's close when it can still be
     /// started, else the rotation's next.
     private func todaysRoutine(planned id: UUID?) -> NowActionEngine.Routine? {
-        if let id, let routine = startableRoutines().first(where: { $0.id == id }) {
-            return NowActionEngine.Routine(id: routine.id, name: routine.name, isPlanned: true)
-        }
-        return nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
+        TrainOverviewView.todaysRoutine(
+            planned: id,
+            from: RoutineStore.shared.routines,
+            history: dataStore.finishedWorkoutHistory()
+        )
+        .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
     }
 
     private func startableRoutines() -> [Routine] {
