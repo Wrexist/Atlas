@@ -99,9 +99,9 @@ struct CyclePhaseCard: View {
         case .completed:
             return String(localized: "Tap Restart to start a new cycle.")
         case .upcoming:
-            return days <= 1
-                ? String(localized: "Starts tomorrow", comment: "Cycle-phase footer — the protocol starts tomorrow.")
-                : String(localized: "Starts in \(days) days", comment: "Cycle-phase footer — whole days until the protocol starts (always 2 or more).")
+            // The subtitle already counts the days to the start, so the
+            // footer names the day itself.
+            return status.phaseEndDate.formatted(.dateTime.weekday(.wide).month(.wide).day())
         case .onCycle:
             return days <= 1
                 ? String(localized: "Wash-out begins tomorrow", comment: "Cycle-phase footer — the wash-out opens tomorrow.")
