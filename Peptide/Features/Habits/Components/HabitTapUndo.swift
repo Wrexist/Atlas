@@ -47,6 +47,7 @@ struct HabitTapUndoToast: View {
         SyncToast(
             isShowing: $isShowing,
             message: message,
+            spokenMessage: spokenMessage,
             autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
             action: .init(label: "Undo", perform: undo),
             presentationID: presentationID
@@ -72,6 +73,15 @@ struct HabitTapUndoToast: View {
         return LocalizedStringResource(
             "\(shown.name) \(shown.current)/\(shown.target)",
             comment: "Toast after tapping a countable habit. Habit name, then today's count over its target, e.g. “Water 3/8”."
+        )
+    }
+
+    /// "Water, 3 of 8": the chip's wording, which VoiceOver reads as a count.
+    private var spokenMessage: LocalizedStringResource {
+        guard let shown else { return "" }
+        return LocalizedStringResource(
+            "\(shown.name), \(shown.current) of \(shown.target)",
+            comment: "VoiceOver for the toast after tapping a countable habit. Habit name, then today's count and its target, e.g. “Water, 3 of 8”."
         )
     }
 

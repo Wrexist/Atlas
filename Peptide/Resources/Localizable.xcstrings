@@ -181,6 +181,17 @@
         }
       }
     },
+    "%@, %lld of %lld": {
+      "comment": "VoiceOver for the toast after tapping a countable habit. Habit name, then today's count and its target, e.g. “Water, 3 of 8”.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld av %lld"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld sets in the last 7 days": {
       "localizations": {
         "sv": {
