@@ -2003,20 +2003,22 @@ final class DataStore {
     /// yesterday turns out not to need it (its meals arrived from iCloud
     /// after the spend). Forgiveness shouldn't need remembering: a missed
     /// day is covered without a prompt, at most once a calendar month.
-    /// Runs on activation and after each iCloud import.
-    func forgiveMissedDayIfNeeded(now: Date = Date()) {
+    /// Runs on activation and after each iCloud import. `fasts` defaults
+    /// to the fasting store's history.
+    func forgiveMissedDayIfNeeded(now: Date = Date(), fasts: [FastSession]? = nil) {
         let calendar = Calendar.current
+        let fasts = fasts ?? FastingStore.shared.sessions
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return }
         let key = StreakFreezeService.dayKey(for: yesterday, calendar: calendar)
         if profile.streakFreezeDays.contains(key) {
             var without = profile
             without.streakFreezeDays.remove(key)
-            guard !yesterdayFreezeSavesAStreak(in: without, now: now, calendar: calendar) else { return }
+            guard !yesterdayFreezeSavesAStreak(in: without, fasts: fasts, now: now, calendar: calendar) else { return }
             profile.streakFreezeDays = without.streakFreezeDays
         } else {
             var forgiven = profile
             guard StreakFreezeService.applyFreeze(in: &forgiven, for: yesterday, calendar: calendar),
-                  yesterdayFreezeSavesAStreak(in: profile, now: now, calendar: calendar)
+                  yesterdayFreezeSavesAStreak(in: profile, fasts: fasts, now: now, calendar: calendar)
             else { return }
             profile.streakFreezeDays = forgiven.streakFreezeDays
         }
@@ -2027,20 +2029,24 @@ final class DataStore {
     }
 
     /// True when `base` has a meal, habit, supplement or fasting streak of
-    /// two or more that only survives if yesterday is frozen.
-    private func yesterdayFreezeSavesAStreak(in base: UserProfile, now: Date, calendar: Calendar) -> Bool {
+    /// two or more logged days that only survives if yesterday is frozen.
+    private func yesterdayFreezeSavesAStreak(
+        in base: UserProfile,
+        fasts: [FastSession],
+        now: Date,
+        calendar: Calendar
+    ) -> Bool {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
         var forgiven = base
         forgiven.streakFreezeDays.insert(StreakFreezeService.dayKey(for: yesterday, calendar: calendar))
         let mealsForgiven = LifestyleDataLogic.mealLoggingStreak(in: forgiven, asOf: now)
-        if mealsForgiven >= 2, mealsForgiven > LifestyleDataLogic.mealLoggingStreak(in: base, asOf: now) {
+        if mealsForgiven >= Self.minimumSavedRun, mealsForgiven > LifestyleDataLogic.mealLoggingStreak(in: base, asOf: now) {
             return true
         }
         if freezeSaves({ SupplementEngine.streak($0, now: now, frozenDayKeys: $1, calendar: calendar) },
                        items: base.supplements, base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
         }
-        let fasts = FastingStore.shared.sessions
         if freezeSaves({ FastingEngine.currentStreak($0, asOf: now, frozenDayKeys: $1, calendar: calendar) },
                        items: [fasts], base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
@@ -2054,8 +2060,13 @@ final class DataStore {
         ).isEmpty
     }
 
-    /// True when any item's streak is two or more with `forgiven`'s
-    /// freezes and longer than with `base`'s.
+    /// The freeze is worth spending only on a run of at least two logged
+    /// days. The frozen yesterday counts as a day of the run, hence three:
+    /// a single logged day isn't worth the month's only freeze.
+    private static let minimumSavedRun = 3
+
+    /// True when any item's streak reaches `minimumSavedRun` with
+    /// `forgiven`'s freezes and is longer than with `base`'s.
     private func freezeSaves<Item>(
         _ streak: (Item, Set<String>) -> Int,
         items: [Item],
@@ -2064,7 +2075,7 @@ final class DataStore {
     ) -> Bool {
         items.contains { item in
             let saved = streak(item, forgiven)
-            return saved >= 2 && saved > streak(item, base)
+            return saved >= Self.minimumSavedRun && saved > streak(item, base)
         }
     }
 
