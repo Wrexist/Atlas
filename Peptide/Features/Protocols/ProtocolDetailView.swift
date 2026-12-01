@@ -361,7 +361,8 @@ struct ProtocolDetailView: View {
                 peptide: peptide,
                 defaultSchedule: liveProtocol.schedule,
                 initialOverride: liveProtocol.peptideSchedules[peptide.id],
-                initialDose: liveProtocol.dose(for: peptide.id)
+                initialDose: liveProtocol.dose(for: peptide.id),
+                protocolStart: liveProtocol.startDate
             ) { updated, dose in
                 dataStore.setPeptideSchedule(
                     protocolId: liveProtocol.id,

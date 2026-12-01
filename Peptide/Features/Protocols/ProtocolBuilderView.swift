@@ -355,7 +355,8 @@ struct ProtocolBuilderView: View {
                     peptide: peptide,
                     defaultSchedule: defaultSchedule,
                     initialOverride: peptideOverrides[peptide.id],
-                    initialDose: peptideDoses[peptide.id] ?? ""
+                    initialDose: peptideDoses[peptide.id] ?? "",
+                    protocolStart: startDate
                 ) { updated, dose in
                     if let updated {
                         peptideOverrides[peptide.id] = updated
@@ -827,6 +828,13 @@ struct ProtocolBuilderView: View {
             // An every-N-days cadence anchored on the start moves with it.
             if Calendar.current.isDate(intervalAnchor, inSameDayAs: old) {
                 intervalAnchor = new
+            }
+            // So do per-peptide every-N-days overrides anchored on it.
+            peptideOverrides = peptideOverrides.mapValues { schedule in
+                guard let anchor = schedule.intervalAnchor,
+                      Calendar.current.isDate(anchor, inSameDayAs: old)
+                else { return schedule }
+                return schedule.anchoringInterval(at: new)
             }
         }
     }
