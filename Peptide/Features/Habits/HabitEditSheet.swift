@@ -71,36 +71,84 @@ struct HabitEditSheet: View {
             iconSymbol: HabitIconCatalog.all.first ?? "checkmark.circle.fill",
             tintHex: HabitTintCatalog.all.first ?? 0x6B8AFF
         )
-        _name = State(initialValue: base.name)
-        _iconSymbol = State(initialValue: base.iconSymbol)
-        _tintHex = State(initialValue: base.tintHex)
-        _category = State(initialValue: base.category)
-
+        let scheduleKind: ScheduleKind
+        var weekdays = Set(HabitWeekday.allCases)
+        var timesPerWeek = 3
         switch base.schedule {
         case .daily:
-            _scheduleKind = State(initialValue: .daily)
-            _weekdays = State(initialValue: Set(HabitWeekday.allCases))
-            _timesPerWeek = State(initialValue: 3)
+            scheduleKind = .daily
         case .weekdays(let days):
-            _scheduleKind = State(initialValue: .weekdays)
-            _weekdays = State(initialValue: days)
-            _timesPerWeek = State(initialValue: 3)
+            scheduleKind = .weekdays
+            weekdays = days
         case .timesPerWeek(let n):
-            _scheduleKind = State(initialValue: .timesPerWeek)
-            _weekdays = State(initialValue: Set(HabitWeekday.allCases))
-            _timesPerWeek = State(initialValue: n)
+            scheduleKind = .timesPerWeek
+            timesPerWeek = n
         }
-
-        _enableTarget = State(initialValue: base.targetValue != nil)
         // Targets saved before the 1...50 cap would leave the stepper out
         // of range, so its first tap would jump to the bound.
         let range = HabitCustomizeView.targetRange
-        _targetValue = State(initialValue: min(max(base.targetValue ?? 8, range.lowerBound), range.upperBound))
-        _enableReminder = State(initialValue: base.reminderTime != nil)
         let savedReminder = base.reminderClock().flatMap {
             Calendar.current.date(bySettingHour: $0.hour, minute: $0.minute, second: 0, of: Date())
         }
-        _reminderTime = State(initialValue: savedReminder ?? HabitReminderSlot.morning.time())
+        let form = FormState(
+            name: base.name,
+            iconSymbol: base.iconSymbol,
+            tintHex: base.tintHex,
+            category: base.category,
+            scheduleKind: scheduleKind,
+            weekdays: weekdays,
+            timesPerWeek: timesPerWeek,
+            enableTarget: base.targetValue != nil,
+            targetValue: min(max(base.targetValue ?? 8, range.lowerBound), range.upperBound),
+            enableReminder: base.reminderTime != nil,
+            reminderTime: savedReminder ?? HabitReminderSlot.morning.time()
+        )
+        initialForm = form
+        _name = State(initialValue: form.name)
+        _iconSymbol = State(initialValue: form.iconSymbol)
+        _tintHex = State(initialValue: form.tintHex)
+        _category = State(initialValue: form.category)
+        _scheduleKind = State(initialValue: form.scheduleKind)
+        _weekdays = State(initialValue: form.weekdays)
+        _timesPerWeek = State(initialValue: form.timesPerWeek)
+        _enableTarget = State(initialValue: form.enableTarget)
+        _targetValue = State(initialValue: form.targetValue)
+        _enableReminder = State(initialValue: form.enableReminder)
+        _reminderTime = State(initialValue: form.reminderTime)
+    }
+
+    /// Everything the form edits, so Cancel and a swipe-down can tell
+    /// whether there is anything to lose.
+    private struct FormState: Equatable {
+        var name: String
+        var iconSymbol: String
+        var tintHex: UInt32
+        var category: HabitCategory
+        var scheduleKind: ScheduleKind
+        var weekdays: Set<HabitWeekday>
+        var timesPerWeek: Int
+        var enableTarget: Bool
+        var targetValue: Int
+        var enableReminder: Bool
+        var reminderTime: Date
+    }
+
+    private let initialForm: FormState
+
+    private var hasChanges: Bool {
+        FormState(
+            name: name,
+            iconSymbol: iconSymbol,
+            tintHex: tintHex,
+            category: category,
+            scheduleKind: scheduleKind,
+            weekdays: weekdays,
+            timesPerWeek: timesPerWeek,
+            enableTarget: enableTarget,
+            targetValue: targetValue,
+            enableReminder: enableReminder,
+            reminderTime: reminderTime
+        ) != initialForm
     }
 
     private func historyCard(_ history: History) -> some View {
@@ -180,9 +228,10 @@ struct HabitEditSheet: View {
                 // Saving lives on the pinned CTA alone, so there's one
                 // obvious place to commit.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
                 }
             }
+            .interactiveDismissDisabled(hasChanges)
             .onAppear {
                 if editing == nil { nameFocused = true }
             }
