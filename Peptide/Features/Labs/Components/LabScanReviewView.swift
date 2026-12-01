@@ -24,6 +24,9 @@ struct LabScanReviewView: View {
     /// footer says, over any per-row date the report printed.
     @State private var reportDateEdited = false
     @State private var source: String
+    /// Rows unticked because they matched a saved result, not by the
+    /// user, so a date change that clears the match ticks them again.
+    @State private var autoSkippedIDs: Set<UUID>
     /// False when the report printed no readable draw date, so the
     /// date shown is only a placeholder the user must set.
     private let dateWasRead: Bool
@@ -34,10 +37,15 @@ struct LabScanReviewView: View {
         self.onSave = onSave
         let readDate = LabReportEngine.date(from: scan.collectedOn, notAfter: Date())
         let reportDate = readDate ?? Date()
-        let rows = LabReportEngine.rows(from: scan).map { row in
+        let read = LabReportEngine.rows(from: scan)
+        let rows = read.map { row in
             Self.skippingSaved(row, reportDate: reportDate, history: history)
         }
         _rows = State(initialValue: rows)
+        let skippedIDs = zip(read, rows).compactMap { pair in
+            pair.0.isIncluded && !pair.1.isIncluded ? pair.1.id : nil
+        }
+        _autoSkippedIDs = State(initialValue: Set(skippedIDs))
         _valueTexts = State(initialValue: Dictionary(
             uniqueKeysWithValues: rows.map { ($0.id, $0.value.map(LabValueFormat.string) ?? "") }
         ))
@@ -111,7 +119,7 @@ struct LabScanReviewView: View {
             } footer: {
                 if dateWasRead {
                     Text("Check the date — it's read from the report and applies to every result below.")
-                } else {
+                } else if !reportDateEdited {
                     Text("No draw date found on the report. Set the date the blood was taken.")
                         .foregroundStyle(AppColor.warning)
                 }
@@ -132,10 +140,16 @@ struct LabScanReviewView: View {
         .onChange(of: reportDate) {
             reportDateEdited = true
             rows = rows.map { row in
-                guard isAlreadySaved(row, value: parsedValue(for: row)) else { return row }
-                var skipped = row
-                skipped.isIncluded = false
-                return skipped
+                var updated = row
+                if isAlreadySaved(row, value: parsedValue(for: row)) {
+                    if row.isIncluded { autoSkippedIDs.insert(row.id) }
+                    updated.isIncluded = false
+                } else if autoSkippedIDs.remove(row.id) != nil {
+                    // Skipped only as a duplicate of the old date; a row
+                    // the user unticked by hand stays unticked.
+                    updated.isIncluded = true
+                }
+                return updated
             }
         }
         .toolbar {
