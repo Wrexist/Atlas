@@ -66,7 +66,7 @@ struct RecipeLibraryView: View {
         .navigationBarTitleDisplayMode(.large)
         .searchable(
             text: $searchText,
-            placement: .navigationBarDrawer(displayMode: .automatic),
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search recipes or ingredients"
         )
         .scrollDismissesKeyboard(.interactively)
@@ -128,7 +128,7 @@ struct RecipeLibraryView: View {
             subtitle: "One pan or tray, few ingredients",
             recipes: RecipeBrowseEngine.simpleMealPrep(in: recipes)
         ) {
-            update { $0 = RecipeQuery(toggles: [.mealPrep, .simple], sort: .quickest) }
+            update { $0 = RecipeQuery(toggles: [.mealPrep, .simple], sort: .mostProtein) }
         }
         RecipeShelf(
             title: "Quick dinners",

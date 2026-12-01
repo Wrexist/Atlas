@@ -49,9 +49,13 @@ enum RecipeBrowseEngine {
         return ordered.map(\.element)
     }
 
-    /// Simple meal-prep boxes, quickest first: the library's first shelf.
+    /// Simple lunch and dinner boxes, most protein first: the library's
+    /// first shelf. Prep-ahead breakfasts stay out, a box is a main meal.
     static func simpleMealPrep(in recipes: [LibraryRecipe]) -> [LibraryRecipe] {
-        sorted(recipes.filter { $0.mealPrep && isSimple($0) }, by: .quickest)
+        let boxes = recipes.filter {
+            $0.mealPrep && isSimple($0) && ($0.category == .lunch || $0.category == .dinner)
+        }
+        return sorted(boxes, by: .mostProtein)
     }
 
     /// Quick dinners, cook-and-eat or boxed.

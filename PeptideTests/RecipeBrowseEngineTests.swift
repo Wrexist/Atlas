@@ -87,13 +87,14 @@ final class RecipeBrowseEngineTests: XCTestCase {
         XCTAssertEqual(ids(RecipeQuery(sort: .fewestCalories), recipes), ["slow", "fast"])
     }
 
-    func test_simpleMealPrepShelf_isQuickestFirst() {
+    func test_simpleMealPrepShelf_isMainMealBoxesMostProteinFirst() {
         let recipes = [
-            recipe("slow-box", mealPrep: true, minutes: 35),
-            recipe("fast-box", mealPrep: true, minutes: 20),
-            recipe("not-a-box", minutes: 10),
+            recipe("lean-box", mealPrep: true, protein: 35),
+            recipe("strong-lunch-box", category: .lunch, mealPrep: true, protein: 50),
+            recipe("breakfast-jar", category: .breakfast, mealPrep: true, minutes: 10, protein: 60),
+            recipe("not-a-box", protein: 70),
         ]
-        XCTAssertEqual(RecipeBrowseEngine.simpleMealPrep(in: recipes).map(\.id), ["fast-box", "slow-box"])
+        XCTAssertEqual(RecipeBrowseEngine.simpleMealPrep(in: recipes).map(\.id), ["strong-lunch-box", "lean-box"])
     }
 
     func test_defaultQuery_isOnlyTheUnfilteredLibrary() {
