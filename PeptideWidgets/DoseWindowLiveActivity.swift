@@ -138,7 +138,10 @@ private func statusGlyph(
     switch state.status() {
     case .completed: return "checkmark.circle.fill"
     case .late:      return "exclamationmark.circle.fill"
-    default:         return "syringe.fill"
+    // Not a syringe: the glyph shows on a locked phone while the dose
+    // name is redacted, and many doses are oral. Matches the Protocol
+    // widgets.
+    default:         return "checklist"
     }
 }
 
