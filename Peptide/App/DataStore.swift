@@ -2908,15 +2908,18 @@ final class DataStore {
     /// Back-filling a past day records it quietly: the burst and the
     /// perfect-day moment belong to the day being lived.
     private func registerHabitCompletionCelebration(habit: Habit, wasCompleted: Bool, on date: Date) {
-        guard !isEphemeral, Calendar.current.isDateInToday(date) else { return }
+        guard !isEphemeral, !wasCompleted else { return }
         let nowCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
-        guard !wasCompleted, nowCompleted else { return }
+        guard nowCompleted else { return }
+        // The chip leaves the completing tap's haptic to this, so a
+        // backfilled day gets the tick too, just not the celebration.
+        Haptics.success()
+        guard Calendar.current.isDateInToday(date) else { return }
 
         let dayKey = DayKey.unpadded(date, calendar: .current)
         let isFreshPerfectDay = allHabitsDoneToday(on: date) && lastPerfectDayCelebratedKey != dayKey
         if isFreshPerfectDay { lastPerfectDayCelebratedKey = dayKey }
 
-        Haptics.success()
         CelebrationCenter.shared.celebrate(
             .habitComplete(tintHex: habit.tintHex, allHabitsDone: isFreshPerfectDay)
         )
