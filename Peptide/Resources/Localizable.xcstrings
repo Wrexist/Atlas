@@ -6805,7 +6805,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matlådor för veckan"
+            "value": "Storkok för veckan"
           }
         }
       }
@@ -48269,7 +48269,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veckoprep"
+            "value": "Matlådor"
           }
         }
       }
@@ -48309,7 +48309,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planera veckans prep"
+            "value": "Planera veckans matlådor"
           }
         }
       }
@@ -48359,7 +48359,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preppat %@. Smaklig vecka!"
+            "value": "Matlådorna lagades %@. Smaklig vecka!"
           }
         }
       }
@@ -48469,7 +48469,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prepdag"
+            "value": "Storkoksdag"
           }
         }
       }
@@ -49529,7 +49529,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "I veckans prep"
+            "value": "Ingår i veckans matlådor"
           }
         }
       }
@@ -49539,7 +49539,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lägg till i veckans prep"
+            "value": "Lägg till i veckans matlådor"
           }
         }
       }
