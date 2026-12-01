@@ -84,4 +84,11 @@ final class WorkoutMuscleProgressEngineTests: XCTestCase {
         let started = WorkoutSession(exercises: [entry("Dumbbell_Bicep_Curl", index: 0, done: 2, planned: 3)])
         XCTAssertGreaterThan(WorkoutMuscleProgressEngine.frequencies(of: started, library: library)[.biceps] ?? 0, 0)
     }
+
+    func test_percent_twoOfThreeSets_roundsDownLikeTheHeader() {
+        let session = WorkoutSession(exercises: [entry("Dumbbell_Bicep_Curl", index: 0, done: 2, planned: 3)])
+
+        XCTAssertEqual(progress(session).percent, 66)
+        XCTAssertEqual(progress(session).percent, WorkoutProgressEngine.progress(of: session).percent)
+    }
 }

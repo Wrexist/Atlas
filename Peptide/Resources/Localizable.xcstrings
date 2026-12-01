@@ -191,6 +191,36 @@
         }
       }
     },
+    "%@, warm-up set: enter a distance greater than zero.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, uppvärmningsset: ange en distans större än noll."
+          }
+        }
+      }
+    },
+    "%@, warm-up set: enter a duration greater than zero.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, uppvärmningsset: ange en tid större än noll."
+          }
+        }
+      }
+    },
+    "%@, warm-up set: enter a valid load and repetition count.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, uppvärmningsset: ange en giltig vikt och ett giltigt antal repetitioner."
+          }
+        }
+      }
+    },
     "%@: %@. Watermark: Atlas.": {
       "localizations": {
         "sv": {
@@ -7703,6 +7733,16 @@
         }
       }
     },
+    "First workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Första passet"
+          }
+        }
+      }
+    },
     "Flexible timing. Topical application for skin; subcutaneous for systemic": {
       "localizations": {
         "sv": {
@@ -8089,6 +8129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En laddningsfas räcker oftast; underhåll med lägre frekvens"
+          }
+        }
+      }
+    },
+    "Log a working set first": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga ett arbetsset först"
           }
         }
       }
@@ -16684,16 +16734,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slutför protokoll"
-          }
-        }
-      }
-    },
-    "Complete a set first": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slutför ett set först"
           }
         }
       }

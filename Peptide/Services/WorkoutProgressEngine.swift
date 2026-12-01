@@ -95,14 +95,29 @@ enum WorkoutProgressEngine {
     /// The working set checked between two snapshots of the same session.
     /// Nil for an uncheck, an edit, or more than one set changing at once
     /// (a restore or a Watch sync), none of which the lifter just did.
-    static func newlyCompleted(before: WorkoutSession, after: WorkoutSession) -> (entry: WorkoutExerciseEntry, set: SetEntry)? {
+    /// A set that arrives already ticked counts only when it was ticked
+    /// just now (a Watch adding and logging it in one go), so an undone
+    /// delete putting back a set logged earlier isn't rewarded twice.
+    static func newlyCompleted(
+        before: WorkoutSession, after: WorkoutSession, now: Date = Date()
+    ) -> (entry: WorkoutExerciseEntry, set: SetEntry)? {
         guard before.id == after.id else { return nil }
         let wasDone = Set(before.exercises.flatMap(\.completedWorkingSets).map(\.id))
+        let existed = Set(before.exercises.flatMap(\.sets).map(\.id))
         let fresh = after.exercises.flatMap { entry in
-            entry.completedWorkingSets.filter { !wasDone.contains($0.id) }.map { (entry: entry, set: $0) }
+            entry.completedWorkingSets
+                .filter { set in
+                    guard !wasDone.contains(set.id) else { return false }
+                    return existed.contains(set.id)
+                        || set.completedAt.map { now.timeIntervalSince($0) < justTickedSeconds } == true
+                }
+                .map { (entry: entry, set: $0) }
         }
         return fresh.count == 1 ? fresh[0] : nil
     }
+
+    /// How recent a tick on a set that arrives already ticked must be.
+    static let justTickedSeconds: TimeInterval = 5
 
     /// Exercise done beats a personal gain, which beats a milestone: the
     /// most specific news about what the lifter just did comes first. Nil

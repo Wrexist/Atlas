@@ -68,6 +68,17 @@ final class ProgramDayEngineTests: XCTestCase {
         XCTAssertFalse(checks.isComplete)
     }
 
+    func test_dayOneWindow_morningOfTheDayBefore_isClosed() {
+        XCTAssertFalse(ProgramDayEngine.isDayOneWindow(plan, on: date(2026, 12, 31, hour: 8), calendar: calendar))
+        XCTAssertTrue(ProgramDayEngine.isDayOneWindow(plan, on: date(2026, 12, 31, hour: 17), calendar: calendar))
+    }
+
+    func test_dayOne_photoOnTheMorningBefore_isNotTicked() {
+        let photo = "progress-\(Int(date(2026, 12, 31, hour: 8).timeIntervalSince1970))-ABCDEF.jpg"
+        let checks = ProgramDayEngine.dayOne(plan, weights: [], photoFilenames: [photo], calendar: calendar)
+        XCTAssertFalse(checks.photographed)
+    }
+
     func test_dayOne_weighInAWeekEarlier_doesNotCount() {
         let checks = ProgramDayEngine.dayOne(
             plan,

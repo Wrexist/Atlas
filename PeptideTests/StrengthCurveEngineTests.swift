@@ -47,6 +47,22 @@ final class StrengthCurveEngineTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(curve.change), 6, accuracy: 0.001)
     }
 
+    func test_curve_liftFirstDoneWeeksIntoThePeriod_isNotCalledDayOne() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let sessions = [
+            session(dayOffset: 40, [set(100, 1)]),
+            session(dayOffset: 44, [set(104, 1)]),
+            session(dayOffset: 48, [set(106, 1)]),
+        ]
+        let curve = try XCTUnwrap(StrengthCurveEngine.curve(
+            sessions, exerciseID: squat, isBodyweight: false, programStart: origin, calendar: calendar
+        ))
+        XCTAssertFalse(curve.fromDayOne)
+        XCTAssertEqual(curve.baseline.value, 100)
+        XCTAssertEqual(try XCTUnwrap(curve.change), 6, accuracy: 0.001)
+    }
+
     func test_curve_noProgram_measuresFromFirstWorkout() throws {
         let sessions = [
             session(dayOffset: 0, [set(100, 1)]),

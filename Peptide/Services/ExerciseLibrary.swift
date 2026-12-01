@@ -236,7 +236,8 @@ final class ExerciseLibrary {
 
 /// One catalog row with the keys `filter` matches on. `searchFields` are
 /// the normalised name (also with its spaces removed), raw muscle
-/// strings, raw equipment string and the classified equipment name.
+/// strings, the muscle group's name as the filter chips show it, raw
+/// equipment string and the classified equipment name.
 private struct CatalogEntry {
     let exercise: Exercise
     let muscleGroup: MuscleGroup
@@ -249,6 +250,7 @@ private struct CatalogEntry {
         muscleGroup = exercise.muscleGroup
         equipmentKind = kind
         var fields = [exercise.name] + exercise.primaryMuscles + exercise.secondaryMuscles
+        fields.append(exercise.muscleGroup.displayName)
         if let equipment = exercise.equipment { fields.append(equipment) }
         fields.append(kind.displayName)
         let keys = fields.map(Self.searchKey)

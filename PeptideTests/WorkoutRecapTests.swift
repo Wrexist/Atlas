@@ -201,6 +201,21 @@ final class WorkoutRecapTests: XCTestCase {
         XCTAssertEqual(calendar.dateInterval(of: .weekOfYear, for: end)?.duration, 169 * 3600)
     }
 
+    func test_editorIssue_firstWorkingSetAfterAWarmUp_isNumberedOne() throws {
+        let original = WorkoutSession(finishedAt: Date(), exercises: [
+            WorkoutExerciseEntry(exerciseID: "Barbell_Squat", index: 0, sets: [
+                SetEntry(index: 1, weightKg: 60, reps: 5, completed: true, isWarmup: true),
+                SetEntry(index: 2, weightKg: 100, reps: 5, completed: true),
+            ]),
+        ])
+        var draft = original
+        draft.exercises[0].sets[1].reps = SetEntryLimits.reps.upperBound + 1
+
+        let issue = try XCTUnwrap(WorkoutEditValidation.issue(in: draft, original: original))
+
+        XCTAssertTrue(issue.contains("set 1:"), issue)
+    }
+
     func test_editorValidatesChangedMeasurementAndPreservesManualHistory() throws {
         let original = WorkoutRecapFixture.push()
         var draft = original
