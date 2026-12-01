@@ -92,9 +92,7 @@ struct HabitsView: View {
                                         dataStore.toggleHabitEntry(habitId: row.habit.id, on: today)
                                     }
                                 },
-                                onRemoveOne: {
-                                    dataStore.removeOneHabitCount(habitId: row.habit.id)
-                                },
+                                onRemoveOne: { removeOne(row.habit) },
                                 onTap: {
                                     editing = .existing(row.habit)
                                 }
@@ -102,7 +100,7 @@ struct HabitsView: View {
                             .contextMenu {
                                 if row.habit.isCountable && row.summary.todayValue > 0 {
                                     Button {
-                                        dataStore.removeOneHabitCount(habitId: row.habit.id)
+                                        removeOne(row.habit)
                                     } label: {
                                         Label("Remove one", systemImage: "minus.circle")
                                     }
@@ -220,6 +218,14 @@ struct HabitsView: View {
                 }
                 .liquidGlassPresentation()
             }
+        }
+    }
+
+    /// Takes one off today's count, with the same Undo toast as a tap.
+    private func removeOne(_ habit: Habit) {
+        let today = Date()
+        lastHabitTap = HabitTapUndo.record(habit, on: today, in: dataStore) {
+            dataStore.removeOneHabitCount(habitId: habit.id, on: today)
         }
     }
 

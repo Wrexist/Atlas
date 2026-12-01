@@ -240,8 +240,18 @@ struct TodayHabitsHero: View {
                                 dataStore.toggleHabitEntry(habitId: item.habit.id, on: logDay)
                             }
                         },
-                        onRemoveOne: { dataStore.removeOneHabitCount(habitId: item.habit.id, on: logDay) },
-                        onReset: { dataStore.setHabitEntry(habitId: item.habit.id, date: logDay, value: 0) }
+                        onRemoveOne: {
+                            lastHabitTap = HabitTapUndo.record(item.habit, on: logDay, in: dataStore) {
+                                dataStore.removeOneHabitCount(habitId: item.habit.id, on: logDay)
+                            }
+                        },
+                        // Reset wipes a whole day's count in one tap, so it
+                        // gets the same Undo toast as a tap.
+                        onReset: {
+                            lastHabitTap = HabitTapUndo.record(item.habit, on: logDay, in: dataStore) {
+                                dataStore.setHabitEntry(habitId: item.habit.id, date: logDay, value: 0)
+                            }
+                        }
                     )
                     .disabled(!canLog || !existed(item.habit, on: day))
                 }

@@ -21,11 +21,13 @@ struct HabitTapUndo: Equatable {
             return nil
         }
         let previous = store.habitCount(habitId: habit.id, on: day)
+        // The day's own target, read before the tap: a reset deletes the
+        // entry that carries it, and a day logged under an older goal
+        // keeps that goal through Undo.
+        let target = HabitsService.summary(for: habit, entries: store.profile.habitEntries, on: day).todayTarget
         tap()
         let current = store.habitCount(habitId: habit.id, on: day)
         guard current != previous else { return nil }
-        // The day's own target: a day logged under an older goal keeps it.
-        let target = HabitsService.summary(for: habit, entries: store.profile.habitEntries, on: day).todayTarget
         // Callers pass a fresh Date() per tap; the day is what groups a run.
         return HabitTapUndo(habitID: habit.id, day: Calendar.current.startOfDay(for: day), name: habit.name,
                             previous: previous, current: current, target: target)
@@ -75,7 +77,7 @@ struct HabitTapUndoToast: View {
 
     private func undo() {
         guard let shown else { return }
-        dataStore.setHabitEntry(habitId: shown.habitID, date: shown.day, value: shown.previous)
+        dataStore.setHabitEntry(habitId: shown.habitID, date: shown.day, value: shown.previous, target: shown.target)
         Haptics.impact(.light)
     }
 }
