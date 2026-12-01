@@ -18,6 +18,7 @@ struct MealPlanSheet: View {
     @State private var lastLoggedIDs: [UUID] = []
     @State private var isToastShowing = false
     @State private var toastID = 0
+    @State private var toastMessage: LocalizedStringResource = "Plan logged"
 
     private var targets: NutritionTargets {
         dataStore.profile.nutritionTargets ?? .placeholder
@@ -70,7 +71,7 @@ struct MealPlanSheet: View {
             .overlay(alignment: .top) {
                 SyncToast(
                     isShowing: $isToastShowing,
-                    message: "Plan logged",
+                    message: toastMessage,
                     autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
                     action: .init(label: "Undo", perform: undoLogPlan),
                     presentationID: toastID
@@ -245,17 +246,29 @@ struct MealPlanSheet: View {
 
     private func log(_ meal: MealPlanEngine.PlannedMeal) {
         guard !loggedSlots.contains(meal.slot) else { return }
-        dataStore.logMealEntry(meal.entry(at: Date()))
+        let entry = meal.entry(at: Date())
+        dataStore.logMealEntry(entry)
         Haptics.success()
+        presentUndo(for: [entry.id], message: "\(meal.slot.displayName) logged")
     }
 
     private func logWholePlan(_ plan: MealPlanEngine.Plan) {
         let logged = loggedSlots
         let entries = plan.meals.filter { !logged.contains($0.slot) }.map { $0.entry(at: Date()) }
         guard !entries.isEmpty else { return }
+        // A single meal logged just before still has its Undo on screen;
+        // fold it in so "Plan logged" takes back every meal it names.
+        let pending = isToastShowing ? lastLoggedIDs : []
         for entry in entries { dataStore.logMealEntry(entry) }
         Haptics.success()
-        lastLoggedIDs = entries.map(\.id)
+        presentUndo(for: pending + entries.map(\.id), message: "Plan logged")
+    }
+
+    /// One toast for single and whole-plan logs; Undo takes back exactly
+    /// the meals in `ids`.
+    private func presentUndo(for ids: [UUID], message: LocalizedStringResource) {
+        lastLoggedIDs = ids
+        toastMessage = message
         toastID += 1
         AppAnimation.with(AppAnimation.toast) { isToastShowing = true }
     }
