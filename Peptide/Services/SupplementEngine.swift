@@ -66,21 +66,25 @@ enum SupplementEngine {
     // MARK: - Streak
 
     /// Consecutive days taken, ending today. A today that isn't checked
-    /// off yet is still open, so it neither counts nor breaks the run.
-    static func streak(_ supplement: Supplement, now: Date, calendar: Calendar) -> Int {
+    /// off yet is still open, so it neither counts nor breaks the run. A
+    /// day in `frozenDayKeys` (a used streak freeze) bridges a gap the
+    /// way it does for meal and habit streaks.
+    static func streak(
+        _ supplement: Supplement,
+        now: Date,
+        frozenDayKeys: Set<String> = [],
+        calendar: Calendar
+    ) -> Int {
         let taken = Set(supplement.takenDays)
+        let isTaken = { (day: Date) in taken.contains(dayKey(for: day, calendar: calendar)) }
         var day = calendar.startOfDay(for: now)
-        if !taken.contains(dayKey(for: day, calendar: calendar)) {
+        if !isTaken(day) {
             guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }
             day = yesterday
         }
-        var count = 0
-        while taken.contains(dayKey(for: day, calendar: calendar)) {
-            count += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
-        }
-        return count
+        return StreakFreezeService.bridgedRun(
+            endingAt: day, isDone: isTaken, frozenDayKeys: frozenDayKeys, calendar: calendar
+        )
     }
 
     /// The last `weekLength` days, oldest first, ending today.
