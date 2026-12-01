@@ -3413,7 +3413,9 @@ final class DataStore {
             ($0.id, HabitsService.summary(for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays))
         }, uniquingKeysWith: { first, _ in first })
         let dueHabits = activeHabits.filter { summaries[$0.id]?.isDueToday == true }
-        let healthDue = dueHabits.filter { $0.category == .health }
+        // The Watch has two habit rings, so every non-training category
+        // (mindfulness, learning, productivity, custom) rides on the first.
+        let healthDue = dueHabits.filter { $0.category != .fitness }
         let trainingDue = dueHabits.filter { $0.category == .fitness }
         func isDone(_ habit: Habit) -> Bool {
             summaries[habit.id]?.isCompletedToday == true
