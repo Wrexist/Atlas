@@ -137,6 +137,34 @@ final class FastingEngineTests: XCTestCase {
         XCTAssertEqual(FastingEngine.bestStreak([], calendar: stockholm), 0)
     }
 
+    func test_currentStreak_frozenMissedDay_bridgesTheRun() {
+        let fasts = [17, 18, 20].map { fast(start: date(2026, 10, $0, 0), hours: 16) }
+        let frozen: Set = [StreakFreezeService.dayKey(for: date(2026, 10, 19, 12), calendar: stockholm)]
+        XCTAssertEqual(FastingEngine.currentStreak(fasts, asOf: date(2026, 10, 20, 22), calendar: stockholm), 1)
+        XCTAssertEqual(
+            FastingEngine.currentStreak(fasts, asOf: date(2026, 10, 20, 22), frozenDayKeys: frozen, calendar: stockholm), 4
+        )
+    }
+
+    func test_bestStreak_trailingFreezeAfterTheLastFast_addsNothing() {
+        let fasts = [1, 2, 3, 5, 6].map { fast(start: date(2026, 10, $0, 0), hours: 16) }
+        let frozen = Set([4, 7].map { StreakFreezeService.dayKey(for: date(2026, 10, $0, 12), calendar: stockholm) })
+        XCTAssertEqual(FastingEngine.bestStreak(fasts, frozenDayKeys: frozen, calendar: stockholm), 6)
+    }
+
+    func test_currentStreak_whereDSTSkipsMidnight_staysContinuous() {
+        // Havana springs forward at midnight on 8 March 2026, so that day
+        // starts at 01:00.
+        var havana = Calendar(identifier: .gregorian)
+        havana.timeZone = TimeZone(identifier: "America/Havana")!
+        let start = { (day: Int) in havana.date(from: DateComponents(year: 2026, month: 3, day: day, hour: 2))! }
+        let fasts = (6...9).map { fast(start: start($0), hours: 16) }
+        let now = havana.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 20))!
+        let frozen: Set = [StreakFreezeService.dayKey(for: start(5), calendar: havana)]
+        XCTAssertEqual(FastingEngine.currentStreak(fasts, asOf: now, frozenDayKeys: frozen, calendar: havana), 4)
+        XCTAssertEqual(FastingEngine.bestStreak(fasts, frozenDayKeys: frozen, calendar: havana), 4)
+    }
+
     func test_twoFastsSameDay_countOnce() {
         let fasts = [
             fast(start: date(2026, 10, 20, 0), hours: 16),

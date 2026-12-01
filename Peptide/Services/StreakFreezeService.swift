@@ -54,6 +54,38 @@ enum StreakFreezeService {
         DayKey.compact(date, calendar: calendar)
     }
 
+    /// Consecutive days ending at `day` for which `isDone` holds, walking
+    /// back. A frozen day counts as covered, like a missed habit day,
+    /// but only as a bridge: one with no done day before it adds
+    /// nothing, so an old freeze can't start or stretch a run alone.
+    static func bridgedRun(
+        endingAt day: Date,
+        isDone: (Date) -> Bool,
+        frozenDayKeys: Set<String>,
+        calendar: Calendar
+    ) -> Int {
+        var cursor = calendar.startOfDay(for: day)
+        var count = 0
+        var pendingFrozen = 0
+        // A year of days is far past any real run; the cap keeps a
+        // confused clock from spinning.
+        for _ in 0..<3660 {
+            if isDone(cursor) {
+                count += pendingFrozen + 1
+                pendingFrozen = 0
+            } else if frozenDayKeys.contains(dayKey(for: cursor, calendar: calendar)) {
+                pendingFrozen += 1
+            } else {
+                break
+            }
+            // Re-anchored at midnight: where DST skips midnight a plain
+            // day step lands at 01:00 and misses every earlier day.
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+            cursor = calendar.startOfDay(for: previous)
+        }
+        return count
+    }
+
     /// True when the given date has a freeze applied. Streak
     /// engine treats these the same as completed days for the
     /// purpose of consecutive-day counting.

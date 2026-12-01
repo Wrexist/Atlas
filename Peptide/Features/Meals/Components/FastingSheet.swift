@@ -4,6 +4,7 @@ import SwiftUI
 /// adjustable start time, reminder and End while fasting; then the
 /// general-information stage guide and the history with streaks.
 struct FastingSheet: View {
+    @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @State private var store = FastingStore.shared
     @State private var plan: FastingProtocol = .sixteen
@@ -263,16 +264,21 @@ struct FastingSheet: View {
 
     private func history(now: Date) -> some View {
         let ended = store.ended
+        let frozen = dataStore.profile.streakFreezeDays
+        let current = FastingEngine.currentStreak(store.sessions, asOf: now, frozenDayKeys: frozen, calendar: .current)
+        // A run kept alive by a freeze on yesterday counts that day, so
+        // Best never reads lower than the run in progress.
+        let best = max(current, FastingEngine.bestStreak(store.sessions, frozenDayKeys: frozen, calendar: .current))
         return VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionTitle("History")
             HStack(spacing: Spacing.sm) {
                 StatTile(
                     label: "Streak",
-                    value: "\(FastingEngine.currentStreak(store.sessions, asOf: now, calendar: .current))"
+                    value: "\(current)"
                 )
                 StatTile(
                     label: "Best",
-                    value: "\(FastingEngine.bestStreak(store.sessions, calendar: .current))"
+                    value: "\(best)"
                 )
                 StatTile(
                     label: "7-fast avg",

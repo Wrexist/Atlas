@@ -89,6 +89,22 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(SupplementEngine.streak(supplement(taken: [20, 21, 22, 26, 27, 28]), now: october(28), calendar: calendar), 3)
     }
 
+    func test_streak_frozenMissedDay_bridgesTheRunAndCounts() {
+        let frozen: Set = [StreakFreezeService.dayKey(for: october(26), calendar: calendar)]
+        let streak = SupplementEngine.streak(
+            supplement(taken: [24, 25, 27, 28]), now: october(28, 20), frozenDayKeys: frozen, calendar: calendar
+        )
+        XCTAssertEqual(streak, 5)
+    }
+
+    func test_streak_freezeWithNoTakenDayBeforeIt_addsNothing() {
+        let frozen: Set = [StreakFreezeService.dayKey(for: october(26), calendar: calendar)]
+        let streak = SupplementEngine.streak(
+            supplement(taken: [27, 28]), now: october(28, 20), frozenDayKeys: frozen, calendar: calendar
+        )
+        XCTAssertEqual(streak, 2)
+    }
+
     func test_streak_acrossTheDaylightSavingChange_staysUnbroken() {
         // Sweden leaves summer time on 2026-10-25, a 25-hour day.
         XCTAssertEqual(SupplementEngine.streak(supplement(taken: [24, 25, 26]), now: october(26, 9), calendar: calendar), 3)

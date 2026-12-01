@@ -2006,14 +2006,23 @@ final class DataStore {
         save()
     }
 
-    /// True when `base` has a meal or habit streak of two or more that
-    /// only survives if yesterday is frozen.
+    /// True when `base` has a meal, habit, supplement or fasting streak of
+    /// two or more that only survives if yesterday is frozen.
     private func yesterdayFreezeSavesAStreak(in base: UserProfile, now: Date, calendar: Calendar) -> Bool {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
         var forgiven = base
         forgiven.streakFreezeDays.insert(StreakFreezeService.dayKey(for: yesterday, calendar: calendar))
         let mealsForgiven = LifestyleDataLogic.mealLoggingStreak(in: forgiven, asOf: now)
         if mealsForgiven >= 2, mealsForgiven > LifestyleDataLogic.mealLoggingStreak(in: base, asOf: now) {
+            return true
+        }
+        if freezeSaves({ SupplementEngine.streak($0, now: now, frozenDayKeys: $1, calendar: calendar) },
+                       items: base.supplements, base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
+            return true
+        }
+        let fasts = FastingStore.shared.sessions
+        if freezeSaves({ FastingEngine.currentStreak($0, asOf: now, frozenDayKeys: $1, calendar: calendar) },
+                       items: [fasts], base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
         }
         return !HabitsService.streakAtRiskHabits(
@@ -2023,6 +2032,20 @@ final class DataStore {
             on: now,
             calendar: calendar
         ).isEmpty
+    }
+
+    /// True when any item's streak is two or more with `forgiven`'s
+    /// freezes and longer than with `base`'s.
+    private func freezeSaves<Item>(
+        _ streak: (Item, Set<String>) -> Int,
+        items: [Item],
+        base: Set<String>,
+        forgiven: Set<String>
+    ) -> Bool {
+        items.contains { item in
+            let saved = streak(item, forgiven)
+            return saved >= 2 && saved > streak(item, base)
+        }
     }
 
     // MARK: - Minimum day

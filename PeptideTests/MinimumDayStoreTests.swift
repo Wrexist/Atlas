@@ -110,6 +110,26 @@ final class MinimumDayStoreTests: XCTestCase {
         XCTAssertEqual(LifestyleDataLogic.mealLoggingStreak(in: store.profile, asOf: now), 3)
     }
 
+    func test_forgive_supplementStreakBrokenByYesterday_spendsFreezeOnYesterday() {
+        let store = DataStore(seedSampleData: false)
+        let now = Date()
+        let taken = [2, 3].map {
+            SupplementEngine.dayKey(for: calendar.date(byAdding: .day, value: -$0, to: now)!, calendar: calendar)
+        }
+        store.profile.supplements = [Supplement(name: "Creatine", dose: "5 g", takenDays: taken.sorted())]
+
+        store.forgiveMissedDayIfNeeded(now: now)
+
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!
+        XCTAssertTrue(store.profile.streakFreezeDays.contains(DayKey.compact(yesterday, calendar: calendar)))
+        XCTAssertEqual(
+            SupplementEngine.streak(
+                store.profile.supplements[0], now: now, frozenDayKeys: store.profile.streakFreezeDays, calendar: calendar
+            ),
+            3
+        )
+    }
+
     func test_forgive_runTwice_spendsOnce() {
         let store = DataStore(seedSampleData: false)
         let now = Date()
