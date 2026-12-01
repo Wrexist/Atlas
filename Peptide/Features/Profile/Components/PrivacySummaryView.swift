@@ -170,11 +170,12 @@ struct PrivacySummaryView: View {
 
 private struct PrivacyRow: View {
     let row: Row
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.lg) {
             Image(systemName: row.icon)
-                .font(AppFont.scaled(20, weight: .semibold))
+                .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge))
                 .foregroundStyle(AppColor.accentPrimary)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)

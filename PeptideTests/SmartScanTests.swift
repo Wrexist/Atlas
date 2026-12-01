@@ -302,6 +302,25 @@ final class SmartScanTests: XCTestCase {
         XCTAssertEqual(food.typicalPrice?.high ?? 0, 6.5, accuracy: 0.001, "one 250 g serving")
     }
 
+    func test_servingItem_packagePhoto_startsAtLabelServing_keepsWholePackOption() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.product.utf8))
+        let item = try XCTUnwrap(scan.items.first)
+        let serving = SmartFoodLogic.servingItem(item, package: scan.package)
+
+        XCTAssertEqual(serving.grams, 250)
+        XCTAssertEqual(serving.quantityLabel, "1 glass")
+        XCTAssertEqual(serving.calories, 148, "59 kcal per 100 g × 250 g")
+        XCTAssertEqual(serving.per100g, item.per100g)
+        XCTAssertEqual(serving.portionOptions?.last?.grams, 1000)
+        XCTAssertEqual(serving.price?.low ?? 0, 5.5, accuracy: 0.001, "22 SEK carton × 250/1000")
+    }
+
+    func test_servingItem_noPackageServing_keepsItem() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.meal.utf8))
+        let item = try XCTUnwrap(scan.items.first)
+        XCTAssertEqual(SmartFoodLogic.servingItem(item, package: nil), item)
+    }
+
     private func barcodeProduct(servingGrams: Double?, packageGrams: Double?) -> ScannedProduct {
         ScannedProduct(barcode: "7310865000000", name: "Oats", brand: nil, imageURL: nil,
                        servingSizeText: nil, servingGrams: servingGrams, packageGrams: packageGrams,
@@ -317,6 +336,27 @@ final class SmartScanTests: XCTestCase {
         XCTAssertEqual(filled.brand, "Loka")
         XCTAssertEqual(filled.isDrink, true)
         XCTAssertEqual(filled.nameMissing, false)
+    }
+
+    func test_recordNamedAs_namelessRecord_takesNameButKeepsDatabaseNutrition() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.flavouredWater.utf8))
+        var nameless = barcodeProduct(servingGrams: nil, packageGrams: 500)
+        nameless.nameMissing = true
+        let filled = SmartFoodLogic.product(nameless, fillingFrom: scan)
+        let named = try XCTUnwrap(SmartFoodLogic.record(nameless, namedAs: filled))
+        XCTAssertEqual(named.name, "Loka Päron")
+        XCTAssertEqual(named.brand, "Loka")
+        XCTAssertEqual(named.nameMissing, false)
+        XCTAssertEqual(named.per100g, nameless.per100g)
+        XCTAssertEqual(named.barcode, nameless.barcode)
+        XCTAssertNil(named.isDrink)
+    }
+
+    func test_recordNamedAs_namedRecord_isNil() throws {
+        let scan = try service.parseSmartScan(from: Data(SmartFixtures.flavouredWater.utf8))
+        let record = barcodeProduct(servingGrams: nil, packageGrams: 500)
+        let filled = SmartFoodLogic.product(record, fillingFrom: scan)
+        XCTAssertNil(SmartFoodLogic.record(record, namedAs: filled))
     }
 
     func test_fillingNamedProduct_keepsDatabaseName() throws {

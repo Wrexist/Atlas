@@ -24,6 +24,7 @@ final class TodayChecklistEngineTests: XCTestCase {
         trainedToday: Bool = false,
         weekTrainedDays: Int = 0,
         steps: Double? = nil,
+        plannedRestDay: Bool? = nil,
         hour: Int = 12
     ) -> TodayChecklistEngine.State {
         TodayChecklistEngine.state(
@@ -36,6 +37,7 @@ final class TodayChecklistEngineTests: XCTestCase {
             trainedToday: trainedToday,
             weekTrainedDays: weekTrainedDays,
             steps: steps,
+            plannedRestDay: plannedRestDay,
             now: monday(hour),
             calendar: calendar
         )
@@ -87,6 +89,22 @@ final class TodayChecklistEngineTests: XCTestCase {
         let s = state(profile: profile)
         XCTAssertFalse(s.isTrainingDay)
         XCTAssertTrue(s.isDone(.training))
+    }
+
+    func test_restDayPlannedOnATrainingWeekday_isRestDay() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(preferredDays: [.monday])
+        let s = state(profile: profile, plannedRestDay: true)
+        XCTAssertFalse(s.isTrainingDay)
+        XCTAssertTrue(s.isDone(.training))
+    }
+
+    func test_trainingPlannedOnARestWeekday_isTrainingDay() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(preferredDays: [.tuesday])
+        let s = state(profile: profile, plannedRestDay: false)
+        XCTAssertTrue(s.isTrainingDay)
+        XCTAssertFalse(s.isDone(.training))
     }
 
     func test_trainingDay_needsAWorkout() {

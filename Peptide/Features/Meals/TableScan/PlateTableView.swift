@@ -372,16 +372,18 @@ struct PlateTableView: View {
         store.update(moment)
     }
 
-    /// Writes the plate back, and carries a rename into the diary so the
-    /// meal log says what the table says.
+    /// Writes the plate back, and carries a rename or a Food / Drinks
+    /// change into the diary so the meal log says what the table says.
     private func save(_ dish: TableDish, in moment: TableMoment) {
         guard var current = store.moment(id: moment.id),
               let index = current.dishes.firstIndex(where: { $0.id == dish.id }) else { return }
         let renamed = current.dishes[index].name != dish.name
+        let resorted = current.dishes[index].kind != dish.kind
         current.dishes[index] = dish
         store.update(current)
-        if renamed, var entry = dataStore.mealEntries(for: moment.date).first(where: { $0.id == dish.id }) {
-            entry.name = dish.name
+        if renamed || resorted, var entry = dataStore.mealEntries(for: moment.date).first(where: { $0.id == dish.id }) {
+            if renamed { entry.name = dish.name }
+            if resorted { entry = TableDishReader.entry(entry, sortedAs: dish.kind) }
             dataStore.updateMealEntry(entry)
         }
         if isPlaying { startPhysics(loggedDishes(of: current)) }

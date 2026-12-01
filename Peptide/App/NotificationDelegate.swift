@@ -266,17 +266,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// overnight must not offer a box that went off since.
     @MainActor
     private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
-        let prep = WeeklyPrepStore.shared
-        let calendar = Calendar.current
-        let now = Date()
-        guard let batch = prep.boxToEat(on: now, planned: EveningClose.plan(for: now)?.boxBatchID, calendar: calendar),
-              let recipe = prep.recipes[batch.recipeID]
-        else { return nil }
         let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
-        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: now, calendar: calendar)
-        if let category { entry.category = category }
-        dataStore.logMealEntry(entry)
-        prep.eatOne(batch.id, loggedAs: entry.id, calendar: calendar)
+        guard let entry = WeeklyPrepStore.shared.eatPlannedBox(as: category, into: dataStore, locale: locale) else { return nil }
         // A background action: iOS may suspend once the handler returns.
         dataStore.flushPendingSave()
         return entry

@@ -8,7 +8,9 @@ struct MealsRecipeShelf: View {
     var logDay = Date()
 
     @Environment(DataStore.self) private var dataStore
-    @State private var loggedEntry: MealEntry?
+    /// What the toast's Undo takes back: one state, so a log and an
+    /// un-heart can't each think the toast is theirs.
+    @State private var undoable: Undoable?
     @State private var toastMessage: LocalizedStringResource = ""
     @State private var isToastShowing = false
     @State private var toastID = 0
@@ -46,7 +48,12 @@ struct MealsRecipeShelf: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Spacing.md) {
                     ForEach(favorites.isEmpty ? forNow : favorites) { recipe in
-                        RecipeShelfCard(recipe: recipe, logDay: logDay, onLogged: showUndo)
+                        RecipeShelfCard(
+                            recipe: recipe,
+                            logDay: logDay,
+                            onLogged: { showUndo(.logged($0)) },
+                            onUnfavorited: { showUndo(.unfavorited(recipe)) }
+                        )
                     }
                 }
                 .scrollTargetLayout()
@@ -64,25 +71,42 @@ struct MealsRecipeShelf: View {
                 isShowing: $isToastShowing,
                 message: toastMessage,
                 autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                action: .init(label: "Undo", perform: undoLog),
+                action: .init(label: "Undo", perform: undo),
                 presentationID: toastID
             )
         }
     }
 
-    /// The plus logs from a corner of a scrolling card, so a stray tap
-    /// gets an Undo rather than a meal to hunt down in the diary.
-    private func showUndo(_ entry: MealEntry) {
-        loggedEntry = entry
-        toastMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+    private enum Undoable {
+        case logged(MealEntry)
+        case unfavorited(LibraryRecipe)
+    }
+
+    /// The plus and the heart sit in corners of a scrolling card, so a
+    /// stray tap gets an Undo rather than a meal to hunt down in the diary
+    /// or a favourite to find again in the library.
+    private func showUndo(_ action: Undoable) {
+        undoable = action
+        switch action {
+        case .logged(let entry):
+            toastMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        case .unfavorited:
+            toastMessage = "Removed from favorites"
+        }
         toastID += 1
         AppAnimation.with(AppAnimation.toast) { isToastShowing = true }
     }
 
-    private func undoLog() {
-        guard let loggedEntry else { return }
-        self.loggedEntry = nil
-        AppAnimation.with(AppAnimation.springSnappy) { dataStore.unlogMealEntry(id: loggedEntry.id) }
+    private func undo() {
+        guard let undoable else { return }
+        self.undoable = nil
+        switch undoable {
+        case .logged(let entry):
+            AppAnimation.with(AppAnimation.springSnappy) { dataStore.unlogMealEntry(id: entry.id) }
+        case .unfavorited(let recipe):
+            guard !dataStore.isFavoriteRecipe(id: recipe.id) else { return }
+            AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleFavoriteRecipe(id: recipe.id) }
+        }
         Haptics.impact(.light)
     }
 }
@@ -93,6 +117,7 @@ private struct RecipeShelfCard: View {
     let recipe: LibraryRecipe
     let logDay: Date
     let onLogged: (MealEntry) -> Void
+    let onUnfavorited: () -> Void
 
     @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
@@ -142,7 +167,7 @@ private struct RecipeShelfCard: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.97))
         .overlay(alignment: .topTrailing) {
-            RecipeFavoriteButton(recipe: recipe, diameter: 32)
+            RecipeFavoriteButton(recipe: recipe, diameter: 32, onUnfavorited: onUnfavorited)
                 .padding(Spacing.md)
         }
         .overlay(alignment: .bottomTrailing) {

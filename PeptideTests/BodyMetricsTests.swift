@@ -298,4 +298,19 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(MeasurementUnit.metric.volumeValue(glass), 250)
         XCTAssertEqual(MeasurementUnit.imperial.volumeLabel(glass), "8 oz")
     }
+
+    func test_waterGoalStep_metricFromDefault_snapsToQuarterLitres() {
+        let step = TodayChecklistEngine.glassFluidOunces(for: .metric)
+        let up = DailyChecklistGoals.snappedWater(DailyChecklistGoals.default.waterFluidOunces + step, for: .metric)
+        XCTAssertEqual(MeasurementUnit.metric.volumeValue(up), 3_250)
+        XCTAssertEqual(MeasurementUnit.metric.volumeLabel(up, litreDigits: 1...2), "3.25 L")
+        let next = DailyChecklistGoals.snappedWater(up + step, for: .metric)
+        XCTAssertEqual(MeasurementUnit.metric.volumeValue(next), 3_500)
+        XCTAssertEqual(MeasurementUnit.metric.volumeLabel(next, litreDigits: 1...2), "3.5 L")
+    }
+
+    func test_waterGoalStep_imperial_snapsToWholeOunces() {
+        XCTAssertEqual(DailyChecklistGoals.snappedWater(108.45, for: .imperial), 108)
+        XCTAssertEqual(DailyChecklistGoals.snappedWater(500, for: .imperial), 200, "clamped to the editor's range")
+    }
 }

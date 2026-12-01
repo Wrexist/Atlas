@@ -21,7 +21,7 @@ real Anthropic API is reached one hop away.
 | `POST /api/lab-scan`         | Blood-test report photos (1–4 JPEG pages) → transcribed markers, units, reference ranges, draw date (structured output) | LabScanService |
 | `POST /api/fridge-scan`      | One photo of a fridge, shelf or shopping haul → groceries with count, place, shelf life, recipe key, box and per-100 g macros (structured output; spends a free weekly scan) | FridgeScanService |
 | `POST /api/ai-research`      | Multi-turn research chat           | AIResearchService     |
-| `POST /api/weekly-summary`   | AI weekly recap (structured aggregate, no caching; English or Swedish by `Accept-Language`) | WeeklySummaryService  |
+| `POST /api/weekly-summary`   | AI weekly recap (structured aggregate, no caching; English or Swedish by the body `locale`, `Accept-Language` fallback for older builds) | WeeklySummaryService  |
 | `GET/POST /api/attest-register` | App Attest key registration     | AppAttestService      |
 | `POST /api/apple-revoke`     | Revoke Sign in with Apple on account deletion | AuthService |
 | `POST /api/crash-report`     | MetricKit crash / hang diagnostics → Sentry events | CrashReportUploader |
@@ -286,7 +286,7 @@ as strong as the identity underneath it.
 
 ## Tests
 
-`npm test` (Node 18+, no dependencies) runs the limiter and
+`npm test` (Node 22, matching `engines`; no dependencies) runs the limiter and
 handler-wiring suites under `test/`.
 
 ## Body shape

@@ -105,11 +105,15 @@ struct ProgramStartSheet: View {
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: Spacing.chipSpacing) {
-                ForEach(ProgramPlan.lengthChoices, id: \.self) { days in
-                    GlassChip("\(days / 7) weeks", isSelected: lengthDays == days) { lengthDays = days }
+            // Scrolls rather than squeezing the chips at large text sizes.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.chipSpacing) {
+                    ForEach(ProgramPlan.lengthChoices, id: \.self) { days in
+                        GlassChip("\(days / 7) weeks", isSelected: lengthDays == days) { lengthDays = days }
+                    }
                 }
             }
+            .scrollClipDisabled()
         }
     }
 
@@ -119,13 +123,40 @@ struct ProgramStartSheet: View {
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            dayOneRow("Weigh in", icon: "scalemass.fill", done: dayOne.weighed) { showWeight = true }
+            let weighInWaits = !dayOne.weighed
+                && ProgramDayEngine.isBeforeEveningWeighIn(draft, on: Date(), calendar: calendar)
+            dayOneRow(
+                "Weigh in",
+                icon: "scalemass.fill",
+                done: dayOne.weighed,
+                detail: weighInWaits ? eveningWeighInNote : nil
+            ) { showWeight = true }
+            .disabled(weighInWaits)
             dayOneRow("Front photo", icon: "camera.fill", done: dayOne.photographed) { showCamera = true }
             dayOneRow("Waist", icon: "ruler.fill", done: dayOne.waist) { showWaist = true }
         }
     }
 
-    private func dayOneRow(_ title: LocalizedStringKey, icon: String, done: Bool, action: @escaping () -> Void) -> some View {
+    /// Why the weigh-in row waits: one made the morning before day 1
+    /// isn't day 1's weight.
+    private var eveningWeighInNote: String {
+        let evening = calendar.date(
+            bySettingHour: ProgramDayEngine.eveningStartHour, minute: 0, second: 0, of: Date()
+        ) ?? Date()
+        let time = evening.formatted(date: .omitted, time: .shortened)
+        return String(
+            localized: "Counts from \(time) tonight or tomorrow morning",
+            comment: "Training period start sheet: the day-1 weigh-in can't be logged yet. The value is a clock time, e.g. 17:00."
+        )
+    }
+
+    private func dayOneRow(
+        _ title: LocalizedStringKey,
+        icon: String,
+        done: Bool,
+        detail: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
         Button {
             Haptics.selection()
             action()
@@ -136,9 +167,17 @@ struct ProgramStartSheet: View {
                     .foregroundStyle(AppColor.accentPrimary)
                     .frame(width: Spacing.xxl)
                     .accessibilityHidden(true)
-                Text(title)
-                    .font(AppFont.body)
-                    .foregroundStyle(AppColor.textPrimary)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(title)
+                        .font(AppFont.body)
+                        .foregroundStyle(AppColor.textPrimary)
+                    if let detail {
+                        Text(detail)
+                            .font(AppFont.footnote)
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Spacer(minLength: Spacing.xs)
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .font(AppFont.scaled(20))
@@ -146,7 +185,8 @@ struct ProgramStartSheet: View {
                     .accessibilityHidden(true)
             }
             .padding(Spacing.md)
-            .glassControl(.rect(cornerRadius: Spacing.controlCornerRadius))
+            // ScalePressStyle already answers the press.
+            .glassControl(.rect(cornerRadius: Spacing.controlCornerRadius), interactive: false)
             .contentShape(Rectangle())
         }
         .buttonStyle(ScalePressStyle())

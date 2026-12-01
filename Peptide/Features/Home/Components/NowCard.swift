@@ -185,7 +185,7 @@ extension NowActionEngine.Kind {
             String(localized: "Lunch isn't logged yet", comment: "Today Now card — detail under Eat something now")
         case .meal(.breakfast, _, true):
             String(localized: "With protein, before your dose", comment: "Today Now card — breakfast ahead of a morning dose")
-        case .weighIn:
+        case .weighIn(beforeBreakfast: true):
             String(localized: "Before breakfast", comment: "Today Now card — detail under Weigh in")
         case .checkIn:
             String(localized: "20 seconds", comment: "Today Now card — how long the check-in takes")

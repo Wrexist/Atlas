@@ -77,17 +77,25 @@ enum MinimumDayEngine {
         let status: Status
 
         var weekProgress: Double { min(Double(metThisWeek) / Double(MinimumDay.weeklyGoal), 1) }
+        /// The week's count as shown, capped at the goal: a kept week is a
+        /// kept week, not "6 of 5".
+        var shownThisWeek: Int { min(metThisWeek, MinimumDay.weeklyGoal) }
     }
 
     /// `metDayKeys` plus today when today is met but not yet recorded.
+    /// A day already recorded as met stays met, even when the parts or the
+    /// protein target have changed since, so a browsed past day agrees
+    /// with the count that includes it.
     static func summary(
         metDayKeys: Set<String>,
         metToday: Bool,
         now: Date,
         calendar: Calendar
     ) -> Summary {
+        let todayKey = DayKey.compact(now, calendar: calendar)
+        let metToday = metToday || metDayKeys.contains(todayKey)
         var keys = metDayKeys
-        if metToday { keys.insert(DayKey.compact(now, calendar: calendar)) }
+        if metToday { keys.insert(todayKey) }
         let thisWeek = metDays(inWeekOf: now, metDayKeys: keys, calendar: calendar)
         return Summary(
             metThisWeek: thisWeek,

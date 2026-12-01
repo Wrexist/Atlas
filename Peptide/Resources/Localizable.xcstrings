@@ -181,6 +181,26 @@
         }
       }
     },
+    "%@, %@, per 100 milliliters:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, per 100 milliliter:"
+          }
+        }
+      }
+    },
+    "%@, per 100 milliliters:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, per 100 milliliter:"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld": {
       "comment": "VoiceOver for the toast after tapping a countable habit. Habit name, then today's count and its target, e.g. “Water, 3 of 8”.",
       "localizations": {
@@ -4094,7 +4114,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld av %2$lld set denna vecka"
+            "value": "%1$lld av %2$lld set den här veckan"
           }
         }
       }
@@ -5554,7 +5574,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 L"
+            "value": "1 l"
           }
         }
       }
@@ -5615,6 +5635,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "+7,5 kg på 5 veckor"
+          }
+        }
+      }
+    },
+    "7-fast average %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt för 7 fastor: %@"
           }
         }
       }
@@ -6596,6 +6626,16 @@
         }
       }
     },
+    "Add your height and age in Profile to plan calories from a weekly rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till din längd och ålder i Profil för att planera kalorier utifrån en veckotakt"
+          }
+        }
+      }
+    },
     "Ahead of plan (%@ a week)": {
       "localizations": {
         "sv": {
@@ -6871,7 +6911,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matlådor för veckan"
+            "value": "Storkok för veckan"
           }
         }
       }
@@ -6922,6 +6962,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa uppskattade maxlyft per pass, från set med upp till 12 reps. Den streckade linjen är där du började."
+          }
+        }
+      }
+    },
+    "Box moved to the freezer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lådan flyttad till frysen"
           }
         }
       }
@@ -7252,7 +7302,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stäng dagen"
+            "value": "Avsluta dagen"
           }
         }
       }
@@ -7398,6 +7448,17 @@
         }
       }
     },
+    "Counts from %@ tonight or tomorrow morning": {
+      "comment": "Training period start sheet: the day-1 weigh-in can't be logged yet. The value is a clock time, e.g. 17:00.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknas från %@ i kväll eller i morgon bitti"
+          }
+        }
+      }
+    },
     "Crash details only — never health data": {
       "localizations": {
         "sv": {
@@ -7474,6 +7535,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bestäm i kväll, så börjar morgondagen utan val."
+          }
+        }
+      }
+    },
+    "Decrease milliliters": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minska milliliter"
           }
         }
       }
@@ -7708,6 +7779,16 @@
         }
       }
     },
+    "Enter the nutrition values per 100 millilitres of this drink. Portion math at log time scales these up or down automatically.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ange näringsvärdena per 100 milliliter av drycken. Portionsberäkningen vid loggning skalar dem automatiskt upp eller ner."
+          }
+        }
+      }
+    },
     "Enter the dose your clinician advised. Atlas does not recommend or calculate doses.": {
       "localizations": {
         "sv": {
@@ -7734,6 +7815,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Epitalon för telomerunderhåll, GHK-Cu för vävnadsregeneration, BPC-157 för organskydd, TA1 för föryngring av immunsystemet (tymusfunktionen avtar med åldern). Täcker åldrandets fyra pelare: genetisk, strukturell, skyddande och immunologisk."
+          }
+        }
+      }
+    },
+    "Estimated per 100 mL by Atlas AI.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppskattat per 100 ml av Atlas AI."
           }
         }
       }
@@ -8096,6 +8187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Immunmodulering"
+          }
+        }
+      }
+    },
+    "Increase milliliters": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öka milliliter"
           }
         }
       }
@@ -8887,7 +8988,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utanför rekommenderade %@ per vecka"
+            "value": "Utanför de rekommenderade %@ per vecka"
           }
         }
       }
@@ -8942,6 +9043,16 @@
         }
       }
     },
+    "Per 100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 ml"
+          }
+        }
+      }
+    },
     "Phone away, lights out soon": {
       "localizations": {
         "sv": {
@@ -8957,7 +9068,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välj en takt för att planera kalorierna efter veckotakt"
+            "value": "Välj en veckotakt att planera kalorierna efter"
           }
         }
       }
@@ -9158,6 +9269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta bort vatten"
+          }
+        }
+      }
+    },
+    "Removed from favorites": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borttaget från favoriter"
           }
         }
       }
@@ -10474,7 +10595,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du planerade det i går kväll"
+            "value": "Du planerade det igår kväll"
           }
         }
       }
@@ -10566,6 +10687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden."
+          }
+        }
+      }
+    },
+    "Your minimum-day count never goes down. Once a month, a missed day is covered for your streaks by itself.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antalet minimidagar minskar aldrig. En gång i månaden täcks en missad dag automatiskt för dina sviter."
           }
         }
       }
@@ -16912,7 +17043,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slutför ett arbetsset för att tända dina muskler."
+            "value": "Slutför ett arbetsset så lyser musklerna upp."
           }
         }
       }
@@ -25764,7 +25895,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maskiner och kabel"
+            "value": "Maskiner och kabeldrag"
           }
         }
       }
@@ -48367,7 +48498,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veckoprep"
+            "value": "Matlådor"
           }
         }
       }
@@ -48407,7 +48538,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planera veckans prep"
+            "value": "Planera veckans matlådor"
           }
         }
       }
@@ -48457,7 +48588,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preppat %@. Smaklig vecka!"
+            "value": "Matlådorna lagades %@. Smaklig vecka!"
           }
         }
       }
@@ -48567,7 +48698,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prepdag"
+            "value": "Storkoksdag"
           }
         }
       }
@@ -49637,7 +49768,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "I veckans prep"
+            "value": "Ingår i veckans matlådor"
           }
         }
       }
@@ -49647,7 +49778,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lägg till i veckans prep"
+            "value": "Lägg till i veckans matlådor"
           }
         }
       }
@@ -49807,7 +49938,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gick ut i går"
+            "value": "Gick ut igår"
           }
         }
       }
@@ -50248,16 +50379,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld varor hemma, laga av det du har"
-          }
-        }
-      }
-    },
-    "%lld use soon": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ät snart"
           }
         }
       }
@@ -52131,16 +52252,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld kcal över"
-          }
-        }
-      }
-    },
-    "1 L": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 l"
           }
         }
       }
@@ -55468,7 +55579,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld av %3$lld set denna vecka, %4$lld från det här passet"
+            "value": "%1$@, %2$lld av %3$lld set den här veckan, %4$lld från det här passet"
           }
         }
       }
@@ -55538,7 +55649,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bäst match"
+            "value": "Bästa matchning"
           }
         }
       }
@@ -55618,7 +55729,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bytte från %@"
+            "value": "Bytt från %@"
           }
         }
       }
@@ -55639,6 +55750,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ångra byte"
+          }
+        }
+      }
+    },
+    "≈ %lld mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %lld ml"
           }
         }
       }
@@ -56182,7 +56303,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avslutades"
+            "value": "Slutade"
           }
         }
       }
@@ -56349,7 +56470,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doser och påminnelser börjar igen i dag."
+            "value": "Doser och påminnelser börjar igen idag."
           }
         }
       }
@@ -57306,7 +57427,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inget loggat i dag"
+            "value": "Inget loggat idag"
           }
         }
       }
@@ -57618,7 +57739,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visas när du tjänar Atlas Score eller sätter ett måldatum"
+            "value": "Visas när du har samlat Atlas-poäng eller satt ett måldatum"
           }
         }
       }
@@ -57828,7 +57949,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En fjärdedel klar"
+            "value": "En fjärdedel klart"
           }
         }
       }
@@ -57955,16 +58076,6 @@
         }
       }
     },
-    "A missed day never resets anything. When a streak would break, your monthly freeze covers the day by itself.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En missad dag nollställer aldrig något. Om en svit skulle brytas täcker månadens frysning dagen av sig själv."
-          }
-        }
-      }
-    },
     "Do the daily check-in": {
       "localizations": {
         "sv": {
@@ -58030,7 +58141,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minimum klart"
+            "value": "Minimum uppnått"
           }
         }
       }
@@ -58040,7 +58151,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minimum inte klart"
+            "value": "Minimum inte uppnått"
           }
         }
       }
@@ -58100,7 +58211,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inte än i dag"
+            "value": "Inte än idag"
           }
         }
       }

@@ -53,6 +53,13 @@ final class DailyReminderSchedulerTests: XCTestCase {
         XCTAssertTrue(isDone(.workout, trainedDays: [monday(18)]))
     }
 
+    func test_isAlreadyDone_workoutOnAPlannedRestDay_isDone() {
+        let done = DailyReminderScheduler.isAlreadyDone(
+            .workout, day: monday(0), profile: .fresh, trainedDays: [], isPlannedRestDay: true, calendar: calendar
+        )
+        XCTAssertTrue(done)
+    }
+
     func test_isAlreadyDone_workoutTrainedYesterdayOnly_isNotDone() {
         XCTAssertFalse(isDone(.workout, trainedDays: [sunday(18)]))
     }

@@ -21,6 +21,7 @@ struct WeeklyPrepView: View {
         case dishes([PrepDish])
         case batch(PrepBoxBatch)
         case box(PrepBoxBatch)
+        case frozen(PrepBoxBatch)
     }
 
     private var calendar: Calendar { .current }
@@ -292,6 +293,7 @@ struct WeeklyPrepView: View {
             case .dishes(let dishes): prep.setDishes(dishes, calendar: calendar)
             case .batch(let batch): prep.restoreBatch(batch, calendar: calendar)
             case .box(let batch): prep.putBackOne(batch, calendar: calendar)
+            case .frozen(let batch): prep.unfreezeOne(batch, calendar: calendar)
             }
         }
         Haptics.impact(.light)
@@ -300,6 +302,9 @@ struct WeeklyPrepView: View {
     private func freeze(_ batch: PrepBoxBatch) {
         AppAnimation.with(AppAnimation.springSnappy) { prep.freezeOne(batch.id) }
         Haptics.impact(.light)
+        // Its eat-by jumps months and the evening reminder lets go of it,
+        // so a mis-tap in the box menu needs a way back.
+        presentToast("Box moved to the freezer", undo: .frozen(batch))
     }
 
     private func discard(_ batch: PrepBoxBatch) {

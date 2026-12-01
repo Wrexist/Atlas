@@ -29,6 +29,7 @@ struct MacroSummaryRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var waterFeedback = 0
     @State private var selectedWaterAmount: Double?
+    @State private var awaitsWaterWrite = false
     /// Per-view-lifetime, so a tab switch back doesn't replay the fill.
     @State private var hasAppeared = false
     /// Grows with the eyebrow it marks, so it stays a dot, not a speck,
@@ -117,7 +118,7 @@ struct MacroSummaryRow: View {
                         value: LifestyleDataLogic.displayedWater(consumed, unit: unit),
                         // Same unit as the number beside it: "1000/3000 mL",
                         // never "1000/3,0 L".
-                        target: Self.targetText(waterTargetDisplay, unit: unit == .metric ? "mL" : "oz"),
+                        target: Self.targetText(waterTargetDisplay, unit: unit.volumeSuffix),
                         color: AppColor.macroWater,
                         index: 2,
                         goalMet: consumed.waterFluidOunces >= waterTargetOz
@@ -138,7 +139,11 @@ struct MacroSummaryRow: View {
         .glassSurface(cornerRadius: Spacing.cardCornerRadius, tinted: true)
         .onAppear { hasAppeared = true }
         .onChange(of: consumed.waterFluidOunces) { oldValue, newValue in
-            if selectedWaterAmount != nil && newValue > oldValue { waterFeedback &+= 1 }
+            // Only the write a chip tap asked for pulses it; stepping to a
+            // day with more water, or a sync, isn't that write.
+            guard awaitsWaterWrite, newValue > oldValue else { return }
+            awaitsWaterWrite = false
+            waterFeedback &+= 1
         }
     }
 
@@ -349,10 +354,11 @@ struct MacroSummaryRow: View {
             }
             .appAnimation(AppAnimation.springSnappy, value: goalMet)
             if overBy > 0 && targets.calories > 0 {
-                Text("+\(overBy) over")
+                Text("\(overBy) kcal over")
                     .font(AppFont.scaled(11, weight: .semibold))
                     .foregroundStyle(color)
                     .monospacedDigit()
+                    .contentTransition(.numericText())
             } else if let remaining, remaining > 0 {
                 Text("\(remaining) kcal left")
                     .font(AppFont.scaled(11, weight: .semibold))
@@ -408,6 +414,7 @@ struct MacroSummaryRow: View {
         Button {
             Haptics.impact(.light)
             selectedWaterAmount = option.fluidOunces
+            awaitsWaterWrite = true
             onAddWater(option.fluidOunces)
         } label: {
             HStack(spacing: Spacing.xs) {

@@ -52,7 +52,7 @@ final class ScanCorrectionMemory {
     var recent: [ScanCorrection] { Array(corrections.prefix(Self.maxSent)) }
 
     /// What one `record` changed, so an undone log can take it back.
-    struct Recorded: Sendable {
+    struct Recorded: Codable, Equatable, Sendable {
         let inserted: ScanCorrection
         /// The older fix of the same food it replaced, and any fixes the
         /// size cap pushed out.

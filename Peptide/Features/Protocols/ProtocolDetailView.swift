@@ -535,7 +535,7 @@ struct ProtocolDetailView: View {
 
             NavigationLink(value: peptide) {
                 Image(systemName: "info.circle")
-                    .font(AppFont.scaled(16, weight: .semibold))
+                    .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge))
                     .foregroundStyle(AppColor.textTertiary)
                     .frame(width: 32, height: 32)
                     .minimumHitArea()

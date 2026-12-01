@@ -5,12 +5,12 @@ enum FoodPortionInput {
     static let gramsRange: ClosedRange<Double> = 5...2000
 
     /// Decimal entry only; do not interpret grouping separators or partial input.
-    static func grams(_ text: String) -> Double? {
+    static func grams(_ text: String, in range: ClosedRange<Double> = gramsRange) -> Double? {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
         guard normalized.range(of: "^[0-9]+(?:\\.[0-9]+)?$", options: .regularExpression) != nil,
               let value = Double(normalized), value.isFinite,
-              gramsRange.contains(value) else { return nil }
+              range.contains(value) else { return nil }
         return value
     }
 }
@@ -21,23 +21,37 @@ struct FoodPortionEditor: View {
     let onSave: (Double) -> Void
     /// Shows the amount in millilitres; the value is still grams-equal.
     var isDrink = false
+    /// The amounts the caller's own stepper allows, so the exact editor
+    /// accepts every portion the caller can show.
+    var range = FoodPortionInput.gramsRange
     @Environment(\.dismiss) private var dismiss
     @State private var amount: String
     @FocusState private var amountFocused: Bool
 
     init(item: EditableFoodItem, onSave: @escaping (Double) -> Void) {
-        self.init(component: item.component, onSave: onSave)
+        self.init(
+            component: item.component,
+            isDrink: item.isDrink == true,
+            range: MealScannerService.itemGramRange,
+            onSave: onSave
+        )
     }
 
-    init(component: MealFoodComponent, isDrink: Bool = false, onSave: @escaping (Double) -> Void) {
+    init(
+        component: MealFoodComponent,
+        isDrink: Bool = false,
+        range: ClosedRange<Double> = FoodPortionInput.gramsRange,
+        onSave: @escaping (Double) -> Void
+    ) {
         self.component = component
         self.isDrink = isDrink
+        self.range = range
         self.onSave = onSave
         _amount = State(initialValue: component.grams.formatted(.number.grouping(.never).precision(.fractionLength(0...3))))
     }
 
     private var preview: LoggableMeal? {
-        guard let grams = FoodPortionInput.grams(amount) else { return nil }
+        guard let grams = FoodPortionInput.grams(amount, in: range) else { return nil }
         var result = component
         result.grams = grams
         return result.macros
@@ -58,7 +72,7 @@ struct FoodPortionEditor: View {
                     }
                     factorChips
                 } footer: {
-                    Text(verbatim: "\(FoodPortionInput.gramsRange.lowerBound.formatted())–\(FoodPortionInput.gramsRange.upperBound.formatted()) \(isDrink ? String(localized: "mL") : "g")")
+                    Text(verbatim: "\(range.lowerBound.formatted())–\(range.upperBound.formatted()) \(isDrink ? String(localized: "mL") : "g")")
                 }
                 Section("For this portion") {
                     if let preview {
@@ -83,7 +97,7 @@ struct FoodPortionEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Apply") {
-                        guard let grams = FoodPortionInput.grams(amount) else { return }
+                        guard let grams = FoodPortionInput.grams(amount, in: range) else { return }
                         onSave(grams)
                         dismiss()
                     }.disabled(preview == nil)
@@ -111,7 +125,7 @@ struct FoodPortionEditor: View {
     private func factorChip(_ factor: Double) -> some View {
         let grams = (component.grams * factor).rounded()
         let label = "×" + factor.formatted(.number.precision(.fractionLength(0...1)))
-        let isActive = FoodPortionInput.grams(amount) == grams
+        let isActive = FoodPortionInput.grams(amount, in: range) == grams
         return Button {
             Haptics.selection()
             amount = grams.formatted(.number.grouping(.never).precision(.fractionLength(0...3)))
@@ -126,7 +140,7 @@ struct FoodPortionEditor: View {
         .buttonStyle(.bordered)
         .tint(isActive ? AppColor.accentPrimary : AppColor.textSecondary)
         .minimumHitArea()
-        .disabled(!FoodPortionInput.gramsRange.contains(grams))
+        .disabled(!range.contains(grams))
         .accessibilityLabel(Text("\(label) portion"))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }

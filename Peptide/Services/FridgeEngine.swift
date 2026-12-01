@@ -69,6 +69,28 @@ enum FridgeEngine {
         return expiry(from: now, shelfDays: days, calendar: calendar)
     }
 
+    /// The use-by day of a saved item moved to `place` in the editor, until
+    /// the user sets one: into the freezer it gets its freezer date; out
+    /// of the freezer (thawing) it gets a fresh one for the new place;
+    /// back to where it was, its own date again.
+    static func movedExpiry(
+        of item: FridgeItem,
+        to place: FridgePlace,
+        product: FridgeProduct?,
+        pantryKey: String?,
+        now: Date,
+        calendar: Calendar
+    ) -> Date? {
+        if place == .freezer, item.place != .freezer {
+            return freezerExpiry(from: item.expiresOn, product: product, now: now, calendar: calendar)
+        }
+        if item.place == .freezer, place != .freezer {
+            let days = product?.shelfLife(in: place) ?? defaultShelfDays(place: place, pantryKey: pantryKey)
+            return expiry(from: now, shelfDays: days, calendar: calendar)
+        }
+        return item.expiresOn
+    }
+
     /// A cautious guess for a product with no printed date: fresh meat
     /// and fish keep a few days, dairy about a week, the freezer months.
     /// Cupboard goods and anything unrecognised get no date rather than
@@ -98,6 +120,8 @@ enum FridgeEngine {
     static func pantryKey(for name: String, ingredients: [LibraryRecipe.Ingredient]) -> String? {
         let nameWords = RecipeLibraryEngine.words(name)
         guard !nameWords.isEmpty else { return nil }
+        let keys = Set(ingredients.map(\.pantryKey))
+        if let key = nameWords.lazy.compactMap({ synonyms[$0] }).first(where: keys.contains) { return key }
         var best: (key: String, score: Int)?
         var seen: Set<String> = []
         for ingredient in ingredients where seen.insert(ingredient.pantryKey).inserted {
@@ -107,6 +131,15 @@ enum FridgeEngine {
         }
         return best?.key
     }
+
+    /// Everyday Swedish buys that share neither a head nor a start with
+    /// the recipe's own word ("köttfärs" vs "nötfärs"), so scoring alone
+    /// would miss them or tie them with every other mince.
+    private static let synonyms: [String: String] = [
+        "köttfärs": "minced beef", "blandfärs": "minced beef", "nötfärs": "minced beef",
+        "kycklingfilé": "chicken breast", "kycklingbröst": "chicken breast",
+        "kycklinglårfilé": "chicken thigh", "kycklinglår": "chicken thigh",
+    ]
 
     private static func matchScore(_ lhs: String, _ rhs: String) -> Int {
         if lhs == rhs { return 3 }

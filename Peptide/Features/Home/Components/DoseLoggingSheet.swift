@@ -148,7 +148,8 @@ struct DoseLoggingSheet: View {
                                             .glassControl(
                                                 .rect(cornerRadius: Spacing.chipCornerRadius),
                                                 tint: isSelected ? AppColor.accentPrimary.opacity(0.25) : AppColor.surfaceElevated,
-                                                border: isSelected ? AppColor.glassBorderActive : AppColor.glassBorder
+                                                border: isSelected ? AppColor.glassBorderActive : AppColor.glassBorder,
+                                                interactive: false
                                             )
                                         }
                                         .buttonStyle(ScalePressStyle())

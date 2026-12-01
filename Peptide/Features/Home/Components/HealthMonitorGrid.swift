@@ -33,7 +33,7 @@ struct HealthMonitorGrid: View {
         if let rhr = snapshot.rhr {
             cells.append(Cell(id: "rhr", icon: "heart.fill", label: "RHR",
                               value: rhr.latest.formatted(.number.precision(.fractionLength(0))),
-                              unit: "bpm", spokenUnit: "beats per minute", sample: rhr))
+                              unit: String(localized: "bpm"), spokenUnit: "beats per minute", sample: rhr))
         }
         if let sleep = snapshot.sleep {
             cells.append(Cell(id: "sleep", icon: "bed.double.fill", label: "Sleep",

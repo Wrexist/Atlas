@@ -18,6 +18,8 @@ struct FridgeView: View {
     @State private var showScan = false
     @State private var shelfFloating = false
     @State private var toast: LocalizedStringResource?
+    /// Throwing food away is no success: that toast drops the green tick.
+    @State private var toastIsLoss = false
     @State private var toastTask: Task<Void, Never>?
     /// The row as it was before "Used" / "Throw out", for the toast's Undo.
     @State private var undoItem: FridgeItem?
@@ -411,7 +413,7 @@ struct FridgeView: View {
             show(name.map { "Used: \($0)" } ?? "Item used", undo: item)
         case .thrownOut:
             Haptics.impact(.light)
-            show(name.map { "Thrown out: \($0)" } ?? "Item thrown out", undo: item)
+            show(name.map { "Thrown out: \($0)" } ?? "Item thrown out", undo: item, isLoss: true)
         }
     }
 
@@ -447,8 +449,9 @@ struct FridgeView: View {
 
     /// A resource rather than a key so the same words reach VoiceOver:
     /// the toast appears at the foot of the screen, away from focus.
-    private func show(_ message: LocalizedStringResource, undo: FridgeItem? = nil) {
+    private func show(_ message: LocalizedStringResource, undo: FridgeItem? = nil, isLoss: Bool = false) {
         undoItem = undo
+        toastIsLoss = isLoss
         AppAnimation.with(AppAnimation.toast) { toast = message }
         AccessibilityNotification.Announcement(String(localized: message)).post()
         let delay = SyncToast.dismissDelay(
@@ -477,10 +480,10 @@ struct FridgeView: View {
                 Label {
                     Text(toast)
                 } icon: {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: toastIsLoss ? "trash.fill" : "checkmark.circle.fill")
                 }
                 .font(AppFont.headline)
-                .foregroundStyle(AppColor.success)
+                .foregroundStyle(toastIsLoss ? AppColor.textPrimary : AppColor.success)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(toast))
                 .accessibilityAddTraits(.isStaticText)
@@ -549,12 +552,13 @@ private struct AddTile: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: Spacing.xs) {
                 Image(systemName: icon)
-                    .font(AppFont.scaled(20, weight: .semibold))
+                    .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge))
                     .foregroundStyle(AppColor.accentLight)
                     .frame(width: 40, height: 40)
                     .background(AppColor.accentPrimary.opacity(0.15), in: Circle())

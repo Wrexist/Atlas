@@ -189,8 +189,11 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(session.exercises.map(\.exerciseID),
                        [Self.bench, "Dumbbell_Bench_Press", "Standing_Military_Press"])
         XCTAssertEqual(session.exercises.map(\.index), [0, 1, 2])
+        guard session.exercises.count == 3, let kept = session.exercises[0].sets.first else {
+            return XCTFail("The swap must split the half-done exercise into kept and moved sets")
+        }
         XCTAssertEqual(session.exercises[0].sets.count, 1)
-        XCTAssertTrue(session.exercises[0].sets[0].completed)
+        XCTAssertTrue(kept.completed)
         XCTAssertEqual(session.exercises[1].sets.count, 2)
         XCTAssertEqual(session.selectedExercise?.id, session.exercises[1].id)
     }
