@@ -18127,14 +18127,14 @@
       "Heat the oven to 225 °C. Cut the potatoes and carrots into chunks.",
       "Stir mustard, honey and oil together with salt and pepper.",
       "Toss chicken, potatoes and carrots in the mustard mix in a roasting tin and spread out in one layer.",
-      "Roast for 30 minutes, turning once, until the chicken is golden and the potatoes are soft.",
+      "Roast for 30 minutes, turning once, until the chicken is cooked through and the potatoes are soft.",
       "Pack into boxes. Chill quickly and eat within 4 days. Reheat in the microwave or oven."
     ],
     "steps_sv": [
       "Sätt ugnen på 225 °C. Skär potatis och morötter i bitar.",
       "Rör ihop senap, honung och olja med salt och peppar.",
       "Vänd kyckling, potatis och morötter i senapsblandningen i en långpanna och bred ut i ett lager.",
-      "Rosta i 30 minuter och vänd en gång, tills kycklingen är gyllene och potatisen mjuk.",
+      "Rosta i 30 minuter och vänd en gång, tills kycklingen är genomstekt och potatisen mjuk.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm i mikro eller ugn."
     ],
     "calories": 623,
@@ -18348,8 +18348,8 @@
         "pantryKey": "onion"
       },
       {
-        "name": "Pasta",
-        "name_sv": "Pasta",
+        "name": "Macaroni",
+        "name_sv": "Makaroner",
         "grams": 80,
         "pantryKey": "pasta"
       },
@@ -18419,8 +18419,14 @@
       {
         "name": "Chicken breast",
         "name_sv": "Kycklingbröst",
-        "grams": 180,
+        "grams": 140,
         "pantryKey": "chicken breast"
+      },
+      {
+        "name": "Rapeseed oil",
+        "name_sv": "Rapsolja",
+        "grams": 5,
+        "pantryKey": "rapeseed oil"
       },
       {
         "name": "Long-grain rice",
@@ -18467,25 +18473,25 @@
       "Rör ner grädde och riven ost tills det blir krämigt.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten."
     ],
-    "calories": 641,
-    "proteinG": 61.1,
+    "calories": 643,
+    "proteinG": 51.7,
     "carbsG": 60.8,
-    "fatG": 15.9,
+    "fatG": 20.5,
     "fiberG": 3.0,
     "micros": {
-      "sodiumMg": 1041,
-      "potassiumMg": 1150,
-      "ironMg": 2.0,
-      "calciumMg": 356,
-      "vitaminDUg": 0.5,
-      "vitaminB12Ug": 1.3
+      "sodiumMg": 1017,
+      "potassiumMg": 1006,
+      "ironMg": 1.8,
+      "calciumMg": 354,
+      "vitaminDUg": 0.4,
+      "vitaminB12Ug": 1.2
     },
     "image": "recipe-prep-cheesy-chicken-broccoli-rice"
   },
   {
     "id": "prep-chicken-feta-tomato-potato-tray",
     "name": "Chicken traybake with feta, cherry tomatoes and potatoes",
-    "name_sv": "Kyckling i långpanna med fetaost, tomater och potatis",
+    "name_sv": "Kyckling i långpanna med fetaost, körsbärstomater och potatis",
     "category": "dinner",
     "mealPrep": true,
     "minutes": 35,
@@ -18499,7 +18505,7 @@
       {
         "name": "Chicken breast",
         "name_sv": "Kycklingbröst",
-        "grams": 190,
+        "grams": 170,
         "pantryKey": "chicken breast"
       },
       {
@@ -18509,8 +18515,8 @@
         "pantryKey": "potato"
       },
       {
-        "name": "Tomatoes",
-        "name_sv": "Tomater",
+        "name": "Cherry tomatoes",
+        "name_sv": "Körsbärstomater",
         "grams": 100,
         "pantryKey": "tomato"
       },
@@ -18547,18 +18553,18 @@
       "Rosta 15 till 18 minuter till tills kycklingen är genomstekt.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm i mikron."
     ],
-    "calories": 552,
-    "proteinG": 54.8,
+    "calories": 531,
+    "proteinG": 50.1,
     "carbsG": 41.4,
-    "fatG": 17.6,
+    "fatG": 17.4,
     "fiberG": 4.9,
     "micros": {
-      "sodiumMg": 461,
-      "potassiumMg": 1929,
-      "ironMg": 2.7,
-      "calciumMg": 180,
+      "sodiumMg": 449,
+      "potassiumMg": 1857,
+      "ironMg": 2.6,
+      "calciumMg": 179,
       "vitaminDUg": 0.5,
-      "vitaminB12Ug": 1.1
+      "vitaminB12Ug": 1.0
     },
     "image": "recipe-prep-chicken-feta-tomato-potato-tray"
   },
@@ -18582,6 +18588,12 @@
         "name_sv": "Kycklinglårfilé",
         "grams": 190,
         "pantryKey": "chicken thigh"
+      },
+      {
+        "name": "Rapeseed oil",
+        "name_sv": "Rapsolja",
+        "grams": 5,
+        "pantryKey": "rapeseed oil"
       },
       {
         "name": "Barbecue sauce",
@@ -18618,14 +18630,14 @@
     "steps_sv": [
       "Koka riset.",
       "Skär kycklingen i bitar och stek tills den är gyllene och genomstekt, ungefär sex minuter.",
-      "Lägg i majsen och BBQ-såsen och låt bubbla i två minuter tills det blir klibbigt.",
+      "Lägg i majsen och BBQ-såsen och låt puttra i två minuter tills såsen har tjocknat och glaserar kycklingen.",
       "Servera med riset och en klick gräddfil.",
       "Packa kyckling och ris och lägg gräddfilen i en egen liten burk. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
     ],
-    "calories": 702,
+    "calories": 746,
     "proteinG": 43.0,
     "carbsG": 75.7,
-    "fatG": 24.0,
+    "fatG": 29.0,
     "fiberG": 2.3,
     "micros": {
       "sodiumMg": 562,
@@ -18670,6 +18682,18 @@
         "pantryKey": "onion"
       },
       {
+        "name": "Rapeseed oil",
+        "name_sv": "Rapsolja",
+        "grams": 5,
+        "pantryKey": "rapeseed oil"
+      },
+      {
+        "name": "Garlic",
+        "name_sv": "Vitlök",
+        "grams": 2,
+        "pantryKey": "garlic"
+      },
+      {
         "name": "Long-grain rice",
         "name_sv": "Ris",
         "grams": 70,
@@ -18697,21 +18721,21 @@
     ],
     "steps_sv": [
       "Koka riset.",
-      "Blanda kycklingfärsen med ströbröd, riven lök, salt, peppar och lite vatten och rulla små bullar.",
+      "Blanda kycklingfärsen med ströbröd, riven lök, salt, peppar och lite vatten och rulla små köttbullar.",
       "Stek köttbullarna i lite olja i åtta till tio minuter under vändning tills de är gyllene och genomstekta.",
       "Rör yoghurten med salt, peppar och lite vitlök. Skiva gurkan.",
       "Packa köttbullarna med ris och gurka och lägg såsen i en egen burk. Kyl snabbt och ät inom 4 dagar. Värm bara köttbullar och ris. Köttbullarna går bra att frysa."
     ],
-    "calories": 612,
-    "proteinG": 43.5,
-    "carbsG": 67.8,
-    "fatG": 17.7,
+    "calories": 659,
+    "proteinG": 43.6,
+    "carbsG": 68.4,
+    "fatG": 22.7,
     "fiberG": 1.9,
     "micros": {
       "sodiumMg": 216,
-      "potassiumMg": 862,
+      "potassiumMg": 870,
       "ironMg": 2.4,
-      "calciumMg": 117,
+      "calciumMg": 121,
       "vitaminDUg": 0.4,
       "vitaminB12Ug": 0.9
     },
@@ -18720,7 +18744,7 @@
   {
     "id": "prep-salmon-potato-tray-dill-cream",
     "name": "Salmon and potato traybake with dill crème fraîche",
-    "name_sv": "Lax och potatis i långpanna med dillcrème",
+    "name_sv": "Lax och potatis i långpanna med dillsås",
     "category": "dinner",
     "mealPrep": true,
     "minutes": 30,
@@ -18757,6 +18781,12 @@
         "pantryKey": "olive oil"
       },
       {
+        "name": "Lemon juice",
+        "name_sv": "Citronsaft",
+        "grams": 10,
+        "pantryKey": "lemon"
+      },
+      {
         "name": "Light crème fraîche 15%",
         "name_sv": "Lätt crème fraiche 15 %",
         "grams": 50,
@@ -18774,25 +18804,25 @@
       "Add the broccoli and lay the salmon on top. Season with salt, pepper and lemon.",
       "Roast for 12 to 15 minutes until the salmon is just cooked.",
       "Stir the crème fraîche with chopped dill and a pinch of salt.",
-      "Pack salmon, potatoes and broccoli, with the dill sauce in a small tub. Chill quickly and eat within 3 days. Reheat gently at medium power."
+      "Pack salmon, potatoes and broccoli, with the dill sauce in a small tub. Chill quickly and eat within 3 days. Reheat gently in the microwave at medium power."
     ],
     "steps_sv": [
       "Sätt ugnen på 225 °C. Skär potatisen i små bitar och rosta med oljan och salt i 15 minuter.",
-      "Lägg i broccolin och lägg laxen ovanpå. Krydda med salt, peppar och citron.",
-      "Rosta i 12 till 15 minuter tills laxen precis är klar.",
+      "Lägg broccolin i långpannan och laxen ovanpå. Krydda med salt, peppar och citron.",
+      "Låt stå i ugnen i 12 till 15 minuter tills laxen precis är genomstekt.",
       "Rör crème fraiche med hackad dill och en nypa salt.",
-      "Packa lax, potatis och broccoli och lägg dillsåsen i en liten burk. Kyl snabbt och ät inom 3 dagar. Värm försiktigt på medelhög effekt."
+      "Packa lax, potatis och broccoli och lägg dillsåsen i en liten burk. Kyl snabbt och ät inom 3 dagar. Värm försiktigt i mikron på medelhög effekt."
     ],
-    "calories": 653,
-    "proteinG": 40.6,
-    "carbsG": 42.2,
+    "calories": 655,
+    "proteinG": 40.7,
+    "carbsG": 42.9,
     "fatG": 33.9,
     "fiberG": 5.9,
     "micros": {
       "sodiumMg": 137,
-      "potassiumMg": 1891,
+      "potassiumMg": 1901,
       "ironMg": 2.6,
-      "calciumMg": 125,
+      "calciumMg": 126,
       "vitaminDUg": 14.5,
       "vitaminB12Ug": 5.3
     },
@@ -18834,7 +18864,7 @@
       {
         "name": "Olive oil",
         "name_sv": "Olivolja",
-        "grams": 6,
+        "grams": 10,
         "pantryKey": "olive oil"
       },
       {
@@ -18851,23 +18881,23 @@
       }
     ],
     "steps": [
-      "Heat the oven to 225 °C. Cut potatoes and carrots into chunks and roast with the oil and salt for 15 minutes.",
-      "Brown the whole tenderloin quickly in a hot pan and season.",
+      "Heat the oven to 225 °C. Cut potatoes and carrots into chunks and roast with half the oil and salt for 15 minutes.",
+      "Brown the whole tenderloin in the rest of the oil in a hot pan and season.",
       "Lay the meat on the vegetables and roast for 15 minutes until it reaches 65 °C inside. Let it rest, then slice.",
       "Pour stock and cream into the frying pan, scrape up the browning and simmer for two minutes into a gravy.",
-      "Pack into boxes. Chill quickly and eat within 4 days. Reheat at medium power."
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat in the microwave at medium power."
     ],
     "steps_sv": [
-      "Sätt ugnen på 225 °C. Skär potatis och morötter i bitar och rosta med oljan och salt i 15 minuter.",
-      "Bryn hela fläskfilén snabbt i het panna och krydda.",
-      "Lägg köttet på grönsakerna och rosta i 15 minuter tills det är 65 °C inuti. Låt vila och skiva sedan.",
+      "Sätt ugnen på 225 °C. Skär potatis och morötter i bitar och rosta med hälften av oljan och salt i 15 minuter.",
+      "Bryn fläskfilén hel runt om i resten av oljan i en het panna. Krydda med salt och peppar.",
+      "Lägg köttet på grönsakerna och låt stå i ugnen i cirka 15 minuter tills innertemperaturen är 65 °C. Låt vila och skiva sedan.",
       "Häll buljong och grädde i stekpannan, skrapa loss stekskorpan och låt sjuda i två minuter till en sky.",
-      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm på medelhög effekt."
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm i mikron på medelhög effekt."
     ],
-    "calories": 538,
+    "calories": 574,
     "proteinG": 47.7,
     "carbsG": 45.0,
-    "fatG": 17.3,
+    "fatG": 21.3,
     "fiberG": 5.9,
     "micros": {
       "sodiumMg": 410,
@@ -18933,14 +18963,14 @@
       }
     ],
     "steps": [
-      "Cook the noodles and steam the broccoli for the last three minutes. Drain.",
+      "Cook the noodles and add the broccoli for the last three minutes. Drain.",
       "Brown the mince with the garlic in a wide pan until crisp at the edges.",
       "Stir in soy sauce and honey with a splash of water.",
       "Add noodles and broccoli and toss over high heat until everything is glossy.",
       "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water."
     ],
     "steps_sv": [
-      "Koka nudlarna och ånga broccolin de sista tre minuterna. Häll av.",
+      "Koka nudlarna och lägg i broccolin de sista tre minuterna. Häll av.",
       "Bryn färsen med vitlöken i en vid panna tills den blir krispig i kanterna.",
       "Rör ner soja och honung med en skvätt vatten.",
       "Lägg i nudlar och broccoli och vänd på hög värme tills allt är blankt.",
@@ -19017,14 +19047,14 @@
       "Heat the oven to 200 °C.",
       "Spread rice, sliced pepper and onion in an ovenproof dish. Whisk the tomato purée and paprika into the hot stock and pour over.",
       "Lay the seasoned chicken on top, cover with foil and bake for 25 minutes.",
-      "Remove the foil and bake for 10 more minutes until the chicken is golden and the rice has soaked up the stock.",
+      "Remove the foil and bake for 10 more minutes until the chicken is golden and cooked through and the rice has soaked up the stock.",
       "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
     ],
     "steps_sv": [
       "Sätt ugnen på 200 °C.",
       "Bred ut ris, skivad paprika och lök i en ugnsform. Vispa ner tomatpuré och paprikapulver i den varma buljongen och häll över.",
-      "Lägg den kryddade kycklingen ovanpå, täck med folie och baka i 25 minuter.",
-      "Ta av folien och baka 10 minuter till tills kycklingen är gyllene och riset har sugit upp buljongen.",
+      "Lägg den kryddade kycklingen ovanpå, täck med folie och låt stå i ugnen i 25 minuter.",
+      "Ta av folien och låt stå i ugnen 10 minuter till tills kycklingen är gyllene och genomstekt och riset har sugit upp buljongen.",
       "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
     ],
     "calories": 612,
