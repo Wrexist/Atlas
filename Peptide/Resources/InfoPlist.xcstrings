@@ -1,0 +1,76 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas använder kameran för att skanna streckkoder på livsmedel, ta en profilbild (som sparas lokalt) och fotografera måltider, matförpackningar och bord för att uppskatta näringsinnehållet. Bilder på måltider, förpackningar och bord skickas säkert till Anthropics Claude, via Atlas server, för analys; Atlas server sparar dem inte. Streckkodsskanningar och profilbilder stannar på din enhet."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas använder Face ID för att låsa appen om du vill, så att dina protokoll och hälsodata förblir privata om din enhet är upplåst. Face ID är valfritt – du kan stänga av det i Inställningar."
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas läser HRV, vilopuls, VO2 max, sömn, handledstemperatur under sömn, steg och pass som din Apple Watch eller andra appar registrerar (med distans, aktiv energi och puls) från Apple Hälsa, samt vikt om du slår på synk av pass, vikt och vatten, för att visa trender för återhämtningen, lista passen i din träningshistorik, uppskatta din biologiska ålder och se hur de hänger ihop med det du loggar. När du loggar kroppsfett, midjemått, blodtryck eller kroppstemperatur på fliken Biologi läser appen även det måttet för att visa det i diagram där. Analysen sker på din enhet. Om du slår på den valfria AI-veckosammanfattningen skickas veckogenomsnitt för HRV, vilopuls och sömntimmar säkert till Anthropics Claude, via Atlas server, för att skriva din sammanfattning, och om du tillåter Fråga Atlas på fliken Biologi skickas en sammanfattning av din biologiska ålder och värdena bakom den på samma sätt för att besvara dina frågor. Atlas server sparar dem inte."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas skriver bara till Apple Hälsa när du slår på en inställning. Med ”Synka pass, vikt och vatten” på sparas avslutade pass, vägningar och vatten du loggar. Med ”Skriv måltider till Apple Hälsa” på sparas kalorier, protein, kolhydrater och fett från måltider du loggar. Båda inställningarna är avstängda tills du slår på dem. När du loggar kroppsfett, midjemått, blodtryck eller kroppstemperatur på fliken Biologi sparar Atlas det värdet i Apple Hälsa."
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas läser av telefonens lutning bara medan ett bord med rätter visas, så att tallrikarna rullar åt det håll du lutar. Rörelsedata lämnar aldrig skärmen."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas sparar delningsbilder och videor i ditt bildbibliotek bara när du väljer Spara i Bilder, och sparar ett foto av ett bord bara när du slår på Spara original. Atlas läser inte ditt bildbibliotek."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
