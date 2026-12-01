@@ -21,14 +21,10 @@ struct HealthJournalCard: View {
         return HealthJournalEntry.withCheckInMoods(entries, outcomes: outcomes, addingCheckInDays: true).first
     }
 
-    /// Days Ask Atlas can reflect on: noted days and check-in days alike,
-    /// since a mood picked here may be stored as the check-in.
+    /// Days Ask Atlas can reflect on: the journal days its brief carries,
+    /// noted days and check-in days alike.
     private var reflectableDayCount: Int {
-        HealthJournalEntry.withCheckInMoods(
-            store.entries,
-            outcomes: dataStore.profile.outcomeHistory,
-            addingCheckInDays: true
-        ).count
+        BiologyBriefEngine.recentJournal(journal: store.entries, outcomes: dataStore.profile.outcomeHistory).count
     }
 
     var body: some View {
