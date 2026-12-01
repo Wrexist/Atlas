@@ -363,7 +363,7 @@ struct WatchNutritionEntryView: View {
             if let nutrition = entry.nutrition {
                 ring(nutrition.calorieProgress, color: WatchPalette.calories, inset: 3)
                 ring(nutrition.proteinProgress, color: WatchPalette.protein, inset: 9)
-                Text(nutrition.caloriesToday, format: .number.notation(.compactName))
+                Text(nutrition.caloriesToday, format: .number)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, 13)
