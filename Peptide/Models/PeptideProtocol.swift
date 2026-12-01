@@ -313,6 +313,29 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         }
     }
 
+    /// A protocol paused before pauses were recorded has no `pausedSince`,
+    /// so on resume every paused day would count as missed. Dates the
+    /// pause from the day after its last logged dose, or `fallbackStart`
+    /// (never before the protocol's start) when none is in `entries`.
+    /// Returns whether it changed anything.
+    mutating func stampLegacyPause(
+        entries: [ProtocolEntry],
+        fallbackStart: Date,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard status == .paused, pausedSince == nil else { return false }
+        let lastLogged = entries
+            .filter { $0.protocolId == id && $0.completed }
+            .map(\.date)
+            .max()
+        let start = lastLogged
+            .flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) }
+            ?? max(fallbackStart, startDate)
+        pausedSince = min(start, now)
+        return true
+    }
+
     /// True when any part of `day` fell inside a pause.
     func wasPaused(on day: Date, calendar: Calendar = .current) -> Bool {
         let target = calendar.startOfDay(for: day)

@@ -235,6 +235,7 @@ final class DataStore {
             markEntriesPersisted()
             profileNeedsSave = savedProfile == nil
             regenerateTodayEntries()
+            stampLegacyPauses(fallbackStart: entryWindowStart)
             // Plan C — drain the legacy `profile.workoutHistory` array
             // into the structured `StoredWorkoutSession` store the
             // Train tab reads from. Idempotent; flips a marker on the
@@ -611,6 +612,20 @@ final class DataStore {
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
+    }
+
+    /// Dates the pause of protocols paused before pauses were recorded,
+    /// once, so their paused days stop counting as missed doses.
+    private func stampLegacyPauses(fallbackStart: Date) {
+        var stamped = protocols
+        var changed = false
+        for index in stamped.indices {
+            changed = stamped[index].stampLegacyPause(entries: entries, fallbackStart: fallbackStart) || changed
+        }
+        guard changed else { return }
+        protocols = stamped
+        repo.upsertProtocols(protocols)
+        protocolsNeedSave = false
     }
 
     /// Returns true on success, false when activating would exceed
