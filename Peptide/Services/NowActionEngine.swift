@@ -109,6 +109,10 @@ enum NowActionEngine {
     static let maxActions = 3
     /// The evening close is due from here, and shows as next an hour before.
     static let closeDayMinute = 21 * 60
+    /// A dose still open this long after its time stops leading the row
+    /// and waits at the end: it may have been skipped on purpose, and it
+    /// can still be logged from there.
+    static let doseWindowMinutes = 3 * 60
 
     /// Each meal's window closes when the next one opens, the same hours
     /// `MealCategory.auto(for:)` files a meal under.
@@ -183,7 +187,12 @@ enum NowActionEngine {
         }
 
         for dose in input.openDoses {
-            add(.dose(name: dose.name, entryID: dose.entryID), planned: dose.minute, dueFrom: dose.minute - leadMinutes)
+            let kind = Kind.dose(name: dose.name, entryID: dose.entryID)
+            if now < dose.minute + doseWindowMinutes {
+                add(kind, planned: dose.minute, dueFrom: dose.minute - leadMinutes)
+            } else {
+                add(kind, planned: nil, dueFrom: .max)
+            }
         }
 
         if input.isTrainingDay, !input.trainedToday, !input.workoutActive, now < workoutEnd {

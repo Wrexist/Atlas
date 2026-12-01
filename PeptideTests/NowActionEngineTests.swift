@@ -183,6 +183,28 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(20, 45)), [.dose(name: "Magnesium", entryID: dose.entryID)])
     }
 
+    func test_morningDoseOpenAtTwoPM_dinnerLeadsAndDoseWaitsAtTheEnd() {
+        let dose = NowActionEngine.Dose(name: "BPC-157", entryID: UUID(), minute: at(8))
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false, doses: [dose])
+
+        let actions = NowActionEngine.actions(input, minute: at(14))
+
+        XCTAssertEqual(actions.first?.kind, .meal(.dinner, box: nil, beforeDose: false))
+        let doseAction = actions.first { $0.kind == .dose(name: "BPC-157", entryID: dose.entryID) }
+        XCTAssertEqual(doseAction?.isDue, false)
+        XCTAssertNil(doseAction?.minute)
+    }
+
+    func test_morningDoseWithinItsWindow_staysDue() {
+        let dose = NowActionEngine.Dose(name: "BPC-157", entryID: UUID(), minute: at(8))
+        let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, doses: [dose])
+
+        let first = NowActionEngine.actions(input, minute: at(10, 30))[0]
+
+        XCTAssertEqual(first.kind, .dose(name: "BPC-157", entryID: dose.entryID))
+        XCTAssertTrue(first.isDue)
+    }
+
     // MARK: - Shape
 
     func test_everythingDone_isEmpty() {
