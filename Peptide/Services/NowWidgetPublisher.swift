@@ -110,14 +110,18 @@ final class NowWidgetPublisher {
 
     /// Tomorrow as far as today knows it: the same reminder times and
     /// counted meals, nothing logged. Doses, training and boxes need the
-    /// app's data, so they wait until it's opened.
+    /// app's data, so they wait until it's opened. A bedtime past midnight
+    /// carries over, as it does in the app.
     nonisolated static func nextMorning(after input: NowActionEngine.Input) -> NowActionEngine.Input {
         NowActionEngine.Input(
             countedMeals: input.countedMeals,
             mealMinutes: input.mealMinutes,
             weighInMinute: input.weighInMinute,
             workoutMinute: input.workoutMinute,
-            waterDone: true
+            waterDone: true,
+            // A bedtime after midnight is tonight's, so it still shows
+            // once the next day starts.
+            bedtimeMinute: input.bedtimeMinute.flatMap { $0 >= 24 * 60 ? $0 - 24 * 60 : nil }
         )
     }
 
@@ -129,7 +133,8 @@ final class NowWidgetPublisher {
                 detail: nil,
                 systemImage: "checkmark",
                 isDue: true,
-                isSensitive: false
+                isSensitive: false,
+                isDone: true
             )
         }
         return NowWidgetSnapshot.Item(

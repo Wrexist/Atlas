@@ -95,7 +95,10 @@ private extension NowEntry {
     /// a sensitive item shows a neutral one.
     var glyph: String { isSensitive ? "checklist" : item?.systemImage ?? "sparkles" }
     var title: String { item?.title ?? String(localized: "Open Atlas to plan today") }
-    var eyebrow: LocalizedStringKey { item?.isDue == false ? "Next" : "Now" }
+    var eyebrow: LocalizedStringKey {
+        if item?.isDone == true { return "Done" }
+        return item?.isDue == false ? "Next" : "Now"
+    }
 }
 
 private struct SmallNowView: View {

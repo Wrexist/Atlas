@@ -11,7 +11,8 @@ enum NowActionEngine {
         /// Lunch is still open at 14:00. Stimulant medication blunts
         /// appetite, and this is where the day's protein usually goes.
         case eatNow(box: String?)
-        case weighIn
+        /// True while breakfast is still open, so "Before breakfast" holds.
+        case weighIn(beforeBreakfast: Bool)
         case checkIn
         case meal(MealCategory, box: String?, beforeDose: Bool)
         case dose(name: String, entryID: UUID)
@@ -155,7 +156,7 @@ enum NowActionEngine {
 
         if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
             let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
-            add(.weighIn, planned: planned, dueFrom: planned - leadMinutes)
+            add(.weighIn(beforeBreakfast: breakfastOpen), planned: planned, dueFrom: planned - leadMinutes)
         }
         if !input.checkedIn {
             let planned = input.weighInMinute

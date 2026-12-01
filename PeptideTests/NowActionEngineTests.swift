@@ -47,7 +47,7 @@ final class NowActionEngineTests: XCTestCase {
 
     func test_earlyMorning_weighInThenCheckInThenBreakfast() {
         XCTAssertEqual(kinds(day(), at(7, 15)), [
-            .weighIn, .checkIn, .meal(.breakfast, box: nil, beforeDose: false),
+            .weighIn(beforeBreakfast: true), .checkIn, .meal(.breakfast, box: nil, beforeDose: false),
         ])
     }
 
@@ -58,7 +58,7 @@ final class NowActionEngineTests: XCTestCase {
 
     func test_beforeTheMorning_firstActionIsNextWithItsTime() {
         let first = NowActionEngine.actions(day(), minute: at(5))[0]
-        XCTAssertEqual(first.kind, .weighIn)
+        XCTAssertEqual(first.kind, .weighIn(beforeBreakfast: true))
         XCTAssertFalse(first.isDue)
         XCTAssertEqual(first.minute, at(7, 30))
     }
@@ -74,12 +74,13 @@ final class NowActionEngineTests: XCTestCase {
 
     func test_morningDose_weighInStillBeforeBreakfast() {
         let dose = NowActionEngine.Dose(name: "Elvanse", entryID: UUID(), minute: at(7))
-        XCTAssertEqual(kinds(day(checkedIn: true, doses: [dose]), at(6, 45)).first, .weighIn)
+        XCTAssertEqual(kinds(day(checkedIn: true, doses: [dose]), at(6, 45)).first, .weighIn(beforeBreakfast: true))
     }
 
     func test_weighInDropsAfterEleven() {
         let result = kinds(day(checkedIn: true), at(11, 30))
-        XCTAssertFalse(result.contains(.weighIn))
+        XCTAssertFalse(result.contains(.weighIn(beforeBreakfast: true)))
+        XCTAssertFalse(result.contains(.weighIn(beforeBreakfast: false)))
     }
 
     func test_checkInAfterNoon_waitsBehindTheDay() {
@@ -212,7 +213,7 @@ final class NowActionEngineTests: XCTestCase {
     func test_lateWeighInReminder_stillShows() {
         var input = day(checkedIn: true)
         input.weighInMinute = at(11, 30)
-        XCTAssertEqual(kinds(input, at(11, 15)).first, .weighIn)
+        XCTAssertEqual(kinds(input, at(11, 15)).first, .weighIn(beforeBreakfast: false))
     }
 
     func test_uncountedLunch_isNeverAskedFor() {
@@ -222,11 +223,17 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(14)).contains(.eatNow(box: nil)))
     }
 
+    func test_breakfastLogged_weighInIsNotBeforeBreakfast() {
+        let input = day(logged: [.breakfast], checkedIn: true)
+        XCTAssertEqual(kinds(input, at(7, 20)).first, .weighIn(beforeBreakfast: false))
+        XCTAssertNil(NowActionEngine.Kind.weighIn(beforeBreakfast: false).detail)
+    }
+
     func test_uncountedBreakfast_weighInKeepsItsOwnTime() {
         var input = day(checkedIn: true)
         input.countedMeals = [.lunch, .dinner]
         let first = NowActionEngine.actions(input, minute: at(7, 15))[0]
-        XCTAssertEqual(first.kind, .weighIn)
+        XCTAssertEqual(first.kind, .weighIn(beforeBreakfast: false))
         XCTAssertEqual(first.minute, at(7, 30))
         XCTAssertFalse(kinds(input, at(8, 30)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
     }
