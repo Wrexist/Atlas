@@ -3451,6 +3451,10 @@ final class DataStore {
         #if DEBUG
         widgetUpdateCountForTesting += 1
         #endif
+        // Ahead of the redundancy check: the Now plan reads the evening
+        // close, the reminder times and the fridge too, so it can move
+        // while this payload stays the same.
+        NowWidgetPublisher.shared.refresh(from: self)
         let data = WidgetSnapshotBuilder.build(
             today: todayEntries,
             hasActiveProtocol: !activeProtocols.isEmpty,
