@@ -318,7 +318,7 @@ final class ExportService {
         healthWeightIDs: [UUID] = [],
         deviceLocal: DeviceLocalBackup? = nil
     ) -> Data? {
-        let backup = AppBackup(
+        encodeFullBackup(AppBackup(
             exportDate: Date(),
             version: "2.0",
             protocols: protocols,
@@ -332,7 +332,12 @@ final class ExportService {
             fasts: fasts,
             healthWeightIDs: healthWeightIDs,
             deviceLocal: deviceLocal
-        )
+        ))
+    }
+
+    /// Encodes a backup gathered by `AppBackup.current(from:exportDate:)`.
+    /// `nonisolated` so years of history encode off the main thread.
+    nonisolated func encodeFullBackup(_ backup: AppBackup) -> Data? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -791,6 +796,33 @@ struct AppBackup: Codable, Sendable {
         self.fasts = fasts
         self.healthWeightIDs = healthWeightIDs
         self.deviceLocal = deviceLocal
+    }
+}
+
+extension AppBackup {
+    /// Everything a full backup holds, read from the live stores. The
+    /// manual export, the daily restore point and the pre-restore safety
+    /// copy all gather through here, so a store added to backups lands in
+    /// every copy. Callers await `DataStore.awaitEntryBackfill()` first so
+    /// a copy taken right after a cold launch holds the whole history.
+    @MainActor
+    static func current(from dataStore: DataStore, exportDate: Date) -> AppBackup {
+        let profile = dataStore.profile
+        return AppBackup(
+            exportDate: exportDate,
+            version: "2.0",
+            protocols: dataStore.protocols,
+            entries: dataStore.entries,
+            profile: profile,
+            workoutSessions: dataStore.allWorkoutSessionsForBackup(),
+            routines: dataStore.routinesForBackup(),
+            customExercises: dataStore.customExercisesForBackup(),
+            personalRecords: dataStore.personalRecordsForBackup(),
+            customPeptides: dataStore.customPeptides,
+            fasts: SwiftDataRepository.shared.loadFasts(),
+            healthWeightIDs: SwiftDataRepository.shared.healthWeightImportIDs(in: profile),
+            deviceLocal: DeviceLocalBackup.current()
+        )
     }
 }
 

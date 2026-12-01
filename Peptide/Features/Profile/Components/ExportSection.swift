@@ -238,37 +238,18 @@ struct ExportSection: View {
         share(ExportService.shared.writeCSV(csv, filename: "atlas-checkins-\(dateStamp).csv"))
     }
 
-    /// Snapshots the value types here, then encodes off the main thread:
-    /// years of workout history otherwise froze the screen mid-tap.
+    /// Gathers the stores here, then encodes off the main thread: years
+    /// of workout history otherwise froze the screen mid-tap.
     private func exportJSON() {
         let service = ExportService.shared
-        let protocols = dataStore.protocols
-        let entries = dataStore.entries
-        let profile = dataStore.profile
-        let workoutSessions = dataStore.allWorkoutSessionsForBackup()
-        let routines = dataStore.routinesForBackup()
-        let customExercises = dataStore.customExercisesForBackup()
-        let personalRecords = dataStore.personalRecordsForBackup()
-        let customPeptides = dataStore.customPeptides
-        let fasts = SwiftDataRepository.shared.loadFasts()
-        let healthWeightIDs = SwiftDataRepository.shared.healthWeightImportIDs(in: profile)
-        let deviceLocal = DeviceLocalBackup.current()
         isPreparingBackup = true
         Task {
+            // Right after a cold launch the older entries are still
+            // loading; an export taken then would leave them out.
+            await dataStore.awaitEntryBackfill()
+            let backup = AppBackup.current(from: dataStore, exportDate: Date())
             let data = await Task.detached(priority: .userInitiated) {
-                service.exportFullBackup(
-                    protocols: protocols,
-                    entries: entries,
-                    profile: profile,
-                    workoutSessions: workoutSessions,
-                    routines: routines,
-                    customExercises: customExercises,
-                    personalRecords: personalRecords,
-                    customPeptides: customPeptides,
-                    fasts: fasts,
-                    healthWeightIDs: healthWeightIDs,
-                    deviceLocal: deviceLocal
-                )
+                service.encodeFullBackup(backup)
             }.value
             isPreparingBackup = false
             guard let data else {

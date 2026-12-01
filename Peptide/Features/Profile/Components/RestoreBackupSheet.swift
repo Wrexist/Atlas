@@ -343,6 +343,9 @@ struct RestoreBackupSheet: View {
         // Run on the next runloop so the spinner gets a paint cycle.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(150))
+            // The safety copy `apply` writes first must hold the whole
+            // history, not only the entries loaded at launch.
+            await dataStore.awaitEntryBackfill()
             do {
                 let realized = try BackupImportService.apply(
                     backup,

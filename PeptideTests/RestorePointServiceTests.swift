@@ -1,3 +1,4 @@
+import CloudKit
 import XCTest
 @testable import Peptide
 
@@ -49,6 +50,22 @@ final class RestorePointServiceTests: XCTestCase {
         XCTAssertTrue(RestorePointService.restorePoints().isEmpty)
     }
 
+    func test_writeIfDue_storeHeldForAccountChange_writesNothing() async {
+        let repo = SwiftDataRepository.shared
+        defer { repo.configureForTesting() }
+        repo.useCloudAccountForTesting(FakeCloudAccount(recordName: "account-a")) { "drive-token" as NSString }
+        await repo.refreshCloudAccount()
+        repo.saveProfile(.fresh)
+        repo.useCloudAccountForTesting(FakeCloudAccount(recordName: "account-b")) { "drive-token" as NSString }
+        await repo.refreshCloudAccount()
+        XCTAssertTrue(repo.isAwaitingAccountDecision)
+        let store = DataStore(seedSampleData: false)
+
+        await RestorePointService.writeIfDue(dataStore: store)
+
+        XCTAssertTrue(RestorePointService.restorePoints().isEmpty)
+    }
+
     func test_writeIfDue_manyDays_prunesToTheRetentionLimit() async {
         let store = DataStore(seedSampleData: false)
         let start = Date()
@@ -89,5 +106,12 @@ final class RestorePointServiceTests: XCTestCase {
             Date(timeIntervalSince1970: 1_796_126_400)
         )
         XCTAssertNil(RestorePointService.createdAt(fromFileName: "notes.json"))
+    }
+
+    private struct FakeCloudAccount: CloudAccountProviding {
+        let recordName: String
+
+        func accountStatus() async throws -> CKAccountStatus { .available }
+        func userRecordName() async throws -> String { recordName }
     }
 }

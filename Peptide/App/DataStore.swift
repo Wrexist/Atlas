@@ -438,6 +438,14 @@ final class DataStore {
     /// (A116). The app root asks the user to keep or remove it.
     private(set) var isAwaitingCloudAccountDecision = false
 
+    /// False while memory doesn't hold the user's real store: demo data,
+    /// the account-change hold, or a store that couldn't open or fell
+    /// back to memory. A restore point taken then would be empty, list
+    /// first, and push good points out of their retention slots.
+    var canTakeRestorePoint: Bool {
+        !isEphemeral && !isAwaitingCloudAccountDecision && !repo.isInoperable && !repo.isUsingFallbackStore
+    }
+
     /// Clears the prompt flag first, synchronously, so the alert can't
     /// flash back while the reload is pending. A failed removal keeps the
     /// store held (the hold persists, so the next launch asks again) and
