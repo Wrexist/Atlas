@@ -956,7 +956,7 @@ final class DataStore {
                 Calendar.current.isDateInToday(entry.date) &&
                 entry.peptide.id == peptide.id
             }
-            entries.append(contentsOf: Self.todayEntries(for: peptide, in: updated))
+            entries.append(contentsOf: droppingSlotsLoggedElsewhere(Self.todayEntries(for: peptide, in: updated)))
         }
         return true
     }
@@ -1049,7 +1049,7 @@ final class DataStore {
         // Append the regenerated schedule, then re-insert the user-logged
         // entries. When the new schedule already covers the same
         // (peptide, minute) slot, the user's logged entry wins.
-        var merged = Self.generateTodayEntries(for: proto)
+        var merged = droppingSlotsLoggedElsewhere(Self.generateTodayEntries(for: proto))
         for logged in completedToday {
             if let dupeIdx = merged.firstIndex(where: {
                 $0.peptide.id == logged.peptide.id
@@ -3981,8 +3981,24 @@ final class DataStore {
             $0.protocolId == proto.id && calendar.isDateInToday($0.date)
         }
         guard !alreadyHasToday else { return }
-        let newEntries = Self.generateTodayEntries(for: proto)
+        let newEntries = droppingSlotsLoggedElsewhere(Self.generateTodayEntries(for: proto))
         guard !newEntries.isEmpty else { return }
         entries.append(contentsOf: newEntries)
+    }
+
+    /// Generated slots minus any dose already logged at the same minute
+    /// under another protocol. A peptide moved or spun off after today's
+    /// dose keeps that entry with its old protocol (entry ids derive from
+    /// it), so the new home must not show the same dose as due again.
+    private func droppingSlotsLoggedElsewhere(_ generated: [ProtocolEntry]) -> [ProtocolEntry] {
+        let calendar = Calendar.current
+        return generated.filter { slot in
+            !entries.contains { logged in
+                logged.completed
+                    && logged.protocolId != slot.protocolId
+                    && logged.peptide.id == slot.peptide.id
+                    && calendar.isDate(logged.date, equalTo: slot.date, toGranularity: .minute)
+            }
+        }
     }
 }

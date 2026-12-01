@@ -112,6 +112,33 @@ final class DataStoreTests: XCTestCase {
         })
     }
 
+    func test_movePeptideAfterTodaysDose_destinationDoesNotShowItDueAgain() {
+        let schedule = ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"])
+        let source = PeptideProtocol(
+            id: UUID(), name: "Source", peptides: [MockPeptides.bpc157], schedule: schedule,
+            cycleLengthWeeks: 4, startDate: Calendar.current.startOfDay(for: Date()), status: .active, notes: ""
+        )
+        let destination = PeptideProtocol(
+            id: UUID(), name: "Destination", peptides: [], schedule: schedule,
+            cycleLengthWeeks: 4, startDate: Calendar.current.startOfDay(for: Date()), status: .active, notes: ""
+        )
+        store.addProtocol(source)
+        store.addProtocol(destination)
+        guard let taken = store.entries.first(where: {
+            $0.protocolId == source.id && Calendar.current.isDateInToday($0.date)
+        }) else {
+            XCTFail("No dose today")
+            return
+        }
+        store.logDose(entryId: taken.id, actualDose: nil, actualTime: nil, injectionSite: nil, notes: "")
+
+        XCTAssertTrue(store.addPeptide(MockPeptides.bpc157, toProtocolId: destination.id))
+
+        XCTAssertFalse(store.entries.contains {
+            $0.protocolId == destination.id && Calendar.current.isDateInToday($0.date)
+        }, "The dose taken under the source must not come back as due")
+    }
+
     func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
         let proto = PeptideProtocol(
             id: UUID(),
