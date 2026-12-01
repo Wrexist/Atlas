@@ -18070,5 +18070,976 @@
       "vitaminB12Ug": 0.8
     },
     "image": "recipe-chicken-burger-coleslaw"
+  },
+  {
+    "id": "prep-honey-mustard-chicken-tray",
+    "name": "Honey mustard chicken traybake with potatoes and carrots",
+    "name_sv": "Honungs- och senapskyckling i långpanna med potatis och morötter",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 35,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Chicken thigh fillet",
+        "name_sv": "Kycklinglårfilé",
+        "grams": 200,
+        "pantryKey": "chicken thigh"
+      },
+      {
+        "name": "Potatoes",
+        "name_sv": "Potatis",
+        "grams": 230,
+        "pantryKey": "potato"
+      },
+      {
+        "name": "Carrots",
+        "name_sv": "Morötter",
+        "grams": 80,
+        "pantryKey": "carrot"
+      },
+      {
+        "name": "Dijon mustard",
+        "name_sv": "Dijonsenap",
+        "grams": 12,
+        "pantryKey": "dijon mustard"
+      },
+      {
+        "name": "Honey",
+        "name_sv": "Honung",
+        "grams": 8,
+        "pantryKey": "honey"
+      },
+      {
+        "name": "Olive oil",
+        "name_sv": "Olivolja",
+        "grams": 6,
+        "pantryKey": "olive oil"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 225 °C. Cut the potatoes and carrots into chunks.",
+      "Stir mustard, honey and oil together with salt and pepper.",
+      "Toss chicken, potatoes and carrots in the mustard mix in a roasting tin and spread out in one layer.",
+      "Roast for 30 minutes, turning once, until the chicken is golden and the potatoes are soft.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat in the microwave or oven."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 225 °C. Skär potatis och morötter i bitar.",
+      "Rör ihop senap, honung och olja med salt och peppar.",
+      "Vänd kyckling, potatis och morötter i senapsblandningen i en långpanna och bred ut i ett lager.",
+      "Rosta i 30 minuter och vänd en gång, tills kycklingen är gyllene och potatisen mjuk.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm i mikro eller ugn."
+    ],
+    "calories": 623,
+    "proteinG": 43.2,
+    "carbsG": 50.5,
+    "fatG": 26.6,
+    "fiberG": 6.3,
+    "micros": {
+      "sodiumMg": 408,
+      "potassiumMg": 1804,
+      "ironMg": 3.7,
+      "calciumMg": 75,
+      "vitaminDUg": 0.4,
+      "vitaminB12Ug": 0.8
+    },
+    "image": "recipe-prep-honey-mustard-chicken-tray"
+  },
+  {
+    "id": "prep-beef-rice-skillet-cheese",
+    "name": "One-pan minced beef and rice with peppers and cheese",
+    "name_sv": "Köttfärs och ris i en panna med paprika och ost",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 30,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Minced beef 10%",
+        "name_sv": "Nötfärs 10 %",
+        "grams": 170,
+        "pantryKey": "minced beef"
+      },
+      {
+        "name": "Onion",
+        "name_sv": "Lök",
+        "grams": 50,
+        "pantryKey": "onion"
+      },
+      {
+        "name": "Bell pepper",
+        "name_sv": "Paprika",
+        "grams": 80,
+        "pantryKey": "bell pepper"
+      },
+      {
+        "name": "Crushed tomatoes",
+        "name_sv": "Krossade tomater",
+        "grams": 100,
+        "pantryKey": "crushed tomato"
+      },
+      {
+        "name": "Long-grain rice",
+        "name_sv": "Ris",
+        "grams": 70,
+        "pantryKey": "rice"
+      },
+      {
+        "name": "Beef stock",
+        "name_sv": "Köttbuljong",
+        "grams": 200,
+        "pantryKey": "beef stock"
+      },
+      {
+        "name": "Cheese 17%",
+        "name_sv": "Ost 17 %",
+        "grams": 25,
+        "pantryKey": "cheese"
+      }
+    ],
+    "steps": [
+      "Brown the mince with the chopped onion in a wide pan with a lid. Season with salt, pepper and paprika.",
+      "Add the diced pepper, rice, crushed tomatoes and stock and bring to the boil.",
+      "Cover and simmer on low heat for 18 to 20 minutes until the rice is soft and the liquid is gone.",
+      "Scatter the grated cheese over, put the lid back on and let it melt for two minutes.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
+    ],
+    "steps_sv": [
+      "Bryn färsen med hackad lök i en vid panna med lock. Krydda med salt, peppar och paprikapulver.",
+      "Lägg i tärnad paprika, ris, krossade tomater och buljong och låt koka upp.",
+      "Lägg på locket och låt sjuda på svag värme i 18 till 20 minuter tills riset är mjukt och vätskan borta.",
+      "Strö över riven ost, lägg på locket igen och låt osten smälta i två minuter.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
+    ],
+    "calories": 694,
+    "proteinG": 49.8,
+    "carbsG": 68.0,
+    "fatG": 23.4,
+    "fiberG": 4.4,
+    "micros": {
+      "sodiumMg": 1097,
+      "potassiumMg": 1244,
+      "ironMg": 5.9,
+      "calciumMg": 280,
+      "vitaminDUg": 0.6,
+      "vitaminB12Ug": 4.3
+    },
+    "image": "recipe-prep-beef-rice-skillet-cheese"
+  },
+  {
+    "id": "prep-ham-cheese-pasta-gratin",
+    "name": "Pasta gratin with ham and cheese",
+    "name_sv": "Pastagratäng med skinka och ost",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 30,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Pasta",
+        "name_sv": "Pasta",
+        "grams": 85,
+        "pantryKey": "pasta"
+      },
+      {
+        "name": "Cooked ham",
+        "name_sv": "Kokt skinka",
+        "grams": 120,
+        "pantryKey": "ham"
+      },
+      {
+        "name": "Cooking cream 15%",
+        "name_sv": "Matlagningsgrädde 15 %",
+        "grams": 70,
+        "pantryKey": "cooking cream"
+      },
+      {
+        "name": "Semi-skimmed milk",
+        "name_sv": "Mellanmjölk",
+        "grams": 60,
+        "pantryKey": "milk"
+      },
+      {
+        "name": "Cheese 17%",
+        "name_sv": "Ost 17 %",
+        "grams": 35,
+        "pantryKey": "cheese"
+      },
+      {
+        "name": "Broccoli",
+        "name_sv": "Broccoli",
+        "grams": 80,
+        "pantryKey": "broccoli"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 225 °C. Cook the pasta two minutes short of the packet time and add the broccoli for the last two minutes.",
+      "Drain and mix with the diced ham in an ovenproof dish.",
+      "Whisk cream and milk with salt, pepper and half the cheese and pour over. Top with the rest of the cheese.",
+      "Bake for 15 minutes until golden.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of milk."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 225 °C. Koka pastan två minuter kortare än det står på paketet och lägg i broccolin de sista två minuterna.",
+      "Häll av och blanda med tärnad skinka i en ugnsform.",
+      "Vispa ihop grädde och mjölk med salt, peppar och hälften av osten och häll över. Toppa med resten av osten.",
+      "Gratinera i 15 minuter tills ytan är gyllene.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt mjölk."
+    ],
+    "calories": 694,
+    "proteinG": 50.2,
+    "carbsG": 70.4,
+    "fatG": 23.1,
+    "fiberG": 4.6,
+    "micros": {
+      "sodiumMg": 1494,
+      "potassiumMg": 1012,
+      "ironMg": 2.6,
+      "calciumMg": 486,
+      "vitaminDUg": 0.9,
+      "vitaminB12Ug": 1.7
+    },
+    "image": "recipe-prep-ham-cheese-pasta-gratin"
+  },
+  {
+    "id": "prep-beef-macaroni-bake",
+    "name": "Minced beef macaroni bake",
+    "name_sv": "Makaronilåda med köttfärs",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 35,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Minced beef 10%",
+        "name_sv": "Nötfärs 10 %",
+        "grams": 160,
+        "pantryKey": "minced beef"
+      },
+      {
+        "name": "Onion",
+        "name_sv": "Lök",
+        "grams": 40,
+        "pantryKey": "onion"
+      },
+      {
+        "name": "Pasta",
+        "name_sv": "Pasta",
+        "grams": 80,
+        "pantryKey": "pasta"
+      },
+      {
+        "name": "Crushed tomatoes",
+        "name_sv": "Krossade tomater",
+        "grams": 80,
+        "pantryKey": "crushed tomato"
+      },
+      {
+        "name": "Cooking cream 15%",
+        "name_sv": "Matlagningsgrädde 15 %",
+        "grams": 60,
+        "pantryKey": "cooking cream"
+      },
+      {
+        "name": "Cheese 17%",
+        "name_sv": "Ost 17 %",
+        "grams": 30,
+        "pantryKey": "cheese"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 225 °C and cook the macaroni two minutes short of the packet time.",
+      "Brown the mince with the chopped onion and season with salt, pepper and a little thyme.",
+      "Mix macaroni, mince, crushed tomatoes and cream in an ovenproof dish and top with the grated cheese.",
+      "Bake for 15 to 20 minutes until golden.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 225 °C och koka makaronerna två minuter kortare än det står på paketet.",
+      "Bryn färsen med hackad lök och krydda med salt, peppar och lite timjan.",
+      "Blanda makaroner, färs, krossade tomater och grädde i en ugnsform och toppa med riven ost.",
+      "Gratinera i 15 till 20 minuter tills ytan är gyllene.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
+    ],
+    "calories": 779,
+    "proteinG": 54.0,
+    "carbsG": 65.6,
+    "fatG": 32.3,
+    "fiberG": 4.0,
+    "micros": {
+      "sodiumMg": 421,
+      "potassiumMg": 1099,
+      "ironMg": 5.7,
+      "calciumMg": 366,
+      "vitaminDUg": 0.6,
+      "vitaminB12Ug": 4.3
+    },
+    "image": "recipe-prep-beef-macaroni-bake"
+  },
+  {
+    "id": "prep-cheesy-chicken-broccoli-rice",
+    "name": "One-pan cheesy chicken, rice and broccoli",
+    "name_sv": "Krämigt kycklingris med broccoli och ost i en panna",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 30,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "quick",
+      "meal-prep"
+    ],
+    "ingredients": [
+      {
+        "name": "Chicken breast",
+        "name_sv": "Kycklingbröst",
+        "grams": 180,
+        "pantryKey": "chicken breast"
+      },
+      {
+        "name": "Long-grain rice",
+        "name_sv": "Ris",
+        "grams": 70,
+        "pantryKey": "rice"
+      },
+      {
+        "name": "Chicken stock",
+        "name_sv": "Kycklingbuljong",
+        "grams": 200,
+        "pantryKey": "chicken stock"
+      },
+      {
+        "name": "Broccoli",
+        "name_sv": "Broccoli",
+        "grams": 90,
+        "pantryKey": "broccoli"
+      },
+      {
+        "name": "Cooking cream 15%",
+        "name_sv": "Matlagningsgrädde 15 %",
+        "grams": 50,
+        "pantryKey": "cooking cream"
+      },
+      {
+        "name": "Cheese 17%",
+        "name_sv": "Ost 17 %",
+        "grams": 30,
+        "pantryKey": "cheese"
+      }
+    ],
+    "steps": [
+      "Cut the chicken into pieces and brown in a little oil in a wide pan with a lid. Season with salt and pepper.",
+      "Add the rice and stock, bring to the boil, cover and simmer on low heat for 12 minutes.",
+      "Add the broccoli in small florets, cover again and cook for 6 more minutes until rice and broccoli are soft.",
+      "Stir in the cream and grated cheese until creamy.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water."
+    ],
+    "steps_sv": [
+      "Skär kycklingen i bitar och bryn i lite olja i en vid panna med lock. Krydda med salt och peppar.",
+      "Lägg i ris och buljong, låt koka upp, lägg på locket och låt sjuda på svag värme i 12 minuter.",
+      "Lägg i broccolin i små buketter, lägg på locket igen och låt koka 6 minuter till tills ris och broccoli är mjuka.",
+      "Rör ner grädde och riven ost tills det blir krämigt.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten."
+    ],
+    "calories": 641,
+    "proteinG": 61.1,
+    "carbsG": 60.8,
+    "fatG": 15.9,
+    "fiberG": 3.0,
+    "micros": {
+      "sodiumMg": 1041,
+      "potassiumMg": 1150,
+      "ironMg": 2.0,
+      "calciumMg": 356,
+      "vitaminDUg": 0.5,
+      "vitaminB12Ug": 1.3
+    },
+    "image": "recipe-prep-cheesy-chicken-broccoli-rice"
+  },
+  {
+    "id": "prep-chicken-feta-tomato-potato-tray",
+    "name": "Chicken traybake with feta, cherry tomatoes and potatoes",
+    "name_sv": "Kyckling i långpanna med fetaost, tomater och potatis",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 35,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep"
+    ],
+    "ingredients": [
+      {
+        "name": "Chicken breast",
+        "name_sv": "Kycklingbröst",
+        "grams": 190,
+        "pantryKey": "chicken breast"
+      },
+      {
+        "name": "Potatoes",
+        "name_sv": "Potatis",
+        "grams": 230,
+        "pantryKey": "potato"
+      },
+      {
+        "name": "Tomatoes",
+        "name_sv": "Tomater",
+        "grams": 100,
+        "pantryKey": "tomato"
+      },
+      {
+        "name": "Feta",
+        "name_sv": "Fetaost",
+        "grams": 30,
+        "pantryKey": "feta"
+      },
+      {
+        "name": "Olive oil",
+        "name_sv": "Olivolja",
+        "grams": 8,
+        "pantryKey": "olive oil"
+      },
+      {
+        "name": "Garlic",
+        "name_sv": "Vitlök",
+        "grams": 3,
+        "pantryKey": "garlic"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 225 °C. Cut the potatoes into small chunks and roast with half the oil and salt for 15 minutes.",
+      "Cut the chicken into large pieces and toss with the rest of the oil, garlic, oregano, salt and pepper.",
+      "Add chicken and halved tomatoes to the tin and crumble the feta over.",
+      "Roast for 15 to 18 minutes more until the chicken is cooked through.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat in the microwave."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 225 °C. Skär potatisen i små bitar och rosta med hälften av oljan och salt i 15 minuter.",
+      "Skär kycklingen i stora bitar och vänd med resten av oljan, vitlök, oregano, salt och peppar.",
+      "Lägg kyckling och halverade tomater i långpannan och smula fetaosten över.",
+      "Rosta 15 till 18 minuter till tills kycklingen är genomstekt.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm i mikron."
+    ],
+    "calories": 552,
+    "proteinG": 54.8,
+    "carbsG": 41.4,
+    "fatG": 17.6,
+    "fiberG": 4.9,
+    "micros": {
+      "sodiumMg": 461,
+      "potassiumMg": 1929,
+      "ironMg": 2.7,
+      "calciumMg": 180,
+      "vitaminDUg": 0.5,
+      "vitaminB12Ug": 1.1
+    },
+    "image": "recipe-prep-chicken-feta-tomato-potato-tray"
+  },
+  {
+    "id": "prep-bbq-chicken-corn-rice",
+    "name": "BBQ chicken with corn and rice",
+    "name_sv": "BBQ-kyckling med majs och ris",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 25,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "quick",
+      "meal-prep"
+    ],
+    "ingredients": [
+      {
+        "name": "Chicken thigh fillet",
+        "name_sv": "Kycklinglårfilé",
+        "grams": 190,
+        "pantryKey": "chicken thigh"
+      },
+      {
+        "name": "Barbecue sauce",
+        "name_sv": "BBQ-sås",
+        "grams": 30,
+        "pantryKey": "bbq sauce"
+      },
+      {
+        "name": "Sweetcorn",
+        "name_sv": "Majs",
+        "grams": 60,
+        "pantryKey": "corn"
+      },
+      {
+        "name": "Long-grain rice",
+        "name_sv": "Ris",
+        "grams": 70,
+        "pantryKey": "rice"
+      },
+      {
+        "name": "Sour cream 12%",
+        "name_sv": "Gräddfil 12 %",
+        "grams": 40,
+        "pantryKey": "sour cream"
+      }
+    ],
+    "steps": [
+      "Cook the rice.",
+      "Cut the chicken into pieces and fry until golden and cooked through, about six minutes.",
+      "Add the corn and the barbecue sauce and let it bubble for two minutes until sticky.",
+      "Serve with the rice and a spoon of sour cream.",
+      "Pack the chicken and rice, with the sour cream in a small separate tub. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
+    ],
+    "steps_sv": [
+      "Koka riset.",
+      "Skär kycklingen i bitar och stek tills den är gyllene och genomstekt, ungefär sex minuter.",
+      "Lägg i majsen och BBQ-såsen och låt bubbla i två minuter tills det blir klibbigt.",
+      "Servera med riset och en klick gräddfil.",
+      "Packa kyckling och ris och lägg gräddfilen i en egen liten burk. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
+    ],
+    "calories": 702,
+    "proteinG": 43.0,
+    "carbsG": 75.7,
+    "fatG": 24.0,
+    "fiberG": 2.3,
+    "micros": {
+      "sodiumMg": 562,
+      "potassiumMg": 890,
+      "ironMg": 2.7,
+      "calciumMg": 73,
+      "vitaminDUg": 0.4,
+      "vitaminB12Ug": 0.9
+    },
+    "image": "recipe-prep-bbq-chicken-corn-rice"
+  },
+  {
+    "id": "prep-chicken-meatballs-rice-yogurt-sauce",
+    "name": "Chicken meatballs with rice and yoghurt sauce",
+    "name_sv": "Kycklingköttbullar med ris och yoghurtsås",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 30,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep"
+    ],
+    "ingredients": [
+      {
+        "name": "Chicken mince",
+        "name_sv": "Kycklingfärs",
+        "grams": 180,
+        "pantryKey": "chicken mince"
+      },
+      {
+        "name": "Breadcrumbs",
+        "name_sv": "Ströbröd",
+        "grams": 10,
+        "pantryKey": "breadcrumb"
+      },
+      {
+        "name": "Onion",
+        "name_sv": "Lök",
+        "grams": 30,
+        "pantryKey": "onion"
+      },
+      {
+        "name": "Long-grain rice",
+        "name_sv": "Ris",
+        "grams": 70,
+        "pantryKey": "rice"
+      },
+      {
+        "name": "Greek-style yogurt 10%",
+        "name_sv": "Grekisk yoghurt 10 %",
+        "grams": 60,
+        "pantryKey": "greek yogurt"
+      },
+      {
+        "name": "Cucumber",
+        "name_sv": "Gurka",
+        "grams": 60,
+        "pantryKey": "cucumber"
+      }
+    ],
+    "steps": [
+      "Cook the rice.",
+      "Mix the chicken mince with breadcrumbs, grated onion, salt, pepper and a little water and roll into small balls.",
+      "Fry the meatballs in a little oil for eight to ten minutes, turning, until golden and cooked through.",
+      "Stir the yoghurt with salt, pepper and a little garlic. Slice the cucumber.",
+      "Pack meatballs with rice and cucumber, with the sauce in a separate tub. Chill quickly and eat within 4 days. Reheat the meatballs and rice only. The meatballs freeze well."
+    ],
+    "steps_sv": [
+      "Koka riset.",
+      "Blanda kycklingfärsen med ströbröd, riven lök, salt, peppar och lite vatten och rulla små bullar.",
+      "Stek köttbullarna i lite olja i åtta till tio minuter under vändning tills de är gyllene och genomstekta.",
+      "Rör yoghurten med salt, peppar och lite vitlök. Skiva gurkan.",
+      "Packa köttbullarna med ris och gurka och lägg såsen i en egen burk. Kyl snabbt och ät inom 4 dagar. Värm bara köttbullar och ris. Köttbullarna går bra att frysa."
+    ],
+    "calories": 612,
+    "proteinG": 43.5,
+    "carbsG": 67.8,
+    "fatG": 17.7,
+    "fiberG": 1.9,
+    "micros": {
+      "sodiumMg": 216,
+      "potassiumMg": 862,
+      "ironMg": 2.4,
+      "calciumMg": 117,
+      "vitaminDUg": 0.4,
+      "vitaminB12Ug": 0.9
+    },
+    "image": "recipe-prep-chicken-meatballs-rice-yogurt-sauce"
+  },
+  {
+    "id": "prep-salmon-potato-tray-dill-cream",
+    "name": "Salmon and potato traybake with dill crème fraîche",
+    "name_sv": "Lax och potatis i långpanna med dillcrème",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 30,
+    "servings": 4,
+    "fridgeDays": 3,
+    "tags": [
+      "high-protein",
+      "fish",
+      "meal-prep"
+    ],
+    "ingredients": [
+      {
+        "name": "Salmon fillet",
+        "name_sv": "Laxfilé",
+        "grams": 160,
+        "pantryKey": "salmon"
+      },
+      {
+        "name": "Potatoes",
+        "name_sv": "Potatis",
+        "grams": 230,
+        "pantryKey": "potato"
+      },
+      {
+        "name": "Broccoli",
+        "name_sv": "Broccoli",
+        "grams": 80,
+        "pantryKey": "broccoli"
+      },
+      {
+        "name": "Olive oil",
+        "name_sv": "Olivolja",
+        "grams": 5,
+        "pantryKey": "olive oil"
+      },
+      {
+        "name": "Light crème fraîche 15%",
+        "name_sv": "Lätt crème fraiche 15 %",
+        "grams": 50,
+        "pantryKey": "creme fraiche"
+      },
+      {
+        "name": "Fresh dill",
+        "name_sv": "Färsk dill",
+        "grams": 4,
+        "pantryKey": "dill"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 225 °C. Cut the potatoes into small chunks and roast with the oil and salt for 15 minutes.",
+      "Add the broccoli and lay the salmon on top. Season with salt, pepper and lemon.",
+      "Roast for 12 to 15 minutes until the salmon is just cooked.",
+      "Stir the crème fraîche with chopped dill and a pinch of salt.",
+      "Pack salmon, potatoes and broccoli, with the dill sauce in a small tub. Chill quickly and eat within 3 days. Reheat gently at medium power."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 225 °C. Skär potatisen i små bitar och rosta med oljan och salt i 15 minuter.",
+      "Lägg i broccolin och lägg laxen ovanpå. Krydda med salt, peppar och citron.",
+      "Rosta i 12 till 15 minuter tills laxen precis är klar.",
+      "Rör crème fraiche med hackad dill och en nypa salt.",
+      "Packa lax, potatis och broccoli och lägg dillsåsen i en liten burk. Kyl snabbt och ät inom 3 dagar. Värm försiktigt på medelhög effekt."
+    ],
+    "calories": 653,
+    "proteinG": 40.6,
+    "carbsG": 42.2,
+    "fatG": 33.9,
+    "fiberG": 5.9,
+    "micros": {
+      "sodiumMg": 137,
+      "potassiumMg": 1891,
+      "ironMg": 2.6,
+      "calciumMg": 125,
+      "vitaminDUg": 14.5,
+      "vitaminB12Ug": 5.3
+    },
+    "image": "recipe-prep-salmon-potato-tray-dill-cream"
+  },
+  {
+    "id": "prep-pork-tenderloin-potato-carrot-tray",
+    "name": "Pork tenderloin traybake with potatoes, carrots and gravy",
+    "name_sv": "Fläskfilé i långpanna med potatis, morötter och sky",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 35,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Pork tenderloin",
+        "name_sv": "Fläskfilé",
+        "grams": 190,
+        "pantryKey": "pork tenderloin"
+      },
+      {
+        "name": "Potatoes",
+        "name_sv": "Potatis",
+        "grams": 230,
+        "pantryKey": "potato"
+      },
+      {
+        "name": "Carrots",
+        "name_sv": "Morötter",
+        "grams": 80,
+        "pantryKey": "carrot"
+      },
+      {
+        "name": "Olive oil",
+        "name_sv": "Olivolja",
+        "grams": 6,
+        "pantryKey": "olive oil"
+      },
+      {
+        "name": "Cooking cream 15%",
+        "name_sv": "Matlagningsgrädde 15 %",
+        "grams": 40,
+        "pantryKey": "cooking cream"
+      },
+      {
+        "name": "Beef stock",
+        "name_sv": "Köttbuljong",
+        "grams": 60,
+        "pantryKey": "beef stock"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 225 °C. Cut potatoes and carrots into chunks and roast with the oil and salt for 15 minutes.",
+      "Brown the whole tenderloin quickly in a hot pan and season.",
+      "Lay the meat on the vegetables and roast for 15 minutes until it reaches 65 °C inside. Let it rest, then slice.",
+      "Pour stock and cream into the frying pan, scrape up the browning and simmer for two minutes into a gravy.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat at medium power."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 225 °C. Skär potatis och morötter i bitar och rosta med oljan och salt i 15 minuter.",
+      "Bryn hela fläskfilén snabbt i het panna och krydda.",
+      "Lägg köttet på grönsakerna och rosta i 15 minuter tills det är 65 °C inuti. Låt vila och skiva sedan.",
+      "Häll buljong och grädde i stekpannan, skrapa loss stekskorpan och låt sjuda i två minuter till en sky.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm på medelhög effekt."
+    ],
+    "calories": 538,
+    "proteinG": 47.7,
+    "carbsG": 45.0,
+    "fatG": 17.3,
+    "fiberG": 5.9,
+    "micros": {
+      "sodiumMg": 410,
+      "potassiumMg": 2012,
+      "ironMg": 3.5,
+      "calciumMg": 98,
+      "vitaminDUg": 1.0,
+      "vitaminB12Ug": 1.3
+    },
+    "image": "recipe-prep-pork-tenderloin-potato-carrot-tray"
+  },
+  {
+    "id": "prep-beef-broccoli-noodles",
+    "name": "Beef and broccoli noodles",
+    "name_sv": "Nudlar med nötfärs, broccoli och soja",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 20,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "quick",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Minced beef 10%",
+        "name_sv": "Nötfärs 10 %",
+        "grams": 160,
+        "pantryKey": "minced beef"
+      },
+      {
+        "name": "Wheat noodles",
+        "name_sv": "Vetenudlar",
+        "grams": 70,
+        "pantryKey": "noodle"
+      },
+      {
+        "name": "Broccoli",
+        "name_sv": "Broccoli",
+        "grams": 100,
+        "pantryKey": "broccoli"
+      },
+      {
+        "name": "Soy sauce",
+        "name_sv": "Soja",
+        "grams": 15,
+        "pantryKey": "soy sauce"
+      },
+      {
+        "name": "Honey",
+        "name_sv": "Honung",
+        "grams": 6,
+        "pantryKey": "honey"
+      },
+      {
+        "name": "Garlic",
+        "name_sv": "Vitlök",
+        "grams": 3,
+        "pantryKey": "garlic"
+      }
+    ],
+    "steps": [
+      "Cook the noodles and steam the broccoli for the last three minutes. Drain.",
+      "Brown the mince with the garlic in a wide pan until crisp at the edges.",
+      "Stir in soy sauce and honey with a splash of water.",
+      "Add noodles and broccoli and toss over high heat until everything is glossy.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water."
+    ],
+    "steps_sv": [
+      "Koka nudlarna och ånga broccolin de sista tre minuterna. Häll av.",
+      "Bryn färsen med vitlöken i en vid panna tills den blir krispig i kanterna.",
+      "Rör ner soja och honung med en skvätt vatten.",
+      "Lägg i nudlar och broccoli och vänd på hög värme tills allt är blankt.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten."
+    ],
+    "calories": 595,
+    "proteinG": 44.8,
+    "carbsG": 60.9,
+    "fatG": 18.3,
+    "fiberG": 4.9,
+    "micros": {
+      "sodiumMg": 990,
+      "potassiumMg": 1063,
+      "ironMg": 5.6,
+      "calciumMg": 89,
+      "vitaminDUg": 0.5,
+      "vitaminB12Ug": 3.7
+    },
+    "image": "recipe-prep-beef-broccoli-noodles"
+  },
+  {
+    "id": "prep-chicken-rice-oven-bake",
+    "name": "Oven-baked chicken and rice with peppers",
+    "name_sv": "Kyckling och ris i ugn med paprika",
+    "category": "dinner",
+    "mealPrep": true,
+    "minutes": 45,
+    "servings": 4,
+    "fridgeDays": 4,
+    "tags": [
+      "high-protein",
+      "meal-prep",
+      "budget"
+    ],
+    "ingredients": [
+      {
+        "name": "Chicken thigh fillet",
+        "name_sv": "Kycklinglårfilé",
+        "grams": 190,
+        "pantryKey": "chicken thigh"
+      },
+      {
+        "name": "Long-grain rice",
+        "name_sv": "Ris",
+        "grams": 70,
+        "pantryKey": "rice"
+      },
+      {
+        "name": "Chicken stock",
+        "name_sv": "Kycklingbuljong",
+        "grams": 200,
+        "pantryKey": "chicken stock"
+      },
+      {
+        "name": "Bell pepper",
+        "name_sv": "Paprika",
+        "grams": 80,
+        "pantryKey": "bell pepper"
+      },
+      {
+        "name": "Onion",
+        "name_sv": "Lök",
+        "grams": 40,
+        "pantryKey": "onion"
+      },
+      {
+        "name": "Tomato purée",
+        "name_sv": "Tomatpuré",
+        "grams": 10,
+        "pantryKey": "tomato paste"
+      }
+    ],
+    "steps": [
+      "Heat the oven to 200 °C.",
+      "Spread rice, sliced pepper and onion in an ovenproof dish. Whisk the tomato purée and paprika into the hot stock and pour over.",
+      "Lay the seasoned chicken on top, cover with foil and bake for 25 minutes.",
+      "Remove the foil and bake for 10 more minutes until the chicken is golden and the rice has soaked up the stock.",
+      "Pack into boxes. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
+    ],
+    "steps_sv": [
+      "Sätt ugnen på 200 °C.",
+      "Bred ut ris, skivad paprika och lök i en ugnsform. Vispa ner tomatpuré och paprikapulver i den varma buljongen och häll över.",
+      "Lägg den kryddade kycklingen ovanpå, täck med folie och baka i 25 minuter.",
+      "Ta av folien och baka 10 minuter till tills kycklingen är gyllene och riset har sugit upp buljongen.",
+      "Packa i lådor. Kyl snabbt och ät inom 4 dagar. Värm med en skvätt vatten. Går bra att frysa."
+    ],
+    "calories": 612,
+    "proteinG": 42.7,
+    "carbsG": 64.8,
+    "fatG": 19.2,
+    "fiberG": 3.4,
+    "micros": {
+      "sodiumMg": 866,
+      "potassiumMg": 977,
+      "ironMg": 3.0,
+      "calciumMg": 52,
+      "vitaminDUg": 0.4,
+      "vitaminB12Ug": 0.8
+    },
+    "image": "recipe-prep-chicken-rice-oven-bake"
   }
 ]
