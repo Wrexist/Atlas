@@ -421,13 +421,13 @@ final class HabitsServiceTests: XCTestCase {
         let frozen: Set<String> = [StreakFreezeService.dayKey(for: ago(1), calendar: utc)]
 
         let stalled = HabitsService.summary(
-            for: habit, entries: [HabitEntry(habitId: habit.id, date: ago(3))],
+            for: habit, entries: [HabitEntry(habitId: habit.id, date: ago(3), calendar: utc)],
             frozenDayKeys: frozen, on: today, calendar: utc
         )
         XCTAssertEqual(stalled.currentStreak, 0, "A freeze spent elsewhere must not start a run")
 
         let doneToday = HabitsService.summary(
-            for: habit, entries: [HabitEntry(habitId: habit.id, date: today)],
+            for: habit, entries: [HabitEntry(habitId: habit.id, date: today, calendar: utc)],
             frozenDayKeys: frozen, on: today, calendar: utc
         )
         XCTAssertEqual(doneToday.currentStreak, 1)
