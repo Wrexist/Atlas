@@ -301,10 +301,6 @@ struct TrainOverviewView: View {
         }
     }
 
-    /// The next routine in library order after the one trained most
-    /// recently, wrapping round, so a Push / Pull / Legs rotation suggests
-    /// Pull after Push. The first routine when none has been trained yet;
-    /// routines with no exercises can't be started and are skipped.
     /// The routine picked in last night's close while it can still be
     /// started, else the rotation's next. Every "start workout" path (this
     /// button, Today's Now card, the reminder and the shortcut) asks here,
@@ -316,6 +312,10 @@ struct TrainOverviewView: View {
         return suggestedRoutine(from: routines, history: history)
     }
 
+    /// The next routine in library order after the one trained most
+    /// recently, wrapping round, so a Push / Pull / Legs rotation suggests
+    /// Pull after Push. The first routine when none has been trained yet;
+    /// routines with no exercises can't be started and are skipped.
     static func suggestedRoutine(from routines: [Routine], history: [WorkoutSession]) -> Routine? {
         let ready = routines.filter { !$0.exercises.isEmpty }
         guard let first = ready.first else { return nil }
