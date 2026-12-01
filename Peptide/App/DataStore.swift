@@ -620,12 +620,41 @@ final class DataStore {
         var stamped = protocols
         var changed = false
         for index in stamped.indices {
-            changed = stamped[index].stampLegacyPause(entries: entries, fallbackStart: fallbackStart) || changed
+            let id = stamped[index].id
+            let hasLoggedDose = entries.contains { $0.protocolId == id && $0.completed }
+            guard stamped[index].stampLegacyPause(entries: entries, fallbackStart: fallbackStart) else { continue }
+            changed = true
+            // The launch window may not reach the last dose; re-date the
+            // pause once older entries have loaded.
+            if !hasLoggedDose { legacyPausesAwaitingBackfill.insert(id) }
         }
         guard changed else { return }
         protocols = stamped
         repo.upsertProtocols(protocols)
         protocolsNeedSave = false
+    }
+
+    /// Re-dates pauses that were stamped from the launch-window cutoff,
+    /// now that dose history older than the window is in memory.
+    private func restampLegacyPausesAfterBackfill(calendar: Calendar = .current) {
+        guard !legacyPausesAwaitingBackfill.isEmpty else { return }
+        var updated = protocols
+        var changed = false
+        for index in updated.indices where legacyPausesAwaitingBackfill.contains(updated[index].id) {
+            let id = updated[index].id
+            guard updated[index].status == .paused,
+                  let pausedSince = updated[index].pausedSince,
+                  let lastLogged = entries.filter({ $0.protocolId == id && $0.completed }).map(\.date).max(),
+                  let dayAfter = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: lastLogged)),
+                  dayAfter < pausedSince
+            else { continue }
+            updated[index].pausedSince = dayAfter
+            changed = true
+        }
+        legacyPausesAwaitingBackfill.removeAll()
+        guard changed else { return }
+        protocols = updated
+        repo.upsertProtocols(protocols)
     }
 
     /// Returns true on success, false when activating would exceed
@@ -3118,6 +3147,7 @@ final class DataStore {
     }
 
     @ObservationIgnored private var entryBackfillTask: Task<Void, Never>?
+    @ObservationIgnored private var legacyPausesAwaitingBackfill: Set<UUID> = []
 
     /// Hydrates entries older than the launch window. High priority —
     /// the sooner the tail lands, the smaller the window in which a
@@ -3145,6 +3175,7 @@ final class DataStore {
             self.entries.append(contentsOf: missing)
             self.entriesNeedSave = wasDirty
             for entry in missing { self.persistedEntries[entry.id] = entry }
+            self.restampLegacyPausesAfterBackfill()
         }
     }
 
