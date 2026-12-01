@@ -47,6 +47,16 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(filled.heightCm, Double(BodyMetricsRanges.defaultHeightCm))
     }
 
+    func test_filledWithDefaults_savedAge_keepsItsRecordedDate() {
+        let recordedAt = Date(timeIntervalSince1970: 1_760_000_000)
+        let saved = BodyMetrics(
+            weightKg: 82, heightCm: 180, age: 35, sex: .male, activityLevel: .moderate, unit: .metric,
+            ageRecordedAt: recordedAt
+        )
+
+        XCTAssertEqual(BodyMetricsRanges.filledWithDefaults(saved), saved)
+    }
+
     func test_feetAndInches_everyWheelHeight_roundTripsToTheSamePick() {
         for totalInches in 36...95 {
             let stored = Double(totalInches) * 2.54
