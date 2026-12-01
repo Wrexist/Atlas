@@ -1,0 +1,98 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "3A43ECD1-7ED0-41A8-A252-8FC175BBF6F5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-light-04-most-protein_0_3B9FD699-C1CB-4B48-BAA5-DD038B126B5F.png",
+        "timestamp" : 1796146537.731
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C5443EE3-1D84-4CF2-8FC7-D2C0A5E19A7F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-light-03-sort-menu_0_A21DF16A-F054-43F5-8167-22083B24CAA7.png",
+        "timestamp" : 1796146531.986
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5C6FA040-3364-4232-A375-C00BE9815F61.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-light-02-simple-meal-prep_0_58758DF7-1A6C-4E85-A6BD-83D4A444C673.png",
+        "timestamp" : 1796146528.441
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "679B6E1C-B00A-4583-8A85-A7926E22AEB1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-light-01-shelves_0_8BCFB98E-B5F1-4C22-B455-4423AD52419D.png",
+        "timestamp" : 1796146521.48
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D4E36FF3-B6C4-4C9B-8E02-E99F567A85B8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-light-00-top_0_E5C68C3C-C13D-48C2-9F5F-23318A2C210E.png",
+        "timestamp" : 1796146516.553
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A6BB0B8D-2E19-4C1E-A163-84A38E8C9E4E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-dark-04-most-protein_0_085FC384-A929-4714-968F-20DA543FE01F.png",
+        "timestamp" : 1796146480.726
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DB879E08-506E-4262-9653-33B632FD250C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-dark-03-sort-menu_0_B5354AB9-34AF-4595-9986-B9FF8CD5CFAC.png",
+        "timestamp" : 1796146474.655
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "63F3678B-869D-4352-8239-C067DF6B1267.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-dark-02-simple-meal-prep_0_EFE5D08D-3BC9-49F3-B3CB-7B0ED96B9192.png",
+        "timestamp" : 1796146470.391
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "363C97C5-D575-4B8D-8B9F-427B48D22EA5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-dark-01-shelves_0_83A686A3-00D2-455C-A7F5-0312A6290481.png",
+        "timestamp" : 1796146463.082
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "40A21894-B2EA-46E8-86C3-96B6C28B749F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "EE4AC492-F10A-4F1B-ADAE-5F4B2D5695BE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "recipes-dark-00-top_0_B6435EB4-7CA6-47B2-B6A6-9E2D7554A7E2.png",
+        "timestamp" : 1796146457.452
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureRecipeLibraryFilters()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureRecipeLibraryFilters"
+  }
+]
