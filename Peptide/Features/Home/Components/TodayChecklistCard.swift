@@ -198,7 +198,7 @@ struct TodayChecklistCard: View {
                 // Outlined while open, as the supplement rows below are.
                 Circle()
                     .fill(done ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.6))
-                    .overlay(Circle().strokeBorder(AppColor.glassBorder, lineWidth: 1).opacity(done ? 0 : 1))
+                    .overlay(Circle().strokeBorder(AppColor.textTertiary.opacity(0.5), lineWidth: 1).opacity(done ? 0 : 1))
                 if !done, progress(item) > 0 {
                     Circle()
                         .trim(from: 0, to: progress(item))

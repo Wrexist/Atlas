@@ -43,7 +43,7 @@ struct SupplementCheckRow: View {
                 // footprint instead of a bare glyph on the card.
                 Circle()
                     .fill(row.isTaken ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.6))
-                    .overlay(Circle().strokeBorder(AppColor.glassBorder, lineWidth: 1).opacity(row.isTaken ? 0 : 1))
+                    .overlay(Circle().strokeBorder(AppColor.textTertiary.opacity(0.5), lineWidth: 1).opacity(row.isTaken ? 0 : 1))
                 Image(systemName: row.isTaken ? "checkmark" : row.supplement.symbol)
                     .font(AppFont.scaled(13, weight: .bold))
                     .foregroundStyle(row.isTaken ? AppColor.onAccent : AppColor.textSecondary)

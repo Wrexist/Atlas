@@ -243,7 +243,10 @@ private struct DailyPlanDoseRow: View {
     var onToggle: ((ProtocolEntry) -> Void)?
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
+        // Centred when the name stands alone, so a dose without a note
+        // doesn't sit high beside its check circle; top-aligned once a
+        // note or conflict chip makes the details taller than the circle.
+        HStack(alignment: hasSubline ? .top : .center, spacing: Spacing.sm) {
             if let onToggle {
                 toggleButton { onToggle(dose.entry) }
             }
@@ -251,6 +254,10 @@ private struct DailyPlanDoseRow: View {
         }
         .padding(.vertical, Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var hasSubline: Bool {
+        !dose.timingNote.isEmpty || !dose.conflicts.isEmpty
     }
 
     /// One tap to mark the dose taken without opening the sheet.
