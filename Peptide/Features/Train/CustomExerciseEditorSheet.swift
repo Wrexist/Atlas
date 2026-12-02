@@ -13,13 +13,23 @@ struct CustomExerciseEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
-    @State private var primaryMuscle = MuscleGroup.chest
+    @State private var primaryMuscle = Self.defaultMuscle
     @State private var secondaryMuscles: Set<MuscleGroup> = []
-    @State private var equipment = EquipmentKind.bodyweight
+    @State private var equipment = Self.defaultEquipment
     @FocusState private var nameFocused: Bool
+
+    private static let defaultMuscle = MuscleGroup.chest
+    private static let defaultEquipment = EquipmentKind.bodyweight
 
     init(onSave: @escaping (CustomExercise) -> Void) {
         self.onSave = onSave
+    }
+
+    /// Cancel and swipe-down ask before throwing away a half-built
+    /// exercise; the defaults alone aren't worth a question.
+    private var hasChanges: Bool {
+        !name.isEmpty || primaryMuscle != Self.defaultMuscle || !secondaryMuscles.isEmpty
+            || equipment != Self.defaultEquipment
     }
 
     private var canSave: Bool {
@@ -80,7 +90,7 @@ struct CustomExerciseEditorSheet: View {
             .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: commit)
@@ -88,6 +98,7 @@ struct CustomExerciseEditorSheet: View {
                         .fontWeight(.semibold)
                 }
             }
+            .interactiveDismissDisabled(hasChanges)
             .onAppear { nameFocused = true }
         }
     }
