@@ -49,13 +49,14 @@ enum DailyReminderEngine {
             let weekdays = kind == .workout && !trainingWeekdays.isEmpty ? Array(trainingWeekdays) : Array(1...7)
             let planned = slot.hour * 60 + slot.minute
             let rule = WorkScheduleEngine.rule(for: kind)
-            let slots = workSlots(planned, rule: rule, weekdays: weekdays, work: work)
+            let work = work?.planning(kind == .workout ? .training : .reminders)
+            let slots = workSlots(planned, rule: rule, weekdays: weekdays, work: work, kind: kind)
             let triggers = ReminderTriggerEngine.triggers(
                 for: slots, now: now, calendar: calendar,
                 isSkipped: { isDone(kind, $0) },
-                moved: { WorkScheduleEngine.firing(planned, rule: rule, on: $0, schedule: work, calendar: calendar) }
+                moved: { WorkScheduleEngine.firing(planned, rule: rule, on: $0, schedule: work, calendar: calendar, kind: kind) }
             ) + restoredTriggers(
-                planned, rule: rule, weekdays: weekdays, slots: slots, work: work,
+                planned, rule: rule, weekdays: weekdays, slots: slots, work: work, kind: kind,
                 now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
             )
             groups.append((owner: kind, triggers: triggers))
@@ -72,11 +73,13 @@ enum DailyReminderEngine {
         _ planned: Int,
         rule: WorkScheduleEngine.Rule,
         weekdays: [Int],
-        work: WorkSchedule?
+        work: WorkSchedule?,
+        kind: DailyReminderKind? = nil
     ) -> [ReminderTriggerEngine.Slot] {
         weekdays.compactMap { weekday in
             let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
-            guard let minute = WorkScheduleEngine.minute(for: planned, rule: rule, blocks: blocks) else { return nil }
+            let tuning = work?.tuning(kind) ?? WorkScheduleEngine.Tuning()
+            guard let minute = WorkScheduleEngine.minute(for: planned, rule: rule, blocks: blocks, tuning: tuning) else { return nil }
             return ReminderTriggerEngine.Slot(weekday: weekday, hour: minute / 60, minute: minute % 60)
         }
     }
@@ -92,6 +95,7 @@ enum DailyReminderEngine {
         weekdays: [Int],
         slots: [ReminderTriggerEngine.Slot],
         work: WorkSchedule?,
+        kind: DailyReminderKind? = nil,
         now: Date,
         calendar: Calendar,
         isSkipped: (Date) -> Bool
@@ -101,7 +105,7 @@ enum DailyReminderEngine {
         return weekdays.filter { !slotted.contains($0) }.compactMap { weekday in
             let base = DateComponents(hour: planned / 60, minute: planned % 60, weekday: weekday)
             guard let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: base, matchingPolicy: .nextTime),
-                  let fire = WorkScheduleEngine.firing(planned, rule: rule, on: day, schedule: work, calendar: calendar),
+                  let fire = WorkScheduleEngine.firing(planned, rule: rule, on: day, schedule: work, calendar: calendar, kind: kind),
                   fire > now, !isSkipped(fire)
             else { return nil }
             return ReminderTriggerEngine.Trigger(

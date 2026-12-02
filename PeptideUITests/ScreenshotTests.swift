@@ -820,7 +820,7 @@ final class ScreenshotTests: XCTestCase {
                 toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
             }
             Thread.sleep(forTimeInterval: 0.8)
-            captureScrolled(prefix: "work-\(appearance)-03-on", maxPages: 4)
+            captureScrolled(prefix: "work-\(appearance)-03-on", maxPages: 8)
 
             scrollToTop()
             let monday = app.buttons["work-weekday-monday"].firstMatch
@@ -828,6 +828,9 @@ final class ScreenshotTests: XCTestCase {
                 monday.tap()
                 XCTAssertTrue(app.buttons["shift-save"].firstMatch.waitForExistence(timeout: 5))
                 capture(named: "work-\(appearance)-04-shift-editor")
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.6)
+                capture(named: "work-\(appearance)-04b-shift-editor-full")
                 app.buttons["shift-save"].firstMatch.tap()
                 Thread.sleep(forTimeInterval: 0.8)
             }

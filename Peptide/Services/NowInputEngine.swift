@@ -28,6 +28,8 @@ enum NowInputEngine {
         var tonight: EveningClose?
         /// Today's work, which the reminder times step around.
         var work: [WorkScheduleEngine.Block] = []
+        /// The user's buffer, session room and usual workday times.
+        var tuning: [DailyReminderKind: WorkScheduleEngine.Tuning] = [:]
     }
 
     static func input(_ sources: Sources) -> NowActionEngine.Input {
@@ -37,7 +39,7 @@ enum NowInputEngine {
         func minute(_ kind: DailyReminderKind) -> Int {
             let slot = sources.reminders.slot(kind)
             let planned = slot.hour * 60 + slot.minute
-            return WorkScheduleEngine.minute(for: planned, rule: WorkScheduleEngine.rule(for: kind), blocks: sources.work) ?? planned
+            return WorkScheduleEngine.minute(for: planned, rule: WorkScheduleEngine.rule(for: kind), blocks: sources.work, tuning: sources.tuning[kind] ?? WorkScheduleEngine.Tuning()) ?? planned
         }
         return NowActionEngine.Input(
             checkedIn: sources.checkedIn,

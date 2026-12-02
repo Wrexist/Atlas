@@ -1,20 +1,22 @@
 import SwiftUI
 
-/// Settings → Work hours. The usual week, the next two weeks' single
-/// days that differ, and the travel each way. Atlas plans around it:
-/// reminders step out of work, a workout only goes where a session fits,
-/// and the evening close suggests a bedtime before an early shift.
-/// Every change saves at once, like the other settings.
+/// Settings → Work hours. The usual week (or a rotation of up to four
+/// weeks), the next two weeks' single days that differ, how the user's
+/// day around work runs, what Atlas plans around it, and what it learned
+/// from the user's sleep, meals and workouts. Every change saves at once,
+/// like the other settings.
 struct WorkScheduleView: View {
     @Environment(DataStore.self) private var dataStore
     @State private var editing: Editing?
+    /// The rotation week shown in the usual week, from 0.
+    @State private var shownWeek: Int?
 
     /// Single days shown ahead, today included.
     static let daysAhead = 14
 
     private struct Editing: Identifiable {
         enum Target: Equatable {
-            case weekday(Weekday)
+            case weekday(Weekday, week: Int)
             case day(Date)
         }
         let target: Target
@@ -24,7 +26,7 @@ struct WorkScheduleView: View {
 
         var id: String {
             switch target {
-            case .weekday(let day): "w-\(day.rawValue)"
+            case .weekday(let day, let week): "w-\(week)-\(day.rawValue)"
             case .day(let date): "d-\(date.timeIntervalSinceReferenceDate)"
             }
         }
@@ -46,41 +48,44 @@ struct WorkScheduleView: View {
                 if schedule.isEnabled {
                     section("Usual week") { usualWeek }
                     section("Next two weeks") { comingDays }
-                    section("Travel each way") { commute }
-                    whatChanges
+                    section("Your day") { yourDay }
+                    section("What Atlas plans around work") { adapts }
+                    section("Learned from you") { learning }
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.bottom, Spacing.xxxxl)
             .readableContentWidth()
             .appAnimation(AppAnimation.quick, value: schedule.isEnabled)
+            .appAnimation(AppAnimation.quick, value: schedule.rotationWeeks)
         }
         .pageBackground()
         .navigationTitle("Work hours")
         .navigationBarTitleDisplayMode(.inline)
         .solidTopScrollEdge()
+        .task { await dataStore.learnWorkHabits(force: true) }
         .sheet(item: $editing) { editing in
             ShiftEditorSheet(
                 title: editing.title,
                 initial: editing.shift,
-                canResetToUsual: editing.isException
-            ) { choice in
-                apply(choice, to: editing.target)
+                canResetToUsual: editing.isException,
+                otherDays: Self.otherDays(for: editing.target)
+            ) { choice, alsoOn in
+                apply(choice, to: editing.target, alsoOn: alsoOn)
             }
         }
     }
 
     private var schedule: WorkSchedule { dataStore.workSchedule }
 
+    private func save(_ change: (inout WorkSchedule) -> Void) {
+        var updated = schedule
+        change(&updated)
+        dataStore.setWorkSchedule(updated)
+    }
+
     private var enabledBinding: Binding<Bool> {
-        Binding(
-            get: { schedule.isEnabled },
-            set: { isOn in
-                var updated = schedule
-                updated.isEnabled = isOn
-                dataStore.setWorkSchedule(updated)
-            }
-        )
+        Binding(get: { schedule.isEnabled }, set: { isOn in save { $0.isEnabled = isOn } })
     }
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
@@ -92,23 +97,60 @@ struct WorkScheduleView: View {
 
     // MARK: - Usual week
 
+    private var currentWeek: Int { schedule.rotationWeek(of: Date(), calendar: .current) }
+
+    private var week: Int { min(shownWeek ?? currentWeek, schedule.rotationWeeks - 1) }
+
     private var usualWeek: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                ForEach(Array(Weekday.allCases.enumerated()), id: \.element) { index, day in
-                    if index > 0 { Divider().overlay(AppColor.glassBorder) }
-                    let shift = schedule.weekly[day.calendarWeekdayValue]
-                    ShiftRow(
-                        title: Self.weekdayName(day),
-                        shift: shift,
-                        isException: false
-                    ) {
-                        editing = Editing(target: .weekday(day), title: Self.weekdayName(day), shift: shift, isException: false)
+                FlowLayout(spacing: Spacing.chipSpacing) {
+                    ForEach(WorkSchedule.rotationChoices, id: \.self) { weeks in
+                        GlassChip(Self.rotationLabel(weeks), isSelected: schedule.rotationWeeks == weeks) {
+                            shownWeek = nil
+                            save { $0.setRotation(weeks: weeks, now: Date(), calendar: .current) }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("work-rotation")
+                if schedule.rotationWeeks > 1 { rotationWeekPicker }
+                ForEach(Weekday.allCases) { day in
+                    Divider().overlay(AppColor.glassBorder)
+                    let shift = schedule.patternShift(week: week, weekday: day.calendarWeekdayValue)
+                    ShiftRow(title: Self.weekdayName(day), shift: shift, isException: false) {
+                        editing = Editing(target: .weekday(day, week: week), title: Self.weekdayName(day), shift: shift, isException: false)
                     }
                     .accessibilityIdentifier("work-weekday-\(day.rawValue)")
                 }
             }
         }
+    }
+
+    /// Which rotation week the rows show, and which one this week is.
+    private var rotationWeekPicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            GlassSegmentedControl(
+                options: Array(0..<schedule.rotationWeeks),
+                selected: Binding(get: { week }, set: { shownWeek = $0 }),
+                label: { index -> LocalizedStringKey in "Week \(index + 1)" }
+            )
+            HStack(spacing: Spacing.sm) {
+                Text("This week is week \(currentWeek + 1).")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+                Spacer(minLength: Spacing.sm)
+                if week != currentWeek {
+                    Button("Make it this week") {
+                        Haptics.selection()
+                        save { $0.anchor(week: week, at: Date(), calendar: .current) }
+                    }
+                    .font(AppFont.caption.weight(.semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .frame(minHeight: Spacing.minimumHitTarget)
+                }
+            }
+        }
+        .padding(.top, Spacing.xs)
     }
 
     // MARK: - Single days
@@ -122,104 +164,205 @@ struct WorkScheduleView: View {
                 ForEach(Self.upcomingDays(), id: \.self) { day in
                     Divider().overlay(AppColor.glassBorder)
                     let shift = schedule.shift(on: day, calendar: .current)
-                    let isException = schedule.isException(day, calendar: .current)
-                    ShiftRow(
-                        title: Self.dayName(day),
-                        shift: shift,
-                        isException: isException
-                    ) {
-                        editing = Editing(target: .day(day), title: Self.dayName(day), shift: shift, isException: isException)
+                    let changed = schedule.hasSingleDayChange(day, calendar: .current)
+                    ShiftRow(title: Self.dayName(day), shift: shift, isException: changed) {
+                        editing = Editing(target: .day(day), title: Self.dayName(day), shift: shift, isException: changed)
                     }
                 }
             }
         }
     }
 
-    // MARK: - Commute
+    // MARK: - Your day
 
-    private var commute: some View {
+    private var yourDay: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text("Counted as busy before and after each shift.")
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                ChoiceRow(
+                    icon: "car.fill",
+                    title: "Travel each way",
+                    caption: "Counted as busy before and after each shift.",
+                    choices: WorkSchedule.commuteChoices,
+                    selected: schedule.commuteMinutes,
+                    label: Self.minutesOrNone
+                ) { minutes in save { $0.commuteMinutes = minutes } }
+                Divider().overlay(AppColor.glassBorder)
+                ChoiceRow(
+                    icon: "arrow.left.and.right",
+                    title: "Gap around work",
+                    caption: "Moved reminders keep this distance from work.",
+                    choices: WorkSchedule.bufferChoices,
+                    selected: schedule.bufferMinutes,
+                    label: Self.minutesOrNone
+                ) { minutes in save { $0.bufferMinutes = minutes } }
+                Divider().overlay(AppColor.glassBorder)
+                learnableRow(.morning)
+                Divider().overlay(AppColor.glassBorder)
+                learnableRow(.sleep)
+                Divider().overlay(AppColor.glassBorder)
+                ChoiceRow(
+                    icon: "dumbbell.fill",
+                    title: "Room for a workout",
+                    caption: "A workout is only planned where this much time is free.",
+                    choices: WorkSchedule.trainingChoices,
+                    selected: schedule.trainingMinutes,
+                    label: Self.minutes
+                ) { minutes in save { $0.trainingMinutes = minutes } }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("work-your-day")
+    }
+
+    /// A setting Atlas learns: the learned value shows as picked until
+    /// the user picks one, which then stays until they let Atlas learn it.
+    @ViewBuilder
+    private func learnableRow(_ value: WorkSchedule.Learnable) -> some View {
+        let isLearned = schedule.isLearned(value)
+        let current = value == .sleep ? schedule.sleepNeed : schedule.morningNeed
+        let base = value == .sleep ? WorkSchedule.sleepChoices : WorkSchedule.morningChoices
+        let learnedValue = value == .sleep ? schedule.learned?.sleepMinutes : schedule.learned?.morningMinutes
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            ChoiceRow(
+                icon: value == .sleep ? "bed.double.fill" : "sunrise.fill",
+                title: value == .sleep ? "Sleep you need" : "Waking to leaving",
+                caption: value == .sleep
+                    ? "Bedtime before a shift is planned to give you this."
+                    : "From waking until you leave for work.",
+                choices: Array(Set(base + [current])).sorted(),
+                selected: current,
+                label: value == .sleep ? Self.hours : Self.minutes
+            ) { minutes in
+                save {
+                    if value == .sleep { $0.sleepMinutes = minutes } else { $0.morningMinutes = minutes }
+                    $0.pinned.insert(value)
+                }
+            }
+            if isLearned {
+                Label("Learned from your sleep", systemImage: "sparkles")
                     .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textTertiary)
-                FlowLayout(spacing: Spacing.chipSpacing) {
-                    ForEach(WorkSchedule.commuteChoices, id: \.self) { minutes in
-                        GlassChip(Self.commuteLabel(minutes), isSelected: schedule.commuteMinutes == minutes) {
-                            var updated = schedule
-                            updated.commuteMinutes = minutes
-                            dataStore.setWorkSchedule(updated)
-                        }
-                    }
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .padding(.leading, settingsIconColumnWidth + Spacing.md)
+            } else if schedule.learns, learnedValue != nil, schedule.pinned.contains(value) {
+                Button {
+                    Haptics.selection()
+                    save { $0.pinned.remove(value) }
+                } label: {
+                    Label("Let Atlas learn this", systemImage: "sparkles")
+                }
+                .font(AppFont.caption.weight(.semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .padding(.leading, settingsIconColumnWidth + Spacing.md)
+                .frame(minHeight: Spacing.minimumHitTarget)
+            }
+        }
+    }
+
+    // MARK: - What Atlas plans around
+
+    private var adapts: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                adaptRow(.reminders, icon: "bell.fill", title: "Reminders", subtitle: "Ones that land at work move to your break, or to before or after the shift")
+                Divider().overlay(AppColor.glassBorder)
+                adaptRow(.training, icon: "dumbbell.fill", title: "Workouts", subtitle: "Planned where a whole session fits, shorter before work or after a long shift")
+                Divider().overlay(AppColor.glassBorder)
+                adaptRow(.bedtime, icon: "moon.fill", title: "Bedtime", subtitle: "Closing the day suggests a bedtime with a full night before an early shift")
+                Divider().overlay(AppColor.glassBorder)
+                adaptRow(.prep, icon: "shippingbox.fill", title: "Meal prep", subtitle: "Weekly prep counts the lunch boxes your workdays need")
+            }
+        }
+    }
+
+    private func adaptRow(_ area: WorkSchedule.Area, icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey) -> some View {
+        SettingsToggleRow(
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            isOn: Binding(
+                get: { schedule.adapts.contains(area) },
+                set: { isOn in save { $0.adapts = isOn ? $0.adapts.union([area]) : $0.adapts.subtracting([area]) } }
+            )
+        )
+        .accessibilityIdentifier("work-adapt-\(area.rawValue)")
+    }
+
+    // MARK: - Learning
+
+    private var learning: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                SettingsToggleRow(
+                    icon: "sparkles",
+                    title: "Learn from you",
+                    subtitle: "Your sleep, meals and workouts from the last four weeks",
+                    isOn: Binding(get: { schedule.learns }, set: { isOn in save { $0.learns = isOn } })
+                )
+                .accessibilityIdentifier("work-learns")
+                if schedule.learns {
+                    Divider().overlay(AppColor.glassBorder)
+                    LearnedFacts(learned: schedule.learned)
+                        .padding(.leading, settingsIconColumnWidth + Spacing.md)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// What Atlas does with the hours, so switching it on isn't a guess.
-    private var whatChanges: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                Label("What changes", systemImage: "sparkles")
-                    .font(AppFont.headline)
-                    .foregroundStyle(AppColor.textPrimary)
-                    .padding(.bottom, Spacing.xxs)
-                bullet("bell.fill", "Reminders that land at work move to your break, or to before or after the shift.")
-                bullet("dumbbell.fill", "Workouts are planned where a whole session fits. A day with no room is a rest day.")
-                bullet("moon.fill", "Closing the day suggests a bedtime with a full night before an early shift.")
-                bullet("shippingbox.fill", "Weekly prep counts the lunch boxes your workdays need.")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func bullet(_ icon: String, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-            Image(systemName: icon)
-                .font(AppFont.scaled(13))
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(width: settingsIconColumnWidth)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(AppFont.subheadline)
-                .foregroundStyle(AppColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     // MARK: - Saving
 
-    private func apply(_ choice: ShiftEditorSheet.Choice, to target: Editing.Target) {
-        var updated = schedule
-        switch target {
-        case .weekday(let day):
-            switch choice {
-            case .work(let shift): updated.weekly[day.calendarWeekdayValue] = shift
-            case .off, .usual:     updated.weekly[day.calendarWeekdayValue] = nil
-            }
-        case .day(let date):
-            let key = DayKey.dashed(date, calendar: .current)
-            updated.extraShifts[key] = nil
-            updated.daysOff.remove(key)
-            let usual = updated.usualShift(weekday: Calendar.current.component(.weekday, from: date))
-            switch choice {
-            case .work(let shift) where shift != usual:
-                updated.extraShifts[key] = shift
-            case .off where usual != nil:
-                updated.daysOff.insert(key)
-            case .work, .off, .usual:
-                break
+    private func apply(_ choice: ShiftEditorSheet.Choice, to target: Editing.Target, alsoOn: Set<Weekday>) {
+        save { updated in
+            switch target {
+            case .weekday(let day, let week):
+                let shift: WorkSchedule.Shift?
+                switch choice {
+                case .work(let worked): shift = worked
+                case .off, .usual:      shift = nil
+                }
+                for weekday in alsoOn.union([day]) {
+                    updated.weekly[WorkSchedule.key(week: week, weekday: weekday.calendarWeekdayValue)] = shift
+                }
+            case .day(let date):
+                let key = DayKey.dashed(date, calendar: .current)
+                updated.extraShifts[key] = nil
+                updated.daysOff.remove(key)
+                let usual = updated.shift(on: date, calendar: .current)
+                switch choice {
+                case .work(let shift) where shift != usual:
+                    updated.extraShifts[key] = shift
+                case .off where usual != nil:
+                    updated.daysOff.insert(key)
+                case .work, .off, .usual:
+                    break
+                }
             }
         }
-        dataStore.setWorkSchedule(updated)
     }
 
     // MARK: - Words
 
-    private static func commuteLabel(_ minutes: Int) -> LocalizedStringKey {
+    static func otherDays(for target: Editing.Target) -> [Weekday] {
+        guard case .weekday(let day, _) = target else { return [] }
+        return Weekday.allCases.filter { $0 != day }
+    }
+
+    private static func rotationLabel(_ weeks: Int) -> LocalizedStringKey {
+        weeks == 1 ? "Every week" : "\(weeks)-week cycle"
+    }
+
+    static func minutesOrNone(_ minutes: Int) -> LocalizedStringKey {
         if minutes == 0 { return "None" }
         return "\(minutes) min"
+    }
+
+    static func minutes(_ minutes: Int) -> LocalizedStringKey {
+        "\(minutes) min"
+    }
+
+    static func hours(_ minutes: Int) -> LocalizedStringKey {
+        let hours = minutes / 60
+        let rest = minutes % 60
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 
     static func upcomingDays(from now: Date = Date(), calendar: Calendar = .current) -> [Date] {
@@ -236,7 +379,7 @@ struct WorkScheduleView: View {
     }
 }
 
-/// A day and its shift, or "Off", with a chevron into the editor. A
+/// A day and its shift, or "Day off", with a chevron into the editor. A
 /// single day that differs from the usual week says so.
 private struct ShiftRow: View {
     let title: String
@@ -280,6 +423,109 @@ private struct ShiftRow: View {
     private var detail: String {
         guard let shift else { return String(localized: "Day off", comment: "Work hours row: no shift that day") }
         return WorkScheduleEngine.label(shift)
+    }
+}
+
+/// An icon, a title, a line on what it does, and a row of chips.
+private struct ChoiceRow: View {
+    let icon: String
+    let title: LocalizedStringKey
+    let caption: LocalizedStringKey
+    let choices: [Int]
+    let selected: Int
+    let label: (Int) -> LocalizedStringKey
+    let onPick: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                Image(systemName: icon)
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: settingsIconColumnWidth)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(title)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text(caption)
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            FlowLayout(spacing: Spacing.chipSpacing) {
+                ForEach(choices, id: \.self) { value in
+                    GlassChip(label(value), isSelected: selected == value) {
+                        Haptics.selection()
+                        onPick(value)
+                    }
+                }
+            }
+            .padding(.leading, settingsIconColumnWidth + Spacing.md)
+        }
+    }
+}
+
+/// What Atlas learned, line by line, or what it still needs.
+private struct LearnedFacts: View {
+    let learned: WorkSchedule.Learned?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            if let learned, hasFindings(learned) {
+                if let sleep = learned.sleepMinutes {
+                    fact("bed.double.fill", Text("You sleep about \(Text(WorkScheduleView.hours(sleep))) when nothing wakes you."))
+                }
+                if let morning = learned.morningMinutes {
+                    fact("sunrise.fill", Text("You leave about \(morning) min after waking on workdays."))
+                }
+                ForEach(DailyReminderKind.allCases) { kind in
+                    if let minute = learned.workdayTimes[kind.rawValue] {
+                        fact(kind.systemImage, line(kind, clock: WorkScheduleEngine.clock(minute)))
+                    }
+                }
+                Text("Reminders on workdays move to these times when they are free.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Spacing.xxs)
+            } else {
+                Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and meals or workouts logged on workdays.")
+                    .font(AppFont.caption)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("work-learned")
+    }
+
+    private func hasFindings(_ learned: WorkSchedule.Learned) -> Bool {
+        learned.sleepMinutes != nil || learned.morningMinutes != nil || !learned.workdayTimes.isEmpty
+    }
+
+    private func line(_ kind: DailyReminderKind, clock: String) -> Text {
+        switch kind {
+        case .weighIn:   Text("You weigh in around \(clock) on workdays.")
+        case .breakfast: Text("Breakfast around \(clock) on workdays.")
+        case .lunch:     Text("Lunch around \(clock) on workdays.")
+        case .dinner:    Text("Dinner around \(clock) on workdays.")
+        case .workout:   Text("You train around \(clock) on workdays.")
+        }
+    }
+
+    private func fact(_ icon: String, _ text: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Image(systemName: icon)
+                .font(AppFont.scaled(11))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+            text
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

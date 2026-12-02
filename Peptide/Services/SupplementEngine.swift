@@ -150,6 +150,7 @@ enum SupplementEngine {
                 byMinute.append((minuteOfDay: placement.minute, joined: placement.joined, supplements: [supplement]))
             }
         }
+        let work = work?.planning(.reminders)
         let groups = byMinute.map { group -> (owner: (minuteOfDay: Int, joined: ReminderMergeEngine.Anchor?, supplements: [Supplement]), triggers: [ReminderTriggerEngine.Trigger]) in
             // At work a supplement waits for the break, or the nearer end.
             let slots = DailyReminderEngine.workSlots(

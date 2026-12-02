@@ -113,7 +113,7 @@ enum TodayChecklistEngine {
                 weekTrainedDays: weekTrainedDays,
                 now: now,
                 calendar: calendar
-            ) && WorkScheduleEngine.hasRoomToTrain(on: now, schedule: profile.workSchedule, calendar: calendar)),
+            ) && WorkScheduleEngine.hasRoomToTrain(on: now, schedule: profile.workSchedule?.planning(.training), calendar: calendar)),
             waterFluidOunces: consumption.waterFluidOunces,
             weightTodayKg: profile.weightHistory
                 .filter { calendar.isDate($0.date, inSameDayAs: now) }

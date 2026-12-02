@@ -30,15 +30,27 @@ enum WorkScheduleEngine {
         case training
     }
 
-    /// Gap kept between work and a moved reminder.
+    /// How the user's own settings and habits tune a move.
+    struct Tuning: Equatable, Sendable {
+        /// Gap kept between work and a moved reminder.
+        var buffer = WorkScheduleEngine.bufferMinutes
+        /// The room a workout needs.
+        var session = WorkScheduleEngine.trainingMinutes
+        /// When the user usually does it on a workday. Used on workdays
+        /// when it is clear of work.
+        var preferred: Int?
+    }
+
+    /// Gap kept between work and a moved reminder, unless set.
     static let bufferMinutes = 15
-    /// The room a workout needs.
+    /// The room a workout needs, unless set.
     static let trainingMinutes = 60
     static let earliestTraining = 5 * 60 + 30
     static let latestTrainingEnd = 22 * 60
     /// A shift this long or longer earns a lighter session.
     static let longShiftMinutes = 9 * 60
-    /// Time from waking to leaving, for tonight's bedtime.
+    /// Time from waking to leaving, for tonight's bedtime, unless set or
+    /// learned.
     static let morningMinutes = 60
     static let sleepMinutes = 8 * 60
     private static let dayMinutes = 24 * 60
@@ -101,15 +113,19 @@ enum WorkScheduleEngine {
     // MARK: - Moving reminders
 
     /// Where something planned at `planned` goes given the day's work:
-    /// `planned` itself when it doesn't clash, nil when the day has no
-    /// room for it.
-    static func minute(for planned: Int, rule: Rule, blocks: [Block]) -> Int? {
-        if rule == .training { return trainingMinute(near: planned, blocks: blocks) }
+    /// on a workday the time the user usually does it when that is clear,
+    /// else `planned` itself when it doesn't clash, nil when the day has
+    /// no room for it.
+    static func minute(for planned: Int, rule: Rule, blocks: [Block], tuning: Tuning = Tuning()) -> Int? {
+        if rule == .training { return trainingMinute(near: planned, blocks: blocks, tuning: tuning) }
+        if !blocks.isEmpty, let preferred = tuning.preferred, isFree(preferred, blocks: blocks) {
+            return preferred
+        }
         guard let clash = blocks.first(where: { $0.contains(planned) && !($0.pause?.contains(planned) ?? false) }) else {
             return planned
         }
-        let before = clash.start - bufferMinutes
-        let after = clash.end + bufferMinutes
+        let before = clash.start - tuning.buffer
+        let after = clash.end + tuning.buffer
         let candidates: [Int]
         switch rule {
         case .beforeWork:
@@ -125,14 +141,18 @@ enum WorkScheduleEngine {
         return candidates.first { isFree($0, blocks: blocks) }
     }
 
-    /// `planned` when a whole session from it is clear of work, else
-    /// the start nearest it that is, inside the training hours.
-    private static func trainingMinute(near planned: Int, blocks: [Block]) -> Int? {
-        if !overlapsWork(from: planned, blocks: blocks) { return planned }
+    /// On a workday the user's usual training time when a session fits
+    /// there; else `planned` when a whole session from it is clear of
+    /// work, else the start nearest it that is, inside the training hours.
+    private static func trainingMinute(near planned: Int, blocks: [Block], tuning: Tuning) -> Int? {
+        if !blocks.isEmpty, let preferred = tuning.preferred, fitsSession(at: preferred, blocks: blocks, tuning: tuning) {
+            return preferred
+        }
+        if !overlapsWork(from: planned, blocks: blocks, session: tuning.session) { return planned }
         let candidates = [earliestTraining]
-            + blocks.flatMap { [$0.end + bufferMinutes, $0.start - bufferMinutes - trainingMinutes] }
+            + blocks.flatMap { [$0.end + tuning.buffer, $0.start - tuning.buffer - tuning.session] }
         return candidates
-            .filter { fitsSession(at: $0, blocks: blocks) }
+            .filter { fitsSession(at: $0, blocks: blocks, tuning: tuning) }
             .min { (abs($0 - planned), -$0) < (abs($1 - planned), -$1) }
     }
 
@@ -143,10 +163,12 @@ enum WorkScheduleEngine {
         rule: Rule,
         on day: Date,
         schedule: WorkSchedule?,
-        calendar: Calendar
+        calendar: Calendar,
+        kind: DailyReminderKind? = nil
     ) -> Date? {
         let start = calendar.startOfDay(for: day)
-        guard let moved = minute(for: planned, rule: rule, blocks: blocks(on: start, schedule: schedule, calendar: calendar))
+        let busy = blocks(on: start, schedule: schedule, calendar: calendar)
+        guard let moved = minute(for: planned, rule: rule, blocks: busy, tuning: schedule?.tuning(kind) ?? Tuning())
         else { return nil }
         return calendar.date(bySettingHour: moved / 60, minute: moved % 60, second: 0, of: start)
     }
@@ -156,13 +178,13 @@ enum WorkScheduleEngine {
             && !blocks.contains { $0.contains(minute) && !($0.pause?.contains(minute) ?? false) }
     }
 
-    private static func fitsSession(at minute: Int, blocks: [Block]) -> Bool {
-        minute >= earliestTraining && minute + trainingMinutes <= latestTrainingEnd
-            && !overlapsWork(from: minute, blocks: blocks)
+    private static func fitsSession(at minute: Int, blocks: [Block], tuning: Tuning) -> Bool {
+        minute >= earliestTraining && minute + tuning.session <= latestTrainingEnd
+            && !overlapsWork(from: minute, blocks: blocks, session: tuning.session)
     }
 
-    private static func overlapsWork(from minute: Int, blocks: [Block]) -> Bool {
-        let end = minute + trainingMinutes
+    private static func overlapsWork(from minute: Int, blocks: [Block], session: Int) -> Bool {
+        let end = minute + session
         return blocks.contains { $0.start < end && minute < $0.end }
     }
 
@@ -171,7 +193,7 @@ enum WorkScheduleEngine {
     /// Whether a whole session fits somewhere outside work on `day`.
     static func hasRoomToTrain(on day: Date, schedule: WorkSchedule?, calendar: Calendar) -> Bool {
         let busy = blocks(on: day, schedule: schedule, calendar: calendar)
-        return busy.isEmpty || trainingMinute(near: 17 * 60, blocks: busy) != nil
+        return busy.isEmpty || trainingMinute(near: 17 * 60, blocks: busy, tuning: schedule?.tuning() ?? Tuning()) != nil
     }
 
     /// Whether the shift that starts on `day` is long enough to ask for
@@ -182,11 +204,11 @@ enum WorkScheduleEngine {
 
     /// Minutes from `now` until it's time to leave for work again, less
     /// the buffer. Nil while at work or with no more work today.
-    static func minutesBeforeWork(from now: Int, blocks: [Block]) -> Int? {
+    static func minutesBeforeWork(from now: Int, blocks: [Block], buffer: Int = bufferMinutes) -> Int? {
         guard !blocks.contains(where: { $0.contains(now) }),
               let next = blocks.map(\.start).filter({ $0 > now }).min()
         else { return nil }
-        return max(0, next - bufferMinutes - now)
+        return max(0, next - buffer - now)
     }
 
     /// Days with a shift in the seven from `weekStart`: the lunch boxes a
@@ -202,10 +224,16 @@ enum WorkScheduleEngine {
     /// Tonight's bedtime for a full night before tomorrow's shift, on
     /// tonight's clock (past 1440 after midnight), rounded down to the
     /// half hour. Nil when the shift starts late enough not to matter.
-    static func bedtime(before shift: WorkSchedule.Shift?, commute: Int, latest: Int) -> Int? {
+    static func bedtime(
+        before shift: WorkSchedule.Shift?,
+        commute: Int,
+        latest: Int,
+        sleep: Int = sleepMinutes,
+        morning: Int = morningMinutes
+    ) -> Int? {
         guard let shift else { return nil }
-        let wake = shift.start - commute - morningMinutes
-        let bed = wake - sleepMinutes + dayMinutes
+        let wake = shift.start - commute - morning
+        let bed = wake - sleep + dayMinutes
         let rounded = bed - ((bed % 30) + 30) % 30
         return rounded < latest ? rounded : nil
     }

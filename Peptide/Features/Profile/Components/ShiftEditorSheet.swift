@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// One day's work: on or off, start and end, and the break. Opened from a
-/// weekday of the usual week or from a single date, which can also go back
-/// to the usual week.
+/// One day's work: on or off, start and end, and the break. Common
+/// shifts are one tap, and a weekday of the usual week can copy itself to
+/// other weekdays. Opened from a weekday of the usual week or from a
+/// single date, which can also go back to the usual week.
 struct ShiftEditorSheet: View {
     enum Choice: Equatable {
         case work(WorkSchedule.Shift)
@@ -15,12 +16,16 @@ struct ShiftEditorSheet: View {
     let initial: WorkSchedule.Shift?
     /// Set for a single date that differs from the usual week.
     let canResetToUsual: Bool
-    let onSave: (Choice) -> Void
+    /// Weekdays the same shift can be copied to; empty for a single date.
+    var otherDays: [Weekday] = []
+    /// The choice, and the other weekdays it also goes on.
+    let onSave: (Choice, Set<Weekday>) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var works = true
     @State private var shift = WorkSchedule.Shift.standard
     @State private var hasBreak = true
+    @State private var alsoOn: Set<Weekday> = []
 
     var body: some View {
         ScrollView {
@@ -36,6 +41,7 @@ struct ShiftEditorSheet: View {
                 .accessibilityIdentifier("shift-works")
 
                 if works {
+                    presets
                     GlassCard {
                         VStack(alignment: .leading, spacing: Spacing.md) {
                             timeRow("Starts", icon: "sunrise.fill", minute: $shift.start)
@@ -51,6 +57,7 @@ struct ShiftEditorSheet: View {
                     }
                     breakCard
                 }
+                if !otherDays.isEmpty { copyCard }
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
@@ -60,10 +67,10 @@ struct ShiftEditorSheet: View {
         }
         .pinnedFooter(fadeHeight: Spacing.md) {
             VStack(spacing: Spacing.sm) {
-                PrimaryCTAButton(title: "Save", icon: "checkmark") { save(works ? .work(finalShift) : .off) }
+                PrimaryCTAButton(title: "Save", icon: "checkmark") { save(works ? .work(finalShift) : .off, alsoOn: alsoOn) }
                     .accessibilityIdentifier("shift-save")
                 if canResetToUsual {
-                    Button("Use the usual week") { save(.usual) }
+                    Button("Use the usual week") { save(.usual, alsoOn: []) }
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .frame(minHeight: Spacing.minimumHitTarget)
@@ -75,6 +82,39 @@ struct ShiftEditorSheet: View {
         }
         .onAppear(perform: pickInitial)
         .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    /// Common shifts, one tap to fill the times and break.
+    private var presets: some View {
+        FlowLayout(spacing: Spacing.chipSpacing) {
+            ForEach(WorkSchedule.Shift.presets, id: \.self) { preset in
+                GlassChip(verbatim: WorkScheduleEngine.label(preset), isSelected: shift == preset && hasBreak) {
+                    shift = preset
+                    hasBreak = true
+                }
+            }
+        }
+        .accessibilityIdentifier("shift-presets")
+    }
+
+    /// The same day's work on other weekdays too.
+    private var copyCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                Label("Also on", systemImage: "square.on.square")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                FlowLayout(spacing: Spacing.chipSpacing) {
+                    ForEach(otherDays) { day in
+                        GlassChip(verbatim: day.shortName, isSelected: alsoOn.contains(day)) {
+                            alsoOn.formSymmetricDifference([day])
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("shift-also-on")
     }
 
     private var breakCard: some View {
@@ -145,9 +185,9 @@ struct ShiftEditorSheet: View {
         hasBreak = initial.map { $0.breakStart != nil } ?? true
     }
 
-    private func save(_ choice: Choice) {
+    private func save(_ choice: Choice, alsoOn: Set<Weekday>) {
         Haptics.success()
-        onSave(choice)
+        onSave(choice, alsoOn)
         dismiss()
     }
 
@@ -173,7 +213,7 @@ struct ShiftEditorSheet: View {
 
 #Preview {
     Color.clear.sheet(isPresented: .constant(true)) {
-        ShiftEditorSheet(title: "Monday", initial: .standard, canResetToUsual: false) { _ in }
+        ShiftEditorSheet(title: "Monday", initial: .standard, canResetToUsual: false, otherDays: [.tuesday, .wednesday]) { _, _ in }
     }
     .environment(DataStore(seedSampleData: true))
     .preferredColorScheme(.dark)

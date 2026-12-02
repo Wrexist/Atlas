@@ -810,7 +810,7 @@ struct SessionBuilderSheet: View {
     // MARK: - Actions
 
     private func load() async {
-        workFit = WorkFit.today(schedule: dataStore.profile.workSchedule, options: Self.minuteOptions)
+        workFit = WorkFit.today(schedule: dataStore.profile.workSchedule?.planning(.training), options: Self.minuteOptions)
         await library.load()
         await sessionService.refreshReadiness()
         history = dataStore.finishedWorkoutHistory()
@@ -938,7 +938,7 @@ struct WorkFit {
         let blocks = WorkScheduleEngine.blocks(on: now, schedule: schedule, calendar: calendar)
         let minute = NowActionEngine.minuteOfDay(now, calendar: calendar)
         let sorted = options.sorted()
-        if let room = WorkScheduleEngine.minutesBeforeWork(from: minute, blocks: blocks),
+        if let room = WorkScheduleEngine.minutesBeforeWork(from: minute, blocks: blocks, buffer: schedule?.bufferMinutes ?? WorkScheduleEngine.bufferMinutes),
            let start = blocks.map(\.start).filter({ $0 > minute }).min(),
            let longest = sorted.last, room < longest {
             let fits = sorted.last(where: { $0 <= room }) ?? sorted[0]

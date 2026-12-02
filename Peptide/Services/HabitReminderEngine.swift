@@ -49,6 +49,7 @@ enum HabitReminderEngine {
             anchors: anchors
         )
 
+        let work = work?.planning(.reminders)
         for habit in active {
             guard let clock = habit.reminderClock(calendar: calendar) else { continue }
             let placed = placements[clock.hour * 60 + clock.minute]?.minute ?? clock.hour * 60 + clock.minute
@@ -59,7 +60,8 @@ enum HabitReminderEngine {
                     let weekday = calendar.component(.weekday, from: day)
                     // At work a habit waits for the break, or the nearer end.
                     let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
-                    guard let moved = WorkScheduleEngine.minute(for: placed, rule: .breakOrNearest, blocks: blocks) else { return nil }
+                    let tuning = work?.tuning() ?? WorkScheduleEngine.Tuning()
+                    guard let moved = WorkScheduleEngine.minute(for: placed, rule: .breakOrNearest, blocks: blocks, tuning: tuning) else { return nil }
                     let resolved = NotificationService.resolvedHabitFireTime(
                         hour: moved / 60, minute: moved % 60, weekday: weekday, avoiding: occupied
                     )

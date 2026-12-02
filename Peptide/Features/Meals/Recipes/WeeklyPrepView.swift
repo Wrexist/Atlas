@@ -133,7 +133,7 @@ struct WeeklyPrepView: View {
         let weekend = calendar.date(byAdding: .day, value: WeeklyPrepEngine.weekendStartDay, to: thisWeek) ?? thisWeek
         let fedWeek = now >= weekend ? calendar.date(byAdding: .day, value: 7, to: thisWeek) ?? thisWeek : thisWeek
         let workdays = WorkScheduleEngine.workdays(
-            inWeekStarting: fedWeek, schedule: dataStore.profile.workSchedule, calendar: calendar
+            inWeekStarting: fedWeek, schedule: dataStore.profile.workSchedule?.planning(.prep), calendar: calendar
         )
         let boxes = plan.dishes.reduce(0) { $0 + $1.servings }
         if workdays > 0, !plan.dishes.isEmpty {

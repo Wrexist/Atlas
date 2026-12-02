@@ -45,6 +45,7 @@ struct WorkScheduleEntryRow: View {
     private var subtitle: LocalizedStringKey {
         let schedule = dataStore.workSchedule
         guard schedule.isEnabled else { return "Plan reminders and workouts around your shifts" }
-        return "\(schedule.weekly.count) workdays a week"
+        if schedule.rotationWeeks > 1 { return "\(schedule.rotationWeeks)-week cycle" }
+        return "\((1...7).filter { schedule.weekly[$0] != nil }.count) workdays a week"
     }
 }

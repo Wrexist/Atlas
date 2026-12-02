@@ -769,7 +769,10 @@ struct HomeView: View {
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
                 checkCompletionPrompt()
+                Task { await dataStore.learnWorkHabits() }
             }
+            // The work hours follow the user's sleep, meals and workouts.
+            .task { await dataStore.learnWorkHabits() }
             .onChange(of: appState.todayRequest) { dayOffset = 0 }
             .closesSheetsForRouting(isPresenting: isPresentingSheet, close: closeSheets)
             // Neither notification promises main-thread delivery.
@@ -1471,8 +1474,9 @@ struct HomeView: View {
             weekTrainedDays: sameWeek ? derived.workoutsThisWeek : 0,
             now: tomorrow,
             calendar: calendar
-        ) && WorkScheduleEngine.hasRoomToTrain(on: tomorrow, schedule: work, calendar: calendar)
+        ) && WorkScheduleEngine.hasRoomToTrain(on: tomorrow, schedule: work?.planning(.training), calendar: calendar)
         let tomorrowShift = work?.shift(on: tomorrow, calendar: calendar)
+        let sleepWork = work?.planning(.bedtime)
         return CloseDaySheet(
             closedOn: now,
             routines: routines,
@@ -1480,9 +1484,11 @@ struct HomeView: View {
             boxes: freshBoxes(on: calendar.date(byAdding: .hour, value: 12, to: tomorrow) ?? tomorrow),
             initial: EveningClose.closed(on: now),
             defaultBedtime: WorkScheduleEngine.bedtime(
-                before: tomorrowShift,
+                before: sleepWork == nil ? nil : tomorrowShift,
                 commute: work?.commuteMinutes ?? 0,
-                latest: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+                latest: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+                sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
+                morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
             ) ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
             tomorrowShift: tomorrowShift
         ) { close in
