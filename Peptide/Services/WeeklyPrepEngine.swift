@@ -100,7 +100,7 @@ enum WeeklyPrepEngine {
     }
 
     private static let proteinSources: [String: ProteinSource] = [
-        "chicken breast": .chicken, "chicken thigh": .chicken,
+        "chicken breast": .chicken, "chicken thigh": .chicken, "chicken mince": .chicken,
         "turkey mince": .turkey, "turkey breast": .turkey,
         "minced beef": .beef, "beef chuck": .beef, "beef": .beef,
         "pork tenderloin": .pork, "ham": .pork, "pork chop": .pork, "pork loin": .pork,
