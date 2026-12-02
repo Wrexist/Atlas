@@ -1,0 +1,49 @@
+import SwiftUI
+
+/// One quiet line under Today's greeting on a workday: the shift and its
+/// break, so it's plain why reminders and the workout moved. Tapping it
+/// opens the work hours.
+struct WorkDayRow: View {
+    let shift: WorkSchedule.Shift
+    let onTap: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            onTap()
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "briefcase.fill")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .accessibilityHidden(true)
+                Text("Work \(WorkScheduleEngine.label(shift))", comment: "Today row on a workday, e.g. Work 08:00–17:00")
+                    .font(AppFont.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColor.textPrimary)
+                if let pause = shift.pause {
+                    Text("Break \(WorkScheduleEngine.clock(pause.lowerBound))", comment: "Today row detail: when the work break starts, e.g. Break 12:00")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                Spacer(minLength: Spacing.xs)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .lineLimit(2)
+            .contentShape(Rectangle())
+            .minimumHitArea()
+        }
+        .buttonStyle(ScalePressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("work-day-row")
+    }
+}
+
+#Preview {
+    WorkDayRow(shift: .standard, onTap: {})
+        .padding(Spacing.screenPadding)
+        .background(AppColor.background)
+}

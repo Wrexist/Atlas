@@ -1359,6 +1359,24 @@ final class DataStore {
         setGoalDate(ProgramDayEngine.lastDay(of: plan, calendar: .current))
     }
 
+    /// The work hours, or a starter week to edit before the first save.
+    var workSchedule: WorkSchedule { profile.workSchedule ?? .starter() }
+
+    /// Saves the work hours, dropping single days already past, and
+    /// re-plans everything that steps around work: the daily, supplement
+    /// and habit reminders, and Today's plan.
+    func setWorkSchedule(_ schedule: WorkSchedule) {
+        var stamped = schedule.pruned(before: Date(), calendar: .current)
+        stamped.updatedAt = Date()
+        profile.workSchedule = stamped
+        save()
+        NotificationCenter.default.post(name: .workScheduleDidChange, object: nil)
+        Task {
+            await DailyReminderScheduler.reconcile(dataStore: self)
+            await rescheduleHabitReminders()
+        }
+    }
+
     /// Ticks day 1's waist off without touching the rest of the plan.
     func markProgramWaistLogged() {
         guard var plan = profile.program, !plan.waistLogged else { return }

@@ -648,6 +648,9 @@ struct UserProfile: Codable, Sendable {
     /// calories and the check-in's pace. Nil until the user picks one in
     /// the targets editor.
     var dietPhase: DietPhase?
+    /// When the user works. Nil until they first open the work hours
+    /// screen; nothing moves around work until it is switched on.
+    var workSchedule: WorkSchedule?
 
     init(
         name: String,
@@ -701,7 +704,8 @@ struct UserProfile: Codable, Sendable {
         adaptiveTargets: AdaptiveTargetsSetting? = nil,
         minimumDay: MinimumDay? = nil,
         program: ProgramPlan? = nil,
-        dietPhase: DietPhase? = nil
+        dietPhase: DietPhase? = nil,
+        workSchedule: WorkSchedule? = nil
     ) {
         self.name = name
         self.goals = goals
@@ -755,6 +759,7 @@ struct UserProfile: Codable, Sendable {
         self.minimumDay = minimumDay
         self.program = program
         self.dietPhase = dietPhase
+        self.workSchedule = workSchedule
     }
 
     init(from decoder: Decoder) throws {
@@ -818,6 +823,7 @@ struct UserProfile: Codable, Sendable {
         minimumDay = try container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
         program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
         dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+        workSchedule = try? container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {

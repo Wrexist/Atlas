@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Settings pushed from Profile, so Profile itself stays about the user —
 /// identity, progress, goals, body and health — and the switches live here.
-/// Five titled sections, everyday first — Training, Reminders, Appearance,
-/// Data, About — and last, on its own, the two irreversible deletes, so they
+/// Six titled sections, everyday first — Training, Work, Reminders,
+/// Appearance, Data, About — and last, on its own, the two irreversible deletes, so they
 /// never sit beside an everyday control.
 struct SettingsView: View {
     @Environment(DataStore.self) private var dataStore
@@ -13,6 +13,8 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: Spacing.xl) {
                 section("Training") { TrainingSettingsSection() }
+
+                section("Work") { WorkScheduleEntryRow() }
 
                 section("Reminders") { DailyRemindersSection() }
 

@@ -19,6 +19,7 @@ struct HomeView: View {
     /// tap, so the rotation and boxes aren't re-read on every render.
     @State private var closeDayPrompt: CloseDayPrompt?
     @State private var showProgramStart = false
+    @State private var showWorkHours = false
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
     /// the nudge was tappable but wired to nothing.
@@ -453,6 +454,9 @@ struct HomeView: View {
             )
             .scrollHandOff()
             if dayOffset == 0 { programDayRow }
+            if dayOffset == 0, let shift = dataStore.profile.workSchedule?.shift(on: Date(), calendar: .current) {
+                WorkDayRow(shift: shift) { showWorkHours = true }
+            }
             TodayDayRow(offset: $dayOffset)
             if let pastDayTitle {
                 PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
@@ -478,6 +482,14 @@ struct HomeView: View {
         .sheet(isPresented: $showProgramStart) {
             ProgramStartSheet()
                 .environment(dataStore)
+        }
+        .sheet(isPresented: $showWorkHours) {
+            NavigationStack { WorkScheduleView() }
+                .environment(dataStore)
+        }
+        // The work hours move the Now card's times and the day's training.
+        .onReceive(NotificationCenter.default.publisher(for: .workScheduleDidChange)) { _ in
+            refreshDerived()
         }
 
         if let nowInput = derived.now {
@@ -1451,20 +1463,29 @@ struct HomeView: View {
             .map { CloseDaySheet.Option(id: $0.id, name: $0.name) }
         // A new week starts its count again.
         let sameWeek = calendar.isDate(tomorrow, equalTo: now, toGranularity: .weekOfYear)
+        let work = dataStore.profile.workSchedule
+        // A day whose work leaves no room for a session starts as rest.
         let trainingTomorrow = TodayChecklistEngine.isTrainingDay(
             preferences: dataStore.profile.trainingPreferences,
             trainedToday: false,
             weekTrainedDays: sameWeek ? derived.workoutsThisWeek : 0,
             now: tomorrow,
             calendar: calendar
-        )
+        ) && WorkScheduleEngine.hasRoomToTrain(on: tomorrow, schedule: work, calendar: calendar)
+        let tomorrowShift = work?.shift(on: tomorrow, calendar: calendar)
         return CloseDaySheet(
             closedOn: now,
             routines: routines,
             tomorrowIsTrainingDay: trainingTomorrow,
             boxes: freshBoxes(on: calendar.date(byAdding: .hour, value: 12, to: tomorrow) ?? tomorrow),
             initial: EveningClose.closed(on: now),
-            defaultBedtime: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+            defaultBedtime: WorkScheduleEngine.bedtime(
+                before: tomorrowShift,
+                commute: work?.commuteMinutes ?? 0,
+                latest: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+            ).map { max($0, CloseDaySheet.bedtimes[0]) }
+                ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+            tomorrowShift: tomorrowShift
         ) { close in
             close.save()
             // A rest day picked for tomorrow drops its workout reminder.
@@ -1639,7 +1660,7 @@ struct HomeView: View {
             || showMinimumDay || showGoalDateEditor || showTargetsEditor
             || completionPrompt != nil || quickLogAction != nil || heroDetailKind != nil
             || showCheckIn || showWeightSheet || showSupplements || showQuickLogSheet
-            || closeDayPrompt != nil || showProgramStart
+            || closeDayPrompt != nil || showProgramStart || showWorkHours
     }
 
     private func closeSheets() {
@@ -1659,6 +1680,7 @@ struct HomeView: View {
         showQuickLogSheet = false
         closeDayPrompt = nil
         showProgramStart = false
+        showWorkHours = false
     }
 
     private func startQuickLog(_ action: QuickLogAction) {

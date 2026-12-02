@@ -32,7 +32,8 @@ enum NowInputReader {
             },
             box: box,
             plan: plan,
-            tonight: EveningClose.closed(on: now)
+            tonight: EveningClose.closed(on: now),
+            work: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule, calendar: .current)
         ))
     }
 

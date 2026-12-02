@@ -105,14 +105,15 @@ enum TodayChecklistEngine {
                 .filter { calendar.isDate($0.date, inSameDayAs: now) }
                 .map(\.category)),
             trainedToday: trainedToday,
-            // Last night's close, when there is one, decides the day.
-            isTrainingDay: plannedRestDay.map { !$0 } ?? isTrainingDay(
+            // Last night's close, when there is one, decides the day. Else
+            // a day whose work leaves no room for a session is rest.
+            isTrainingDay: plannedRestDay.map { !$0 } ?? (isTrainingDay(
                 preferences: profile.trainingPreferences,
                 trainedToday: trainedToday,
                 weekTrainedDays: weekTrainedDays,
                 now: now,
                 calendar: calendar
-            ),
+            ) && WorkScheduleEngine.hasRoomToTrain(on: now, schedule: profile.workSchedule, calendar: calendar)),
             waterFluidOunces: consumption.waterFluidOunces,
             weightTodayKg: profile.weightHistory
                 .filter { calendar.isDate($0.date, inSameDayAs: now) }

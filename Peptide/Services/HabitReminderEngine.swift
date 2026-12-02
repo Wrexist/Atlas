@@ -35,7 +35,8 @@ enum HabitReminderEngine {
         calendar: Calendar = .current,
         occupied: [(weekday: Int, hour: Int, minute: Int)] = [],
         anchors: [ReminderMergeEngine.Anchor] = [],
-        limit: Int = NotificationService.habitRequestLimit
+        limit: Int = NotificationService.habitRequestLimit,
+        work: WorkSchedule? = nil
     ) -> [Planned] {
         let today = calendar.startOfDay(for: now)
         let week = (0..<ReminderTriggerEngine.horizonDays).compactMap {
@@ -51,21 +52,29 @@ enum HabitReminderEngine {
         for habit in active {
             guard let clock = habit.reminderClock(calendar: calendar) else { continue }
             let placed = placements[clock.hour * 60 + clock.minute]?.minute ?? clock.hour * 60 + clock.minute
-            let hour = placed / 60
-            let minute = placed % 60
 
             let slots = week
                 .filter { habit.schedule.isDue(on: $0, calendar: calendar) }
-                .map { day in
+                .compactMap { day -> ReminderTriggerEngine.Slot? in
                     let weekday = calendar.component(.weekday, from: day)
+                    // At work a habit waits for the break, or the nearer end.
+                    let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
+                    guard let moved = WorkScheduleEngine.minute(for: placed, rule: .breakOrNearest, blocks: blocks) else { return nil }
                     let resolved = NotificationService.resolvedHabitFireTime(
-                        hour: hour, minute: minute, weekday: weekday, avoiding: occupied
+                        hour: moved / 60, minute: moved % 60, weekday: weekday, avoiding: occupied
                     )
                     return ReminderTriggerEngine.Slot(weekday: weekday, hour: resolved.hour, minute: resolved.minute)
                 }
-            let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) {
-                isDone(habit, on: $0, entries: entries, calendar: calendar)
-            }
+            let triggers = ReminderTriggerEngine.triggers(
+                for: slots, now: now, calendar: calendar,
+                isSkipped: { isDone(habit, on: $0, entries: entries, calendar: calendar) },
+                moved: { next in
+                    // A single day that differs from the usual week moves
+                    // that day's ring; a usual day keeps the slot's time.
+                    guard let work, work.isEnabled, work.isException(next, calendar: calendar) else { return next }
+                    return WorkScheduleEngine.firing(placed, rule: .breakOrNearest, on: next, schedule: work, calendar: calendar)
+                }
+            )
             groups.append((owner: habit, triggers: triggers))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
