@@ -95,9 +95,11 @@ enum WorkLearningEngine {
         var result: [String: Int] = [:]
         for kind in DailyReminderKind.allCases {
             guard let category = kind.mealCategory else { continue }
-            let firstPerDay = Dictionary(grouping: meals.filter { $0.category == category }) { calendar.startOfDay(for: $0.date) }
+            let dates = meals.filter { $0.category == category }.map { $0.date }
+            let byDay = Dictionary(grouping: dates) { calendar.startOfDay(for: $0) }
+            let firstPerDay: [Date] = byDay
                 .filter { schedule.shift(on: $0.key, calendar: calendar) != nil }
-                .compactMap { $0.value.map(\.date).min() }
+                .compactMap { $0.value.min() }
             guard firstPerDay.count >= minimumMealDays,
                   let middle = median(firstPerDay.map { minuteOfDay($0, calendar: calendar) })
             else { continue }

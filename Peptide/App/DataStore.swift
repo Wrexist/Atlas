@@ -1398,9 +1398,15 @@ final class DataStore {
             calendar: calendar
         )
         guard !learned.sameFindings(as: workSchedule.learned) else { return }
+        // Keeps `updatedAt`: a relearn must not win a sync over a hand
+        // edit made on another device.
         var updated = workSchedule
         updated.learned = learned
-        setWorkSchedule(updated)
+        profile.workSchedule = updated
+        save()
+        NotificationCenter.default.post(name: .workScheduleDidChange, object: nil)
+        await DailyReminderScheduler.reconcile(dataStore: self)
+        await rescheduleHabitReminders()
     }
 
     /// Ticks day 1's waist off without touching the rest of the plan.

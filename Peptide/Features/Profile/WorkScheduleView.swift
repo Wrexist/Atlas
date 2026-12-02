@@ -85,7 +85,10 @@ struct WorkScheduleView: View {
     }
 
     private var enabledBinding: Binding<Bool> {
-        Binding(get: { schedule.isEnabled }, set: { isOn in save { $0.isEnabled = isOn } })
+        Binding(get: { schedule.isEnabled }, set: { isOn in
+            save { $0.isEnabled = isOn }
+            if isOn { Task { await dataStore.learnWorkHabits(force: true) } }
+        })
     }
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
@@ -144,7 +147,7 @@ struct WorkScheduleView: View {
                         Haptics.selection()
                         save { $0.anchor(week: week, at: Date(), calendar: .current) }
                     }
-                    .font(AppFont.caption.weight(.semibold))
+                    .font(AppFont.chipText)
                     .foregroundStyle(AppColor.accentPrimary)
                     .frame(minHeight: Spacing.minimumHitTarget)
                 }
@@ -250,7 +253,7 @@ struct WorkScheduleView: View {
                 } label: {
                     Label("Let Atlas learn this", systemImage: "sparkles")
                 }
-                .font(AppFont.caption.weight(.semibold))
+                .font(AppFont.chipText)
                 .foregroundStyle(AppColor.accentPrimary)
                 .padding(.leading, settingsIconColumnWidth + Spacing.md)
                 .frame(minHeight: Spacing.minimumHitTarget)
@@ -296,7 +299,10 @@ struct WorkScheduleView: View {
                     icon: "sparkles",
                     title: "Learn from you",
                     subtitle: "Your sleep, meals and workouts from the last four weeks",
-                    isOn: Binding(get: { schedule.learns }, set: { isOn in save { $0.learns = isOn } })
+                    isOn: Binding(get: { schedule.learns }, set: { isOn in
+                        save { $0.learns = isOn }
+                        if isOn { Task { await dataStore.learnWorkHabits(force: true) } }
+                    })
                 )
                 .accessibilityIdentifier("work-learns")
                 if schedule.learns {
@@ -341,7 +347,7 @@ struct WorkScheduleView: View {
 
     // MARK: - Words
 
-    static func otherDays(for target: Editing.Target) -> [Weekday] {
+    private static func otherDays(for target: Editing.Target) -> [Weekday] {
         guard case .weekday(let day, _) = target else { return [] }
         return Weekday.allCases.filter { $0 != day }
     }
@@ -492,7 +498,7 @@ private struct LearnedFacts: View {
                     .padding(.top, Spacing.xxs)
             } else {
                 Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and meals or workouts logged on workdays.")
-                    .font(AppFont.caption)
+                    .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
