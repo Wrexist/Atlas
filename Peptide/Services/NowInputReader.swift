@@ -32,7 +32,10 @@ enum NowInputReader {
             },
             box: box,
             plan: plan,
-            tonight: EveningClose.closed(on: now)
+            tonight: EveningClose.closed(on: now),
+            work: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.reminders), calendar: .current),
+            trainingWork: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.training), calendar: .current),
+            tuning: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map { ($0, profile.workSchedule?.tuning($0) ?? WorkScheduleEngine.Tuning()) })
         ))
     }
 

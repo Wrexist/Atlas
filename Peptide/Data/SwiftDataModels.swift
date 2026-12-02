@@ -800,7 +800,8 @@ final class StoredProfile {
             adaptiveTargets: ext.adaptiveTargets,
             minimumDay: ext.minimumDay,
             program: ext.program,
-            dietPhase: ext.dietPhase
+            dietPhase: ext.dietPhase,
+            workSchedule: ext.workSchedule
         )
     }
 }
@@ -1095,6 +1096,8 @@ private struct ProfileExtension: Codable {
     var program: ProgramPlan? = nil
     /// Lose, gain or maintain and the weekly rate, likewise small.
     var dietPhase: DietPhase? = nil
+    /// The work hours, likewise small.
+    var workSchedule: WorkSchedule? = nil
 
     static let empty = ProfileExtension()
 
@@ -1151,6 +1154,7 @@ private struct ProfileExtension: Codable {
         minimumDay = try? c.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
         program = try? c.decodeIfPresent(ProgramPlan.self, forKey: .program)
         dietPhase = try? c.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+        workSchedule = try? c.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
     }
 
     /// Snapshot of everything that still lives in the blob. The split
@@ -1187,6 +1191,7 @@ private struct ProfileExtension: Codable {
         ext.minimumDay = profile.minimumDay
         ext.program = profile.program
         ext.dietPhase = profile.dietPhase
+        ext.workSchedule = profile.workSchedule
         return ext
     }
 }

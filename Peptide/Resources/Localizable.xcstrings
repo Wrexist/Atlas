@@ -282,6 +282,16 @@
         }
       }
     },
+    "%lld h %lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        }
+      }
+    },
     "%lld mg/dL": {
       "localizations": {
         "sv": {
@@ -5015,6 +5025,36 @@
         }
       }
     },
+    "%lld workdays a week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jobbdagar i veckan"
+          }
+        }
+      }
+    },
+    "%lld workdays this week but %lld boxes. Add servings to cover every lunch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jobbdagar den här veckan men %lld lådor. Lägg till portioner så att alla luncher täcks."
+          }
+        }
+      }
+    },
+    "%lld workdays this week, and %lld boxes cover a lunch for each.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jobbdagar den här veckan, och %lld lådor räcker till lunch varje dag."
+          }
+        }
+      }
+    },
     "%lld working sets": {
       "localizations": {
         "sv": {
@@ -6606,6 +6646,16 @@
         }
       }
     },
+    "A workout is only planned where this much time is free.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett pass planeras bara där så här mycket tid är ledig."
+          }
+        }
+      }
+    },
     "About %@, estimated": {
       "localizations": {
         "sv": {
@@ -6642,6 +6692,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI och integritet"
+          }
+        }
+      }
+    },
+    "Also on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Även på"
           }
         }
       }
@@ -6926,6 +6986,16 @@
         }
       }
     },
+    "Bedtime before a shift is planned to give you this.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggtiden före ett pass planeras så att du får så här mycket."
+          }
+        }
+      }
+    },
     "Before breakfast": {
       "localizations": {
         "sv": {
@@ -7157,6 +7227,46 @@
         }
       }
     },
+    "Break": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rast"
+          }
+        }
+      }
+    },
+    "Break %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rast %@"
+          }
+        }
+      }
+    },
+    "Break starts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rasten börjar"
+          }
+        }
+      }
+    },
+    "Breakfast around %@ on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frukost runt %@ på arbetsdagar."
+          }
+        }
+      }
+    },
     "Build workout": {
       "localizations": {
         "sv": {
@@ -7183,6 +7293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kalorier och makron i Hälsas näringslogg."
+          }
+        }
+      }
+    },
+    "Changed from the usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrad från den vanliga veckan"
           }
         }
       }
@@ -7293,6 +7413,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avsluta dagen"
+          }
+        }
+      }
+    },
+    "Closing the day suggests a bedtime with a full night before an early shift": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagsavslutet föreslår en läggtid som ger en hel natt före ett tidigt pass"
           }
         }
       }
@@ -7438,6 +7568,16 @@
         }
       }
     },
+    "Counted as busy before and after each shift.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknas som upptagen före och efter varje pass."
+          }
+        }
+      }
+    },
     "Counts from %@ tonight or tomorrow morning": {
       "comment": "Training period start sheet: the day-1 weigh-in can't be logged yet. The value is a clock time, e.g. 17:00.",
       "localizations": {
@@ -7515,6 +7655,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa på dag 1. Nästa pass visar skillnaden."
+          }
+        }
+      }
+    },
+    "Day off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledig"
           }
         }
       }
@@ -7625,6 +7775,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diastoliskt"
+          }
+        }
+      }
+    },
+    "Dinner around %@ on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middag runt %@ på arbetsdagar."
           }
         }
       }
@@ -7749,12 +7909,32 @@
         }
       }
     },
+    "Ends": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slutar"
+          }
+        }
+      }
+    },
     "Ends the fast that's running and tells you how long it lasted.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Avslutar den pågående fastan och berättar hur länge den varade."
+          }
+        }
+      }
+    },
+    "Ends the next morning.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slutar nästa morgon."
           }
         }
       }
@@ -7951,6 +8131,16 @@
         }
       }
     },
+    "From waking until you leave for work.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från att du vaknar tills du går till jobbet."
+          }
+        }
+      }
+    },
     "Front photo": {
       "localizations": {
         "sv": {
@@ -7977,6 +8167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gå upp i vikt"
+          }
+        }
+      }
+    },
+    "Gap around work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marginal runt jobbet"
           }
         }
       }
@@ -8161,6 +8361,16 @@
         }
       }
     },
+    "How often the week repeats": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur ofta veckan upprepas"
+          }
+        }
+      }
+    },
     "IGF-1 Receptor": {
       "localizations": {
         "sv": {
@@ -8321,6 +8531,16 @@
         }
       }
     },
+    "Learn from you": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär av dig"
+          }
+        }
+      }
+    },
     "Learn more · %@": {
       "localizations": {
         "sv": {
@@ -8331,12 +8551,42 @@
         }
       }
     },
+    "Learned from you": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lärt av dig"
+          }
+        }
+      }
+    },
+    "Learned from your sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lärt från din sömn"
+          }
+        }
+      }
+    },
     "Length": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Längd"
+          }
+        }
+      }
+    },
+    "Let Atlas learn this": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt Atlas lära sig det här"
           }
         }
       }
@@ -8442,12 +8692,42 @@
         }
       }
     },
+    "Long shift today, so this one is shorter. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Långt jobbpass i dag, så det här passet är kortare. Kör lätta vikter."
+          }
+        }
+      }
+    },
     "Lose weight": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Gå ner i vikt"
+          }
+        }
+      }
+    },
+    "Lunch and supplement reminders move here": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunch- och tillskottspåminnelser flyttas hit"
+          }
+        }
+      }
+    },
+    "Lunch around %@ on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunch runt %@ på arbetsdagar."
           }
         }
       }
@@ -8468,6 +8748,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Behåll vikten"
+          }
+        }
+      }
+    },
+    "Make it this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör den till den här veckan"
           }
         }
       }
@@ -8498,6 +8788,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flest reps i ett set per pass. Den streckade linjen är där du började."
+          }
+        }
+      }
+    },
+    "Moved reminders keep this distance from work.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttade påminnelser håller så här långt avstånd till jobbet."
           }
         }
       }
@@ -8702,6 +9002,16 @@
         }
       }
     },
+    "Next two weeks": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommande två veckor"
+          }
+        }
+      }
+    },
     "No box": {
       "localizations": {
         "sv": {
@@ -8803,6 +9113,16 @@
         }
       }
     },
+    "Nothing yet. Atlas needs a few nights of sleep from Apple Health, and meals or workouts logged on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget än. Atlas behöver några nätter sömn från Apple Hälsa, och måltider eller pass loggade på arbetsdagar."
+          }
+        }
+      }
+    },
     "Now": {
       "localizations": {
         "sv": {
@@ -8889,6 +9209,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En GHRH-analog räcker. Kombinera med en GHS-R-agonist (t.ex. Ipamorelin) för synergistisk GH-frisättning."
+          }
+        }
+      }
+    },
+    "Ones that land at work move to your break, or to before or after the shift": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De som hamnar på jobbet flyttas till rasten, eller till före eller efter passet"
           }
         }
       }
@@ -9093,12 +9423,42 @@
         }
       }
     },
+    "Plan around work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera runt jobbet"
+          }
+        }
+      }
+    },
+    "Plan reminders and workouts around your shifts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera påminnelser och träning runt dina pass"
+          }
+        }
+      }
+    },
     "Plan today's workout": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Planera dagens pass"
+          }
+        }
+      }
+    },
+    "Planned where a whole session fits, shorter before work or after a long shift": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeras där ett helt pass får plats, kortare före jobbet eller efter ett långt pass"
           }
         }
       }
@@ -9263,6 +9623,26 @@
         }
       }
     },
+    "Reminders on workdays move to these times when they are free.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelser på arbetsdagar flyttas till de här tiderna när de är lediga."
+          }
+        }
+      }
+    },
+    "Reminders, workouts and bedtime step around your shifts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelser, träning och läggdags anpassas efter dina pass"
+          }
+        }
+      }
+    },
     "Remove water": {
       "localizations": {
         "sv": {
@@ -9382,6 +9762,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gå igenom veckan med AI"
+          }
+        }
+      }
+    },
+    "Room for a workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tid för ett pass"
           }
         }
       }
@@ -9583,6 +9973,156 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visas på Idag, söndag och måndag. Tillåt aviseringar för en påminnelse."
+          }
+        }
+      }
+    },
+    "Sleep you need": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn du behöver"
+          }
+        }
+      }
+    },
+    "Tap a day for an extra shift, a swap or a day off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en dag för ett extrapass, ett byte eller en ledig dag."
+          }
+        }
+      }
+    },
+    "This week is week %lld.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här veckan är vecka %lld."
+          }
+        }
+      }
+    },
+    "Travel each way": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restid åt varje håll"
+          }
+        }
+      }
+    },
+    "Use the usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd den vanliga veckan"
+          }
+        }
+      }
+    },
+    "Usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanlig vecka"
+          }
+        }
+      }
+    },
+    "Waking to leaving": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från att du vaknar tills du går"
+          }
+        }
+      }
+    },
+    "Weekly prep counts the lunch boxes your workdays need": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckans matlådor räknar hur många lunchlådor dina arbetsdagar behöver"
+          }
+        }
+      }
+    },
+    "What Atlas plans around work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här planerar Atlas runt jobbet"
+          }
+        }
+      }
+    },
+    "Work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb"
+          }
+        }
+      }
+    },
+    "Work %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb %@"
+          }
+        }
+      }
+    },
+    "Work hours": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobbtider"
+          }
+        }
+      }
+    },
+    "Work tomorrow %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb i morgon %@"
+          }
+        }
+      }
+    },
+    "You leave about %lld min after waking on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du går ungefär %lld min efter att du vaknat på arbetsdagar."
+          }
+        }
+      }
+    },
+    "You leave for work at %@, so this one is %lld minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du åker till jobbet %@, så det här passet blir %lld minuter."
           }
         }
       }
@@ -10610,6 +11150,36 @@
         }
       }
     },
+    "You sleep about %@ when nothing wakes you.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du sover ungefär %@ när inget väcker dig."
+          }
+        }
+      }
+    },
+    "You train around %@ on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du tränar runt %@ på arbetsdagar."
+          }
+        }
+      }
+    },
+    "You weigh in around %@ on workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du väger dig runt %@ på arbetsdagar."
+          }
+        }
+      }
+    },
     "You're already fasting — %@ so far.": {
       "comment": "Siri response to “Start fast” when a fast is already running. The value is the time fasted, e.g. “3 hours, 12 minutes”.",
       "localizations": {
@@ -10717,6 +11287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din plan"
+          }
+        }
+      }
+    },
+    "Your sleep, meals and workouts from the last four weeks": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din sömn, dina måltider och pass från de senaste fyra veckorna"
           }
         }
       }

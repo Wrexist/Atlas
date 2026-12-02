@@ -26,13 +26,22 @@ enum NowInputEngine {
         var plan: EveningClose?
         /// Tonight's close, once made.
         var tonight: EveningClose?
+        /// Today's work, which the reminder times step around.
+        var work: [WorkScheduleEngine.Block] = []
+        /// Today's work for the workout, when workouts plan around it.
+        var trainingWork: [WorkScheduleEngine.Block] = []
+        /// The user's buffer, session room and usual workday times.
+        var tuning: [DailyReminderKind: WorkScheduleEngine.Tuning] = [:]
     }
 
     static func input(_ sources: Sources) -> NowActionEngine.Input {
         let checklist = sources.checklist
+        // A time at work moves as its reminder does; one with no room
+        // left keeps its time, and the checklist already rests the workout.
         func minute(_ kind: DailyReminderKind) -> Int {
             let slot = sources.reminders.slot(kind)
-            return slot.hour * 60 + slot.minute
+            let planned = slot.hour * 60 + slot.minute
+            return WorkScheduleEngine.minute(for: planned, rule: WorkScheduleEngine.rule(for: kind), blocks: kind == .workout ? sources.trainingWork : sources.work, tuning: sources.tuning[kind] ?? WorkScheduleEngine.Tuning()) ?? planned
         }
         return NowActionEngine.Input(
             checkedIn: sources.checkedIn,

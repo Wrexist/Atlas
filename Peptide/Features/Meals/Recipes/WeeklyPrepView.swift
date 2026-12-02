@@ -33,6 +33,7 @@ struct WeeklyPrepView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 header(plan: plan, now: now)
+                workdaysNote(plan: plan, now: now)
                 if plan.dishes.isEmpty {
                     emptyState
                 } else {
@@ -120,6 +121,36 @@ struct WeeklyPrepView: View {
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.95))
             }
+        }
+    }
+
+    /// The workdays of the week the boxes feed against the boxes planned,
+    /// so a busy week gets a lunch box for every shift. From Friday a prep
+    /// cooks for the week after (`WeeklyPrepEngine.weekendStartDay`).
+    @ViewBuilder
+    private func workdaysNote(plan: PrepWeek, now: Date) -> some View {
+        let thisWeek = WeeklyPrepEngine.weekStart(for: now, calendar: calendar)
+        let weekend = calendar.date(byAdding: .day, value: WeeklyPrepEngine.weekendStartDay, to: thisWeek) ?? thisWeek
+        let fedWeek = now >= weekend ? calendar.date(byAdding: .day, value: 7, to: thisWeek) ?? thisWeek : thisWeek
+        let workdays = WorkScheduleEngine.workdays(
+            inWeekStarting: fedWeek, schedule: dataStore.profile.workSchedule?.planning(.prep), calendar: calendar
+        )
+        let boxes = plan.dishes.reduce(0) { $0 + $1.servings }
+        if workdays > 0, !plan.dishes.isEmpty {
+            Label {
+                if boxes >= workdays {
+                    Text("\(workdays) workdays this week, and \(boxes) boxes cover a lunch for each.")
+                } else {
+                    Text("\(workdays) workdays this week but \(boxes) boxes. Add servings to cover every lunch.")
+                }
+            } icon: {
+                Image(systemName: "briefcase.fill")
+                    .foregroundStyle(boxes >= workdays ? AppColor.textSecondary : AppColor.warning)
+            }
+            .font(AppFont.subheadline)
+            .foregroundStyle(AppColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("prep-workdays")
         }
     }
 

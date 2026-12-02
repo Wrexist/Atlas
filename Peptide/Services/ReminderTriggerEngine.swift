@@ -37,21 +37,33 @@ enum ReminderTriggerEngine {
     /// nothing is skipped, which keeps a daily reminder to one of iOS's
     /// 64 pending slots; otherwise one trigger per weekday. Soonest first.
     ///
-    /// - Parameter isSkipped: whether the occurrence at the given date is
-    ///   already done. Only asked about each slot's next occurrence.
+    /// - Parameters:
+    ///   - isSkipped: whether the occurrence at the given date is already
+    ///     done. Only asked about each slot's next occurrence.
+    ///   - moved: where a slot's next occurrence really rings: itself, or
+    ///     another time that day when that one day differs from the usual
+    ///     week (a single shift at work), or nil when that day has no room
+    ///     for it. A moved occurrence becomes a one-shot, like a skipped
+    ///     one; the next re-plan after it restores the repeat.
     static func triggers(
         for slots: [Slot],
         now: Date,
         calendar: Calendar,
-        isSkipped: (Date) -> Bool
+        isSkipped: (Date) -> Bool,
+        moved: (Date) -> Date? = { $0 }
     ) -> [Trigger] {
-        let upcoming = Set(slots).compactMap { slot -> (slot: Slot, next: Date, skipped: Bool)? in
+        let upcoming = Set(slots).compactMap { slot -> (slot: Slot, next: Date, skipped: Bool, movedTo: Date?)? in
             guard let next = calendar.nextDate(after: now, matching: weekly(slot), matchingPolicy: .nextTime) else { return nil }
-            return (slot, next, isSkipped(next))
+            guard let target = moved(next) else { return (slot, next, true, nil) }
+            if target == next { return (slot, next, isSkipped(next), nil) }
+            // Moved to before now: that day's chance has passed.
+            let skipped = target <= now || isSkipped(target)
+            return (slot, next, skipped, skipped ? nil : target)
         }
         let times = Set(upcoming.map { $0.slot.hour * 60 + $0.slot.minute })
         let coversEveryDay = Set(upcoming.map { $0.slot.weekday }) == Set(1...7) && times.count == 1
-        if coversEveryDay, !upcoming.contains(where: { $0.skipped }), let first = upcoming.min(by: { $0.next < $1.next }) {
+        let isPlain = !upcoming.contains { $0.skipped || $0.movedTo != nil }
+        if coversEveryDay, isPlain, let first = upcoming.min(by: { $0.next < $1.next }) {
             return [Trigger(
                 key: "everyday",
                 components: DateComponents(hour: first.slot.hour, minute: first.slot.minute),
@@ -60,8 +72,22 @@ enum ReminderTriggerEngine {
             )]
         }
         return upcoming
-            .compactMap { trigger(for: $0.slot, next: $0.next, skipped: $0.skipped, calendar: calendar) }
+            .compactMap { item -> Trigger? in
+                if let target = item.movedTo {
+                    return oneShot(key: "w\(item.slot.weekday)", at: target, calendar: calendar)
+                }
+                return trigger(for: item.slot, next: item.next, skipped: item.skipped, calendar: calendar)
+            }
             .sorted { ($0.nextFireDate, $0.key) < ($1.nextFireDate, $1.key) }
+    }
+
+    private static func oneShot(key: String, at date: Date, calendar: Calendar) -> Trigger {
+        Trigger(
+            key: key,
+            components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date),
+            repeats: false,
+            nextFireDate: date
+        )
     }
 
     /// Keeps each reminder's triggers whole, in the given priority order,

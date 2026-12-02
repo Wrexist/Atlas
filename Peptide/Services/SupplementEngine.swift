@@ -136,7 +136,8 @@ enum SupplementEngine {
         now: Date,
         calendar: Calendar,
         anchors: [ReminderMergeEngine.Anchor] = [],
-        limit: Int = reminderLimit
+        limit: Int = reminderLimit,
+        work: WorkSchedule? = nil
     ) -> [PlannedReminder] {
         let timed = supplements.filter { $0.reminderEnabled && $0.minuteOfDay != nil }
         let placements = ReminderMergeEngine.placements(for: timed.compactMap(\.minuteOfDay), anchors: anchors)
@@ -149,13 +150,23 @@ enum SupplementEngine {
                 byMinute.append((minuteOfDay: placement.minute, joined: placement.joined, supplements: [supplement]))
             }
         }
+        let work = work?.planning(.reminders)
         let groups = byMinute.map { group -> (owner: (minuteOfDay: Int, joined: ReminderMergeEngine.Anchor?, supplements: [Supplement]), triggers: [ReminderTriggerEngine.Trigger]) in
-            let slots = (1...7).map {
-                ReminderTriggerEngine.Slot(weekday: $0, hour: group.minuteOfDay / 60, minute: group.minuteOfDay % 60)
-            }
-            let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) { day in
-                group.supplements.allSatisfy { isTaken($0, on: day, calendar: calendar) }
-            }
+            // At work a supplement waits for the break, or the nearer end.
+            let slots = DailyReminderEngine.workSlots(
+                group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), work: work
+            )
+            let isSkipped: (Date) -> Bool = { day in group.supplements.allSatisfy { isTaken($0, on: day, calendar: calendar) } }
+            let triggers = ReminderTriggerEngine.triggers(
+                for: slots, now: now, calendar: calendar,
+                isSkipped: isSkipped,
+                moved: {
+                    WorkScheduleEngine.firing(group.minuteOfDay, rule: .breakOrNearest, on: $0, schedule: work, calendar: calendar)
+                }
+            ) + DailyReminderEngine.restoredTriggers(
+                group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), slots: slots, work: work,
+                now: now, calendar: calendar, isSkipped: isSkipped
+            )
             return (owner: group, triggers: triggers)
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
