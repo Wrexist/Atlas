@@ -276,7 +276,11 @@ struct TodayHabitsHero: View {
                 }
             }
         }
-        .scrollClipDisabled()
+        // Bleed the scroller to the card's edges and inset its content by
+        // the card padding, so the first and last chips sit at the same
+        // inset and the rest scroll under both edges alike.
+        .contentMargins(.horizontal, Spacing.cardPadding, for: .scrollContent)
+        .padding(.horizontal, -Spacing.cardPadding)
     }
 
     private var viewAllButton: some View {
