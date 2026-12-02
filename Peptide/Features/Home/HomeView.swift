@@ -1483,8 +1483,7 @@ struct HomeView: View {
                 before: tomorrowShift,
                 commute: work?.commuteMinutes ?? 0,
                 latest: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
-            ).map { max($0, CloseDaySheet.bedtimes[0]) }
-                ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+            ) ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
             tomorrowShift: tomorrowShift
         ) { close in
             close.save()

@@ -199,6 +199,20 @@ final class WorkScheduleEngineTests: XCTestCase {
         XCTAssertEqual(Set(plan.map { calendar.component(.weekday, from: $0.fireDate) }), [1, 7])
     }
 
+    func test_dayOffOnAFullWorkday_getsItsWorkoutReminderBack() {
+        var settings = DailyReminderSettings.defaults(training: nil)
+        settings.slots[.workout]?.isEnabled = true
+        var schedule = weekdays(shift(6, 21))
+        schedule.daysOff = [DayKey.dashed(october(21), calendar: calendar)]
+        let plan = DailyReminderEngine.plan(
+            settings: settings, trainingWeekdays: [], now: october(19, 6), calendar: calendar, work: schedule
+        ) { _, _ in false }
+
+        let wednesday = plan.first { calendar.component(.weekday, from: $0.fireDate) == 4 }
+        XCTAssertEqual(wednesday?.fireDate, october(21, 17))
+        XCTAssertEqual(wednesday?.trigger.repeats, false)
+    }
+
     func test_singleShiftOnADayOff_movesThatDaysReminderOnce() {
         var settings = DailyReminderSettings.defaults(training: nil)
         settings.slots[.dinner]?.isEnabled = true

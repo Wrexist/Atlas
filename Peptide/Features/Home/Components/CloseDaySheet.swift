@@ -35,6 +35,12 @@ struct CloseDaySheet: View {
     /// 21:00 to 00:30, every half hour: an early shift wants the early ones.
     static let bedtimes = Array(stride(from: 21 * 60, through: 24 * 60 + 30, by: 30))
 
+    /// The usual choices plus the suggested and last-picked bedtimes, so
+    /// a very early shift's suggestion (before 21:00) is offered as is.
+    private var bedtimeOptions: [Int] {
+        Array(Set(Self.bedtimes + [defaultBedtime] + [initial?.bedtimeMinute].compactMap { $0 })).sorted()
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
@@ -130,7 +136,7 @@ struct CloseDaySheet: View {
     }
 
     private var bedtimeChips: some View {
-        ForEach(Self.bedtimes, id: \.self) { minute in
+        ForEach(bedtimeOptions, id: \.self) { minute in
             GlassChip(verbatim: Self.label(minute, on: closedOn), isSelected: bedtime == minute) {
                 bedtime = minute
             }

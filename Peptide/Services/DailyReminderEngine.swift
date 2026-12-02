@@ -54,6 +54,9 @@ enum DailyReminderEngine {
                 for: slots, now: now, calendar: calendar,
                 isSkipped: { isDone(kind, $0) },
                 moved: { WorkScheduleEngine.firing(planned, rule: rule, on: $0, schedule: work, calendar: calendar) }
+            ) + restoredTriggers(
+                planned, rule: rule, weekdays: weekdays, slots: slots, work: work,
+                now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
             )
             groups.append((owner: kind, triggers: triggers))
         }
@@ -75,6 +78,38 @@ enum DailyReminderEngine {
             let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
             guard let minute = WorkScheduleEngine.minute(for: planned, rule: rule, blocks: blocks) else { return nil }
             return ReminderTriggerEngine.Slot(weekday: weekday, hour: minute / 60, minute: minute % 60)
+        }
+    }
+
+    /// One-shots for weekdays the usual week leaves no room on (so they
+    /// have no slot) whose next occurrence a single day frees: a day off
+    /// on a usual workday gets its workout reminder back. Single days
+    /// further out than a week are planned by a later re-plan, which runs
+    /// every time Atlas comes to the foreground.
+    static func restoredTriggers(
+        _ planned: Int,
+        rule: WorkScheduleEngine.Rule,
+        weekdays: [Int],
+        slots: [ReminderTriggerEngine.Slot],
+        work: WorkSchedule?,
+        now: Date,
+        calendar: Calendar,
+        isSkipped: (Date) -> Bool
+    ) -> [ReminderTriggerEngine.Trigger] {
+        guard let work, work.isEnabled else { return [] }
+        let slotted = Set(slots.map(\.weekday))
+        return weekdays.filter { !slotted.contains($0) }.compactMap { weekday in
+            let base = DateComponents(hour: planned / 60, minute: planned % 60, weekday: weekday)
+            guard let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: base, matchingPolicy: .nextTime),
+                  let fire = WorkScheduleEngine.firing(planned, rule: rule, on: day, schedule: work, calendar: calendar),
+                  fire > now, !isSkipped(fire)
+            else { return nil }
+            return ReminderTriggerEngine.Trigger(
+                key: "w\(weekday)",
+                components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+                repeats: false,
+                nextFireDate: fire
+            )
         }
     }
 

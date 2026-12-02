@@ -155,12 +155,16 @@ enum SupplementEngine {
             let slots = DailyReminderEngine.workSlots(
                 group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), work: work
             )
+            let isSkipped: (Date) -> Bool = { day in group.supplements.allSatisfy { isTaken($0, on: day, calendar: calendar) } }
             let triggers = ReminderTriggerEngine.triggers(
                 for: slots, now: now, calendar: calendar,
-                isSkipped: { day in group.supplements.allSatisfy { isTaken($0, on: day, calendar: calendar) } },
+                isSkipped: isSkipped,
                 moved: {
                     WorkScheduleEngine.firing(group.minuteOfDay, rule: .breakOrNearest, on: $0, schedule: work, calendar: calendar)
                 }
+            ) + DailyReminderEngine.restoredTriggers(
+                group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), slots: slots, work: work,
+                now: now, calendar: calendar, isSkipped: isSkipped
             )
             return (owner: group, triggers: triggers)
         }
