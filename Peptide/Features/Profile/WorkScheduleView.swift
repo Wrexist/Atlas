@@ -107,6 +107,9 @@ struct WorkScheduleView: View {
     private var usualWeek: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.sm) {
+                Text("How often the week repeats")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
                 FlowLayout(spacing: Spacing.chipSpacing) {
                     ForEach(WorkSchedule.rotationChoices, id: \.self) { weeks in
                         GlassChip(Self.rotationLabel(weeks), isSelected: schedule.rotationWeeks == weeks) {
@@ -353,7 +356,7 @@ struct WorkScheduleView: View {
     }
 
     private static func rotationLabel(_ weeks: Int) -> LocalizedStringKey {
-        weeks == 1 ? "Every week" : "\(weeks)-week cycle"
+        "\(weeks) weeks"
     }
 
     static func minutesOrNone(_ minutes: Int) -> LocalizedStringKey {

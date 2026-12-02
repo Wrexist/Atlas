@@ -8361,6 +8361,16 @@
         }
       }
     },
+    "How often the week repeats": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur ofta veckan upprepas"
+          }
+        }
+      }
+    },
     "IGF-1 Receptor": {
       "localizations": {
         "sv": {
