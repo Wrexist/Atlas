@@ -38,8 +38,12 @@ struct SupplementCheckRow: View {
     private var content: some View {
         HStack(spacing: Spacing.md) {
             ZStack {
+                // The outline gives an unchecked row the same visible
+                // circle as the filled check, so every leading icon has one
+                // footprint instead of a bare glyph on the card.
                 Circle()
                     .fill(row.isTaken ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.6))
+                    .overlay(Circle().strokeBorder(AppColor.glassBorder, lineWidth: 1).opacity(row.isTaken ? 0 : 1))
                 Image(systemName: row.isTaken ? "checkmark" : row.supplement.symbol)
                     .font(AppFont.scaled(13, weight: .bold))
                     .foregroundStyle(row.isTaken ? AppColor.onAccent : AppColor.textSecondary)
