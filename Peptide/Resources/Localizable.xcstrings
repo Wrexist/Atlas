@@ -15953,16 +15953,6 @@
         }
       }
     },
-    "Early in the day": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidigt på dagen"
-          }
-        }
-      }
-    },
     "Edit habit": {
       "localizations": {
         "sv": {
@@ -24506,16 +24496,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senast: %@"
-          }
-        }
-      }
-    },
-    "Late afternoon / evening": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sen eftermiddag / kväll"
           }
         }
       }
