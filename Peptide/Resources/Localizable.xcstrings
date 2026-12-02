@@ -58508,6 +58508,146 @@
           }
         }
       }
+    },
+    "All recipes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla recept"
+          }
+        }
+      }
+    },
+    "Simple meal prep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enkla matlådor"
+          }
+        }
+      }
+    },
+    "One pan or tray, few ingredients": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En panna eller långpanna, få ingredienser"
+          }
+        }
+      }
+    },
+    "Quick dinners": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabba middagar"
+          }
+        }
+      }
+    },
+    "Ready in 30 minutes or less": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klart på 30 minuter eller mindre"
+          }
+        }
+      }
+    },
+    "Simple": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enkelt"
+          }
+        }
+      }
+    },
+    "Under 30 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 30 min"
+          }
+        }
+      }
+    },
+    "40 g+ protein": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 g+ protein"
+          }
+        }
+      }
+    },
+    "Suggested order": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Föreslagen ordning"
+          }
+        }
+      }
+    },
+    "Quickest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabbast"
+          }
+        }
+      }
+    },
+    "Most protein": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest protein"
+          }
+        }
+      }
+    },
+    "Fewest calories": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minst kalorier"
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortera"
+          }
+        }
+      }
+    },
+    "Sort recipes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortera recept"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// "Recipes & meal prep": the bundled recipe library, with a carousel of
-/// recipes ranked for the user right now (favourite foods, what is left of
-/// today's targets, the time of day, what they ate lately and what is at
-/// home), category chips, search and a two-column grid.
+/// "Recipes & meal prep": the bundled recipe library. Browsing shows a
+/// carousel ranked for the user right now, then shelves for simple meal-prep
+/// boxes and quick dinners, then everything. One row picks the meal, one row
+/// of stacking quick filters narrows it, and a menu sorts the grid.
 struct RecipeLibraryView: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pantry = PantryStore.shared
     @State private var searchText = ""
-    @State private var filter: RecipeFilter = .all
+    @State private var query = RecipeQuery()
     @State private var recommendations: [RecipeLibraryEngine.Recommendation] = []
 
     private let recipes = RecipeLibraryEngine.bundled
@@ -20,16 +20,13 @@ struct RecipeLibraryView: View {
     ]
 
     private var isBrowsing: Bool {
-        searchText.isEmpty && filter == .all
+        searchText.isEmpty && query.isDefault
     }
 
     private var favoriteIDs: Set<String> { dataStore.profile.favoriteRecipeIDs }
 
     private var filteredRecipes: [LibraryRecipe] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return recipes.filter { recipe in
-            filter.matches(recipe, favorites: favoriteIDs) && RecipeLibraryEngine.matches(recipe, query: query)
-        }
+        RecipeBrowseEngine.apply(query, to: recipes, favorites: favoriteIDs, search: searchText)
     }
 
     /// Everything the ranking reads, so it re-runs only when one changes.
@@ -44,13 +41,21 @@ struct RecipeLibraryView: View {
     }
 
     var body: some View {
+        let shown = filteredRecipes
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                if isBrowsing && !recommendations.isEmpty {
-                    recommendedCarousel
+                if isBrowsing {
+                    if !recommendations.isEmpty {
+                        recommendedCarousel
+                    }
+                    shelves
                 }
-                filterChips
-                recipeGrid
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    categoryChips
+                    toggleChips
+                }
+                resultsHeader(count: shown.count)
+                recipeGrid(shown)
             }
             .padding(.top, Spacing.sm)
             .padding(.bottom, Spacing.xxxxl)
@@ -61,11 +66,15 @@ struct RecipeLibraryView: View {
         .navigationBarTitleDisplayMode(.large)
         .searchable(
             text: $searchText,
-            placement: .navigationBarDrawer(displayMode: .automatic),
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search recipes or ingredients"
         )
         .scrollDismissesKeyboard(.interactively)
         .task(id: rankingKey) { rank() }
+    }
+
+    private func update(_ change: (inout RecipeQuery) -> Void) {
+        AppAnimation.with(AppAnimation.springSnappy) { change(&query) }
     }
 
     // MARK: - Recommended
@@ -110,26 +119,104 @@ struct RecipeLibraryView: View {
         .transition(.opacity)
     }
 
-    // MARK: - Browse
+    // MARK: - Shelves
 
-    private var filterChips: some View {
+    @ViewBuilder
+    private var shelves: some View {
+        RecipeShelf(
+            title: "Simple meal prep",
+            subtitle: "One pan or tray, few ingredients",
+            recipes: RecipeBrowseEngine.simpleMealPrep(in: recipes)
+        ) {
+            update { $0 = RecipeQuery(toggles: [.mealPrep, .simple], sort: .mostProtein) }
+        }
+        RecipeShelf(
+            title: "Quick dinners",
+            subtitle: "Ready in 30 minutes or less",
+            recipes: RecipeBrowseEngine.quickDinners(in: recipes)
+        ) {
+            update { $0 = RecipeQuery(category: .dinner, toggles: [.quick], sort: .quickest) }
+        }
+    }
+
+    // MARK: - Filters
+
+    private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.chipSpacing) {
-                ForEach(RecipeFilter.allCases) { option in
-                    GlassChip(option.title, icon: option.icon, isSelected: filter == option) {
-                        AppAnimation.with(AppAnimation.springSnappy) { filter = option }
+                ForEach(RecipeCategoryFilter.allCases) { option in
+                    GlassChip(option.title, icon: option.icon, isSelected: query.category == option) {
+                        update { $0.category = option }
                     }
                 }
             }
-            .padding(.vertical, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
         }
         .contentMargins(.horizontal, Spacing.screenPadding, for: .scrollContent)
     }
 
+    private var toggleChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.chipSpacing) {
+                ForEach(RecipeToggle.allCases) { toggle in
+                    GlassChip(toggle.title, icon: toggle.icon, style: .prominent, isSelected: query.toggles.contains(toggle)) {
+                        update { $0.toggles.formSymmetricDifference([toggle]) }
+                    }
+                }
+            }
+            .padding(.vertical, Spacing.xs)
+        }
+        .contentMargins(.horizontal, Spacing.screenPadding, for: .scrollContent)
+    }
+
+    private func resultsHeader(count: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+            if isBrowsing {
+                Text("All recipes")
+                    .font(AppFont.sectionTitle)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            } else {
+                Text("\(count) recipes")
+                    .font(AppFont.sectionTitle)
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textPrimary)
+                    .contentTransition(.numericText())
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 0)
+            if !query.isDefault || query.sort != .library {
+                Button("Clear") {
+                    update { $0 = RecipeQuery() }
+                }
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .minimumHitArea()
+            }
+            sortMenu
+        }
+        .padding(.horizontal, Spacing.screenPadding)
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort", selection: Binding(get: { query.sort }, set: { sort in update { $0.sort = sort } })) {
+                ForEach(RecipeSort.allCases) { sort in
+                    Label(sort.title, systemImage: sort.icon).tag(sort)
+                }
+            }
+        } label: {
+            Label(query.sort == .library ? "Sort" : query.sort.title, systemImage: "arrow.up.arrow.down")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .minimumHitArea()
+        }
+        .accessibilityLabel("Sort recipes")
+    }
+
     @ViewBuilder
-    private var recipeGrid: some View {
-        let shown = filteredRecipes
-        if shown.isEmpty && filter == .favorites && searchText.isEmpty {
+    private func recipeGrid(_ shown: [LibraryRecipe]) -> some View {
+        if shown.isEmpty && query.category == .favorites && searchText.isEmpty && query.toggles.isEmpty {
             EmptyStateView(
                 icon: "heart",
                 title: "No favorites yet",
@@ -145,7 +232,7 @@ struct RecipeLibraryView: View {
                 action: .init(title: "Clear filters", icon: "xmark.circle.fill") {
                     AppAnimation.with(AppAnimation.springSnappy) {
                         searchText = ""
-                        filter = .all
+                        query = RecipeQuery()
                     }
                 },
                 style: .compact
@@ -157,7 +244,7 @@ struct RecipeLibraryView: View {
                     NavigationLink {
                         RecipeDetailView(recipe: recipe)
                     } label: {
-                        RecipeGridCard(recipe: recipe)
+                        RecipeGridCard(recipe: recipe, showsMealPrepBadge: !query.toggles.contains(.mealPrep))
                     }
                     .buttonStyle(ScalePressStyle(pressedScale: 0.97))
                     .overlay(alignment: .topTrailing) {
@@ -169,11 +256,11 @@ struct RecipeLibraryView: View {
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
-            .appAnimation(AppAnimation.springSnappy, value: filter)
+            .appAnimation(AppAnimation.springSnappy, value: query)
         }
     }
 
-    // MARK: - Ranking
+// MARK: - Ranking
 
     private func rank() {
         let profile = dataStore.profile
@@ -213,13 +300,9 @@ private struct RankingKey: Hashable {
     let targets: NutritionTargets?
 }
 
-/// The library's category chips. Meal prep cuts across lunch and dinner,
-/// so it is a filter of its own rather than a fifth meal category.
-enum RecipeFilter: String, CaseIterable, Identifiable {
-    case all, favorites, breakfast, lunch, dinner, snack, mealPrep
+// MARK: - Filter labels
 
-    var id: String { rawValue }
-
+extension RecipeCategoryFilter {
     var title: LocalizedStringKey {
         switch self {
         case .all:       "All"
@@ -228,7 +311,6 @@ enum RecipeFilter: String, CaseIterable, Identifiable {
         case .lunch:     "Lunch"
         case .dinner:    "Dinner"
         case .snack:     "Snacks"
-        case .mealPrep:  "Meal prep"
         }
     }
 
@@ -240,19 +322,93 @@ enum RecipeFilter: String, CaseIterable, Identifiable {
         case .lunch:     MealCategory.lunch.icon
         case .dinner:    MealCategory.dinner.icon
         case .snack:     MealCategory.snack.icon
-        case .mealPrep:  "shippingbox.fill"
+        }
+    }
+}
+
+extension RecipeToggle {
+    var title: LocalizedStringKey {
+        switch self {
+        case .mealPrep:    "Meal prep"
+        case .simple:      "Simple"
+        case .quick:       "Under 30 min"
+        case .highProtein: "40 g+ protein"
         }
     }
 
-    func matches(_ recipe: LibraryRecipe, favorites: Set<String>) -> Bool {
+    var icon: String {
         switch self {
-        case .all:       true
-        case .favorites: favorites.contains(recipe.id)
-        case .breakfast: recipe.category == .breakfast
-        case .lunch:     recipe.category == .lunch
-        case .dinner:    recipe.category == .dinner
-        case .snack:     recipe.category == .snack
-        case .mealPrep:  recipe.mealPrep
+        case .mealPrep:    "shippingbox.fill"
+        case .simple:      "checklist"
+        case .quick:       "timer"
+        case .highProtein: "bolt.fill"
+        }
+    }
+}
+
+extension RecipeSort {
+    var title: LocalizedStringKey {
+        switch self {
+        case .library:        "Suggested order"
+        case .quickest:       "Quickest"
+        case .mostProtein:    "Most protein"
+        case .fewestCalories: "Fewest calories"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .library:        "list.bullet"
+        case .quickest:       "timer"
+        case .mostProtein:    "bolt.fill"
+        case .fewestCalories: "flame"
+        }
+    }
+}
+
+/// A titled horizontal row of recipe tiles with "See all", which applies
+/// the shelf's filters to the grid below.
+private struct RecipeShelf: View {
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
+    let recipes: [LibraryRecipe]
+    let showAll: () -> Void
+
+    var body: some View {
+        if !recipes.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                HomeSectionHeader(title: title, subtitle: subtitle) {
+                    Button(action: showAll) {
+                        Text("See all")
+                            .font(AppFont.subheadline.weight(.semibold))
+                            .foregroundStyle(AppColor.accentPrimary)
+                            .minimumHitArea()
+                    }
+                }
+                .padding(.horizontal, Spacing.screenPadding)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: Spacing.md) {
+                        ForEach(recipes.prefix(12)) { recipe in
+                            NavigationLink {
+                                RecipeDetailView(recipe: recipe)
+                            } label: {
+                                RecipeGridCard(recipe: recipe, showsMealPrepBadge: false)
+                                    .frame(width: 168)
+                            }
+                            .buttonStyle(ScalePressStyle(pressedScale: 0.97))
+                            .overlay(alignment: .topTrailing) {
+                                RecipeFavoriteButton(recipe: recipe, diameter: 32)
+                                    .padding(Spacing.md)
+                            }
+                            .contextMenu { RecipeFavoriteMenuItem(recipe: recipe) }
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, Spacing.screenPadding, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+            }
         }
     }
 }
