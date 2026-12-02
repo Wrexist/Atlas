@@ -131,24 +131,6 @@ struct HomeView: View {
         let dayOffset: Int
     }
 
-    /// What the Now card reads from stores that don't bump the
-    /// DataStore revision: the fridge's boxes and the startable routines.
-    /// A box thrown out or a routine renamed re-plans the card.
-    private struct NowSourcesKey: Equatable {
-        let boxes: [PrepBoxBatch]
-        let routines: [UUID: String]
-    }
-
-    private var nowSourcesKey: NowSourcesKey {
-        NowSourcesKey(
-            boxes: WeeklyPrepStore.shared.boxes,
-            routines: Dictionary(
-                startableRoutines().map { ($0.id, $0.name) },
-                uniquingKeysWith: { first, _ in first }
-            )
-        )
-    }
-
     private struct StepsKey: Equatable {
         let dayOffset: Int
         let healthConnected: Bool
@@ -314,7 +296,9 @@ struct HomeView: View {
             workoutSummary: workoutSummary,
             checklist: checklist,
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
-            now: isViewingToday ? buildNowInput(checklist: checklist) : nil
+            // Read as the lock-screen widget reads it, so both show the
+            // same plan. The clock is applied in the card, every minute.
+            now: isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -750,7 +734,7 @@ struct HomeView: View {
             .task(id: DerivedKey(revision: dataStore.revision, dayOffset: dayOffset)) {
                 refreshDerived()
             }
-            .onChange(of: nowSourcesKey) { refreshDerived() }
+            .onChange(of: NowInputReader.sourcesKey) { refreshDerived() }
             // Refetch steps for a newly browsed day and once Health connects.
             // Today's count keeps moving while the screen stays open, so it
             // is re-read every few minutes; past days are final.
@@ -1440,67 +1424,6 @@ struct HomeView: View {
 
     // MARK: - Now card
 
-    /// Everything the Now card picks from, read once per store change.
-    /// The clock is applied in the card, every minute.
-    private func buildNowInput(checklist: TodayChecklistEngine.State) -> NowActionEngine.Input {
-        let profile = dataStore.profile
-        let now = Date()
-        // The reminder times are the day's plan whether or not the
-        // reminder itself is on; with none set they're the defaults.
-        let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
-        func minute(_ kind: DailyReminderKind) -> Int {
-            let slot = reminders.slot(kind)
-            return slot.hour * 60 + slot.minute
-        }
-        let protein = profile.nutritionTargets.map { max(0, $0.proteinG - dataStore.consumption(for: now).proteinG) }
-        // Last night's close is today's plan; tonight's holds the bedtime.
-        let plan = EveningClose.plan(for: now)
-        let tonight = EveningClose.closed(on: now)
-        let isTrainingDay = checklist.isTrainingDay
-        // The same box a tap on the row eats; a plan's "No box" suggests none.
-        let prep = WeeklyPrepStore.shared
-        let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: locale) }
-        return NowActionEngine.Input(
-            checkedIn: dataStore.outcome(for: now) != nil,
-            weighedIn: checklist.weightTodayKg != nil,
-            loggedMeals: checklist.loggedMeals,
-            countedMeals: checklist.goals.meals,
-            mealMinutes: [
-                .breakfast: minute(.breakfast),
-                .lunch: minute(.lunch),
-                .dinner: minute(.dinner),
-            ],
-            weighInMinute: minute(.weighIn),
-            isTrainingDay: isTrainingDay,
-            trainedToday: checklist.trainedToday,
-            workoutActive: sessionService.activeSession != nil,
-            workoutMinute: minute(.workout),
-            nextRoutine: isTrainingDay ? todaysRoutine(planned: plan?.routineID) : nil,
-            proteinRemainingG: protein,
-            waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
-            openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
-                NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
-            },
-            box: box,
-            needsClose: tonight == nil,
-            bedtimeMinute: bedtimeClose(tonight: tonight, plan: plan).map { close in
-                // Last night's bedtime past midnight reads on today's clock.
-                close.closedOn == tonight?.closedOn ? close.bedtimeMinute : close.bedtimeMinute - 24 * 60
-            }
-        )
-    }
-
-    /// The routine picked in last night's close when it can still be
-    /// started, else the rotation's next.
-    private func todaysRoutine(planned id: UUID?) -> NowActionEngine.Routine? {
-        TrainOverviewView.todaysRoutine(
-            planned: id,
-            from: RoutineStore.shared.routines,
-            history: dataStore.finishedWorkoutHistory()
-        )
-        .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
-    }
-
     private func startableRoutines() -> [Routine] {
         RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }
     }
@@ -1512,14 +1435,6 @@ struct HomeView: View {
             .compactMap { batch in
                 prep.recipes[batch.recipeID].map { CloseDaySheet.Option(id: batch.id, name: $0.displayName(locale: locale)) }
             }
-    }
-
-    /// The close whose bedtime row shows now: tonight's, or after
-    /// midnight last night's when its bedtime was past midnight. Nil once
-    /// the row was tapped away.
-    private func bedtimeClose(tonight: EveningClose?, plan: EveningClose?) -> EveningClose? {
-        let close = tonight ?? plan.flatMap { $0.bedtimeMinute >= 24 * 60 ? $0 : nil }
-        return close?.bedtimeAcknowledged == false ? close : nil
     }
 
     /// Tomorrow's likely answers: the rotation's next routine first, a
@@ -1558,7 +1473,7 @@ struct HomeView: View {
     /// Tapping the bedtime row takes it off the card.
     private func acknowledgeBedtime() {
         let now = Date()
-        guard var close = bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
+        guard var close = NowInputEngine.bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
         close.bedtimeAcknowledged = true
         close.save()
     }

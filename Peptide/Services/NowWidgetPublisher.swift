@@ -4,7 +4,7 @@ import WidgetKit
 /// Writes today's Now line to the App Group for the Now widget, as a
 /// timeline for the rest of the day, and reloads only that widget.
 /// Skips the work when the input hasn't changed, and the write when the
-/// snapshot hasn't, so Today can call it on every refresh without
+/// snapshot hasn't, so Today and every store save can call it without
 /// spending the widget's reload budget.
 @MainActor
 final class NowWidgetPublisher {
@@ -15,8 +15,37 @@ final class NowWidgetPublisher {
     private var lastDay: Date?
     /// The latest publish; an older one finishing late is dropped.
     private var generation = 0
+    private var pendingRefresh: Task<Void, Never>?
+
+    /// How long `setNeedsRefresh` waits for a burst of changes to settle.
+    static let refreshDelay: Duration = .milliseconds(500)
 
     private init() {}
+
+    /// Republishes today from the stores, whichever screen is showing,
+    /// or none: a dose ticked on the Watch or a meal logged from a
+    /// notification must not leave the lock screen asking for it.
+    /// Nothing before onboarding is done, when Today doesn't exist yet.
+    func refresh(from dataStore: DataStore, now: Date = Date()) {
+        pendingRefresh?.cancel()
+        pendingRefresh = nil
+        guard UserDefaults.standard.bool(forKey: Self.onboardingKey) else { return }
+        publish(NowInputReader.todayInput(dataStore: dataStore, now: now), now: now)
+    }
+
+    /// `refresh` once changes stop arriving, for sources that can change
+    /// several times in a row: the fridge, the routines, a workout.
+    func setNeedsRefresh(from dataStore: DataStore) {
+        pendingRefresh?.cancel()
+        pendingRefresh = Task {
+            try? await Task.sleep(for: Self.refreshDelay)
+            guard !Task.isCancelled else { return }
+            self.refresh(from: dataStore)
+        }
+    }
+
+    /// `PeptideApp`'s `@AppStorage` key.
+    private static let onboardingKey = "hasCompletedOnboarding"
 
     func publish(_ input: NowActionEngine.Input, now: Date = Date(), calendar: Calendar = .current) {
         let day = calendar.startOfDay(for: now)
@@ -27,10 +56,14 @@ final class NowWidgetPublisher {
         lastDay = day
         generation += 1
         let current = generation
+        // A publish from a notification action runs in the background:
+        // held open so the app isn't suspended before the write lands.
+        let backgroundTask = BackgroundTaskHandle(name: "Now widget")
         // Two days of minutes through the engine: off the main thread.
         Task.detached(priority: .utility) {
             let snapshot = Self.snapshot(for: input, on: now, calendar: calendar)
             await self.write(snapshot, generation: current)
+            await backgroundTask.end()
         }
     }
 

@@ -129,6 +129,10 @@ struct PeptideApp: App {
                 // burst of dose toggles right before backgrounding doesn't
                 // get lost.
                 dataStore.flushPendingSave()
+                // A flush with nothing to save doesn't reach the widget,
+                // and a fridge change waiting out its debounce would be
+                // lost to suspension.
+                NowWidgetPublisher.shared.refresh(from: dataStore)
                 // Leaving the app is the moment a just-logged meal, weigh-
                 // in, workout or habit should cancel today's matching
                 // reminder, and the rolling one-shot window moves forward.
@@ -253,6 +257,7 @@ struct PeptideApp: App {
                     .accessibilityHidden(privacyCover != nil)
             }
         }
+        .modifier(NowWidgetRefreshModifier(dataStore: dataStore))
         .onChange(of: dataStore.profile.biometricLockEnabled) { _, enabled in
             if !enabled { isUnlocked = true }
         }
