@@ -51,16 +51,17 @@ enum DailyScheduleEngine {
         }
 
         /// Nil when the title already says it: "Midday" needs no
-        /// "Around midday" beside it.
+        /// "Around midday" beside it, nor "Evening" a "Late afternoon /
+        /// evening". A caption stays only where it adds a time or a rule.
         var caption: String? {
             switch self {
             case .morningFasted:    return String(localized: "On waking, empty stomach")
-            case .morning:          return String(localized: "Early in the day")
+            case .morning:          return nil
             case .morningWithFood:  return String(localized: "After breakfast")
             case .midday:           return nil
             case .preWorkout:       return String(localized: "30–45 min before training")
             case .postWorkout:      return String(localized: "Within 30 min of training")
-            case .evening:          return String(localized: "Late afternoon / evening")
+            case .evening:          return nil
             case .preBed:           return String(localized: "30–60 min before sleep")
             }
         }
