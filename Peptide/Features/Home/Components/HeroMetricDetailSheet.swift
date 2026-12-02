@@ -44,6 +44,13 @@ struct HeroMetricDetailSheet: View {
 
     /// Drives the per-signal history sheet a Recovery driver row opens.
     @State private var driverDetail: DriverDetailItem?
+    /// The scroll content's height and the bars around it, measured so the
+    /// sheet stops where its content does instead of opening full height
+    /// over a blank lower half.
+    @State private var contentHeight: CGFloat = 0
+    @State private var chromeHeight: CGFloat = 0
+    /// Whether the user dragged the sheet up to large.
+    @State private var expanded = false
 
     private struct DriverDetailItem: Identifiable {
         let biomarker: Biomarker
@@ -65,7 +72,11 @@ struct HeroMetricDetailSheet: View {
                 }
                 .padding(Spacing.screenPadding)
                 .readableContentWidth()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
+            } action: { chromeHeight = $0 }
             .background(AppColor.background)
             .navigationTitle(kind.label)
             .navigationBarTitleDisplayMode(.inline)
@@ -91,6 +102,26 @@ struct HeroMetricDetailSheet: View {
                 .liquidGlassPresentation()
             }
         }
+        // Set(_:) rather than a literal: before the first measurement both
+        // entries are .large, and a duplicate in a Set literal traps.
+        .presentationDetents(Set([fittedDetent, .large]), selection: detentSelection)
+    }
+
+    /// A detent the height of the content; large stays on offer, and a
+    /// fitted height past the screen (a long Recovery breakdown, an
+    /// accessibility text size) is capped at large by the system.
+    private var fittedDetent: PresentationDetent {
+        contentHeight > 0 ? .height(contentHeight + chromeHeight) : .large
+    }
+
+    /// Follows the fitted detent as the content settles, so the sheet
+    /// opens on it rather than staying on the large it started at
+    /// before the first measurement.
+    private var detentSelection: Binding<PresentationDetent> {
+        Binding(
+            get: { expanded ? .large : fittedDetent },
+            set: { expanded = $0 == .large && fittedDetent != .large }
+        )
     }
 
     // MARK: - Overflow
