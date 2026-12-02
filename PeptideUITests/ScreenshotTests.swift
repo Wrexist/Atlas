@@ -1029,6 +1029,46 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The recipe library: shelves while browsing, then stacked quick
+    /// filters with the result count and sort menu.
+    func test_captureRecipeLibraryFilters() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons["Meals"]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let seeAll = app.buttons["See all"].firstMatch
+            XCTAssertTrue(findByScrolling(seeAll))
+            seeAll.tap()
+            XCTAssertTrue(app.staticTexts["Recipes & meal prep"].firstMatch.waitForExistence(timeout: 10))
+            capture(named: "recipes-\(appearance)-00-top")
+            app.swipeUp()
+            capture(named: "recipes-\(appearance)-01-shelves")
+
+            let mealPrep = app.buttons["Meal prep"].firstMatch
+            XCTAssertTrue(findByScrolling(mealPrep))
+            mealPrep.tap()
+            let simple = app.buttons["Simple"].firstMatch
+            if simple.waitForExistence(timeout: 3) { simple.tap() }
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "recipes-\(appearance)-02-simple-meal-prep")
+
+            let sort = app.buttons["Sort recipes"].firstMatch
+            if sort.waitForExistence(timeout: 3) {
+                sort.tap()
+                capture(named: "recipes-\(appearance)-03-sort-menu")
+                let protein = app.buttons["Most protein"].firstMatch
+                if protein.waitForExistence(timeout: 3) { protein.tap() }
+                Thread.sleep(forTimeInterval: 0.6)
+                capture(named: "recipes-\(appearance)-04-most-protein")
+            }
+            app.terminate()
+        }
+    }
+
     /// Every surface that shows the protein / carbs / fat icons: the
     /// diary rows, the food library, and the targets editor.
     func test_captureMacroIcons() {
