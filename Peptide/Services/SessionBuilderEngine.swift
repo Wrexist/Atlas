@@ -268,6 +268,9 @@ enum SessionBuilderEngine {
         var others: [Target]
         /// The ones the builder brought in to fill the time.
         var added: [Target]
+        /// Each slot's reps before a bodyweight lift raised them, so a swap
+        /// back to a loaded lift gets the scheme's reps again.
+        var schemeReps: [UUID: Int] = [:]
     }
 
     /// Fewest sets an exercise gets: fewer isn't worth setting up for.
@@ -324,7 +327,7 @@ enum SessionBuilderEngine {
         let others = targets.dropFirst().filter(kept.contains)
         routine.subtitle = others.map(\.displayName).joined(separator: " · ")
         let added = others.filter { !request.companions.contains($0) }
-        return Plan(routine: routine, others: Array(others), added: Array(added))
+        return Plan(routine: routine, others: Array(others), added: Array(added), schemeReps: assembled.schemeReps)
     }
 
     /// Muscles that may join to fill the time: the focus's own companions
@@ -371,6 +374,7 @@ enum SessionBuilderEngine {
     private struct Assembled {
         var routine: Routine
         var owners: [UUID: Target]
+        var schemeReps: [UUID: Int]
     }
 
     private static func assemble(
@@ -408,6 +412,7 @@ enum SessionBuilderEngine {
 
         var patterns: [UUID: MovementPattern] = [:]
         var owners: [UUID: Target] = [:]
+        var schemeReps: [UUID: Int] = [:]
         var slots: [RoutineExercise] = []
         for (index, pick) in ordered.enumerated() {
             let scheme = scheme(for: pick.pattern, isFirst: index == 0, isDeload: request.isDeload)
@@ -422,12 +427,14 @@ enum SessionBuilderEngine {
             )
             patterns[slot.id] = pick.pattern
             owners[slot.id] = pick.target
+            schemeReps[slot.id] = scheme.reps
             slots.append(slot)
         }
         if request.minutes <= 45 {
             slots = ProgramGeneratorEngine.pairingAntagonists(slots, patterns: patterns)
         }
-        return Assembled(routine: Routine(name: request.focus.displayName, exercises: slots), owners: owners)
+        return Assembled(routine: Routine(name: request.focus.displayName, exercises: slots), owners: owners,
+                         schemeReps: schemeReps)
     }
 
     /// Hypertrophy favourites that load the muscle at long length or keep

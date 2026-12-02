@@ -20,7 +20,9 @@ enum StrengthCurveEngine {
         /// The point the change is measured from: the first workout on or
         /// after day 1, else the first ever.
         let baseline: Point
-        /// Whether `baseline` is the training period's day 1.
+        /// Whether `baseline` falls in the training period's first week, so
+        /// it can be called day 1. A lift first done weeks into the period
+        /// is measured from that first workout instead.
         let fromDayOne: Bool
 
         var latest: Point { points[points.count - 1] }
@@ -35,13 +37,18 @@ enum StrengthCurveEngine {
         _ sessions: [WorkoutSession],
         exerciseID: String,
         isBodyweight: Bool,
-        programStart: Date?
+        programStart: Date?,
+        calendar: Calendar = .current
     ) -> Curve? {
         let metric: Metric = isBodyweight ? .reps : .oneRepMax
         let points = points(sessions, exerciseID: exerciseID, metric: metric)
         guard points.count >= minimumWorkouts else { return nil }
         let sinceStart = programStart.flatMap { start in points.first { $0.date >= start } }
-        return Curve(metric: metric, points: points, baseline: sinceStart ?? points[0], fromDayOne: sinceStart != nil)
+        let firstWeekEnd = programStart.flatMap {
+            calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: $0))
+        }
+        let fromDayOne = sinceStart.map { baseline in firstWeekEnd.map { baseline.date < $0 } ?? false } ?? false
+        return Curve(metric: metric, points: points, baseline: sinceStart ?? points[0], fromDayOne: fromDayOne)
     }
 
     /// The best set of each finished workout that logged the lift, oldest first.

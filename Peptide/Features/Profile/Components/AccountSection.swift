@@ -39,7 +39,7 @@ struct AccountSection: View {
             ),
             presenting: authService.lastError
         ) { _ in
-            Button("Try Again") {
+            Button("Try again") {
                 authService.clearLastError()
                 authService.signIn()
             }

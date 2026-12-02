@@ -49,30 +49,13 @@ enum BackupSnapshotService {
             "\(fileNamePrefix)\(timestamp).\(fileExtension)"
         )
 
-        // v2 shape: a Replace import can now delete training rows the
-        // backup didn't carry, so the pre-apply safety net must capture
-        // them too — a v1-shaped snapshot couldn't roll those back.
-        let backup = AppBackup(
-            exportDate: now,
-            version: "2.0",
-            protocols: dataStore.protocols,
-            entries: dataStore.entries,
-            profile: dataStore.profile,
-            workoutSessions: dataStore.allWorkoutSessionsForBackup(),
-            routines: dataStore.routinesForBackup(),
-            customExercises: dataStore.customExercisesForBackup(),
-            personalRecords: dataStore.personalRecordsForBackup(),
-            customPeptides: dataStore.customPeptides,
-            fasts: SwiftDataRepository.shared.loadFasts(),
-            healthWeightIDs: SwiftDataRepository.shared.healthWeightImportIDs(in: dataStore.profile),
-            deviceLocal: DeviceLocalBackup.current()
-        )
+        // The full v2 shape: a Replace import can delete training rows
+        // the backup didn't carry, so the safety net must capture them.
+        guard let data = ExportService.shared.encodeFullBackup(
+            AppBackup.current(from: dataStore, exportDate: now)
+        ) else { return nil }
 
         do {
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            encoder.outputFormatting = [.prettyPrinted]
-            let data = try encoder.encode(backup)
             // Complete protection: a snapshot is a full copy of the user's
             // data, and it is only ever written and read from the
             // foreground import / restore UI — never by a widget or a

@@ -71,6 +71,20 @@ struct ProtocolSchedule: Hashable, Codable, Sendable {
         return anchored.isActive(on: date, calendar: calendar)
     }
 
+    /// A copy whose every-N-days cadence counts from `day`, as a fresh
+    /// cycle does. A weekly schedule comes back unchanged.
+    func anchoringInterval(at day: Date) -> ProtocolSchedule {
+        guard isInterval else { return self }
+        return ProtocolSchedule(
+            daysOfWeek: daysOfWeek,
+            timesPerDay: timesPerDay,
+            preferredTimes: preferredTimes,
+            customDose: customDose,
+            intervalDays: intervalDays,
+            intervalAnchor: day
+        )
+    }
+
     /// `preferredTimes` are stored as en_US_POSIX "h:mm a" keys; this
     /// renders one in the user's own clock format ("08:00" on a 24-hour
     /// device). Unparseable keys pass through unchanged.
@@ -297,6 +311,29 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
             pausedIntervals.append(DateInterval(start: since, end: max(since, date)))
             pausedSince = nil
         }
+    }
+
+    /// A protocol paused before pauses were recorded has no `pausedSince`,
+    /// so on resume every paused day would count as missed. Dates the
+    /// pause from the day after its last logged dose, or `fallbackStart`
+    /// (never before the protocol's start) when none is in `entries`.
+    /// Returns whether it changed anything.
+    mutating func stampLegacyPause(
+        entries: [ProtocolEntry],
+        fallbackStart: Date,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard status == .paused, pausedSince == nil else { return false }
+        let lastLogged = entries
+            .filter { $0.protocolId == id && $0.completed }
+            .map(\.date)
+            .max()
+        let start = lastLogged
+            .flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) }
+            ?? max(fallbackStart, startDate)
+        pausedSince = min(start, now)
+        return true
     }
 
     /// True when any part of `day` fell inside a pause.

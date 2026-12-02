@@ -235,6 +235,7 @@ final class DataStore {
             markEntriesPersisted()
             profileNeedsSave = savedProfile == nil
             regenerateTodayEntries()
+            stampLegacyPauses(fallbackStart: entryWindowStart)
             // Plan C — drain the legacy `profile.workoutHistory` array
             // into the structured `StoredWorkoutSession` store the
             // Train tab reads from. Idempotent; flips a marker on the
@@ -438,6 +439,14 @@ final class DataStore {
     /// (A116). The app root asks the user to keep or remove it.
     private(set) var isAwaitingCloudAccountDecision = false
 
+    /// False while memory doesn't hold the user's real store: demo data,
+    /// the account-change hold, or a store that couldn't open or fell
+    /// back to memory. A restore point taken then would be empty, list
+    /// first, and push good points out of their retention slots.
+    var canTakeRestorePoint: Bool {
+        !isEphemeral && !isAwaitingCloudAccountDecision && !repo.isInoperable && !repo.isUsingFallbackStore
+    }
+
     /// Clears the prompt flag first, synchronously, so the alert can't
     /// flash back while the reload is pending. A failed removal keeps the
     /// store held (the hold persists, so the next launch asks again) and
@@ -597,9 +606,55 @@ final class DataStore {
         pendingEntryDeletions.formUnion(removedEntryIDs)
         protocols.removeAll { $0.id == id }
         entries.removeAll { $0.protocolId == id }
+        // Its journal notes go too: the timeline that shows them is gone,
+        // and they are the user's own words about their health.
+        profile.protocolNotes.removeAll { $0.protocolID == id }
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
+    }
+
+    /// Dates the pause of protocols paused before pauses were recorded,
+    /// once, so their paused days stop counting as missed doses.
+    private func stampLegacyPauses(fallbackStart: Date) {
+        var stamped = protocols
+        var changed = false
+        for index in stamped.indices {
+            let id = stamped[index].id
+            let hasLoggedDose = entries.contains { $0.protocolId == id && $0.completed }
+            guard stamped[index].stampLegacyPause(entries: entries, fallbackStart: fallbackStart) else { continue }
+            changed = true
+            // The launch window may not reach the last dose; re-date the
+            // pause once older entries have loaded.
+            if !hasLoggedDose { legacyPausesAwaitingBackfill.insert(id) }
+        }
+        guard changed else { return }
+        protocols = stamped
+        repo.upsertProtocols(protocols)
+        protocolsNeedSave = false
+    }
+
+    /// Re-dates pauses that were stamped from the launch-window cutoff,
+    /// now that dose history older than the window is in memory.
+    private func restampLegacyPausesAfterBackfill(calendar: Calendar = .current) {
+        guard !legacyPausesAwaitingBackfill.isEmpty else { return }
+        var updated = protocols
+        var changed = false
+        for index in updated.indices where legacyPausesAwaitingBackfill.contains(updated[index].id) {
+            let id = updated[index].id
+            guard updated[index].status == .paused,
+                  let pausedSince = updated[index].pausedSince,
+                  let lastLogged = entries.filter({ $0.protocolId == id && $0.completed }).map(\.date).max(),
+                  let dayAfter = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: lastLogged)),
+                  dayAfter < pausedSince
+            else { continue }
+            updated[index].pausedSince = dayAfter
+            changed = true
+        }
+        legacyPausesAwaitingBackfill.removeAll()
+        guard changed else { return }
+        protocols = updated
+        repo.upsertProtocols(protocols)
     }
 
     /// Returns true on success, false when activating would exceed
@@ -660,13 +715,23 @@ final class DataStore {
         guard let index = protocols.firstIndex(where: { $0.id == id }),
               protocols[index].status == .active || !activationExceedsFreeCap(id: id)
         else { return false }
-        protocols[index].startDate = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.startOfDay(for: Date())
+        // Every-N-days cadences count from the new start, so doses
+        // really do start again today.
+        let previous = protocols[index]
+        protocols[index] = previous.with(
+            schedule: previous.schedule.anchoringInterval(at: start),
+            peptideSchedules: previous.peptideSchedules.mapValues { $0.anchoringInterval(at: start) }
+        )
+        protocols[index].startDate = start
         protocols[index].status = .active
         // A fresh cycle starts after any earlier pause, so the old
         // record can't excuse a day of it.
         protocols[index].pausedIntervals = []
         protocols[index].pausedSince = nil
-        appendTodayEntries(for: protocols[index])
+        // Completing earlier today kept the logged doses, so appending
+        // would see "already has today" and skip the rest of the day.
+        regenerateTodayEntriesPreservingLogs(for: protocols[index])
         save()
         rescheduleNotificationsIfEnabled()
         reconcileDoseLiveActivities()
@@ -956,7 +1021,7 @@ final class DataStore {
                 Calendar.current.isDateInToday(entry.date) &&
                 entry.peptide.id == peptide.id
             }
-            entries.append(contentsOf: Self.todayEntries(for: peptide, in: updated))
+            entries.append(contentsOf: droppingSlotsLoggedElsewhere(Self.todayEntries(for: peptide, in: updated)))
         }
         return true
     }
@@ -1049,7 +1114,7 @@ final class DataStore {
         // Append the regenerated schedule, then re-insert the user-logged
         // entries. When the new schedule already covers the same
         // (peptide, minute) slot, the user's logged entry wins.
-        var merged = Self.generateTodayEntries(for: proto)
+        var merged = droppingSlotsLoggedElsewhere(Self.generateTodayEntries(for: proto))
         for logged in completedToday {
             if let dupeIdx = merged.firstIndex(where: {
                 $0.peptide.id == logged.peptide.id
@@ -1129,7 +1194,8 @@ final class DataStore {
     }
 
     /// Days with anything logged: a taken dose, a meal, a weigh-in, a
-    /// habit tick or a finished workout. Profile used to count dose days
+    /// habit tick, a finished workout, water or a finished fast (counted
+    /// on the day it ended, when it was logged). Profile used to count dose days
     /// only, so someone who trains and logs food read 0. Reads the
     /// workout history (a SwiftData fetch on a cache miss), so views
     /// read it in a task, not in `body`.
@@ -1140,9 +1206,11 @@ final class DataStore {
         let habits = profile.habitEntries.filter { $0.value > 0 }.map(\.date)
         let workouts = finishedWorkoutHistory().map(\.startedAt)
         let checkIns = profile.outcomeHistory.map(\.date)
+        let water = profile.dailyConsumption.values.filter { $0.waterOz > 0 }.map(\.date)
+        let fasts = FastingStore.shared.sessions.compactMap(\.endedAt)
         let supplementDays = profile.supplements.flatMap(\.takenDays)
         return LoggedDaysEngine.count(
-            doses + meals + weights + habits + workouts + checkIns,
+            doses + meals + weights + habits + workouts + checkIns + water + fasts,
             dayKeys: supplementDays
         )
     }
@@ -1882,9 +1950,13 @@ final class DataStore {
     }
 
     /// Sets the day's check-in mood from the Biology journal, so the
-    /// check-in stays the one record of how the user felt.
-    func logMood(_ mood: Int, on date: Date = Date()) {
-        logOutcome(LifestyleDataLogic.outcome(settingMood: mood, on: date, in: profile))
+    /// check-in stays the one record of how the user felt. Returns false,
+    /// saving nothing, when the day has no check-in to update.
+    @discardableResult
+    func logMood(_ mood: Int, on date: Date = Date()) -> Bool {
+        guard let entry = LifestyleDataLogic.outcome(settingMood: mood, on: date, in: profile) else { return false }
+        logOutcome(entry)
+        return true
     }
 
     /// Today's check-in if the user has filled one in already, else
@@ -1983,20 +2055,22 @@ final class DataStore {
     /// yesterday turns out not to need it (its meals arrived from iCloud
     /// after the spend). Forgiveness shouldn't need remembering: a missed
     /// day is covered without a prompt, at most once a calendar month.
-    /// Runs on activation and after each iCloud import.
-    func forgiveMissedDayIfNeeded(now: Date = Date()) {
+    /// Runs on activation and after each iCloud import. `fasts` defaults
+    /// to the fasting store's history.
+    func forgiveMissedDayIfNeeded(now: Date = Date(), fasts: [FastSession]? = nil) {
         let calendar = Calendar.current
+        let fasts = fasts ?? FastingStore.shared.sessions
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return }
         let key = StreakFreezeService.dayKey(for: yesterday, calendar: calendar)
         if profile.streakFreezeDays.contains(key) {
             var without = profile
             without.streakFreezeDays.remove(key)
-            guard !yesterdayFreezeSavesAStreak(in: without, now: now, calendar: calendar) else { return }
+            guard !yesterdayFreezeSavesAStreak(in: without, fasts: fasts, now: now, calendar: calendar) else { return }
             profile.streakFreezeDays = without.streakFreezeDays
         } else {
             var forgiven = profile
             guard StreakFreezeService.applyFreeze(in: &forgiven, for: yesterday, calendar: calendar),
-                  yesterdayFreezeSavesAStreak(in: profile, now: now, calendar: calendar)
+                  yesterdayFreezeSavesAStreak(in: profile, fasts: fasts, now: now, calendar: calendar)
             else { return }
             profile.streakFreezeDays = forgiven.streakFreezeDays
         }
@@ -2007,20 +2081,24 @@ final class DataStore {
     }
 
     /// True when `base` has a meal, habit, supplement or fasting streak of
-    /// two or more that only survives if yesterday is frozen.
-    private func yesterdayFreezeSavesAStreak(in base: UserProfile, now: Date, calendar: Calendar) -> Bool {
+    /// two or more logged days that only survives if yesterday is frozen.
+    private func yesterdayFreezeSavesAStreak(
+        in base: UserProfile,
+        fasts: [FastSession],
+        now: Date,
+        calendar: Calendar
+    ) -> Bool {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
         var forgiven = base
         forgiven.streakFreezeDays.insert(StreakFreezeService.dayKey(for: yesterday, calendar: calendar))
         let mealsForgiven = LifestyleDataLogic.mealLoggingStreak(in: forgiven, asOf: now)
-        if mealsForgiven >= 2, mealsForgiven > LifestyleDataLogic.mealLoggingStreak(in: base, asOf: now) {
+        if mealsForgiven >= Self.minimumSavedRun, mealsForgiven > LifestyleDataLogic.mealLoggingStreak(in: base, asOf: now) {
             return true
         }
         if freezeSaves({ SupplementEngine.streak($0, now: now, frozenDayKeys: $1, calendar: calendar) },
                        items: base.supplements, base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
         }
-        let fasts = FastingStore.shared.sessions
         if freezeSaves({ FastingEngine.currentStreak($0, asOf: now, frozenDayKeys: $1, calendar: calendar) },
                        items: [fasts], base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
@@ -2034,8 +2112,13 @@ final class DataStore {
         ).isEmpty
     }
 
-    /// True when any item's streak is two or more with `forgiven`'s
-    /// freezes and longer than with `base`'s.
+    /// The freeze is worth spending only on a run of at least two logged
+    /// days. The frozen yesterday counts as a day of the run, hence three:
+    /// a single logged day isn't worth the month's only freeze.
+    private static let minimumSavedRun = 3
+
+    /// True when any item's streak reaches `minimumSavedRun` with
+    /// `forgiven`'s freezes and is longer than with `base`'s.
     private func freezeSaves<Item>(
         _ streak: (Item, Set<String>) -> Int,
         items: [Item],
@@ -2044,7 +2127,7 @@ final class DataStore {
     ) -> Bool {
         items.contains { item in
             let saved = streak(item, forgiven)
-            return saved >= 2 && saved > streak(item, base)
+            return saved >= Self.minimumSavedRun && saved > streak(item, base)
         }
     }
 
@@ -2716,8 +2799,9 @@ final class DataStore {
     /// six times. Value 0 = uncompleted (removes the entry to keep
     /// the storage compact). `target` is the goal a re-created entry
     /// carries, for an Undo that brings back a day logged under an older
-    /// one; nil uses the habit's current goal.
-    func setHabitEntry(habitId: UUID, date: Date, value: Int, target restoredTarget: Int? = nil) {
+    /// one; nil uses the habit's current goal. `celebrates: false` skips
+    /// the completion celebration, for an Undo restoring a finished day.
+    func setHabitEntry(habitId: UUID, date: Date, value: Int, target restoredTarget: Int? = nil, celebrates: Bool = true) {
         let day = Calendar.current.startOfDay(for: date)
         let habit = profile.habits.first { $0.id == habitId }
         let wasCompleted = habit.map {
@@ -2734,7 +2818,7 @@ final class DataStore {
             profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: restoredTarget ?? target))
         }
         save()
-        if let habit {
+        if let habit, celebrates {
             registerHabitCompletionCelebration(habit: habit, wasCompleted: wasCompleted, on: date)
         }
         Task { await rescheduleHabitReminders() }
@@ -2850,9 +2934,13 @@ final class DataStore {
         }
     }
 
-    /// Count of completed habit-days across all habits (value > 0).
+    /// Count of completed habit-days across all habits: a countable habit
+    /// counts only on days it reached its target, and duplicate rows for
+    /// one day count once.
     var totalHabitCompletions: Int {
-        profile.habitEntries.filter { $0.value > 0 }.count
+        profile.habits.reduce(0) { total, habit in
+            total + HabitsService.summary(for: habit, entries: profile.habitEntries).totalCompletedDays
+        }
     }
 
     /// True when every habit due today is completed (and at least one was
@@ -2873,15 +2961,18 @@ final class DataStore {
     /// Back-filling a past day records it quietly: the burst and the
     /// perfect-day moment belong to the day being lived.
     private func registerHabitCompletionCelebration(habit: Habit, wasCompleted: Bool, on date: Date) {
-        guard !isEphemeral, Calendar.current.isDateInToday(date) else { return }
+        guard !isEphemeral, !wasCompleted else { return }
         let nowCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
-        guard !wasCompleted, nowCompleted else { return }
+        guard nowCompleted else { return }
+        // The chip leaves the completing tap's haptic to this, so a
+        // backfilled day gets the tick too, just not the celebration.
+        Haptics.success()
+        guard Calendar.current.isDateInToday(date) else { return }
 
         let dayKey = DayKey.unpadded(date, calendar: .current)
         let isFreshPerfectDay = allHabitsDoneToday(on: date) && lastPerfectDayCelebratedKey != dayKey
         if isFreshPerfectDay { lastPerfectDayCelebratedKey = dayKey }
 
-        Haptics.success()
         CelebrationCenter.shared.celebrate(
             .habitComplete(tintHex: habit.tintHex, allHabitsDone: isFreshPerfectDay)
         )
@@ -3056,6 +3147,7 @@ final class DataStore {
     }
 
     @ObservationIgnored private var entryBackfillTask: Task<Void, Never>?
+    @ObservationIgnored private var legacyPausesAwaitingBackfill: Set<UUID> = []
 
     /// Hydrates entries older than the launch window. High priority —
     /// the sooner the tail lands, the smaller the window in which a
@@ -3083,6 +3175,7 @@ final class DataStore {
             self.entries.append(contentsOf: missing)
             self.entriesNeedSave = wasDirty
             for entry in missing { self.persistedEntries[entry.id] = entry }
+            self.restampLegacyPausesAfterBackfill()
         }
     }
 
@@ -3409,7 +3502,9 @@ final class DataStore {
             ($0.id, HabitsService.summary(for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays))
         }, uniquingKeysWith: { first, _ in first })
         let dueHabits = activeHabits.filter { summaries[$0.id]?.isDueToday == true }
-        let healthDue = dueHabits.filter { $0.category == .health }
+        // The Watch has two habit rings, so every non-training category
+        // (mindfulness, learning, productivity, custom) rides on the first.
+        let healthDue = dueHabits.filter { $0.category != .fitness }
         let trainingDue = dueHabits.filter { $0.category == .fitness }
         func isDone(_ habit: Habit) -> Bool {
             summaries[habit.id]?.isCompletedToday == true
@@ -3977,8 +4072,24 @@ final class DataStore {
             $0.protocolId == proto.id && calendar.isDateInToday($0.date)
         }
         guard !alreadyHasToday else { return }
-        let newEntries = Self.generateTodayEntries(for: proto)
+        let newEntries = droppingSlotsLoggedElsewhere(Self.generateTodayEntries(for: proto))
         guard !newEntries.isEmpty else { return }
         entries.append(contentsOf: newEntries)
+    }
+
+    /// Generated slots minus any dose already logged at the same minute
+    /// under another protocol. A peptide moved or spun off after today's
+    /// dose keeps that entry with its old protocol (entry ids derive from
+    /// it), so the new home must not show the same dose as due again.
+    private func droppingSlotsLoggedElsewhere(_ generated: [ProtocolEntry]) -> [ProtocolEntry] {
+        let calendar = Calendar.current
+        return generated.filter { slot in
+            !entries.contains { logged in
+                logged.completed
+                    && logged.protocolId != slot.protocolId
+                    && logged.peptide.id == slot.peptide.id
+                    && calendar.isDate(logged.date, equalTo: slot.date, toGranularity: .minute)
+            }
+        }
     }
 }

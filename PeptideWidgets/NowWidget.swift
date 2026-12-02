@@ -9,6 +9,9 @@ struct NowEntry: TimelineEntry {
     /// Nil when the app hasn't planned today yet (a new day, a fresh
     /// install): the widget asks to open Atlas.
     let item: NowWidgetSnapshot.Item?
+    /// The snapshot couldn't be read, before first unlock: the views draw
+    /// redacted rather than claim there's no plan.
+    var isUnavailable = false
 
     static var placeholder: NowEntry {
         NowEntry(date: .now, item: NowWidgetSnapshot.Item(
@@ -32,10 +35,11 @@ struct NowTimelineProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (NowEntry) -> Void) {
         guard !context.isPreview else { return completion(.placeholder) }
         let now = Date.now
-        guard case .loaded(let snapshot) = Self.load() else {
-            return completion(NowEntry(date: now, item: nil))
+        switch Self.load() {
+        case .loaded(let snapshot): completion(NowEntry(date: now, item: snapshot.item(at: now)))
+        case .missing: completion(NowEntry(date: now, item: nil))
+        case .unreadable: completion(Self.unavailable)
         }
-        completion(NowEntry(date: now, item: snapshot.item(at: now)))
     }
 
     /// One entry per change of the top action, written ahead by the app
@@ -53,7 +57,7 @@ struct NowTimelineProvider: TimelineProvider {
             return completion(Timeline(entries: [NowEntry(date: now, item: nil)], policy: .never))
         case .unreadable:
             let retry = now.addingTimeInterval(TimeInterval(WidgetStore.unreadableRetryMinutes * 60))
-            return completion(Timeline(entries: [NowEntry(date: now, item: nil)], policy: .after(retry)))
+            return completion(Timeline(entries: [Self.unavailable], policy: .after(retry)))
         case .loaded(let loaded):
             snapshot = loaded
         }
@@ -66,6 +70,12 @@ struct NowTimelineProvider: TimelineProvider {
             .map { NowEntry(date: $0.startsAt, item: $0) }
         entries.append(NowEntry(date: snapshot.validUntil, item: nil))
         completion(Timeline(entries: entries, policy: .never))
+    }
+
+    private static var unavailable: NowEntry {
+        var entry = NowEntry.placeholder
+        entry.isUnavailable = true
+        return entry
     }
 
     private enum LoadResult {
@@ -95,7 +105,10 @@ private extension NowEntry {
     /// a sensitive item shows a neutral one.
     var glyph: String { isSensitive ? "checklist" : item?.systemImage ?? "sparkles" }
     var title: String { item?.title ?? String(localized: "Open Atlas to plan today") }
-    var eyebrow: LocalizedStringKey { item?.isDue == false ? "Next" : "Now" }
+    var eyebrow: LocalizedStringKey {
+        if item?.isDone == true { return "Done" }
+        return item?.isDue == false ? "Next" : "Now"
+    }
 }
 
 private struct SmallNowView: View {
@@ -179,6 +192,7 @@ struct NowWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NowTimelineProvider()) { entry in
             NowWidgetView(entry: entry)
+                .redacted(reason: entry.isUnavailable ? .placeholder : [])
                 .widgetURL(WidgetDeepLink.today)
         }
         .configurationDisplayName("Now")

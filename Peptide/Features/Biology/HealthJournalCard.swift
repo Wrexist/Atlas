@@ -2,9 +2,9 @@ import SwiftUI
 
 /// The journal on the Biology tab: one tap sets today's mood, a note
 /// says why, and Ask Atlas can read the last two weeks next to the
-/// signals. The mood is today's daily check-in mood, the same one Today
-/// asks for, so the question is answered once; the notes stay on this
-/// device.
+/// signals. Once today's check-in exists the mood is its mood, the same
+/// one Today asks for, so the question is answered once; before that the
+/// pick is kept in the journal. The notes stay on this device.
 struct HealthJournalCard: View {
     var onReflect: () -> Void
 
@@ -21,14 +21,10 @@ struct HealthJournalCard: View {
         return HealthJournalEntry.withCheckInMoods(entries, outcomes: outcomes, addingCheckInDays: true).first
     }
 
-    /// Days Ask Atlas can reflect on: noted days and check-in days alike,
-    /// since a mood picked here is stored as the check-in, not a note.
+    /// Days Ask Atlas can reflect on: the journal days its brief carries,
+    /// noted days and check-in days alike.
     private var reflectableDayCount: Int {
-        HealthJournalEntry.withCheckInMoods(
-            store.entries,
-            outcomes: dataStore.profile.outcomeHistory,
-            addingCheckInDays: true
-        ).count
+        BiologyBriefEngine.recentJournal(journal: store.entries, outcomes: dataStore.profile.outcomeHistory).count
     }
 
     var body: some View {
@@ -88,7 +84,9 @@ struct HealthJournalCard: View {
                 Button {
                     Haptics.selection()
                     AppAnimation.with(AppAnimation.springSnappy) {
-                        dataStore.logMood(mood.rawValue)
+                        if !dataStore.logMood(mood.rawValue) {
+                            store.save(mood: mood, note: store.entry(on: .now)?.note ?? "")
+                        }
                     }
                 } label: {
                     VStack(spacing: Spacing.xs) {

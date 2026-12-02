@@ -36,23 +36,13 @@ struct HomeMealsSection: View {
     @State private var waterUndo = WaterUndoStack()
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
-    /// The one-tap changes made while the diary's toast is up, oldest
-    /// first. Undo reverses all of them, so two quick deletes both come
-    /// back.
-    @State private var pendingDiaryChanges: [DiaryChange] = []
-    @State private var showDiaryToast = false
-    @State private var diaryToastMessage: LocalizedStringResource = ""
-    @State private var diaryToastID = 0
+    /// The diary's Undo toast. The Meals screen owns and draws it, so it
+    /// shows at the top of the visible screen however far the diary is
+    /// scrolled.
+    let diaryUndo: DiaryUndoToast
 
     private struct TableRoute: Identifiable {
         let id: UUID
-    }
-
-    /// A diary change the toast's Undo can reverse.
-    private enum DiaryChange {
-        /// Entries a copy or a Log again added.
-        case logged([MealEntry])
-        case deleted(DataStore.DeletedMeal)
     }
 
     private struct CopyRequest: Identifiable {
@@ -119,11 +109,6 @@ struct HomeMealsSection: View {
                 onAddWater: logWater,
                 onRemoveWater: removeWater
             )
-            .contextMenu {
-                Button("Edit targets", systemImage: "pencil") {
-                    showTargetsEditor = true
-                }
-            }
             .sectionAppear(index: 1)
 
             VStack(spacing: Spacing.sm) {
@@ -152,16 +137,6 @@ struct HomeMealsSection: View {
                 onCopyFromPreviousDay: { category in copyMeals(from: previousDay, category: category) },
                 onCopyFromAnotherDay: { category in copyRequest = CopyRequest(category: category) }
             )
-            .overlay(alignment: .top) {
-                SyncToast(
-                    isShowing: $showDiaryToast,
-                    message: diaryToastMessage,
-                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
-                    action: .init(label: "Undo", perform: undoDiaryChange),
-                    presentationID: diaryToastID
-                )
-                .padding(.top, Spacing.sm)
-            }
             .scrollReveal()
 
             MealStreakBadge(
@@ -384,25 +359,8 @@ struct HomeMealsSection: View {
         ))
     }
 
-    private func offerUndo(_ change: DiaryChange, message: LocalizedStringResource) {
-        pendingDiaryChanges = (showDiaryToast ? pendingDiaryChanges : []) + [change]
-        diaryToastMessage = message
-        diaryToastID += 1
-        showDiaryToast = true
-    }
-
-    private func undoDiaryChange() {
-        guard !pendingDiaryChanges.isEmpty else { return }
-        for change in pendingDiaryChanges.reversed() {
-            switch change {
-            case .logged(let meals):
-                for meal in meals { dataStore.unlogMealEntry(id: meal.id) }
-            case .deleted(let deleted):
-                dataStore.restoreMeal(deleted)
-            }
-        }
-        pendingDiaryChanges = []
-        Haptics.impact(.light)
+    private func offerUndo(_ change: DiaryUndoToast.Change, message: LocalizedStringResource) {
+        diaryUndo.offer(change, message: message)
     }
 
     /// Sets a flag and dismisses the barcode sheet — the .onChange
@@ -485,5 +443,44 @@ struct HomeMealsSection: View {
             tint: AppColor.accentPrimary.opacity(0.10),
             border: AppColor.accentPrimary.opacity(0.35)
         )
+    }
+}
+
+/// The Meals diary's Undo toast: the one-tap changes made while it is up,
+/// oldest first, and what it says. Undo reverses all of them, so two quick
+/// deletes both come back.
+@MainActor @Observable
+final class DiaryUndoToast {
+    /// A diary change the toast's Undo can reverse.
+    enum Change {
+        /// Entries a copy or a Log again added.
+        case logged([MealEntry])
+        case deleted(DataStore.DeletedMeal)
+    }
+
+    var isShowing = false
+    private(set) var message: LocalizedStringResource = ""
+    private(set) var presentationID = 0
+    private var pending: [Change] = []
+
+    func offer(_ change: Change, message: LocalizedStringResource) {
+        pending = (isShowing ? pending : []) + [change]
+        self.message = message
+        presentationID += 1
+        isShowing = true
+    }
+
+    func undo(in dataStore: DataStore) {
+        guard !pending.isEmpty else { return }
+        for change in pending.reversed() {
+            switch change {
+            case .logged(let meals):
+                for meal in meals { dataStore.unlogMealEntry(id: meal.id) }
+            case .deleted(let deleted):
+                dataStore.restoreMeal(deleted)
+            }
+        }
+        pending = []
+        Haptics.impact(.light)
     }
 }

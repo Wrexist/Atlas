@@ -86,12 +86,14 @@ enum OfflineWeeklySummaryFormatter {
     private static func buildObservations(from aggregate: WeeklyAggregate) -> [String] {
         var observations: [String] = []
 
+        // The aggregate's streak is the dose streak, as the headline says;
+        // Progress shows habit and meal streaks beside it.
         if aggregate.streak.current >= 7 {
             observations.append(
-                String(localized: "You're on a \(aggregate.streak.current)-day streak — your best is \(aggregate.streak.best).")
+                String(localized: "You're on a \(aggregate.streak.current)-day dose streak — your best is \(aggregate.streak.best).")
             )
         } else if aggregate.streak.current >= 3 {
-            observations.append(String(localized: "Current streak: \(aggregate.streak.current) days."))
+            observations.append(String(localized: "Current dose streak: \(aggregate.streak.current) days."))
         }
 
         if let outcomes = aggregate.outcomes {

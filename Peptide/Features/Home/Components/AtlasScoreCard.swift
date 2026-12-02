@@ -26,7 +26,6 @@ struct AtlasScoreCard: View {
 
     private var card: some View {
         let momentum = dataStore.momentumSnapshot(on: day)
-        let tint = momentum.tier.tint
 
         return HStack(spacing: Spacing.lg) {
             MetricRing(
@@ -50,13 +49,11 @@ struct AtlasScoreCard: View {
             }
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: momentum.tier.symbol)
-                        .font(AppFont.scaled(13, weight: .semibold))
-                        .foregroundStyle(tint)
-                    Text("\(momentum.tier.name) · Atlas Score")
+                HStack(spacing: Spacing.sm) {
+                    Text("Atlas Score")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
+                    AtlasTierBadge(tier: momentum.tier)
                 }
                 Text("\(momentum.score) pts")
                     .font(AppFont.scaled(13, weight: .semibold))
@@ -87,5 +84,26 @@ struct AtlasScoreCard: View {
     private func progressLine(_ momentum: MomentumEngine.Snapshot) -> String {
         let toNext = String(localized: "\(momentum.pointsToNextLevel) to level \(momentum.level + 1)")
         return momentum.todayEarned > 0 ? String(localized: "+\(momentum.todayEarned) today · \(toNext)") : toNext
+    }
+}
+
+/// The Atlas Score tier as a neutral capsule, the one treatment Today and
+/// Profile share, so the ring's accent stays the card's only colour.
+struct AtlasTierBadge: View {
+    let tier: MomentumEngine.Tier
+
+    var body: some View {
+        HStack(spacing: Spacing.xxs) {
+            Image(systemName: tier.symbol)
+                .accessibilityHidden(true)
+            Text(tier.name)
+        }
+        .font(AppFont.badgeSmall)
+        .lineLimit(1)
+        .fixedSize()
+        .foregroundStyle(AppColor.textSecondary)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xxs)
+        .background(Capsule().fill(AppColor.textTertiary.opacity(0.15)))
     }
 }

@@ -41,6 +41,7 @@ const SYSTEM_PROMPT = [
   "• No compound names, dosages, or Protocol specifics — the aggregate doesn't carry them, and you must not guess.",
   "• Use the numbers provided verbatim. Percentages arrive as whole numbers: if pctPercent is 86, say 86 %, not \"strong\" or \"most\".",
   "• Check-in averages (energyAvg, sleepQualityAvg, recoveryAvg, moodAvg, focusAvg) are 1-5 self-ratings, not hours or percentages. sleepQualityAvg is how well the user rated their sleep, not hours slept.",
+  "• compositeDelta is the change in the average 1-5 check-in score versus the previous week. Mention it only when it is at least 0.2 either way, and then in words (up or down), never as a raw number. A smaller value, including 0, may mean there was no earlier week to compare with, so say nothing about it.",
   "• Write in the language named after the aggregate.",
   "• Never use emoji.",
   "",
@@ -125,6 +126,8 @@ function sanitiseAggregate(agg) {
 
   const o = agg.outcomes;
   if (o && typeof o === 'object') {
+    // Left out when the app sent none rather than reported as a flat week.
+    const compositeDelta = asRounded(o.compositeDelta);
     clean.outcomes = {
       energyAvg: asRounded(o.energyAvg) ?? 0,
       // Renamed so the model can't read a 1-5 rating as hours slept.
@@ -132,7 +135,7 @@ function sanitiseAggregate(agg) {
       recoveryAvg: asRounded(o.recoveryAvg) ?? 0,
       moodAvg: asRounded(o.moodAvg) ?? 0,
       focusAvg: asRounded(o.focusAvg) ?? 0,
-      compositeDelta: asRounded(o.compositeDelta) ?? 0,
+      ...(compositeDelta === undefined ? {} : { compositeDelta }),
       checkInsCount: asInt(o.checkInsCount) ?? 0,
     };
   }

@@ -153,7 +153,7 @@ enum WeeklyMuscleHeatmap {
                 if let existing = byExercise[entry.exerciseID] {
                     byExercise[entry.exerciseID] = MuscleExerciseHistory(
                         id: entry.exerciseID,
-                        name: exercise.name,
+                        name: exercise.displayName,
                         sets: existing.sets + workingSets,
                         lastPerformed: max(existing.lastPerformed, session.startedAt),
                         sessionIDs: existing.sessionIDs.union([session.id])
@@ -161,7 +161,7 @@ enum WeeklyMuscleHeatmap {
                 } else {
                     byExercise[entry.exerciseID] = MuscleExerciseHistory(
                         id: entry.exerciseID,
-                        name: exercise.name,
+                        name: exercise.displayName,
                         sets: workingSets,
                         lastPerformed: session.startedAt,
                         sessionIDs: [session.id]

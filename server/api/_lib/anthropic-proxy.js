@@ -226,9 +226,17 @@ export function refuseAttest(res, attest) {
  * these features to everyone and has no purchase surface, so refusing
  * here would leave users stuck on a Pro alert. Flip both together.
  */
+// The paywall-off state is the normal configuration, not a fault, so it
+// is noted once per instance rather than as a warning on every request,
+// where it buried the real ones.
+let notedGateOff = false;
+
 function passesProGate(req, res, logLabel) {
   if (process.env.PAYWALL_ENABLED !== '1') {
-    console.warn(`[${logLabel}] pro gate off: paywall disabled`);
+    if (!notedGateOff) {
+      console.info(`[${logLabel}] pro gate off: paywall disabled`);
+      notedGateOff = true;
+    }
     return true;
   }
   if (hasVerifiedPro(req, logLabel)) return true;

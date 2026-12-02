@@ -101,14 +101,14 @@ struct DailyCheckInCard: View {
             .foregroundStyle(AppColor.accentLight)
     }
 
+    /// The same plain "Edit" as every other card header (Profile's goals
+    /// and body metrics, Biology's biomarkers); the whole card is the
+    /// button, so it carries no chevron of its own.
     private var editAffordance: some View {
-        HStack(spacing: Spacing.xxs) {
-            Text("Edit")
-                .font(AppFont.scaled(11, weight: .semibold))
-            Image(systemName: "chevron.right")
-                .font(AppFont.scaled(11, weight: .semibold))
-        }
-        .foregroundStyle(AppColor.accentLight)
+        Text("Edit")
+            .font(AppFont.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(AppColor.accentPrimary)
     }
 
     private func scoreStrip(_ entry: OutcomeEntry) -> some View {

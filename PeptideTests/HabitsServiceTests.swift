@@ -158,29 +158,16 @@ final class HabitsServiceTests: XCTestCase {
     // MARK: - bestStreak across rest days (regression — audit H1)
 
     func test_bestStreak_skipsRestDays_forWeekdaySchedule() {
-        // M/W/F schedule, perfect six-completion run:
-        // Mon, Wed, Fri, Mon, Wed, Fri across two weeks should
-        // report best = 6, not 1 (the old impl required day
-        // gaps of exactly 1).
+        // M/W/F schedule, perfect six-completion run across two weeks
+        // should report best = 6, not 1 (the old impl required day
+        // gaps of exactly 1). October 5, 12 are Mondays.
         let habit = makeHabit(
             schedule: .weekdays(Set([.monday, .wednesday, .friday]))
         )
-        // Find the last Mon/Wed/Fri sequence relative to today
-        // and seed completions on those days. Easier: explicitly
-        // construct ten consecutive M/W/F days going back.
-        let calendar = Calendar.current
-        var dueDays: [Date] = []
-        var cursor = calendar.startOfDay(for: Date())
-        while dueDays.count < 6 {
-            if let weekday = HabitWeekday.from(date: cursor),
-               [.monday, .wednesday, .friday].contains(weekday) {
-                dueDays.append(cursor)
-            }
-            guard let prev = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
-            cursor = prev
+        let entries = [5, 7, 9, 12, 14, 16].map {
+            HabitEntry(habitId: habit.id, date: october($0), value: 1, calendar: mondayFirstUTC)
         }
-        let entries = dueDays.map { HabitEntry(habitId: habit.id, date: $0, value: 1) }
-        let summary = HabitsService.summary(for: habit, entries: entries)
+        let summary = HabitsService.summary(for: habit, entries: entries, on: october(16), calendar: mondayFirstUTC)
         XCTAssertEqual(summary.bestStreak, 6,
                        "bestStreak should walk across rest days for weekday-scheduled habits")
     }
@@ -284,21 +271,17 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertNil(HabitsService.weeklyProgress(for: weekdays, entries: []))
     }
 
-    func test_weeklyProgress_countsCompletionsInCurrentWeek() {
+    func test_weeklyProgress_countsOnlyCompletionsInCurrentWeek() {
         let habit = makeHabit(schedule: .timesPerWeek(3))
-        // Anchor inside the current week to dodge week-boundary
-        // flakiness — three completions across the last 3 days.
-        let entries = [
-            HabitEntry(habitId: habit.id, date: day(0), value: 1),
-            HabitEntry(habitId: habit.id, date: day(1), value: 1),
-            HabitEntry(habitId: habit.id, date: day(2), value: 1),
-        ]
-        let progress = HabitsService.weeklyProgress(for: habit, entries: entries)
-        XCTAssertNotNil(progress)
-        // Some of the 3 days may fall in the previous calendar week
-        // if today is early in the week; we expect ≤3 with at least 1.
-        XCTAssertGreaterThanOrEqual(progress?.count ?? 0, 1)
-        XCTAssertLessThanOrEqual(progress?.count ?? 0, 3)
+        // Wednesday the 21st: the week runs Monday 19 to Sunday 25, so
+        // Friday 16 and Sunday 18 belong to the week before.
+        let entries = [16, 18, 19, 20].map {
+            HabitEntry(habitId: habit.id, date: october($0), value: 1, calendar: mondayFirstUTC)
+        }
+        let progress = HabitsService.weeklyProgress(
+            for: habit, entries: entries, on: october(21), calendar: mondayFirstUTC
+        )
+        XCTAssertEqual(progress?.count, 2)
         XCTAssertEqual(progress?.target, 3)
     }
 
@@ -306,12 +289,14 @@ final class HabitsServiceTests: XCTestCase {
         let habit = makeHabit(schedule: .timesPerWeek(2))
         // Five completions, target is 2 — count clamps so the
         // "X of N" badge can't display "5 of 2".
-        let entries = (0..<5).map {
-            HabitEntry(habitId: habit.id, date: day($0), value: 1)
+        let entries = (19...23).map {
+            HabitEntry(habitId: habit.id, date: october($0), value: 1, calendar: mondayFirstUTC)
         }
-        let progress = HabitsService.weeklyProgress(for: habit, entries: entries)
+        let progress = HabitsService.weeklyProgress(
+            for: habit, entries: entries, on: october(23), calendar: mondayFirstUTC
+        )
+        XCTAssertEqual(progress?.count, 2)
         XCTAssertEqual(progress?.target, 2)
-        XCTAssertLessThanOrEqual(progress?.count ?? 99, 2)
     }
 
     // MARK: - completionRate (consistency trend)
@@ -376,6 +361,23 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(rate), 0.5, accuracy: 0.0001)
     }
 
+    func test_summary_targetLoweredBelowTodaysCount_capsTodayValueAtTarget() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let today = utc.date(from: DateComponents(year: 2025, month: 10, day: 20, hour: 9))!
+        let habit = makeHabit(target: 5)
+        let entries = HabitsService.restampingTargets(
+            [HabitEntry(habitId: habit.id, date: today, value: 7, target: 8, calendar: utc)],
+            habitId: habit.id, from: 8, to: 5, on: today, calendar: utc
+        )
+
+        let summary = HabitsService.summary(for: habit, entries: entries, on: today, calendar: utc)
+
+        XCTAssertEqual(summary.todayValue, 5)
+        XCTAssertEqual(summary.todayTarget, 5)
+        XCTAssertTrue(summary.isCompletedToday)
+    }
+
     // MARK: - Streak freeze
 
     func test_currentStreak_frozenDayBridgesMissedDueDay() {
@@ -393,6 +395,27 @@ final class HabitsServiceTests: XCTestCase {
         let frozen: Set<String> = [StreakFreezeService.dayKey(for: day(2))]
         let shielded = HabitsService.summary(for: habit, entries: entries, frozenDayKeys: frozen)
         XCTAssertEqual(shielded.currentStreak, 4)
+    }
+
+    func test_currentStreak_frozenYesterdayAfterStalledHabit_isZero() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let today = utc.date(from: DateComponents(year: 2025, month: 10, day: 20))!
+        let ago: (Int) -> Date = { utc.date(byAdding: .day, value: -$0, to: today)! }
+        let habit = makeHabit()
+        let frozen: Set<String> = [StreakFreezeService.dayKey(for: ago(1), calendar: utc)]
+
+        let stalled = HabitsService.summary(
+            for: habit, entries: [HabitEntry(habitId: habit.id, date: ago(3), calendar: utc)],
+            frozenDayKeys: frozen, on: today, calendar: utc
+        )
+        XCTAssertEqual(stalled.currentStreak, 0, "A freeze spent elsewhere must not start a run")
+
+        let doneToday = HabitsService.summary(
+            for: habit, entries: [HabitEntry(habitId: habit.id, date: today, calendar: utc)],
+            frozenDayKeys: frozen, on: today, calendar: utc
+        )
+        XCTAssertEqual(doneToday.currentStreak, 1)
     }
 
     func test_bestStreak_frozenDayBridgesMissedDueDay() {
@@ -522,6 +545,39 @@ final class HabitsServiceTests: XCTestCase {
             for: habit, entries: [], endDate: october(21), dayCount: 5, calendar: mondayFirstUTC
         )
         XCTAssertEqual(days.map { $0.status }, [.notDue, .notDue, .due, .due, .due])
+    }
+
+    func test_weeklyProgress_browsedMondayBeforeLaterTicks_countsNone() {
+        let habit = makeHabit(schedule: .timesPerWeek(3))
+        let entries = [20, 21, 22].map { HabitEntry(habitId: habit.id, date: october($0), calendar: mondayFirstUTC) }
+
+        let progress = HabitsService.weeklyProgress(for: habit, entries: entries, on: october(19), calendar: mondayFirstUTC)
+        let monday = HabitsService.summary(for: habit, entries: entries, on: october(19), calendar: mondayFirstUTC)
+
+        XCTAssertEqual(progress?.count, 0)
+        XCTAssertTrue(monday.isDueToday, "Monday still had all three check-ins to do")
+    }
+
+    func test_heatmap_timesPerWeekOffDays_areNotDue() {
+        let habit = makeHabit(schedule: .timesPerWeek(3))
+        let entries = [HabitEntry(habitId: habit.id, date: october(20), calendar: mondayFirstUTC)]
+
+        let days = HabitsService.heatmap(
+            for: habit, entries: entries, endDate: october(21), dayCount: 2, calendar: mondayFirstUTC
+        )
+
+        XCTAssertEqual(days.map { $0.status }, [.completed, .notDue])
+    }
+
+    func test_heatmap_frozenMissedDueDay_isFrozen() {
+        let habit = makeHabit()
+        let frozen: Set<String> = [StreakFreezeService.dayKey(for: october(20), calendar: mondayFirstUTC)]
+
+        let days = HabitsService.heatmap(
+            for: habit, entries: [], frozenDayKeys: frozen, endDate: october(21), dayCount: 2, calendar: mondayFirstUTC
+        )
+
+        XCTAssertEqual(days.map { $0.status }, [.frozen, .due])
     }
 
     // MARK: - Perfect week

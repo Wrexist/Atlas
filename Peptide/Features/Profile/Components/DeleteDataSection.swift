@@ -13,14 +13,23 @@ struct DeleteDataSection: View {
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Label("Delete your data", systemImage: "exclamationmark.triangle.fill")
+                // The subtitle hangs under the title, not the icon.
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                    Image(systemName: "exclamationmark.triangle.fill")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("These can't be undone.")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Delete your data")
+                            .font(AppFont.headline)
+                            .foregroundStyle(AppColor.textPrimary)
+                        // A guest sees one action, a signed-in user two.
+                        (authService.isSignedIn ? Text("These can't be undone.") : Text("This can't be undone."))
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textTertiary)
+                    }
                 }
+                .accessibilityElement(children: .combine)
 
                 if authService.isSignedIn {
                     destructiveRow("Delete account", icon: "trash") {

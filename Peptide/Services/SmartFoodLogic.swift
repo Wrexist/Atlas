@@ -46,6 +46,36 @@ enum SmartFoodLogic {
         )
     }
 
+    /// A packaged product photographed whole, portioned at its label's
+    /// serving rather than the whole pack, the way a barcode package read
+    /// is. The whole pack stays one tap away as a portion option. Returns
+    /// the item unchanged when the label gives no smaller serving.
+    static func servingItem(
+        _ item: MealScannerService.ScannedFoodItem,
+        package: MealScannerService.PackageInfo?
+    ) -> MealScannerService.ScannedFoodItem {
+        guard let serving = package?.servingGrams, serving > 0, item.grams > serving else { return item }
+        let values = per100g(of: item)
+        let scale = serving / 100
+        let wholePack = FoodPortionOption(label: String(localized: "Whole package"), grams: item.grams)
+        return MealScannerService.ScannedFoodItem(
+            name: item.name,
+            quantityLabel: package?.servingLabel ?? item.quantityLabel,
+            grams: serving,
+            calories: Int((values.calories * scale).rounded()),
+            proteinG: Int((values.proteinG * scale).rounded()),
+            carbsG: Int((values.carbsG * scale).rounded()),
+            fatG: Int((values.fatG * scale).rounded()),
+            confidence: item.confidence,
+            brand: item.brand,
+            per100g: values,
+            portionOptions: (item.portionOptions ?? []) + [wholePack],
+            price: item.price?.scaled(by: serving / item.grams),
+            question: item.question,
+            verifiedBy: item.verifiedBy
+        )
+    }
+
     /// A database product with the gaps the scanner could fill: many
     /// Open Food Facts records lack a serving, a net weight or any
     /// nutrition at all, which hides the Serving and Whole-pack shortcuts
@@ -76,6 +106,32 @@ enum SmartFoodLogic {
             isDrink: product.isDrink == true || scan.insight.kind == .drink,
             nameMissing: identified == nil ? product.nameMissing : false
         )
+    }
+
+    /// The database record retitled with the name Atlas AI identified, so
+    /// the cache and "Recently scanned" stop calling it "Unknown product".
+    /// Only the name and brand change: AI-estimated nutrition and package
+    /// facts stay out of the database cache. Nil when nothing was named.
+    static func record(_ record: ScannedProduct, namedAs filled: ScannedProduct) -> ScannedProduct? {
+        guard record.nameMissing == true, filled.nameMissing == false else { return nil }
+        var named = ScannedProduct(
+            barcode: record.barcode,
+            name: filled.name,
+            brand: filled.brand,
+            imageURL: record.imageURL,
+            servingSizeText: record.servingSizeText,
+            servingGrams: record.servingGrams,
+            packageGrams: record.packageGrams,
+            per100g: record.per100g,
+            nutriScore: record.nutriScore,
+            novaGroup: record.novaGroup,
+            fetchedAt: record.fetchedAt,
+            nutritionMissing: record.nutritionMissing,
+            readFromPackage: record.readFromPackage,
+            isDrink: record.isDrink
+        )
+        named.nameMissing = false
+        return named
     }
 
     /// A barcode product saved to My Foods, so it can be found and

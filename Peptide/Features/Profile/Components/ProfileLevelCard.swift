@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Profile's read of the Atlas Score: the level ring filling toward the
-/// next level, and the numbers behind it. Unlike Today's `AtlasScoreCard`
-/// the tier is a neutral badge, not tier colour, so the page keeps one accent.
+/// next level, and the numbers behind it. The tier is the same neutral
+/// `AtlasTierBadge` as Today's `AtlasScoreCard`, so the page keeps one accent.
 /// Tapping opens the full progress view, where the badges live.
 struct ProfileLevelCard: View {
     @Environment(DataStore.self) private var dataStore
@@ -43,7 +43,7 @@ struct ProfileLevelCard: View {
                     Text("Atlas Score")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    tierBadge(momentum.tier)
+                    AtlasTierBadge(tier: momentum.tier)
                 }
                 Text(momentum.score == 0 ? "Log anything today to start your score." : "Grows with every day you log.")
                     .font(AppFont.subheadline)
@@ -67,20 +67,5 @@ struct ProfileLevelCard: View {
         .accessibilityLabel(String(
             localized: "Atlas Score: level \(momentum.level), \(momentum.tier.name) tier, \(momentum.score) points. \(momentum.pointsToNextLevel) to the next level."
         ))
-    }
-
-    private func tierBadge(_ tier: MomentumEngine.Tier) -> some View {
-        HStack(spacing: Spacing.xxs) {
-            Image(systemName: tier.symbol)
-                .accessibilityHidden(true)
-            Text(tier.name)
-        }
-        .font(AppFont.badgeSmall)
-        .lineLimit(1)
-        .fixedSize()
-        .foregroundStyle(AppColor.textSecondary)
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, Spacing.xxs)
-        .background(Capsule().fill(AppColor.textTertiary.opacity(0.15)))
     }
 }

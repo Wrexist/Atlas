@@ -22,7 +22,7 @@ enum BiologyBriefEngine {
         calendar: Calendar = .current
     ) -> String {
         var lines = [headline(resolved)]
-        if let trend = trendLine(resolved.trend) {
+        if let trend = trendLine(resolved.trend, calendar: calendar) {
             lines.append(trend)
         }
         let drivers = signals(resolved)
@@ -35,18 +35,30 @@ enum BiologyBriefEngine {
         if !missing.isEmpty {
             lines.append("Not available: " + missing.map(\.displayName).joined(separator: ", ") + ".")
         }
-        let recent = HealthJournalEntry.withCheckInMoods(journal, outcomes: outcomes, addingCheckInDays: true, calendar: calendar)
-            .filter { now.timeIntervalSince($0.day) < Double(journalDays) * 86_400 }
-            .sorted { $0.day < $1.day }
+        let recent = recentJournal(journal: journal, outcomes: outcomes, now: now, calendar: calendar)
         if !recent.isEmpty {
             lines.append("Health journal (mood 1–5 from the daily check-in; notes in the user's own words):")
-            lines += recent.map(journalLine)
+            lines += recent.map { journalLine($0, calendar: calendar) }
         }
         return lines.joined(separator: "\n")
     }
 
-    private static func journalLine(_ entry: HealthJournalEntry) -> String {
-        let day = entry.day.formatted(dayFormat)
+    /// The journal days the brief carries: noted days and check-in days
+    /// from the last `journalDays`, oldest first. The Biology card gates
+    /// "Find patterns" on this too, so it never offers an empty journal.
+    static func recentJournal(
+        journal: [HealthJournalEntry],
+        outcomes: [OutcomeEntry],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [HealthJournalEntry] {
+        HealthJournalEntry.withCheckInMoods(journal, outcomes: outcomes, addingCheckInDays: true, calendar: calendar)
+            .filter { now.timeIntervalSince($0.day) < Double(journalDays) * 86_400 }
+            .sorted { $0.day < $1.day }
+    }
+
+    private static func journalLine(_ entry: HealthJournalEntry, calendar: Calendar) -> String {
+        let day = entry.day.formatted(dayFormat(calendar))
         var line = "- \(day): mood \(entry.mood.rawValue)/5"
         if !entry.note.isEmpty {
             line += " — \"" + String(entry.note.prefix(journalNoteLimit)) + "\""
@@ -70,16 +82,17 @@ enum BiologyBriefEngine {
     }
 
     /// Oldest and newest weekly points, so "how has it moved" has an answer.
-    private static func trendLine(_ trend: [BiologicalAgeEngine.TrendPoint]) -> String? {
+    private static func trendLine(_ trend: [BiologicalAgeEngine.TrendPoint], calendar: Calendar) -> String? {
         guard trend.count > 1, let first = trend.first, let last = trend.last else { return nil }
-        return "Trend: \(BioAgeFormat.age(first.biologicalAge)) on \(first.date.formatted(dayFormat)), "
-            + "\(BioAgeFormat.age(last.biologicalAge)) on \(last.date.formatted(dayFormat))."
+        let format = dayFormat(calendar)
+        return "Trend: \(BioAgeFormat.age(first.biologicalAge)) on \(first.date.formatted(format)), "
+            + "\(BioAgeFormat.age(last.biologicalAge)) on \(last.date.formatted(format))."
     }
 
     /// yyyy-MM-dd in the user's zone: points sit at local midnight, which
     /// the default GMT style would print as the day before east of UTC.
-    private static var dayFormat: Date.ISO8601FormatStyle {
-        Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+    private static func dayFormat(_ calendar: Calendar) -> Date.ISO8601FormatStyle {
+        Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day()
     }
 
     /// The estimate's drivers once unlocked; while building, the same

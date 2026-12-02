@@ -26,18 +26,23 @@ enum ProgramDayEngine {
         return calendar.date(byAdding: .day, value: plan.lengthDays - 1, to: start) ?? start
     }
 
+    /// The day before counts from this hour: the evening.
+    static let eveningStartHour = 17
+
     /// Whether `date` falls in the window where day 1's weigh-in, photos
-    /// and waist belong.
+    /// and waist belong. The day before opens at `eveningStartHour`, so
+    /// the prompt only asks when a weigh-in or photo will count.
     static func isDayOneWindow(_ plan: ProgramPlan, on date: Date, calendar: Calendar) -> Bool {
-        (-dayOneLeadDays...dayOneGraceDays).contains(dayIndex(of: date, in: plan, calendar: calendar))
+        let index = dayIndex(of: date, in: plan, calendar: calendar)
+        if index < 0 {
+            return index >= -dayOneLeadDays && calendar.component(.hour, from: date) >= eveningStartHour
+        }
+        return index <= dayOneGraceDays
     }
 
     /// The weigh-in day 1 compares against: the start day's own, else the
     /// evening before's, else the first one the day after. A weigh-in on
     /// day 2 never replaces day 1's.
-    /// A weigh-in the day before counts from this hour: the evening.
-    static let eveningStartHour = 17
-
     static func baselineWeight(_ history: [WeightEntry], plan: ProgramPlan, calendar: Calendar) -> WeightEntry? {
         func on(_ index: Int) -> [WeightEntry] {
             history.filter { dayIndex(of: $0.date, in: plan, calendar: calendar) == index }
@@ -45,6 +50,13 @@ enum ProgramDayEngine {
         return on(0).max { $0.date < $1.date }
             ?? on(-dayOneLeadDays).filter { calendar.component(.hour, from: $0.date) >= eveningStartHour }.max { $0.date < $1.date }
             ?? on(dayOneGraceDays).min { $0.date < $1.date }
+    }
+
+    /// True on the day before day 1, before the evening: a weigh-in made
+    /// now wouldn't count as day 1's yet.
+    static func isBeforeEveningWeighIn(_ plan: ProgramPlan, on date: Date, calendar: Calendar) -> Bool {
+        dayIndex(of: date, in: plan, calendar: calendar) == -dayOneLeadDays
+            && calendar.component(.hour, from: date) < eveningStartHour
     }
 
     /// Change in kilograms from day 1's weigh-in to the latest one on or

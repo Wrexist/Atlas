@@ -294,7 +294,8 @@ def rule_accent_ink_on_wash(path, source, code) -> list[Finding]:
                 break
         if not anchor or anchor.group(1) == "Image":
             continue
-        if not re.search(r"(?:fill\(|tint:\s*)AppColor\.accentPrimary\.opacity\(", below):
+        # The wash may sit behind a selection ternary (`isSelected ? … : nil`).
+        if not re.search(r"(?:fill\(|tint:\s*)(?:[^,\n]*\?\s*)?AppColor\.accentPrimary\.opacity\(", below):
             continue
         out.append(Finding(path, line, "accent-ink-on-wash",
                            "accentLight text on an accentPrimary wash is under 4.5:1 in "

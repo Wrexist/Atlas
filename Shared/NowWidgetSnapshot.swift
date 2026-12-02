@@ -15,6 +15,13 @@ struct NowWidgetSnapshot: Codable, Equatable, Sendable {
         let isDue: Bool
         /// Names a compound or a dish: hidden on a locked lock screen.
         let isSensitive: Bool
+        /// The day's "Nothing left for today" item, which has nothing to
+        /// do now or next.
+        var isDone = false
+
+        private enum CodingKeys: String, CodingKey {
+            case startsAt, title, detail, systemImage, isDue, isSensitive, isDone
+        }
     }
 
     /// In time order, the first at the day's start, then the next
@@ -51,5 +58,19 @@ struct NowWidgetSnapshot: Codable, Equatable, Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(NowWidgetSnapshot.self, from: data)
+    }
+}
+
+extension NowWidgetSnapshot.Item {
+    /// A snapshot written before `isDone` existed decodes it as false.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        startsAt = try container.decode(Date.self, forKey: .startsAt)
+        title = try container.decode(String.self, forKey: .title)
+        detail = try container.decodeIfPresent(String.self, forKey: .detail)
+        systemImage = try container.decode(String.self, forKey: .systemImage)
+        isDue = try container.decode(Bool.self, forKey: .isDue)
+        isSensitive = try container.decode(Bool.self, forKey: .isSensitive)
+        isDone = try container.decodeIfPresent(Bool.self, forKey: .isDone) ?? false
     }
 }

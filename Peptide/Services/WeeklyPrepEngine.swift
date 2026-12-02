@@ -103,7 +103,8 @@ enum WeeklyPrepEngine {
         "chicken breast": .chicken, "chicken thigh": .chicken,
         "turkey mince": .turkey, "turkey breast": .turkey,
         "minced beef": .beef, "beef chuck": .beef, "beef": .beef,
-        "pork tenderloin": .pork, "ham": .pork,
+        "pork tenderloin": .pork, "ham": .pork, "pork chop": .pork, "pork loin": .pork,
+        "smoked pork loin": .pork, "bacon": .pork,
         "lamb mince": .lamb,
         "salmon": .fish, "cod": .fish, "pollock": .fish, "tuna": .fish, "shrimp": .fish,
         "smoked salmon": .fish, "sardine": .fish, "mackerel in tomato sauce": .fish, "pickled herring": .fish,
@@ -123,7 +124,13 @@ enum WeeklyPrepEngine {
     /// Lunch and dinner boxes. Breakfast prep (overnight oats) isn't one
     /// of the week's two main dishes.
     static func candidates(_ recipes: [LibraryRecipe]) -> [LibraryRecipe] {
-        recipes.filter { $0.mealPrep && ($0.category == .lunch || $0.category == .dinner) }
+        recipes.filter(isCandidate)
+    }
+
+    /// A lunch or dinner prep dish: breakfast prep (overnight oats, egg
+    /// muffins) never takes one of the week's main boxes.
+    static func isCandidate(_ recipe: LibraryRecipe) -> Bool {
+        recipe.mealPrep && (recipe.category == .lunch || recipe.category == .dinner)
     }
 
     /// A box planned in the last two weeks scores this much lower.
@@ -201,16 +208,18 @@ enum WeeklyPrepEngine {
             "butternut squash", "cabbage", "carrot", "cauliflower", "cucumber", "eggplant", "garlic", "ginger",
             "green bean", "kale", "leek", "lemon", "lettuce", "lime", "mango", "mushroom", "onion", "orange",
             "parsnip", "pear", "potato", "raspberry", "spinach", "strawberry", "sugar snap pea", "sweet potato",
-            "tomato", "zucchini",
+            "tomato", "zucchini", "chanterelle", "dill", "parsley",
         ],
         .meatAndFish: [
             "beef", "beef chuck", "chicken breast", "chicken thigh", "cod", "ham", "lamb mince", "minced beef",
             "pollock", "pork tenderloin", "salmon", "shrimp", "smoked salmon", "turkey breast", "turkey mince",
+            "bacon", "pork chop", "pork loin", "smoked pork loin",
         ],
         .dairy: [
             "cheese", "cottage cheese", "creme fraiche", "egg", "feta", "halloumi", "milk", "oat drink", "parmesan",
             "quark", "skyr", "soy yogurt", "yogurt", "tofu", "tempeh", "soy mince", "hummus", "pesto",
-            "pickled herring",
+            "pickled herring", "butter", "cooking cream", "cream", "full-fat cheese", "full-fat creme fraiche",
+            "greek yogurt", "gorgonzola", "mozzarella", "sour cream",
         ],
         .frozen: ["frozen berries", "green pea", "edamame"],
     ]
@@ -411,6 +420,15 @@ enum WeeklyPrepEngine {
         return days <= 1 ? .soon : .fresh
     }
 
+    /// The box to eat from `fresh` (soonest eat-by first) under last
+    /// night's close: the one it picked while still good, else the
+    /// soonest. A close that chose "No box" offers none.
+    static func boxToEat(from fresh: [PrepBoxBatch], plan: EveningClose?) -> PrepBoxBatch? {
+        guard let plan else { return fresh.first }
+        guard let planned = plan.boxBatchID else { return nil }
+        return fresh.first { $0.id == planned } ?? fresh.first
+    }
+
     /// One box fewer; the batch goes when it is empty.
     static func removingOne(from batches: [PrepBoxBatch], id: UUID) -> [PrepBoxBatch] {
         batches.compactMap { batch -> PrepBoxBatch? in
@@ -449,6 +467,15 @@ enum WeeklyPrepEngine {
             result.append(PrepBoxBatch(id: UUID(), recipeID: batch.recipeID, cookedAt: batch.cookedAt, frozenAt: now, count: 1))
         }
         return result
+    }
+
+    /// Takes back `freezingOne` on `box`'s fridge batch: one box leaves the
+    /// frozen batch from the same cook and rejoins the fridge batch.
+    static func unfreezingOne(_ box: PrepBoxBatch, from batches: [PrepBoxBatch]) -> [PrepBoxBatch] {
+        guard !box.isFrozen, let frozen = batches.first(where: {
+            $0.isFrozen && $0.recipeID == box.recipeID && $0.cookedAt == box.cookedAt
+        }) else { return batches }
+        return returningOne(box, to: removingOne(from: batches, id: frozen.id))
     }
 
     /// Fridge boxes before frozen ones, each soonest-to-expire first.

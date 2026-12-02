@@ -51,7 +51,9 @@ struct AdaptiveTargetNote: View {
         .glassControl(
             .rect(cornerRadius: Spacing.cardCornerRadius),
             tint: AppColor.accentPrimary.opacity(0.10),
-            border: AppColor.accentPrimary.opacity(0.35)
+            border: AppColor.accentPrimary.opacity(0.35),
+            // A note, not a control: only its buttons act.
+            interactive: false
         )
     }
 }

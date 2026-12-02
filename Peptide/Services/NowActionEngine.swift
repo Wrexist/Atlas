@@ -11,7 +11,8 @@ enum NowActionEngine {
         /// Lunch is still open at 14:00. Stimulant medication blunts
         /// appetite, and this is where the day's protein usually goes.
         case eatNow(box: String?)
-        case weighIn
+        /// True while breakfast is still open, so "Before breakfast" holds.
+        case weighIn(beforeBreakfast: Bool)
         case checkIn
         case meal(MealCategory, box: String?, beforeDose: Bool)
         case dose(name: String, entryID: UUID)
@@ -109,6 +110,10 @@ enum NowActionEngine {
     static let maxActions = 3
     /// The evening close is due from here, and shows as next an hour before.
     static let closeDayMinute = 21 * 60
+    /// A dose still open this long after its time stops leading the row
+    /// and waits at the end: it may have been skipped on purpose, and it
+    /// can still be logged from there.
+    static let doseWindowMinutes = 3 * 60
 
     /// Each meal's window closes when the next one opens, the same hours
     /// `MealCategory.auto(for:)` files a meal under.
@@ -155,7 +160,7 @@ enum NowActionEngine {
 
         if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
             let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
-            add(.weighIn, planned: planned, dueFrom: planned - leadMinutes)
+            add(.weighIn(beforeBreakfast: breakfastOpen), planned: planned, dueFrom: planned - leadMinutes)
         }
         if !input.checkedIn {
             let planned = input.weighInMinute
@@ -183,7 +188,12 @@ enum NowActionEngine {
         }
 
         for dose in input.openDoses {
-            add(.dose(name: dose.name, entryID: dose.entryID), planned: dose.minute, dueFrom: dose.minute - leadMinutes)
+            let kind = Kind.dose(name: dose.name, entryID: dose.entryID)
+            if now < dose.minute + doseWindowMinutes {
+                add(kind, planned: dose.minute, dueFrom: dose.minute - leadMinutes)
+            } else {
+                add(kind, planned: nil, dueFrom: .max)
+            }
         }
 
         if input.isTrainingDay, !input.trainedToday, !input.workoutActive, now < workoutEnd {

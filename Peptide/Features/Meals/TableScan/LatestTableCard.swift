@@ -49,7 +49,7 @@ struct LatestTableCard: View {
             }
             .padding(Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassControl(.rect(cornerRadius: Spacing.cardCornerRadius))
+            .glassControl(.rect(cornerRadius: Spacing.cardCornerRadius), interactive: false)
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .ignore)

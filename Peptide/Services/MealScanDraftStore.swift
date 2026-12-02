@@ -16,6 +16,9 @@ struct MealScanDraft: Codable, Equatable {
     var insight: ScanInsight?
     /// Nil in drafts saved before the flag existed.
     var categoryPickedByHand: Bool?
+    /// What the log taught the scanner, so an Undo after a relaunch still
+    /// takes it back. Nil in drafts saved before it was kept.
+    var recordedCorrections: [ScanCorrectionMemory.Recorded]?
 }
 
 #if DEBUG

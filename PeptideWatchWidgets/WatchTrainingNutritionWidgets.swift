@@ -147,6 +147,10 @@ struct WatchWorkoutEntryView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 6)
                         .widgetAccentable()
+                } else if workout.totalSets == 0 {
+                    Image(systemName: "dumbbell.fill")
+                        .font(.title3)
+                        .widgetAccentable()
                 } else {
                     VStack(spacing: -2) {
                         Text("\(workout.completedSets)")
@@ -180,7 +184,7 @@ struct WatchWorkoutEntryView: View {
     private var rectangular: some View {
         if let workout = entry.workout {
             VStack(alignment: .leading, spacing: 1) {
-                Label(workout.name.isEmpty ? String(localized: "Workout") : workout.name,
+                Label(workoutName(workout),
                       systemImage: "figure.strengthtraining.traditional")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(WatchPalette.training)
@@ -230,7 +234,11 @@ struct WatchWorkoutEntryView: View {
     @ViewBuilder
     private var inline: some View {
         if let workout = entry.workout {
-            Text("\(workout.completedSets)/\(workout.totalSets) sets · \(workout.name.isEmpty ? String(localized: "Workout") : workout.name)")
+            if workout.totalSets == 0 {
+                Text(workoutName(workout))
+            } else {
+                Text("\(workout.completedSets)/\(workout.totalSets) sets · \(workoutName(workout))")
+            }
         } else if entry.synced {
             Text("\(entry.training?.workoutsThisWeek ?? 0) days trained this week")
         } else {
@@ -245,8 +253,15 @@ struct WatchWorkoutEntryView: View {
         return min(1, Double(workout.completedSets) / Double(workout.totalSets))
     }
 
+    private func workoutName(_ workout: WatchWorkoutSnapshot) -> String {
+        workout.name.isEmpty ? String(localized: "Workout") : workout.name
+    }
+
     /// "Bench Press · 5/12 sets": what's on the bar, then how far through.
+    /// A quick workout started on the Watch has no sets until the first
+    /// exercise is added, so it says that rather than "0/0 sets".
     private func detail(_ workout: WatchWorkoutSnapshot) -> String {
+        guard workout.totalSets > 0 else { return String(localized: "No exercises yet") }
         let sets = String(localized: "\(workout.completedSets)/\(workout.totalSets) sets")
         guard let exercise = workout.upNext?.exercise.name else { return sets }
         return "\(exercise) · \(sets)"
@@ -264,6 +279,7 @@ struct WatchWorkoutEntryView: View {
             return String(localized: "\(entry.training?.workoutsThisWeek ?? 0) days trained this week")
         }
         if workout.isPaused { return String(localized: "Workout paused") }
+        if workout.totalSets == 0 { return String(localized: "No exercises yet") }
         if restInterval != nil { return String(localized: "Resting, \(workout.completedSets) of \(workout.totalSets) sets done") }
         return String(localized: "\(workout.completedSets) of \(workout.totalSets) sets done")
     }
@@ -347,7 +363,7 @@ struct WatchNutritionEntryView: View {
             if let nutrition = entry.nutrition {
                 ring(nutrition.calorieProgress, color: WatchPalette.calories, inset: 3)
                 ring(nutrition.proteinProgress, color: WatchPalette.protein, inset: 9)
-                Text(nutrition.caloriesToday, format: .number.notation(.compactName))
+                Text(nutrition.caloriesToday, format: .number)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, 13)

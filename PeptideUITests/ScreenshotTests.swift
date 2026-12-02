@@ -32,6 +32,10 @@ final class ScreenshotTests: XCTestCase {
     /// test target cannot read. Flip both together.
     private static let paywallEnabled = false
 
+    /// The bench press as rows and the detail title show it
+    /// (`Exercise.displayName`); the search still takes the dataset name.
+    private static let benchDisplay = "Barbell Bench Press (Medium Grip)"
+
     override func tearDown() {
         app = nil
         super.tearDown()
@@ -531,7 +535,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(search.waitForExistence(timeout: 10))
             search.tap()
             search.typeText("Barbell Bench Press - Medium Grip")
-            let exercise = app.staticTexts["Barbell Bench Press - Medium Grip"].firstMatch
+            let exercise = app.staticTexts[Self.benchDisplay].firstMatch
             XCTAssertTrue(exercise.waitForExistence(timeout: 10))
             exercise.tap()
             let commit = app.buttons["Add (1)"]
@@ -1292,13 +1296,13 @@ final class ScreenshotTests: XCTestCase {
             search.typeText("Barbell Bench Press - Medium Grip\n")
             // Rows combine their children, so match the row button by label prefix.
             let exercise = app.buttons.matching(
-                NSPredicate(format: "label BEGINSWITH %@", "Barbell Bench Press - Medium Grip")
+                NSPredicate(format: "label BEGINSWITH %@", Self.benchDisplay)
             ).firstMatch
             XCTAssertTrue(exercise.waitForExistence(timeout: 10))
             exercise.tap()
             // The title sits right above the showcase card; position by
             // frame (headings can report isHittable == false).
-            let heading = app.staticTexts["Barbell Bench Press - Medium Grip"].firstMatch
+            let heading = app.staticTexts[Self.benchDisplay].firstMatch
             scrollOnScreen(heading)
             // Lift the card to the top so the whole figure clears the tab bar.
             drag(by: -min(heading.frame.minY - 110, 280))
@@ -1474,24 +1478,18 @@ final class ScreenshotTests: XCTestCase {
     /// name. The Biology tab additionally opens the paywall — see
     /// `capturePaywall`.
     ///
-    /// Two different first-launch overlays can appear at any point in
-    /// this sequence, neither gated on a specific screen:
+    /// First-launch overlays can appear at any point in this sequence,
+    /// none gated on a specific screen. The list of them lives on
+    /// `XCUIApplication.dismissOverlaysIfNeeded()`.
     ///
-    /// - A system permission alert (notifications, HealthKit, camera).
-    /// - `HomeView`'s `CycleMilestonePromptSheet` ("Share your week 1
-    ///   snapshot?"), triggered by `CycleMilestoneService` once the demo
-    ///   protocol's seeded start date crosses the day-7 mark. It's a
-    ///   `.sheet`, not an `.alert`, and its "Not now" `GlassButton` sits
-    ///   low enough on screen to overlap the tab bar.
-    ///
-    /// Left unhandled, either one silently absorbs the *next* tap instead
+    /// Left unhandled, any of them silently absorbs the *next* tap instead
     /// of blocking it (the control underneath still receives touches, or
     /// the tap lands on the overlay's own button by screen-position
     /// coincidence), so a tab switch silently no-ops or the overlay
     /// dismisses one tap later than expected — pushing every subsequent
     /// screenshot's label out of sync with what's actually on screen, and
     /// dropping the last tab (and the paywall step) off the end entirely.
-    /// `app.dismissOverlaysIfNeeded()` clears both before they can do that.
+    /// `app.dismissOverlaysIfNeeded()` clears them before they can do that.
     private func captureAllTabs(prefix: String) {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
         app.dismissOverlaysIfNeeded()

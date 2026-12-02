@@ -233,13 +233,13 @@ struct ProfileCustomizationSheet: View {
                             UIApplication.shared.open(url)
                         }
                     },
-                    secondaryButton: .cancel(Text("Use Library")) {
+                    secondaryButton: .cancel(Text("Use library")) {
                         isShowingLibrary = true
                     }
                 )
             case .restricted:
                 Alert(
-                    title: Text("Camera Unavailable"),
+                    title: Text("Camera unavailable"),
                     message: Text("The camera is restricted on this device. Pick from your library or choose a preset avatar."),
                     dismissButton: .default(Text("OK"))
                 )

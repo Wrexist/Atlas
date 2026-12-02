@@ -60,18 +60,24 @@ struct EmptyStateView: View {
                 heroMedallion
 
                 VStack(spacing: Spacing.sm) {
+                    // A two-word headline stops at AX1 so it doesn't
+                    // break into a column of single words.
                     Text(title)
                         .font(AppFont.title2)
                         .fontWeight(.semibold)
                         .foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
+                    // Capped with the title so the body never outgrows
+                    // the headline above it.
                     Text(message)
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
                 .padding(.horizontal, Spacing.sm)
                 .accessibilityElement(children: .combine)
@@ -85,6 +91,10 @@ struct EmptyStateView: View {
                     ) {
                         action.perform()
                     }
+                    // Stops below the accessibility sizes so the CTA keeps
+                    // its icon and one or two lines instead of a wall of
+                    // text; the message above still scales all the way.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .padding(.top, Spacing.xs)
                 }
 

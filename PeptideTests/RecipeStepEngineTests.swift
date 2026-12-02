@@ -35,6 +35,16 @@ final class RecipeStepEngineTests: XCTestCase {
         XCTAssertEqual(RecipeStepEngine.timers(in: "Rest for ½ hour.").map(\.seconds), [1800])
     }
 
+    func test_timers_moreMinutesInEnglish_readsAsTimer() {
+        XCTAssertEqual(RecipeStepEngine.timers(in: "Add the vegetables and fry 3 more minutes.").map(\.seconds), [180])
+        XCTAssertEqual(RecipeStepEngine.timers(in: "Simmer for five more minutes.").map(\.seconds), [300])
+    }
+
+    func test_timers_swedishDefinitePlural_readsAsTimer() {
+        XCTAssertEqual(RecipeStepEngine.timers(in: "Lägg in laxen de sista 12–15 minuterna.").map(\.seconds), [720])
+        XCTAssertEqual(RecipeStepEngine.timers(in: "Rör ner spenaten de sista tre minuterna.").map(\.seconds), [180])
+    }
+
     // MARK: - Ingredients
 
     func test_ingredients_swedishInflectedAndCompound_match() {
@@ -96,6 +106,25 @@ final class RecipeStepEngineTests: XCTestCase {
         XCTAssertEqual(CookingTimers.clock(245), "4:05")
         XCTAssertEqual(CookingTimers.clock(3750), "1:02:30")
         XCTAssertEqual(CookingTimers.clock(-3), "0:00")
+    }
+
+    func test_steps_fishButterYogurtAndBeefDinners_listEveryIngredientInBothLanguages() throws {
+        let ids = [
+            "prep-saithe-mustard-cream-potatoes", "prep-salmon-potato-gratin-dill", "prep-beef-potato-gratin",
+            "prep-chicken-gyros-tzatziki-rice", "prep-lemon-chicken-thighs-potatoes-tzatziki",
+            "prep-beef-kebab-rice-garlic-sauce", "prep-greek-beef-patties-tzatziki-potatoes",
+            "prep-beef-stroganoff-rice",
+        ]
+        for id in ids {
+            let recipe = try XCTUnwrap(RecipeLibraryEngine.bundled.first { $0.id == id })
+            for identifier in ["en", "sv"] {
+                let locale = Locale(identifier: identifier)
+                let listed = Set(RecipeStepEngine.steps(for: recipe, servings: recipe.servings, locale: locale)
+                    .flatMap { $0.ingredients.map(\.name) })
+                let missing = recipe.ingredients.map { $0.displayName(locale: locale) }.filter { !listed.contains($0) }
+                XCTAssertEqual(missing, [], "\(id) (\(identifier))")
+            }
+        }
     }
 
     private func ingredientsByStep(_ id: String) throws -> [[String]] {

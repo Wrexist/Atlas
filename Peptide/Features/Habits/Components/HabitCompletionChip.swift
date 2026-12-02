@@ -22,6 +22,9 @@ struct HabitCompletionChip: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Off on a past day that can no longer be logged; the explicit
+    /// colours below wouldn't dim on their own.
+    @Environment(\.isEnabled) private var isEnabled
     @State private var completionTrigger = 0
 
     var body: some View {
@@ -79,6 +82,7 @@ struct HabitCompletionChip: View {
             .overlay(
                 Capsule().strokeBorder(isCompleted ? habit.tint.opacity(0.4) : AppColor.glassBorder, lineWidth: 0.5)
             )
+            .opacity(isEnabled ? 1 : 0.45)
             .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.95))

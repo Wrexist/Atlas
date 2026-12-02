@@ -77,7 +77,10 @@ struct TrackCalendarSection: View {
             )
         }
         .sheet(item: $editingEntry) { entry in
-            DoseLoggingSheet(entry: entry) { actualDose, actualTime, site, notes in
+            DoseLoggingSheet(
+                entry: entry,
+                lastInjectionSite: entry.lastInjectionSite(in: dataStore.entries)
+            ) { actualDose, actualTime, site, notes in
                 dataStore.logDose(
                     entryId: entry.id,
                     actualDose: actualDose,

@@ -104,6 +104,11 @@ struct HabitsView: View {
                                     } label: {
                                         Label("Remove one", systemImage: "minus.circle")
                                     }
+                                    Button(role: .destructive) {
+                                        resetCount(row.habit)
+                                    } label: {
+                                        Label("Reset count", systemImage: "arrow.counterclockwise")
+                                    }
                                 }
                                 Button {
                                     editing = .existing(row.habit)
@@ -229,6 +234,15 @@ struct HabitsView: View {
         }
     }
 
+    /// Clears today's count in one step, as the same habit's chip on
+    /// Today does, with the same Undo toast.
+    private func resetCount(_ habit: Habit) {
+        let today = Date()
+        lastHabitTap = HabitTapUndo.record(habit, on: today, in: dataStore) {
+            dataStore.setHabitEntry(habitId: habit.id, date: today, value: 0)
+        }
+    }
+
     /// The editor shows the habit's half-year heatmap and stats; the
     /// list rows stay a checklist.
     private func history(for habit: Habit) -> HabitEditSheet.History? {
@@ -242,7 +256,9 @@ struct HabitsView: View {
         let next = habits.map { habit in
             let summary = HabitsService.summary(for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays)
             let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
-            let days = HabitsService.heatmap(for: habit, entries: entries, dayCount: 182)
+            let days = HabitsService.heatmap(
+                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays, dayCount: 182
+            )
             let columns = HabitsService.heatmapColumns(from: days)
             return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)
         }
@@ -258,8 +274,10 @@ struct HabitsView: View {
     private func habitsSummaryHeader(rows: [Row]) -> some View {
         let due = rows.filter { $0.summary.isDueToday }.count
         let done = rows.filter { $0.summary.isDueToday && $0.summary.isCompletedToday }.count
-        // Weekly habits count weeks; the header's figure is days.
+        // Weekly habits count weeks; the header's figure is days, with the
+        // best week streak standing in when no day streak runs.
         let best = rows.filter { !$0.habit.schedule.countsStreakInWeeks }.map(\.summary.currentStreak).max() ?? 0
+        let bestWeeks = rows.filter { $0.habit.schedule.countsStreakInWeeks }.map(\.summary.currentStreak).max() ?? 0
         let progress = due > 0 ? min(1, Double(done) / Double(due)) : 0
 
         return HStack(spacing: Spacing.lg) {
@@ -279,7 +297,7 @@ struct HabitsView: View {
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                        Text("today")
+                        Text("done")
                             .font(AppFont.badgeSmall)
                             .foregroundStyle(AppColor.textTertiary)
                     }
@@ -302,6 +320,15 @@ struct HabitsView: View {
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
                     }
+                } else if bestWeeks > 0 {
+                    HStack(spacing: Spacing.xs) {
+                        Image(systemName: "flame.fill")
+                            .font(AppFont.scaled(13, weight: .semibold))
+                            .foregroundStyle(AppColor.streak)
+                        Text("\(bestWeeks) week streak")
+                            .font(AppFont.headline)
+                            .foregroundStyle(AppColor.textPrimary)
+                    }
                 } else {
                     Text("Build your streak")
                         .font(AppFont.headline)
@@ -314,14 +341,16 @@ struct HabitsView: View {
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(summaryAccessibilityLabel(done: done, due: due, best: best))
+        .accessibilityLabel(summaryAccessibilityLabel(done: done, due: due, best: best, bestWeeks: bestWeeks))
     }
 
-    private func summaryAccessibilityLabel(done: Int, due: Int, best: Int) -> Text {
+    private func summaryAccessibilityLabel(done: Int, due: Int, best: Int, bestWeeks: Int) -> Text {
         let today = due > 0
             ? Text("\(done) of ^[\(due) habit](inflect: true) done today")
             : Text("No habits due today")
-        let streak = best > 0 ? Text(", ^[\(best) day](inflect: true) streak") : Text(verbatim: "")
+        let streak = best > 0
+            ? Text(", ^[\(best) day](inflect: true) streak")
+            : bestWeeks > 0 ? Text(", ^[\(bestWeeks) week](inflect: true) streak") : Text(verbatim: "")
         return today + streak
     }
 

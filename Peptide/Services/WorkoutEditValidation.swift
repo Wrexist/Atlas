@@ -40,26 +40,33 @@ enum WorkoutEditValidation {
         for entry in draft.exercises {
             let name = ExerciseLibrary.shared.displayName(for: entry.exerciseID)
             for set in entry.sets where set != originalSets[set.id] {
-                if let message = issue(in: set, exerciseName: name) { return message }
+                // Numbered among the working sets, as the editor's rows are.
+                if let message = issue(in: set, number: entry.workingNumber(of: set), exerciseName: name) {
+                    return message
+                }
             }
         }
         return nil
     }
 
-    private static func issue(in set: SetEntry, exerciseName name: String) -> String? {
+    /// `number` is the set's working-set number, nil for a warm-up.
+    private static func issue(in set: SetEntry, number: Int?, exerciseName name: String) -> String? {
         switch set.measurement?.kind {
         case .timed:
             if set.completed && !((set.measurement?.seconds).map { $0.isFinite && $0 > 0 } ?? false) {
-                return String(localized: "\(name), set \(set.index): enter a duration greater than zero.")
+                return number.map { String(localized: "\(name), set \($0): enter a duration greater than zero.") }
+                    ?? String(localized: "\(name), warm-up set: enter a duration greater than zero.")
             }
         case .distance:
             if set.completed && !((set.measurement?.meters).map { $0.isFinite && $0 > 0 } ?? false) {
-                return String(localized: "\(name), set \(set.index): enter a distance greater than zero.")
+                return number.map { String(localized: "\(name), set \($0): enter a distance greater than zero.") }
+                    ?? String(localized: "\(name), warm-up set: enter a distance greater than zero.")
             }
         default:
             if !set.weightKg.isFinite || !SetEntryLimits.weightKg.contains(set.weightKg)
                 || !SetEntryLimits.reps.contains(set.reps) {
-                return String(localized: "\(name), set \(set.index): enter a valid load and repetition count.")
+                return number.map { String(localized: "\(name), set \($0): enter a valid load and repetition count.") }
+                    ?? String(localized: "\(name), warm-up set: enter a valid load and repetition count.")
             }
         }
         return nil

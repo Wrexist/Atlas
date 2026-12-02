@@ -76,10 +76,15 @@ struct HomeView: View {
     /// personal-range envelopes. Same refresh cadence as the hero
     /// trio so a freshly-synced HealthKit write updates both at once.
     @State private var healthRange: HealthRangeService.Snapshot = .init(hrv: nil, rhr: nil, sleep: nil)
-    /// Drives the Bevel-style "Sync Complete" toast. Set true after
+    /// Drives the Bevel-style "Sync complete" toast. Set true after
     /// each successful refresh of the hero + health-range snapshots
     /// so the user gets visible confirmation the dashboard is fresh.
     @State private var showSyncToast = false
+    /// The Now card's one-tap prep box, until its toast's Undo goes.
+    @State private var prepBoxMealID: UUID?
+    @State private var showPrepBoxToast = false
+    @State private var prepBoxToastMessage: LocalizedStringResource = ""
+    @State private var prepBoxToastID = 0
     @State private var lastHabitTap: HabitTapUndo?
     /// The first successful range build of a HomeView only fills an
     /// empty snapshot — that's a launch, not a sync worth announcing.
@@ -124,6 +129,24 @@ struct HomeView: View {
     private struct DerivedKey: Equatable {
         let revision: Int
         let dayOffset: Int
+    }
+
+    /// What the Now card reads from stores that don't bump the
+    /// DataStore revision: the fridge's boxes and the startable routines.
+    /// A box thrown out or a routine renamed re-plans the card.
+    private struct NowSourcesKey: Equatable {
+        let boxes: [PrepBoxBatch]
+        let routines: [UUID: String]
+    }
+
+    private var nowSourcesKey: NowSourcesKey {
+        NowSourcesKey(
+            boxes: WeeklyPrepStore.shared.boxes,
+            routines: Dictionary(
+                startableRoutines().map { ($0.id, $0.name) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        )
     }
 
     private struct StepsKey: Equatable {
@@ -270,6 +293,9 @@ struct HomeView: View {
             trainedToday: workoutSummary.count > 0,
             weekTrainedDays: shownDay.weekTrainedDays,
             steps: steps(on: day),
+            // Last night's "Rest day" or "Train" is today's plan, for the
+            // checklist and Movement as for the Now card.
+            plannedRestDay: isViewingToday ? EveningClose.plan(for: reference)?.isRestDay : nil,
             now: reference
         )
         let next = DerivedToday(
@@ -708,6 +734,13 @@ struct HomeView: View {
                         presentationID: waterToastID
                     )
                     HabitTapUndoToast(lastTap: $lastHabitTap)
+                    SyncToast(
+                        isShowing: $showPrepBoxToast,
+                        message: prepBoxToastMessage,
+                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                        action: .init(label: "Undo", perform: undoPrepBox),
+                        presentationID: prepBoxToastID
+                    )
                 }
                 .padding(.top, Spacing.sm)
             }
@@ -717,6 +750,7 @@ struct HomeView: View {
             .task(id: DerivedKey(revision: dataStore.revision, dayOffset: dayOffset)) {
                 refreshDerived()
             }
+            .onChange(of: nowSourcesKey) { refreshDerived() }
             // Refetch steps for a newly browsed day and once Health connects.
             // Today's count keeps moving while the screen stays open, so it
             // is re-read every few minutes; past days are final.
@@ -1422,10 +1456,10 @@ struct HomeView: View {
         // Last night's close is today's plan; tonight's holds the bedtime.
         let plan = EveningClose.plan(for: now)
         let tonight = EveningClose.closed(on: now)
-        let isTrainingDay = plan.map { !$0.isRestDay } ?? checklist.isTrainingDay
-        let boxes = freshBoxes(on: now)
-        // A plan's "No box", or a box since eaten, suggests none.
-        let box = (plan.map { plan in boxes.first { $0.id == plan.boxBatchID } } ?? boxes.first).map(\.name)
+        let isTrainingDay = checklist.isTrainingDay
+        // The same box a tap on the row eats; a plan's "No box" suggests none.
+        let prep = WeeklyPrepStore.shared
+        let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: locale) }
         return NowActionEngine.Input(
             checkedIn: dataStore.outcome(for: now) != nil,
             weighedIn: checklist.weightTodayKg != nil,
@@ -1459,10 +1493,12 @@ struct HomeView: View {
     /// The routine picked in last night's close when it can still be
     /// started, else the rotation's next.
     private func todaysRoutine(planned id: UUID?) -> NowActionEngine.Routine? {
-        if let id, let routine = startableRoutines().first(where: { $0.id == id }) {
-            return NowActionEngine.Routine(id: routine.id, name: routine.name, isPlanned: true)
-        }
-        return nextRoutine().map { NowActionEngine.Routine(id: $0.id, name: $0.name) }
+        TrainOverviewView.todaysRoutine(
+            planned: id,
+            from: RoutineStore.shared.routines,
+            history: dataStore.finishedWorkoutHistory()
+        )
+        .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
     }
 
     private func startableRoutines() -> [Routine] {
@@ -1514,6 +1550,8 @@ struct HomeView: View {
             defaultBedtime: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
         ) { close in
             close.save()
+            // A rest day picked for tomorrow drops its workout reminder.
+            Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
         }
     }
 
@@ -1535,10 +1573,10 @@ struct HomeView: View {
         switch kind {
         case .resumeWorkout:
             appState.selectedTab = .train
-        case .eatNow:
-            openMealScan(.lunch)
-        case .meal(let category, _, _):
-            openMealScan(category)
+        case .eatNow(let box):
+            if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
+        case .meal(let category, let box, _):
+            if box == nil { openMealScan(category) } else { eatPrepBox(as: category) }
         case .protein:
             openMealScan(nil)
         case .weighIn:
@@ -1564,6 +1602,29 @@ struct HomeView: View {
         case .bedtime:
             acknowledgeBedtime()
         }
+    }
+
+    /// The row named a prep box, so the tap eats it, with Undo, instead
+    /// of photographing a dish Atlas already knows. A box gone since the
+    /// card was planned opens the scanner instead.
+    private func eatPrepBox(as category: MealCategory) {
+        guard let entry = WeeklyPrepStore.shared.eatPlannedBox(as: category, into: dataStore, locale: locale) else {
+            openMealScan(category)
+            return
+        }
+        Haptics.success()
+        prepBoxMealID = entry.id
+        prepBoxToastMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        prepBoxToastID += 1
+        showPrepBoxToast = true
+    }
+
+    /// Deleting the meal puts its box back in the fridge.
+    private func undoPrepBox() {
+        guard let id = prepBoxMealID else { return }
+        prepBoxMealID = nil
+        dataStore.unlogMealEntry(id: id)
+        Haptics.impact(.light)
     }
 
     private func openMealScan(_ category: MealCategory?) {
@@ -1784,7 +1845,7 @@ struct HomeView: View {
         }
         let previous = healthRange
         healthRange = await HealthRangeService.build()
-        // "Sync Complete" only when the refresh brought something new.
+        // "Sync complete" only when the refresh brought something new.
         // Firing on any non-empty result announced a sync on every tab
         // return, and stacked on top of an achievement toast.
         let hasData = healthRange.hrv != nil || healthRange.rhr != nil || healthRange.sleep != nil
@@ -1861,16 +1922,23 @@ struct HomeView: View {
         }
     }
 
-    /// Monday's recap of the week just finished: the cached one, or —
-    /// when Today wasn't opened on Sunday — one generated for that week
-    /// now. Nothing shows if the week had too little to recap.
+    /// Monday's recap of the week just finished: the cached one while
+    /// it still matches that week, or one generated for it now. Nothing shows if the week had too little to recap.
     private func loadLastWeekRecap(dayInWeek: Date) async {
         let service = WeeklySummaryService.shared
         guard service.isAvailable(profile: dataStore.profile) else {
             weeklySummaryState = nil
             return
         }
-        if let cached = service.cached(in: dataStore.profile, for: dayInWeek) {
+        // A summary written on Sunday predates that evening's doses, so
+        // it is reused only while the finished week still reads the same.
+        if let cached = service.cachedIfFresh(
+            profile: dataStore.profile,
+            protocols: dataStore.protocols,
+            entries: dataStore.entries,
+            workoutDates: dataStore.recentWorkoutDates(),
+            referenceDate: dayInWeek
+        ) {
             weeklySummaryState = .ready(cached)
             return
         }

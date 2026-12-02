@@ -29,7 +29,7 @@ struct AvatarPresetPickerSheet: View {
                 .padding(Spacing.lg)
             }
             .background(AppColor.background)
-            .navigationTitle("Choose Avatar")
+            .navigationTitle("Choose avatar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -16,7 +16,7 @@ struct ExportSection: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 HStack {
-                    Label("Data Export", systemImage: "square.and.arrow.up")
+                    Label("Data export", systemImage: "square.and.arrow.up")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
                     if !isPro {
@@ -66,21 +66,24 @@ struct ExportSection: View {
     }
 
     /// The protocol CSV is empty for anyone not running a protocol, so it
-    /// only shows for those who are.
+    /// only shows for those who are. The buttons share the row equally
+    /// rather than hugging their titles and leaving a ragged gap.
     @ViewBuilder
     private var primaryExports: some View {
         if !dataStore.protocols.isEmpty {
-            GlassButton(title: "CSV", icon: "tablecells", style: .secondary) {
+            GlassButton(title: "CSV", icon: "tablecells", style: .secondary, fillsRow: true) {
                 isPro ? exportCSV() : (showPaywall = true)
             }
         }
 
-        GlassButton(title: isPreparingBackup ? "Preparing…" : "Backup", icon: "externaldrive.fill", style: .secondary) {
+        GlassButton(title: isPreparingBackup ? "Preparing…" : "Backup", icon: "externaldrive.fill", style: .secondary,
+                    fillsRow: true) {
             isPro ? exportJSON() : (showPaywall = true)
         }
         .disabled(isPreparingBackup)
 
-        GlassButton(title: isPreparingPDF ? "Preparing…" : "PDF", icon: "doc.richtext", style: .secondary) {
+        GlassButton(title: isPreparingPDF ? "Preparing…" : "PDF", icon: "doc.richtext", style: .secondary,
+                    fillsRow: true) {
             isPro ? exportPDF() : (showPaywall = true)
         }
         .disabled(isPreparingPDF)
@@ -238,37 +241,18 @@ struct ExportSection: View {
         share(ExportService.shared.writeCSV(csv, filename: "atlas-checkins-\(dateStamp).csv"))
     }
 
-    /// Snapshots the value types here, then encodes off the main thread:
-    /// years of workout history otherwise froze the screen mid-tap.
+    /// Gathers the stores here, then encodes off the main thread: years
+    /// of workout history otherwise froze the screen mid-tap.
     private func exportJSON() {
         let service = ExportService.shared
-        let protocols = dataStore.protocols
-        let entries = dataStore.entries
-        let profile = dataStore.profile
-        let workoutSessions = dataStore.allWorkoutSessionsForBackup()
-        let routines = dataStore.routinesForBackup()
-        let customExercises = dataStore.customExercisesForBackup()
-        let personalRecords = dataStore.personalRecordsForBackup()
-        let customPeptides = dataStore.customPeptides
-        let fasts = SwiftDataRepository.shared.loadFasts()
-        let healthWeightIDs = SwiftDataRepository.shared.healthWeightImportIDs(in: profile)
-        let deviceLocal = DeviceLocalBackup.current()
         isPreparingBackup = true
         Task {
+            // Right after a cold launch the older entries are still
+            // loading; an export taken then would leave them out.
+            await dataStore.awaitEntryBackfill()
+            let backup = AppBackup.current(from: dataStore, exportDate: Date())
             let data = await Task.detached(priority: .userInitiated) {
-                service.exportFullBackup(
-                    protocols: protocols,
-                    entries: entries,
-                    profile: profile,
-                    workoutSessions: workoutSessions,
-                    routines: routines,
-                    customExercises: customExercises,
-                    personalRecords: personalRecords,
-                    customPeptides: customPeptides,
-                    fasts: fasts,
-                    healthWeightIDs: healthWeightIDs,
-                    deviceLocal: deviceLocal
-                )
+                service.encodeFullBackup(backup)
             }.value
             isPreparingBackup = false
             guard let data else {

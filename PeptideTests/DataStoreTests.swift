@@ -62,6 +62,21 @@ final class DataStoreTests: XCTestCase {
         XCTAssertFalse(store.entries.contains { $0.protocolId == protocolId })
     }
 
+    func test_deleteProtocol_removesItsJournalNotesOnly() {
+        guard let proto = store.protocols.first else {
+            XCTFail("No protocols in store")
+            return
+        }
+        let otherID = UUID()
+        store.saveProtocolNote(ProtocolNote(protocolID: proto.id, body: "Felt flat"))
+        store.saveProtocolNote(ProtocolNote(protocolID: otherID, body: "Keep"))
+
+        store.deleteProtocol(id: proto.id)
+
+        XCTAssertTrue(store.protocolNotes(for: proto.id).isEmpty)
+        XCTAssertEqual(store.protocolNotes(for: otherID).map(\.body), ["Keep"])
+    }
+
     func test_updateProtocolStatus_changesStatus() {
         guard let proto = store.protocols.first(where: { $0.status == .active }) else {
             XCTFail("No active protocols")
@@ -110,6 +125,33 @@ final class DataStoreTests: XCTestCase {
         XCTAssertFalse(store.entries.contains {
             $0.protocolId == proto.id && calendar.isDateInToday($0.date) && !$0.isLogged
         })
+    }
+
+    func test_movePeptideAfterTodaysDose_destinationDoesNotShowItDueAgain() {
+        let schedule = ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["8:00 AM"])
+        let source = PeptideProtocol(
+            id: UUID(), name: "Source", peptides: [MockPeptides.bpc157], schedule: schedule,
+            cycleLengthWeeks: 4, startDate: Calendar.current.startOfDay(for: Date()), status: .active, notes: ""
+        )
+        let destination = PeptideProtocol(
+            id: UUID(), name: "Destination", peptides: [], schedule: schedule,
+            cycleLengthWeeks: 4, startDate: Calendar.current.startOfDay(for: Date()), status: .active, notes: ""
+        )
+        store.addProtocol(source)
+        store.addProtocol(destination)
+        guard let taken = store.entries.first(where: {
+            $0.protocolId == source.id && Calendar.current.isDateInToday($0.date)
+        }) else {
+            XCTFail("No dose today")
+            return
+        }
+        store.logDose(entryId: taken.id, actualDose: nil, actualTime: nil, injectionSite: nil, notes: "")
+
+        XCTAssertTrue(store.addPeptide(MockPeptides.bpc157, toProtocolId: destination.id))
+
+        XCTAssertFalse(store.entries.contains {
+            $0.protocolId == destination.id && Calendar.current.isDateInToday($0.date)
+        }, "The dose taken under the source must not come back as due")
     }
 
     func test_setPeptideSchedule_doseWithoutCustomSchedule_reachesTodaysDoses() {
@@ -220,6 +262,59 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(updated?.startDate, Calendar.current.startOfDay(for: Date()))
     }
 
+    func test_restartProtocol_everyThreeDaysOffCadence_dosesStartToday() {
+        for other in store.protocols {
+            store.updateProtocolStatus(id: other.id, to: .paused)
+        }
+        let today = Calendar.current.startOfDay(for: Date())
+        let finished = PeptideProtocol(
+            id: UUID(),
+            name: "Every three days",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(
+                daysOfWeek: [], timesPerDay: 1, preferredTimes: ["12:00 AM"],
+                intervalDays: 3, intervalAnchor: Calendar.current.date(byAdding: .day, value: -4, to: today)!
+            ),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.date(byAdding: .day, value: -4, to: today)!,
+            status: .completed,
+            notes: ""
+        )
+        store.addProtocol(finished)
+
+        XCTAssertTrue(store.restartProtocol(id: finished.id))
+
+        XCTAssertTrue(store.entries.contains {
+            $0.protocolId == finished.id && Calendar.current.isDateInToday($0.date)
+        })
+    }
+
+    func test_restartProtocol_completedEarlierToday_bringsBackTheRestOfTheDay() {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Twice daily",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 2, preferredTimes: ["12:00 AM", "11:59 PM"]),
+            cycleLengthWeeks: 4,
+            startDate: Calendar.current.date(byAdding: .day, value: -3, to: Date())!,
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        let todays = { self.store.entries.filter { $0.protocolId == proto.id && Calendar.current.isDateInToday($0.date) } }
+        guard let first = todays().min(by: { $0.date < $1.date }) else {
+            XCTFail("No dose today")
+            return
+        }
+        store.logDose(entryId: first.id, actualDose: nil, actualTime: nil, injectionSite: nil, notes: "")
+        store.updateProtocolStatus(id: proto.id, to: .completed)
+
+        XCTAssertTrue(store.restartProtocol(id: proto.id))
+
+        XCTAssertEqual(todays().count, 2)
+        XCTAssertEqual(todays().filter(\.completed).map(\.id), [first.id])
+    }
+
     func test_restartProtocol_activeProtocolAtFreeCap_restartsCycle() throws {
         StoreService.paywallEnabled = true
         defer { StoreService.paywallEnabled = false }
@@ -243,6 +338,20 @@ final class DataStoreTests: XCTestCase {
                       "Restarting an already-active protocol doesn't raise the active count")
         let updated = store.protocols.first { $0.id == ended.id }
         XCTAssertEqual(updated?.startDate, Calendar.current.startOfDay(for: Date()))
+    }
+
+    func test_totalHabitCompletions_partialAndDuplicateDays_countOnlyFinishedDays() {
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 8)
+        let now = Date()
+        let earlier = Calendar.current.date(byAdding: .day, value: -1, to: now)!
+        store.profile.habits = [water]
+        store.profile.habitEntries = [
+            HabitEntry(habitId: water.id, date: now, value: 1),
+            HabitEntry(habitId: water.id, date: earlier, value: 8),
+            HabitEntry(habitId: water.id, date: earlier, value: 8),
+        ]
+
+        XCTAssertEqual(store.totalHabitCompletions, 1)
     }
 
     // MARK: - Entry Management
@@ -601,10 +710,19 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(countAfterFirst, countAfterSecond)
     }
 
+    /// Noon today, so an activation pinned to it and one a day later never
+    /// straddle midnight however long the test runs. `Calendar.current`
+    /// because that is the calendar `handleAppActivation` keys its
+    /// revision day on.
+    private func activationNoon() throws -> Date {
+        try XCTUnwrap(Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()))
+    }
+
     func test_handleAppActivation_afterDayChange_incrementsRevision() throws {
-        store.handleAppActivation()
+        let now = try activationNoon()
+        store.handleAppActivation(now: now)
         let before = store.revision
-        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: now))
 
         store.handleAppActivation(now: tomorrow)
 
@@ -613,9 +731,10 @@ final class DataStoreTests: XCTestCase {
     }
 
     func test_handleAppActivation_afterDayChange_incrementsTrainingRevision() throws {
-        store.handleAppActivation()
+        let now = try activationNoon()
+        store.handleAppActivation(now: now)
         let before = store.trainingRevision
-        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: now))
 
         store.handleAppActivation(now: tomorrow)
 
@@ -623,11 +742,12 @@ final class DataStoreTests: XCTestCase {
                           "The Train overview's week and 7-day map must refresh on a new day")
     }
 
-    func test_handleAppActivation_sameDay_keepsTrainingRevision() {
-        store.handleAppActivation()
+    func test_handleAppActivation_sameDay_keepsTrainingRevision() throws {
+        let now = try activationNoon()
+        store.handleAppActivation(now: now)
         let before = store.trainingRevision
 
-        store.handleAppActivation()
+        store.handleAppActivation(now: now.addingTimeInterval(60))
 
         XCTAssertEqual(store.trainingRevision, before)
     }

@@ -73,6 +73,25 @@ enum DailyReminderEngine {
 
     static let plausibleWeightKilograms: ClosedRange<Double> = 25...350
 
+    /// A change this big from the last weigh-in is rare: usually a typo
+    /// like 28.4 for 82.4 that still sits inside the plausible range.
+    static let unusualWeightJumpKilograms = 3.0
+
+    /// How far `kilograms` is from the last weigh-in before `now`'s day,
+    /// when that is an unusual jump; nil otherwise. Today's own entry is
+    /// the one a new weigh-in replaces, so it isn't the reference.
+    /// `history` is oldest first.
+    static func unusualWeightJump(
+        _ kilograms: Double,
+        history: [WeightEntry],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Double? {
+        guard let last = history.last(where: { !calendar.isDate($0.date, inSameDayAs: now) }) else { return nil }
+        let change = abs(kilograms - last.kg)
+        return change >= unusualWeightJumpKilograms ? change : nil
+    }
+
     /// Parses the weight typed into the notification's reply field. Takes
     /// "82,4", "82.4 kg", "181 lb" or a dictated "82.4." alike. A typed
     /// unit wins over the user's display unit, so "181 lb" from a metric

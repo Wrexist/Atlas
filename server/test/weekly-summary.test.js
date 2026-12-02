@@ -339,6 +339,23 @@ test('test_weeklySummary_rawAverages_reachModelRoundedToOneDecimal', async (t) =
   assert.match(JSON.parse(upstream[0][1].body).system, /1-5 self-ratings/);
 });
 
+test('test_weeklySummary_missingCompositeDelta_isOmittedNotZero', async (t) => {
+  setEnv(t, BASE_ENV);
+  const upstream = stubUpstream(t);
+  const res = makeRes();
+  await handler(makeReq('10.1.2.6', {
+    aggregate: {
+      weekStart: '2026-06-01',
+      outcomes: { energyAvg: 3, sleepAvg: 4, recoveryAvg: 3, moodAvg: 3, focusAvg: 3, checkInsCount: 3 },
+    },
+  }), res);
+
+  assert.equal(res.statusCode, 200);
+  const sent = promptAggregate(upstream[0]);
+  assert.equal('compositeDelta' in sent.outcomes, false);
+  assert.match(JSON.parse(upstream[0][1].body).system, /compositeDelta is the change/);
+});
+
 test('test_weeklySummary_tooLittleTimeLeftAfterChecks_refuses503BeforeUpstream', async (t) => {
   setEnv(t, BASE_ENV);
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 18, 12, 0, 30) });

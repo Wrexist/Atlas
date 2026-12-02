@@ -48,6 +48,12 @@ struct DailyRemindersSection: View {
         .task {
             settings = DailyReminderSettings.load(training: dataStore.profile.trainingPreferences)
         }
+        // A restore from backup rewrites the stored reminders while this
+        // card stays mounted under the sheet; without a reload the next
+        // toggle would save the stale switches and times over them.
+        .onReceive(NotificationCenter.default.publisher(for: .dailyRemindersDidChange)) { _ in
+            settings = DailyReminderSettings.load(training: dataStore.profile.trainingPreferences)
+        }
         .task(id: scenePhase) {
             // Re-checked on return from iOS Settings, so the banner clears
             // as soon as the user grants notifications there.

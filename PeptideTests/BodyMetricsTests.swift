@@ -47,6 +47,16 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(filled.heightCm, Double(BodyMetricsRanges.defaultHeightCm))
     }
 
+    func test_filledWithDefaults_savedAge_keepsItsRecordedDate() {
+        let recordedAt = Date(timeIntervalSince1970: 1_760_000_000)
+        let saved = BodyMetrics(
+            weightKg: 82, heightCm: 180, age: 35, sex: .male, activityLevel: .moderate, unit: .metric,
+            ageRecordedAt: recordedAt
+        )
+
+        XCTAssertEqual(BodyMetricsRanges.filledWithDefaults(saved), saved)
+    }
+
     func test_feetAndInches_everyWheelHeight_roundTripsToTheSamePick() {
         for totalInches in 36...95 {
             let stored = Double(totalInches) * 2.54
@@ -287,5 +297,20 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(MeasurementUnit.metric.volumeLabel(glass), "250 mL")
         XCTAssertEqual(MeasurementUnit.metric.volumeValue(glass), 250)
         XCTAssertEqual(MeasurementUnit.imperial.volumeLabel(glass), "8 oz")
+    }
+
+    func test_waterGoalStep_metricFromDefault_snapsToQuarterLitres() {
+        let step = TodayChecklistEngine.glassFluidOunces(for: .metric)
+        let up = DailyChecklistGoals.snappedWater(DailyChecklistGoals.default.waterFluidOunces + step, for: .metric)
+        XCTAssertEqual(MeasurementUnit.metric.volumeValue(up), 3_250)
+        XCTAssertEqual(MeasurementUnit.metric.volumeLabel(up, litreDigits: 1...2), "3.25 L")
+        let next = DailyChecklistGoals.snappedWater(up + step, for: .metric)
+        XCTAssertEqual(MeasurementUnit.metric.volumeValue(next), 3_500)
+        XCTAssertEqual(MeasurementUnit.metric.volumeLabel(next, litreDigits: 1...2), "3.5 L")
+    }
+
+    func test_waterGoalStep_imperial_snapsToWholeOunces() {
+        XCTAssertEqual(DailyChecklistGoals.snappedWater(108.45, for: .imperial), 108)
+        XCTAssertEqual(DailyChecklistGoals.snappedWater(500, for: .imperial), 200, "clamped to the editor's range")
     }
 }

@@ -130,6 +130,34 @@ final class MinimumDayStoreTests: XCTestCase {
         )
     }
 
+    func test_forgive_singleLoggedMealDayBeforeYesterday_spendsNothing() {
+        let store = DataStore(seedSampleData: false)
+        let now = Date()
+        logLunch(store, daysAgo: 2, now: now)
+
+        store.forgiveMissedDayIfNeeded(now: now, fasts: [])
+
+        XCTAssertTrue(store.profile.streakFreezeDays.isEmpty, "One logged day isn't worth the month's freeze")
+    }
+
+    func test_forgive_fastingStreakBrokenByYesterday_spendsFreezeOnYesterday() {
+        let store = DataStore(seedSampleData: false)
+        let now = Date()
+        let fasts = [2, 3].map { daysAgo -> FastSession in
+            let end = noon(daysAgo: daysAgo, from: now)
+            return FastSession(startedAt: end.addingTimeInterval(-17 * 3600), endedAt: end, targetHours: 16, plan: .sixteen)
+        }
+
+        store.forgiveMissedDayIfNeeded(now: now, fasts: fasts)
+
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!
+        XCTAssertTrue(store.profile.streakFreezeDays.contains(DayKey.compact(yesterday, calendar: calendar)))
+        XCTAssertEqual(
+            FastingEngine.currentStreak(fasts, asOf: now, frozenDayKeys: store.profile.streakFreezeDays, calendar: calendar),
+            3
+        )
+    }
+
     func test_forgive_runTwice_spendsOnce() {
         let store = DataStore(seedSampleData: false)
         let now = Date()
@@ -148,7 +176,7 @@ final class MinimumDayStoreTests: XCTestCase {
         logLunch(store, daysAgo: 3, now: now)
         logLunch(store, daysAgo: 4, now: now)
 
-        store.forgiveMissedDayIfNeeded(now: now)
+        store.forgiveMissedDayIfNeeded(now: now, fasts: [])
 
         XCTAssertTrue(store.profile.streakFreezeDays.isEmpty)
     }
@@ -158,7 +186,7 @@ final class MinimumDayStoreTests: XCTestCase {
         let now = Date()
         logLunch(store, daysAgo: 1, now: now)
 
-        store.forgiveMissedDayIfNeeded(now: now)
+        store.forgiveMissedDayIfNeeded(now: now, fasts: [])
 
         XCTAssertTrue(store.profile.streakFreezeDays.isEmpty)
     }

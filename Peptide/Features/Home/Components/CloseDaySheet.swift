@@ -40,14 +40,21 @@ struct CloseDaySheet: View {
                     section("Tomorrow's prep box") { boxChips }
                 }
                 section("Bed tonight") { bedtimeChips }
-                PrimaryCTAButton(title: "Close the day", icon: "checkmark") {
-                    save()
-                }
-                .accessibilityIdentifier("close-day-save")
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
             .padding(.bottom, Spacing.lg)
+        }
+        // Pinned, so the one-tap close shows at the medium detent too
+        // instead of sitting below the fold.
+        .pinnedFooter(fadeHeight: Spacing.md) {
+            PrimaryCTAButton(title: "Close the day", icon: "checkmark") {
+                save()
+            }
+            .accessibilityIdentifier("close-day-save")
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.top, Spacing.lg)
+            .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickDefaults)
         .liquidGlassPresentation(detents: [.medium, .large])
@@ -85,7 +92,7 @@ struct CloseDaySheet: View {
         }
         ForEach(routines) { routine in
             GlassChip(
-                LocalizedStringKey(routine.name),
+                verbatim: routine.name,
                 icon: "dumbbell.fill",
                 isSelected: !isRestDay && routineID == routine.id
             ) {
@@ -99,7 +106,7 @@ struct CloseDaySheet: View {
     @ViewBuilder
     private var boxChips: some View {
         ForEach(boxes) { box in
-            GlassChip(LocalizedStringKey(box.name), icon: "shippingbox.fill", isSelected: boxID == box.id) {
+            GlassChip(verbatim: box.name, icon: "shippingbox.fill", isSelected: boxID == box.id) {
                 boxID = box.id
             }
         }
@@ -108,7 +115,7 @@ struct CloseDaySheet: View {
 
     private var bedtimeChips: some View {
         ForEach(Self.bedtimes, id: \.self) { minute in
-            GlassChip(LocalizedStringKey(Self.label(minute, on: closedOn)), isSelected: bedtime == minute) {
+            GlassChip(verbatim: Self.label(minute, on: closedOn), isSelected: bedtime == minute) {
                 bedtime = minute
             }
         }

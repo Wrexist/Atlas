@@ -156,6 +156,22 @@ final class TableScanTests: XCTestCase {
         XCTAssertNil(entry.waterMillilitres)
     }
 
+    func test_entrySortedAs_keptDrinkMovedToFood_dropsWaterAndDrinkUnits() {
+        let reading = TableDishReader.reading(
+            insight: insight(kind: .drink, title: "Soup"), items: [item("soup", calories: 3)]
+        )
+        let kept = reading.entry(id: UUID(), name: "Soup", date: Date(), category: .dinner, kind: .drink)
+        XCTAssertEqual(kept.waterMillilitres, 300)
+
+        let food = TableDishReader.entry(kept, sortedAs: .food)
+        XCTAssertEqual(food.components?.map(\.isDrink), [nil])
+        XCTAssertNil(food.waterMillilitres)
+
+        let drinkAgain = TableDishReader.entry(food, sortedAs: .drink)
+        XCTAssertEqual(drinkAgain.components?.map(\.isDrink), [true])
+        XCTAssertEqual(drinkAgain.waterMillilitres, 300)
+    }
+
     func test_reading_drinkScan_isSortedAsDrink() {
         let reading = TableDishReader.reading(insight: insight(kind: .drink, title: "Iced coffee"), items: [item("iced coffee", calories: 120)])
         XCTAssertEqual(reading.kind, .drink)

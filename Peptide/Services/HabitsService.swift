@@ -53,8 +53,10 @@ enum HabitsService {
         let todayEntry = habitEntries
             .filter { calendar.isDate($0.date, inSameDayAs: today) }
             .max { $0.value < $1.value }
-        let todayValue = todayEntry?.value ?? 0
         let target = todayEntry.map { entryTarget($0, habit: habit) } ?? habit.targetValue ?? 1
+        // Capped like a tap is: lowering the goal mid-day re-stamps the
+        // day's target but keeps its count, which would read "7/5".
+        let todayValue = min(todayEntry?.value ?? 0, target)
         let isCompletedToday = todayValue >= target
         let progress = min(1.0, Double(todayValue) / Double(target))
         let completed = completedDays(habit: habit, entries: habitEntries, calendar: calendar)
@@ -205,6 +207,9 @@ enum HabitsService {
     enum HeatmapStatus: Sendable, Equatable {
         case notDue
         case due
+        /// A missed due day a streak freeze covered, so the streak runs
+        /// through it.
+        case frozen
         case partial(Double)   // 0…1 fraction toward target
         case completed
     }
@@ -216,6 +221,7 @@ enum HabitsService {
     static func heatmap(
         for habit: Habit,
         entries: [HabitEntry],
+        frozenDayKeys: Set<String> = [],
         endDate: Date = Date(),
         dayCount: Int,
         calendar: Calendar = .current
@@ -242,10 +248,14 @@ enum HabitsService {
                 status = .completed
             } else if value > 0 {
                 status = .partial(min(1.0, Double(value) / Double(target)))
-            } else if isDue {
-                status = .due
-            } else {
+            } else if !isDue || habit.schedule.countsStreakInWeeks {
+                // A times-per-week habit is never owed on a given day, so
+                // an un-ticked day is an off day, not a missed one.
                 status = .notDue
+            } else if frozenDayKeys.contains(StreakFreezeService.dayKey(for: day, calendar: calendar)) {
+                status = .frozen
+            } else {
+                status = .due
             }
             return (day, status)
         }
@@ -293,6 +303,10 @@ enum HabitsService {
         guard !completedDays.isEmpty else { return 0 }
 
         var streak = 0
+        // Frozen days count only once the walk reaches a completion before
+        // them, as in `StreakFreezeService.bridgedRun`: a freeze spent for
+        // another streak must not give a stalled habit a run of its own.
+        var pendingFrozen = 0
         var cursor = today
         let created = calendar.startOfDay(for: habit.createdAt)
         // Walk back day-by-day. A non-due day (rest day in a weekday
@@ -307,14 +321,15 @@ enum HabitsService {
         for _ in 0..<3650 {
             let isDue = habit.schedule.isDue(on: cursor, calendar: calendar)
             if completedDays.contains(cursor) {
-                streak += 1
+                streak += pendingFrozen + 1
+                pendingFrozen = 0
             } else if isDue {
                 // A freeze from before the habit existed can't cover a day
                 // it was never due, so it can't stretch this habit's run.
                 if cursor >= created, !frozenDayKeys.isEmpty, frozenDayKeys.contains(StreakFreezeService.dayKey(for: cursor, calendar: calendar)) {
                     // A used streak-freeze shields this missed due day — it
                     // counts as covered, matching the dose-streak behavior.
-                    streak += 1
+                    pendingFrozen += 1
                 } else if !allowsMissingDay || !calendar.isDate(cursor, inSameDayAs: today) {
                     // Today is allowed to be missing without breaking — a
                     // user opening the app at 09:00 hasn't necessarily
@@ -430,9 +445,12 @@ enum HabitsService {
             .flatMap { calendar.dateInterval(of: .weekOfYear, for: $0)?.start }
     }
 
+    /// Completions in `date`'s week up to and including `date`: a browsed
+    /// past day reads the week as it stood then, not with later ticks.
     private static func completedCount(in date: Date, completedDays: Set<Date>, calendar: Calendar) -> Int {
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: date) else { return 0 }
-        return completedDays.filter { $0 >= interval.start && $0 < interval.end }.count
+        let day = calendar.startOfDay(for: date)
+        return completedDays.filter { $0 >= interval.start && $0 <= day }.count
     }
 
     /// De-duplicated set of calendar days on which the habit hit

@@ -27,6 +27,9 @@ struct GlyphImage: View {
     let glyph: AppGlyph
     var size: CGFloat = 11
     var weight: Font.Weight = .semibold
+    /// Caps the scaling for a glyph inside a fixed frame; nil follows the
+    /// user's text size.
+    var dynamicTypeSize: DynamicTypeSize? = nil
 
     /// An SF Symbol's ink runs wider than its point size; the custom
     /// glyphs fill their whole 24 pt box, so they get the same headroom.
@@ -36,9 +39,9 @@ struct GlyphImage: View {
         switch glyph {
         case .system(let name):
             Image(systemName: name)
-                .font(AppFont.scaled(size, weight: weight))
+                .font(AppFont.scaled(size, weight: weight, in: dynamicTypeSize))
         case .asset(let name):
-            let side = UIFontMetrics(forTextStyle: .body).scaledValue(for: size * Self.assetScale)
+            let side = AppFont.scaledValue(size * Self.assetScale, in: dynamicTypeSize)
             Image(name)
                 .renderingMode(.template)
                 .resizable()

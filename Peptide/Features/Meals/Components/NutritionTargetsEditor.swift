@@ -74,12 +74,18 @@ struct NutritionTargetsEditor: View {
     /// the matching preset's fixed default when body metrics are incomplete,
     /// so the editor always leads with a usable target instead of zeros.
     private var recommended: NutritionTargets {
+        personalRecommendation ?? NutritionMath.Preset.matching(intent).fallback
+    }
+
+    /// Nil when body metrics can't give a maintenance estimate, so no
+    /// weekly rate can move the calories.
+    private var personalRecommendation: NutritionTargets? {
         NutritionMath.recommendedTargets(
             for: bodyMetrics,
             goalRaw: goalRaw,
             maintenanceKcal: adaptiveMaintenance,
             phase: phaseDraft
-        ) ?? NutritionMath.Preset.matching(intent).fallback
+        )
     }
 
     private var intent: NutritionMath.GoalIntent {
@@ -271,7 +277,16 @@ struct NutritionTargetsEditor: View {
 
                 if let phaseDraft, phaseDraft.direction != .maintain {
                     rowDivider
-                    rateStepper(phaseDraft)
+                    if personalRecommendation != nil {
+                        rateStepper(phaseDraft)
+                    } else {
+                        // The preset fallback ignores the rate, so a stepper
+                        // here would change no numbers.
+                        Text("Add your height and age in Profile to plan calories from a weekly rate")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 } else if phaseDraft == nil {
                     Text("Pick a pace to plan calories from a weekly rate")
                         .font(AppFont.caption2)
@@ -295,12 +310,8 @@ struct NutritionTargetsEditor: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(isOn ? AppColor.onAccent : AppColor.textPrimary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Spacing.sm)
-                .background {
-                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                        .fill(isOn ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.10))
-                }
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .background { chipBackground(isOn: isOn) }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -667,6 +678,19 @@ struct NutritionTargetsEditor: View {
 
     private var volumeUnit: MeasurementUnit { bodyMetrics.unit }
 
+    /// Snaps only when the user steps, so a goal saved off the grid isn't
+    /// rewritten just by opening the editor.
+    private var waterGoalBinding: Binding<Double> {
+        Binding(
+            get: { goalsDraft.waterFluidOunces },
+            set: { goalsDraft.waterFluidOunces = DailyChecklistGoals.snappedWater($0, for: volumeUnit) }
+        )
+    }
+
+    private var waterGoalLabel: String {
+        volumeUnit.volumeLabel(goalsDraft.waterFluidOunces, litreDigits: 1...2)
+    }
+
     /// The water goal and the meals Today's checklist waits for, so a
     /// user who drinks 2 L or eats twice a day can still finish the day.
     private var checklistGoalsCard: some View {
@@ -677,7 +701,7 @@ struct NutritionTargetsEditor: View {
                     .foregroundStyle(AppColor.textPrimary)
 
                 Stepper(
-                    value: $goalsDraft.waterFluidOunces,
+                    value: waterGoalBinding,
                     in: DailyChecklistGoals.waterRange(for: volumeUnit),
                     step: TodayChecklistEngine.glassFluidOunces(for: volumeUnit)
                 ) {
@@ -690,7 +714,7 @@ struct NutritionTargetsEditor: View {
                             Text("Water goal")
                                 .font(AppFont.body)
                                 .foregroundStyle(AppColor.textPrimary)
-                            Text(verbatim: volumeUnit.volumeLabel(goalsDraft.waterFluidOunces))
+                            Text(verbatim: waterGoalLabel)
                                 .font(AppFont.scaled(16, weight: .semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(AppColor.textPrimary)
@@ -698,7 +722,7 @@ struct NutritionTargetsEditor: View {
                         }
                     }
                 }
-                .accessibilityValue(Text(verbatim: volumeUnit.volumeLabel(goalsDraft.waterFluidOunces)))
+                .accessibilityValue(Text(verbatim: waterGoalLabel))
 
                 rowDivider
 
@@ -731,16 +755,21 @@ struct NutritionTargetsEditor: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(isOn ? AppColor.onAccent : AppColor.textPrimary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Spacing.sm)
-                .background {
-                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                        .fill(isOn ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.10))
-                }
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .background { chipBackground(isOn: isOn) }
         }
         .buttonStyle(.plain)
         .disabled(isLocked)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// The accent marks only the chosen chip; the rest sit on a neutral
+    /// surface so every option doesn't read as selected.
+    private func chipBackground(isOn: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+        return shape
+            .fill(isOn ? AppColor.accentFill : AppColor.surfaceSecondary)
+            .overlay { shape.strokeBorder(isOn ? Color.clear : AppColor.glassBorder, lineWidth: 0.5) }
     }
 
     private var rowDivider: some View {

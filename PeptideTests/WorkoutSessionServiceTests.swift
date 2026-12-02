@@ -382,9 +382,10 @@ final class WorkoutSessionServiceTests: XCTestCase {
         }
         service.addSet(toExerciseID: entryID)
         service.addSet(toExerciseID: entryID)
-        guard var middle = service.activeSession?.exercises.first?.sets[1] else {
-            return XCTFail()
+        guard let added = service.activeSession?.exercises.first?.sets, added.count == 3 else {
+            return XCTFail("Expected three sets after adding two")
         }
+        var middle = added[1]
         middle.weightKg = 82.5
         middle.completed = true
         service.updateSet(middle, inExerciseEntryID: entryID)
@@ -393,7 +394,10 @@ final class WorkoutSessionServiceTests: XCTestCase {
         service.undoRemoveSet()
 
         let sets = service.activeSession?.exercises.first?.sets ?? []
-        XCTAssertEqual(sets.map(\.id)[1], middle.id)
+        guard sets.count == 3 else {
+            return XCTFail("Undo must put the removed set back; found \(sets.count) sets")
+        }
+        XCTAssertEqual(sets[1].id, middle.id)
         XCTAssertEqual(sets[1].weightKg, 82.5)
         XCTAssertTrue(sets[1].completed)
         XCTAssertEqual(sets.map(\.index), [1, 2, 3])
@@ -436,6 +440,58 @@ final class WorkoutSessionServiceTests: XCTestCase {
         let swapped = try XCTUnwrap(service.activeSession?.exercises.first)
         XCTAssertEqual(swapped.exerciseID, "Dumbbell_Bench_Press")
         XCTAssertFalse(swapped.sets.contains { $0.id == logged.id })
+    }
+
+    func test_undoRemoveSet_ofJustLoggedSet_bringsItsRestBack() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.addSet(toExerciseID: entryID)
+        var logged = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        logged.completed = true
+        service.updateSet(logged, inExerciseEntryID: entryID)
+        let rest = try XCTUnwrap(service.activeSession?.focus?.rest)
+
+        service.removeSet(setID: logged.id, fromExerciseEntryID: entryID)
+        XCTAssertNil(service.activeSession?.focus?.rest)
+        service.undoRemoveSet()
+
+        XCTAssertEqual(service.activeSession?.focus?.rest, rest)
+    }
+
+    func test_undoRemoveSet_afterSelectingAnotherExercise_keepsTheNewSelection() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        service.addExercise(bench())
+        let entries = try XCTUnwrap(service.activeSession?.exercises)
+        service.selectExercise(entries[0].id)
+        service.addSet(toExerciseID: entries[0].id)
+        var logged = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        logged.completed = true
+        service.updateSet(logged, inExerciseEntryID: entries[0].id)
+        service.removeSet(setID: logged.id, fromExerciseEntryID: entries[0].id)
+
+        service.selectExercise(entries[1].id)
+        service.undoRemoveSet()
+
+        XCTAssertEqual(service.activeSession?.focus?.selectedEntryID, entries[1].id)
+        XCTAssertNil(service.activeSession?.focus?.rest)
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.first?.id, logged.id)
+    }
+
+    func test_undoRemoveSet_afterDiscardingTheWorkout_leavesTheNextWorkoutAlone() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        service.removeSet(setID: try XCTUnwrap(entry.sets.first?.id), fromExerciseEntryID: entry.id)
+        service.discardWorkout()
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let fresh = try XCTUnwrap(service.activeSession?.exercises)
+
+        service.undoRemoveSet()
+
+        XCTAssertEqual(service.activeSession?.exercises, fresh)
     }
 
     func test_updateSet_stampsCompletedAt_onCheckOff() {
@@ -762,6 +818,21 @@ final class WorkoutSessionServiceTests: XCTestCase {
         let later = service.startWorkout(routine: routine, now: now.addingTimeInterval(2 * 86_400))
         XCTAssertNil(service.activeAdjustment)
         XCTAssertEqual(later.exercises[0].sets.map(\.weightKg), [102.5, 102.5])
+    }
+
+    func test_deloadDeclined_upcomingDeloadLaterThatWeek_isNil() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try pinnedNow()
+        try logStalledBlock(before: now, deloadLastWeek: false)
+        XCTAssertNotNil(service.upcomingDeload(now: now))
+
+        _ = service.startWorkout(now: now)
+        service.useNormalSuggestions(true)
+
+        XCTAssertNil(service.upcomingDeload(now: now.addingTimeInterval(86_400)),
+                     "Plan a workout must not preview a deload the next workout won't apply")
     }
 
     func test_deloadDeclinedThenRestored_laterWorkoutThatWeek_isLighter() throws {

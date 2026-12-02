@@ -22,7 +22,7 @@ struct RoutineSummary: Identifiable, Hashable {
             .compactMap { lookup($0.exerciseID) }
         return RoutineSummary(
             routine: routine,
-            exerciseNames: resolved.map(\.name),
+            exerciseNames: resolved.map(\.displayName),
             totalSets: RoutineSeedEngine.totalSets(in: routine),
             estimatedMinutes: RoutineSeedEngine.estimatedMinutes(for: routine, defaultRestSeconds: defaultRestSeconds),
             muscleGroup: dominantGroup(of: resolved)

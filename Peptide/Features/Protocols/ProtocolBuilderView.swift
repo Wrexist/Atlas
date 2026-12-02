@@ -224,13 +224,16 @@ struct ProtocolBuilderView: View {
         let name: String
         let peptideIDs: [UUID]
         let cycleLengthWeeks: Int
+        /// The card says "Starts <date>" or counts days from it.
+        let startDay: Date
     }
 
     private var previewKey: PreviewKey {
         PreviewKey(
             name: name,
             peptideIDs: orderedSelectedPeptides.map(\.id),
-            cycleLengthWeeks: cycleLengthWeeks
+            cycleLengthWeeks: cycleLengthWeeks,
+            startDay: Calendar.current.startOfDay(for: startDate)
         )
     }
 
@@ -355,7 +358,8 @@ struct ProtocolBuilderView: View {
                     peptide: peptide,
                     defaultSchedule: defaultSchedule,
                     initialOverride: peptideOverrides[peptide.id],
-                    initialDose: peptideDoses[peptide.id] ?? ""
+                    initialDose: peptideDoses[peptide.id] ?? "",
+                    protocolStart: startDate
                 ) { updated, dose in
                     if let updated {
                         peptideOverrides[peptide.id] = updated
@@ -403,7 +407,7 @@ struct ProtocolBuilderView: View {
 
                 GlassCard {
                     VStack(alignment: .leading, spacing: Spacing.md) {
-                        Label("Select Peptides", systemImage: "flask.fill")
+                        Label("Select peptides", systemImage: "flask.fill")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
 
@@ -633,7 +637,7 @@ struct ProtocolBuilderView: View {
                 GlassCard {
                     VStack(alignment: .leading, spacing: Spacing.lg) {
                         HStack(alignment: .firstTextBaseline) {
-                            Label("Default Schedule", systemImage: "calendar")
+                            Label("Default schedule", systemImage: "calendar")
                                 .font(AppFont.headline)
                                 .foregroundStyle(AppColor.textPrimary)
                             Spacer()
@@ -827,6 +831,13 @@ struct ProtocolBuilderView: View {
             // An every-N-days cadence anchored on the start moves with it.
             if Calendar.current.isDate(intervalAnchor, inSameDayAs: old) {
                 intervalAnchor = new
+            }
+            // So do per-peptide every-N-days overrides anchored on it.
+            peptideOverrides = peptideOverrides.mapValues { schedule in
+                guard let anchor = schedule.intervalAnchor,
+                      Calendar.current.isDate(anchor, inSameDayAs: old)
+                else { return schedule }
+                return schedule.anchoringInterval(at: new)
             }
         }
     }

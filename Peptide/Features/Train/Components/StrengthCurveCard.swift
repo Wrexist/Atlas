@@ -63,16 +63,22 @@ struct StrengthCurveSheet: View {
                     .foregroundStyle(AppColor.textSecondary)
             }
             Chart {
-                RuleMark(y: .value("Day 1", display(curve.baseline.value)))
+                RuleMark(y: .value(baselineLabel, display(curve.baseline.value)))
                     .foregroundStyle(AppColor.textTertiary)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .accessibilityLabel(Text(baselineLabel))
+                    .accessibilityValue(Text(valueText(curve.baseline.value)))
                 ForEach(curve.points) { point in
+                    // The points carry the values; the line repeats them.
                     LineMark(x: .value("Date", point.date), y: .value("Best", display(point.value)))
                         .foregroundStyle(AppColor.accentPrimary)
                         .interpolationMethod(.monotone)
+                        .accessibilityHidden(true)
                     PointMark(x: .value("Date", point.date), y: .value("Best", display(point.value)))
                         .foregroundStyle(AppColor.accentPrimary)
                         .symbolSize(24)
+                        .accessibilityLabel(Text(point.date, format: .dateTime.day().month().year()))
+                        .accessibilityValue(Text(valueText(point.value)))
                 }
             }
             .chartYScale(domain: .automatic(includesZero: false))
@@ -96,6 +102,15 @@ struct StrengthCurveSheet: View {
         case .oneRepMax: "Best estimated one-rep max per workout, from sets of up to 12 reps. The dashed line is where you started."
         case .reps: "Most reps in one set per workout. The dashed line is where you started."
         }
+    }
+
+    private var baselineLabel: LocalizedStringKey {
+        curve.fromDayOne ? "Day 1" : "First workout"
+    }
+
+    /// The best as VoiceOver reads it, with its unit: "142 kg e1RM".
+    private func valueText(_ value: Double) -> String {
+        StrengthCurveText.value(value, metric: curve.metric, unit: unit)
     }
 
     /// Kilograms in the lifter's unit; reps as they are.

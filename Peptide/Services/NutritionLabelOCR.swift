@@ -45,11 +45,11 @@ enum NutritionLabelOCR {
     }
 
     /// Runs Vision text recognition on the supplied image and parses
-    /// the result into a `ScannedProduct`. The product carries a
-    /// synthetic `ocr:<uuid>` barcode so it doesn't collide with real
-    /// barcodes in the cache or recents row, and so each OCR scan is
-    /// independently identifiable.
-    static func recognize(image: UIImage) async throws -> ScannedProduct {
+    /// the result into a `ScannedProduct`. A label read for a scanned
+    /// barcode is filed under that `barcode`; otherwise the product
+    /// carries a synthetic `ocr:<uuid>` barcode so it doesn't collide
+    /// with real barcodes in the cache or recents row.
+    static func recognize(image: UIImage, barcode: String? = nil) async throws -> ScannedProduct {
         guard let cgImage = image.cgImage else { throw OCRError.visionUnavailable }
 
         let orientation = CGImagePropertyOrientation(image.imageOrientation)
@@ -61,7 +61,7 @@ enum NutritionLabelOCR {
         }
 
         return ScannedProduct(
-            barcode: "ocr:\(UUID().uuidString)",
+            barcode: barcode ?? "ocr:\(UUID().uuidString)",
             name: parsed.productName ?? String(localized: "Scanned label"),
             brand: nil,
             imageURL: nil,
@@ -72,7 +72,11 @@ enum NutritionLabelOCR {
             nutriScore: nil,
             novaGroup: nil,
             fetchedAt: Date(),
-            nutritionMissing: !parsed.hasEveryMacro
+            nutritionMissing: !parsed.hasEveryMacro,
+            isDrink: parsed.isPer100mlPanel ? true : nil,
+            // The label carries no product name, so Atlas AI's
+            // identification may title it, as for a nameless database record.
+            nameMissing: parsed.productName == nil
         )
     }
 
@@ -147,6 +151,8 @@ enum NutritionLabelParser {
         var nutriments: ScannedProduct.Nutriments
         /// True when the panel states its values per 100 g / 100 ml.
         var isPer100gPanel: Bool
+        /// True when the panel states its values per 100 ml, i.e. a drink.
+        var isPer100mlPanel: Bool
         /// False when energy or a macro row wasn't read, so its 0 in
         /// `nutriments` is unknown rather than printed.
         var hasEveryMacro: Bool
@@ -225,6 +231,7 @@ enum NutritionLabelParser {
                 micros:   parseMicros(in: normalized)
             ),
             isPer100gPanel: normalized.contains(where: isPer100gHeader),
+            isPer100mlPanel: normalized.contains(where: isPer100mlHeader),
             hasEveryMacro: [calories, protein, carbs, fat].allSatisfy { $0 != nil }
         )
     }
@@ -237,6 +244,16 @@ enum NutritionLabelParser {
     /// header that means the values are already per 100.
     private static func isPer100gHeader(_ line: String) -> Bool {
         guard let regex = Self.per100gRegex else { return false }
+        return regex.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) != nil
+    }
+
+    private static let per100mlRegex = try? NSRegularExpression(
+        pattern: #"\b100\s*ml\b"#
+    )
+
+    /// "Per 100 ml", "100ml" — a drink's panel, so it portions in millilitres.
+    private static func isPer100mlHeader(_ line: String) -> Bool {
+        guard let regex = Self.per100mlRegex else { return false }
         return regex.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) != nil
     }
 

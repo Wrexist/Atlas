@@ -162,6 +162,15 @@ struct HabitHeatmap: View {
                         .stroke(tint.opacity(0.15), lineWidth: 0.5)
                 )
                 .frame(width: size, height: size)
+        case .frozen:
+            // Outlined in the habit's tint: not done, but the streak held.
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(AppColor.surfaceSecondary.opacity(0.35))
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(tint.opacity(0.7), lineWidth: 1)
+                )
+                .frame(width: size, height: size)
         case .partial(let progress):
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(tint.opacity(0.25 + 0.35 * progress))
@@ -180,11 +189,14 @@ struct HabitHeatmap: View {
         }.count
         let total = columns.flatMap { $0 }.compactMap { $0 }.filter {
             switch $0 {
-            case .due, .partial, .completed: return true
+            case .due, .frozen, .partial, .completed: return true
             case .notDue: return false
             }
         }.count
-        return String(localized: "Habit heatmap. \(completed) of \(total) days completed.")
+        let frozen = columns.flatMap { $0 }.filter { $0 == .frozen }.count
+        return frozen > 0
+            ? String(localized: "Habit heatmap. \(completed) of \(total) days completed, \(frozen) covered by a streak freeze.")
+            : String(localized: "Habit heatmap. \(completed) of \(total) days completed.")
     }
 }
 

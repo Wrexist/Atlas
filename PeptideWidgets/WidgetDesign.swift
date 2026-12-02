@@ -203,11 +203,12 @@ enum WidgetFormat {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: width))
     }
 
-    /// "4,320 kg", or "12.5K kg" once the full number stops fitting a
-    /// widget column.
+    /// "4,320 kg", or "12.5k kg" once the full number stops fitting a
+    /// widget column. The "k" is fixed: the locale's compact name reads
+    /// "12,5 tn kg" in Swedish.
     static func volume(_ value: Double, suffix: String) -> String {
         let number = value >= 10_000
-            ? value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+            ? (value / 1_000).formatted(.number.precision(.fractionLength(0...1))) + "k"
             : Int(value.rounded()).formatted()
         return "\(number) \(suffix)"
     }

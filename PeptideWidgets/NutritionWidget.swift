@@ -51,9 +51,10 @@ struct NutritionEntry: TimelineEntry {
     }
 
     /// The ring's figure with its sign: "+300" past the target, so a
-    /// full gauge can't read as 300 left.
+    /// full gauge can't read as 300 left. The full number, not the
+    /// compact name: Swedish abbreviates thousands as "1,5 tn".
     var signedHeadline: String {
-        let figure = headline.formatted(.number.notation(.compactName))
+        let figure = headline.formatted()
         return isOver ? "+\(figure)" : figure
     }
 
@@ -243,8 +244,9 @@ private struct Macro: Identifiable {
         target > 0 ? "\(grams.formatted()) / \(target.formatted()) g" : "\(grams.formatted()) g"
     }
 
-    /// "68", or "1.9K" once a figure stops fitting a third of a small widget.
-    var compactGrams: String { grams.formatted(.number.notation(.compactName)) }
+    /// "68": the full number, since the compact name reads "1,9 tn" in
+    /// Swedish and a day's macros stay well under a thousand grams.
+    var gramsFigure: String { grams.formatted() }
 
     /// "Protein 95 of 150 grams" — `amount` reads as "95 slash 150 g".
     var spokenAmount: Text {
@@ -274,7 +276,7 @@ private struct CompactMacro: View {
         VStack(alignment: .leading, spacing: 3) {
             WidgetBar(progress: macro.progress, tint: macro.tint, height: 3, showsOverflow: true)
             HStack(spacing: 2) {
-                Text(macro.compactGrams)
+                Text(macro.gramsFigure)
                     .font(.caption2.weight(.bold).monospacedDigit())
                     .contentTransition(.numericText(value: Double(macro.grams)))
                 MacroIcon(macro.kind, size: 10, relativeTo: .caption2)
@@ -466,8 +468,14 @@ private struct CircularNutritionView: View {
         Gauge(value: entry.progress) {
             Image(systemName: "fork.knife")
         } currentValueLabel: {
-            Text(entry.signedHeadline)
-                .foregroundStyle(entry.isOver ? WidgetPalette.over : Color.primary)
+            // A check, not the eaten total: the bare figure elsewhere
+            // means kcal left, so "2,100" on a full gauge read as that.
+            if entry.budget == .reached {
+                Image(systemName: "checkmark")
+            } else {
+                Text(entry.signedHeadline)
+                    .foregroundStyle(entry.isOver ? WidgetPalette.over : Color.primary)
+            }
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()

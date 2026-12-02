@@ -61,7 +61,7 @@ struct RestoreBackupSheet: View {
                 .padding(.vertical, Spacing.xl)
             }
             .background(AppColor.background.ignoresSafeArea())
-            .navigationTitle("Restore Backup")
+            .navigationTitle("Restore backup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if phase != .applying {
@@ -122,7 +122,9 @@ struct RestoreBackupSheet: View {
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
             ForEach(restorePoints) { info in
-                SafetyCopyRow(info: info) { validateSnapshot(info) }
+                SafetyCopyRow(info: info, hint: "Shows what this restore point holds before restoring it") {
+                    validateSnapshot(info)
+                }
                     .contextMenu {
                         ShareLink(item: info.url) {
                             Label("Share", systemImage: "square.and.arrow.up")
@@ -145,7 +147,9 @@ struct RestoreBackupSheet: View {
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
             ForEach(snapshots) { info in
-                SafetyCopyRow(info: info) { validateSnapshot(info) }
+                SafetyCopyRow(info: info, hint: "Shows what this safety copy holds before restoring it") {
+                    validateSnapshot(info)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,6 +343,9 @@ struct RestoreBackupSheet: View {
         // Run on the next runloop so the spinner gets a paint cycle.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(150))
+            // The safety copy `apply` writes first must hold the whole
+            // history, not only the entries loaded at launch.
+            await dataStore.awaitEntryBackfill()
             do {
                 let realized = try BackupImportService.apply(
                     backup,
@@ -452,6 +459,7 @@ private struct BackupSummaryCard: View {
 
 private struct SafetyCopyRow: View {
     let info: BackupSnapshotService.Info
+    let hint: LocalizedStringKey
     let onTap: () -> Void
 
     var body: some View {
@@ -485,7 +493,7 @@ private struct SafetyCopyRow: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityHint(Text("Shows what this safety copy holds before restoring it"))
+        .accessibilityHint(Text(hint))
     }
 }
 

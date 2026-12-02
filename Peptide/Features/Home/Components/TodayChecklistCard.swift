@@ -339,17 +339,12 @@ struct LogWeightSheet: View {
     /// Flags a typo like 8.24 for 82.4 that still sits inside the
     /// plausible range: a change this big from the last weigh-in is rare.
     private var jumpHint: String? {
-        // Today's own entry is the one Save replaces, so a fix to it is
-        // judged against the weigh-in before today.
         guard let kg = parsedKg,
-              let last = dataStore.dedupedWeightHistory.last(where: { !Calendar.current.isDateInToday($0.date) }),
-              abs(kg - last.kg) >= Self.unusualJumpKg
+              let jump = DailyReminderEngine.unusualWeightJump(kg, history: dataStore.dedupedWeightHistory)
         else { return nil }
-        let change = unit.weightLabel(abs(kg - last.kg), fractionDigits: 1)
+        let change = unit.weightLabel(jump, fractionDigits: 1)
         return String(localized: "That's \(change) from your last weigh-in. Check it before saving.")
     }
-
-    static let unusualJumpKg = 3.0
 
     private var parsedKg: Double? {
         DailyReminderEngine.parsedWeightKilograms(text, unit: unit)

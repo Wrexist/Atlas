@@ -34,7 +34,7 @@ struct MinimumDaySheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Text("A missed day never resets anything. When a streak would break, your monthly freeze covers the day by itself.")
+                Text("Your minimum-day count never goes down. Once a month, a missed day is covered for your streaks by itself.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -70,11 +70,9 @@ struct MinimumDaySheet: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             Group {
                 if summary.metThisWeek > 0 {
-                    Text("\(summary.metThisWeek) of \(MinimumDay.weeklyGoal) days this week")
-                } else if summary.status == .start {
-                    Text("Do the minimum to count today")
+                    Text("\(summary.shownThisWeek) of \(MinimumDay.weeklyGoal) days this week")
                 } else {
-                    Text("New week. Start with the minimum")
+                    Text(Self.emptyWeekHeadline(summary.status))
                 }
             }
             .font(AppFont.headline)
@@ -104,7 +102,7 @@ struct MinimumDaySheet: View {
             }
         )) {
             HStack(spacing: Spacing.md) {
-                IconTile(Self.icon(for: part), size: 36)
+                IconTile(Self.icon(for: part), size: Spacing.minimumHitTarget)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(Self.title(for: part))
                         .font(AppFont.body)
@@ -120,10 +118,22 @@ struct MinimumDaySheet: View {
         .padding(.vertical, Spacing.sm)
     }
 
+    /// The headline while the week has no met day yet, matching the Today
+    /// tile's footnote for the same status. Monday after a met Sunday is
+    /// still on track but starts a new week.
+    private static func emptyWeekHeadline(_ status: MinimumDayEngine.Status) -> LocalizedStringKey {
+        switch status {
+        case .start: "Do the minimum to count today"
+        case .newDay: "New day. Do the minimum"
+        case .doneToday: "Done today"
+        case .newWeek, .keepGoing: "New week. Start with the minimum"
+        }
+    }
+
     private static func icon(for part: MinimumDay.Part) -> String {
         switch part {
         case .logFood: "fork.knife"
-        case .protein: "scalemass"
+        case .protein: "fish.fill"
         case .walk: "figure.walk"
         case .checkIn: "checkmark.circle"
         }

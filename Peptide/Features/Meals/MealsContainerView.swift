@@ -34,10 +34,15 @@ struct MealsContainerView: View {
     @State private var showCoach = false
     /// The diary day being viewed, shared by the diary and the recipe shelf.
     @State private var mealDayOffset = 0
+    @State private var diaryUndo = DiaryUndoToast()
     @Environment(\.scenePhase) private var scenePhase
     /// When the app last left the foreground, so a past day browsed
     /// before then gives way to today on a later return.
     @State private var backgroundedAt: Date?
+    /// The calendar day the diary was drawn for. The days below derive
+    /// from `Date()` while rendering, so a midnight that leaves the offset
+    /// at 0 still has to redraw them, or yesterday keeps showing as today.
+    @State private var today = Calendar.current.startOfDay(for: .now)
     #if DEBUG
     @State private var fixtureRecipe = RecipeFixture.recipe
     #endif
@@ -46,7 +51,7 @@ struct MealsContainerView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.lg) {
-                    HomeMealsSection(dayOffset: $mealDayOffset)
+                    HomeMealsSection(dayOffset: $mealDayOffset, diaryUndo: diaryUndo)
                     MealsSupplementsCard(day: LifestyleDataLogic.mealDay(offset: mealDayOffset))
                         .scrollReveal()
                     MealsRecipeShelf(logDay: LifestyleDataLogic.mealDay(offset: mealDayOffset))
@@ -56,6 +61,7 @@ struct MealsContainerView: View {
                     planningTools
                         .scrollReveal()
                 }
+                .id(today)
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.top, Spacing.lg)
                 .padding(.bottom, Spacing.xxxxl)
@@ -63,6 +69,18 @@ struct MealsContainerView: View {
             }
             .pageBackground()
             .overlay { TableSaveToast() }
+            // On the screen rather than the diary card, so a delete made far
+            // down a long day still shows its Undo.
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $diaryUndo.isShowing,
+                    message: diaryUndo.message,
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo") { diaryUndo.undo(in: dataStore) },
+                    presentationID: diaryUndo.presentationID
+                )
+                .padding(.top, Spacing.sm)
+            }
             .navigationTitle("Meals")
             .navigationBarTitleDisplayMode(.large)
             .solidTopScrollEdge()
@@ -90,6 +108,7 @@ struct MealsContainerView: View {
             case .active:
                 if TodayDayEngine.returnsToToday(backgroundedAt: backgroundedAt) { mealDayOffset = 0 }
                 backgroundedAt = nil
+                today = Calendar.current.startOfDay(for: .now)
             default:
                 break
             }
@@ -100,6 +119,7 @@ struct MealsContainerView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in
             mealDayOffset = 0
+            today = Calendar.current.startOfDay(for: .now)
         }
     }
 
@@ -158,11 +178,12 @@ struct MealsContainerView: View {
 
     /// Items at or past their use-by day, flagged so they get eaten.
     private var fridgeBadge: Badge? {
+        // Counts items, not rows, as the Fridge screen's own chip does.
         let soon = fridge.items.filter {
             FridgeEngine.freshness($0.expiresOn, now: .now, calendar: .current).needsUse
-        }.count
+        }.reduce(0) { $0 + $1.count }
         guard soon > 0 else { return nil }
-        return Badge("\(soon) use soon", icon: "clock.fill", tint: AppColor.warning)
+        return Badge("\(soon) to use soon", icon: "clock.fill", tint: AppColor.warning)
     }
 
     /// Same Pro gate as the research chat it reuses: free users get the
