@@ -70,22 +70,34 @@ struct NumberWheel<Value: Hashable>: View {
         }
         .onScrollPhaseChange { old, new in
             phase = new
-            // A programmatic turn can come to rest a row short; the
-            // selection it was turning to wins.
-            if old == .animating, new == .idle, centred != selection { centred = selection }
+            guard new == .idle else { return }
+            if old == .animating {
+                // A programmatic turn can come to rest a row short; the
+                // selection it was turning to wins.
+                if centred != selection { centred = selection }
+            } else if let value = centred, value != selection {
+                selection = value
+            }
         }
         .onChange(of: centred) { _, value in
-            // Only a finger moves the selection. While a programmatic turn
-            // animates, the position passes every row in between, and
-            // writing those back would stop a 60 → 62.5 step at 61.
-            guard phase != .animating, let value, value != selection else { return }
+            // Only the row a finger leaves the wheel on is the selection.
+            // While a drag, a flick or a programmatic turn is moving, the
+            // position passes every row in between, and writing each one
+            // back would save every value passed (and stop a 60 → 62.5
+            // step at 61).
+            guard phase == .idle, let value, value != selection else { return }
             selection = value
         }
         .onChange(of: selection) { _, value in
             guard value != centred else { return }
             AppAnimation.with(AppAnimation.springSnappy) { centred = value }
         }
-        .appSensoryFeedback(.selection, trigger: centred)
+        // Tick only for rows a finger moves past; a programmatic turn
+        // (Previous, a step button, VoiceOver) passes every row in
+        // between and would play a burst.
+        .appSensoryFeedback(.selection, trigger: centred) { _, _ in
+            phase == .interacting || phase == .decelerating
+        }
         .accessibilityElement()
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(Text(label(selection)))

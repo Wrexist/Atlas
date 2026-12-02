@@ -85,7 +85,7 @@ jobs:
             # Single grep against one regex — no bash case loops, no
             # backslash continuations. Any iOS-relevant prefix flips
             # ios to true; otherwise we skip the macOS runner.
-            if echo "$FILES" | grep -qE '^(Peptide(Tests|UITests|Widgets|Watch|WatchWidgets)?/|Shared/|WatchShared/|fastlane/|project\.yml$|Gemfile(\.lock)?$|\.swiftlint\.yml$|\.github/workflows/(pr-checks|ios-testflight|binary-size)\.yml$|\.github/actions/|scripts/(check-extracted-strings|pick-simulator|ratchet)\.py$|scripts/ci-baselines\.json$)'; then
+            if echo "$FILES" | grep -qE '^(Peptide(Tests|UITests|Widgets|WidgetTests|Watch|WatchWidgets)?/|Shared/|WatchShared/|fastlane/|project\.yml$|Gemfile(\.lock)?$|\.swiftlint\.yml$|\.github/workflows/(pr-checks|ios-testflight|binary-size)\.yml$|\.github/actions/|scripts/(check-extracted-strings|pick-simulator|ratchet)\.py$|scripts/ci-baselines\.json$)'; then
               IOS=true
               echo "→ iOS-relevant changes detected; build-check will run."
             else
@@ -374,6 +374,23 @@ jobs:
             -only-testing:PeptideTests \
             -resultBundlePath UnitTestResults.xcresult \
             2>&1 | tee test-output.log
+
+      - name: Build widget render tests
+        # PeptideWidgetRenderTests compiles the widget sources itself and
+        # sits only in the PeptideWidgetRender scheme, so the steps above
+        # never build it, and screenshots.yml runs it without gating. A
+        # widget API change would otherwise break it silently.
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Peptide.xcodeproj \
+            -scheme PeptideWidgetRender \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tail -n 200
 
       - name: Save DerivedData
         # Only main pushes save, so every main build refreshes the cache

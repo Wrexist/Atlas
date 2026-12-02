@@ -88,7 +88,18 @@ enum OnboardingPlanEngine {
         goalRaw: String,
         savedGoalRaw: String?
     ) -> Bool {
-        !hasSavedTargets || metrics != savedMetrics || goalRaw != savedGoalRaw
+        !hasSavedTargets || !sameTargetInputs(metrics, savedMetrics) || goalRaw != savedGoalRaw
+    }
+
+    /// Compares only what the formula reads, so a re-stamped age date or
+    /// a switched display unit doesn't count as changed metrics.
+    private static func sameTargetInputs(_ metrics: BodyMetrics, _ saved: BodyMetrics?) -> Bool {
+        guard let saved else { return false }
+        return metrics.weightKg == saved.weightKg
+            && metrics.heightCm == saved.heightCm
+            && metrics.age == saved.age
+            && metrics.sex == saved.sex
+            && metrics.activityLevel == saved.activityLevel
     }
 
     // MARK: - Schedule

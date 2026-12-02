@@ -33,4 +33,10 @@ final class WeeklyRecapScheduleEngineTests: XCTestCase {
         let day = WeeklyRecapScheduleEngine.dayInLastWeek(from: november(23, hour: 9), calendar: calendar)
         XCTAssertEqual(calendar.component(.day, from: day), 22)
     }
+
+    func test_dayInLastWeek_fromMonday_isTheEndOfSunday() {
+        let day = WeeklyRecapScheduleEngine.dayInLastWeek(from: november(23, hour: 9), calendar: calendar)
+        XCTAssertEqual(day, calendar.startOfDay(for: november(23)).addingTimeInterval(-1))
+        XCTAssertGreaterThan(day, november(22, hour: 23))
+    }
 }

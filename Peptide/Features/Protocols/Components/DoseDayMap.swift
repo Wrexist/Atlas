@@ -49,8 +49,8 @@ struct CalendarDoseMark: Identifiable, Hashable {
 /// future doses for a given month. Logged comes from `dataStore.entries`
 /// directly; scheduled is synthesized by walking each active protocol's
 /// schedule (daysOfWeek + cycle window) and emitting one mark per
-/// peptide × dose time × day for the days that don't already have an
-/// entry for that compound (so the calendar doesn't double-stamp). A dose
+/// peptide × dose time × day for the dose times that don't already have
+/// an entry (so the calendar doesn't double-stamp). A dose
 /// day before `today` with nothing logged is `.missed`, not scheduled.
 enum DoseDayMap {
 
@@ -70,6 +70,10 @@ enum DoseDayMap {
         guard let monthStart = grid.first, let monthEnd = grid.last else { return [:] }
 
         var result: [Date: [CalendarDoseMark]] = [:]
+        // Minute of day of each real entry's scheduled slot, by day and
+        // compound, so a materialized slot hides only its own synthetic
+        // mark and not the compound's other doses that day.
+        var entryMinutes: [Date: [UUID: Set<Int>]] = [:]
 
         // Index protocols by ID so we can attach the owning protocol's
         // current status to each logged mark. Used by the detail panel
@@ -93,21 +97,24 @@ enum DoseDayMap {
                 peptideCategory: entry.peptide.category,
                 peptideAbbreviation: entry.peptide.abbreviation,
                 protocolID: entry.protocolId,
-                dose: entry.dose.isEmpty ? String(localized: "Dose not set") : entry.dose,
+                dose: entry.displayDose.isEmpty ? String(localized: "Dose not set") : entry.displayDose,
                 time: timeString(for: entry.actualTime ?? entry.date, calendar: cal),
                 injectionSite: entry.injectionSite,
                 entryID: entry.id,
                 protocolStatus: protocolStatusByID[entry.protocolId] ?? .active
             )
             result[day, default: []].append(mark)
+            entryMinutes[day, default: [:]][entry.peptide.id, default: []]
+                .insert(minuteOfDay(entry.date, calendar: cal))
         }
 
         // Scheduled — for every day in the grid, emit one mark per
         // (active-protocol × peptide × dose time) when the peptide's own
         // schedule (its override, else the protocol default — weekly or
-        // every-N-days) lands on that day inside the cycle window. Skip
-        // when a mark for the same compound already exists that day so the
-        // dot row doesn't show two of the same colour.
+        // every-N-days) lands on that day inside the cycle window. A dose
+        // time already covered by a real entry is skipped, and so is a
+        // compound another protocol already emitted marks for, so the dot
+        // row doesn't show two of the same colour.
         for day in grid {
             for proto in protocols where proto.status == .active {
                 // A day it sat paused had nothing due, so it isn't missed.
@@ -118,25 +125,21 @@ enum DoseDayMap {
                     let schedule = proto.schedule(for: peptide.id)
                     guard schedule.isActive(on: day, protocolStart: proto.startDate, calendar: cal)
                     else { continue }
-                    // Suppress when *any* mark for this compound on this
-                    // day already exists — covers both the "logged
-                    // already" case and the "another active protocol in
-                    // the same loop already emitted a scheduled mark for
-                    // the shared peptide" case. Without this second
-                    // check the calendar shows two same-coloured dots
-                    // for any peptide that appears in two stacks.
-                    let alreadyMarked = result[day]?.contains(where: {
-                        $0.peptideID == peptide.id
-                    }) ?? false
-                    if alreadyMarked { continue }
-
                     // One mark per daily dose, so a twice-daily compound
                     // shows two dots and both times, like today's entries.
                     let dose = proto.dose(for: peptide.id)
                     let times: [String?] = schedule.preferredTimes.isEmpty
                         ? [nil]
                         : schedule.preferredTimes.map(Optional.some)
+                    let existing = result[day]?.filter { $0.peptideID == peptide.id } ?? []
+                    // Another active protocol in this loop already emitted
+                    // the shared compound, or real entries fill every slot.
+                    if existing.contains(where: { $0.entryID == nil }) || existing.count >= times.count { continue }
+                    let takenMinutes = entryMinutes[day]?[peptide.id] ?? []
                     for time in times {
+                        // A partly logged day (one slot materialized from
+                        // the day panel) keeps its other slots openable.
+                        if let time, let minute = minuteOfDay(time), takenMinutes.contains(minute) { continue }
                         let mark = CalendarDoseMark(
                             kind: openKind(day),
                             day: day,
@@ -167,4 +170,28 @@ enum DoseDayMap {
     private static func timeString(for date: Date, calendar: Calendar) -> String {
         date.formatted(.dateTime.hour().minute())
     }
+
+    private static func minuteOfDay(_ date: Date, calendar: Calendar) -> Int {
+        calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+    }
+
+    /// Minute of day of a schedule's stored "h:mm a" dose time.
+    private static func minuteOfDay(_ storedTime: String) -> Int? {
+        guard let date = storedTimeParser.date(from: storedTime) else { return nil }
+        return minuteOfDay(date, calendar: storedTimeCalendar)
+    }
+
+    private static let storedTimeCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        return calendar
+    }()
+
+    private static let storedTimeParser: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = storedTimeCalendar.timeZone
+        return formatter
+    }()
 }

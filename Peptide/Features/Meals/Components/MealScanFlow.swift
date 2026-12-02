@@ -166,7 +166,7 @@ struct MealScanFlow: View {
             .padding(Spacing.xl)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(AppColor.background)
-            .navigationTitle("Meal Scan")
+            .navigationTitle("Meal scan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -180,7 +180,11 @@ struct MealScanFlow: View {
                 }
             }
         }
-        .interactiveDismissDisabled(phase == .review || phase == .saving || phase == .logged || phase == .saveError)
+        // Analysing too: a stray swipe would cancel the read and lose a
+        // camera photo of a plate that may already be eaten.
+        .interactiveDismissDisabled(
+            phase == .analyzing || phase == .review || phase == .saving || phase == .logged || phase == .saveError
+        )
         .task { loadDraft() }
         // Debounced: every keystroke and stepper tap changes the draft, and
         // each save JSON-encodes the photo on the main actor. Close, the
@@ -269,13 +273,13 @@ struct MealScanFlow: View {
                             UIApplication.shared.open(url)
                         }
                     },
-                    secondaryButton: .cancel(Text("Use Library")) { isShowingLibrary = true }
+                    secondaryButton: .cancel(Text("Use library")) { isShowingLibrary = true }
                 )
             case .restricted:
                 Alert(
-                    title: Text("Camera Unavailable"),
+                    title: Text("Camera unavailable"),
                     message: Text("The camera is restricted on this device — likely by Screen Time or a profile policy. Pick a photo from your library to continue."),
-                    dismissButton: .default(Text("Use Library")) { isShowingLibrary = true }
+                    dismissButton: .default(Text("Use library")) { isShowingLibrary = true }
                 )
             }
         }
@@ -593,7 +597,10 @@ struct MealScanFlow: View {
                     reviewHeaderRow
                 }
 
-                if !Calendar.current.isDateInToday(logDate) {
+                // Also when it isn't the day the user was browsing: a fresh
+                // photo of today goes to today even from a past day.
+                if !Calendar.current.isDateInToday(logDate)
+                    || !Calendar.current.isDate(logDate, inSameDayAs: logDay) {
                     Label("Logs to \(MealDaySwitcher.inlineTitle(for: logDate))", systemImage: "calendar")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
@@ -849,7 +856,7 @@ struct MealScanFlow: View {
         MealScanDraft(items: items, photo: draftPhoto, date: logDate, category: category,
                       suggestedName: suggestedMealName, name: mealName, combine: logAsOneMeal,
                       pendingEntries: pendingEntries, undoRequested: undoRequested, insight: insight,
-                      categoryPickedByHand: categoryPickedByHand)
+                      categoryPickedByHand: categoryPickedByHand, recordedCorrections: recordedCorrections)
     }
 
     private func loadDraft() {
@@ -899,6 +906,7 @@ struct MealScanFlow: View {
         logAsOneMeal = draft.combine
         pendingEntries = draft.pendingEntries
         undoRequested = draft.undoRequested
+        recordedCorrections = draft.recordedCorrections ?? []
         recovery = nil
         let savedIDs = Set(dataStore.profile.mealHistory.map(\.id))
         if !pendingEntries.isEmpty {
@@ -1021,7 +1029,19 @@ struct MealScanFlow: View {
                 }
             }
             try Task.checkCancellation()
-            let grounded = await FoodGrounding.ground(result.items, myFoods: dataStore.profile.customFoods)
+            let myFoods = dataStore.profile.customFoods
+            // One packaged product starts at its label serving, not the
+            // whole pack the photo shows.
+            let scanned = result.items.count == 1
+                ? result.items.map { SmartFoodLogic.servingItem($0, package: result.package) }
+                : result.items
+            let grounded = await FoodGrounding.ground(scanned, myFoods: myFoods)
+            // The scan's kind covers the whole photo or text, so a drink
+            // scan marks every item; in a mixed meal, an item matched to a
+            // My Food the user saved as a drink is one too.
+            let drinkFlags = scanned.map {
+                result.insight.kind == .drink || FoodGrounding.match($0, in: myFoods)?.isDrink == true
+            }
             try Task.checkCancellation()
             // A single item is already its own name; only a multi-item
             // meal gets the "log as one meal" reading.
@@ -1029,9 +1049,8 @@ struct MealScanFlow: View {
                 ? result.insight.title.nilIfEmpty : nil
             await MainActor.run {
                 draftPhoto = image.flatMap { ($0.resizedTo(maxEdge: 1200) ?? $0).jpegData(compressionQuality: 0.75) }
-                // The scan's kind covers the whole photo or text, so a
-                // drink marks every item and earns water like a barcode drink.
-                items = grounded.map { EditableFoodItem(from: $0).markedAsDrink(result.insight.kind == .drink) }
+                // A drink earns water like a barcode drink.
+                items = zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) }
                 insight = result.insight
                 suggestedMealName = dishName
                 mealName = dishName ?? ""
@@ -1126,10 +1145,13 @@ struct MealScanFlow: View {
                 } else {
                     hasLogged = true
                     phase = .logged
+                    rememberCorrections()
                     if !draftCleared {
+                        // The leftover draft keeps what the log taught the
+                        // scanner, so an Undo resumed from it reverts that too.
+                        _ = persistDraft()
                         draftError = String(localized: "The meal is saved, but draft cleanup failed. Retry Done.")
                     }
-                    rememberCorrections()
                     Haptics.success()
                 }
             } catch {
@@ -1263,25 +1285,31 @@ struct MealScanFlow: View {
         guard let item = items.first(where: { $0.id == id }) else { return }
 
         let normalizedName = item.loggedName.lowercased()
-        let existingID = dataStore.profile.customFoods.first { existing in
-            existing.brand == item.brand
-                && existing.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let existing = dataStore.profile.customFoods.first { candidate in
+            candidate.brand == item.brand
+                && candidate.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     .lowercased() == normalizedName
-        }?.id
+        }
 
-        let food = CustomFood(
-            id: existingID ?? UUID(),
-            name: item.loggedName,
-            brand: item.brand,
-            per100g: item.per100g,
-            // One serving = the depicted portion (or the replacement food's
-            // serving), not whatever the user dialed the portion to before
-            // saving, so the library's "Serving" mode stays accurate on re-log.
-            servingGrams: item.servingGrams.flatMap { $0 > 0 ? $0 : nil },
-            servingLabel: item.servingLabel,
-            pricePer100g: item.pricePer100g,
-            isDrink: item.isDrink
-        )
+        // A matching My Food keeps what a scan can't know (its barcode,
+        // packshot, micros, drink flag), so the next barcode scan still
+        // opens the user's version.
+        var food = existing ?? CustomFood(name: item.loggedName, brand: item.brand, per100g: item.per100g)
+        food.name = item.loggedName
+        var per100g = item.per100g
+        if per100g.micros == nil { per100g.micros = existing?.per100g.micros }
+        food.per100g = per100g
+        // One serving = the depicted portion (or the replacement food's
+        // serving), not whatever the user dialed the portion to before
+        // saving, so the library's "Serving" mode stays accurate on re-log.
+        if let servingGrams = item.servingGrams, servingGrams > 0 {
+            food.servingGrams = servingGrams
+            food.servingLabel = item.servingLabel
+        } else if existing == nil {
+            food.servingLabel = item.servingLabel
+        }
+        food.pricePer100g = item.pricePer100g ?? existing?.pricePer100g
+        food.isDrink = item.isDrink ?? existing?.isDrink
         dataStore.saveCustomFood(food)
         Haptics.success()
         if let index = items.firstIndex(where: { $0.id == item.id }) {
@@ -1572,6 +1600,9 @@ private struct FoodItemEditCard: View {
     private static let gramPresets: [Double] = [50, 100, 150, 200, 300]
     private static let servingPresets: [Double] = [0.5, 1, 1.5, 2, 3]
 
+    /// A drink's amount reads in millilitres; the value stays grams-equal.
+    private var isDrink: Bool { item.isDrink == true }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             header
@@ -1763,7 +1794,7 @@ private struct FoodItemEditCard: View {
         GlassSegmentedControl(
             options: EditableFoodItem.PortionMode.allCases,
             selected: $item.portionMode,
-            label: { $0.label }
+            label: { $0 == .grams && isDrink ? "mL" : $0.label }
         )
     }
 
@@ -1795,7 +1826,7 @@ private struct FoodItemEditCard: View {
                         .monospacedDigit()
                         .contentTransition(.numericText(value: item.servings))
                         .accessibilityLabel(spokenServings(item.servings))
-                    Text("≈ \(Int(item.grams.rounded())) g")
+                    Text(isDrink ? "≈ \(Int(item.grams.rounded())) mL" : "≈ \(Int(item.grams.rounded())) g")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
                 }
@@ -1821,20 +1852,30 @@ private struct FoodItemEditCard: View {
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
             Spacer()
-            stepperButton(icon: "minus.circle.fill", label: String(localized: "Decrease grams")) {
+            stepperButton(
+                icon: "minus.circle.fill",
+                label: isDrink ? String(localized: "Decrease milliliters") : String(localized: "Decrease grams")
+            ) {
                 item.stepGrams(by: -10)
             }
-            Text("\(item.grams.formatted(.number.precision(.fractionLength(0...1)))) g")
+            Text(isDrink ? "\(amountText) mL" : "\(amountText) g")
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
                 .fixedSize()
                 .contentTransition(.numericText(value: item.grams))
                 .frame(minWidth: 64)
-            stepperButton(icon: "plus.circle.fill", label: String(localized: "Increase grams")) {
+            stepperButton(
+                icon: "plus.circle.fill",
+                label: isDrink ? String(localized: "Increase milliliters") : String(localized: "Increase grams")
+            ) {
                 item.stepGrams(by: 10)
             }
         }
+    }
+
+    private var amountText: String {
+        item.grams.formatted(.number.precision(.fractionLength(0...1)))
     }
 
     private func stepperButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
@@ -1881,7 +1922,7 @@ private struct FoodItemEditCard: View {
                 case .grams:
                     chip(label: String(localized: "1 serving"), grams: item.oneServingGrams)
                     ForEach(Self.gramPresets, id: \.self) { grams in
-                        chip(label: "\(Int(grams)) g", grams: grams)
+                        chip(label: isDrink ? String(localized: "\(Int(grams)) mL") : "\(Int(grams)) g", grams: grams)
                     }
                 }
             }
@@ -1928,7 +1969,7 @@ private struct FoodItemEditCard: View {
     /// the stepper and presets as its only inline controls.
     private var moreMenu: some View {
         Menu {
-            Button("Enter exact grams", systemImage: "scalemass") { editingPortion = true }
+            Button(isDrink ? "Enter exact milliliters" : "Enter exact grams", systemImage: "scalemass") { editingPortion = true }
             Button("Replace with another food", systemImage: "arrow.left.arrow.right") { replacingFood = true }
             Button("Edit calories & macros", systemImage: "pencil") { editingNutrition = true }
             if item.nutritionEdited {

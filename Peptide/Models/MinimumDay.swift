@@ -30,3 +30,16 @@ struct MinimumDay: Codable, Equatable, Sendable {
         try container.encode(metDayKeys.sorted(), forKey: .metDayKeys)
     }
 }
+
+extension MinimumDay {
+    /// A part this build doesn't know (added by a newer one) is dropped
+    /// rather than failing the whole minimum.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rawParts = try container.decode([String].self, forKey: .parts)
+        self.init(
+            parts: Set(rawParts.compactMap(Part.init(rawValue:))),
+            metDayKeys: try container.decode(Set<String>.self, forKey: .metDayKeys)
+        )
+    }
+}

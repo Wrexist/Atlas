@@ -184,7 +184,7 @@ struct WorkoutFocusView: View {
     }
 
     private var exerciseTitle: some View {
-        Text(exercise?.name ?? String(localized: "Unknown exercise"))
+        Text(exercise?.displayName ?? String(localized: "Unknown exercise"))
             .font(AppFont.title3)
             .foregroundStyle(AppColor.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
@@ -212,8 +212,13 @@ struct WorkoutFocusView: View {
         let at = Date()
     }
 
+    /// The pills don't shrink, so at accessibility sizes they stack: side
+    /// by side they run past the screen edge.
     private func exerciseActions(_ entry: WorkoutExerciseEntry) -> some View {
-        HStack(spacing: Spacing.sm) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return layout {
             swapControl(entry)
             howToButton
         }

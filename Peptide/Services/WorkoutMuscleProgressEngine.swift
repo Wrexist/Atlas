@@ -23,6 +23,10 @@ enum WorkoutMuscleProgressEngine {
             plannedSets > 0 ? min(Double(doneSets) / Double(plannedSets), 1) : 0
         }
 
+        /// Rounded down, as the workout's progress header rounds it, so the
+        /// two never disagree (2 of 3 is 66% in both) and 100% means done.
+        var percent: Int { Int((fraction * 100).rounded(.down)) }
+
         /// The most sets any one muscle has had so far; rows scale their
         /// colour against it, as the map scales against its brightest head.
         var maxDone: Int { rows.map(\.done).max() ?? 0 }

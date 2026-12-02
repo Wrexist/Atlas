@@ -110,6 +110,28 @@ final class WorkoutProgressEngineTests: XCTestCase {
         XCTAssertNil(Engine.newlyCompleted(before: base, after: both))
     }
 
+    func test_newlyCompleted_deletedSetPutBackByUndo_isNil() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var logged = set(1, done: true)
+        logged.completedAt = now.addingTimeInterval(-60)
+        let restored = session([[set(0, done: true), logged]])
+        var deleted = restored
+        deleted.exercises[0].sets.remove(at: 1)
+
+        XCTAssertNil(Engine.newlyCompleted(before: deleted, after: restored, now: now))
+    }
+
+    func test_newlyCompleted_setAddedAndTickedAtOnce_isFound() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var added = set(1, done: true)
+        added.completedAt = now.addingTimeInterval(-1)
+        let after = session([[set(0, done: true), added]])
+        var before = after
+        before.exercises[0].sets.remove(at: 1)
+
+        XCTAssertEqual(Engine.newlyCompleted(before: before, after: after, now: now)?.set.id, added.id)
+    }
+
     func test_newlyCompleted_differentSession_isNil() {
         let before = session([[set(0)]])
         let other = completing(session([[set(0)]]), exercise: 0, set: 0)

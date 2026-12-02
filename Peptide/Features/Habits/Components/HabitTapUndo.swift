@@ -47,6 +47,7 @@ struct HabitTapUndoToast: View {
         SyncToast(
             isShowing: $isShowing,
             message: message,
+            spokenMessage: spokenMessage,
             autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
             action: .init(label: "Undo", perform: undo),
             presentationID: presentationID
@@ -75,9 +76,22 @@ struct HabitTapUndoToast: View {
         )
     }
 
+    /// "Water, 3 of 8": the chip's wording, which VoiceOver reads as a count.
+    private var spokenMessage: LocalizedStringResource {
+        guard let shown else { return "" }
+        return LocalizedStringResource(
+            "\(shown.name), \(shown.current) of \(shown.target)",
+            comment: "VoiceOver for the toast after tapping a countable habit. Habit name, then today's count and its target, e.g. “Water, 3 of 8”."
+        )
+    }
+
     private func undo() {
         guard let shown else { return }
-        dataStore.setHabitEntry(habitId: shown.habitID, date: shown.day, value: shown.previous, target: shown.target)
+        // Undo puts back a state the user already had; a day that was done
+        // before the slip must not replay its completion celebration.
+        dataStore.setHabitEntry(
+            habitId: shown.habitID, date: shown.day, value: shown.previous, target: shown.target, celebrates: false
+        )
         Haptics.impact(.light)
     }
 }

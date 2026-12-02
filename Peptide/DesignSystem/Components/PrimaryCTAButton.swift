@@ -25,10 +25,14 @@ struct PrimaryCTAButton: View {
         case rounded
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.sm) {
-                if let icon {
+                // Beside a title wrapped to several lines the glyph centres
+                // on a middle line and splits the sentence, so it is left out.
+                if let icon, !dynamicTypeSize.isAccessibilitySize {
                     Image(systemName: icon)
                         .font(AppFont.scaled(16, weight: .bold))
                         .accessibilityHidden(true)
@@ -57,6 +61,7 @@ private struct PrimaryCTAChrome: ViewModifier {
     let shape: PrimaryCTAButton.Shape
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
         content
@@ -82,6 +87,11 @@ private struct PrimaryCTAChrome: ViewModifier {
     @ViewBuilder
     private var fill: some View {
         switch shape {
+        // A capsule's round ends crowd a title that wraps to several
+        // lines at accessibility sizes, so it turns into a rounded rect.
+        case .capsule where dynamicTypeSize.isAccessibilitySize:
+            RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
+                .fill(fillStyle)
         case .capsule:
             Capsule().fill(fillStyle)
         case .rounded:

@@ -133,6 +133,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                     await Self.reportUnreadableWeight()
                     return
                 }
+                // The in-app sheet asks for a second look at a jump this
+                // big; with no sheet here, send the user to it instead.
+                if let jump = DailyReminderEngine.unusualWeightJump(kilograms, history: dataStore.dedupedWeightHistory) {
+                    await Self.reportUnusualWeight(kilograms, jump: jump, unit: dataStore.profile.bodyMetrics.unit)
+                    return
+                }
                 dataStore.logWeight(kg: kilograms)
                 dataStore.flushPendingSave()
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
@@ -239,6 +245,20 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         )
     }
 
+    private static func reportUnusualWeight(_ kilograms: Double, jump: Double, unit: MeasurementUnit) async {
+        let typed = unit.weightLabel(kilograms, fractionDigits: 1)
+        let change = unit.weightLabel(jump, fractionDigits: 1)
+        await postNotice(
+            id: "weigh-in-unusual",
+            title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
+            body: String(
+                localized: "\(typed) is \(change) from your last weigh-in. Open Atlas to check it and log it.",
+                comment: "Notification body when a weigh-in reply differs a lot from the last weigh-in. The first value is the typed weight, the second the difference."
+            ),
+            deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
     /// Logs one prep box, last night's pick while it's still good, as the
     /// reminder's meal and takes it out of the fridge, as eating it in
     /// the app does. Nil when the fridge has no good box left. Judged at
@@ -246,17 +266,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// overnight must not offer a box that went off since.
     @MainActor
     private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
-        let prep = WeeklyPrepStore.shared
-        let calendar = Calendar.current
-        let now = Date()
-        guard let batch = prep.boxToEat(on: now, planned: EveningClose.plan(for: now)?.boxBatchID, calendar: calendar),
-              let recipe = prep.recipes[batch.recipeID]
-        else { return nil }
         let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
-        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: now, calendar: calendar)
-        if let category { entry.category = category }
-        dataStore.logMealEntry(entry)
-        prep.eatOne(batch.id, loggedAs: entry.id, calendar: calendar)
+        guard let entry = WeeklyPrepStore.shared.eatPlannedBox(as: category, into: dataStore, locale: locale) else { return nil }
         // A background action: iOS may suspend once the handler returns.
         dataStore.flushPendingSave()
         return entry

@@ -71,21 +71,26 @@ final class BiologyBriefEngineTests: XCTestCase {
     /// 2025-10-09 00:00 UTC.
     private let now = Date(timeIntervalSince1970: 1_759_968_000)
 
-    /// Noon UTC on the offset day, so the printed date is the same in
-    /// every time zone the tests run in.
+    private let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// Noon UTC on the offset day.
     private func day(_ offset: Int) -> Date {
         now.addingTimeInterval(Double(offset) * 86_400 + 12 * 3600)
     }
 
     func test_brief_journal_listsRecentDaysOldestFirst() {
         let journal = [
-            HealthJournalEntry(day: day(-1), mood: .good, note: "Slept well"),
-            HealthJournalEntry(day: day(-3), mood: .low),
-            HealthJournalEntry(day: day(-20), mood: .awful, note: "Too old"),
+            HealthJournalEntry(day: day(-1), mood: .good, note: "Slept well", calendar: utc),
+            HealthJournalEntry(day: day(-3), mood: .low, calendar: utc),
+            HealthJournalEntry(day: day(-20), mood: .awful, note: "Too old", calendar: utc),
         ]
 
         let brief = BiologyBriefEngine.brief(
-            .init(state: .locked, chronologicalAge: 35), unit: .metric, journal: journal, now: now
+            .init(state: .locked, chronologicalAge: 35), unit: .metric, journal: journal, now: now, calendar: utc
         )
 
         XCTAssertTrue(brief.contains("Health journal"))
@@ -97,10 +102,21 @@ final class BiologyBriefEngineTests: XCTestCase {
         let note = String(repeating: "a", count: 1_000)
         let brief = BiologyBriefEngine.brief(
             .init(state: .locked, chronologicalAge: 35), unit: .metric,
-            journal: [HealthJournalEntry(day: day(0), mood: .okay, note: note)], now: now
+            journal: [HealthJournalEntry(day: day(0), mood: .okay, note: note, calendar: utc)], now: now, calendar: utc
         )
         XCTAssertTrue(brief.contains(String(repeating: "a", count: BiologyBriefEngine.journalNoteLimit) + "\""))
         XCTAssertFalse(brief.contains(String(repeating: "a", count: BiologyBriefEngine.journalNoteLimit + 1)))
+    }
+
+    func test_recentJournal_onlyOldCheckIns_isEmpty() {
+        let old = OutcomeEntry(date: day(-60), energy: 3, sleepQuality: 3, recovery: 3, mood: 4, focus: 3)
+
+        let recent = BiologyBriefEngine.recentJournal(
+            journal: [HealthJournalEntry(day: day(-30), mood: .low, calendar: utc)],
+            outcomes: [old], now: now, calendar: utc
+        )
+
+        XCTAssertTrue(recent.isEmpty, "Nothing in the last two weeks means nothing to find patterns in")
     }
 
     func test_brief_noJournal_hasNoJournalSection() {

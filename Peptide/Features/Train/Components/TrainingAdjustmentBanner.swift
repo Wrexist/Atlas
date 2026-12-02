@@ -72,7 +72,7 @@ struct TrainingAdjustmentBanner: View {
         if adjustment == .deload, let deload {
             switch deload {
             case .planned(let week):
-                return String(localized: "Week \(week) of your plan is a planned lighter week, so the next block starts fresh.", comment: "Workout banner detail during a planned deload week. The value is the week number, e.g. 6.")
+                return String(localized: "Week \(week) of your plan is a planned deload week, so the next block starts fresh.", comment: "Workout banner detail during a planned deload week. The value is the week number, e.g. 6.")
             case .risingVolume:
                 return String(localized: "Your training volume has risen \(DeloadEngine.risingWeeks - 1) weeks in a row.")
             case .stalledLifts:

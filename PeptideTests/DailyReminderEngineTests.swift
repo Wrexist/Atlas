@@ -155,6 +155,33 @@ final class DailyReminderEngineTests: XCTestCase {
         XCTAssertNil(DailyReminderEngine.parsedWeightKilograms("abc", unit: .metric))
     }
 
+    func test_unusualWeightJump_typoFarFromLastWeighIn_returnsTheChange() {
+        let history = [WeightEntry(date: monday(7).addingTimeInterval(-86_400), kg: 82.4)]
+
+        let jump = DailyReminderEngine.unusualWeightJump(28.4, history: history, now: monday(7), calendar: calendar)
+
+        XCTAssertEqual(jump ?? 0, 54, accuracy: 0.001)
+    }
+
+    func test_unusualWeightJump_smallChange_isNil() {
+        let history = [WeightEntry(date: monday(7).addingTimeInterval(-86_400), kg: 82.4)]
+
+        XCTAssertNil(DailyReminderEngine.unusualWeightJump(81.9, history: history, now: monday(7), calendar: calendar))
+    }
+
+    func test_unusualWeightJump_judgesAgainstTheWeighInBeforeToday() {
+        let history = [
+            WeightEntry(date: monday(7).addingTimeInterval(-86_400), kg: 82.4),
+            WeightEntry(date: monday(7), kg: 28.4),
+        ]
+
+        XCTAssertNil(DailyReminderEngine.unusualWeightJump(82.4, history: history, now: monday(8), calendar: calendar))
+    }
+
+    func test_unusualWeightJump_noEarlierWeighIn_isNil() {
+        XCTAssertNil(DailyReminderEngine.unusualWeightJump(82.4, history: [], now: monday(7), calendar: calendar))
+    }
+
     func test_settings_roundTripThroughDefaults() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "DailyReminderEngineTests"))
         defaults.removePersistentDomain(forName: "DailyReminderEngineTests")

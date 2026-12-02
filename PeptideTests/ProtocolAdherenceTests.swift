@@ -128,6 +128,44 @@ final class ProtocolAdherenceTests: XCTestCase {
         XCTAssertFalse(proto.wasPaused(on: calendar.date(byAdding: .day, value: -6, to: now)!, calendar: calendar))
     }
 
+    func test_stampLegacyPause_pausedBeforePauseHistory_datesItFromTheDayAfterTheLastDose() {
+        var proto = makeProtocol(startDaysAgo: 10)
+        proto.status = .paused
+        let entries = [
+            entry(for: proto, daysAgo: 10, completed: true),
+            entry(for: proto, daysAgo: 9, completed: true),
+            entry(for: proto, daysAgo: 8, completed: true)
+        ]
+
+        XCTAssertTrue(proto.stampLegacyPause(entries: entries, fallbackStart: .distantPast, now: now, calendar: calendar))
+        proto.status = .active
+        proto.recordStatusChange(from: .paused, at: now)
+
+        let dayAfterLastDose = calendar.date(byAdding: .day, value: -7, to: calendar.startOfDay(for: now))!
+        XCTAssertEqual(proto.pausedIntervals.first?.start, dayAfterLastDose)
+        XCTAssertFalse(proto.wasPaused(on: calendar.date(byAdding: .day, value: -8, to: now)!, calendar: calendar))
+        XCTAssertEqual(proto.adherence(entries: entries, days: 14, now: now, calendar: calendar) ?? -1, 1.0, accuracy: 0.0001)
+    }
+
+    func test_stampLegacyPause_noDoseLogged_datesItFromTheStart() {
+        var proto = makeProtocol(startDaysAgo: 10)
+        proto.status = .paused
+
+        XCTAssertTrue(proto.stampLegacyPause(entries: [], fallbackStart: .distantPast, now: now, calendar: calendar))
+
+        XCTAssertEqual(proto.pausedSince, proto.startDate)
+    }
+
+    func test_stampLegacyPause_pauseAlreadyRecorded_changesNothing() {
+        var proto = makeProtocol(startDaysAgo: 10)
+        let pausedAt = calendar.date(byAdding: .day, value: -3, to: now)!
+        proto.status = .paused
+        proto.recordStatusChange(from: .active, at: pausedAt)
+
+        XCTAssertFalse(proto.stampLegacyPause(entries: [], fallbackStart: .distantPast, now: now, calendar: calendar))
+        XCTAssertEqual(proto.pausedSince, pausedAt)
+    }
+
     func test_pauseHistory_survivesCodableRoundTrip() throws {
         var proto = makeProtocol(startDaysAgo: 10)
         let pauseStart = calendar.date(byAdding: .day, value: -7, to: now)!

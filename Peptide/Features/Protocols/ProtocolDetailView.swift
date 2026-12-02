@@ -326,7 +326,10 @@ struct ProtocolDetailView: View {
                 .liquidGlassPresentation()
         }
         .sheet(item: $editingEntry) { entry in
-            DoseLoggingSheet(entry: entry) { actualDose, actualTime, site, notes in
+            DoseLoggingSheet(
+                entry: entry,
+                lastInjectionSite: entry.lastInjectionSite(in: dataStore.entries)
+            ) { actualDose, actualTime, site, notes in
                 dataStore.logDose(
                     entryId: entry.id,
                     actualDose: actualDose,
@@ -361,7 +364,8 @@ struct ProtocolDetailView: View {
                 peptide: peptide,
                 defaultSchedule: liveProtocol.schedule,
                 initialOverride: liveProtocol.peptideSchedules[peptide.id],
-                initialDose: liveProtocol.dose(for: peptide.id)
+                initialDose: liveProtocol.dose(for: peptide.id),
+                protocolStart: liveProtocol.startDate
             ) { updated, dose in
                 dataStore.setPeptideSchedule(
                     protocolId: liveProtocol.id,
@@ -378,7 +382,7 @@ struct ProtocolDetailView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 HStack(alignment: .firstTextBaseline) {
-                    Label("Recent Logs", systemImage: "list.bullet")
+                    Label("Recent logs", systemImage: "list.bullet")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
                     Spacer()
@@ -531,7 +535,7 @@ struct ProtocolDetailView: View {
 
             NavigationLink(value: peptide) {
                 Image(systemName: "info.circle")
-                    .font(AppFont.scaled(16, weight: .semibold))
+                    .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.textTertiary)
                     .frame(width: 32, height: 32)
                     .minimumHitArea()

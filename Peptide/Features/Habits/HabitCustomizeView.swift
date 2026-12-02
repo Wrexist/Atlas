@@ -18,6 +18,8 @@ struct HabitCustomizeView: View {
     @Binding var enableReminder: Bool
     @Binding var reminderTime: Date
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var tint: Color { HabitTintCatalog.color(for: tintHex) }
 
     var body: some View {
@@ -86,8 +88,10 @@ struct HabitCustomizeView: View {
                     Haptics.selection()
                     iconSymbol = symbol
                 } label: {
+                    // Capped: the circle is a fixed 36pt, and an uncapped
+                    // glyph spills over its neighbours at accessibility sizes.
                     Image(systemName: symbol)
-                        .font(AppFont.scaled(16, weight: .semibold))
+                        .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                         .foregroundStyle(iconSymbol == symbol ? tint : AppColor.textSecondary)
                         .frame(width: 36, height: 36)
                         .background {
@@ -103,6 +107,7 @@ struct HabitCustomizeView: View {
                         .minimumHitArea()
                 }
                 .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer()
                 .accessibilityLabel(HabitIconCatalog.accessibilityName(for: symbol))
                 .accessibilityAddTraits(iconSymbol == symbol ? [.isSelected, .isButton] : .isButton)
             }

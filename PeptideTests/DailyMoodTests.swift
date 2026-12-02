@@ -30,31 +30,23 @@ final class DailyMoodTests: XCTestCase {
 
         let entry = LifestyleDataLogic.outcome(settingMood: 4, on: noon(daysFromToday: 0), in: profile, calendar: calendar)
 
-        XCTAssertEqual(entry.id, profile.outcomeHistory[0].id)
-        XCTAssertEqual(entry.mood, 4)
-        XCTAssertEqual(entry.energy, 5)
-        XCTAssertEqual(entry.note, "Long day")
+        XCTAssertEqual(entry?.id, profile.outcomeHistory[0].id)
+        XCTAssertEqual(entry?.mood, 4)
+        XCTAssertEqual(entry?.energy, 5)
+        XCTAssertEqual(entry?.note, "Long day")
     }
 
-    func test_settingMood_firstOfDay_startsFromLatestEarlierCheckIn() {
+    func test_settingMood_noCheckInThatDay_returnsNil() {
         var profile = UserProfile.fresh
-        profile.outcomeHistory = [checkIn(-5, mood: 1, energy: 1), checkIn(-2, mood: 3, energy: 4, note: "Old note")]
+        profile.outcomeHistory = [checkIn(-21, mood: 1, energy: 5), checkIn(-2, mood: 3, energy: 4)]
 
         let entry = LifestyleDataLogic.outcome(settingMood: 5, on: noon(daysFromToday: 0), in: profile, calendar: calendar)
 
-        XCTAssertEqual(entry.mood, 5)
-        XCTAssertEqual(entry.energy, 4)
-        XCTAssertEqual(entry.sleepQuality, 4)
-        XCTAssertNil(entry.note, "Yesterday's note must not carry over")
-        XCTAssertTrue(calendar.isDate(entry.date, inSameDayAs: noon(daysFromToday: 0)))
+        XCTAssertNil(entry, "A mood alone must not invent a check-in from older ratings")
     }
 
-    func test_settingMood_noHistory_usesNeutralRatings() {
-        let entry = LifestyleDataLogic.outcome(settingMood: 2, on: noon(daysFromToday: 0), in: .fresh, calendar: calendar)
-
-        XCTAssertEqual(entry.mood, 2)
-        XCTAssertEqual([entry.energy, entry.sleepQuality, entry.recovery, entry.focus],
-                       Array(repeating: LifestyleDataLogic.neutralRating, count: 4))
+    func test_settingMood_noHistory_returnsNil() {
+        XCTAssertNil(LifestyleDataLogic.outcome(settingMood: 2, on: noon(daysFromToday: 0), in: .fresh, calendar: calendar))
     }
 
     // MARK: - Reading the journal

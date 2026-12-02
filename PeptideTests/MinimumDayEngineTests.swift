@@ -77,6 +77,22 @@ final class MinimumDayEngineTests: XCTestCase {
         XCTAssertEqual(summary.weekProgress, 0.2, accuracy: 0.001)
     }
 
+    func test_summary_dayRecordedAsMet_staysMetAfterPartsChange() {
+        // 2 Dec was recorded as met; today's parts no longer find it met.
+        let summary = MinimumDayEngine.summary(metDayKeys: keys([1, 2]), metToday: false, now: date(2), calendar: calendar)
+        XCTAssertEqual(summary.status, .doneToday)
+        XCTAssertEqual(summary.metThisWeek, 2)
+        XCTAssertEqual(summary.total, 2)
+    }
+
+    func test_shownThisWeek_moreDaysThanTheGoal_isCappedAtTheGoal() {
+        // Mon 30 Nov to Sat 5 Dec, six days met.
+        let met = keys([30], month: 11).union(keys([1, 2, 3, 4, 5]))
+        let summary = MinimumDayEngine.summary(metDayKeys: met, metToday: false, now: date(5), calendar: calendar)
+        XCTAssertEqual(summary.metThisWeek, 6)
+        XCTAssertEqual(summary.shownThisWeek, MinimumDay.weeklyGoal)
+    }
+
     // MARK: - Status
 
     func test_status_nothingEver_isStart() {

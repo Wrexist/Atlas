@@ -14,6 +14,7 @@ struct FastingCard: View {
     @State private var showUndo = false
     @State private var undoID = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(DataStore.self) private var dataStore
 
     private enum QuickAction {
         /// The fast as Start opened it, so an edit in the sheet since
@@ -221,7 +222,9 @@ struct FastingCard: View {
                 ? String(localized: "Fasted \(fasted) today · goal reached")
                 : String(localized: "Fasted \(fasted) today")
         }
-        let streak = FastingEngine.currentStreak(store.sessions, asOf: now, calendar: .current)
+        let streak = FastingEngine.currentStreak(
+            store.sessions, asOf: now, frozenDayKeys: dataStore.profile.streakFreezeDays, calendar: .current
+        )
         if streak > 0 {
             return String(localized: "\(streak)-day streak · next: \(lastPlanName)")
         }

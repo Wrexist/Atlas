@@ -63,6 +63,7 @@ struct RoutinesView: View {
                 }
                 renaming = nil
             }
+            .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .alert(
             "Delete routine?",

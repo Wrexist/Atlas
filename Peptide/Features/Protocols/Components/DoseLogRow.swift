@@ -19,7 +19,7 @@ struct DoseLogRow: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColor.textPrimary)
 
-                Text(entry.dose)
+                Text(entry.displayDose.isEmpty ? String(localized: "Dose not set") : entry.displayDose)
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
             }
@@ -47,7 +47,7 @@ struct DoseLogRow: View {
 
     private var accessibilityLabel: String {
         let status = entry.completed ? String(localized: "Completed") : String(localized: "Pending")
-        let dose = entry.dose.isEmpty ? time : String(localized: "\(entry.dose) at \(time)")
+        let dose = entry.displayDose.isEmpty ? time : String(localized: "\(entry.displayDose) at \(time)")
         return "\(entry.peptide.name), \(dose), \(status)"
     }
 }

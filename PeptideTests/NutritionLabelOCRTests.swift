@@ -194,6 +194,29 @@ final class NutritionLabelOCRTests: XCTestCase {
         XCTAssertEqual(parsed.per100g.calories, 200)
     }
 
+    // MARK: - Drink panels
+
+    func test_parse_per100mlPanel_marksDrink() throws {
+        let lines = [
+            "Näringsvärde per 100 ml",
+            "Energi 80 kJ / 19 kcal",
+            "Kolhydrat 4,6g",
+        ]
+        let parsed = try XCTUnwrap(NutritionLabelParser.parse(lines: lines))
+        XCTAssertTrue(parsed.isPer100mlPanel)
+        XCTAssertTrue(parsed.isPer100gPanel)
+    }
+
+    func test_parse_per100gPanel_isNotDrink() throws {
+        let lines = [
+            "Nutrition per 100g",
+            "Energy 1050 kJ / 250 kcal",
+            "Fat 12g",
+        ]
+        let parsed = try XCTUnwrap(NutritionLabelParser.parse(lines: lines))
+        XCTAssertFalse(parsed.isPer100mlPanel)
+    }
+
     // MARK: - Returns nil on non-nutrition-label text
 
     func test_parse_returnsNil_whenNoMacroKeywordsFound() {

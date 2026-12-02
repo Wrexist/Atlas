@@ -25,7 +25,7 @@ final class WorkoutSessionService {
     private(set) var staleClosure: StaleClosure?
     /// The exercise list before the last swap, while nothing else has
     /// changed since, so a mistaken tap can be taken back exactly.
-    @ObservationIgnored private var swapUndo: (focus: WorkoutFocusState?, before: [WorkoutExerciseEntry], after: [WorkoutExerciseEntry])?
+    @ObservationIgnored private var swapUndo: SwapUndo?
     /// The set the last delete removed, so a mistaken delete (a logged set
     /// included) can be put back where it was. Observed: it opens the
     /// workout's Undo toast.
@@ -33,6 +33,18 @@ final class WorkoutSessionService {
     /// The routine slot's reps for entries swapped to another lift, which
     /// no longer match their slot by exercise id.
     @ObservationIgnored private var swappedTargets: [UUID: Int] = [:]
+
+    /// The workout around the last swap. Focus is kept on both sides so
+    /// Undo restores it only while nothing else (a pause, a skipped rest)
+    /// moved it since.
+    private struct SwapUndo {
+        let focusBefore: WorkoutFocusState?
+        let focusAfter: WorkoutFocusState?
+        let before: [WorkoutExerciseEntry]
+        let after: [WorkoutExerciseEntry]
+        let replacedEntryID: UUID
+        let newEntryID: UUID
+    }
 
     struct RemovedSet: Equatable {
         let id = UUID()
@@ -515,7 +527,9 @@ final class WorkoutSessionService {
                          reps: target ?? seed?.reps ?? pending[offset].reps, measurement: seed?.measurement)
             },
             restSeconds: old.restSeconds,
-            supersetGroup: hasLogged ? nil : old.supersetGroup
+            // The logged sets were done in the superset and the rest of
+            // its rounds go on with the new lift, so both stay in it.
+            supersetGroup: old.supersetGroup
         )
         if autoProgression, let suggestion = progression(for: exercise.id, targetReps: target, adjustment: activeAdjustment) {
             entry.sets = ProgressionEngine.apply(suggestion, to: entry.sets)
@@ -534,8 +548,9 @@ final class WorkoutSessionService {
         if session.focus == nil { session.focus = WorkoutFocusState() }
         session.focus?.selectedEntryID = entry.id
         if session.focus?.rest?.targetEntryID == entryID { session.focus?.rest?.targetEntryID = entry.id }
-        swapUndo = (focusBefore, before, session.exercises)
         persist(session)
+        swapUndo = SwapUndo(focusBefore: focusBefore, focusAfter: activeSession?.focus, before: before,
+                            after: session.exercises, replacedEntryID: entryID, newEntryID: entry.id)
     }
 
     /// Whether the last swap can still be taken back: nothing in the
@@ -548,7 +563,19 @@ final class WorkoutSessionService {
     func undoSwap() {
         guard canUndoSwap, var session = activeSession, let swapUndo else { return }
         session.exercises = swapUndo.before
-        session.focus = swapUndo.focus
+        if session.focus == swapUndo.focusAfter {
+            session.focus = swapUndo.focusBefore
+        } else {
+            // A pause or a skipped rest since the swap stands; only what
+            // points at the new lift goes back to the replaced one.
+            session.adjustment = swapUndo.focusBefore?.adjustment
+            if session.focus?.selectedEntryID == swapUndo.newEntryID {
+                session.focus?.selectedEntryID = swapUndo.focusBefore?.selectedEntryID ?? swapUndo.replacedEntryID
+            }
+            if session.focus?.rest?.targetEntryID == swapUndo.newEntryID {
+                session.focus?.rest?.targetEntryID = swapUndo.replacedEntryID
+            }
+        }
         self.swapUndo = nil
         persist(session)
     }
@@ -956,6 +983,16 @@ final class WorkoutSessionService {
             calendar: calendar,
             plan: DataStore.current?.profile.program
         )
+    }
+
+    /// The deload the next workout started would apply, after a decline.
+    func upcomingDeload(now: Date = Date()) -> DeloadEngine.Reason? {
+        dueDeload(now: now, sessionID: nil)
+    }
+
+    /// Whether the user turned this week's deload down in a workout.
+    var isDeloadDeclined: Bool {
+        DeloadEngine.isDeclined(deloadDecline, for: nil, now: Date(), calendar: .current)
     }
 
     /// What today's suggestions would be lowered for. A due deload outranks

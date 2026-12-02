@@ -240,7 +240,11 @@ struct DoseDayDetailPanel: View {
                             .foregroundStyle(AppColor.textTertiary)
                     }
                     if let site = mark.injectionSite {
-                        Label(site, systemImage: "mappin")
+                        // Stored as the site's raw value; show its name.
+                        Label(
+                            InjectionSite(rawValue: site).map { String(localized: $0.displayName) } ?? site,
+                            systemImage: "mappin"
+                        )
                             .labelStyle(.titleAndIcon)
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textTertiary)

@@ -25,7 +25,7 @@ enum RestorePointService {
     /// Waits for the launch backfill first, so a point taken right after
     /// a cold launch still holds the full dose history.
     static func writeIfDue(dataStore: DataStore, now: Date = Date()) async {
-        guard !dataStore.isEphemeral, !isWriting, let directory = directory(creating: true) else { return }
+        guard dataStore.canTakeRestorePoint, !isWriting, let directory = directory(creating: true) else { return }
         // A point dated after `now` (the clock was moved back) must not
         // stand in for the newest one, or every background would write.
         let latest = restorePoints().first { $0.createdAt <= now }?.createdAt
@@ -35,35 +35,13 @@ enum RestorePointService {
 
         await dataStore.awaitEntryBackfill()
         let service = ExportService.shared
-        let protocols = dataStore.protocols
-        let entries = dataStore.entries
-        let profile = dataStore.profile
-        let workoutSessions = dataStore.allWorkoutSessionsForBackup()
-        let routines = dataStore.routinesForBackup()
-        let customExercises = dataStore.customExercisesForBackup()
-        let personalRecords = dataStore.personalRecordsForBackup()
-        let customPeptides = dataStore.customPeptides
-        let fasts = SwiftDataRepository.shared.loadFasts()
-        let healthWeightIDs = SwiftDataRepository.shared.healthWeightImportIDs(in: profile)
-        let deviceLocal = DeviceLocalBackup.current()
+        let backup = AppBackup.current(from: dataStore, exportDate: now)
         let url = directory.appendingPathComponent(
             "\(fileNamePrefix)\(Int(now.timeIntervalSince1970)).\(fileExtension)"
         )
 
         let written = await Task.detached(priority: .utility) {
-            guard let data = service.exportFullBackup(
-                protocols: protocols,
-                entries: entries,
-                profile: profile,
-                workoutSessions: workoutSessions,
-                routines: routines,
-                customExercises: customExercises,
-                personalRecords: personalRecords,
-                customPeptides: customPeptides,
-                fasts: fasts,
-                healthWeightIDs: healthWeightIDs,
-                deviceLocal: deviceLocal
-            ) else { return false }
+            guard let data = service.encodeFullBackup(backup) else { return false }
             return write(data, to: url)
         }.value
         if written { prune(now: now) }

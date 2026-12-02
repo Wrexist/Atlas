@@ -581,6 +581,16 @@
         }
       }
     },
+    "No exercises yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga övningar än"
+          }
+        }
+      }
+    },
     "No habits": {
       "localizations": {
         "sv": {

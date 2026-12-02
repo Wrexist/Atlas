@@ -57,6 +57,31 @@ final class TrainOverviewSuggestionTests: XCTestCase {
         XCTAssertNil(TrainOverviewView.suggestedRoutine(from: [routine("Draft", empty: true)], history: []))
     }
 
+    func test_todaysRoutine_plannedLastNight_winsOverTheRotation() {
+        let push = routine("Push"), pull = routine("Pull"), legs = routine("Legs")
+        let history = [finished(wednesday, routineID: push.id)]
+
+        let today = TrainOverviewView.todaysRoutine(planned: legs.id, from: [push, pull, legs], history: history)
+
+        XCTAssertEqual(today?.id, legs.id)
+    }
+
+    func test_todaysRoutine_plannedRoutineNowEmpty_fallsBackToTheRotation() {
+        let push = routine("Push"), pull = routine("Pull"), draft = routine("Draft", empty: true)
+        let history = [finished(wednesday, routineID: push.id)]
+
+        let today = TrainOverviewView.todaysRoutine(planned: draft.id, from: [push, pull, draft], history: history)
+
+        XCTAssertEqual(today?.id, pull.id)
+    }
+
+    func test_todaysRoutine_nothingPlanned_followsTheRotation() {
+        let push = routine("Push"), pull = routine("Pull")
+        let history = [finished(wednesday, routineID: push.id)]
+
+        XCTAssertEqual(TrainOverviewView.todaysRoutine(planned: nil, from: [push, pull], history: history)?.id, pull.id)
+    }
+
     func test_weekSummary_twoSessionsOneDay_countsTheDayOnce() {
         let sessions = [
             finished(wednesday),

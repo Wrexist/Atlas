@@ -287,7 +287,9 @@ enum BodyMetricsRanges {
         var filled = metrics
         filled.heightCm = filled.heightCm ?? Double(defaultHeightCm)
         filled.weightKg = filled.weightKg ?? Double(defaultWeightKg)
-        filled.age = filled.age ?? defaultAge
+        // Only when unset: the setter re-stamps when the age was entered,
+        // which would make untouched metrics differ from the saved ones.
+        if filled.age == nil { filled.age = defaultAge }
         return filled
     }
 

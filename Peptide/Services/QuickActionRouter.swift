@@ -24,7 +24,16 @@ enum QuickActionRouter {
             appState.afterRoutingDismissals { appState.pendingWaterToast = log }
         case .startWorkout:
             appState.selectedTab = .train
-            if WorkoutSessionService.shared.activeSession == nil {
+            guard WorkoutSessionService.shared.activeSession == nil else { return }
+            // The same routine Today's Now card and Train's button offer.
+            let routine = TrainOverviewView.todaysRoutine(
+                planned: EveningClose.plan(for: Date())?.routineID,
+                from: RoutineStore.shared.routines,
+                history: dataStore.finishedWorkoutHistory()
+            )
+            if let routine {
+                RoutineStore.shared.startWorkout(from: routine)
+            } else {
                 WorkoutSessionService.shared.startWorkout()
             }
         }

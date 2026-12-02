@@ -7,8 +7,8 @@ import SwiftUI
 /// computed analytics living on `HabitsService`.
 ///
 /// Habits travel on `UserProfile` so they ride CloudKit sync alongside
-/// the rest of the user's data. Soft-deletion via `archived` so a
-/// streak isn't visually erased the moment the user removes a habit.
+/// the rest of the user's data. Deleting a habit removes it and its
+/// entries for good (`DataStore.deleteHabit`).
 struct Habit: Codable, Identifiable, Hashable, Sendable {
     let id: UUID
     var name: String
@@ -32,9 +32,9 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
     let createdAt: Date
     /// List order. Smaller values sort first.
     var sortIndex: Int
-    /// Soft-delete flag. Archived habits stay in storage so a
-    /// 321-day streak isn't erased the moment the user taps Delete —
-    /// they can un-archive from settings to restore the history.
+    /// Hides the habit from every list, reminder and streak. Nothing in
+    /// the app sets it today (Delete removes the habit outright); it is
+    /// kept because synced copies and older app versions expect the key.
     var archived: Bool
 
     init(

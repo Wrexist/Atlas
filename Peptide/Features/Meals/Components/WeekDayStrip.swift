@@ -86,7 +86,9 @@ struct WeekDayStrip: View {
                 Text(day, format: .dateTime.day())
                     .font(AppFont.scaled(16, weight: .medium, relativeTo: .headline, in: stripTypeSize))
                     .monospacedDigit()
-                    .foregroundStyle(ink(AppColor.textPrimary, isSelected: isSelected, isSelectable: isSelectable))
+                    // Today stays findable while another day is selected.
+                    .foregroundStyle(ink(isToday ? AppColor.accentPrimary : AppColor.textPrimary,
+                                         isSelected: isSelected, isSelectable: isSelectable))
                 Circle()
                     .fill(isSelected ? AppColor.inverseInk : AppColor.accentPrimary)
                     .frame(width: Spacing.xs, height: Spacing.xs)

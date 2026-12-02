@@ -47,22 +47,37 @@ struct WatchVitalsProvider: TimelineProvider {
     func placeholder(in context: Context) -> WatchVitalsEntry { .placeholder }
 
     func getSnapshot(in context: Context, completion: @escaping (WatchVitalsEntry) -> Void) {
-        completion(context.isPreview ? .placeholder : currentEntry())
+        completion(context.isPreview ? .placeholder : entry(readWatchData(), at: .now))
     }
 
+    /// A second entry at midnight retires yesterday's score and last
+    /// night's sleep on time, even when the hourly reload runs late.
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchVitalsEntry>) -> Void) {
-        let next = Calendar.current.date(byAdding: .hour, value: 1, to: .now) ?? .now
-        completion(Timeline(entries: [currentEntry()], policy: .after(next)))
+        let now = Date.now
+        let calendar = Calendar.current
+        let watchData = readWatchData()
+        let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
+        let next = calendar.date(byAdding: .hour, value: 1, to: now) ?? now
+        completion(Timeline(
+            entries: [entry(watchData, at: now), entry(watchData, at: midnight)],
+            policy: .after(min(next, midnight))
+        ))
     }
 
-    private func currentEntry() -> WatchVitalsEntry {
+    private func readWatchData() -> WatchData? {
         guard let url = FileManager.default
                 .containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?
                 .appendingPathComponent("watch_data.json"),
-              let data = try? Data(contentsOf: url),
-              let watchData = try? Self.decoder.decode(WatchData.self, from: data).forDisplay(at: .now)
-        else { return WatchVitalsEntry(date: .now, synced: false, vitals: nil) }
-        return WatchVitalsEntry(date: .now, vitals: watchData.vitals, healthConnected: watchData.healthConnected ?? false)
+              let data = try? Data(contentsOf: url)
+        else { return nil }
+        return try? Self.decoder.decode(WatchData.self, from: data)
+    }
+
+    private func entry(_ watchData: WatchData?, at date: Date) -> WatchVitalsEntry {
+        guard let shown = watchData?.forDisplay(at: date) else {
+            return WatchVitalsEntry(date: date, synced: false, vitals: nil)
+        }
+        return WatchVitalsEntry(date: date, vitals: shown.vitals, healthConnected: shown.healthConnected ?? false)
     }
 }
 

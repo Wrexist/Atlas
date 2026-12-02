@@ -92,14 +92,20 @@ extension SessionBuilderEngine {
     }
 
     /// Puts `exerciseID` in the slot, keeping its sets, rest and superset.
-    /// A bodyweight swap-in gets the reps a bodyweight lift needs.
-    static func swapping(slotID: UUID, to exerciseID: String, in routine: Routine, catalog: [Exercise]) -> Routine {
+    /// The reps follow the new lift: a bodyweight swap-in gets the reps a
+    /// bodyweight lift needs, a loaded one the slot's `schemeReps` (from
+    /// `Plan.schemeReps`) when known.
+    static func swapping(
+        slotID: UUID, to exerciseID: String, in routine: Routine, catalog: [Exercise], schemeReps: Int? = nil
+    ) -> Routine {
         var routine = routine
         guard let index = routine.exercises.firstIndex(where: { $0.id == slotID }) else { return routine }
         routine.exercises[index].exerciseID = exerciseID
+        let reps = schemeReps ?? routine.exercises[index].targetReps
         if catalog.first(where: { $0.id == exerciseID })?.equipmentKind == .bodyweight {
-            routine.exercises[index].targetReps = max(routine.exercises[index].targetReps,
-                                                      ProgramGeneratorEngine.bodyweightMinimumReps)
+            routine.exercises[index].targetReps = max(reps, ProgramGeneratorEngine.bodyweightMinimumReps)
+        } else {
+            routine.exercises[index].targetReps = reps
         }
         return routine
     }

@@ -222,6 +222,13 @@ final class ExerciseLibraryTests: XCTestCase {
         )
     }
 
+    func test_filter_byQuery_matchesTheMuscleGroupChipName() throws {
+        let squat = try XCTUnwrap(library.lookup(id: "Barbell_Squat"))
+        let results = library.filter(query: squat.muscleGroup.displayName)
+        XCTAssertTrue(results.contains { $0.id == squat.id },
+                      "Typing the chip's name, in the app's language, finds the lifts under it")
+    }
+
     func test_filter_byQuery_matchesMuscleString() {
         let triceps = library.filter(query: "triceps")
         XCTAssertFalse(triceps.isEmpty)

@@ -862,7 +862,7 @@ struct FoodLibraryFlow: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.rowAccessibilityLabel(name: product.name, brand: product.brand, n: product.per100g))
+        .accessibilityLabel(Self.rowAccessibilityLabel(name: product.name, brand: product.brand, n: product.per100g, isDrink: product.isDrink == true))
         .accessibilityHint("Opens the portion picker to log this food. The Quick log action logs your last valid amount, or the default portion if none is saved.")
         .accessibilityAction(named: Text("Quick log")) { performQuickLog(product) }
         .accessibilityAction(named: isFavorite ? Text("Remove from favorites") : Text("Add to favorites")) {
@@ -914,7 +914,7 @@ struct FoodLibraryFlow: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.rowAccessibilityLabel(name: food.name, brand: food.brand ?? String(localized: "Custom food"), n: food.per100g))
+        .accessibilityLabel(Self.rowAccessibilityLabel(name: food.name, brand: food.brand ?? String(localized: "Custom food"), n: food.per100g, isDrink: food.isDrink == true))
         .accessibilityHint("Opens the portion picker to log this food. The Quick log action logs your last valid amount, or the default portion if none is saved.")
         .accessibilityAction(named: Text("Quick log")) { performQuickLog(food.toScannedProduct()) }
         .accessibilityAction(named: isFavorite ? Text("Remove from favorites") : Text("Add to favorites")) {
@@ -1742,10 +1742,21 @@ struct FoodLibraryFlow: View {
     private static func rowAccessibilityLabel(
         name: String,
         brand: String?,
-        n: ScannedProduct.Nutriments
+        n: ScannedProduct.Nutriments,
+        isDrink: Bool
     ) -> String {
         let header: String
-        if let brand, !brand.isEmpty {
+        if let brand, !brand.isEmpty, isDrink {
+            header = String(
+                localized: "\(name), \(brand), per 100 milliliters:",
+                comment: "Accessibility row header for a drink with brand."
+            )
+        } else if isDrink {
+            header = String(
+                localized: "\(name), per 100 milliliters:",
+                comment: "Accessibility row header for a drink without brand."
+            )
+        } else if let brand, !brand.isEmpty {
             header = String(
                 localized: "\(name), \(brand), per 100 grams:",
                 comment: "Accessibility row header with brand."

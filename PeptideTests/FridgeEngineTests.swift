@@ -75,6 +75,19 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertNil(FridgeEngine.pantryKey(for: "Diskmedel", ingredients: ingredients))
     }
 
+    func test_pantryKey_everydaySwedishMeatBuys_matchTheirRecipeKey() {
+        let ingredients = [
+            ingredient("chicken stock", nameSV: "Kycklingbuljong"),
+            ingredient("lamb mince", nameSV: "Lammfärs"),
+            ingredient("minced beef", nameSV: "Nötfärs"),
+            ingredient("chicken thigh", nameSV: "Kycklinglårfilé"),
+            ingredient("chicken breast", nameSV: "Kycklingbröstfilé"),
+        ]
+        XCTAssertEqual(FridgeEngine.pantryKey(for: "Köttfärs", ingredients: ingredients), "minced beef")
+        XCTAssertEqual(FridgeEngine.pantryKey(for: "Blandfärs 500 g", ingredients: ingredients), "minced beef")
+        XCTAssertEqual(FridgeEngine.pantryKey(for: "Kycklingfilé", ingredients: ingredients), "chicken breast")
+    }
+
     func test_pantryKeys_leaveOutExpiredItems() {
         let milk = FridgeProduct(name: "Mjölk", pantryKey: "milk")
         let cream = FridgeProduct(name: "Grädde", pantryKey: "cream")
@@ -233,5 +246,28 @@ final class FridgeEngineTests: XCTestCase {
         let frozen = FridgeEngine.freezerExpiry(from: expired, product: nil, now: date(), calendar: calendar)
 
         XCTAssertEqual(frozen, expired)
+    }
+
+    func test_movedExpiry_freezerToFridge_getsAFreshFridgeDate() {
+        let chicken = FridgeProduct(name: "Kyckling")
+        let frozen = FridgeItem(productID: chicken.id, place: .freezer, expiresOn: date(day: 28, month: 1), addedAt: date())
+
+        let thawed = FridgeEngine.movedExpiry(
+            of: frozen, to: .fridge, product: chicken, pantryKey: "chicken breast", now: date(), calendar: calendar
+        )
+
+        XCTAssertEqual(thawed, calendar.date(byAdding: .day, value: 3, to: date(hour: 0)))
+    }
+
+    func test_movedExpiry_fridgeToFreezerAndBack_restoresItsOwnDate() {
+        let milk = FridgeProduct(name: "Mjölk")
+        let useBy = date(day: 31)
+        let row = FridgeItem(productID: milk.id, place: .fridge, expiresOn: useBy, addedAt: date())
+
+        let frozen = FridgeEngine.movedExpiry(of: row, to: .freezer, product: milk, pantryKey: "milk", now: date(), calendar: calendar)
+        let back = FridgeEngine.movedExpiry(of: row, to: .fridge, product: milk, pantryKey: "milk", now: date(), calendar: calendar)
+
+        XCTAssertEqual(frozen, calendar.date(byAdding: .day, value: 90, to: date(hour: 0)))
+        XCTAssertEqual(back, useBy)
     }
 }

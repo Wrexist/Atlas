@@ -141,14 +141,15 @@ struct DoseLoggingSheet: View {
                                             }
                                             .font(AppFont.caption2)
                                             .fontWeight(.semibold)
-                                            .foregroundStyle(isSelected ? AppColor.accentLight : AppColor.textSecondary)
+                                            .foregroundStyle(isSelected ? AppColor.accentInkOnWash : AppColor.textSecondary)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, Spacing.sm)
                                             .frame(minHeight: Spacing.minimumHitTarget)
                                             .glassControl(
                                                 .rect(cornerRadius: Spacing.chipCornerRadius),
                                                 tint: isSelected ? AppColor.accentPrimary.opacity(0.25) : AppColor.surfaceElevated,
-                                                border: isSelected ? AppColor.glassBorderActive : AppColor.glassBorder
+                                                border: isSelected ? AppColor.glassBorderActive : AppColor.glassBorder,
+                                                interactive: false
                                             )
                                         }
                                         .buttonStyle(ScalePressStyle())

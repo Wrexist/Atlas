@@ -223,7 +223,7 @@ struct ActiveWorkoutView: View {
                     Button { showFinishSheet = true } label: {
                         Text("Finish workout")
                         if session.completedSetCount == 0 {
-                            Text("Complete a set first")
+                            Text("Log a working set first")
                         }
                         Image(systemName: "checkmark")
                     }

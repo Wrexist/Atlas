@@ -38,6 +38,7 @@ struct HeroMetricDetailSheet: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
     @Environment(DataStore.self) private var dataStore
 
@@ -224,7 +225,7 @@ struct HeroMetricDetailSheet: View {
     private var explainer: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: kind.explainerIcon)
-                .font(AppFont.scaled(20, weight: .semibold))
+                .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(ringTint)
                 .frame(width: 48, height: 48)
                 .background { Circle().fill(ringTint.opacity(0.18)) }
@@ -466,9 +467,14 @@ struct HeroMetricDetailSheet: View {
         }
     }
 
-    /// Last night's hours minus the target; negative when short.
+    /// Last night's hours minus the target, rounded to the tenth the stat
+    /// shows; negative when short. `nil` when there is no night or the gap
+    /// rounds to zero, so a night within three minutes of the target never
+    /// reads "Short of target 0.0 h".
     private var sleepGapHours: Double? {
-        context.lastSleepHours.map { $0 - context.sleepTargetHours }
+        guard let hours = context.lastSleepHours else { return nil }
+        let gap = ((hours - context.sleepTargetHours) * 10).rounded() / 10
+        return gap == 0 ? nil : gap
     }
 
     private func sleepStat(icon: String, label: LocalizedStringKey, value: String) -> some View {
@@ -490,7 +496,9 @@ struct HeroMetricDetailSheet: View {
         }
         .padding(.vertical, Spacing.lg)
         .frame(maxWidth: .infinity)
-        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
+        // They sit straight on the sheet beside the explainer, so they
+        // take its card surface; the inset well is for rows inside a card.
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value)

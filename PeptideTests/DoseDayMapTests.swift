@@ -105,6 +105,47 @@ final class DoseDayMapTests: XCTestCase {
         XCTAssertEqual(Set(marks.map(\.id)).count, 2)
     }
 
+    func test_build_twiceDailyWithOneSlotMaterialized_keepsTheOtherSlot() {
+        let proto = dailyProtocol(times: ["8:00 AM", "8:00 PM"])
+        let morning = ProtocolEntry(
+            id: UUID(),
+            protocolId: proto.id,
+            peptide: MockPeptides.bpc157,
+            date: calendar.date(byAdding: .hour, value: 8, to: day(offset: -2))!,
+            dose: "250mcg",
+            notes: "",
+            completed: true
+        )
+
+        let map = DoseDayMap.build(
+            for: referenceDay, entries: [morning], protocols: [proto], today: referenceDay, calendar: calendar
+        )
+        let marks = map[day(offset: -2)] ?? []
+
+        XCTAssertEqual(marks.map(\.kind), [.logged, .missed])
+        XCTAssertEqual(marks.last?.time, "8:00 PM")
+        XCTAssertEqual(marks.last?.canOpen, true)
+    }
+
+    func test_build_everySlotHasAnEntry_emitsNoSyntheticMark() {
+        let proto = dailyProtocol(times: ["8:00 AM"])
+        let logged = ProtocolEntry(
+            id: UUID(),
+            protocolId: proto.id,
+            peptide: MockPeptides.bpc157,
+            date: calendar.date(byAdding: .hour, value: 9, to: day(offset: -2))!,
+            dose: "250mcg",
+            notes: "",
+            completed: true
+        )
+
+        let map = DoseDayMap.build(
+            for: referenceDay, entries: [logged], protocols: [proto], today: referenceDay, calendar: calendar
+        )
+
+        XCTAssertEqual(map[day(offset: -2)]?.map(\.kind), [.logged])
+    }
+
     func test_build_mark_carriesPeptideCategory() {
         XCTAssertEqual(marks(for: [entry(completed: true)]).first?.peptideCategory, MockPeptides.bpc157.category)
         XCTAssertEqual(scheduleMap()[day(offset: 1)]?.first?.peptideCategory, MockPeptides.bpc157.category)
@@ -124,6 +165,18 @@ final class DoseDayMapTests: XCTestCase {
     func test_build_entryWithoutDose_showsDoseNotSet() {
         let result = marks(for: [entry(completed: false, dose: "")])
         XCTAssertEqual(result.first?.dose, String(localized: "Dose not set"))
+    }
+
+    func test_build_loggedEntryWithActualDose_showsLoggedAmount() {
+        var logged = entry(completed: true, dose: "300mcg")
+        logged.actualDose = "250mcg"
+        XCTAssertEqual(marks(for: [logged]).first?.dose, "250mcg")
+    }
+
+    func test_build_pendingEntryWithActualDose_showsPlannedDose() {
+        var pending = entry(completed: false, dose: "300mcg")
+        pending.actualDose = "250mcg"
+        XCTAssertEqual(marks(for: [pending]).first?.dose, "300mcg")
     }
 
     func test_build_entryWithActualTime_showsActualTime() {

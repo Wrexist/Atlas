@@ -3,11 +3,18 @@ import SwiftUI
 struct DoseRowView: View {
     @EnvironmentObject private var store: WatchStore
     let entry: WatchEntry
+    /// The page's clock, so a dose turns overdue at the same moment the
+    /// Next Dose complication that opens this page says "Overdue".
+    let now: Date
+
+    private var isOverdue: Bool {
+        !entry.completed && WatchData.doseOverdueAt(entry.scheduledTime) <= now
+    }
 
     private var accessibilityLabel: String {
         let time = entry.scheduledTime.formatted(date: .omitted, time: .shortened)
-        let state = entry.completed
-            ? String(localized: "taken")
+        let state = entry.completed ? String(localized: "taken")
+            : isOverdue ? String(localized: "overdue")
             : String(localized: "not taken")
         return [entry.peptideName, entry.dose, time, state]
             .filter { !$0.isEmpty }
@@ -46,7 +53,7 @@ struct DoseRowView: View {
                 Text(entry.scheduledTime, format: .dateTime.hour().minute())
                     .font(.caption2)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isOverdue ? WatchPalette.heart : .secondary)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)

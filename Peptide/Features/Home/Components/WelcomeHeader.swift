@@ -17,19 +17,15 @@ struct WelcomeHeader: View {
 
     var body: some View {
         Group {
-            // At accessibility sizes the pill takes its own row above the
+            // At accessibility sizes the pill takes its own row under the
             // greeting; beside it it squeezed the text to a few letters a
-            // line and pushed the header past both screen edges.
+            // line and pushed the header past both screen edges. Above
+            // it, the page opened on a button instead of its title.
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    if let logButton {
-                        HStack {
-                            Spacer(minLength: 0)
-                            logButton
-                        }
-                    }
                     greetingText
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    if let logButton { logButton }
                 }
             } else {
                 HStack(alignment: .center, spacing: Spacing.md) {

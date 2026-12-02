@@ -57,7 +57,7 @@ struct ExerciseSwapSheet: View {
             .navigationTitle("Swap exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.accentPrimary)

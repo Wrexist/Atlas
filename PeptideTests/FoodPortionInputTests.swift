@@ -16,4 +16,12 @@ final class FoodPortionInputTests: XCTestCase {
             XCTAssertNil(FoodPortionInput.grams(value), value)
         }
     }
+
+    func test_scanItemRange_acceptsAmountsTheScanItselfProduces() {
+        let range = MealScannerService.itemGramRange
+        XCTAssertEqual(FoodPortionInput.grams("3", in: range), 3)
+        XCTAssertEqual(FoodPortionInput.grams("2500", in: range), 2500)
+        XCTAssertNil(FoodPortionInput.grams("5001", in: range))
+        XCTAssertNil(FoodPortionInput.grams("3"), "the library's own range still starts at 5 g")
+    }
 }

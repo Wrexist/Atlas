@@ -43,6 +43,9 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
     private let shutter = UIButton(type: .custom)
     /// Says a shot was lost, so a failed capture isn't just a buzz.
     private let failureLabel = UILabel()
+    /// A dark plate behind the failure text, so it reads over a bright
+    /// plate or a white tablecloth in the live preview.
+    private let failureBackdrop = UIView()
     /// Removed in `deinit`, which can't be main-actor isolated.
     nonisolated(unsafe) private var sessionObservers: [NSObjectProtocol] = []
 
@@ -142,16 +145,26 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
         failureLabel.textColor = .white
         failureLabel.textAlignment = .center
         failureLabel.numberOfLines = 0
-        failureLabel.isHidden = true
+
+        failureBackdrop.translatesAutoresizingMaskIntoConstraints = false
+        failureBackdrop.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        failureBackdrop.layer.cornerRadius = 12
+        failureBackdrop.layer.cornerCurve = .continuous
+        failureBackdrop.isHidden = true
+        failureBackdrop.addSubview(failureLabel)
 
         view.addSubview(shutter)
         view.addSubview(cancel)
-        view.addSubview(failureLabel)
+        view.addSubview(failureBackdrop)
         NSLayoutConstraint.activate([
-            failureLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            failureLabel.bottomAnchor.constraint(equalTo: shutter.topAnchor, constant: -16),
-            failureLabel.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
-            failureLabel.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
+            failureLabel.topAnchor.constraint(equalTo: failureBackdrop.topAnchor, constant: 8),
+            failureLabel.bottomAnchor.constraint(equalTo: failureBackdrop.bottomAnchor, constant: -8),
+            failureLabel.leadingAnchor.constraint(equalTo: failureBackdrop.leadingAnchor, constant: 12),
+            failureLabel.trailingAnchor.constraint(equalTo: failureBackdrop.trailingAnchor, constant: -12),
+            failureBackdrop.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            failureBackdrop.bottomAnchor.constraint(equalTo: shutter.topAnchor, constant: -16),
+            failureBackdrop.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
+            failureBackdrop.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
             shutter.widthAnchor.constraint(equalToConstant: 72),
             shutter.heightAnchor.constraint(equalToConstant: 72),
             shutter.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -181,7 +194,7 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
             return
         }
         shutter.isEnabled = false
-        failureLabel.isHidden = true
+        failureBackdrop.isHidden = true
         let settings = AVCapturePhotoSettings()
         settings.isDepthDataDeliveryEnabled = output.isDepthDataDeliveryEnabled
         if let rotation, let connection = output.connection(with: .video),
@@ -194,7 +207,7 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
     private func showCaptureFailure() {
         let message = String(localized: "Couldn't take the photo. Try again.")
         failureLabel.text = message
-        failureLabel.isHidden = false
+        failureBackdrop.isHidden = false
         UIAccessibility.post(notification: .announcement, argument: message)
     }
 
@@ -217,7 +230,7 @@ final class DepthCameraController: UIViewController, AVCapturePhotoCaptureDelega
                 self.refreshShutter()
                 return
             }
-            self.failureLabel.isHidden = true
+            self.failureBackdrop.isHidden = true
             var scale: PhotoScale?
             if let distance, let fov = self.fieldOfView {
                 scale = PhotoScale(distanceMeters: distance, longEdgeFOVDegrees: fov, aspect: 0.75)

@@ -202,7 +202,7 @@ struct ScheduleEditor: View {
 
     private func preferredTimesEditor(binding: Binding<[String]>) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Dose Times")
+            Text("Dose times")
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textTertiary)
                 .textCase(.uppercase)

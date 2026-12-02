@@ -20,8 +20,10 @@ enum WeeklyRecapScheduleEngine {
         }
     }
 
-    /// A day inside the week `.lastWeek` refers to.
+    /// The last moment of the week `.lastWeek` refers to. Used as the
+    /// recap's reference date, so every dose of that Sunday counts:
+    /// Sunday 00:00 would drop the day's missed doses from adherence.
     static func dayInLastWeek(from date: Date, calendar: Calendar) -> Date {
-        calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: date)) ?? date
+        calendar.startOfDay(for: date).addingTimeInterval(-1)
     }
 }

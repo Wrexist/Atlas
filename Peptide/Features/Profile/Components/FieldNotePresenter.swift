@@ -22,7 +22,12 @@ enum FieldNotePresenter {
     }
 
     private static func present(over window: UIWindow) {
+        // The lock window never becomes key, so a shake under it still
+        // lands here; a sheet presented then would wait hidden behind the
+        // lock. A shake mid-workout is racking weights, not a note.
         guard current == nil,
+              !PrivacyLockWindow.shared.isShowing,
+              WorkoutSessionService.shared.activeSession == nil,
               let top = topViewController(from: window.rootViewController),
               top.presentedViewController == nil, !top.isBeingPresented, !top.isBeingDismissed
         else { return }

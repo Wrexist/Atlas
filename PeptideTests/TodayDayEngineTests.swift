@@ -181,6 +181,24 @@ final class TodayDayEngineTests: XCTestCase {
         XCTAssertEqual(live.bestCurrentStreak, 2)
     }
 
+    func test_habitsSnapshot_onlyWeeklyHabitsRunning_reportsWeekStreak() {
+        let gym = Habit(
+            name: "Gym", iconSymbol: "dumbbell.fill", tintHex: 0x5BC489,
+            schedule: .timesPerWeek(1), createdAt: .distantPast
+        )
+        let today = calendar.startOfDay(for: wednesday(12))
+        let entries = [0, 7, 14].map {
+            HabitEntry(habitId: gym.id, date: calendar.date(byAdding: .day, value: -$0, to: today)!, calendar: calendar)
+        }
+
+        let snapshot = HabitsHeroSnapshot.build(
+            activeHabits: [gym], entries: entries, on: wednesday(12), now: wednesday(12), calendar: calendar
+        )
+
+        XCTAssertEqual(snapshot.bestCurrentStreak, 0, "The day figure leaves week streaks out")
+        XCTAssertGreaterThan(snapshot.bestWeekStreak, 0)
+    }
+
     // MARK: - Returning to today
 
     private var stockholm: Calendar {

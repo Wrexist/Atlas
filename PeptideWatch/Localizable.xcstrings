@@ -277,72 +277,12 @@
         }
       }
     },
-    "+16oz": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+16oz"
-          }
-        }
-      }
-    },
-    "+1L": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+1L"
-          }
-        }
-      }
-    },
-    "+250mL": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+250ml"
-          }
-        }
-      }
-    },
     "+30s": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "+30s"
-          }
-        }
-      }
-    },
-    "+32oz": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+32oz"
-          }
-        }
-      }
-    },
-    "+500mL": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+500ml"
-          }
-        }
-      }
-    },
-    "+8oz": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+8oz"
           }
         }
       }
@@ -1405,6 +1345,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "inte tagen"
+          }
+        }
+      }
+    },
+    "overdue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "försenad"
           }
         }
       }

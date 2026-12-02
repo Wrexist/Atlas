@@ -1,0 +1,98 @@
+import Foundation
+
+/// Reads today's Now input from the stores, for Today's card and for the
+/// lock-screen widget when Today isn't on screen. Both read through here,
+/// so the widget shows exactly what the card does.
+@MainActor
+enum NowInputReader {
+    /// Today's input with the checklist built here, as Today builds it,
+    /// for callers that don't have Today's.
+    static func todayInput(dataStore: DataStore, now: Date = Date(), calendar: Calendar = .current) -> NowActionEngine.Input {
+        input(dataStore: dataStore, checklist: checklist(dataStore: dataStore, now: now, calendar: calendar), now: now)
+    }
+
+    /// Today's input around the checklist Today already built.
+    static func input(dataStore: DataStore, checklist: TodayChecklistEngine.State, now: Date = Date()) -> NowActionEngine.Input {
+        let profile = dataStore.profile
+        let plan = EveningClose.plan(for: now)
+        let prep = WeeklyPrepStore.shared
+        // The same box a tap on the row eats; a plan's "No box" suggests none.
+        let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: .current) }
+        return NowInputEngine.input(NowInputEngine.Sources(
+            checklist: checklist,
+            reminders: DailyReminderSettings.load(training: profile.trainingPreferences),
+            proteinTargetG: profile.nutritionTargets?.proteinG,
+            proteinEatenG: dataStore.consumption(for: now).proteinG,
+            checkedIn: dataStore.outcome(for: now) != nil,
+            workoutActive: WorkoutSessionService.shared.activeSession != nil,
+            // The rotation reads the whole history: only on a training day.
+            routine: checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil,
+            openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
+                NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
+            },
+            box: box,
+            plan: plan,
+            tonight: EveningClose.closed(on: now)
+        ))
+    }
+
+    /// What the input reads from stores that don't bump the DataStore
+    /// revision: the fridge's boxes and the startable routines. A change
+    /// re-plans the card and the widget.
+    struct SourcesKey: Equatable {
+        let boxes: [PrepBoxBatch]
+        let routines: [UUID: String]
+    }
+
+    static var sourcesKey: SourcesKey {
+        SourcesKey(
+            boxes: WeeklyPrepStore.shared.boxes,
+            routines: Dictionary(
+                RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }.map { ($0.id, $0.name) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        )
+    }
+
+    /// Today's checklist as Today builds it, less the steps, which the
+    /// Now input doesn't read.
+    private static func checklist(dataStore: DataStore, now: Date, calendar: Calendar) -> TodayChecklistEngine.State {
+        let day = TodayDayEngine.day(offset: 0, from: now, calendar: calendar)
+        let trained = training(on: day, calendar: calendar)
+        return TodayChecklistEngine.state(
+            profile: dataStore.profile,
+            consumption: dataStore.consumption(for: day),
+            trainedToday: trained.trainedToday,
+            weekTrainedDays: trained.weekTrainedDays,
+            // Last night's "Rest day" or "Train" is today's plan.
+            plannedRestDay: EveningClose.plan(for: now, calendar: calendar)?.isRestDay,
+            now: now,
+            calendar: calendar
+        )
+    }
+
+    /// Whether `day` has a finished session, and the distinct days of its
+    /// week trained up to the end of it, counted as Today counts them.
+    private static func training(on day: Date, calendar: Calendar) -> (trainedToday: Bool, weekTrainedDays: Int) {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: day) else { return (false, 0) }
+        let end = min(week.end, TodayDayEngine.dayRange(for: day, calendar: calendar).upperBound)
+        let throughDay = SwiftDataRepository.shared
+            .loadWorkoutSessions(startedBetween: week.start..<week.end)
+            .filter { !$0.isActive && $0.dayAnchor < end }
+        return (
+            throughDay.contains { calendar.isDate($0.dayAnchor, inSameDayAs: day) },
+            TrainingWeekEngine.trainedDays(throughDay, in: week.start..<end, calendar: calendar)
+        )
+    }
+
+    /// The routine picked in last night's close when it can still be
+    /// started, else the rotation's next.
+    private static func todaysRoutine(planned id: UUID?, dataStore: DataStore) -> NowActionEngine.Routine? {
+        TrainOverviewView.todaysRoutine(
+            planned: id,
+            from: RoutineStore.shared.routines,
+            history: dataStore.finishedWorkoutHistory()
+        )
+        .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
+    }
+}

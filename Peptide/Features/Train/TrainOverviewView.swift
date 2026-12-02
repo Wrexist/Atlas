@@ -20,6 +20,7 @@ import SwiftUI
 struct TrainOverviewView: View {
     @Binding var scrollPosition: ScrollPosition
     @Environment(DataStore.self) private var dataStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var library = ExerciseLibrary.shared
     /// Finished sessions, newest first, capped like the History list:
     /// the recent row, calendar, period maps and regularity.
@@ -37,6 +38,15 @@ struct TrainOverviewView: View {
     /// `refresh()` runs (i.e. when sessions actually change).
     @State private var frequencies: [AnatomicalMuscle: Double] = [:]
     @State private var weekSummary = TrainWeekSummary.empty
+    /// The day the cached engine output was built for, so a tab left open
+    /// across midnight (or a Monday) rebuilds instead of showing yesterday.
+    @State private var refreshedDay = Calendar.current.startOfDay(for: .now)
+    /// Worked out in `refresh()`: `DeloadEngine` walks the whole history,
+    /// and `body` reads this on every render.
+    @State private var plannedDeload: PlannedDeloadNote.Timing?
+    /// The routine picked in last night's close, which the start button
+    /// offers ahead of the rotation.
+    @State private var plannedRoutineID: UUID?
     /// All-time per-muscle volume + 12-week training regularity for the
     /// "Muscle gains" card. Memoised alongside `frequencies` — same
     /// O(sessions × exercises × muscles) scan, same refresh cadence.
@@ -138,6 +148,21 @@ struct TrainOverviewView: View {
             routineStore.load()
             refresh()
         }
+        // The notification doesn't promise main-thread delivery.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in refreshIfDayChanged() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshIfDayChanged() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
+            plannedRoutineID = EveningClose.plan(for: .now)?.routineID
+        }
+        .onChange(of: dataStore.profile.program) { _, _ in refreshPlannedDeload() }
+        // A deload turned down in a workout that was then discarded bumps
+        // no training revision.
+        .onChange(of: sessionService.activeSession == nil) { _, _ in refreshPlannedDeload() }
         .onChange(of: selectedPeriod) { _, _ in
             AppAnimation.with(AppAnimation.springSmooth) { refreshFrequencies() }
         }
@@ -219,7 +244,7 @@ struct TrainOverviewView: View {
     @ViewBuilder
     private var startWorkoutButton: some View {
         if sessionService.activeSession == nil {
-            let nextRoutine = Self.suggestedRoutine(from: routineStore.routines, history: sessions)
+            let nextRoutine = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)
             VStack(spacing: Spacing.sm) {
                 if let nextRoutine {
                     PrimaryCTAButton(title: "Start \(nextRoutine.name)", icon: "play.fill", shape: .rounded) {
@@ -276,6 +301,17 @@ struct TrainOverviewView: View {
         }
     }
 
+    /// The routine picked in last night's close while it can still be
+    /// started, else the rotation's next. Every "start workout" path (this
+    /// button, Today's Now card, the reminder and the shortcut) asks here,
+    /// so they all start the same routine.
+    static func todaysRoutine(planned id: UUID?, from routines: [Routine], history: [WorkoutSession]) -> Routine? {
+        if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
+            return planned
+        }
+        return suggestedRoutine(from: routines, history: history)
+    }
+
     /// The next routine in library order after the one trained most
     /// recently, wrapping round, so a Push / Pull / Legs rotation suggests
     /// Pull after Push. The first routine when none has been trained yet;
@@ -295,17 +331,23 @@ struct TrainOverviewView: View {
 
     // MARK: - This week
 
-    /// The plan's lighter week, the week before and while it's on. During
+    /// The plan's deload week, the week before and while it's on. During
     /// it the note follows the deload the workout will actually apply, so
-    /// one held off by a recent deload doesn't promise lighter sets.
-    private var plannedDeload: PlannedDeloadNote.Timing? {
+    /// one held off by a recent deload, or turned down this week, doesn't
+    /// promise lighter sets.
+    private func refreshPlannedDeload() {
+        plannedDeload = currentPlannedDeload()
+    }
+
+    private func currentPlannedDeload() -> PlannedDeloadNote.Timing? {
         guard let plan = dataStore.profile.program else { return nil }
         let now = Date()
         let calendar = Calendar.current
         if let week = DeloadEngine.plannedDeloadAhead(plan, history: allSessions, on: now, calendar: calendar) {
             return .nextWeek(week: week)
         }
-        if case .planned(let week) = DeloadEngine.reason(history: allSessions, now: now, calendar: calendar, plan: plan) {
+        if !sessionService.isDeloadDeclined,
+           case .planned(let week) = DeloadEngine.reason(history: allSessions, now: now, calendar: calendar, plan: plan) {
             return .thisWeek(week: week)
         }
         return nil
@@ -340,6 +382,14 @@ struct TrainOverviewView: View {
         )
         trainingContextCaption = Self.trainingContextCaption(for: sessions)
         weekSummary = TrainWeekSummary.make(from: sessions, calendar: .current)
+        refreshPlannedDeload()
+        plannedRoutineID = EveningClose.plan(for: .now)?.routineID
+        refreshedDay = Calendar.current.startOfDay(for: .now)
+    }
+
+    private func refreshIfDayChanged() {
+        guard Calendar.current.startOfDay(for: .now) != refreshedDay else { return }
+        refresh()
     }
 
     /// Newest first, without the in-progress workout: a minimized
@@ -573,7 +623,7 @@ struct TrainOverviewView: View {
 
     private var quickStartRoutines: [Routine] {
         // Without the routine the primary button already offers.
-        let suggested = Self.suggestedRoutine(from: routineStore.routines, history: sessions)?.id
+        let suggested = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)?.id
         let own = routineStore.routines.filter { !$0.exercises.isEmpty && $0.id != suggested }
         guard own.isEmpty else { return Array(own.prefix(Self.quickStartCount)) }
         return Self.starterRoutines

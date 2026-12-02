@@ -165,32 +165,42 @@ enum FastingEngine {
 
     /// Consecutive days, ending today, with a completed fast. Today not
     /// yet having one doesn't break the run — the fast may still be in
-    /// progress — so counting starts from yesterday in that case.
-    static func currentStreak(_ fasts: [FastSession], asOf now: Date, calendar: Calendar) -> Int {
+    /// progress — so counting starts from yesterday in that case. A day
+    /// in `frozenDayKeys` (a used streak freeze) bridges a gap the way it
+    /// does for meal and habit streaks.
+    static func currentStreak(
+        _ fasts: [FastSession],
+        asOf now: Date,
+        frozenDayKeys: Set<String> = [],
+        calendar: Calendar
+    ) -> Int {
         let days = completionDays(fasts, calendar: calendar)
         var day = calendar.startOfDay(for: now)
         if !days.contains(day) {
             guard let yesterday = previousDay(before: day, calendar: calendar) else { return 0 }
             day = yesterday
         }
-        var streak = 0
-        while days.contains(day) {
-            streak += 1
-            guard let previous = previousDay(before: day, calendar: calendar) else { break }
-            day = previous
-        }
-        return streak
+        return StreakFreezeService.bridgedRun(
+            endingAt: day, isDone: days.contains, frozenDayKeys: frozenDayKeys, calendar: calendar
+        )
     }
 
-    static func bestStreak(_ fasts: [FastSession], calendar: Calendar) -> Int {
+    /// The longest run of completed-fast days, with frozen days bridging
+    /// gaps between them. A freeze after a run's last fast isn't counted
+    /// here, so a caller showing both takes the max with `currentStreak`.
+    /// One pass over the sorted days.
+    static func bestStreak(
+        _ fasts: [FastSession],
+        frozenDayKeys: Set<String> = [],
+        calendar: Calendar
+    ) -> Int {
         let days = completionDays(fasts, calendar: calendar).sorted()
         var best = 0
         var run = 0
         var previous: Date?
         for day in days {
-            if let previous, let next = calendar.date(byAdding: .day, value: 1, to: previous),
-               calendar.isDate(next, inSameDayAs: day) {
-                run += 1
+            if let previous, let gap = bridgedGap(from: previous, to: day, frozenDayKeys: frozenDayKeys, calendar: calendar) {
+                run += gap + 1
             } else {
                 run = 1
             }
@@ -198,6 +208,26 @@ enum FastingEngine {
             previous = day
         }
         return best
+    }
+
+    /// The days strictly between two done days when every one of them is
+    /// frozen (0 for neighbours), or nil when a missed day breaks the run.
+    private static func bridgedGap(
+        from earlier: Date,
+        to later: Date,
+        frozenDayKeys: Set<String>,
+        calendar: Calendar
+    ) -> Int? {
+        var gap = 0
+        var cursor = earlier
+        while let next = calendar.date(byAdding: .day, value: 1, to: cursor).map({ calendar.startOfDay(for: $0) }) {
+            if calendar.isDate(next, inSameDayAs: later) { return gap }
+            guard next < later,
+                  frozenDayKeys.contains(StreakFreezeService.dayKey(for: next, calendar: calendar)) else { return nil }
+            gap += 1
+            cursor = next
+        }
+        return nil
     }
 
     /// Mean length of the most recent `limit` ended fasts, or nil if none.

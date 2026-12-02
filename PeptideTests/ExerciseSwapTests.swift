@@ -121,6 +121,32 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(swapped.targetReps, ProgramGeneratorEngine.bodyweightMinimumReps)
     }
 
+    func test_swappingBackFromABodyweightLift_restoresTheSchemeReps() throws {
+        let slot = RoutineExercise(exerciseID: Self.bench, index: 0, targetSets: 3, targetReps: 8)
+        let routine = Routine(name: "Chest", exercises: [slot])
+
+        let toPushups = Engine.swapping(slotID: slot.id, to: "Pushups", in: routine,
+                                        catalog: catalog, schemeReps: 8)
+        let back = Engine.swapping(slotID: slot.id, to: "Dumbbell_Bench_Press", in: toPushups,
+                                   catalog: catalog, schemeReps: 8)
+
+        XCTAssertEqual(toPushups.exercises.first?.targetReps, ProgramGeneratorEngine.bodyweightMinimumReps)
+        XCTAssertEqual(back.exercises.first?.targetReps, 8)
+    }
+
+    func test_builtPlan_recordsEachSlotsSchemeReps() throws {
+        let request = Engine.Request(
+            focus: .chest, companions: [], minutes: 45, experience: .intermediate,
+            equipment: EquipmentProfile(access: Self.fullGym), states: [:]
+        )
+        let plan = Engine.build(request, catalog: catalog)
+
+        XCTAssertFalse(plan.routine.exercises.isEmpty)
+        for slot in plan.routine.exercises {
+            XCTAssertNotNil(plan.schemeReps[slot.id], slot.exerciseID)
+        }
+    }
+
     // MARK: - Workout swap
 
     func test_untouchedExercise_swapsInPlace() throws {
@@ -163,8 +189,11 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(session.exercises.map(\.exerciseID),
                        [Self.bench, "Dumbbell_Bench_Press", "Standing_Military_Press"])
         XCTAssertEqual(session.exercises.map(\.index), [0, 1, 2])
+        guard session.exercises.count == 3, let kept = session.exercises[0].sets.first else {
+            return XCTFail("The swap must split the half-done exercise into kept and moved sets")
+        }
         XCTAssertEqual(session.exercises[0].sets.count, 1)
-        XCTAssertTrue(session.exercises[0].sets[0].completed)
+        XCTAssertTrue(kept.completed)
         XCTAssertEqual(session.exercises[1].sets.count, 2)
         XCTAssertEqual(session.selectedExercise?.id, session.exercises[1].id)
     }
@@ -223,7 +252,46 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(service.activeSession?.exercises.first?.exerciseID, "Dumbbell_Bench_Press")
     }
 
+    func test_halfDoneSupersetMember_keepsTheNewLiftInTheRound() throws {
+        startWorkout(sets: 3)
+        let entries = try XCTUnwrap(service.activeSession?.exercises)
+        service.supersetWithNext(entries[0].id)
+        try logFirstOpenSet(of: entries[0].id)
+        try logFirstOpenSet(of: entries[1].id)
+
+        service.swapExercise(entryID: entries[0].id, to: try exercise("Dumbbell_Bench_Press"))
+        let session = try XCTUnwrap(service.activeSession)
+        let swapped = session.exercises[1]
+        XCTAssertEqual(swapped.exerciseID, "Dumbbell_Bench_Press")
+        XCTAssertEqual(session.supersetPartners(of: entries[1].id).map(\.id), [entries[0].id, swapped.id])
+        try logFirstOpenSet(of: entries[1].id)
+
+        XCTAssertEqual(service.activeSession?.focus?.selectedEntryID, swapped.id)
+        XCTAssertNil(service.activeSession?.focus?.rest, "the round goes on to the new lift without a rest")
+    }
+
+    func test_undo_afterPausing_keepsTheWorkoutPaused() throws {
+        startWorkout(sets: 3)
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        service.swapExercise(entryID: entry.id, to: try exercise("Dumbbell_Bench_Press"))
+        service.togglePause()
+
+        service.undoSwap()
+
+        let session = try XCTUnwrap(service.activeSession)
+        XCTAssertEqual(session.exercises.first?.exerciseID, Self.bench)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertEqual(session.focus?.selectedEntryID, entry.id)
+    }
+
     // MARK: - Helpers
+
+    private func logFirstOpenSet(of entryID: UUID) throws {
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first { $0.id == entryID })
+        var set = try XCTUnwrap(entry.sets.first { !$0.completed && !$0.isWarmup })
+        set.completed = true
+        service.updateSet(set, inExerciseEntryID: entryID)
+    }
 
     private func alternatives(
         for id: String,

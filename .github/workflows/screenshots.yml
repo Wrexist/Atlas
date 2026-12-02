@@ -108,6 +108,7 @@ jobs:
       - name: Render widgets
         # Widget layouts rendered to images; like the training tests,
         # context for the captures, so a failure must not stop them.
+        id: widgets
         continue-on-error: true
         run: |
           xcodebuild test \
@@ -118,6 +119,12 @@ jobs:
             -configuration Debug \
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             -resultBundlePath WidgetRenders.xcresult
+
+      - name: Flag failed widget renders
+        # continue-on-error alone would leave the run green with no
+        # screenshots/widgets images and nothing saying why.
+        if: steps.widgets.outcome == 'failure'
+        run: echo "::warning::Widget render tests failed; screenshots/widgets is missing or stale. See the Render widgets step."
 
       - name: Run screenshot UI test
         env:

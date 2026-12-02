@@ -135,7 +135,7 @@ struct WorkoutProgressHeader: View {
         switch reward {
         case .exerciseDone: return String(localized: "Exercise complete. On to the next.")
         case .gain(.weight(let kg)):
-            let amount = "\(unit.weightValue(kg, fractionDigits: 0...1)) \(unit.weightSuffix)"
+            let amount = "\(unit.weightValue(kg, fractionDigits: 0...2)) \(unit.weightSuffix)"
             return String(localized: "+\(amount) vs last time")
         case .gain(.reps(let count)):
             return count == 1 ? String(localized: "+1 rep vs last time") : String(localized: "+\(count) reps vs last time")

@@ -4,6 +4,7 @@ import SwiftUI
 /// adjustable start time, reminder and End while fasting; then the
 /// general-information stage guide and the history with streaks.
 struct FastingSheet: View {
+    @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @State private var store = FastingStore.shared
     @State private var plan: FastingProtocol = .sixteen
@@ -13,6 +14,9 @@ struct FastingSheet: View {
     /// When the fast actually ended, if earlier than the tap on End.
     /// Nil follows the clock.
     @State private var endsAt: Date?
+    @State private var endedFastID: UUID?
+    @State private var showsUndo = false
+    @State private var undoID = 0
     @State private var editingFast: FastSession?
     @State private var confirmsDiscard = false
     @State private var pendingDelete: FastSession?
@@ -66,6 +70,19 @@ struct FastingSheet: View {
                 }
             }
             .onAppear(perform: seedFromHistory)
+            // A picked End at belongs to the fast it was picked for, not
+            // the next one started, discarded or resumed in this sheet.
+            .onChange(of: store.active?.id) { endsAt = nil }
+            .overlay(alignment: .top) {
+                SyncToast(
+                    isShowing: $showsUndo,
+                    message: "Fast ended",
+                    autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                    action: .init(label: "Undo", perform: undoEnd),
+                    presentationID: undoID
+                )
+                .padding(.top, Spacing.sm)
+            }
             .endFastEarlyConfirmation(isPresented: $confirmsEarlyEnd) { endFast() }
             .sheet(item: $editingFast) { fast in
                 FastTimesEditor(fast: fast, store: store)
@@ -263,20 +280,30 @@ struct FastingSheet: View {
 
     private func history(now: Date) -> some View {
         let ended = store.ended
+        let frozen = dataStore.profile.streakFreezeDays
+        let current = FastingEngine.currentStreak(store.sessions, asOf: now, frozenDayKeys: frozen, calendar: .current)
+        // A run kept alive by a freeze on yesterday counts that day, so
+        // Best never reads lower than the run in progress.
+        let best = max(current, FastingEngine.bestStreak(store.sessions, frozenDayKeys: frozen, calendar: .current))
+        let average = FastingEngine.averageDuration(store.sessions)
         return VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionTitle("History")
             HStack(spacing: Spacing.sm) {
                 StatTile(
                     label: "Streak",
-                    value: "\(FastingEngine.currentStreak(store.sessions, asOf: now, calendar: .current))"
+                    value: "\(current)"
                 )
                 StatTile(
                     label: "Best",
-                    value: "\(FastingEngine.bestStreak(store.sessions, calendar: .current))"
+                    value: "\(best)"
                 )
                 StatTile(
                     label: "7-fast avg",
-                    value: FastingEngine.averageDuration(store.sessions).map(FastingEngine.clock) ?? "–"
+                    value: average.map(FastingEngine.clock) ?? "–",
+                    // "16:05" would be read as a time of day.
+                    accessibilityLabel: average.map {
+                        String(localized: "7-fast average \(FastingIntentEngine.spokenDuration($0))")
+                    }
                 )
             }
             if ended.isEmpty {
@@ -318,9 +345,18 @@ struct FastingSheet: View {
     }
 
     private func endFast() {
+        guard let id = store.active?.id else { return }
         store.end(at: endsAt ?? Date())
-        endsAt = nil
         Haptics.success()
+        endedFastID = id
+        undoID += 1
+        showsUndo = true
+    }
+
+    /// Reopens the fast End just closed, as the card's Undo does.
+    private func undoEnd() {
+        guard let id = endedFastID, store.resume(id: id) else { return }
+        Haptics.impact(.light)
     }
 
     /// A mis-tapped Start leaves no "Ended early" row behind.
@@ -344,11 +380,12 @@ struct FastingSheet: View {
 private struct FastingStageRow: View {
     let stage: FastingEngine.Stage
     let isCurrent: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: stage.icon)
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(isCurrent ? AppColor.accentLight : AppColor.textSecondary)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
@@ -434,13 +471,20 @@ private struct FastTimesEditor: View {
                 in: startedAt...max(startedAt, latest),
                 displayedComponents: [.date, .hourAndMinute]
             )
-            Text("Fasted \(FastingEngine.clock(max(0, endedAt.timeIntervalSince(startedAt))))")
+            Text("Fasted \(fastedLength)")
                 .font(AppFont.caption2)
                 .monospacedDigit()
                 .foregroundStyle(AppColor.textSecondary)
         }
         .font(AppFont.body)
         .foregroundStyle(AppColor.textPrimary)
+    }
+
+    /// "16 hr, 5 min", not "16:05": under two time pickers a clock reads
+    /// as a time of day.
+    private var fastedLength: String {
+        Duration.seconds(Int(max(0, endedAt.timeIntervalSince(startedAt))) / 60 * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 
     private func save() {

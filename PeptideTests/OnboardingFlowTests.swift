@@ -308,6 +308,25 @@ final class OnboardingFlowTests: XCTestCase {
         ))
     }
 
+    func test_rerunTappingThroughUntouchedMetrics_keepsSavedTargets() {
+        let filled = BodyMetricsRanges.filledWithDefaults(savedMetrics)
+
+        XCTAssertFalse(OnboardingPlanEngine.shouldWriteNutritionTargets(
+            hasSavedTargets: true, metrics: filled, savedMetrics: savedMetrics,
+            goalRaw: "buildMuscle", savedGoalRaw: "buildMuscle"
+        ))
+    }
+
+    func test_rerunWithAgeReenteredOnAnotherDay_keepsSavedTargets() {
+        var reentered = savedMetrics
+        reentered.age = savedMetrics.age
+
+        XCTAssertFalse(OnboardingPlanEngine.shouldWriteNutritionTargets(
+            hasSavedTargets: true, metrics: reentered, savedMetrics: savedMetrics,
+            goalRaw: "buildMuscle", savedGoalRaw: "buildMuscle"
+        ))
+    }
+
     func test_rerunWithChangedWeight_rewritesTargets() {
         var changed = savedMetrics
         changed.weightKg = 78

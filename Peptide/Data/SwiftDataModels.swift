@@ -1146,9 +1146,11 @@ private struct ProfileExtension: Codable {
         workoutTypeOverrides = try c.decodeIfPresent([String: String].self, forKey: .workoutTypeOverrides) ?? [:]
         customPeptides = try c.decodeIfPresent([Peptide].self, forKey: .customPeptides) ?? []
         adaptiveTargets = try c.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
-        minimumDay = try c.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
-        program = try c.decodeIfPresent(ProgramPlan.self, forKey: .program)
-        dietPhase = try c.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+        // A newer build may add a case to these enums; an unreadable one
+        // becomes nil here instead of emptying the whole blob.
+        minimumDay = try? c.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
+        program = try? c.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try? c.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
     }
 
     /// Snapshot of everything that still lives in the blob. The split

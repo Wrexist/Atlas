@@ -64,6 +64,7 @@ final class WeeklyPrepStore {
 
     /// Puts `recipe` in place of `recipeID`, or adds it when `recipeID` is nil.
     func replace(_ recipeID: String?, with recipe: LibraryRecipe, now: Date = .now, calendar: Calendar = .current) {
+        guard WeeklyPrepEngine.isCandidate(recipe) else { return }
         update(now: now, calendar: calendar) { plan in
             guard !plan.recipeIDs.contains(recipe.id) else { return }
             let dish = PrepDish(recipeID: recipe.id, servings: recipe.servings)
@@ -143,17 +144,43 @@ final class WeeklyPrepStore {
         }
     }
 
-    /// The box to eat on `day`: the one picked in last night's close
-    /// while it's still good, else the soonest eat-by.
-    func boxToEat(on day: Date, planned: UUID?, calendar: Calendar = .current) -> PrepBoxBatch? {
-        let fresh = freshBoxes(on: day, calendar: calendar)
-        return fresh.first { $0.id == planned } ?? fresh.first
+    /// The box to eat on `day` under last night's close (see
+    /// `WeeklyPrepEngine.boxToEat`); none when the close chose "No box".
+    func boxToEat(on day: Date, plan: EveningClose?, calendar: Calendar = .current) -> PrepBoxBatch? {
+        WeeklyPrepEngine.boxToEat(from: freshBoxes(on: day, calendar: calendar), plan: plan)
+    }
+
+    /// Logs one serving of the box to eat now, last night's pick while
+    /// it's still good, as a meal and takes it out of the fridge, as
+    /// eating it in Weekly prep does; deleting the meal puts it back. Nil
+    /// when no good box is left or the close chose "No box".
+    func eatPlannedBox(
+        as category: MealCategory?,
+        into dataStore: DataStore,
+        locale: Locale,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> MealEntry? {
+        guard let batch = boxToEat(on: now, plan: EveningClose.plan(for: now, calendar: calendar), calendar: calendar),
+              let recipe = recipes[batch.recipeID]
+        else { return nil }
+        var entry = RecipeLibraryEngine.entry(for: recipe, locale: locale, at: now, calendar: calendar)
+        if let category { entry.category = category }
+        dataStore.logMealEntry(entry)
+        eatOne(batch.id, loggedAs: entry.id, now: now, calendar: calendar)
+        return entry
     }
 
     /// Eaten or thrown out: one box fewer.
-    func removeOne(_ batchID: UUID) {
+    func removeOne(_ batchID: UUID, now: Date = .now, calendar: Calendar = .current) {
         boxes = WeeklyPrepEngine.removingOne(from: boxes, id: batchID)
-        boxesChanged()
+        boxesChanged(now: now, calendar: calendar)
+    }
+
+    /// One box thrown out by mistake goes back into its batch.
+    func putBackOne(_ batch: PrepBoxBatch, now: Date = .now, calendar: Calendar = .current) {
+        boxes = WeeklyPrepEngine.returningOne(batch, to: boxes)
+        boxesChanged(now: now, calendar: calendar)
     }
 
     /// Past its eat-by: the whole batch goes in one tap.
@@ -188,6 +215,12 @@ final class WeeklyPrepStore {
     func freezeOne(_ batchID: UUID, now: Date = .now) {
         boxes = WeeklyPrepEngine.freezingOne(from: boxes, id: batchID, at: now)
         boxesChanged()
+    }
+
+    /// A box moved to the freezer by mistake goes back to the fridge.
+    func unfreezeOne(_ batch: PrepBoxBatch, now: Date = .now, calendar: Calendar = .current) {
+        boxes = WeeklyPrepEngine.unfreezingOne(batch, from: boxes)
+        boxesChanged(now: now, calendar: calendar)
     }
 
     private func boxesChanged(now: Date = .now, calendar: Calendar = .current) {

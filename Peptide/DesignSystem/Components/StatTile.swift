@@ -20,6 +20,14 @@ struct StatTile: View {
         case plain
     }
 
+    enum Layout {
+        /// Icon, value, label and footnote stacked — for tiles in a row.
+        case stacked
+        /// Icon and value on the left, label and footnote beside them —
+        /// for a tile that has a card's full width to itself.
+        case wide
+    }
+
     enum Size {
         case regular
         /// The headline number on a detail screen or live hero.
@@ -34,6 +42,7 @@ struct StatTile: View {
     var progress: Double?
     var size: Size = .regular
     var surface: Surface = .inset
+    var layout: Layout = .stacked
     var accessibilityLabel: String?
     var action: (() -> Void)?
 
@@ -51,49 +60,93 @@ struct StatTile: View {
     }
 
     private var tile: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .topTrailing) {
+                // A tile that opens something says so, the way a list row
+                // does; otherwise it looks identical to a static readout.
+                if action != nil {
+                    Image(systemName: "chevron.right")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .modifier(StatTileSurface(surface: surface))
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .modifier(StatTileAccessibilityLabel(label: accessibilityLabel))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch layout {
+        case .stacked:
+            stacked
+        case .wide:
+            // Falls back to the stack when the text size leaves no room
+            // for two columns.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.md) {
+                    HStack(spacing: Spacing.sm) {
+                        if let icon {
+                            iconChip(icon)
+                        }
+                        valueText
+                    }
+                    .fixedSize()
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        labelText
+                        footnoteText
+                    }
+                }
+                stacked
+            }
+        }
+    }
+
+    private var stacked: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             if let icon {
                 iconChip(icon)
             }
-            Text(value)
-                .font(valueFont)
-                .monospacedDigit()
-                .rollingNumber(value)
-                .foregroundStyle(icon == nil ? tint : AppColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(label)
-                .font(AppFont.scaled(AppFont.Scale.badge, weight: .semibold, relativeTo: .caption1, in: dynamicTypeSize))
-                .tracking(0.5)
-                .textCase(.uppercase)
+            valueText
+            labelText
+            footnoteText
+        }
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .font(valueFont)
+            .monospacedDigit()
+            .rollingNumber(value)
+            .foregroundStyle(icon == nil ? tint : AppColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+
+    private var labelText: some View {
+        Text(label)
+            .font(AppFont.scaled(AppFont.Scale.badge, weight: .semibold, relativeTo: .caption1, in: dynamicTypeSize))
+            .tracking(0.5)
+            .textCase(.uppercase)
+            .foregroundStyle(AppColor.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    @ViewBuilder
+    private var footnoteText: some View {
+        if let footnote {
+            Text(footnote)
+                .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if let footnote {
-                Text(footnote)
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
-                    // A sentence, not a word: two lines read better than an
-                    // ellipsis once Swedish lengthens it.
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
+                // A sentence, not a word: two lines read better than an
+                // ellipsis once Swedish lengthens it.
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .topTrailing) {
-            // A tile that opens something says so, the way a list row
-            // does; otherwise it looks identical to a static readout.
-            if action != nil {
-                Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .modifier(StatTileSurface(surface: surface))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .modifier(StatTileAccessibilityLabel(label: accessibilityLabel))
     }
 
     private var valueFont: Font {

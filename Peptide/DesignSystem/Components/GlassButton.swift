@@ -16,6 +16,9 @@ struct GlassButton: View {
     var icon: String?
     var style: GlassButtonStyle = .primary
     var isFullWidth: Bool = false
+    /// Takes an equal share of a row of buttons while keeping the compact
+    /// padding and one-line title; `isFullWidth` is for a lone button.
+    var fillsRow: Bool = false
     var action: () -> Void
 
     /// Set by any ancestor `.disabled(true)`. Without reading it the button
@@ -67,12 +70,12 @@ struct GlassButton: View {
     }
 
     private var label: some View {
-        HStack(spacing: Spacing.sm) {
+        HStack(spacing: fillsRow ? Spacing.xs : Spacing.sm) {
             // Beside a title wrapped to several lines the glyph centres on
             // a middle line and splits the sentence, so it is left out.
             if let icon, !dynamicTypeSize.isAccessibilitySize {
                 Image(systemName: icon)
-                    .font(AppFont.scaled(16, weight: .semibold))
+                    .font(AppFont.scaled(16, weight: .semibold, in: dynamicTypeSize))
                     .accessibilityHidden(true)
             }
             Text(title)
@@ -86,8 +89,8 @@ struct GlassButton: View {
                 .minimumScaleFactor(wrapsTitle ? 1 : 0.75)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: isFullWidth ? .infinity : nil)
-        .padding(.horizontal, isFullWidth ? Spacing.xl : Spacing.md)
+        .frame(maxWidth: isFullWidth || fillsRow ? .infinity : nil)
+        .padding(.horizontal, isFullWidth ? Spacing.xl : (fillsRow ? Spacing.sm : Spacing.md))
         .padding(.vertical, Spacing.md)
         .frame(minHeight: Spacing.minimumHitTarget)
         .foregroundStyle(foregroundColor)

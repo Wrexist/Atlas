@@ -38,9 +38,9 @@ struct PlannedDeloadNote: View {
     private var title: String {
         switch timing {
         case .nextWeek:
-            return String(localized: "Lighter week next week", comment: "Train tab note the week before a planned deload")
+            return String(localized: "Deload week next week", comment: "Train tab note the week before a planned deload")
         case .thisWeek:
-            return String(localized: "Lighter week", comment: "Train tab note during a planned deload week")
+            return String(localized: "Deload week", comment: "Train tab note during a planned deload week")
         }
     }
 

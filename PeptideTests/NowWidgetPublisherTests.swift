@@ -114,10 +114,10 @@ final class NowWidgetPublisherTests: XCTestCase {
     func test_nextMorning_weighInComesDueWithoutTheApp() {
         let result = make(on: dec1(22))
         let early = result.item(at: dec2(6))
-        XCTAssertEqual(early?.title, NowActionEngine.Kind.weighIn.title)
+        XCTAssertEqual(early?.title, NowActionEngine.Kind.weighIn(beforeBreakfast: true).title)
         XCTAssertEqual(early?.isDue, false)
         let due = result.item(at: dec2(7, 5))
-        XCTAssertEqual(due?.title, NowActionEngine.Kind.weighIn.title)
+        XCTAssertEqual(due?.title, NowActionEngine.Kind.weighIn(beforeBreakfast: true).title)
         XCTAssertEqual(due?.isDue, true)
     }
 
@@ -145,6 +145,29 @@ final class NowWidgetPublisherTests: XCTestCase {
         let items = todayItems(on: dec1(21), input)
         XCTAssertEqual(items.count, 1)
         XCTAssertEqual(items.first?.systemImage, "checkmark")
+        XCTAssertEqual(items.first?.isDone, true)
+    }
+
+    func test_bedtimeAfterMidnight_stillShowsAfterTheDayTurns() {
+        var input = lunchDay
+        input.loggedMeals = [.breakfast, .lunch, .dinner]
+        input.bedtimeMinute = 24 * 60 + 30
+        XCTAssertEqual(NowWidgetPublisher.nextMorning(after: input).bedtimeMinute, 30)
+        let item = make(on: dec1(21), input).item(at: dec2(0, 10))
+        XCTAssertEqual(item?.title, NowActionEngine.Kind.bedtime(minute: 30).title)
+        XCTAssertEqual(item?.isDone, false)
+    }
+
+    func test_bedtimeBeforeMidnight_isNotCarriedIntoTheNextMorning() {
+        var input = lunchDay
+        input.bedtimeMinute = 23 * 60
+        XCTAssertNil(NowWidgetPublisher.nextMorning(after: input).bedtimeMinute)
+    }
+
+    func test_itemWrittenBeforeIsDone_decodesAsNotDone() throws {
+        let json = #"{"items":[{"isDue":true,"isSensitive":false,"startsAt":"2026-12-01T10:00:00Z","systemImage":"checkmark","title":"Log lunch"}],"validUntil":"2026-12-02T11:00:00Z"}"#
+        let snapshot = try NowWidgetSnapshot.decoded(from: Data(json.utf8))
+        XCTAssertEqual(snapshot.items.first?.isDone, false)
     }
 
     func test_snapshotRoundTrips() throws {

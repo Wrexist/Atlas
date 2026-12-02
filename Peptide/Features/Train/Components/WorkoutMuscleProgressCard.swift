@@ -67,12 +67,12 @@ struct WorkoutMuscleProgressCard: View {
             }
             Spacer(minLength: 0)
             if progress.plannedSets > 0 {
-                Text(progress.fraction, format: .percent.precision(.fractionLength(0)))
+                Text(Double(progress.percent) / 100, format: .percent.precision(.fractionLength(0)))
                     .font(AppFont.statHeader)
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: progress.fraction))
-                    .accessibilityLabel(Text("\(Int((progress.fraction * 100).rounded())) percent of the workout done"))
+                    .contentTransition(.numericText(value: Double(progress.percent)))
+                    .accessibilityLabel(Text("\(progress.percent) percent of the workout done"))
             }
         }
         .appAnimation(AppAnimation.springSnappy, value: progress.doneSets)

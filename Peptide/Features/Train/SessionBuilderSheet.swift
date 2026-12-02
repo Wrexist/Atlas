@@ -68,6 +68,7 @@ struct SessionBuilderSheet: View {
     /// is built rather than on every render: step pictures are a bundle
     /// lookup per exercise, the session map a pass over every lift.
     private struct Built {
+        var focus: Target
         var plan: SessionBuilderEngine.Plan
         var exercises: [String: Exercise]
         var steps: [String: [String]]
@@ -316,8 +317,8 @@ struct SessionBuilderSheet: View {
         return map
     }
 
-    /// Name and readiness on the left, this week's sets on the right,
-    /// and the week's progress as one bar across the card's full width.
+    /// Name and readiness on the left, the last 7 days' sets on the right,
+    /// and that progress as one bar across the card's full width.
     private func statusCard(for target: Target) -> some View {
         let state = states[target]
         let goal = Int(MuscleVolumeTargets.weeklySets(for: profileRequest.experience).lowerBound)
@@ -343,9 +344,12 @@ struct SessionBuilderSheet: View {
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                        Text("sets this week")
+                        // A rolling window, as the suggestions count it,
+                        // not the calendar week the Train tab shows.
+                        Text("sets in the last 7 days")
                             .font(AppFont.scaled(13))
                             .foregroundStyle(AppColor.textSecondary)
+                            .multilineTextAlignment(.trailing)
                     }
                 }
                 // An empty bar says nothing the "0 / 10" doesn't.
@@ -364,7 +368,7 @@ struct SessionBuilderSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(target.displayName))
-            .accessibilityValue(Text("\(statusText(state?.recovery)), \(done) of \(goal) sets this week"))
+            .accessibilityValue(Text("\(statusText(state?.recovery)), \(done) of \(goal) sets in the last 7 days"))
         }
     }
 
@@ -440,7 +444,13 @@ struct SessionBuilderSheet: View {
                     statDivider
                     stat(RoutineSeedEngine.totalSets(in: routine), label: "Sets")
                     statDivider
-                    stat(Int((Double(ProgramGeneratorEngine.plannedSeconds(for: routine)) / 60).rounded()), label: "Minutes")
+                    // The estimate the saved routine shows on its card and
+                    // page, so the number doesn't change on Save.
+                    stat(RoutineSeedEngine.estimatedMinutes(
+                        for: routine,
+                        defaultRestSeconds: dataStore.profile.trainingPreferences?.restTimerDefault
+                            ?? RoutineSeedEngine.fallbackRestSeconds
+                    ), label: "Minutes")
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -563,15 +573,29 @@ struct SessionBuilderSheet: View {
     private func swap(_ slot: RoutineExercise, to exercise: Exercise) {
         guard var updated = built else { return }
         updated.plan.routine = SessionBuilderEngine.swapping(slotID: slot.id, to: exercise.id,
-                                                             in: updated.routine, catalog: library.bundled)
+                                                             in: updated.routine, catalog: library.bundled,
+                                                             schemeReps: updated.plan.schemeReps[slot.id])
         updated.exercises[exercise.id] = exercise
         updated.steps[exercise.id] = ExerciseStepArt.assetNames(for: exercise.id)
+        updated.highlights = Self.swappedHighlights(updated, swappedIn: exercise)
         Haptics.impact(.light)
         isSaved = false
         AppAnimation.with(AppAnimation.springSnappy) {
             built = updated
             swapTipSeen = true
         }
+    }
+
+    /// The map after a swap: a muscle no exercise trains any more goes
+    /// dark, and one the new lift brings in lights up.
+    private static func swappedHighlights(_ built: Built, swappedIn: Exercise) -> [AnatomicalMuscle: MuscleHighlight] {
+        let trained = Set(built.routine.exercises
+            .compactMap { built.exercises[$0.exerciseID] }
+            .flatMap { SessionBuilderEngine.targets(of: $0) })
+        let kept = built.plan.others.filter(trained.contains)
+        let joined = SessionBuilderEngine.targets(of: swappedIn)
+            .filter { $0 != built.focus && !kept.contains($0) }
+        return roleHighlights(focus: built.focus, others: kept + joined)
     }
 
     private func note(_ icon: String, _ text: Text) -> some View {
@@ -780,7 +804,9 @@ struct SessionBuilderSheet: View {
         await library.load()
         await sessionService.refreshReadiness()
         history = dataStore.finishedWorkoutHistory()
-        isDeload = DeloadEngine.reason(history: history, now: Date(), calendar: .current, plan: dataStore.profile.program) != nil
+        // The deload the started workout will apply: none once the user
+        // has chosen normal suggestions this week.
+        isDeload = sessionService.upcomingDeload() != nil
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
                                                  readiness: sessionService.readiness.level)
         states = SessionBuilderEngine.states(
@@ -839,6 +865,7 @@ struct SessionBuilderSheet: View {
         let exercises = Dictionary(ids.compactMap { id in library.lookup(id: id).map { (id, $0) } },
                                    uniquingKeysWith: { first, _ in first })
         let result = Built(
+            focus: focus,
             plan: plan,
             exercises: exercises,
             steps: Dictionary(ids.map { ($0, ExerciseStepArt.assetNames(for: $0)) }, uniquingKeysWith: { first, _ in first }),

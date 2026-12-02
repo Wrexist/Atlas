@@ -62,6 +62,46 @@ final class WeeklyPrepEngineTests: XCTestCase {
 
     // MARK: - Weeks
 
+    func test_section_bundledPerishables_neverFileUnderPantry() {
+        let perishables = ["pork chop", "pork loin", "smoked pork loin", "bacon", "cooking cream", "cream",
+                           "butter", "full-fat cheese", "full-fat creme fraiche", "greek yogurt", "sour cream",
+                           "mozzarella", "gorgonzola", "dill", "parsley", "chanterelle"]
+        let bundledKeys = Set(RecipeLibraryEngine.bundled.flatMap { $0.ingredients.map(\.pantryKey) })
+        for key in perishables {
+            XCTAssertTrue(bundledKeys.contains(key), "\(key) is a bundled key")
+            XCTAssertNotEqual(WeeklyPrepEngine.section(for: key), .pantry, key)
+        }
+        XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "pork loin"), 3)
+    }
+
+    func test_mainProtein_everyBundledPrepCandidate_hasOne() {
+        for recipe in WeeklyPrepEngine.candidates(RecipeLibraryEngine.bundled) {
+            XCTAssertNotNil(WeeklyPrepEngine.mainProtein(of: recipe), recipe.id)
+        }
+        let porkLoin = RecipeLibraryEngine.bundled.first { $0.id == "prep-pork-loin-apple-cream-sauce" }
+        XCTAssertEqual(porkLoin.flatMap(WeeklyPrepEngine.mainProtein(of:)), .pork)
+    }
+
+    func test_unfreezingOne_undoesFreezingOne() {
+        let cooked = date(day: 25)
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "chili", cookedAt: cooked, frozenAt: nil, count: 3)
+        let frozen = WeeklyPrepEngine.freezingOne(from: [fridge], id: fridge.id, at: date(day: 26))
+
+        let back = WeeklyPrepEngine.unfreezingOne(fridge, from: frozen)
+
+        XCTAssertEqual(back, [fridge])
+    }
+
+    func test_unfreezingOne_lastFridgeBox_bringsTheBatchBack() {
+        let cooked = date(day: 25)
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "chili", cookedAt: cooked, frozenAt: nil, count: 1)
+        let frozen = WeeklyPrepEngine.freezingOne(from: [fridge], id: fridge.id, at: date(day: 26))
+
+        let back = WeeklyPrepEngine.unfreezingOne(fridge, from: frozen)
+
+        XCTAssertEqual(back, [fridge])
+    }
+
     func test_weekStart_midweek_isMondayMidnight() {
         let start = WeeklyPrepEngine.weekStart(for: date(), calendar: calendar)
         XCTAssertEqual(start, calendar.date(from: DateComponents(year: 2026, month: 10, day: 26)))
@@ -485,6 +525,55 @@ final class WeeklyPrepStoreTests: XCTestCase {
         XCTAssertEqual(store.boxes, [batch], "a second restore adds nothing")
     }
 
+    func test_removeOne_thenPutBack_restoresTheCount() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let batch = try XCTUnwrap(store.boxes.first)
+        XCTAssertEqual(batch.count, 2)
+
+        store.removeOne(batch.id, now: date(day: 27), calendar: calendar)
+        store.putBackOne(batch, now: date(day: 27), calendar: calendar)
+
+        XCTAssertEqual(store.boxes, [batch])
+    }
+
+    func test_removeLastBox_thenPutBack_bringsTheBatchBack() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let batch = try XCTUnwrap(store.boxes.first)
+        store.removeOne(batch.id, now: date(day: 27), calendar: calendar)
+        let last = try XCTUnwrap(store.boxes.first)
+
+        store.removeOne(last.id, now: date(day: 27), calendar: calendar)
+        XCTAssertTrue(store.boxes.isEmpty)
+        store.putBackOne(last, now: date(day: 27), calendar: calendar)
+
+        XCTAssertEqual(store.boxes.map(\.id), [batch.id])
+        XCTAssertEqual(store.boxes.first?.count, 1)
+    }
+
+    func test_replace_breakfastPrep_isNotPlannedAsMainBox() {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let oats = LibraryRecipe(
+            id: "overnight-oats", name: "Overnight oats", nameSV: "Overnight oats", category: .breakfast, mealPrep: true,
+            minutes: 10, servings: 4, fridgeDays: 3, tags: ["meal-prep"],
+            ingredients: [LibraryRecipe.Ingredient(name: "Oats", nameSV: "Havregryn", grams: 200, pantryKey: "oats")],
+            steps: ["Mix."], stepsSV: ["Blanda."], calories: 400, proteinG: 25, carbsG: 50, fatG: 10, fiberG: 6,
+            micros: LibraryRecipe.Micros(sodiumMg: 0, potassiumMg: 0, ironMg: 0, calciumMg: 0, vitaminDUg: 0, vitaminB12Ug: 0),
+            image: "recipe-overnight-oats"
+        )
+        let store = WeeklyPrepStore(defaults: defaults, library: [recipe(), oats])
+        let now = date(day: 27)
+
+        store.replace(nil, with: oats, now: now, calendar: calendar)
+
+        XCTAssertFalse(WeeklyPrepEngine.isCandidate(oats))
+        XCTAssertTrue(store.plan(now: now, calendar: calendar).dishes.isEmpty)
+    }
+
     func test_setDishes_bringsBackHandSetBoxCounts() {
         let (defaults, suite) = scratchDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -498,5 +587,28 @@ final class WeeklyPrepStoreTests: XCTestCase {
         store.setDishes(picked, now: now, calendar: calendar)
 
         XCTAssertEqual(store.plan(now: now, calendar: calendar).dishes, [PrepDish(recipeID: "chili", servings: 6)])
+    }
+
+    // MARK: - Box to eat
+
+    private func close(box: UUID?) -> EveningClose {
+        EveningClose(closedOn: date(day: 27), routineID: nil, isRestDay: false, boxBatchID: box, bedtimeMinute: 23 * 60)
+    }
+
+    func test_boxToEat_noClose_isTheSoonest() {
+        let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
+        let later = PrepBoxBatch(id: UUID(), recipeID: "b", cookedAt: date(day: 27), frozenAt: nil, count: 2)
+        XCTAssertEqual(WeeklyPrepEngine.boxToEat(from: [soonest, later], plan: nil), soonest)
+    }
+
+    func test_boxToEat_closePickedABox_isThatBox() {
+        let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
+        let later = PrepBoxBatch(id: UUID(), recipeID: "b", cookedAt: date(day: 27), frozenAt: nil, count: 2)
+        XCTAssertEqual(WeeklyPrepEngine.boxToEat(from: [soonest, later], plan: close(box: later.id)), later)
+    }
+
+    func test_boxToEat_closeChoseNoBox_isNone() {
+        let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
+        XCTAssertNil(WeeklyPrepEngine.boxToEat(from: [soonest], plan: close(box: nil)))
     }
 }

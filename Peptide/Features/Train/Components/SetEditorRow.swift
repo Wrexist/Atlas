@@ -198,7 +198,7 @@ struct SetEditorRow: View {
         .accessibilityIdentifier("workout-weight-\(set.index)")
         .accessibilityLabel(displayNumber.map { Text("Weight for set \($0)") } ?? Text("Weight for warm-up set"))
         .accessibilityValue(Text("\(unit.weightValue(set.weightKg, fractionDigits: 0...2)) \(unit.weightSpokenUnit)"))
-        .accessibilityHint(Text("Opens wheels to drag the weight and reps up or down"))
+        .accessibilityHint(pickerHint)
     }
 
     private var repsField: some View {
@@ -218,7 +218,7 @@ struct SetEditorRow: View {
         .accessibilityIdentifier("workout-reps-\(set.index)")
         .accessibilityLabel(displayNumber.map { Text("Reps for set \($0)") } ?? Text("Reps for warm-up set"))
         .accessibilityValue(Text("^[\(set.reps) rep](inflect: true)"))
-        .accessibilityHint(Text("Opens wheels to drag the weight and reps up or down"))
+        .accessibilityHint(pickerHint)
     }
 
     private var fieldShape: RoundedRectangle {
@@ -239,6 +239,13 @@ struct SetEditorRow: View {
         pickerField = field
     }
 
+    /// At accessibility sizes the picker opens on the keyboard, not the wheels.
+    private var pickerHint: Text {
+        dynamicTypeSize.isAccessibilitySize
+            ? Text("Opens a keypad to type the weight and reps")
+            : Text("Opens wheels to drag the weight and reps up or down")
+    }
+
     private var pickerTitle: Text {
         displayNumber.map { Text("Set \($0)") } ?? Text("Warm-up set")
     }
@@ -250,7 +257,9 @@ struct SetEditorRow: View {
             set.completed.toggle()
         } label: {
             Image(systemName: set.completed ? "checkmark.circle.fill" : (focusStyle ? "checkmark.circle" : "circle"))
-                .font(AppFont.scaled(24, weight: .semibold))
+                // Capped: the frame stays 32pt, and an uncapped glyph at
+                // accessibility sizes draws over the fields around it.
+                .font(AppFont.scaled(24, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(
                     set.completed ? AppColor.onAccent : AppColor.textTertiary,
