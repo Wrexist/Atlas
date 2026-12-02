@@ -11,7 +11,8 @@ import SwiftUI
 /// timer so callers don't have to schedule one.
 ///
 /// An optional `action` adds one trailing button — "Undo" after a
-/// one-tap log — which runs and dismisses the toast.
+/// one-tap log, "End fast at 08:30" after a meal logged mid-fast — which
+/// runs and dismisses the toast.
 ///
 /// Re-showing a toast that is still on screen (a second one-tap log)
 /// needs a new `presentationID`: that restarts the timer and repeats the
@@ -19,6 +20,7 @@ import SwiftUI
 struct SyncToast: View {
     struct Action {
         let label: LocalizedStringResource
+        var systemImage = "arrow.uturn.backward"
         let perform: @MainActor () -> Void
     }
 
@@ -94,7 +96,7 @@ struct SyncToast: View {
             Label {
                 Text(action.label)
             } icon: {
-                Image(systemName: "arrow.uturn.backward")
+                Image(systemName: action.systemImage)
             }
             .labelStyle(.titleAndIcon)
             .font(AppFont.scaled(13, weight: .semibold))

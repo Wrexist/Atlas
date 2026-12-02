@@ -96,6 +96,7 @@ struct RecipeDetailView: View {
         }
         .onAppear { CookingTimerStore.shared.keep(timers, recipeName: recipe.displayName(locale: locale)) }
         .onDisappear { CookingTimerStore.shared.release(timers) }
+        .closesSheetForRouting($showsCookingMode)
         .fullScreenCover(isPresented: $showsCookingMode) {
             CookingModeView(
                 recipeName: recipe.displayName(locale: locale),

@@ -35,6 +35,7 @@ struct FastingCard: View {
             FastingSheet()
                 .liquidGlassPresentation()
         }
+        .closesSheetForRouting($showSheet)
         .endFastEarlyConfirmation(isPresented: $confirmsEarlyEnd) { endFast() }
         // Over the row itself: the card is one line tall, so a toast at its
         // top edge would cover whatever sits above it.

@@ -76,6 +76,10 @@ struct FridgeView: View {
         .onChange(of: store.items) { _, items in
             if undoItem != nil, items != undoBaseline { undoItem = nil }
         }
+        .closesSheetsForRouting(isPresenting: editor != nil || showScan) {
+            editor = nil
+            showScan = false
+        }
         .sheet(item: $editor) { target in
             editorSheet(target)
                 .liquidGlassPresentation()

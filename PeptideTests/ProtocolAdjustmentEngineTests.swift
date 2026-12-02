@@ -227,4 +227,67 @@ final class ProtocolAdjustmentEngineTests: XCTestCase {
         )
         XCTAssertEqual(proposed.map(\.abbreviation), ["TB", "BPC", "GHK"])
     }
+
+    // MARK: - Spin-off (E126)
+
+    private let stockholm: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        return calendar
+    }()
+
+    private func day(_ month: Int, _ day: Int, hour: Int = 0, minute: Int = 0) -> Date {
+        stockholm.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    /// Week 7 of an 8-week cycle with a 4-week wash-out, dosing TB-500
+    /// every third day from the protocol's start.
+    private func weekSevenSource(with tb: Peptide, bpc: Peptide) -> PeptideProtocol {
+        PeptideProtocol(
+            id: UUID(),
+            name: "Recovery",
+            peptides: [bpc, tb],
+            schedule: ProtocolSchedule(daysOfWeek: [], timesPerDay: 1, preferredTimes: ["8:00 AM"], intervalDays: 3),
+            peptideDoses: [tb.id: "2 mg", bpc.id: "250 mcg"],
+            cycleLengthWeeks: 8,
+            washoutWeeks: 4,
+            startDate: day(9, 1, hour: 9, minute: 15),
+            status: .active,
+            notes: ""
+        )
+    }
+
+    func test_spinOff_startsAtStartOfToday_withoutPastMissedDoses() {
+        let tb = peptide(abbr: "TB-500")
+        let source = weekSevenSource(with: tb, bpc: peptide(abbr: "BPC-157"))
+        let now = day(10, 16, hour: 15, minute: 42)
+
+        let solo = ProtocolAdjustmentEngine.spinOff(tb, from: source, now: now, calendar: stockholm)
+
+        XCTAssertEqual(solo.startDate, day(10, 16))
+        XCTAssertEqual(solo.peptides.map(\.id), [tb.id])
+        XCTAssertEqual(solo.peptideDoses, [tb.id: "2 mg"])
+        XCTAssertEqual(solo.cycleLengthWeeks, 8)
+        XCTAssertEqual(solo.washoutWeeks, 4)
+        XCTAssertEqual(solo.adherenceCounts(entries: [], days: 30, now: now, calendar: stockholm).due, 0,
+                       "Nothing before the spin-off may read as a missed dose")
+    }
+
+    func test_spinOff_everyThirdDay_keepsTheSourceDosingDays() {
+        let tb = peptide(abbr: "TB-500")
+        let source = weekSevenSource(with: tb, bpc: peptide(abbr: "BPC-157"))
+        let now = day(10, 16, hour: 15)
+
+        let solo = ProtocolAdjustmentEngine.spinOff(tb, from: source, now: now, calendar: stockholm)
+
+        XCTAssertEqual(solo.schedule.intervalAnchor, day(9, 1))
+        for offset in 0..<9 {
+            let date = stockholm.date(byAdding: .day, value: offset, to: day(10, 16))!
+            XCTAssertEqual(
+                solo.schedule.isActive(on: date, protocolStart: solo.startDate, calendar: stockholm),
+                source.schedule.isActive(on: date, protocolStart: source.startDate, calendar: stockholm),
+                "Day +\(offset)"
+            )
+        }
+    }
 }

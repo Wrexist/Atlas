@@ -38,6 +38,7 @@ final class MinimumDayStoreTests: XCTestCase {
     func test_recordMinimumDays_metToday_recordsOnce() {
         let store = DataStore(seedSampleData: false)
         let now = Date()
+        store.setMinimumDayParts([.logFood, .protein])
         store.profile.nutritionTargets = NutritionTargets(calories: 2000, proteinG: 30, carbsG: 200, fatG: 60, fiberG: 25)
         logLunch(store, daysAgo: 0, now: now)
 
@@ -49,6 +50,7 @@ final class MinimumDayStoreTests: XCTestCase {
     func test_recordMinimumDays_proteinShort_recordsNothing() {
         let store = DataStore(seedSampleData: false)
         let now = Date()
+        store.setMinimumDayParts([.logFood, .protein])
         store.profile.nutritionTargets = NutritionTargets(calories: 2000, proteinG: 150, carbsG: 200, fatG: 60, fiberG: 25)
         logLunch(store, daysAgo: 0, now: now)
 
@@ -59,6 +61,7 @@ final class MinimumDayStoreTests: XCTestCase {
     func test_setMinimumDayParts_stricterChoice_keepsRecordedDays() {
         let store = DataStore(seedSampleData: false)
         let now = Date()
+        store.setMinimumDayParts([.logFood])
         logLunch(store, daysAgo: 1, now: now)
         store.recordMinimumDays(now: now, stepsOn: { _ in nil })
 
@@ -77,6 +80,30 @@ final class MinimumDayStoreTests: XCTestCase {
 
         XCTAssertNotEqual(store.minimumDaySummary(todaySteps: 300, now: now).status, .doneToday)
         XCTAssertEqual(store.minimumDaySummary(todaySteps: 1_200, now: now).status, .doneToday)
+    }
+
+    // MARK: - Default parts (E063)
+
+    func test_defaultMinimum_foodAndCheckIn_metWithProteinShortOfTarget() {
+        let store = DataStore(seedSampleData: false)
+        let now = Date()
+        store.profile.nutritionTargets = NutritionTargets(calories: 2000, proteinG: 160, carbsG: 200, fatG: 60, fiberG: 25)
+        logLunch(store, daysAgo: 0, now: now, proteinG: 60)
+        XCTAssertNotEqual(store.minimumDaySummary(todaySteps: nil, now: now).status, .doneToday,
+                          "Food alone isn't the default minimum")
+
+        store.logOutcome(OutcomeEntry(date: now, energy: 2, sleepQuality: 2, recovery: 2, mood: 2, focus: 2))
+
+        XCTAssertEqual(store.minimumDay.parts, [.logFood, .checkIn])
+        XCTAssertEqual(store.minimumDaySummary(todaySteps: nil, now: now).status, .doneToday)
+    }
+
+    func test_savedMinimum_keepsItsPartsUnderTheNewDefault() {
+        let store = DataStore(seedSampleData: false)
+        store.profile.minimumDay = MinimumDay(parts: [.logFood, .protein], metDayKeys: ["20261130"])
+
+        XCTAssertEqual(store.minimumDay.parts, [.logFood, .protein])
+        XCTAssertEqual(store.minimumDay.metDayKeys, ["20261130"])
     }
 
     // MARK: - Automatic forgiveness

@@ -254,6 +254,49 @@ final class FastingEngineTests: XCTestCase {
         XCTAssertEqual(range.lowerBound, first.endedAt)
         XCTAssertEqual(range.upperBound, second.endedAt)
     }
+
+    // MARK: - A meal logged during a fast (E106)
+
+    private func meal(at date: Date, calories: Int = 450) -> MealEntry {
+        MealEntry(date: date, category: .breakfast, name: "Oats", calories: calories,
+                  proteinG: 15, carbsG: 60, fatG: 10, source: .manual)
+    }
+
+    func test_firstMealBreaking_breakfastDuringFast_returnsItsTime() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        let breakfast = date(2026, 10, 21, 8, 30)
+        XCTAssertEqual(
+            FastingEngine.firstMealBreaking(open, meals: [meal(at: breakfast)], now: date(2026, 10, 21, 9)),
+            breakfast
+        )
+    }
+
+    func test_firstMealBreaking_severalMeals_returnsTheEarliest() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        let meals = [meal(at: date(2026, 10, 21, 10)), meal(at: date(2026, 10, 21, 8))]
+        XCTAssertEqual(
+            FastingEngine.firstMealBreaking(open, meals: meals, now: date(2026, 10, 21, 11)),
+            date(2026, 10, 21, 8)
+        )
+    }
+
+    func test_firstMealBreaking_zeroCalorieDrink_doesNotBreakTheFast() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        let coffee = meal(at: date(2026, 10, 21, 7), calories: 0)
+        XCTAssertNil(FastingEngine.firstMealBreaking(open, meals: [coffee], now: date(2026, 10, 21, 9)))
+    }
+
+    func test_firstMealBreaking_mealBeforeStartOrStillAhead_isIgnored() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        let dinner = meal(at: date(2026, 10, 20, 19))
+        let plannedLunch = meal(at: date(2026, 10, 21, 12))
+        XCTAssertNil(FastingEngine.firstMealBreaking(open, meals: [dinner, plannedLunch], now: date(2026, 10, 21, 9)))
+    }
+
+    func test_firstMealBreaking_endedFast_offersNothing() {
+        let ended = fast(start: date(2026, 10, 20, 20), hours: 16)
+        XCTAssertNil(FastingEngine.firstMealBreaking(ended, meals: [meal(at: date(2026, 10, 21, 8))], now: date(2026, 10, 21, 13)))
+    }
 }
 
 /// Store-level round trip against the in-memory SwiftData container.
@@ -373,6 +416,39 @@ final class FastingStoreTests: XCTestCase {
     func test_lastPlan_defaultsToSixteenEight() {
         XCTAssertEqual(store.lastPlan.plan, .sixteen)
         XCTAssertEqual(store.lastPlan.hours, 16)
+    }
+
+    func test_mealDuringFast_offersEndWithoutEnding_thenEndsAtMealTime() {
+        let fast = store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false,
+                               at: Date().addingTimeInterval(-12 * 3600))
+        let ate = Date().addingTimeInterval(-2 * 3600)
+        let breakfast = MealEntry(date: ate, category: .breakfast, name: "Oats", calories: 450,
+                                  proteinG: 15, carbsG: 60, fatG: 10, source: .manual)
+
+        store.noteMealsLogged([breakfast])
+
+        XCTAssertEqual(store.active?.id, fast.id, "Logging a meal never ends the fast by itself")
+        XCTAssertEqual(store.activeMealOffer?.mealAt, ate)
+        XCTAssertEqual(store.activeMealOffer?.fastStartedAt, fast.startedAt)
+
+        store.acceptMealOffer()
+
+        XCTAssertNil(store.active)
+        XCTAssertEqual(store.ended.first?.endedAt, ate)
+        XCTAssertNil(store.activeMealOffer)
+    }
+
+    func test_mealOffer_dismissed_leavesFastRunning() {
+        store.start(plan: .sixteen, targetHours: 16, remindsAtEnd: false,
+                    at: Date().addingTimeInterval(-12 * 3600))
+        let snack = MealEntry(date: Date().addingTimeInterval(-600), category: .snack, name: "Bar", calories: 200,
+                              proteinG: 10, carbsG: 20, fatG: 8, source: .manual)
+        store.noteMealsLogged([snack])
+
+        store.dismissMealOffer()
+
+        XCTAssertNil(store.activeMealOffer)
+        XCTAssertNotNil(store.active)
     }
 
     func test_endAtEarlierTime_savesTheRealLength() {

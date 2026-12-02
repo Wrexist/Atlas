@@ -11,6 +11,19 @@ final class FastingStore {
     /// Newest start first.
     private(set) var sessions: [FastSession] = []
 
+    /// A meal with calories logged while a fast ran. Today and Meals offer
+    /// to end the fast at the meal's time; the fast is never ended without
+    /// the user's tap.
+    struct MealOffer: Equatable {
+        let fastID: UUID
+        let fastStartedAt: Date
+        let mealAt: Date
+    }
+
+    private var mealOffer: MealOffer?
+    /// Bumped per offer, so a second meal re-shows a toast still on screen.
+    private(set) var mealOfferID = 0
+
     private var repository: SwiftDataRepository { .shared }
 
     private init() {}
@@ -18,6 +31,34 @@ final class FastingStore {
     var active: FastSession? { sessions.first { $0.isActive } }
 
     var ended: [FastSession] { sessions.filter { !$0.isActive } }
+
+    /// The offer to end the open fast at a meal, while that fast still runs.
+    var activeMealOffer: MealOffer? {
+        guard let mealOffer, active?.id == mealOffer.fastID else { return nil }
+        return mealOffer
+    }
+
+    /// Offers to end the open fast when one of `meals` was eaten during it.
+    /// Several meals keep the earliest, when the fast really ended.
+    func noteMealsLogged(_ meals: [MealEntry], now: Date = Date()) {
+        guard let fast = active,
+              let eatenAt = FastingEngine.firstMealBreaking(fast, meals: meals, now: now)
+        else { return }
+        let earlier = activeMealOffer.map { min($0.mealAt, eatenAt) } ?? eatenAt
+        mealOffer = MealOffer(fastID: fast.id, fastStartedAt: fast.startedAt, mealAt: earlier)
+        mealOfferID &+= 1
+    }
+
+    /// Ends the open fast at the offered meal's time.
+    func acceptMealOffer() {
+        guard let offer = activeMealOffer else { return }
+        mealOffer = nil
+        end(at: offer.mealAt)
+    }
+
+    func dismissMealOffer() {
+        mealOffer = nil
+    }
 
     /// The plan and length the user last fasted with — what "Start"
     /// offers by default.

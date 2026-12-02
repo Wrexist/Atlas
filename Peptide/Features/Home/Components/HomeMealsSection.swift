@@ -249,6 +249,7 @@ struct HomeMealsSection: View {
             .environment(dataStore)
             .liquidGlassPresentation()
         }
+        .closesSheetsForRouting(isPresenting: isPresentingSheet, close: closeSheets)
         .onChange(of: appState.pendingFoodLogID, initial: true) { _, deepLink in
             // Spotlight tapped a food index entry. `initial` covers the
             // tap that also builds the Meals tab for the first time: the
@@ -286,6 +287,26 @@ struct HomeMealsSection: View {
                 showMealScan = true
             }
         }
+    }
+
+    private var isPresentingSheet: Bool {
+        showMealScan || showBarcodeScan || showTableScan || openTable != nil
+            || showFoodLibrary || showTargetsEditor || editingMealEntry != nil || copyRequest != nil
+    }
+
+    /// Drops the pending hand-offs first, so closing the library or the
+    /// barcode scanner doesn't chain into the next scanner.
+    private func closeSheets() {
+        pendingFromLibrary = nil
+        pendingPhotoFallback = false
+        showMealScan = false
+        showBarcodeScan = false
+        showTableScan = false
+        openTable = nil
+        showFoodLibrary = false
+        showTargetsEditor = false
+        editingMealEntry = nil
+        copyRequest = nil
     }
 
     /// The newest table on the viewed day that still has a dish in the

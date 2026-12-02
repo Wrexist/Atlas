@@ -13,7 +13,11 @@ struct MinimumDay: Codable, Equatable, Sendable {
     /// so the running total can't drop when a part is changed later.
     var metDayKeys: Set<String>
 
-    static let `default` = MinimumDay(parts: [.logFood, .protein], metDayKeys: [])
+    /// Food logged and a check-in: both doable on a bad day. The full
+    /// protein target rarely is, so it's offered but not preset. Only
+    /// read while `UserProfile.minimumDay` is nil; a stored minimum keeps
+    /// its own parts.
+    static let `default` = MinimumDay(parts: [.logFood, .checkIn], metDayKeys: [])
     /// About ten minutes of walking.
     static let walkSteps = 1_000
     static let weeklyGoal = 5

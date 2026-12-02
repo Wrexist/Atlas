@@ -725,6 +725,7 @@ struct HomeView: View {
                         action: .init(label: "Undo", perform: undoPrepBox),
                         presentationID: prepBoxToastID
                     )
+                    FastMealOfferToast(tab: .today)
                 }
                 .padding(.top, Spacing.sm)
             }
@@ -758,6 +759,7 @@ struct HomeView: View {
                 checkCompletionPrompt()
             }
             .onChange(of: appState.todayRequest) { dayOffset = 0 }
+            .closesSheetsForRouting(isPresenting: isPresentingSheet, close: closeSheets)
             // Neither notification promises main-thread delivery.
             .onReceive(
                 NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
@@ -1631,6 +1633,34 @@ struct HomeView: View {
     /// Closes the quick-log menu, then mounts the picked flow once the
     /// menu has finished dismissing — SwiftUI drops a second sheet that
     /// races the first on the same tick.
+    /// Any sheet Today presents itself, so a route can close them first.
+    private var isPresentingSheet: Bool {
+        selectedEntry != nil || showProgress || showResearchAssistant || showEditToday
+            || showMinimumDay || showGoalDateEditor || showTargetsEditor
+            || completionPrompt != nil || quickLogAction != nil || heroDetailKind != nil
+            || showCheckIn || showWeightSheet || showSupplements || showQuickLogSheet
+            || closeDayPrompt != nil || showProgramStart
+    }
+
+    private func closeSheets() {
+        selectedEntry = nil
+        showProgress = false
+        showResearchAssistant = false
+        showEditToday = false
+        showMinimumDay = false
+        showGoalDateEditor = false
+        showTargetsEditor = false
+        completionPrompt = nil
+        quickLogAction = nil
+        heroDetailKind = nil
+        showCheckIn = false
+        showWeightSheet = false
+        showSupplements = false
+        showQuickLogSheet = false
+        closeDayPrompt = nil
+        showProgramStart = false
+    }
+
     private func startQuickLog(_ action: QuickLogAction) {
         showQuickLogSheet = false
         Task { @MainActor in

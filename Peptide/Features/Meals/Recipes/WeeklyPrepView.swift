@@ -90,6 +90,7 @@ struct WeeklyPrepView: View {
             )
             .padding(.top, Spacing.sm)
         }
+        .closesSheetsForRouting(isPresenting: picker != nil) { picker = nil }
         .sheet(item: $picker) { target in
             PrepDishPicker(
                 recipes: prep.ranked(context: context(now: Date())),

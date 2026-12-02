@@ -130,7 +130,23 @@ final class AppState {
     /// dismissal, so `afterRoutingDismissals` holds the landing until
     /// `activeWorkoutCoverDidDismiss` reports the cover gone.
     @ObservationIgnored private var isMinimizingActiveWorkout = false
-    @ObservationIgnored private var landingAwaitingCover: (@MainActor () -> Void)?
+    /// Bumped by `dismissModalsForRouting`; every view marked
+    /// `closesSheetsForRouting` closes the sheets it presents. Today and
+    /// Meals own their sheets, and a root sheet can't present over them.
+    private(set) var tabSheetDismissalRequest = 0
+    /// The `closesSheetsForRouting` views presenting a sheet right now.
+    /// Observed: a toast waits for the sheet it would hide behind.
+    private(set) var tabSheetOwners: Set<UUID> = []
+    /// Set while the sheets a route closed are still animating out.
+    @ObservationIgnored private var isClosingTabSheets = false
+    @ObservationIgnored private var tabSheetWait: Task<Void, Never>?
+    /// How long a closed sheet takes to animate out. Tests shorten it.
+    @ObservationIgnored var tabSheetSettleDelay: Duration = AppAnimation.sheetDismissDelay
+    /// Longest a route waits for the views to report their sheets closed.
+    /// A view torn down with its sheet up never reports, so its stale
+    /// entry is dropped then instead of holding every later route.
+    @ObservationIgnored var tabSheetReportTimeout: Duration = .seconds(1)
+    @ObservationIgnored private var pendingLanding: (@MainActor () -> Void)?
 
     /// Closes the root-presented modals before a deep link, quick action
     /// or Spotlight tap navigates. A tab switch or a pending flag behind
@@ -148,15 +164,20 @@ final class AppState {
             isMinimizingActiveWorkout = true
             minimizeActiveWorkoutRequest &+= 1
         }
+        tabSheetDismissalRequest &+= 1
+        if !tabSheetOwners.isEmpty {
+            isClosingTabSheets = true
+            waitForTabSheets(.reports)
+        }
     }
 
     /// Runs the part of a route that presents something (a sheet, a
-    /// pending flag a view turns into one) once the workout cover is
-    /// gone; at once when no cover is closing. A newer route replaces
-    /// one still waiting.
+    /// pending flag a view turns into one) once the workout cover and
+    /// the tab sheets are gone; at once when nothing is closing. A newer
+    /// route replaces one still waiting.
     func afterRoutingDismissals(_ land: @escaping @MainActor () -> Void) {
-        if isMinimizingActiveWorkout {
-            landingAwaitingCover = land
+        if isMinimizingActiveWorkout || isClosingTabSheets {
+            pendingLanding = land
         } else {
             land()
         }
@@ -165,9 +186,80 @@ final class AppState {
     /// Called by the workout cover's `onDismiss`.
     func activeWorkoutCoverDidDismiss() {
         isMinimizingActiveWorkout = false
-        let land = landingAwaitingCover
-        landingAwaitingCover = nil
+        landIfDismissed()
+    }
+
+    /// Called by `closesSheetsForRouting` whenever its view starts or
+    /// stops presenting a sheet.
+    func reportTabSheet(_ owner: UUID, isPresented: Bool) {
+        if isPresented {
+            tabSheetOwners.insert(owner)
+        } else {
+            tabSheetOwners.remove(owner)
+        }
+        if isClosingTabSheets, tabSheetOwners.isEmpty {
+            waitForTabSheets(.animation)
+        }
+    }
+
+    private enum TabSheetWait { case reports, animation }
+
+    /// Waits for the closing views to report, or for the last closed
+    /// sheet to finish animating out, then lands the route.
+    private func waitForTabSheets(_ stage: TabSheetWait) {
+        tabSheetWait?.cancel()
+        let delay = stage == .reports ? tabSheetReportTimeout : tabSheetSettleDelay
+        tabSheetWait = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self else { return }
+            if stage == .reports { self.tabSheetOwners.removeAll() }
+            self.tabSheetWait = nil
+            self.isClosingTabSheets = false
+            self.landIfDismissed()
+        }
+    }
+
+    private func landIfDismissed() {
+        guard !isMinimizingActiveWorkout, !isClosingTabSheets else { return }
+        let land = pendingLanding
+        pendingLanding = nil
         land?()
+    }
+}
+
+/// Reports whether this view presents a sheet and closes it when a
+/// route asks, so `afterRoutingDismissals` can present over a clear
+/// screen. Optional so a view shown without an `AppState` (a preview,
+/// a sheet that didn't inherit it) still works.
+private struct RoutingSheetCloser: ViewModifier {
+    @Environment(AppState.self) private var appState: AppState?
+    @State private var owner = UUID()
+    let isPresenting: Bool
+    let close: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresenting, initial: true) { _, presenting in
+                appState?.reportTabSheet(owner, isPresented: presenting)
+            }
+            .onChange(of: appState?.tabSheetDismissalRequest) {
+                if isPresenting { close() }
+            }
+    }
+}
+
+extension View {
+    /// Closes this view's sheets (`close` resets their state) when a
+    /// deep link, reminder action or quick action routes elsewhere.
+    func closesSheetsForRouting(isPresenting: Bool, close: @escaping () -> Void) -> some View {
+        modifier(RoutingSheetCloser(isPresenting: isPresenting, close: close))
+    }
+
+    /// `closesSheetsForRouting` for a single Bool-driven sheet.
+    func closesSheetForRouting(_ isPresented: Binding<Bool>) -> some View {
+        closesSheetsForRouting(isPresenting: isPresented.wrappedValue) {
+            isPresented.wrappedValue = false
+        }
     }
 }
 
