@@ -32,5 +32,19 @@ enum HealthWorkoutsFixture {
             )
         }
     }
+
+    /// A recreational dive to 18 m: descent, a stepped bottom, a slow
+    /// ascent and a safety stop at 5 m, in 14 °C water.
+    static func dive(for workout: ImportedCardioWorkout) -> DiveEngine.Profile? {
+        let shape: [(minute: Double, meters: Double)] = [
+            (0, 0), (2, 6), (5, 14), (8, 18.4), (14, 17), (20, 15), (27, 12),
+            (33, 9), (38, 6), (40, 5), (43, 5), (45, 0),
+        ]
+        let span = workout.end.timeIntervalSince(workout.start)
+        let points = shape.map { step in
+            DiveEngine.Point(date: workout.start.addingTimeInterval(span * step.minute / 45), meters: step.meters)
+        }
+        return DiveEngine.profile(depths: points, waterTemperatures: [15.2, 14.1, 13.8])
+    }
 }
 #endif

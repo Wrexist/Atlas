@@ -14,6 +14,7 @@ struct CardioWorkoutDetailSheet: View {
     /// The Atlas workout being filled in for this one, until it's saved.
     @State private var loggingSession: WorkoutSession?
     @State private var didLog = false
+    @State private var dive: DiveEngine.Profile?
 
     private struct Stat {
         let label: String
@@ -51,6 +52,9 @@ struct CardioWorkoutDetailSheet: View {
                     ) {
                         ForEach(stats, id: \.label) { stat($0) }
                     }
+                    if let dive {
+                        DiveProfileCard(profile: dive, unit: unit)
+                    }
                     Text("The type only changes in Atlas. Edit or delete the workout itself in the Health app.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
@@ -69,6 +73,7 @@ struct CardioWorkoutDetailSheet: View {
                 }
             }
         }
+        .task(id: workout.activity) { await loadDive() }
         .sheet(item: $loggingSession, onDismiss: { if didLog { dismiss() } }) { session in
             WorkoutSavedEditor(session: session, unit: unit, requiresSets: true) { edited in
                 try save(edited, startedAs: session)
@@ -76,6 +81,20 @@ struct CardioWorkoutDetailSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func loadDive() async {
+        guard workout.activity == .diving else {
+            dive = nil
+            return
+        }
+        #if DEBUG
+        if HealthWorkoutsFixture.isRequested {
+            dive = HealthWorkoutsFixture.dive(for: workout)
+            return
+        }
+        #endif
+        dive = await HealthKitService.shared.dive(from: workout.start, to: workout.end)
     }
 
     private var header: some View {
