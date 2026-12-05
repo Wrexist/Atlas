@@ -61,13 +61,19 @@ final class UsualMealEngineTests: XCTestCase {
     func test_workdaysAndDaysOff_keepTheirOwnUsual() {
         let workdays = [12, 13, 14, 15, 16].map { meal("Lunch box", $0) }
         let weekends = [10, 11, 17].map { meal("Burger", $0) }
-        let isWorkday: (Date) -> Bool = { !self.calendar.isDateInWeekend($0) }
+        let isWorkday: (Date) -> Bool = { ![1, 7].contains(self.calendar.component(.weekday, from: $0)) }
 
         let monday = UsualMealEngine.usualDay(for: .lunch, on: october(19), in: workdays + weekends, isWorkday: isWorkday, calendar: calendar)
         let saturday = UsualMealEngine.usualDay(for: .lunch, on: october(24), in: workdays + weekends, isWorkday: isWorkday, calendar: calendar)
 
         XCTAssertEqual(monday, calendar.startOfDay(for: october(16)))
         XCTAssertEqual(saturday, calendar.startOfDay(for: october(17)))
+    }
+
+    func test_unnamedMeals_areNeverTheUsual() {
+        let history = [12, 14, 16].map { meal(" ", $0) }
+
+        XCTAssertNil(UsualMealEngine.usualDay(for: .lunch, on: october(19), in: history, calendar: calendar))
     }
 
     func test_sourceDay_fallsBackToYesterdayWithoutAUsual() {

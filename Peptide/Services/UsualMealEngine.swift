@@ -6,7 +6,8 @@ import Foundation
 /// and a cooked lunch at home stay apart. Logging "your usual" copies the
 /// newest day that had it. Pure, so the choice is pinned by a test.
 enum UsualMealEngine {
-    static let windowDays = 28
+    /// The same four weeks the usual times are learned from.
+    static let windowDays = WorkLearningEngine.windowDays
     /// Fewest days the same meal must have been logged to be the usual.
     static let minimumDays = 3
 
@@ -28,7 +29,10 @@ enum UsualMealEngine {
             grouping: history.filter { $0.category == category && $0.date >= since && $0.date < start },
             by: { calendar.startOfDay(for: $0.date) }
         ).filter { entry in kind.map { isWorkday?(entry.key) == $0 } ?? true }
-        let bySignature = Dictionary(grouping: byDay.map { (day: $0.key, signature: signature($0.value)) }, by: \.signature)
+        let bySignature = Dictionary(
+            grouping: byDay.map { (day: $0.key, signature: signature($0.value)) }.filter { !$0.signature.isEmpty },
+            by: \.signature
+        )
         let best = bySignature.values
             .filter { $0.count >= minimumDays }
             .max { lhs, rhs in
@@ -56,9 +60,12 @@ enum UsualMealEngine {
     }
 
     /// The foods of one meal, whatever order or case they were logged in.
+    /// Unnamed entries leave no trace, so a meal of only those is empty
+    /// and never the usual.
     static func signature(_ entries: [MealEntry]) -> String {
         entries
             .map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
             .sorted()
             .joined(separator: "\n")
     }
