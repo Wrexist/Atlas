@@ -7046,6 +7046,16 @@
         }
       }
     },
+    "Bed at %@. Start winding down now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du lägger dig %@. Börja varva ner nu."
+          }
+        }
+      }
+    },
     "Bed tonight": {
       "localizations": {
         "sv": {
@@ -7062,6 +7072,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läggtiden före ett pass planeras så att du får så här mycket."
+          }
+        }
+      }
+    },
+    "Bedtime in 30 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags om 30 min"
           }
         }
       }
@@ -9903,6 +9923,16 @@
         }
       }
     },
+    "Remind me 30 min before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig 30 min innan"
+          }
+        }
+      }
+    },
     "Reminders move to these times when they are free.": {
       "localizations": {
         "sv": {
@@ -10403,6 +10433,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jobb i morgon %@"
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före lediga dagar."
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före arbetsdagar."
           }
         }
       }

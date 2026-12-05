@@ -21,6 +21,7 @@ enum DeviceLocalData {
         WorkoutTypeOverrideStore.deleteLegacy()
         AdaptiveTDEESettings.followedTargets = nil
         EveningClose.eraseAll()
+        BedtimeReminderScheduler.cancel()
         BackupSnapshotService.deleteAll()
         RestorePointService.deleteAll()
         FieldNoteStore.shared.deleteAll()
