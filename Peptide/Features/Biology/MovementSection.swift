@@ -30,7 +30,8 @@ struct MovementSection: View {
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                Text(Self.minutes(summary.today?.exerciseMinutes ?? 0))
+                // No summary yet today is unknown, not zero.
+                Text(verbatim: summary.today.map { Self.minutes($0.exerciseMinutes) } ?? "—")
                     .font(AppFont.scaled(24, weight: .light))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
