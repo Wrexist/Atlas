@@ -6706,6 +6706,16 @@
         }
       }
     },
+    "About %lld g at each meal left today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %lld g vid varje måltid som är kvar idag"
+          }
+        }
+      }
+    },
     "Add your height and age in Profile to plan calories from a weekly rate": {
       "localizations": {
         "sv": {

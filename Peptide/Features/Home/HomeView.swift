@@ -1461,7 +1461,7 @@ struct HomeView: View {
         let now = Date()
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        let next = nextRoutine()
+        let next = nextRoutine(on: tomorrow)
         let routines = ([next].compactMap { $0 } + startableRoutines().filter { $0.id != next?.id })
             .map { CloseDaySheet.Option(id: $0.id, name: $0.name) }
         // A new week starts its count again.
@@ -1512,10 +1512,10 @@ struct HomeView: View {
         close.save()
     }
 
-    /// The routine next in the rotation: the same pick, from the same
+    /// The routine suggested for `day`: the same pick, from the same
     /// cached history, as Train's start button.
-    private func nextRoutine() -> Routine? {
-        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory())
+    private func nextRoutine(on day: Date) -> Routine? {
+        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
     }
 
     private func handleNowAction(_ kind: NowActionEngine.Kind) {

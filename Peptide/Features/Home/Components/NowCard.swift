@@ -170,7 +170,7 @@ extension NowActionEngine.Kind {
             String(localized: "Start \(routine.name)", comment: "Today Now card — start the next routine. The value is the routine's name.")
         case .workout(nil):
             String(localized: "Plan today's workout", comment: "Today Now card — a training day with no routine yet")
-        case .protein(let grams):
+        case .protein(let grams, _):
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
         case .water:
             String(localized: "Drink a glass of water", comment: "Today Now card")
@@ -207,6 +207,8 @@ extension NowActionEngine.Kind {
             String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
         case .deloadAhead(let week):
             String(localized: "Week \(week) of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
+        case .protein(_, let perMeal?):
+            String(localized: "About \(perMeal) g at each meal left today", comment: "Today Now card — detail under protein left: the remaining protein split over the meals still open. The value is grams.")
         default:
             nil
         }

@@ -302,9 +302,9 @@ struct TrainOverviewView: View {
     }
 
     /// The routine picked in last night's close while it can still be
-    /// started, else the rotation's next. Every "start workout" path (this
-    /// button, Today's Now card, the reminder and the shortcut) asks here,
-    /// so they all start the same routine.
+    /// started, else the suggestion for today. Every "start workout" path
+    /// (this button, Today's Now card, the reminder and the shortcut) asks
+    /// here, so they all start the same routine.
     static func todaysRoutine(planned id: UUID?, from routines: [Routine], history: [WorkoutSession]) -> Routine? {
         if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
             return planned
@@ -312,14 +312,26 @@ struct TrainOverviewView: View {
         return suggestedRoutine(from: routines, history: history)
     }
 
-    /// The next routine in library order after the one trained most
-    /// recently, wrapping round, so a Push / Pull / Legs rotation suggests
-    /// Pull after Push. The first routine when none has been trained yet;
-    /// routines with no exercises can't be started and are skipped.
-    static func suggestedRoutine(from routines: [Routine], history: [WorkoutSession]) -> Routine? {
+    /// The routine usually trained on `day`'s weekday (see
+    /// `UsualRoutineEngine`), else the next routine in library order after
+    /// the one trained most recently, wrapping round, so a Push / Pull /
+    /// Legs rotation suggests Pull after Push. The first routine when none
+    /// has been trained yet; routines with no exercises can't be started
+    /// and are skipped.
+    static func suggestedRoutine(
+        from routines: [Routine],
+        history: [WorkoutSession],
+        on day: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Routine? {
         let ready = routines.filter { !$0.exercises.isEmpty }
         guard let first = ready.first else { return nil }
         let readyIDs = Set(ready.map(\.id))
+        let trained = history.compactMap { session in session.routineID.map { (start: session.startedAt, routineID: $0) } }
+        if let usual = UsualRoutineEngine.usualRoutine(on: day, ready: readyIDs, history: trained, calendar: calendar),
+           let routine = ready.first(where: { $0.id == usual }) {
+            return routine
+        }
         let lastTrained = history
             .filter { session in session.routineID.map { readyIDs.contains($0) } ?? false }
             .max { $0.startedAt < $1.startedAt }
