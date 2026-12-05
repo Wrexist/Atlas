@@ -1512,7 +1512,6 @@ struct HomeView: View {
                 reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
                 schedule: work,
                 on: tomorrow,
-                isTrainingDay: trainingTomorrow,
                 calendar: calendar
             )
         ) { close in

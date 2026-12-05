@@ -16,19 +16,22 @@ enum TomorrowPlanEngine {
         let kind: Kind
         /// Minute of tomorrow's day.
         let minute: Int
-        var id: Kind { kind }
+        /// Kind and time: a morning home from last night's shift and an
+        /// evening home from today's can share a day.
+        var id: Self { self }
     }
 
     private static let meals: [DailyReminderKind] = [.breakfast, .lunch, .dinner]
 
-    /// The day's items in clock order. The workout is left out when
-    /// tomorrow isn't a training day or the shift leaves no room; leaving
-    /// and getting home only show for a shift on that day's clock.
+    /// The day's items in clock order. The workout shows whenever work
+    /// leaves room for it; the close hides it for a rest day the user
+    /// picks. Leaving shows for a shift starting that day, home for one
+    /// ending that day, so tonight's overnight shift brings home in the
+    /// morning.
     static func items(
         reminders: DailyReminderSettings,
         schedule: WorkSchedule?,
         on day: Date,
-        isTrainingDay: Bool,
         calendar: Calendar
     ) -> [Item] {
         let work = schedule?.planning(.reminders)
@@ -47,15 +50,32 @@ enum TomorrowPlanEngine {
         var items = meals.compactMap { kind in
             kind.mealCategory.flatMap { meal in minute(kind).map { Item(kind: .meal(meal), minute: $0) } }
         }
-        if isTrainingDay, let workout = minute(.workout) {
+        if let workout = minute(.workout) {
             items.append(Item(kind: .workout, minute: workout))
         }
-        if let schedule, let shift = schedule.shift(on: day, calendar: calendar) {
+        if let schedule {
+            items += commute(schedule: schedule, on: day, calendar: calendar)
+        }
+        return items.sorted { $0.minute < $1.minute }
+    }
+
+    /// Leaving for a shift that starts on `day` and getting home from one
+    /// that ends on it, including the evening before's overnight shift.
+    private static func commute(schedule: WorkSchedule, on day: Date, calendar: Calendar) -> [Item] {
+        let dayMinutes = 24 * 60
+        var items: [Item] = []
+        let shift = schedule.shift(on: day, calendar: calendar)
+        if let shift {
             let leave = shift.start - schedule.commuteMinutes
             let home = shift.endOnStartDay + schedule.commuteMinutes
             if leave >= 0 { items.append(Item(kind: .leave, minute: leave)) }
-            if home < 24 * 60 { items.append(Item(kind: .home, minute: home)) }
+            if home < dayMinutes { items.append(Item(kind: .home, minute: home)) }
         }
-        return items.sorted { $0.minute < $1.minute }
+        if let eve = calendar.date(byAdding: .day, value: -1, to: day),
+           let overnight = schedule.shift(on: eve, calendar: calendar), overnight.isOvernight {
+            let home = overnight.endOnStartDay + schedule.commuteMinutes - dayMinutes
+            if (0..<dayMinutes).contains(home) { items.append(Item(kind: .home, minute: home)) }
+        }
+        return items
     }
 }

@@ -31,7 +31,7 @@ final class TomorrowPlanEngineTests: XCTestCase {
     private let reminders = DailyReminderSettings(slots: [:])
 
     func test_noWork_mealsAndWorkoutAtTheirTimes() {
-        let items = TomorrowPlanEngine.items(reminders: reminders, schedule: nil, on: october(20), isTrainingDay: true, calendar: calendar)
+        let items = TomorrowPlanEngine.items(reminders: reminders, schedule: nil, on: october(20), calendar: calendar)
 
         XCTAssertEqual(items, [
             .init(kind: .meal(.breakfast), minute: 8 * 60 + 30),
@@ -44,22 +44,35 @@ final class TomorrowPlanEngineTests: XCTestCase {
     func test_workday_showsLeavingAndHomeAndStepsBreakfastBeforeWork() {
         let work = weekdays(start: 7 * 60, end: 16 * 60, breakAt: 12 * 60, commute: 30)
 
-        let items = TomorrowPlanEngine.items(reminders: reminders, schedule: work, on: october(20), isTrainingDay: false, calendar: calendar)
+        let items = TomorrowPlanEngine.items(reminders: reminders, schedule: work, on: october(20), calendar: calendar)
         let minute = Dictionary(uniqueKeysWithValues: items.map { ($0.kind, $0.minute) })
 
         XCTAssertEqual(minute[.leave], 6 * 60 + 30)
         XCTAssertEqual(minute[.home], 16 * 60 + 30)
         XCTAssertLessThan(minute[.meal(.breakfast)] ?? .max, 6 * 60 + 30)
-        XCTAssertNil(minute[.workout], "Not a training day")
         XCTAssertEqual(items.map(\.minute), items.map(\.minute).sorted())
     }
 
     func test_dayOff_hasNoLeavingOrHome() {
         let work = weekdays(start: 7 * 60, end: 16 * 60, breakAt: 12 * 60, commute: 30)
 
-        let kinds = TomorrowPlanEngine.items(reminders: reminders, schedule: work, on: october(24), isTrainingDay: true, calendar: calendar).map(\.kind)
+        let kinds = TomorrowPlanEngine.items(reminders: reminders, schedule: work, on: october(24), calendar: calendar).map(\.kind)
 
         XCTAssertFalse(kinds.contains(.leave))
         XCTAssertFalse(kinds.contains(.home))
+    }
+
+    func test_afterAnOvernightShift_homeShowsInTheMorning() {
+        var work = weekdays(start: 7 * 60, end: 16 * 60, breakAt: nil, commute: 30)
+        // Friday night 22:00 to Saturday 06:00.
+        work.weekly[6] = WorkSchedule.Shift(start: 22 * 60, end: 6 * 60, breakStart: nil, breakMinutes: 0)
+
+        let friday = TomorrowPlanEngine.items(reminders: reminders, schedule: work, on: october(23), calendar: calendar)
+        let saturday = TomorrowPlanEngine.items(reminders: reminders, schedule: work, on: october(24), calendar: calendar)
+
+        XCTAssertTrue(friday.contains(.init(kind: .leave, minute: 21 * 60 + 30)))
+        XCTAssertFalse(friday.contains { $0.kind == .home }, "home is on Saturday's clock")
+        XCTAssertEqual(saturday.first { $0.kind == .home }?.minute, 6 * 60 + 30)
+        XCTAssertFalse(saturday.contains { $0.kind == .leave })
     }
 }
