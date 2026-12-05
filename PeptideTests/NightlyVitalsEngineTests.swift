@@ -80,6 +80,17 @@ final class NightlyVitalsEngineTests: XCTestCase {
         XCTAssertEqual(NightlyVitalsEngine.vital(.wristTemperature, value: 34.4, baseline: baseline).status, .low)
     }
 
+    func test_vital_wristTemperature_judgedOnTheShiftAsShown() throws {
+        let baseline = Array(repeating: 35.03, count: 7)
+
+        let edge = NightlyVitalsEngine.vital(.wristTemperature, value: 35.56, baseline: baseline)
+        XCTAssertEqual(edge.status, .typical, "+0.53 shows as +0.5 against ±0.5, so it sits inside")
+        XCTAssertEqual(NightlyVitalsEngine.vital(.wristTemperature, value: 35.6, baseline: baseline).status, .high,
+                       "+0.57 shows as +0.6 against ±0.5")
+        let range = try XCTUnwrap(edge.range)
+        XCTAssertEqual(NightlyVitalsEngine.roundedTemperatureDelta(range.upperBound - 35.03), 0.5, accuracy: 0.0001)
+    }
+
     func test_vital_lowBloodOxygen_isLowButHighIsTypical() {
         let baseline: [Double] = [96, 97, 96, 95, 96, 97, 96]
 
@@ -194,6 +205,39 @@ final class NightlyVitalsEngineTests: XCTestCase {
 
         XCTAssertEqual(lastNight.strainSignals, [.respiratoryRate])
         XCTAssertEqual(nightBefore.strainSignals, [])
+    }
+
+    func test_strainSignals_coolWristIsShownButNotCounted() {
+        let vitals: [NightlyVitalsEngine.Vital] = [
+            .init(metric: .wristTemperature, value: 34.4, range: 34.6...35.6, median: 35.1, status: .low),
+        ]
+        let summary = NightlyVitalsEngine.Summary(night: day(1), isLastNight: true, vitals: vitals)
+
+        XCTAssertEqual(summary.outOfRange.count, 1)
+        XCTAssertEqual(summary.strainSignals, [])
+    }
+
+    func test_vital_judgedAtTheShownPrecision() throws {
+        // A baseline whose range starts just above 94 %: 93.6 % shows as
+        // "94 %", so it must not be flagged next to a normal that reads 94.
+        let baseline: [Double] = [96.1, 96.1, 96.1, 96.1, 96.1, 96.1, 96.1]
+        let vital = NightlyVitalsEngine.vital(.oxygenSaturation, value: 93.6, baseline: baseline)
+
+        XCTAssertEqual(try XCTUnwrap(vital.range).lowerBound, 94, accuracy: 0.0001)
+        XCTAssertEqual(vital.status, .typical)
+    }
+
+    func test_duringSleep_tooFewSamples_leavesTheNightOut() {
+        let night = SleepScoreEngine.Night(
+            start: day(0, hour: -1),
+            end: day(0, hour: 7),
+            deep: 3600, core: 4 * 3600, rem: 7200, unspecified: 0, awake: 600
+        )
+        let one = [NightlyVitalsEngine.Reading(date: day(0, hour: 3), value: 89)]
+        let three = [2.0, 3.0, 4.0].map { NightlyVitalsEngine.Reading(date: day(0, hour: $0), value: 95) }
+
+        XCTAssertEqual(NightlyVitalsEngine.duringSleep(one, nights: [night], calendar: utc, minimumSamples: 3), [:])
+        XCTAssertEqual(NightlyVitalsEngine.duringSleep(three, nights: [night], calendar: utc, minimumSamples: 3), [day(0): 95])
     }
 }
 

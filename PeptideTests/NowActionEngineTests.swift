@@ -190,6 +190,78 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(nil, lighter: .lowEnergy)))
     }
 
+    // MARK: - Before a long shift
+
+    private func leaving(at leave: Int, logged: Set<MealCategory> = [], box: String? = nil) -> NowActionEngine.Input {
+        var input = day(logged: logged, box: box)
+        input.longShiftLeaveMinute = leave
+        return input
+    }
+
+    func test_halfHourBeforeLeaving_eatBeforeYouLeaveIsDue() {
+        let first = NowActionEngine.actions(leaving(at: at(7, 15)), minute: at(6, 45))[0]
+        XCTAssertEqual(first.kind, .beforeLeaving(box: nil, leaveMinute: at(7, 15)))
+        XCTAssertTrue(first.isDue)
+    }
+
+    func test_earlierThanThat_isNextAtHalfAnHourBefore() {
+        let first = NowActionEngine.actions(leaving(at: at(7, 15)), minute: at(6, 15))[0]
+        XCTAssertEqual(first.kind, .beforeLeaving(box: nil, leaveMinute: at(7, 15)))
+        XCTAssertFalse(first.isDue)
+        XCTAssertEqual(first.minute, at(6, 45))
+    }
+
+    func test_withABox_packYourBox() {
+        let result = kinds(leaving(at: at(7, 15), box: "Chili"), at(6, 50))
+        XCTAssertEqual(result.first, .beforeLeaving(box: "Chili", leaveMinute: at(7, 15)))
+    }
+
+    func test_afterLeaving_rowIsGone() {
+        let result = kinds(leaving(at: at(7, 15), box: "Chili"), at(7, 15))
+        XCTAssertFalse(result.contains(.beforeLeaving(box: "Chili", leaveMinute: at(7, 15))))
+    }
+
+    func test_lunchEatenBeforeAnAfternoonShift_noEatRow() {
+        let result = kinds(leaving(at: at(13, 30), logged: [.lunch]), at(13))
+        XCTAssertFalse(result.contains(.beforeLeaving(box: nil, leaveMinute: at(13, 30))))
+    }
+
+    func test_lunchEatenWithABox_stillPacksForWork() {
+        let result = kinds(leaving(at: at(13, 30), logged: [.lunch], box: "Chili"), at(13))
+        XCTAssertTrue(result.contains(.beforeLeaving(box: "Chili", leaveMinute: at(13, 30))))
+    }
+
+    func test_nightShift_dinnerEaten_noEatRow() {
+        let result = kinds(leaving(at: at(21, 45), logged: [.breakfast, .lunch, .dinner]), at(21, 20))
+        XCTAssertFalse(result.contains(.beforeLeaving(box: nil, leaveMinute: at(21, 45))))
+    }
+
+    func test_boxPacked_rowIsGoneButLunchStaysOpen() {
+        var input = leaving(at: at(7, 15), box: "Chili")
+        input.boxPacked = true
+        let result = kinds(input, at(6, 50))
+        XCTAssertFalse(result.contains(.beforeLeaving(box: "Chili", leaveMinute: at(7, 15))))
+        XCTAssertFalse(input.loggedMeals.contains(.lunch))
+    }
+
+    func test_breakfastEatenBeforeAMorningShift_noEatRow() {
+        let result = kinds(leaving(at: at(7, 15), logged: [.breakfast]), at(6, 50))
+        XCTAssertFalse(result.contains(.beforeLeaving(box: nil, leaveMinute: at(7, 15))))
+    }
+
+    func test_breakfastEatenWithABox_stillPacks() {
+        let result = kinds(leaving(at: at(7, 15), logged: [.breakfast], box: "Chili"), at(6, 50))
+        XCTAssertEqual(result.first, .beforeLeaving(box: "Chili", leaveMinute: at(7, 15)))
+    }
+
+    func test_noLongShift_noRow() {
+        let result = kinds(day(box: "Chili"), at(6, 50))
+        XCTAssertFalse(result.contains { kind in
+            if case .beforeLeaving = kind { return true }
+            return false
+        })
+    }
+
     // MARK: - Evening
 
     func test_dinnerBeforeProtein() {

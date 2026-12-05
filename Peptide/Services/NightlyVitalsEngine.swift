@@ -27,6 +27,16 @@ enum NightlyVitalsEngine {
             }
         }
 
+        /// Decimals the value and its range are shown with. The flag is
+        /// judged at the same precision, so "94 %" is never Low next to
+        /// a normal that reads "94–98 %".
+        var displayDigits: Int {
+            switch self {
+            case .respiratoryRate, .breathingDisturbances, .wristTemperature: 1
+            case .restingHeartRate, .hrv, .oxygenSaturation: 0
+            }
+        }
+
         /// Half-width the range never goes under. Below it, a sensor's
         /// night-to-night noise would flag perfectly ordinary nights.
         func minimumHalfWidth(median: Double) -> Double {
@@ -65,6 +75,10 @@ enum NightlyVitalsEngine {
         /// temperature reads as "+0.3 °C", not an absolute).
         let median: Double?
         let status: Status
+        /// Earlier nights the range was built from.
+        var baselineNights = 0
+
+        var isCalibrating: Bool { if case .calibrating = status { true } else { false } }
     }
 
     struct Summary: Equatable, Sendable {
@@ -80,17 +94,27 @@ enum NightlyVitalsEngine {
         /// The out-of-range vitals Recovery doesn't already score (it
         /// reads HRV and resting heart rate itself), and only for the night
         /// that ended this morning: yesterday's night says nothing about today.
+        /// A cool wrist is shown but not counted: a loose strap or a cold
+        /// room explains it far more often than the body does.
         var strainSignals: [Metric] {
             guard isLastNight else { return [] }
-            return outOfRange.map(\.metric).filter { $0 != .restingHeartRate && $0 != .hrv }
+            return outOfRange
+                .filter { $0.metric != .restingHeartRate && $0.metric != .hrv }
+                .filter { !($0.metric == .wristTemperature && $0.status == .low) }
+                .map(\.metric)
         }
-        var isCalibrating: Bool {
-            !vitals.isEmpty && vitals.allSatisfy { if case .calibrating = $0.status { true } else { false } }
-        }
+        var isCalibrating: Bool { !vitals.isEmpty && vitals.allSatisfy(\.isCalibrating) }
+        /// Vitals still learning the user's normal while others are judged.
+        var stillCalibrating: Int { vitals.filter(\.isCalibrating).count }
+        /// The most earlier nights any judged vital was compared with.
+        var baselineNights: Int { vitals.filter { !$0.isCalibrating }.map(\.baselineNights).max() ?? 0 }
     }
 
     /// Apple's Vitals app wants about a week of nights before it judges.
     static let minBaselineNights = 7
+    /// Wrist blood oxygen and breathing rate are noisy: a night with fewer
+    /// readings than this during sleep is left out rather than judged.
+    static let minSamplesPerNight = 3
     static let baselineWindowNights = 28
     /// Days of history to read for a full baseline plus last night.
     static let readDays = baselineWindowNights + 2
@@ -120,18 +144,58 @@ enum NightlyVitalsEngine {
     /// One value against its baseline nights.
     static func vital(_ metric: Metric, value: Double, baseline: [Double]) -> Vital {
         guard baseline.count >= minBaselineNights, let median = median(baseline) else {
-            return Vital(metric: metric, value: value, range: nil, median: nil, status: .calibrating(nights: baseline.count))
+            return Vital(metric: metric, value: value, range: nil, median: nil, status: .calibrating(nights: baseline.count), baselineNights: baseline.count)
         }
         let mad = Self.median(baseline.map { abs($0 - median) }) ?? 0
         let halfWidth = max(spreadMultiplier * mad * madScale, metric.minimumHalfWidth(median: median))
-        let range = (median - halfWidth)...(median + halfWidth)
-        return Vital(metric: metric, value: value, range: range, median: median, status: status(metric, value: value, range: range))
+        if metric == .wristTemperature {
+            return wristTemperature(value: value, median: median, halfWidth: halfWidth, nights: baseline.count)
+        }
+        let range = outward((median - halfWidth)...(median + halfWidth), digits: metric.displayDigits)
+        let shown = rounded(value, digits: metric.displayDigits)
+        return Vital(
+            metric: metric,
+            value: value,
+            range: range,
+            median: median,
+            status: status(metric, value: shown, range: range),
+            baselineNights: baseline.count
+        )
+    }
+
+    /// Wrist temperature is shown as a shift from the median against a ±
+    /// half-width, so it is judged on those two numbers as shown: both
+    /// rounded to 0.1 °C. Fahrenheit is converted from the rounded
+    /// Celsius values, where 0.1 °C apart stays at least 0.1 °F apart, so
+    /// the verdict agrees with the figures in either unit.
+    private static func wristTemperature(value: Double, median: Double, halfWidth: Double, nights: Int) -> Vital {
+        let half = (halfWidth * 10).rounded(.up) / 10
+        let delta = roundedTemperatureDelta(value - median)
+        return Vital(
+            metric: .wristTemperature,
+            value: value,
+            range: (median - half)...(median + half),
+            median: median,
+            status: status(.wristTemperature, value: delta, range: -half...half),
+            baselineNights: nights
+        )
+    }
+
+    /// A wrist-temperature shift (°C) at the precision it is shown with.
+    static func roundedTemperatureDelta(_ celsius: Double) -> Double {
+        rounded(celsius, digits: 1)
     }
 
     /// Averages samples that fall inside a night's sleep, keyed by that
     /// night's wake-up day. A daytime blood-oxygen spot check or an HRV
     /// reading during a workout says nothing about the night.
-    static func duringSleep(_ readings: [Reading], nights: [SleepScoreEngine.Night], calendar: Calendar) -> [Date: Double] {
+    /// A wake-up day with fewer than `minimumSamples` readings is left out.
+    static func duringSleep(
+        _ readings: [Reading],
+        nights: [SleepScoreEngine.Night],
+        calendar: Calendar,
+        minimumSamples: Int = 1
+    ) -> [Date: Double] {
         var sums: [Date: (total: Double, count: Int)] = [:]
         for night in nights {
             let inside = readings.filter { $0.date >= night.start && $0.date <= night.end }
@@ -140,7 +204,7 @@ enum NightlyVitalsEngine {
             let previous = sums[day] ?? (0, 0)
             sums[day] = (previous.total + inside.reduce(0) { $0 + $1.value }, previous.count + inside.count)
         }
-        return sums.mapValues { $0.total / Double($0.count) }
+        return sums.filter { $0.value.count >= minimumSamples }.mapValues { $0.total / Double($0.count) }
     }
 
     /// One value per wake-up day for metrics Apple Watch writes once per
@@ -165,6 +229,19 @@ enum NightlyVitalsEngine {
         case .low: value < range.lowerBound ? .low : .typical
         case .both: value > range.upperBound ? .high : value < range.lowerBound ? .low : .typical
         }
+    }
+
+    private static func rounded(_ value: Double, digits: Int) -> Double {
+        let scale = pow(10, Double(digits))
+        // Half to even, like the number formatter that shows it.
+        return (value * scale).rounded(.toNearestOrEven) / scale
+    }
+
+    /// Widens a range to the display precision, so the bounds shown are
+    /// the bounds judged.
+    private static func outward(_ range: ClosedRange<Double>, digits: Int) -> ClosedRange<Double> {
+        let scale = pow(10, Double(digits))
+        return ((range.lowerBound * scale).rounded(.down) / scale)...((range.upperBound * scale).rounded(.up) / scale)
     }
 
     private static func median(_ values: [Double]) -> Double? {

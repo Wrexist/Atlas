@@ -14,6 +14,9 @@ struct VitalsBodyFigure: View {
     let summary: NightlyVitalsEngine.Summary
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The pulse stops once the card scrolls away, so it doesn't redraw
+    /// glows and shadows nobody can see.
+    @State private var isOnScreen = true
 
     /// Artwork pixels on the 1024 × 1536 canvas. The figure faces the
     /// viewer, so its left side (heart, watch wrist) is on the right.
@@ -50,7 +53,8 @@ struct VitalsBodyFigure: View {
     private var isAnimated: Bool { !reduceMotion && !ScreenshotMode.shared.isEnabled }
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimated)) { context in
+        // A slow pulse reads the same at 30 frames a second, for half the work.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isAnimated || !isOnScreen)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             GeometryReader { proxy in
                 let size = proxy.size
@@ -72,6 +76,7 @@ struct VitalsBodyFigure: View {
             }
         }
         .aspectRatio(TrainingAnatomy.aspect, contentMode: .fit)
+        .onScrollVisibilityChange { isOnScreen = $0 }
         .accessibilityHidden(true)
     }
 

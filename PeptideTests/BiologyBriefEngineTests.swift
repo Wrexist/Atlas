@@ -123,4 +123,36 @@ final class BiologyBriefEngineTests: XCTestCase {
         let brief = BiologyBriefEngine.brief(.init(state: .locked, chronologicalAge: 35), unit: .metric, now: now)
         XCTAssertFalse(brief.contains("Health journal"))
     }
+
+    // MARK: - Health readings
+
+    func test_brief_readings_carryVitalsHeartAndMovement() {
+        let vitals = NightlyVitalsEngine.Summary(night: now, isLastNight: true, vitals: [
+            .init(metric: .respiratoryRate, value: 17, range: 13...15, median: 14, status: .high),
+            .init(metric: .oxygenSaturation, value: 96, range: nil, median: nil, status: .calibrating(nights: 3)),
+        ])
+        let heart = HeartFitnessEngine.Summary(
+            cardioFitness: .init(latest: 47.6, date: now, change: 1.4, changeSince: now.addingTimeInterval(-41 * 86_400), betterThan: 78),
+            recovery: nil,
+            walking: nil
+        )
+        let movement = MovementEngine.Summary(today: nil, week: [
+            .init(date: now, exerciseMinutes: 40, exerciseGoal: 30, standHours: 10, standGoal: 12),
+            .init(date: now.addingTimeInterval(86_400), exerciseMinutes: 20, exerciseGoal: 30, standHours: 9, standGoal: 12),
+        ])
+
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35),
+            unit: .metric,
+            readings: .init(vitals: vitals, heart: heart, movement: movement)
+        )
+
+        XCTAssertTrue(brief.contains("Overnight vitals, last night"))
+        XCTAssertTrue(brief.contains("above range"))
+        XCTAssertTrue(brief.contains("still calibrating, 3 earlier nights"))
+        XCTAssertTrue(brief.contains("VO2 max 47.6 (+1.4 over 41 days), better than 78%"))
+        XCTAssertTrue(brief.contains("exercise goal met on 1 of 2 days with data, average 40 exercise minutes a day on finished days"),
+                      "Today is still running, so only the finished day counts toward the average")
+        XCTAssertFalse(brief.contains("Sleep:"), "No sleep summary was passed")
+    }
 }

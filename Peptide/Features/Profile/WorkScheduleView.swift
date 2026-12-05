@@ -50,7 +50,10 @@ struct WorkScheduleView: View {
                     section("Next two weeks") { comingDays }
                     section("Your day") { yourDay }
                     section("What Atlas plans around work") { adapts }
-                    section("Learned from you") { learning }
+                    section("Learned from you") {
+                        if !suggestions.isEmpty { suggestionCard }
+                        learning
+                    }
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
@@ -303,7 +306,11 @@ struct WorkScheduleView: View {
                     title: "Learn from you",
                     subtitle: "Your sleep, meals and workouts from the last four weeks",
                     isOn: Binding(get: { schedule.learns }, set: { isOn in
-                        save { $0.learns = isOn }
+                        // Learning again also lets a turned-down time be asked again.
+                        save {
+                            $0.learns = isOn
+                            if isOn { $0.ignoredTimes = [] }
+                        }
                         if isOn { Task { await dataStore.learnWorkHabits(force: true) } }
                     })
                 )
@@ -313,6 +320,45 @@ struct WorkScheduleView: View {
                     LearnedFacts(learned: schedule.learned)
                         .padding(.leading, settingsIconColumnWidth + Spacing.md)
                 }
+            }
+        }
+    }
+
+    // MARK: - Suggested times
+
+    private var suggestions: [LearnedTimeEngine.Suggestion] {
+        LearnedTimeEngine.suggestions(
+            schedule: schedule,
+            reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences)
+        )
+    }
+
+    private var suggestionCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                ForEach(suggestions) { suggestion in
+                    if suggestion.id != suggestions.first?.id {
+                        Divider().overlay(AppColor.glassBorder)
+                    }
+                    SuggestionRow(suggestion: suggestion) { accepted in
+                        answer(suggestion, accepted: accepted)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("work-suggestions")
+    }
+
+    /// Taking a time moves the reminder to it on that day type; keeping
+    /// pins the user's own there.
+    private func answer(_ suggestion: LearnedTimeEngine.Suggestion, accepted: Bool) {
+        save {
+            if accepted {
+                $0.acceptedTimes.insert(suggestion.id)
+                $0.ignoredTimes.remove(suggestion.id)
+            } else {
+                $0.ignoredTimes.insert(suggestion.id)
+                $0.acceptedTimes.remove(suggestion.id)
             }
         }
     }
@@ -476,7 +522,51 @@ private struct ChoiceRow: View {
     }
 }
 
-/// What Atlas learned, line by line, or what it still needs.
+/// A learned time far from the user's own, with a chip to take it and
+/// one to keep theirs.
+private struct SuggestionRow: View {
+    let suggestion: LearnedTimeEngine.Suggestion
+    let onAnswer: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                Image(systemName: suggestion.kind.systemImage)
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: settingsIconColumnWidth)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    headline
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("You set \(planned).")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: Spacing.chipSpacing) {
+                GlassChip("Use \(learned)", style: .prominent, isSelected: true) { onAnswer(true) }
+                GlassChip("Keep \(planned)", isSelected: false) { onAnswer(false) }
+            }
+            .padding(.leading, settingsIconColumnWidth + Spacing.md)
+        }
+    }
+
+    private var learned: String { WorkScheduleEngine.clock(suggestion.learned) }
+    private var planned: String { WorkScheduleEngine.clock(suggestion.planned) }
+
+    private var headline: Text {
+        let name = suggestion.kind.learnedName
+        return suggestion.workday
+            ? Text("\(name) usually around \(learned) on workdays")
+            : Text("\(name) usually around \(learned) on days off")
+    }
+}
+
+/// What Atlas learned, line by line, and how far it has come with what
+/// it hasn't yet.
 private struct LearnedFacts: View {
     let learned: WorkSchedule.Learned?
 
@@ -508,15 +598,72 @@ private struct LearnedFacts: View {
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Spacing.xxs)
-            } else {
+            } else if stillLearning.isEmpty {
                 Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if !stillLearning.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Still learning")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                    ForEach(stillLearning) { item in
+                        item.text
+                            .font(AppFont.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, Spacing.xxs)
+                .accessibilityElement(children: .combine)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("work-learned")
+    }
+
+    private struct Counting: Identifiable {
+        let id: String
+        let text: Text
+    }
+
+    /// Each finding still missing that Atlas has seen something of, as
+    /// "Lunch on workdays: 2 of 4 days", in the order the facts read.
+    private var stillLearning: [Counting] {
+        guard let progress = learned?.progress, !progress.isEmpty else { return [] }
+        typealias Key = WorkLearningEngine.ProgressKey
+        func item(_ key: String, _ line: (Int, Int) -> Text) -> Counting? {
+            guard let count = progress[key] else { return nil }
+            let needed = WorkLearningEngine.needed(for: key)
+            return Counting(id: key, text: line(min(count, needed), needed))
+        }
+        let sleep = [
+            item(Key.sleep) { Text("Sleep: \($0) of \($1) nights") },
+            item(Key.morning) { Text("Waking to leaving: \($0) of \($1) mornings") },
+            item(Key.workBedtime) { Text("Bedtime before workdays: \($0) of \($1) nights") },
+            item(Key.offBedtime) { Text("Bedtime before days off: \($0) of \($1) nights") },
+        ]
+        let times = DailyReminderKind.allCases.flatMap { kind in
+            [true, false].map { workday in
+                item(Key.time(kind, workday: workday)) { timeLine(kind, workday: workday, count: $0, needed: $1) }
+            }
+        }
+        return (sleep + times).compactMap { $0 }
+    }
+
+    private func timeLine(_ kind: DailyReminderKind, workday: Bool, count: Int, needed: Int) -> Text {
+        if kind == .workout {
+            return workday
+                ? Text("Training on workdays: \(count) of \(needed) workouts")
+                : Text("Training on days off: \(count) of \(needed) workouts")
+        }
+        let name = kind.learnedName
+        return workday
+            ? Text("\(name) on workdays: \(count) of \(needed) days")
+            : Text("\(name) on days off: \(count) of \(needed) days")
     }
 
     private func hasFindings(_ learned: WorkSchedule.Learned) -> Bool {
@@ -554,6 +701,17 @@ private struct LearnedFacts: View {
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private extension DailyReminderKind {
+    /// What the user does rather than what the reminder is called.
+    var learnedName: String {
+        switch self {
+        case .weighIn: String(localized: "Weigh-in")
+        case .workout: String(localized: "Training")
+        case .breakfast, .lunch, .dinner: displayName
         }
     }
 }

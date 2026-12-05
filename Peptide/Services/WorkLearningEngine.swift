@@ -39,25 +39,74 @@ enum WorkLearningEngine {
         let recentMeals = meals.filter { window.contains($0.date) }
         let recentWorkouts = workouts.filter { window.contains($0) }
         let recentWeighIns = weighIns.filter { window.contains($0) }
+        var progress: [String: Int] = [:]
+        /// Counts a finding still missing, once there is anything to count.
+        func track(_ key: String, _ count: Int, found: Bool) {
+            if !found, count > 0 { progress[key] = count }
+        }
         func times(workday: Bool) -> [String: Int] {
             let onDay: (Date) -> Bool = { isWorkday($0, schedule: schedule, calendar: calendar) == workday }
-            var times = mealTimes(meals: recentMeals.filter { onDay($0.date) }, calendar: calendar)
-            times[DailyReminderKind.workout.rawValue] = workoutTime(starts: recentWorkouts.filter(onDay), calendar: calendar)
-            times[DailyReminderKind.weighIn.rawValue] = firstOfDayTime(recentWeighIns.filter(onDay), calendar: calendar)
+            let dayMeals = recentMeals.filter { onDay($0.date) }
+            let dayWorkouts = recentWorkouts.filter(onDay)
+            let dayWeighIns = recentWeighIns.filter(onDay)
+            var times = mealTimes(meals: dayMeals, calendar: calendar)
+            times[DailyReminderKind.workout.rawValue] = workoutTime(starts: dayWorkouts, calendar: calendar)
+            times[DailyReminderKind.weighIn.rawValue] = firstOfDayTime(dayWeighIns, calendar: calendar)
+            for kind in DailyReminderKind.allCases {
+                let count = switch kind {
+                case .workout: dayWorkouts.count
+                case .weighIn: dayCount(dayWeighIns, calendar: calendar)
+                case .breakfast, .lunch, .dinner: dayCount(dayMeals.filter { $0.category == kind.mealCategory }.map(\.date), calendar: calendar)
+                }
+                track(ProgressKey.time(kind, workday: workday), count, found: times[kind.rawValue] != nil)
+            }
             return times
         }
         let beforeWork = recent.filter { isWorkday($0.end, schedule: schedule, calendar: calendar) }
         let beforeOff = recent.filter { !isWorkday($0.end, schedule: schedule, calendar: calendar) }
+        let sleepFound = sleepNeed(schedule: schedule, nights: recent, calendar: calendar)
+        let morningFound = morning(schedule: schedule, nights: recent, calendar: calendar)
+        let workBedtimeFound = bedtime(nights: beforeWork, calendar: calendar)
+        let offBedtimeFound = bedtime(nights: beforeOff, calendar: calendar)
+        track(ProgressKey.sleep, recent.count, found: sleepFound != nil)
+        track(ProgressKey.morning, morningGaps(schedule: schedule, nights: recent, calendar: calendar).count, found: morningFound != nil)
+        track(ProgressKey.workBedtime, bedtimeStarts(beforeWork, calendar: calendar).count, found: workBedtimeFound != nil)
+        track(ProgressKey.offBedtime, bedtimeStarts(beforeOff, calendar: calendar).count, found: offBedtimeFound != nil)
+        let workdayTimes = times(workday: true)
+        let dayOffTimes = times(workday: false)
         return WorkSchedule.Learned(
-            sleepMinutes: sleepNeed(schedule: schedule, nights: recent, calendar: calendar),
-            morningMinutes: morning(schedule: schedule, nights: recent, calendar: calendar),
-            workdayTimes: times(workday: true),
-            dayOffTimes: times(workday: false),
-            workBedtime: bedtime(nights: beforeWork, calendar: calendar),
-            offBedtime: bedtime(nights: beforeOff, calendar: calendar),
+            sleepMinutes: sleepFound,
+            morningMinutes: morningFound,
+            workdayTimes: workdayTimes,
+            dayOffTimes: dayOffTimes,
+            workBedtime: workBedtimeFound,
+            offBedtime: offBedtimeFound,
+            progress: progress,
             nights: recent.count,
             learnedAt: now
         )
+    }
+
+    /// Keys of `WorkSchedule.Learned.progress`.
+    enum ProgressKey {
+        static let sleep = "sleep"
+        static let morning = "morning"
+        static let workBedtime = "workBedtime"
+        static let offBedtime = "offBedtime"
+
+        static func time(_ kind: DailyReminderKind, workday: Bool) -> String {
+            (workday ? "workday." : "off.") + kind.rawValue
+        }
+    }
+
+    /// How many a finding needs before it counts: nights for sleep,
+    /// mornings, workouts, or days for a meal or weigh-in.
+    static func needed(for key: String) -> Int {
+        if key == ProgressKey.sleep { return minimumNights }
+        if key == ProgressKey.morning { return minimumMornings }
+        if [ProgressKey.workBedtime, ProgressKey.offBedtime].contains(key) { return minimumFreeNights }
+        let workouts = [true, false].map { ProgressKey.time(.workout, workday: $0) }
+        return workouts.contains(key) ? minimumWorkouts : minimumMealDays
     }
 
     /// Whether work takes up part of the day containing `date`: its own
@@ -84,13 +133,17 @@ enum WorkLearningEngine {
     /// as 1470. Sleep that starts in daytime, after a night shift, is no
     /// bedtime and is left out.
     static func bedtime(nights: [SleepScoreEngine.Night], calendar: Calendar) -> Int? {
-        let starts = nights.compactMap { night -> Int? in
+        let starts = bedtimeStarts(nights, calendar: calendar)
+        guard starts.count >= minimumFreeNights, let middle = median(starts) else { return nil }
+        return rounded(middle, to: 15)
+    }
+
+    private static func bedtimeStarts(_ nights: [SleepScoreEngine.Night], calendar: Calendar) -> [Int] {
+        nights.compactMap { night -> Int? in
             let minute = minuteOfDay(night.start, calendar: calendar)
             let evening = minute < 12 * 60 ? minute + 24 * 60 : minute
             return bedtimeRange.contains(evening) ? evening : nil
         }
-        guard starts.count >= minimumFreeNights, let middle = median(starts) else { return nil }
-        return rounded(middle, to: 15)
     }
 
     /// 19:00 to 05:00 on the evening's clock.
@@ -98,14 +151,18 @@ enum WorkLearningEngine {
 
     /// Waking to leaving on workday mornings.
     static func morning(schedule: WorkSchedule, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Int? {
-        let gaps = nights.compactMap { night -> Int? in
+        let gaps = morningGaps(schedule: schedule, nights: nights, calendar: calendar)
+        guard gaps.count >= minimumMornings, let middle = median(gaps) else { return nil }
+        return clamp(rounded(middle, to: 5), to: morningRange)
+    }
+
+    private static func morningGaps(schedule: WorkSchedule, nights: [SleepScoreEngine.Night], calendar: Calendar) -> [Int] {
+        nights.compactMap { night -> Int? in
             let day = wakeDay(of: night, calendar: calendar)
             guard let shift = schedule.shift(on: day, calendar: calendar) else { return nil }
             let gap = shift.start - schedule.commuteMinutes - minuteOfDay(night.end, calendar: calendar)
             return (shortestMorning...longestMorning).contains(gap) ? gap : nil
         }
-        guard gaps.count >= minimumMornings, let middle = median(gaps) else { return nil }
-        return clamp(rounded(middle, to: 5), to: morningRange)
     }
 
     /// No shift on the wake day and none from the night before running
@@ -143,6 +200,10 @@ enum WorkLearningEngine {
 
     /// The middle of each day's earliest time, once there are enough
     /// days: the usual first meal of a slot, or the first weigh-in.
+    private static func dayCount(_ dates: [Date], calendar: Calendar) -> Int {
+        Set(dates.map { calendar.startOfDay(for: $0) }).count
+    }
+
     private static func firstOfDayTime(_ dates: [Date], calendar: Calendar) -> Int? {
         let firstPerDay = Dictionary(grouping: dates) { calendar.startOfDay(for: $0) }.values.compactMap { $0.min() }
         guard firstPerDay.count >= minimumMealDays,

@@ -84,7 +84,7 @@ final class WorkScheduleAdaptTests: XCTestCase {
         schedule.bufferMinutes = 30
         let day = Engine.blocks(on: october(19), schedule: schedule, calendar: calendar)
 
-        XCTAssertEqual(Engine.minute(for: minutes(8, 30), rule: .beforeWork, blocks: day, tuning: schedule.tuning(.breakfast)), minutes(7, 30))
+        XCTAssertEqual(Engine.minute(for: minutes(8, 30), rule: .beforeWork, blocks: day, tuning: schedule.tuning(.breakfast, planned: minutes(8, 30))), minutes(7, 30))
     }
 
     func test_longerWorkout_needsMoreRoom() {
@@ -118,13 +118,14 @@ final class WorkScheduleAdaptTests: XCTestCase {
         schedule.learned = WorkSchedule.Learned(
             sleepMinutes: nil, morningMinutes: nil, workdayTimes: ["lunch": minutes(12, 10)], nights: 0, learnedAt: october(19)
         )
+        schedule.acceptedTimes = ["lunch.workday"]
         let workday = Engine.blocks(on: october(19), schedule: schedule, calendar: calendar)
 
-        XCTAssertEqual(Engine.minute(for: minutes(11), rule: .breakOrNearest, blocks: workday, tuning: schedule.tuning(.lunch)), minutes(12, 10))
-        XCTAssertEqual(Engine.minute(for: minutes(11), rule: .breakOrNearest, blocks: [], tuning: schedule.tuning(.lunch)), minutes(11))
+        XCTAssertEqual(Engine.minute(for: minutes(11), rule: .breakOrNearest, blocks: workday, tuning: schedule.tuning(.lunch, planned: minutes(11))), minutes(12, 10))
+        XCTAssertEqual(Engine.minute(for: minutes(11), rule: .breakOrNearest, blocks: [], tuning: schedule.tuning(.lunch, planned: minutes(11))), minutes(11))
 
         schedule.learns = false
-        XCTAssertEqual(Engine.minute(for: minutes(11), rule: .breakOrNearest, blocks: workday, tuning: schedule.tuning(.lunch)), minutes(12))
+        XCTAssertEqual(Engine.minute(for: minutes(11), rule: .breakOrNearest, blocks: workday, tuning: schedule.tuning(.lunch, planned: minutes(11))), minutes(12))
     }
 
     func test_learnedTrainingTime_isUsedWhenASessionFits() {
@@ -132,12 +133,13 @@ final class WorkScheduleAdaptTests: XCTestCase {
         schedule.learned = WorkSchedule.Learned(
             sleepMinutes: nil, morningMinutes: nil, workdayTimes: ["workout": minutes(6)], nights: 0, learnedAt: october(19)
         )
+        schedule.acceptedTimes = ["workout.workday"]
         let workday = Engine.blocks(on: october(19), schedule: schedule, calendar: calendar)
 
-        XCTAssertEqual(Engine.minute(for: minutes(18), rule: .training, blocks: workday, tuning: schedule.tuning(.workout)), minutes(6))
+        XCTAssertEqual(Engine.minute(for: minutes(18), rule: .training, blocks: workday, tuning: schedule.tuning(.workout, planned: minutes(18))), minutes(6))
 
         schedule.learned?.workdayTimes["workout"] = minutes(16)
-        XCTAssertEqual(Engine.minute(for: minutes(18), rule: .training, blocks: workday, tuning: schedule.tuning(.workout)), minutes(18))
+        XCTAssertEqual(Engine.minute(for: minutes(18), rule: .training, blocks: workday, tuning: schedule.tuning(.workout, planned: minutes(18))), minutes(18))
     }
 
     func test_bedtime_followsLearnedSleep_untilTheUserSetsTheirOwn() {
@@ -222,7 +224,7 @@ final class WorkScheduleAdaptTests: XCTestCase {
             workdayTimes: ["lunch": minutes(12, 10)], dayOffTimes: ["lunch": minutes(13)],
             nights: 0, learnedAt: october(19)
         )
-        let tuning = schedule.tuning(.lunch)
+        let tuning = schedule.tuning(.lunch, planned: minutes(12, 30))
         let workday = Engine.blocks(on: october(19), schedule: schedule, calendar: calendar)
 
         XCTAssertEqual(Engine.minute(for: minutes(12, 30), rule: .breakOrNearest, blocks: [], tuning: tuning), minutes(13))
@@ -234,7 +236,7 @@ final class WorkScheduleAdaptTests: XCTestCase {
         XCTAssertEqual(Engine.firing(minutes(12, 30), rule: .breakOrNearest, on: october(24), schedule: schedule, calendar: calendar, kind: .lunch), october(24, 13))
 
         schedule.learns = false
-        XCTAssertEqual(Engine.minute(for: minutes(12, 30), rule: .breakOrNearest, blocks: [], tuning: schedule.tuning(.lunch)), minutes(12, 30))
+        XCTAssertEqual(Engine.minute(for: minutes(12, 30), rule: .breakOrNearest, blocks: [], tuning: schedule.tuning(.lunch, planned: minutes(12, 30))), minutes(12, 30))
     }
 
     func test_dayOffTrainingTime_needsTheWholeSessionInsideTrainingHours() {
@@ -243,10 +245,11 @@ final class WorkScheduleAdaptTests: XCTestCase {
             sleepMinutes: nil, morningMinutes: nil, workdayTimes: [:], dayOffTimes: ["workout": minutes(10)],
             nights: 0, learnedAt: october(19)
         )
-        XCTAssertEqual(Engine.minute(for: minutes(17), rule: .training, blocks: [], tuning: schedule.tuning(.workout)), minutes(10))
+        schedule.acceptedTimes = ["workout.dayOff"]
+        XCTAssertEqual(Engine.minute(for: minutes(17), rule: .training, blocks: [], tuning: schedule.tuning(.workout, planned: minutes(17))), minutes(10))
 
         schedule.learned?.dayOffTimes["workout"] = minutes(21, 30)
-        XCTAssertEqual(Engine.minute(for: minutes(17), rule: .training, blocks: [], tuning: schedule.tuning(.workout)), minutes(17))
+        XCTAssertEqual(Engine.minute(for: minutes(17), rule: .training, blocks: [], tuning: schedule.tuning(.workout, planned: minutes(17))), minutes(17))
     }
 
     func test_findingsSavedBeforeDaysOff_decodeWithNoDayOffTimes() throws {
@@ -255,6 +258,7 @@ final class WorkScheduleAdaptTests: XCTestCase {
 
         XCTAssertEqual(learned.workdayTimes["lunch"], 700)
         XCTAssertTrue(learned.dayOffTimes.isEmpty)
+        XCTAssertTrue(learned.progress.isEmpty)
         XCTAssertNil(learned.morningMinutes)
     }
 
@@ -269,6 +273,125 @@ final class WorkScheduleAdaptTests: XCTestCase {
         XCTAssertNil(learned.sleepMinutes)
         XCTAssertNil(learned.morningMinutes)
         XCTAssertTrue(learned.workdayTimes.isEmpty)
+    }
+
+    // MARK: - Suggest, then apply
+
+    /// The user's lunch reminder at 12:30.
+    private let reminders = DailyReminderSettings(slots: [.lunch: .init(isEnabled: true, hour: 12, minute: 30)])
+
+    /// Lunch learned at `learned` on workdays and days off.
+    private func lunchLearned(at learned: Int) -> WorkSchedule {
+        var schedule = weekdays(shift(8, 17))
+        schedule.learned = WorkSchedule.Learned(
+            sleepMinutes: nil, morningMinutes: nil,
+            workdayTimes: ["lunch": learned], dayOffTimes: ["lunch": learned],
+            nights: 0, learnedAt: october(19)
+        )
+        return schedule
+    }
+
+    func test_moveAcrossMidnight_isMeasuredTheShortWay() {
+        XCTAssertEqual(LearnedTimeEngine.distance(23 * 60 + 50, 10), 20)
+        XCTAssertEqual(LearnedTimeEngine.distance(8 * 60, 9 * 60), 60)
+    }
+
+    func test_smallMove_isUsedWithoutAsking() {
+        let schedule = lunchLearned(at: minutes(12, 0))
+
+        XCTAssertTrue(LearnedTimeEngine.suggestions(schedule: schedule, reminders: reminders).isEmpty)
+        XCTAssertEqual(schedule.tuning(.lunch, planned: minutes(12, 30)).preferredOff, minutes(12))
+        XCTAssertEqual(Engine.firing(minutes(12, 30), rule: .breakOrNearest, on: october(24), schedule: schedule, calendar: calendar, kind: .lunch), october(24, 12))
+    }
+
+    func test_bigMove_waitsUntilAccepted() {
+        var schedule = lunchLearned(at: minutes(11, 15))
+
+        let pending = LearnedTimeEngine.suggestions(schedule: schedule, reminders: reminders)
+        XCTAssertEqual(pending, [
+            LearnedTimeEngine.Suggestion(kind: .lunch, planned: minutes(12, 30), learned: minutes(11, 15), workday: true),
+            LearnedTimeEngine.Suggestion(kind: .lunch, planned: minutes(12, 30), learned: minutes(11, 15), workday: false)
+        ])
+        XCTAssertNil(schedule.tuning(.lunch, planned: minutes(12, 30)).preferred)
+        XCTAssertNil(schedule.tuning(.lunch, planned: minutes(12, 30)).preferredOff)
+        XCTAssertEqual(Engine.firing(minutes(12, 30), rule: .breakOrNearest, on: october(24), schedule: schedule, calendar: calendar, kind: .lunch), october(24, 12, 30))
+
+        schedule.acceptedTimes.insert("lunch.dayOff")
+        XCTAssertEqual(LearnedTimeEngine.suggestions(schedule: schedule, reminders: reminders).map(\.workday), [true])
+        XCTAssertEqual(Engine.firing(minutes(12, 30), rule: .breakOrNearest, on: october(24), schedule: schedule, calendar: calendar, kind: .lunch), october(24, 11, 15))
+    }
+
+    func test_acceptedWorkdayTime_leavesTheDayOffTimeWaiting() {
+        var schedule = lunchLearned(at: minutes(11, 15))
+        schedule.learned?.dayOffTimes["lunch"] = minutes(14)
+        schedule.acceptedTimes.insert("lunch.workday")
+
+        XCTAssertEqual(schedule.tuning(.lunch, planned: minutes(12, 30)).preferred, minutes(11, 15))
+        XCTAssertNil(schedule.tuning(.lunch, planned: minutes(12, 30)).preferredOff, "the day-off time was never shown, so it still waits")
+        XCTAssertEqual(
+            LearnedTimeEngine.suggestions(schedule: schedule, reminders: reminders),
+            [LearnedTimeEngine.Suggestion(kind: .lunch, planned: minutes(12, 30), learned: minutes(14), workday: false)]
+        )
+    }
+
+    func test_ignoredKind_staysOnTheUsersTime() {
+        var schedule = lunchLearned(at: minutes(11, 15))
+        schedule.ignoredTimes.formUnion(["lunch.workday", "lunch.dayOff"])
+
+        XCTAssertTrue(LearnedTimeEngine.suggestions(schedule: schedule, reminders: reminders).isEmpty)
+        XCTAssertNil(schedule.tuning(.lunch, planned: minutes(12, 30)).preferredOff)
+
+        schedule.learned?.dayOffTimes["lunch"] = minutes(12, 15)
+        XCTAssertNil(schedule.tuning(.lunch, planned: minutes(12, 30)).preferredOff, "even a small move stays off once ignored")
+    }
+
+    // MARK: - Still learning
+
+    func test_learn_countsWhatItHasNotLearnedYet() {
+        let schedule = weekdays(shift(8, 17, breakAt: 12))
+        let meals = [19, 20].map { (date: october($0, 11, 40), category: MealCategory.lunch) }
+            + [(date: october(20, 12, 30), category: MealCategory.lunch)]
+            + (19...22).map { (date: october($0, 7), category: MealCategory.breakfast) }
+        // Friday and Saturday evenings, each before a day off.
+        let nights = [24, 25].map { night(waking: $0, 8, asleep: 500) }
+
+        let learned = WorkLearningEngine.learn(
+            schedule: schedule, nights: nights, meals: meals, workouts: [october(19, 17)], now: october(26, 12), calendar: calendar
+        )
+        typealias Key = WorkLearningEngine.ProgressKey
+
+        XCTAssertEqual(learned.progress[Key.time(.lunch, workday: true)], 2, "two lunches on one day count once")
+        XCTAssertEqual(learned.progress[Key.time(.workout, workday: true)], 1)
+        XCTAssertEqual(learned.progress[Key.sleep], 2)
+        XCTAssertEqual(learned.progress[Key.offBedtime], 2)
+        XCTAssertNotNil(learned.workdayTimes["breakfast"])
+        XCTAssertNil(learned.progress[Key.time(.breakfast, workday: true)], "a learned time isn't counted any more")
+        XCTAssertNil(learned.progress[Key.time(.lunch, workday: false)], "nothing seen, nothing to count")
+        XCTAssertNil(learned.progress[Key.morning])
+    }
+
+    func test_needed_matchesTheMinimumEachFindingWaitsFor() {
+        typealias Key = WorkLearningEngine.ProgressKey
+
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.sleep), WorkLearningEngine.minimumNights)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.morning), WorkLearningEngine.minimumMornings)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.workBedtime), WorkLearningEngine.minimumFreeNights)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.time(.workout, workday: false)), WorkLearningEngine.minimumWorkouts)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.time(.lunch, workday: true)), WorkLearningEngine.minimumMealDays)
+    }
+
+    func test_onlyCountsChanging_keepsTheSameFindings() {
+        let before = WorkSchedule.Learned(
+            sleepMinutes: nil, morningMinutes: nil, workdayTimes: ["lunch": 700],
+            progress: ["sleep": 2], nights: 2, learnedAt: october(19)
+        )
+        var after = before
+        after.progress = ["sleep": 3]
+        after.nights = 3
+
+        XCTAssertTrue(after.sameFindings(as: before))
+        after.sleepMinutes = 480
+        XCTAssertFalse(after.sameFindings(as: before))
     }
 
     func test_learn_ignoresNightsOlderThanFourWeeks() {
@@ -347,6 +470,8 @@ final class WorkScheduleAdaptTests: XCTestCase {
         XCTAssertEqual(schedule.adapts, Set(WorkSchedule.Area.allCases))
         XCTAssertTrue(schedule.learns)
         XCTAssertNil(schedule.learned)
+        XCTAssertTrue(schedule.acceptedTimes.isEmpty)
+        XCTAssertTrue(schedule.ignoredTimes.isEmpty)
     }
 
     func test_newSettings_roundTrip() throws {

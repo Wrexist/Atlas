@@ -18,9 +18,10 @@ enum NowInputReader {
         let prep = WeeklyPrepStore.shared
         // The same box a tap on the row eats; a plan's "No box" suggests none.
         let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: .current) }
+        let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
         return NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
-            reminders: DailyReminderSettings.load(training: profile.trainingPreferences),
+            reminders: reminders,
             proteinTargetG: profile.nutritionTargets?.proteinG,
             proteinEatenG: dataStore.consumption(for: now).proteinG,
             checkedIn: dataStore.outcome(for: now) != nil,
@@ -37,13 +38,17 @@ enum NowInputReader {
             trainingWork: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.training), calendar: .current),
             tuning: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map { kind in
                 let area: WorkSchedule.Area = kind == .workout ? .training : .reminders
-                return (kind, profile.workSchedule?.planning(area)?.tuning(kind) ?? WorkScheduleEngine.Tuning())
+                let slot = reminders.slot(kind)
+                return (kind, profile.workSchedule?.planning(area)?.tuning(kind, planned: slot.hour * 60 + slot.minute) ?? WorkScheduleEngine.Tuning())
             }),
             deloadAheadWeek: deloadAheadWeek(dataStore: dataStore, checklist: checklist, now: now),
             wakeMinute: dataStore.todayWake.flatMap { wake in
                 Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
             },
-            lighterDay: lighterDay(dataStore: dataStore, now: now)
+            lighterDay: lighterDay(dataStore: dataStore, now: now),
+            todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
+            commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
+            boxPacked: PackedBox.isPacked(on: now)
         ))
     }
 

@@ -48,7 +48,16 @@ struct CloseDaySheet: View {
                 header
                 section("Tomorrow's workout") { workoutChips }
                 if !boxes.isEmpty {
-                    section("Tomorrow's prep box") { boxChips }
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        section("Tomorrow's prep box") { boxChips }
+                        // A box picked for a workday is only eaten if it gets to work.
+                        if tomorrowShift != nil, boxID != nil {
+                            Text("Pack it tonight or before you leave")
+                                .font(AppFont.footnote)
+                                .foregroundStyle(AppColor.textSecondary)
+                                .accessibilityIdentifier("close-day-pack-box")
+                        }
+                    }
                 }
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     section("Bed tonight") { bedtimeChips }

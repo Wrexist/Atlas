@@ -80,6 +80,10 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         var workBedtime: Int?
         /// The same before a day off.
         var offBedtime: Int?
+        /// How many days, nights or workouts each finding not learned yet
+        /// has so far, by `WorkLearningEngine.ProgressKey`. Nothing it
+        /// has never seen.
+        var progress: [String: Int] = [:]
         var nights: Int
         var learnedAt: Date
 
@@ -90,6 +94,7 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             dayOffTimes: [String: Int] = [:],
             workBedtime: Int? = nil,
             offBedtime: Int? = nil,
+            progress: [String: Int] = [:],
             nights: Int,
             learnedAt: Date
         ) {
@@ -99,6 +104,7 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             self.dayOffTimes = dayOffTimes
             self.workBedtime = workBedtime
             self.offBedtime = offBedtime
+            self.progress = progress
             self.nights = nights
             self.learnedAt = learnedAt
         }
@@ -112,18 +118,20 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             dayOffTimes = try c.decodeIfPresent([String: Int].self, forKey: .dayOffTimes) ?? [:]
             workBedtime = try c.decodeIfPresent(Int.self, forKey: .workBedtime)
             offBedtime = try c.decodeIfPresent(Int.self, forKey: .offBedtime)
+            progress = try c.decodeIfPresent([String: Int].self, forKey: .progress) ?? [:]
             nights = try c.decode(Int.self, forKey: .nights)
             learnedAt = try c.decode(Date.self, forKey: .learnedAt)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case sleepMinutes, morningMinutes, workdayTimes, dayOffTimes, workBedtime, offBedtime, nights, learnedAt
+            case sleepMinutes, morningMinutes, workdayTimes, dayOffTimes, workBedtime, offBedtime, progress, nights, learnedAt
         }
 
         /// Whether any time was found, on either kind of day.
         var hasTimes: Bool { !workdayTimes.isEmpty || !dayOffTimes.isEmpty }
 
-        /// Same findings, whenever and from however many nights.
+        /// Same findings, whenever, from however many nights and however
+        /// far the missing ones have come: only a finding re-plans.
         func sameFindings(as other: Learned?) -> Bool {
             guard let other else { return false }
             return sleepMinutes == other.sleepMinutes
@@ -165,11 +173,17 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     var learns: Bool = true
     var pinned: Set<Learnable> = []
     var learned: Learned?
+    /// `LearnedTimeEngine.key`s whose learned time the user took on,
+    /// however far it moves their own.
+    var acceptedTimes: Set<String> = []
+    /// `LearnedTimeEngine.key`s the user keeps at their own time.
+    var ignoredTimes: Set<String> = []
 
     private enum CodingKeys: String, CodingKey {
         case isEnabled, weekly, extraShifts, daysOff, commuteMinutes, updatedAt
         case rotationWeeks, rotationStart, bufferMinutes, trainingMinutes
         case sleepMinutes, morningMinutes, adapts, learns, pinned, learned
+        case acceptedTimes, ignoredTimes
     }
 
     static let commuteChoices = [0, 15, 30, 45, 60]
@@ -296,13 +310,25 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         return beforeWorkday ? learned?.workBedtime : learned?.offBedtime
     }
 
-    /// How moves are tuned for `kind`, or for a supplement or habit.
-    func tuning(_ kind: DailyReminderKind? = nil) -> WorkScheduleEngine.Tuning {
-        WorkScheduleEngine.Tuning(
+    /// How moves are tuned for a supplement or habit.
+    func tuning() -> WorkScheduleEngine.Tuning {
+        tuning(nil, planned: 0)
+    }
+
+    /// How moves are tuned for `kind` set at `planned`: a learned time
+    /// only once `LearnedTimeEngine` says it may replace the user's own.
+    func tuning(_ kind: DailyReminderKind?, planned: Int) -> WorkScheduleEngine.Tuning {
+        func usable(_ times: [String: Int]?, workday: Bool) -> Int? {
+            guard learns, let kind, let minute = times?[kind.rawValue],
+                  LearnedTimeEngine.decision(learned: minute, planned: planned, kind: kind, workday: workday, schedule: self) == .use
+            else { return nil }
+            return minute
+        }
+        return WorkScheduleEngine.Tuning(
             buffer: bufferMinutes,
             session: trainingMinutes,
-            preferred: learns ? kind.flatMap { learned?.workdayTimes[$0.rawValue] } : nil,
-            preferredOff: learns ? kind.flatMap { learned?.dayOffTimes[$0.rawValue] } : nil
+            preferred: usable(learned?.workdayTimes, workday: true),
+            preferredOff: usable(learned?.dayOffTimes, workday: false)
         )
     }
 }
@@ -327,6 +353,8 @@ extension WorkSchedule {
         learns = try c.decodeIfPresent(Bool.self, forKey: .learns) ?? true
         pinned = try c.decodeIfPresent(Set<Learnable>.self, forKey: .pinned) ?? []
         learned = try c.decodeIfPresent(Learned.self, forKey: .learned)
+        acceptedTimes = try c.decodeIfPresent(Set<String>.self, forKey: .acceptedTimes) ?? []
+        ignoredTimes = try c.decodeIfPresent(Set<String>.self, forKey: .ignoredTimes) ?? []
     }
 }
 

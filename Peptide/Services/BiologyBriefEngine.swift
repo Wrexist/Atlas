@@ -18,6 +18,7 @@ enum BiologyBriefEngine {
         unit: MeasurementUnit,
         journal: [HealthJournalEntry] = [],
         outcomes: [OutcomeEntry] = [],
+        readings: Readings = .init(),
         now: Date = .now,
         calendar: Calendar = .current
     ) -> String {
@@ -35,6 +36,7 @@ enum BiologyBriefEngine {
         if !missing.isEmpty {
             lines.append("Not available: " + missing.map(\.displayName).joined(separator: ", ") + ".")
         }
+        lines += readingLines(readings, unit: unit)
         let recent = recentJournal(journal: journal, outcomes: outcomes, now: now, calendar: calendar)
         if !recent.isEmpty {
             lines.append("Health journal (mood 1–5 from the daily check-in; notes in the user's own words):")
