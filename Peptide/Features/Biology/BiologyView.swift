@@ -231,9 +231,6 @@ struct BiologyView: View {
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
-            let mealNights = isDemo
-                ? LateMealSleepRow.demoResult
-                : await LateMealSleepRow.load(meals: dataStore.profile.mealHistory)
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -244,9 +241,35 @@ struct BiologyView: View {
                 heartFitness = heart
                 movement = moved
                 trainingLoad = load
-                lateMeal = mealNights
             }
         }
+        // Its own task so logging, editing or deleting a meal refreshes the
+        // comparison without re-reading every other Health summary.
+        .task(id: LateMealKey(reloadID: reloadID, healthConnected: dataStore.profile.healthConnected, meals: mealFingerprint)) {
+            let result = ScreenshotMode.shared.isEnabled
+                ? LateMealSleepRow.demoResult
+                : await LateMealSleepRow.load(meals: dataStore.profile.mealHistory)
+            guard !Task.isCancelled else { return }
+            AppAnimation.with(AppAnimation.springSmooth) { lateMeal = result }
+        }
+    }
+
+    private struct LateMealKey: Equatable {
+        let reloadID: Int
+        let healthConnected: Bool
+        let meals: Int
+    }
+
+    /// Changes whenever a meal in the comparison window is logged, edited
+    /// or deleted.
+    private var mealFingerprint: Int {
+        let since = Date.now.addingTimeInterval(-Double(LateMealSleepEngine.windowDays + 1) * 86_400)
+        var hasher = Hasher()
+        for meal in dataStore.profile.mealHistory where meal.date >= since {
+            hasher.combine(meal.date)
+            hasher.combine(meal.calories)
+        }
+        return hasher.finalize()
     }
 
     private struct SleepKey: Equatable {
