@@ -149,4 +149,8 @@ final class ReadinessEngineTests: XCTestCase {
     func test_lowHRV_staysTheReasonOverVitals() {
         XCTAssertEqual(assess(hrv: 45, sleep: 8, strain: [.respiratoryRate, .wristTemperature]).reason, .hrvBelowBaseline)
     }
+
+    func test_oneVitalOutOfRange_withNoOtherData_staysUnknown() {
+        XCTAssertEqual(ReadinessEngine.assess(RecoveryScoreEngine.Inputs(strainSignals: [.respiratoryRate])), .unknown)
+    }
 }

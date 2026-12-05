@@ -15,7 +15,7 @@ enum DiveEngine {
         /// Oldest first, thinned to at most `maxChartPoints`.
         let points: [Point]
         let maxDepth: Double
-        /// Mean of the readings taken below `surfaceMeters`.
+        /// Time-weighted mean depth below `surfaceMeters`.
         let averageDepth: Double
         /// Seconds spent below `surfaceMeters`; surface intervals don't count.
         let timeUnderwater: TimeInterval
@@ -36,10 +36,24 @@ enum DiveEngine {
         return Profile(
             points: thinned(sorted),
             maxDepth: deepest,
-            averageDepth: submerged.reduce(0) { $0 + $1.meters } / Double(submerged.count),
+            averageDepth: averageDepth(sorted) ?? submerged.reduce(0) { $0 + $1.meters } / Double(submerged.count),
             timeUnderwater: timeUnderwater(sorted),
             coldestWater: waterTemperatures.min()
         )
+    }
+
+    /// Weights each span between two submerged readings by its length, so a
+    /// long, thinly sampled bottom phase counts for its time and not its
+    /// sample count. Nil when no two neighbouring readings are submerged.
+    static func averageDepth(_ sorted: [Point]) -> Double? {
+        var weighted = 0.0
+        var seconds = 0.0
+        for (a, b) in zip(sorted, sorted.dropFirst()) where a.meters >= surfaceMeters && b.meters >= surfaceMeters {
+            let span = b.date.timeIntervalSince(a.date)
+            weighted += span * (a.meters + b.meters) / 2
+            seconds += span
+        }
+        return seconds > 0 ? weighted / seconds : nil
     }
 
     /// Sums the spans between neighbouring readings that are both below the

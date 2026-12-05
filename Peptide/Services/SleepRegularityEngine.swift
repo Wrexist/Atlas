@@ -30,8 +30,9 @@ enum SleepRegularityEngine {
         var compared = 0
         var agreeing = 0
         var time = start
-        while time.addingTimeInterval(86_400) < end {
-            let next = time.addingTimeInterval(86_400)
+        // A calendar day, not 86 400 s: across a clock change the same
+        // clock time is 23 or 25 hours later.
+        while let next = calendar.date(byAdding: .day, value: 1, to: time), next < end {
             if covered.contains(noonDay(of: time, calendar: calendar)),
                covered.contains(noonDay(of: next, calendar: calendar)) {
                 compared += 1

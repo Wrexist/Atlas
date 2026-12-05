@@ -20,6 +20,9 @@ final class HealthKitService {
     /// Live for the rest of the process once started.
     private var observerQueries: [HKObserverQuery] = []
     private var pendingChangePost: Task<Void, Never>?
+    /// Today, the Watch push, workout readiness and Biology all ask for
+    /// last night's vitals at launch; one read of 30 days of samples serves them.
+    private var nightlyVitalsCache: (day: Date, loaded: Date, task: Task<NightlyVitalsEngine.Summary?, Never>)?
     /// Each observer query fires once as it starts, with nothing new.
     private var observingSince: Date?
     private static let initialFireSeconds: TimeInterval = 2
@@ -141,6 +144,7 @@ final class HealthKitService {
         pendingChangePost = Task {
             try? await Task.sleep(for: .seconds(Self.changeCoalesceSeconds))
             self.pendingChangePost = nil
+            self.nightlyVitalsCache = nil
             NotificationCenter.default.post(name: .healthSamplesDidChange, object: nil)
         }
     }
@@ -760,9 +764,24 @@ final class HealthKitService {
 
     // MARK: - Nightly vitals summary
 
+    /// How long one read of last night's vitals is reused. New samples
+    /// clear it sooner (see the change observer).
+    private static let nightlyVitalsReuse: TimeInterval = 10 * 60
+
     /// The newest night from Apple Health, or nil when no vital has a
-    /// reading from last night or the one before.
+    /// reading from last night or the one before. Callers at the same
+    /// moment share one read.
     func nightlyVitals(now: Date = .now) async -> NightlyVitalsEngine.Summary? {
+        let day = Calendar.current.startOfDay(for: now)
+        if let cache = nightlyVitalsCache, cache.day == day, now.timeIntervalSince(cache.loaded) < Self.nightlyVitalsReuse {
+            return await cache.task.value
+        }
+        let task = Task { await self.loadNightlyVitals(now: now) }
+        nightlyVitalsCache = (day, now, task)
+        return await task.value
+    }
+
+    private func loadNightlyVitals(now: Date) async -> NightlyVitalsEngine.Summary? {
         let days = NightlyVitalsEngine.readDays
         let calendar = Calendar.current
         async let segments = sleepSegments(nights: days)
@@ -778,8 +797,8 @@ final class HealthKitService {
         let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
             .restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
             .hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
-            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar),
-            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar),
+            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar, minimumSamples: NightlyVitalsEngine.minSamplesPerNight),
+            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar, minimumSamples: NightlyVitalsEngine.minSamplesPerNight),
             .wristTemperature: NightlyVitalsEngine.perWakeDay(await temperature, calendar: calendar),
             .breathingDisturbances: NightlyVitalsEngine.perWakeDay(await disturbances, calendar: calendar),
         ]
@@ -924,7 +943,9 @@ final class HealthKitService {
         )
         var points: [DiveEngine.Point] = []
         do {
-            for try await entry in descriptor.results(for: store) {
+            // A sample can begin before the workout and end after it; only
+            // entries inside the dive belong on its chart.
+            for try await entry in descriptor.results(for: store) where (start...end).contains(entry.dateInterval.start) {
                 points.append(DiveEngine.Point(date: entry.dateInterval.start, meters: entry.quantity.doubleValue(for: .meter())))
             }
         } catch {

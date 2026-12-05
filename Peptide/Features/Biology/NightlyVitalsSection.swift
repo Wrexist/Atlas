@@ -27,7 +27,7 @@ struct NightlyVitalsSection: View {
                             VitalRow(vital: vital, unit: unit)
                         }
                     }
-                    Text("Compared with your last four weeks. Not a diagnosis: if a value stays outside your normal, talk to a doctor.")
+                    footnote
                         .font(AppFont.scaled(11))
                         .foregroundStyle(AppColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -35,6 +35,18 @@ struct NightlyVitalsSection: View {
             }
         }
         .biologyCardReveal()
+    }
+
+    /// Says how many nights the normal is built from until there are four
+    /// weeks of them: a week of nights is a thin baseline.
+    private var footnote: Text {
+        let nights = summary.baselineNights
+        if nights == 0 {
+            return Text("Not a diagnosis: if a value stays outside your normal, talk to a doctor.")
+        }
+        return nights < NightlyVitalsEngine.baselineWindowNights
+            ? Text("Compared with your last \(nights) nights. Not a diagnosis: if a value stays outside your normal, talk to a doctor.")
+            : Text("Compared with your last four weeks. Not a diagnosis: if a value stays outside your normal, talk to a doctor.")
     }
 
     // MARK: - Verdict
@@ -76,6 +88,7 @@ struct NightlyVitalsSection: View {
     private func verdictTitle(_ outOfRange: [NightlyVitalsEngine.Vital]) -> LocalizedStringKey {
         if summary.isCalibrating { return "Learning your normal" }
         switch outOfRange.count {
+        case 0 where summary.stillCalibrating > 0: return "None outside your normal"
         case 0: return "All within your normal"
         case 1: return "One vital outside your normal"
         default: return "\(outOfRange.count) vitals outside your normal"
@@ -90,7 +103,10 @@ struct NightlyVitalsSection: View {
             return "Each night is compared with your own. \(nights) of \(NightlyVitalsEngine.minBaselineNights) nights so far."
         }
         guard let first = outOfRange.first else {
-            return "Every vital Apple Watch measured sat inside its usual range."
+            let learning = summary.stillCalibrating
+            return learning > 0
+                ? "The vitals with enough nights sat inside their usual range. \(learning) still learning your normal."
+                : "Every vital Apple Watch measured sat inside its usual range."
         }
         if outOfRange.count == 1 {
             return first.status == .high
@@ -243,7 +259,8 @@ private enum VitalFormat {
 
     static func range(_ range: ClosedRange<Double>, of vital: NightlyVitalsEngine.Vital, unit: MeasurementUnit) -> String {
         if vital.metric == .wristTemperature, let median = vital.median {
-            let half = NightlyVitalsEngine.displayDelta(range.upperBound - median, unit: unit)
+            let rounded = NightlyVitalsEngine.roundedTemperatureDelta(range.upperBound - median)
+            let half = NightlyVitalsEngine.displayDelta(rounded, unit: unit)
             return "±" + half.formatted(.number.precision(.fractionLength(1))) + (unit == .imperial ? " °F" : " °C")
         }
         let lower = max(0, range.lowerBound)
@@ -252,12 +269,11 @@ private enum VitalFormat {
     }
 
     private static func number(_ value: Double, of metric: NightlyVitalsEngine.Metric) -> String {
-        let digits = metric == .respiratoryRate || metric == .breathingDisturbances ? 1 : 0
-        return value.formatted(.number.precision(.fractionLength(digits)))
+        value.formatted(.number.precision(.fractionLength(metric.displayDigits)))
     }
 
     private static func signedDelta(_ celsius: Double, unit: MeasurementUnit) -> String {
-        let delta = NightlyVitalsEngine.displayDelta(celsius, unit: unit)
+        let delta = NightlyVitalsEngine.displayDelta(NightlyVitalsEngine.roundedTemperatureDelta(celsius), unit: unit)
         return delta.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
             + (unit == .imperial ? " °F" : " °C")
     }

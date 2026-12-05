@@ -60009,6 +60009,46 @@
           }
         }
       }
+    },
+    "Compared with your last %lld nights. Not a diagnosis: if a value stays outside your normal, talk to a doctor.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämfört med dina senaste %lld nätter. Ingen diagnos: om ett värde ligger kvar utanför ditt normala, prata med en läkare."
+          }
+        }
+      }
+    },
+    "None outside your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget utanför ditt normala"
+          }
+        }
+      }
+    },
+    "Not a diagnosis: if a value stays outside your normal, talk to a doctor.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen diagnos: om ett värde ligger kvar utanför ditt normala, prata med en läkare."
+          }
+        }
+      }
+    },
+    "The vitals with enough nights sat inside their usual range. %lld still learning your normal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Värdena med tillräckligt många nätter låg inom sitt vanliga spann. %lld lär sig fortfarande ditt normala."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
