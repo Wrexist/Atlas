@@ -58656,6 +58656,38 @@
         }
       }
     },
+    "^[%lld day](inflect: true) at the minimum since %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@days@ med minimum sedan %2$@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg dag"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg dagar"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Do the daily check-in": {
       "localizations": {
         "sv": {

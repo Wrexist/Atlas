@@ -93,6 +93,32 @@ final class MinimumDayEngineTests: XCTestCase {
         XCTAssertEqual(summary.shownThisWeek, MinimumDay.weeklyGoal)
     }
 
+    func test_summary_withoutProgram_hasNoSinceStart() {
+        let summary = MinimumDayEngine.summary(metDayKeys: keys([1]), metToday: false, now: date(2), calendar: calendar)
+        XCTAssertNil(summary.sinceStart)
+    }
+
+    func test_summary_withProgramStart_countsOnlyDaysOnOrAfterStart() {
+        // Program day 1 is 1 Dec; 29 and 30 Nov came before it.
+        let met = keys([29, 30], month: 11).union(keys([1]))
+        let start = calendar.startOfDay(for: date(1))
+        let summary = MinimumDayEngine.summary(
+            metDayKeys: met, metToday: true, now: date(2), programStart: start, calendar: calendar
+        )
+        XCTAssertEqual(summary.total, 4)
+        XCTAssertEqual(summary.sinceStart, .init(count: 2, start: start))
+    }
+
+    func test_metDays_onOrAfterStart_acrossYearEnd_comparesByDate() {
+        let met = keys([31]).union([DayKey.compact(
+            calendar.date(from: DateComponents(year: 2027, month: 1, day: 2, hour: 12))!, calendar: calendar
+        )])
+        XCTAssertEqual(MinimumDayEngine.metDays(onOrAfter: date(31), metDayKeys: met, calendar: calendar), 2)
+        XCTAssertEqual(MinimumDayEngine.metDays(
+            onOrAfter: calendar.date(from: DateComponents(year: 2027, month: 1, day: 1))!, metDayKeys: met, calendar: calendar
+        ), 1)
+    }
+
     // MARK: - Status
 
     func test_status_nothingEver_isStart() {

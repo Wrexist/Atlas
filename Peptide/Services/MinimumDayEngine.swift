@@ -71,10 +71,19 @@ enum MinimumDayEngine {
         case keepGoing
     }
 
+    /// Met days counted from a program's day 1, so the total reads as
+    /// "34 days since 1 January" rather than a number with no anchor.
+    struct SinceStart: Equatable, Sendable {
+        let count: Int
+        let start: Date
+    }
+
     struct Summary: Equatable, Sendable {
         let metThisWeek: Int
         let total: Int
         let status: Status
+        /// Nil without a program; then `total` is shown on its own.
+        var sinceStart: SinceStart? = nil
 
         var weekProgress: Double { min(Double(metThisWeek) / Double(MinimumDay.weeklyGoal), 1) }
         /// The week's count as shown, capped at the goal: a kept week is a
@@ -90,6 +99,7 @@ enum MinimumDayEngine {
         metDayKeys: Set<String>,
         metToday: Bool,
         now: Date,
+        programStart: Date? = nil,
         calendar: Calendar
     ) -> Summary {
         let todayKey = DayKey.compact(now, calendar: calendar)
@@ -100,8 +110,18 @@ enum MinimumDayEngine {
         return Summary(
             metThisWeek: thisWeek,
             total: keys.count,
-            status: status(keys: keys, metToday: metToday, thisWeek: thisWeek, now: now, calendar: calendar)
+            status: status(keys: keys, metToday: metToday, thisWeek: thisWeek, now: now, calendar: calendar),
+            sinceStart: programStart.map {
+                SinceStart(count: metDays(onOrAfter: $0, metDayKeys: keys, calendar: calendar), start: $0)
+            }
         )
+    }
+
+    /// Met days on or after `start`'s calendar day. Compact keys are
+    /// zero-padded "yyyyMMdd", so string order is date order.
+    static func metDays(onOrAfter start: Date, metDayKeys: Set<String>, calendar: Calendar) -> Int {
+        let startKey = DayKey.compact(start, calendar: calendar)
+        return metDayKeys.filter { $0 >= startKey }.count
     }
 
     private static func status(

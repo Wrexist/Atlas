@@ -79,16 +79,27 @@ struct MinimumDaySheet: View {
             .foregroundStyle(AppColor.textPrimary)
             GlassProgressBar(progress: summary.weekProgress)
                 .accessibilityHidden(true)
-            if summary.total > 0 {
-                Text("^[\(summary.total) day](inflect: true) at the minimum in total")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-            }
+            totalLine(summary)
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
         }
         .padding(Spacing.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Anchored to the program's day 1 when there is one. Hidden while
+    /// the count is zero.
+    @ViewBuilder
+    private func totalLine(_ summary: MinimumDayEngine.Summary) -> some View {
+        if let since = summary.sinceStart {
+            if since.count > 0 {
+                Text("^[\(since.count) day](inflect: true) at the minimum since \(since.start, format: .dateTime.day().month(.wide))")
+            }
+        } else if summary.total > 0 {
+            Text("^[\(summary.total) day](inflect: true) at the minimum in total")
+        }
     }
 
     private func partRow(_ part: MinimumDay.Part, state: MinimumDayEngine.PartState) -> some View {
