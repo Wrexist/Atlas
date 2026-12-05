@@ -32,6 +32,7 @@ struct BiologyView: View {
     @State private var nightlyVitals: NightlyVitalsEngine.Summary?
     @State private var daylight: DaylightEngine.Summary?
     @State private var heartFitness: HeartFitnessEngine.Summary?
+    @State private var movement: MovementEngine.Summary?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -97,6 +98,11 @@ struct BiologyView: View {
                     if let sleepInsights {
                         SleepInsightsSection(insights: sleepInsights, daylight: daylight)
                         .transition(.opacity)
+                    }
+
+                    if let movement {
+                        MovementSection(summary: movement)
+                            .transition(.opacity)
                     }
 
                     HealthJournalCard(onReflect: openAskAtlas)
@@ -216,6 +222,7 @@ struct BiologyView: View {
             let heart = isDemo
                 ? HeartFitnessSection.demoSummary
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
+            let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -224,6 +231,7 @@ struct BiologyView: View {
                 nightlyVitals = vitals
                 daylight = light
                 heartFitness = heart
+                movement = moved
             }
         }
     }

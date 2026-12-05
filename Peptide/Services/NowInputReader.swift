@@ -42,7 +42,8 @@ enum NowInputReader {
             deloadAheadWeek: deloadAheadWeek(dataStore: dataStore, checklist: checklist, now: now),
             wakeMinute: dataStore.todayWake.flatMap { wake in
                 Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
-            }
+            },
+            lighterDay: lighterDay(dataStore: dataStore, now: now)
         ))
     }
 
@@ -64,6 +65,21 @@ enum NowInputReader {
             calendar: calendar
         ) else { return nil }
         return DeloadEngine.plannedDeloadAhead(plan, history: history, on: now, calendar: calendar)
+    }
+
+    /// Why today's workout should be short and light: yesterday's shift
+    /// ran late, last night was short, or today's check-in says low
+    /// energy. The Now card and the session builder both read it here.
+    static func lighterDay(dataStore: DataStore, now: Date = Date(), calendar: Calendar = .current) -> LighterDayEngine.Reason? {
+        let work = dataStore.profile.workSchedule?.planning(.training)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        let night = dataStore.todayNight.flatMap { calendar.isDate($0.end, inSameDayAs: now) ? $0 : nil }
+        return LighterDayEngine.reason(
+            yesterday: work?.shift(on: yesterday, calendar: calendar),
+            commuteMinutes: work?.commuteMinutes ?? 0,
+            asleepMinutes: night.map { Int($0.asleep / 60) },
+            energy: dataStore.outcome(for: now)?.energy
+        )
     }
 
     /// What the input reads from stores that don't bump the DataStore

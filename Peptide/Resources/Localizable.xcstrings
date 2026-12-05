@@ -342,12 +342,82 @@
         }
       }
     },
+    "Late shift yesterday, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent jobbpass i går, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Late shift yesterday: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent pass i går: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Low energy today, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite energi i dag, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Low energy today: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite energi i dag: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Plan a short workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera ett kort pass"
+          }
+        }
+      }
+    },
     "Recovery after workouts": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtning efter pass"
+          }
+        }
+      }
+    },
+    "Short night, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort natt, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Short night: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort natt: %lld min, lättare"
           }
         }
       }
@@ -59826,6 +59896,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Djup"
+          }
+        }
+      }
+    },
+    "Apple Watch, last 7 days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch, senaste 7 dagarna"
+          }
+        }
+      }
+    },
+    "Exercise today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning i dag"
+          }
+        }
+      }
+    },
+    "of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "av %@"
+          }
+        }
+      }
+    },
+    "Stand hours": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ståtimmar"
+          }
+        }
+      }
+    },
+    "Active days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiva dagar"
+          }
+        }
+      }
+    },
+    "Avg %@ a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt %@ per dag"
+          }
+        }
+      }
+    },
+    "Exercise minutes, last 7 days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsminuter, senaste 7 dagarna"
           }
         }
       }

@@ -62,6 +62,7 @@ final class HealthKitService {
             HKQuantityType(.timeInDaylight),
             HKQuantityType(.heartRateRecoveryOneMinute),
             HKQuantityType(.walkingHeartRateAverage),
+            HKObjectType.activitySummaryType(),
         ]
     }
 
@@ -831,8 +832,12 @@ final class HealthKitService {
     }
 
     /// Apple Watch's breathing disturbances per hour, one sample per night.
+    /// Apple doesn't document this type's unit; the generated schema
+    /// says plain count, so count per hour is only the fallback.
     func breathingDisturbanceReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
-        await readings(type: .appleSleepingBreathingDisturbances, unit: .count().unitDivided(by: .hour()), days: days)
+        let type = HKQuantityTypeIdentifier.appleSleepingBreathingDisturbances
+        guard let unit = Self.firstReadableUnit(of: type, among: [.count(), .count().unitDivided(by: .hour())]) else { return [] }
+        return await readings(type: type, unit: unit, days: days)
     }
 
     /// Raw samples of one quantity type, dated by when each ended, oldest first.
@@ -844,7 +849,7 @@ final class HealthKitService {
     }
 
     private func readings(type: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
-        guard isAvailable else { return [] }
+        guard isAvailable, Self.canRead(type, in: unit) else { return [] }
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(
                 type: HKQuantityType(type),
@@ -858,6 +863,40 @@ final class HealthKitService {
             }
         } catch {
             AppLog.healthKit.error("readings \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    // MARK: - Movement
+
+    /// Apple Watch's Activity summaries for the last `days` days, today
+    /// included: exercise minutes and stand hours with their goals.
+    func movementDays(days: Int) async -> [MovementEngine.Day] {
+        guard isAvailable, days > 0 else { return [] }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        guard let first = calendar.date(byAdding: .day, value: -(days - 1), to: today) else { return [] }
+        let components: Set<Calendar.Component> = [.era, .year, .month, .day]
+        var start = calendar.dateComponents(components, from: first)
+        var end = calendar.dateComponents(components, from: today)
+        start.calendar = calendar
+        end.calendar = calendar
+        let descriptor = HKActivitySummaryQueryDescriptor(
+            predicate: HKQuery.predicate(forActivitySummariesBetweenStart: start, end: end)
+        )
+        do {
+            return try await descriptor.result(for: store).compactMap { summary in
+                guard let date = calendar.date(from: summary.dateComponents(for: calendar)) else { return nil }
+                return MovementEngine.Day(
+                    date: date,
+                    exerciseMinutes: summary.appleExerciseTime.doubleValue(for: .minute()),
+                    exerciseGoal: summary.exerciseTimeGoal?.doubleValue(for: .minute()) ?? MovementEngine.defaultExerciseGoal,
+                    standHours: summary.appleStandHours.doubleValue(for: .count()),
+                    standGoal: summary.standHoursGoal?.doubleValue(for: .count()) ?? MovementEngine.defaultStandGoal
+                )
+            }
+        } catch {
+            AppLog.healthKit.error("activity summaries failed: \(error.localizedDescription, privacy: .private)")
             return []
         }
     }
@@ -976,9 +1015,11 @@ final class HealthKitService {
 
     /// Every one-minute heart rate drop after a workout (beats), oldest
     /// first: one sample per workout, so two workouts on a day stay two.
-    /// Health stores these in count units, not count per minute.
+    /// Apple documents count units; count per minute is only the fallback.
     func heartRateRecoveryDrops(days: Int) async -> [(date: Date, value: Double)] {
-        await readings(type: .heartRateRecoveryOneMinute, unit: .count(), days: days)
+        let type = HKQuantityTypeIdentifier.heartRateRecoveryOneMinute
+        guard let unit = Self.firstReadableUnit(of: type, among: [.count(), .count().unitDivided(by: .minute())]) else { return [] }
+        return await readings(type: type, unit: unit, days: days)
             .map { (date: $0.date, value: $0.value) }
     }
 
@@ -1111,8 +1152,26 @@ final class HealthKitService {
 
     // MARK: - Private Helpers
 
+    /// The first unit Health can convert this type to, for types whose
+    /// unit Apple documents loosely.
+    private static func firstReadableUnit(of type: HKQuantityTypeIdentifier, among units: [HKUnit]) -> HKUnit? {
+        units.first { HKQuantityType(type).is(compatibleWith: $0) }
+    }
+
+    /// `HKQuantity.doubleValue(for:)` raises an Objective-C exception for
+    /// a unit the type can't convert to, which Swift can't catch: the app
+    /// dies on launch as soon as Health holds one sample. Checking the
+    /// type first turns a wrong unit into a logged empty read instead.
+    private static func canRead(_ type: HKQuantityTypeIdentifier, in unit: HKUnit) -> Bool {
+        guard HKQuantityType(type).is(compatibleWith: unit) else {
+            AppLog.healthKit.fault("\(type.rawValue, privacy: .public) can't be read in \(unit.unitString, privacy: .public)")
+            return false
+        }
+        return true
+    }
+
     private func averageQuantity(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> Double? {
-        guard isAvailable else { return nil }
+        guard isAvailable, Self.canRead(type, in: unit) else { return nil }
 
         let calendar = Calendar.current
         let endDate = Date()
@@ -1145,7 +1204,7 @@ final class HealthKitService {
         options: HKStatisticsOptions,
         extract: @escaping (HKStatistics) -> HKQuantity?
     ) async -> [(date: Date, value: Double)] {
-        guard isAvailable, days > 0 else { return [] }
+        guard isAvailable, days > 0, Self.canRead(type, in: unit) else { return [] }
 
         let calendar = Calendar.current
         // Use calendar day arithmetic, not a hardcoded 86_400s: on a DST

@@ -16,8 +16,9 @@ enum NowActionEngine {
         case checkIn
         case meal(MealCategory, box: String?, beforeDose: Bool)
         case dose(name: String, entryID: UUID)
-        /// Nil plans a workout instead.
-        case workout(Routine?)
+        /// Nil plans a workout instead. `lighter` makes it a short, easy
+        /// one built in the session builder, and says why.
+        case workout(Routine?, lighter: LighterDayEngine.Reason? = nil)
         /// `perMeal` splits what is left over two or more meals still
         /// open today, so the gram count turns into a portion.
         case protein(grams: Int, perMeal: Int? = nil)
@@ -100,6 +101,8 @@ enum NowActionEngine {
         var workoutMinute = 17 * 60
         /// The routine next in the rotation; nil plans a workout instead.
         var nextRoutine: Routine?
+        /// Why today's workout should be short and light; nil for a usual day.
+        var lighterDay: LighterDayEngine.Reason?
         /// Nil without a protein target.
         var proteinRemainingG: Int?
         var waterDone = false
@@ -218,8 +221,11 @@ enum NowActionEngine {
         }
 
         if input.isTrainingDay, !input.trainedToday, !input.workoutActive, now < workoutEnd {
+            // A lighter day builds a short session rather than the
+            // rotation's full one.
+            let kind: Kind = input.lighterDay.map { Kind.workout(nil, lighter: $0) } ?? .workout(input.nextRoutine)
             add(
-                .workout(input.nextRoutine),
+                kind,
                 planned: input.workoutMinute,
                 dueFrom: input.workoutMinute - workoutLeadMinutes
             )
