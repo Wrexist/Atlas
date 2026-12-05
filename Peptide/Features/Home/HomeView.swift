@@ -270,7 +270,7 @@ struct HomeView: View {
             minutes: (daySessions.reduce(0) { $0 + $1.elapsedSeconds() } + 30) / 60
         )
         let reason = isViewingToday ? buildPrimaryReason(plan: plan, habits: habits) : nil
-        let checklist = TodayChecklistEngine.state(
+        var checklist = TodayChecklistEngine.state(
             profile: dataStore.profile,
             consumption: dataStore.consumption(for: day),
             trainedToday: workoutSummary.count > 0,
@@ -281,6 +281,11 @@ struct HomeView: View {
             plannedRestDay: isViewingToday ? EveningClose.plan(for: reference)?.isRestDay : nil,
             now: reference
         )
+        // Read as the lock-screen widget reads it, so both show the same
+        // plan. The clock is applied in the card, every minute.
+        let nowInput = isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
+        // Today's rows follow the same plan, in the order the day runs.
+        if let nowInput { checklist.usualMinutes = TodayChecklistEngine.usualMinutes(nowInput, minute: NowActionEngine.minuteOfDay(reference)) }
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -297,9 +302,7 @@ struct HomeView: View {
             workoutSummary: workoutSummary,
             checklist: checklist,
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
-            // Read as the lock-screen widget reads it, so both show the
-            // same plan. The clock is applied in the card, every minute.
-            now: isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
+            now: nowInput
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
