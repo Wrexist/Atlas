@@ -76,7 +76,7 @@ enum DiveEngine {
     }
 
     static func durationLabel(_ seconds: TimeInterval) -> String {
-        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 
     static func temperatureLabel(_ celsius: Double, unit: MeasurementUnit) -> String {
