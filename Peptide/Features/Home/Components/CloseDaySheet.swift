@@ -29,6 +29,7 @@ struct CloseDaySheet: View {
     @State private var isRestDay = false
     @State private var boxID: UUID?
     @State private var bedtime = 0
+    @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
@@ -49,7 +50,21 @@ struct CloseDaySheet: View {
                 if !boxes.isEmpty {
                     section("Tomorrow's prep box") { boxChips }
                 }
-                section("Bed tonight") { bedtimeChips }
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    section("Bed tonight") { bedtimeChips }
+                    Toggle(isOn: $remindsAtBedtime) {
+                        Text("Remind me 30 min before")
+                            .font(AppFont.subheadline)
+                            .foregroundStyle(AppColor.textPrimary)
+                    }
+                    .tint(AppColor.accentPrimary)
+                    .accessibilityIdentifier("close-day-bedtime-reminder")
+                    // Off takes tonight's reminder away at once; on
+                    // plans it when the day is closed.
+                    .onChange(of: remindsAtBedtime) { _, isOn in
+                        if !isOn { BedtimeReminderScheduler.cancel() }
+                    }
+                }
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)

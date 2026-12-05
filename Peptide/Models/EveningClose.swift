@@ -56,6 +56,7 @@ struct EveningClose: Codable, Equatable, Sendable {
     /// Delete All Data: the plan names the user's routines, boxes and sleep.
     static func eraseAll(defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key)
+        defaults.removeObject(forKey: BedtimeReminderScheduler.enabledKey)
         NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
     }
 }
