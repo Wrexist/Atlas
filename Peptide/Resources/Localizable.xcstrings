@@ -7847,6 +7847,16 @@
         }
       }
     },
+    "Check": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolla"
+          }
+        }
+      }
+    },
     "Check Health access": {
       "localizations": {
         "sv": {
@@ -8335,6 +8345,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diastoliskt"
+          }
+        }
+      }
+    },
+    "Did your shifts change?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Har dina skift ändrats?"
           }
         }
       }

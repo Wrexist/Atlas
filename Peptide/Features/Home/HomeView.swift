@@ -469,6 +469,15 @@ struct HomeView: View {
             if dayOffset == 0, let work = dataStore.profile.workSchedule, let shift = work.shift(on: Date(), calendar: .current) {
                 WorkDayRow(shift: shift, hasTimeToCheck: hasTimeToCheck(work)) { showWorkHours = true }
             }
+            if dayOffset == 0, dataStore.asksShiftChange {
+                ShiftChangeRow {
+                    dataStore.answerShiftChange()
+                    showWorkHours = true
+                } onDismiss: {
+                    dataStore.answerShiftChange()
+                }
+                .transition(.opacity)
+            }
             TodayDayRow(offset: $dayOffset)
             if let pastDayTitle {
                 PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
