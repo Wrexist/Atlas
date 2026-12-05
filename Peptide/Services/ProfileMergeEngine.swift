@@ -470,8 +470,10 @@ enum ProfileMergeEngine {
                 if entry.value > merged[index].value {
                     merged[index].value = entry.value
                     merged[index].target = entry.target
+                    merged[index].loggedAt = entry.loggedAt ?? merged[index].loggedAt
                 }
                 merged[index].target = merged[index].target ?? entry.target
+                merged[index].loggedAt = merged[index].loggedAt ?? entry.loggedAt
             } else {
                 indexByKey[key(entry)] = merged.count
                 merged.append(entry)
