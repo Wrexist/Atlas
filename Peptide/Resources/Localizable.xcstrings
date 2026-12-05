@@ -57175,12 +57175,12 @@
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of check-in moods and journal notes — not your raw Health data.": {
+    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, and your last two weeks of check-in moods and journal notes — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den och ditt humör från incheckningarna och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
+            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse samt ditt humör från incheckningarna och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
           }
         }
       }

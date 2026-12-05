@@ -244,7 +244,7 @@ private struct VitalRangeBar: View {
 
 // MARK: - Formatting
 
-private enum VitalFormat {
+enum VitalFormat {
     static func value(_ vital: NightlyVitalsEngine.Vital, unit: MeasurementUnit) -> String {
         switch vital.metric {
         case .wristTemperature:

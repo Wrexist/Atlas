@@ -123,7 +123,7 @@ struct HeartFitnessSection: View {
     }
 
     static let demoSummary = HeartFitnessEngine.Summary(
-        cardioFitness: .init(latest: 47.6, date: .now, change: 1.4, betterThan: 78),
+        cardioFitness: .init(latest: 47.6, date: .now, change: 1.4, changeSince: .now.addingTimeInterval(-90 * 86_400), betterThan: 78),
         recovery: .init(typicalDrop: 24, workouts: 5),
         walking: .init(recent: 96, change: -3)
     )
