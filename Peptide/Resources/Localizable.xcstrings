@@ -7257,6 +7257,16 @@
         }
       }
     },
+    "Breakfast around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frukost runt %@ på lediga dagar."
+          }
+        }
+      }
+    },
     "Breakfast around %@ on workdays.": {
       "localizations": {
         "sv": {
@@ -7775,6 +7785,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diastoliskt"
+          }
+        }
+      }
+    },
+    "Dinner around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middag runt %@ på lediga dagar."
           }
         }
       }
@@ -8722,6 +8742,16 @@
         }
       }
     },
+    "Lunch around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunch runt %@ på lediga dagar."
+          }
+        }
+      }
+    },
     "Lunch around %@ on workdays.": {
       "localizations": {
         "sv": {
@@ -9113,12 +9143,12 @@
         }
       }
     },
-    "Nothing yet. Atlas needs a few nights of sleep from Apple Health, and meals or workouts logged on workdays.": {
+    "Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inget än. Atlas behöver några nätter sömn från Apple Hälsa, och måltider eller pass loggade på arbetsdagar."
+            "value": "Inget än. Atlas behöver några nätter sömn från Apple Hälsa, och några dagar med måltider, vägningar eller pass."
           }
         }
       }
@@ -9623,12 +9653,12 @@
         }
       }
     },
-    "Reminders on workdays move to these times when they are free.": {
+    "Reminders move to these times when they are free.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Påminnelser på arbetsdagar flyttas till de här tiderna när de är lediga."
+            "value": "Påminnelser flyttas till de här tiderna när de är lediga."
           }
         }
       }
@@ -11160,12 +11190,32 @@
         }
       }
     },
+    "You train around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du tränar runt %@ på lediga dagar."
+          }
+        }
+      }
+    },
     "You train around %@ on workdays.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Du tränar runt %@ på arbetsdagar."
+          }
+        }
+      }
+    },
+    "You weigh in around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du väger dig runt %@ på lediga dagar."
           }
         }
       }

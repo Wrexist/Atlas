@@ -62,8 +62,8 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         case sleep, morning
     }
 
-    /// What Atlas picked up from the last four weeks of sleep, meals and
-    /// workouts. Nil fields didn't have enough data yet.
+    /// What Atlas picked up from the last four weeks of sleep, meals,
+    /// weigh-ins and workouts. Nil fields didn't have enough data yet.
     struct Learned: Codable, Equatable, Sendable {
         /// Sleep the user gets when nothing wakes them: nights before a
         /// day off.
@@ -71,10 +71,46 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         /// Waking to leaving on a workday.
         var morningMinutes: Int?
         /// `DailyReminderKind.rawValue` to the minute it usually happens
-        /// on a workday: breakfast, lunch, dinner and workout.
+        /// on a workday: weigh-in, breakfast, lunch, dinner and workout.
         var workdayTimes: [String: Int]
+        /// The same on a day without work.
+        var dayOffTimes: [String: Int] = [:]
         var nights: Int
         var learnedAt: Date
+
+        init(
+            sleepMinutes: Int?,
+            morningMinutes: Int?,
+            workdayTimes: [String: Int],
+            dayOffTimes: [String: Int] = [:],
+            nights: Int,
+            learnedAt: Date
+        ) {
+            self.sleepMinutes = sleepMinutes
+            self.morningMinutes = morningMinutes
+            self.workdayTimes = workdayTimes
+            self.dayOffTimes = dayOffTimes
+            self.nights = nights
+            self.learnedAt = learnedAt
+        }
+
+        /// Reads findings saved before days off were learned.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            sleepMinutes = try c.decodeIfPresent(Int.self, forKey: .sleepMinutes)
+            morningMinutes = try c.decodeIfPresent(Int.self, forKey: .morningMinutes)
+            workdayTimes = try c.decode([String: Int].self, forKey: .workdayTimes)
+            dayOffTimes = try c.decodeIfPresent([String: Int].self, forKey: .dayOffTimes) ?? [:]
+            nights = try c.decode(Int.self, forKey: .nights)
+            learnedAt = try c.decode(Date.self, forKey: .learnedAt)
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case sleepMinutes, morningMinutes, workdayTimes, dayOffTimes, nights, learnedAt
+        }
+
+        /// Whether any time was found, on either kind of day.
+        var hasTimes: Bool { !workdayTimes.isEmpty || !dayOffTimes.isEmpty }
 
         /// Same findings, whenever and from however many nights.
         func sameFindings(as other: Learned?) -> Bool {
@@ -82,6 +118,7 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             return sleepMinutes == other.sleepMinutes
                 && morningMinutes == other.morningMinutes
                 && workdayTimes == other.workdayTimes
+                && dayOffTimes == other.dayOffTimes
         }
     }
 
@@ -244,7 +281,8 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         WorkScheduleEngine.Tuning(
             buffer: bufferMinutes,
             session: trainingMinutes,
-            preferred: learns ? kind.flatMap { learned?.workdayTimes[$0.rawValue] } : nil
+            preferred: learns ? kind.flatMap { learned?.workdayTimes[$0.rawValue] } : nil,
+            preferredOff: learns ? kind.flatMap { learned?.dayOffTimes[$0.rawValue] } : nil
         )
     }
 }
