@@ -113,7 +113,8 @@ final class HealthKitService {
     /// through the day and would refresh everything for a daytime reading.
     /// Not steps: Today already ticks those, and a walk would refresh
     /// everything every few minutes. Workouts: rare, and a Watch-only
-    /// gym workout quiets today's workout reminder.
+    /// gym workout quiets today's workout reminder. State of Mind: rare,
+    /// and a mood logged on the Watch should reach the open journal.
     private var observedSampleTypes: [HKSampleType] {
         [
             HKWorkoutType.workoutType(),
@@ -122,6 +123,7 @@ final class HealthKitService {
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.appleSleepingWristTemperature),
             HKQuantityType(.appleSleepingBreathingDisturbances),
+            HKObjectType.stateOfMindType(),
         ]
     }
 
