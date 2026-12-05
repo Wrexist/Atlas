@@ -25,18 +25,6 @@
         }
       }
     },
-    "Check my ${applicationName} adherence": {
-      "localizations": {
-        "sv": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "Kolla min följsamhet i ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
     "How many calories in ${applicationName}": {
       "localizations": {
         "sv": {
@@ -44,18 +32,6 @@
             "state": "translated",
             "values": [
               "Hur många kalorier i ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
-    "How's my adherence in ${applicationName}": {
-      "localizations": {
-        "sv": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "Hur är min följsamhet i ${applicationName}"
             ]
           }
         }
@@ -145,6 +121,30 @@
         }
       }
     },
+    "Log my usual in ${applicationName}": {
+      "localizations": {
+        "sv": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Logga min vanliga i ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Log my usual meal in ${applicationName}": {
+      "localizations": {
+        "sv": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Logga min vanliga måltid i ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Log my weight in ${applicationName}": {
       "localizations": {
         "sv": {
@@ -200,18 +200,6 @@
             "state": "translated",
             "values": [
               "Nästa dos i ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
-    "Show ${applicationName} stats": {
-      "localizations": {
-        "sv": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "Visa statistik i ${applicationName}"
             ]
           }
         }
