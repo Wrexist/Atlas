@@ -166,9 +166,11 @@ extension NowActionEngine.Kind {
             String(localized: "Log dinner", comment: "Today Now card")
         case .dose(let name, _):
             String(localized: "Take \(name)", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
-        case .workout(let routine?):
+        case .workout(_, _?):
+            String(localized: "Plan a short workout", comment: "Today Now card — a lighter day after a late shift, a short night or low energy")
+        case .workout(let routine?, _):
             String(localized: "Start \(routine.name)", comment: "Today Now card — start the next routine. The value is the routine's name.")
-        case .workout(nil):
+        case .workout(nil, _):
             String(localized: "Plan today's workout", comment: "Today Now card — a training day with no routine yet")
         case .protein(let grams, _):
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
@@ -195,11 +197,13 @@ extension NowActionEngine.Kind {
             String(localized: "Before breakfast", comment: "Today Now card — detail under Weigh in")
         case .checkIn:
             String(localized: "20 seconds", comment: "Today Now card — how long the check-in takes")
-        case .workout(let routine?) where routine.isPlanned:
+        case .workout(_, let reason?):
+            reason.detail
+        case .workout(let routine?, _) where routine.isPlanned:
             String(localized: "You planned it last night", comment: "Today Now card — detail under Start routine when it was picked in the evening close")
-        case .workout(_?):
+        case .workout(_?, _):
             String(localized: "Next in your rotation", comment: "Today Now card — detail under Start routine")
-        case .workout(nil):
+        case .workout(nil, _):
             String(localized: "Built for the time you have", comment: "Today Now card — detail under Plan today's workout")
         case .closeDay:
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
@@ -224,12 +228,27 @@ extension NowActionEngine.Kind {
         case .meal(.lunch, _, _):       "sun.max.fill"
         case .meal:                     "moon.stars.fill"
         case .dose:                     "pills.fill"
+        case .workout(_, _?):           "figure.cooldown"
         case .workout:                  "dumbbell.fill"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"
         case .bedtime:                  "bed.double.fill"
         case .deloadAhead:              "leaf.fill"
+        }
+    }
+}
+
+extension LighterDayEngine.Reason {
+    /// The lighter workout's detail on the Now card.
+    var detail: String {
+        switch self {
+        case .lateShift:
+            String(localized: "Late shift yesterday: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .shortSleep:
+            String(localized: "Short night: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .lowEnergy:
+            String(localized: "Low energy today: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
         }
     }
 }

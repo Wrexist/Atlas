@@ -86,6 +86,10 @@ struct TrainContainerView: View {
             // would hide where it lands.
             showActiveWorkout = false
         }
+        // The overview presents the builder Today asked for.
+        .onChange(of: appState.pendingSessionBuilder, initial: true) { _, pending in
+            if pending { section = .overview }
+        }
         .onChange(of: sessionService.staleClosure) { _, closure in
             guard closure != nil else { return }
             // Left open overnight, the workout screen would come back

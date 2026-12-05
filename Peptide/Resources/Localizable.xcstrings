@@ -342,12 +342,82 @@
         }
       }
     },
+    "Late shift yesterday, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent jobbpass i går, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Late shift yesterday: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent pass i går: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Low energy today, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite energi i dag, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Low energy today: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite energi i dag: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Plan a short workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera ett kort pass"
+          }
+        }
+      }
+    },
     "Recovery after workouts": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtning efter pass"
+          }
+        }
+      }
+    },
+    "Short night, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort natt, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Short night: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort natt: %lld min, lättare"
           }
         }
       }

@@ -330,4 +330,12 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(wake, calendar.date(byAdding: .hour, value: 10, to: today))
         XCTAssertNil(NowInputEngine.wake(on: today, nights: Array(nights.prefix(1)), calendar: calendar))
     }
+
+    // MARK: - Lighter day
+
+    func test_lighterDay_reachesTheInput() {
+        var input = sources(checklist())
+        input.lighterDay = .lateShift
+        XCTAssertEqual(NowInputEngine.input(input).lighterDay, .lateShift)
+    }
 }
