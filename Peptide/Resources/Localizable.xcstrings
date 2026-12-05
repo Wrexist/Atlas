@@ -7056,16 +7056,6 @@
         }
       }
     },
-    "Bed at %@. Start winding down now.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du lägger dig %@. Börja varva ner nu."
-          }
-        }
-      }
-    },
     "Bed tonight": {
       "localizations": {
         "sv": {
@@ -7082,16 +7072,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läggtiden före ett pass planeras så att du får så här mycket."
-          }
-        }
-      }
-    },
-    "Bedtime in 30 min": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Läggdags om 30 min"
           }
         }
       }
@@ -7825,6 +7805,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ledig"
+          }
+        }
+      }
+    },
+    "Daylight today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagsljus i dag"
           }
         }
       }
@@ -8791,12 +8781,12 @@
         }
       }
     },
-    "Let Atlas read breathing rate, blood oxygen and the rest of your overnight vitals": {
+    "Let Atlas read your overnight vitals and time in daylight": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låt Atlas läsa andningsfrekvens, syremättnad och resten av dina vitalvärden från natten"
+            "value": "Låt Atlas läsa dina vitalvärden från natten och tid i dagsljus"
           }
         }
       }
@@ -9493,26 +9483,6 @@
         }
       }
     },
-    "Open fridge": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna kylskåpet"
-          }
-        }
-      }
-    },
-    "Open summary": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna sammanfattningen"
-          }
-        }
-      }
-    },
     "Opens a keypad to type the weight and reps": {
       "localizations": {
         "sv": {
@@ -9933,12 +9903,12 @@
         }
       }
     },
-    "Remind me 30 min before": {
+    "Regularity": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Påminn mig 30 min innan"
+            "value": "Regelbundenhet"
           }
         }
       }
@@ -10196,6 +10166,16 @@
         }
       }
     },
+    "Same state 24 h apart, of 100": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma läge 24 h senare, av 100"
+          }
+        }
+      }
+    },
     "Saturated fat": {
       "localizations": {
         "sv": {
@@ -10307,6 +10287,26 @@
         }
       }
     },
+    "Sleep and rhythm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn och dygnsrytm"
+          }
+        }
+      }
+    },
+    "Sleep score %lld, latest night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng %lld, senaste natten"
+          }
+        }
+      }
+    },
     "Sleep you need": {
       "localizations": {
         "sv": {
@@ -10387,6 +10387,16 @@
         }
       }
     },
+    "Week avg %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckosnitt %@"
+          }
+        }
+      }
+    },
     "Weekly prep counts the lunch boxes your workdays need": {
       "localizations": {
         "sv": {
@@ -10443,26 +10453,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jobb i morgon %@"
-          }
-        }
-      }
-    },
-    "You fall asleep around %@ before days off.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du somnar runt %@ före lediga dagar."
-          }
-        }
-      }
-    },
-    "You fall asleep around %@ before workdays.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du somnar runt %@ före arbetsdagar."
           }
         }
       }
@@ -59576,6 +59566,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sortera recept"
+          }
+        }
+      }
+    },
+    "Score": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poäng"
+          }
+        }
+      }
+    },
+    "%@ efficiency": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ effektivitet"
+          }
+        }
+      }
+    },
+    "Bed at %@. Start winding down now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du lägger dig %@. Börja varva ner nu."
+          }
+        }
+      }
+    },
+    "Bedtime in 30 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags om 30 min"
+          }
+        }
+      }
+    },
+    "Open fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna kylskåpet"
+          }
+        }
+      }
+    },
+    "Open summary": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna sammanfattningen"
+          }
+        }
+      }
+    },
+    "Remind me 30 min before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig 30 min innan"
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före lediga dagar."
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före arbetsdagar."
           }
         }
       }

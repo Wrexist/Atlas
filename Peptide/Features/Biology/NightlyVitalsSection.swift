@@ -65,7 +65,7 @@ struct NightlyVitalsSection: View {
             } else {
                 HStack(alignment: .center, spacing: Spacing.lg) {
                     VitalsBodyFigure(summary: summary)
-                        .frame(width: 112)
+                        .frame(width: 128)
                     text
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
