@@ -1,0 +1,88 @@
+import XCTest
+@testable import Peptide
+
+final class SleepRegularityEngineTests: XCTestCase {
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// 2025-10-10 00:00 UTC.
+    private let dayZero = Date(timeIntervalSince1970: 1_760_054_400)
+
+    /// A night from `bed` hours on `day − 1` (24 = midnight) to `wake` hours on `day`.
+    private func night(day: Int, bed: Double = 23, wake: Double = 7) -> SleepScoreEngine.Night {
+        let start = dayZero.addingTimeInterval(Double(day - 1) * 86_400 + bed * 3600)
+        let end = dayZero.addingTimeInterval(Double(day) * 86_400 + wake * 3600)
+        let asleep = end.timeIntervalSince(start)
+        return SleepScoreEngine.Night(start: start, end: end, deep: 0, core: asleep, rem: 0, unspecified: 0, awake: 0)
+    }
+
+    func test_index_identicalNights_isPerfect() {
+        let nights = (1...8).map { night(day: $0) }
+
+        XCTAssertEqual(SleepRegularityEngine.index(nights: nights, calendar: utc), 100)
+    }
+
+    func test_index_alternatingSchedule_scoresLowerThanSteady() throws {
+        let steady = (1...8).map { night(day: $0) }
+        let shifting = (1...8).map { $0.isMultiple(of: 2) ? night(day: $0, bed: 27, wake: 11) : night(day: $0) }
+
+        let steadyIndex = try XCTUnwrap(SleepRegularityEngine.index(nights: steady, calendar: utc))
+        let shiftingIndex = try XCTUnwrap(SleepRegularityEngine.index(nights: shifting, calendar: utc))
+
+        XCTAssertLessThan(shiftingIndex, steadyIndex)
+        // Four of the eight asleep hours move each day: 2 × 4 h of 24 h disagree.
+        XCTAssertEqual(shiftingIndex, 33)
+    }
+
+    func test_index_missingNight_isSkippedNotCountedAsAwake() {
+        let nights = (1...9).filter { $0 != 5 }.map { night(day: $0) }
+
+        XCTAssertEqual(SleepRegularityEngine.index(nights: nights, calendar: utc), 100)
+    }
+
+    func test_index_tooFewDayPairs_isNil() {
+        let nights = (1...4).map { night(day: $0) }
+
+        XCTAssertNil(SleepRegularityEngine.index(nights: nights, calendar: utc))
+    }
+}
+
+final class DaylightEngineTests: XCTestCase {
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private let dayZero = Date(timeIntervalSince1970: 1_760_054_400)
+
+    private func day(_ index: Int) -> Date { dayZero.addingTimeInterval(Double(index) * 86_400) }
+
+    func test_summary_todayAndAverageOfThePriorWeek() throws {
+        let daily = (0...8).map { (date: day($0), value: Double($0 * 10)) }
+
+        let summary = try XCTUnwrap(DaylightEngine.summary(daily: daily, now: day(8).addingTimeInterval(15 * 3600), calendar: utc))
+
+        XCTAssertEqual(summary.today, 80)
+        // Days 1…7: 10…70, mean 40. Day 0 falls outside the week.
+        XCTAssertEqual(try XCTUnwrap(summary.weekAverage), 40, accuracy: 0.0001)
+    }
+
+    func test_summary_nothingYetToday_isZeroNotMissing() throws {
+        let daily = [(date: day(3), value: 45.0)]
+
+        let summary = try XCTUnwrap(DaylightEngine.summary(daily: daily, now: day(4).addingTimeInterval(8 * 3600), calendar: utc))
+
+        XCTAssertEqual(summary.today, 0)
+        XCTAssertEqual(summary.weekAverage, 45)
+    }
+
+    func test_summary_noReadings_isNil() {
+        XCTAssertNil(DaylightEngine.summary(daily: [], now: day(1), calendar: utc))
+    }
+}

@@ -4,7 +4,8 @@ import SwiftUI
 /// where each of last night's vitals comes from: the heart (resting HR,
 /// HRV), the lungs (breathing rate, breathing disturbances) and the wrist
 /// Apple Watch sits on (blood oxygen, temperature). A glow is green when
-/// its vitals sat inside the user's normal and amber when one didn't.
+/// its vitals sat inside the user's normal, amber when one didn't, and
+/// grey while any of them is still learning its range.
 ///
 /// The heart glow beats at last night's resting rate and the lungs swell
 /// at last night's breathing rate: a picture of the night's averages, not
@@ -17,7 +18,8 @@ struct VitalsBodyFigure: View {
     /// Artwork pixels on the 1024 × 1536 canvas. The figure faces the
     /// viewer, so its left side (heart, watch wrist) is on the right.
     enum Spot: CaseIterable {
-        case heart, lungs, wrist
+        // Drawn in this order, so the heart sits over the lungs.
+        case lungs, heart, wrist
 
         var metrics: [NightlyVitalsEngine.Metric] {
             switch self {
@@ -29,8 +31,8 @@ struct VitalsBodyFigure: View {
 
         var centres: [CGPoint] {
             switch self {
-            case .heart: [CGPoint(x: 548, y: 352)]
-            case .lungs: [CGPoint(x: 452, y: 330), CGPoint(x: 584, y: 318)]
+            case .heart: [CGPoint(x: 536, y: 376)]
+            case .lungs: [CGPoint(x: 446, y: 346), CGPoint(x: 574, y: 346)]
             case .wrist: [CGPoint(x: 762, y: 660)]
             }
         }
@@ -38,9 +40,9 @@ struct VitalsBodyFigure: View {
         /// Glow radius as a share of the figure's width.
         var radius: CGFloat {
             switch self {
-            case .heart: 0.075
-            case .lungs: 0.085
-            case .wrist: 0.06
+            case .heart: 0.09
+            case .lungs: 0.12
+            case .wrist: 0.08
             }
         }
     }
@@ -100,7 +102,8 @@ struct VitalsBodyFigure: View {
     private func color(for spot: Spot) -> Color {
         let vitals = summary.vitals.filter { spot.metrics.contains($0.metric) }
         if vitals.contains(where: \.status.isOutOfRange) { return AppColor.warning }
-        if vitals.allSatisfy({ if case .calibrating = $0.status { true } else { false } }) { return AppColor.textTertiary }
+        // Green only once every vital behind the spot has a normal range.
+        if vitals.contains(where: { if case .calibrating = $0.status { true } else { false } }) { return AppColor.textTertiary }
         return AppColor.success
     }
 

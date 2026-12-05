@@ -43,7 +43,7 @@ final class HealthKitService {
     /// steps (the home health summary and Biological Age), sleep,
     /// sleeping wrist temperature (the Biology sleep card), and breathing
     /// rate, blood oxygen and breathing disturbances (Biology's
-    /// last-night vitals).
+    /// last-night vitals), and time in daylight (the sleep card's rhythm).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -58,6 +58,7 @@ final class HealthKitService {
             HKQuantityType(.respiratoryRate),
             HKQuantityType(.oxygenSaturation),
             HKQuantityType(.appleSleepingBreathingDisturbances),
+            HKQuantityType(.timeInDaylight),
         ]
     }
 
@@ -904,6 +905,18 @@ final class HealthKitService {
     }
 
     // MARK: - Activity
+
+    /// Minutes in daylight per day that has any, as Apple Watch measures
+    /// it from its ambient light sensor.
+    func dailyDaylightMinutes(days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(
+            type: .timeInDaylight,
+            unit: .minute(),
+            days: days,
+            options: .cumulativeSum,
+            extract: { $0.sumQuantity() }
+        )
+    }
 
     /// Total steps per day that has any, over the past `days`.
     func dailySteps(days: Int) async -> [(date: Date, value: Double)] {

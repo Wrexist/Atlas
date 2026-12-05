@@ -151,4 +151,20 @@ final class SleepInsightsEngineTests: XCTestCase {
         XCTAssertEqual(parts.hour, 0)
         XCTAssertEqual(parts.minute, 30)
     }
+
+    func test_insights_latestScoreIsTheNewestNightsSleepScore() throws {
+        let nights = [night(day: 0, hours: 5), night(day: 1, hours: 5), night(day: 2, hours: 8)]
+
+        let result = try XCTUnwrap(insights(nights))
+
+        XCTAssertEqual(result.latestScore, SleepScoreEngine.score(nights[2], targetHours: 8))
+    }
+
+    func test_insights_regularity_needsAWeekOfNights() throws {
+        let fewer = try XCTUnwrap(insights((0..<3).map { night(day: $0) }))
+        let week = try XCTUnwrap(insights((0..<8).map { night(day: $0) }))
+
+        XCTAssertNil(fewer.regularity)
+        XCTAssertEqual(week.regularity, 100)
+    }
 }

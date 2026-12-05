@@ -1,21 +1,23 @@
 import SwiftUI
 
-/// "Sleep" on the Biology tab: the last two weeks of nights from Apple
-/// Health, reduced by `SleepInsightsEngine` to duration, efficiency,
-/// stages, the regularity of bedtime and wake time, and sleep debt.
+/// "Sleep and rhythm" on the Biology tab: the last two weeks of nights
+/// from Apple Health, reduced by `SleepInsightsEngine` to the newest
+/// night's score, duration, stages, bed and wake times, the Sleep
+/// Regularity Index and sleep debt, plus today's daylight.
 /// The parent shows it only once `load()` finds at least
 /// `SleepInsightsEngine.minNights` nights, so a new user never sees a
 /// card of dashes. Wrist temperature lives with the other overnight
 /// vitals in `NightlyVitalsSection`.
 struct SleepInsightsSection: View {
     let insights: SleepInsightsEngine.Insights
+    var daylight: DaylightEngine.Summary?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
-                title: "Sleep",
+                title: "Sleep and rhythm",
                 subtitle: "Last \(insights.nightCount) nights from Apple Health"
             )
             GlassCard {
@@ -40,6 +42,14 @@ struct SleepInsightsSection: View {
         return SleepInsightsEngine.insights(nights: nights, targetHours: targetHours, calendar: .current)
     }
 
+    /// Today's daylight against the past week, or nil without readings.
+    static func loadDaylight() async -> DaylightEngine.Summary? {
+        let daily = await HealthKitService.shared.dailyDaylightMinutes(days: DaylightEngine.readDays)
+        return DaylightEngine.summary(daily: daily, now: .now, calendar: .current)
+    }
+
+    static let demoDaylight = DaylightEngine.Summary(today: 38, weekAverage: 52)
+
     /// Two weeks of short, uneven nights for the screenshot demo.
     static let demoInsights = SleepInsightsEngine.Insights(
         nightCount: 14,
@@ -50,44 +60,46 @@ struct SleepInsightsSection: View {
         averageWake: 6 * 60 + 57,
         bedtimeSpread: 70,
         wakeSpread: 104,
-        sleepDebt: 17 * 3600 + 21 * 60
+        sleepDebt: 17 * 3600 + 21 * 60,
+        latestScore: 74,
+        regularity: 71
     )
 
     // MARK: - Rows
 
+    /// The newest night's score on a raised ring, beside the fortnight's
+    /// average asleep and efficiency.
     private func summary(_ insights: SleepInsightsEngine.Insights) -> some View {
-        let asleep = VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(Self.duration(insights.averageAsleep))
-                .font(AppFont.scaled(28, weight: .light, relativeTo: .title1))
+        let ring = MetricRing(
+            progress: Double(insights.latestScore) / 100,
+            diameter: 72,
+            strokeWidth: 8,
+            gradient: [AppColor.ringSleepStart, AppColor.ringSleepEnd],
+            appearAnimated: true,
+            raised: true
+        ) {
+            Text("\(insights.latestScore)")
+                .font(AppFont.scaled(20, weight: .semibold))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
-            Text("Average asleep")
+        }
+        let text = VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text("Sleep score, latest night")
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
+            Text(Self.duration(insights.averageAsleep))
+                .font(AppFont.scaled(24, weight: .light))
+                .foregroundStyle(AppColor.textPrimary)
+                .monospacedDigit()
+            Text("Average asleep, \(insights.efficiency.formatted(.percent.precision(.fractionLength(0)))) efficiency")
+                .font(AppFont.scaled(13))
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        let efficiency = Text(insights.efficiency.formatted(.percent.precision(.fractionLength(0))))
-            .font(AppFont.scaled(20, weight: .semibold))
-            .foregroundStyle(AppColor.textPrimary)
-            .monospacedDigit()
-        let efficiencyLabel = Text("Efficiency")
-            .font(AppFont.scaled(13))
-            .foregroundStyle(AppColor.textSecondary)
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                asleep
-                Spacer()
-                VStack(alignment: .trailing, spacing: Spacing.xxs) {
-                    efficiency
-                    efficiencyLabel
-                }
-            }
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                asleep
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    efficiency
-                    efficiencyLabel
-                }
-            }
+        return HStack(alignment: .center, spacing: Spacing.lg) {
+            if !dynamicTypeSize.isAccessibilitySize { ring }
+            text
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
     }
@@ -171,6 +183,24 @@ struct SleepInsightsSection: View {
                     tint: AppColor.accentPrimary,
                     footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
                 )
+                if let regularity = insights.regularity {
+                    StatTile(
+                        label: "Regularity",
+                        value: "\(regularity)",
+                        icon: "repeat",
+                        tint: AppColor.accentPrimary,
+                        footnote: String(localized: "Same state 24 h apart, of 100")
+                    )
+                }
+                if let daylight {
+                    StatTile(
+                        label: "Daylight today",
+                        value: Self.minutes(daylight.today),
+                        icon: "sun.max.fill",
+                        tint: AppColor.accentPrimary,
+                        footnote: daylight.weekAverage.map { String(localized: "Week avg \(Self.minutes($0))") }
+                    )
+                }
             }
             // Full width under the pair, so two columns never leave one
             // tile hanging alone on its row.

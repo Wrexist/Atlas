@@ -32,6 +32,10 @@ enum SleepInsightsEngine {
         let wakeSpread: Double
         /// Shortfall against the target over the last `debtWindow` nights.
         let sleepDebt: TimeInterval
+        /// The newest night's 0…100 score, the Watch's Sleep Score.
+        let latestScore: Int
+        /// Sleep Regularity Index, 0…100; nil until enough day pairs.
+        let regularity: Int?
 
         var consistency: Consistency {
             let spread = max(bedtimeSpread, wakeSpread)
@@ -71,7 +75,9 @@ enum SleepInsightsEngine {
             averageWake: mean(wakes),
             bedtimeSpread: standardDeviation(bedtimes),
             wakeSpread: standardDeviation(wakes),
-            sleepDebt: asleep.suffix(debtWindow).reduce(0) { $0 + max(0, target - $1) }
+            sleepDebt: asleep.suffix(debtWindow).reduce(0) { $0 + max(0, target - $1) },
+            latestScore: recent.last.map { SleepScoreEngine.score($0, targetHours: targetHours) } ?? 0,
+            regularity: SleepRegularityEngine.index(nights: recent, calendar: calendar)
         )
     }
 

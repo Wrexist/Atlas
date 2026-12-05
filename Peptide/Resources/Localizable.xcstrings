@@ -7016,6 +7016,16 @@
         }
       }
     },
+    "Average asleep, %@ efficiency": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt sömn, %@ effektivitet"
+          }
+        }
+      }
+    },
     "Awful": {
       "localizations": {
         "sv": {
@@ -7795,6 +7805,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ledig"
+          }
+        }
+      }
+    },
+    "Daylight today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagsljus i dag"
           }
         }
       }
@@ -8761,12 +8781,12 @@
         }
       }
     },
-    "Let Atlas read breathing rate, blood oxygen and the rest of your overnight vitals": {
+    "Let Atlas read your overnight vitals and time in daylight": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låt Atlas läsa andningsfrekvens, syremättnad och resten av dina vitalvärden från natten"
+            "value": "Låt Atlas läsa dina vitalvärden från natten och tid i dagsljus"
           }
         }
       }
@@ -9883,6 +9903,16 @@
         }
       }
     },
+    "Regularity": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regelbundenhet"
+          }
+        }
+      }
+    },
     "Reminders move to these times when they are free.": {
       "localizations": {
         "sv": {
@@ -10136,6 +10166,16 @@
         }
       }
     },
+    "Same state 24 h apart, of 100": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma läge 24 h senare, av 100"
+          }
+        }
+      }
+    },
     "Saturated fat": {
       "localizations": {
         "sv": {
@@ -10247,6 +10287,26 @@
         }
       }
     },
+    "Sleep and rhythm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn och dygnsrytm"
+          }
+        }
+      }
+    },
+    "Sleep score, latest night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng, senaste natten"
+          }
+        }
+      }
+    },
     "Sleep you need": {
       "localizations": {
         "sv": {
@@ -10323,6 +10383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Från att du vaknar tills du går"
+          }
+        }
+      }
+    },
+    "Week avg %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckosnitt %@"
           }
         }
       }

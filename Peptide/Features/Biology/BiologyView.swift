@@ -30,6 +30,7 @@ struct BiologyView: View {
     @State private var foregroundRefreshID = 0
     @State private var sleepInsights: SleepInsightsEngine.Insights?
     @State private var nightlyVitals: NightlyVitalsEngine.Summary?
+    @State private var daylight: DaylightEngine.Summary?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -88,7 +89,7 @@ struct BiologyView: View {
                     )
 
                     if let sleepInsights {
-                        SleepInsightsSection(insights: sleepInsights)
+                        SleepInsightsSection(insights: sleepInsights, daylight: daylight)
                         .transition(.opacity)
                     }
 
@@ -204,12 +205,14 @@ struct BiologyView: View {
             let isDemo = ScreenshotMode.shared.isEnabled
             let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load()
             let vitals = isDemo ? NightlyVitalsSection.demoSummary : await NightlyVitalsSection.load()
+            let light = isDemo ? SleepInsightsSection.demoDaylight : await SleepInsightsSection.loadDaylight()
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
             AppAnimation.with(AppAnimation.springSmooth) {
                 sleepInsights = next
                 nightlyVitals = vitals
+                daylight = light
             }
         }
     }
@@ -236,7 +239,7 @@ struct BiologyView: View {
                 GlassEntryRow(
                     icon: "heart.text.square.fill",
                     title: "Allow new Health data",
-                    subtitle: Text("Let Atlas read breathing rate, blood oxygen and the rest of your overnight vitals"),
+                    subtitle: Text("Let Atlas read your overnight vitals and time in daylight"),
                     action: requestNewHealthTypes
                 )
                 .accessibilityHint("Asks Apple Health for access to your overnight vitals")
