@@ -148,6 +148,8 @@ struct WeeklySummaryDetailView: View {
                     footnote: String(localized: "\(summary.keyStats.dosesCompleted) of \(summary.keyStats.dosesTotal) doses"),
                     size: .large
                 )
+            }
+            if summary.keyStats.dosesTotal > 0, summary.keyStats.currentStreak > 0 {
                 StatTile(
                     label: "Dose streak",
                     value: "\(summary.keyStats.currentStreak)",

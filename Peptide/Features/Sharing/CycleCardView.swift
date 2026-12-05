@@ -269,12 +269,16 @@ struct CycleCardView: View {
 
     /// One list for both layouts, so a label can't be localized in one
     /// and left as an English literal in the other.
+    /// The streak is left out at zero rather than shown as "0 days".
     private var stats: [Stat] {
-        [
+        var stats = [
             Stat(value: "\(model.dosesLogged)", label: String(localized: "Doses logged")),
             Stat(value: "\(model.adherencePercent)%", label: String(localized: "Adherence")),
-            Stat(value: model.streakValue, label: model.streakTitle, trailingSymbol: "flame.fill"),
         ]
+        if let streak = model.streakValue {
+            stats.append(Stat(value: streak, label: model.streakTitle, trailingSymbol: "flame.fill"))
+        }
+        return stats
     }
 
     private var statsRow: some View {
@@ -286,7 +290,7 @@ struct CycleCardView: View {
         .padding(.top, metrics.statsTop)
     }
 
-    /// Landscape: the same three stats as full-width rows, label left and
+    /// Landscape: the same stats as full-width rows, label left and
     /// figure right, so the right-hand column reads as a scoreboard.
     private var statsColumn: some View {
         VStack(spacing: 12) {

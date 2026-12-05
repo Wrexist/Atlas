@@ -262,6 +262,16 @@
         }
       }
     },
+    "Watermark: Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vattenstämpel: Atlas."
+          }
+        }
+      }
+    },
     "%lld days done": {
       "localizations": {
         "sv": {
