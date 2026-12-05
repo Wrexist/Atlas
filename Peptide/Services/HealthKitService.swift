@@ -755,6 +755,34 @@ final class HealthKitService {
         await dailyQuantity(type: type, unit: unit, days: days, options: .discreteAverage, extract: { $0.averageQuantity() })
     }
 
+    // MARK: - Nightly vitals summary
+
+    /// The newest night from Apple Health, or nil when no vital has a
+    /// reading from last night or the one before.
+    func nightlyVitals(now: Date = .now) async -> NightlyVitalsEngine.Summary? {
+        let days = NightlyVitalsEngine.readDays
+        let calendar = Calendar.current
+        async let segments = sleepSegments(nights: days)
+        async let hrv = hrvReadings(days: days)
+        async let breathing = respiratoryRateReadings(days: days)
+        async let oxygen = oxygenSaturationReadings(days: days)
+        async let temperature = sleepingWristTemperatures(days: days)
+        async let disturbances = breathingDisturbanceReadings(days: days)
+        async let restingHeartRate = dailyRestingHeartRate(days: days)
+
+        let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
+        let restingByDay = await restingHeartRate.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
+            .hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
+            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar),
+            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar),
+            .wristTemperature: NightlyVitalsEngine.perWakeDay(await temperature, calendar: calendar),
+            .breathingDisturbances: NightlyVitalsEngine.perWakeDay(await disturbances, calendar: calendar),
+        ]
+        return NightlyVitalsEngine.summary(nightly: nightly, now: now, calendar: calendar)
+    }
+
     // MARK: - Wrist temperature
 
     /// Apple Watch's nightly wrist temperature readings over the last

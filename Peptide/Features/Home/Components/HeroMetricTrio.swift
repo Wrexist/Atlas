@@ -144,6 +144,7 @@ struct HeroMetricTrio: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.96))
         .accessibilityLabel(value.accessibilityLabel(for: kind))
+        .accessibilityIdentifier(kind == .recovery ? "hero-ring-recovery" : "hero-ring-sleep")
     }
 
     private func workoutsTile(done: Int, target: Int) -> some View {
@@ -378,7 +379,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         recovery: .percent(0.78),
         sleep: .percent(0.86),
         healthConnected: true,
-        recoveryComponents: .init(hrv: 0.82, sleep: 0.86, rhr: 0.66),
+        recoveryComponents: .init(hrv: 0.82, sleep: 0.86, rhr: 0.66, strainSignals: [.respiratoryRate]),
         lastSleepHours: 6.9
     )
 
@@ -406,6 +407,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         async let recentRHR  = kit.averageRestingHeartRate(days: 3)
         async let baseRHR    = kit.averageRestingHeartRate(days: 30)
         async let sleepHours = kit.lastNightSleepHours()
+        async let vitals = kit.nightlyVitals()
 
         let inputs = await RecoveryScoreEngine.Inputs(
             recentHRV: recentHRV,
@@ -413,7 +415,8 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             recentRHR: recentRHR,
             baselineRHR: baseRHR,
             lastSleepHours: sleepHours,
-            sleepTargetHours: sleepTargetHours
+            sleepTargetHours: sleepTargetHours,
+            strainSignals: vitals?.strainSignals ?? []
         )
 
         let recoveryScore = RecoveryScoreEngine.score(inputs: inputs)

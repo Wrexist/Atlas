@@ -115,35 +115,6 @@ struct NightlyVitalsSection: View {
             .init(metric: .breathingDisturbances, value: 4.2, range: 0...7.6, median: 4.6, status: .typical),
         ]
     )
-
-    // MARK: - Loading
-
-    /// The newest night from Apple Health, or nil when no vital has a
-    /// reading from last night or the one before.
-    static func load(now: Date = .now) async -> NightlyVitalsEngine.Summary? {
-        let health = HealthKitService.shared
-        let days = NightlyVitalsEngine.readDays
-        let calendar = Calendar.current
-        async let segments = health.sleepSegments(nights: days)
-        async let hrv = health.hrvReadings(days: days)
-        async let breathing = health.respiratoryRateReadings(days: days)
-        async let oxygen = health.oxygenSaturationReadings(days: days)
-        async let temperature = health.sleepingWristTemperatures(days: days)
-        async let disturbances = health.breathingDisturbanceReadings(days: days)
-        async let restingHeartRate = health.dailyRestingHeartRate(days: days)
-
-        let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
-        let restingByDay = await restingHeartRate.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
-        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
-            .restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
-            .hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
-            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar),
-            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar),
-            .wristTemperature: NightlyVitalsEngine.perWakeDay(await temperature, calendar: calendar),
-            .breathingDisturbances: NightlyVitalsEngine.perWakeDay(await disturbances, calendar: calendar),
-        ]
-        return NightlyVitalsEngine.summary(nightly: nightly, now: now, calendar: calendar)
-    }
 }
 
 // MARK: - Row

@@ -36,6 +36,10 @@ enum RecoveryScoreEngine {
         let hrv: Double?                        // 0…1, nil = no data
         let sleep: Double?                      // 0…1
         let rhr: Double?                        // 0…1
+        /// Overnight vitals outside the user's own range that pulled the
+        /// score down (breathing rate, wrist temperature, blood oxygen,
+        /// breathing disturbances).
+        var strainSignals: [NightlyVitalsEngine.Metric] = []
     }
 
     struct Inputs: Equatable, Sendable {
@@ -54,6 +58,8 @@ enum RecoveryScoreEngine {
         /// Optional override of the sleep target. Defaults to
         /// `defaultSleepTargetHours`.
         let sleepTargetHours: Double
+        /// `NightlyVitalsEngine.Summary.strainSignals` for last night.
+        let strainSignals: [NightlyVitalsEngine.Metric]
 
         init(
             recentHRV: Double? = nil,
@@ -61,7 +67,8 @@ enum RecoveryScoreEngine {
             recentRHR: Double? = nil,
             baselineRHR: Double? = nil,
             lastSleepHours: Double? = nil,
-            sleepTargetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours
+            sleepTargetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours,
+            strainSignals: [NightlyVitalsEngine.Metric] = []
         ) {
             self.recentHRV = recentHRV
             self.baselineHRV = baselineHRV
@@ -69,6 +76,7 @@ enum RecoveryScoreEngine {
             self.baselineRHR = baselineRHR
             self.lastSleepHours = lastSleepHours
             self.sleepTargetHours = sleepTargetHours
+            self.strainSignals = strainSignals
         }
     }
 
@@ -97,6 +105,13 @@ enum RecoveryScoreEngine {
     private static let rhrFloor: Double = 0.85    // 15% lower than baseline → score 1.0
     private static let rhrCeiling: Double = 1.15  // 15% higher than baseline → score 0.0
 
+    /// Each overnight vital outside the user's range takes this share off
+    /// the score, up to `maxStrainPenalty`. Mild on purpose: one high
+    /// breathing rate is a hint (a warm room, a late meal), while two or
+    /// three together are how a cold or overreaching shows up first.
+    static let strainPenaltyPerSignal: Double = 0.05
+    static let maxStrainPenalty: Double = 0.15
+
     // MARK: - Public
 
     static func score(inputs: Inputs) -> Score? {
@@ -106,6 +121,7 @@ enum RecoveryScoreEngine {
 
         let weighted = weightedAverage(hrv: hrv, sleep: sleep, rhr: rhr)
         guard let weighted else { return nil }   // no inputs at all
+        let penalty = min(maxStrainPenalty, strainPenaltyPerSignal * Double(inputs.strainSignals.count))
 
         // Only treat as partial when the user is missing one of the
         // two cardio signals (HRV / RHR). A nil sleep is common —
@@ -116,8 +132,8 @@ enum RecoveryScoreEngine {
         // they can see the upgrade nudge.
         let isPartial = (hrv == nil) || (rhr == nil)
         return Score(
-            value: Int((weighted * 100).rounded()),
-            components: Components(hrv: hrv, sleep: sleep, rhr: rhr),
+            value: Int((weighted * (1 - penalty) * 100).rounded()),
+            components: Components(hrv: hrv, sleep: sleep, rhr: rhr, strainSignals: inputs.strainSignals),
             isPartialData: isPartial
         )
     }

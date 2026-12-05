@@ -3474,6 +3474,7 @@ final class DataStore {
         async let recentRHR = kit.averageRestingHeartRate(days: 3)
         async let baseRHR = kit.averageRestingHeartRate(days: 30)
         async let segments = kit.recentSleepSegments()
+        async let nightlyVitals = kit.nightlyVitals()
         // The Watch labels these "Resting" / "HRV" like the iPhone, so it
         // shows the same latest daily reading; the 3-day means above feed
         // Recovery only.
@@ -3495,7 +3496,8 @@ final class DataStore {
             recentRHR: rhr,
             baselineRHR: rhrBaseline,
             lastSleepHours: sleepHours,
-            sleepTargetHours: sleepTargetHours
+            sleepTargetHours: sleepTargetHours,
+            strainSignals: await nightlyVitals?.strainSignals ?? []
         ))
         let sleep = night.map { night in
             WatchSleepSnapshot(
