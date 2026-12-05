@@ -174,8 +174,9 @@ enum NowActionEngine {
         }
         if !input.checkedIn {
             let planned = input.weighInMinute
-            // Due through the morning; after that it waits at the end.
-            if now < morningEnd {
+            // Due through the morning, or an hour past a late wake's
+            // check-in; after that it waits at the end.
+            if now < max(morningEnd, planned + windowGraceMinutes) {
                 add(.checkIn, planned: planned, dueFrom: planned - leadMinutes)
             } else {
                 add(.checkIn, planned: nil, dueFrom: .max)

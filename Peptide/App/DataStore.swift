@@ -33,6 +33,11 @@ final class DataStore {
     @ObservationIgnored private var customPeptidesReadable = true
     /// When the work hours last learned from the user's logs.
     @ObservationIgnored private var lastWorkLearning: Date?
+    /// When the user woke today, from Health's sleep; the Now card's
+    /// morning follows a late wake. Moving it re-plans Today and the widget.
+    private(set) var todayWake: Date? {
+        didSet { revision &+= 1 }
+    }
 
     /// Observable counterpart to the private `cacheVersion`. Views key
     /// `.task(id:)` / `.onChange(of:)` off this to recompute a derived
@@ -3822,6 +3827,19 @@ final class DataStore {
         lastHealthRefresh = now
         Task { await refreshWatchVitals() }
         Task { await importHealthWeights() }
+        Task { await refreshTodayWake(now: now) }
+    }
+
+    /// Re-read with the other Health pulls: a brief wake at 3 is today's
+    /// longest sleep only until the real night lands.
+    private func refreshTodayWake(now: Date) async {
+        guard profile.healthConnected else { return }
+        let calendar = Calendar.current
+        let segments = await HealthKitService.shared.sleepSegments(nights: 1)
+        let wake = NowInputEngine.wake(on: now, nights: SleepScoreEngine.nights(from: segments, calendar: calendar), calendar: calendar)
+        guard wake != todayWake else { return }
+        todayWake = wake
+        NowWidgetPublisher.shared.setNeedsRefresh(from: self)
     }
 
     /// Pull-to-refresh. Lands pending edits first, so the reload can't

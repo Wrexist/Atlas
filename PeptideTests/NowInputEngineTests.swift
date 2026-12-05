@@ -259,4 +259,67 @@ final class NowInputEngineTests: XCTestCase {
         input.deloadAheadWeek = 6
         XCTAssertNil(NowInputEngine.input(input).deloadAheadWeek)
     }
+
+    // MARK: - Wake
+
+    private func wokeAt(_ minute: Int?) -> NowActionEngine.Input {
+        var input = sources(checklist())
+        input.wakeMinute = minute
+        return NowInputEngine.input(input)
+    }
+
+    func test_lateWake_movesWeighInAndBreakfastAfterIt() {
+        let result = wokeAt(10 * 60 + 30)
+        XCTAssertEqual(result.weighInMinute, 10 * 60 + 40)
+        // The plan's hour between weigh-in and breakfast is kept.
+        XCTAssertEqual(result.mealMinutes[.breakfast], 11 * 60 + 40)
+        XCTAssertEqual(result.mealMinutes[.lunch], 12 * 60 + 30)
+    }
+
+    func test_earlyWake_keepsTheClock() {
+        let result = wokeAt(6 * 60 + 15)
+        XCTAssertEqual(result.weighInMinute, 7 * 60 + 30)
+        XCTAssertEqual(result.mealMinutes[.breakfast], 8 * 60 + 30)
+    }
+
+    func test_noWake_keepsTheClock() {
+        let result = wokeAt(nil)
+        XCTAssertEqual(result.weighInMinute, 7 * 60 + 30)
+        XCTAssertEqual(result.mealMinutes[.breakfast], 8 * 60 + 30)
+    }
+
+    func test_wakeAfterLunchTime_keepsTheClock() {
+        let result = wokeAt(14 * 60)
+        XCTAssertEqual(result.weighInMinute, 7 * 60 + 30)
+        XCTAssertEqual(result.mealMinutes[.breakfast], 8 * 60 + 30)
+    }
+
+    func test_lateWake_breakfastPlannedBeforeWeighIn_getsTheDefaultGap() {
+        let result = NowInputEngine.morningMinutes(weighIn: 9 * 60, breakfast: 8 * 60, lunch: 13 * 60, wake: 10 * 60)
+        XCTAssertEqual(result.weighIn, 10 * 60 + 10)
+        XCTAssertEqual(result.breakfast, 10 * 60 + 10 + NowInputEngine.defaultBreakfastGap)
+    }
+
+    func test_lateWake_longPlannedGap_isCapped() {
+        let result = NowInputEngine.morningMinutes(weighIn: 7 * 60, breakfast: 10 * 60, lunch: 13 * 60, wake: 9 * 60)
+        XCTAssertEqual(result.weighIn, 9 * 60 + 10)
+        XCTAssertEqual(result.breakfast, 9 * 60 + 10 + NowInputEngine.longestBreakfastGap)
+    }
+
+    func test_wakeJustBeforeLunch_breakfastStaysBeforeLunch() {
+        let result = NowInputEngine.morningMinutes(weighIn: 7 * 60 + 30, breakfast: 8 * 60 + 30, lunch: 12 * 60 + 30, wake: 11 * 60 + 50)
+        XCTAssertEqual(result.weighIn, 12 * 60)
+        XCTAssertEqual(result.breakfast, 12 * 60, "Breakfast never comes after lunch")
+    }
+
+    func test_wake_isTheNightEndingToday() {
+        func night(endingOn day: Date, hour: Int) -> SleepScoreEngine.Night {
+            let end = calendar.date(byAdding: .hour, value: hour, to: day) ?? day
+            return SleepScoreEngine.Night(start: end.addingTimeInterval(-8 * 3600), end: end, deep: 0, core: 8 * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+        let nights = [night(endingOn: lastNight, hour: 7), night(endingOn: today, hour: 10)]
+        let wake = NowInputEngine.wake(on: today, nights: nights, calendar: calendar)
+        XCTAssertEqual(wake, calendar.date(byAdding: .hour, value: 10, to: today))
+        XCTAssertNil(NowInputEngine.wake(on: today, nights: Array(nights.prefix(1)), calendar: calendar))
+    }
 }
