@@ -35,6 +35,8 @@ struct LogUsualMealIntent: AppIntent {
                 "There's no usual \(category.displayName.localizedLowercase) yet. Log it in Atlas a few times first.",
                 comment: "Siri response when no meal repeats often enough in this slot."
             )))
+        case .saveFailed:
+            return .result(dialog: "The meal couldn't be saved. Open Atlas and retry.")
         case .notMealTime:
             return .result(dialog: IntentDialog(LocalizedStringResource(
                 "It isn't breakfast, lunch or dinner time right now.",
@@ -43,8 +45,8 @@ struct LogUsualMealIntent: AppIntent {
         }
     }
 
-    /// Copies the slot's usual meal onto now and saves it at once, so
-    /// Siri never confirms a meal that didn't persist.
+    /// Copies the slot's usual meal onto now through the durable meal
+    /// save, so Siri never confirms a meal that didn't persist.
     @MainActor
     static func log(in store: DataStore, at now: Date) -> Resolution {
         let category = MealCategory.auto(for: now)
@@ -52,8 +54,14 @@ struct LogUsualMealIntent: AppIntent {
         guard !store.mealEntries(for: now).contains(where: { $0.category == category }) else {
             return .alreadyLogged(category)
         }
-        let copies = store.repeatMeals(category, from: now)
+        guard let source = store.mealSourceDay(category, for: now) else { return .noUsual(category) }
+        let copies = LifestyleDataLogic.copiedMeals(from: source.day, to: now, category: category, in: store.profile.mealHistory)
         guard !copies.isEmpty else { return .noUsual(category) }
+        do {
+            try store.commitScannedMeals(copies)
+        } catch {
+            return .saveFailed
+        }
         store.flushPendingSave()
         return .logged(
             category,
@@ -67,5 +75,6 @@ struct LogUsualMealIntent: AppIntent {
         case alreadyLogged(MealCategory)
         case noUsual(MealCategory)
         case notMealTime
+        case saveFailed
     }
 }
