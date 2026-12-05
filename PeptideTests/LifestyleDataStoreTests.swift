@@ -299,6 +299,45 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertEqual(entry?.target, 10)
     }
 
+    /// The time a habit is done is kept, so reminders can learn it; a
+    /// day ticked afterwards has no time to keep.
+    func test_toggleHabitEntry_keepsWhenTodaysHabitWasDone() {
+        let store = makeStore()
+        let stretch = Habit(name: "Stretch", iconSymbol: "figure.flexibility", tintHex: 0x6B8AFF)
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 2)
+        store.addHabit(stretch)
+        store.addHabit(water)
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+
+        store.toggleHabitEntry(habitId: stretch.id)
+        store.toggleHabitEntry(habitId: stretch.id, on: yesterday)
+        store.toggleHabitEntry(habitId: water.id)
+        let halfway = store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt
+        store.toggleHabitEntry(habitId: water.id)
+
+        let stretches = store.profile.habitEntries.filter { $0.habitId == stretch.id }
+        XCTAssertNotNil(stretches.first { Calendar.current.isDateInToday($0.date) }?.loggedAt)
+        XCTAssertNil(stretches.first { Calendar.current.isDate($0.date, inSameDayAs: yesterday) }?.loggedAt)
+        XCTAssertNil(halfway, "a count isn't done until it reaches the target")
+        XCTAssertNotNil(store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt)
+    }
+
+    /// Removing one from a finished count drops its done time; setting it
+    /// back to the target today keeps one again.
+    func test_setHabitEntry_belowTarget_clearsDoneTime() {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 2)
+        store.addHabit(water)
+        store.toggleHabitEntry(habitId: water.id)
+        store.toggleHabitEntry(habitId: water.id)
+
+        store.setHabitEntry(habitId: water.id, date: Date(), value: 1)
+        XCTAssertNil(store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt)
+
+        store.setHabitEntry(habitId: water.id, date: Date(), value: 2)
+        XCTAssertNotNil(store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt)
+    }
+
     /// One stray tap on a finished "8/8" used to wipe the day to zero.
     func test_toggleHabitEntry_countAtTarget_keepsTheCount() {
         let store = makeStore()
