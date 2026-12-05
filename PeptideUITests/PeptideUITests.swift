@@ -57,8 +57,8 @@ final class PeptideUITests: XCTestCase {
     /// Taps tabs by position, not title, so the audit runs in any language.
     /// Collects every issue on every tab and names its tab and element: the
     /// default handler stopped at the first one with only its kind, so a
-    /// red nightly run said nothing about what to fix. Issues up to
-    /// `AccessibilityAuditBaseline` are logged; more than that fails.
+    /// red nightly run said nothing about what to fix. Issue kinds already in
+    /// `AccessibilityAuditBaseline` are logged; any other kind fails.
     private func auditAllTabs() throws {
         var issues: [AccessibilityAuditBaseline.Key: [String]] = [:]
         for (index, tab) in Self.tabs.enumerated() {
@@ -66,21 +66,38 @@ final class PeptideUITests: XCTestCase {
             XCTAssertTrue(button.waitForExistence(timeout: 5), "\(tab) tab missing")
             button.tap()
             app.dismissOverlaysIfNeeded()
-            try app.performAccessibilityAudit(
-                for: [.dynamicType, .contrast, .hitRegion, .sufficientElementDescription, .textClipped]
-            ) { issue in
-                let key = AccessibilityAuditBaseline.Key(tab: tab, kind: issue.compactDescription)
-                issues[key, default: []].append("\(Self.describe(issue.element)): \(issue.detailedDescription)")
-                return true
+            var tabIssues: [AccessibilityAuditBaseline.Key: [String]] = [:]
+            try auditWithRetry {
+                tabIssues = [:]
+                try app.performAccessibilityAudit(
+                    for: [.dynamicType, .contrast, .hitRegion, .sufficientElementDescription, .textClipped]
+                ) { issue in
+                    let key = AccessibilityAuditBaseline.Key(tab: tab, kind: issue.compactDescription)
+                    tabIssues[key, default: []].append("\(Self.describe(issue.element)): \(issue.detailedDescription)")
+                    return true
+                }
             }
+            issues.merge(tabIssues) { $0 + $1 }
         }
         let total = issues.values.reduce(0) { $0 + $1.count }
-        print("Accessibility audit: \(total) issue(s) against the baseline")
+        print("Accessibility audit: \(total) issue(s)")
         for (key, found) in issues.sorted(by: { ($0.key.tab, $0.key.kind) < ($1.key.tab, $1.key.kind) }) {
             print("[\(key.tab)] \(key.kind): \(found.count)\n  " + found.joined(separator: "\n  "))
         }
-        let overruns = AccessibilityAuditBaseline.overruns(issues)
-        XCTAssertTrue(overruns.isEmpty, "Accessibility audit issues above baseline:\n" + overruns.joined(separator: "\n"))
+        let newIssues = AccessibilityAuditBaseline.newIssues(issues)
+        XCTAssertTrue(newIssues.isEmpty, "Accessibility audit issues outside the baseline:\n" + newIssues.joined(separator: "\n"))
+    }
+
+    /// The audit gives up with "Audit failed to complete in time" (code -56)
+    /// on a slow CI runner when a tab is busy animating; two of three passes
+    /// hit it on one run of an unchanged build. One more try lets the tab
+    /// settle. A second timeout still fails the test.
+    private func auditWithRetry(_ audit: () throws -> Void) throws {
+        do {
+            try audit()
+        } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
+            try audit()
+        }
     }
 
     private static func describe(_ element: XCUIElement?) -> String {

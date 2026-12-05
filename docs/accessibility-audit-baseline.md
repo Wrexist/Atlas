@@ -6,22 +6,28 @@ five tabs three times: default, Swedish, and at AX-XXXL text size
 since at least 2026-11-04 without naming an element, because the default
 handler stopped at the first issue.
 
-`PeptideUITests/AccessibilityAuditBaseline.swift` now holds a ceiling per
-tab and issue kind. More issues than the ceiling fails the run; the full
-list is printed every run. Fixes only lower a ceiling.
+`PeptideUITests/AccessibilityAuditBaseline.swift` lists the issue kinds each
+tab already had. Any other kind on a tab fails the run, and the full list of
+issues is printed every run. Counts are not pinned: the audit only sees what
+is on screen, and that moves with the time of day (night-only cards on
+Biology) and scroll timing, so the same build gave 79 and 84 issues on two
+runs. Remove a kind once its tab is clean; never add one to get green.
 
-## Starting point (2026-12-05, main da98d58)
+The audit can also stop with "Audit failed to complete in time" on a slow
+runner; each tab gets one retry before that fails the test.
+
+## First full count (2026-12-05, main da98d58, default pass)
 
 | Tab | Contrast | Dynamic Type partial | Dynamic Type none | Text clipped |
 | --- | ---: | ---: | ---: | ---: |
-| Today | 7 | 4 | 1 | 0 |
-| Train | 6 | 10 | 0 | 4 |
+| Today | 7 | 2 | 1 | 0 |
+| Train | 6 | 10 | 0 | 3 |
 | Meals | 7 | 17 | 1 | 1 |
-| Biology | 8 | 6 | 0 | 1 |
+| Biology | 8 | 6 | 0 | 0 |
 | Habits | 7 | 3 | 0 | 0 |
 
-Ceilings are the highest count across the three passes. The per-element
-list from that run is in the PR #518 job log.
+Biology also showed "unsupported" and more clipped text on a night run,
+from its vitals card. The per-element lists are in the PR #518 job logs.
 
 ## Known causes, biggest first
 
