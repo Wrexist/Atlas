@@ -173,10 +173,10 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     var learns: Bool = true
     var pinned: Set<Learnable> = []
     var learned: Learned?
-    /// `DailyReminderKind.rawValue`s whose learned time the user took on,
+    /// `LearnedTimeEngine.key`s whose learned time the user took on,
     /// however far it moves their own.
     var acceptedTimes: Set<String> = []
-    /// `DailyReminderKind.rawValue`s the user keeps at their own time.
+    /// `LearnedTimeEngine.key`s the user keeps at their own time.
     var ignoredTimes: Set<String> = []
 
     private enum CodingKeys: String, CodingKey {
@@ -318,17 +318,17 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     /// How moves are tuned for `kind` set at `planned`: a learned time
     /// only once `LearnedTimeEngine` says it may replace the user's own.
     func tuning(_ kind: DailyReminderKind?, planned: Int) -> WorkScheduleEngine.Tuning {
-        func usable(_ times: [String: Int]?) -> Int? {
+        func usable(_ times: [String: Int]?, workday: Bool) -> Int? {
             guard learns, let kind, let minute = times?[kind.rawValue],
-                  LearnedTimeEngine.decision(learned: minute, planned: planned, kind: kind, schedule: self) == .use
+                  LearnedTimeEngine.decision(learned: minute, planned: planned, kind: kind, workday: workday, schedule: self) == .use
             else { return nil }
             return minute
         }
         return WorkScheduleEngine.Tuning(
             buffer: bufferMinutes,
             session: trainingMinutes,
-            preferred: usable(learned?.workdayTimes),
-            preferredOff: usable(learned?.dayOffTimes)
+            preferred: usable(learned?.workdayTimes, workday: true),
+            preferredOff: usable(learned?.dayOffTimes, workday: false)
         )
     }
 }

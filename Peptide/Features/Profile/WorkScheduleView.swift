@@ -341,7 +341,7 @@ struct WorkScheduleView: View {
                         Divider().overlay(AppColor.glassBorder)
                     }
                     SuggestionRow(suggestion: suggestion) { accepted in
-                        answer(suggestion.kind, accepted: accepted)
+                        answer(suggestion, accepted: accepted)
                     }
                 }
             }
@@ -349,15 +349,16 @@ struct WorkScheduleView: View {
         .accessibilityIdentifier("work-suggestions")
     }
 
-    /// Taking a time moves the reminder to it; keeping pins the user's own.
-    private func answer(_ kind: DailyReminderKind, accepted: Bool) {
+    /// Taking a time moves the reminder to it on that day type; keeping
+    /// pins the user's own there.
+    private func answer(_ suggestion: LearnedTimeEngine.Suggestion, accepted: Bool) {
         save {
             if accepted {
-                $0.acceptedTimes.insert(kind.rawValue)
-                $0.ignoredTimes.remove(kind.rawValue)
+                $0.acceptedTimes.insert(suggestion.id)
+                $0.ignoredTimes.remove(suggestion.id)
             } else {
-                $0.ignoredTimes.insert(kind.rawValue)
-                $0.acceptedTimes.remove(kind.rawValue)
+                $0.ignoredTimes.insert(suggestion.id)
+                $0.acceptedTimes.remove(suggestion.id)
             }
         }
     }
