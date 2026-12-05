@@ -31,6 +31,25 @@ final class AIDataConsentTests: XCTestCase {
         XCTAssertTrue(AIDataConsent.allowsSend(attaching: nil))
     }
 
+    func test_biologyGrantFromBeforeTheWiderSummary_asksAgain() {
+        AIDataConsent.grant()
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt")
+
+        XCTAssertFalse(AIDataConsent.allowsSend(attaching: .biology),
+                       "The Biology summary now carries more than that grant disclosed")
+
+        AIDataConsent.grantBiologySummary()
+        XCTAssertTrue(AIDataConsent.allowsSend(attaching: .biology))
+    }
+
+    func test_revoke_clearsRetiredBiologyGrant() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt")
+
+        AIDataConsent.revoke()
+
+        XCTAssertNil(UserDefaults.standard.object(forKey: "aiBiologySummaryConsentAt"))
+    }
+
     func test_noConsent_blocksEverySend() {
         XCTAssertFalse(AIDataConsent.allowsSend(attaching: nil))
         XCTAssertFalse(AIDataConsent.allowsSend(attaching: .nutrition))

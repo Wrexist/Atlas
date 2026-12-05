@@ -19,6 +19,7 @@ final class HeartFitnessEngineTests: XCTestCase {
 
         XCTAssertEqual(fitness.latest, 46)
         XCTAssertEqual(try XCTUnwrap(fitness.change), 2, accuracy: 0.0001)
+        XCTAssertEqual(fitness.changeSince, dayZero, "The change is measured from the oldest estimate")
         XCTAssertNil(fitness.betterThan)
     }
 
@@ -26,6 +27,7 @@ final class HeartFitnessEngineTests: XCTestCase {
         let fitness = try XCTUnwrap(HeartFitnessEngine.cardioFitness(daily([44]), age: 30, sex: .male))
 
         XCTAssertNil(fitness.change)
+        XCTAssertNil(fitness.changeSince)
         XCTAssertNotNil(fitness.betterThan)
     }
 

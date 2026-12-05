@@ -528,7 +528,14 @@ struct BiologyView: View {
                     $0,
                     unit: dataStore.profile.bodyMetrics.unit,
                     journal: HealthJournalStore.shared.entries,
-                    outcomes: dataStore.profile.outcomeHistory
+                    outcomes: dataStore.profile.outcomeHistory,
+                    readings: .init(
+                        vitals: nightlyVitals,
+                        sleep: sleepInsights,
+                        daylight: daylight,
+                        heart: heartFitness,
+                        movement: movement
+                    )
                 )
             )
         }

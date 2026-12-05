@@ -14,7 +14,11 @@ import Foundation
 enum AIDataConsent {
     private static let key = "aiDataSharingConsentAt"
     private static let coachSummaryKey = "aiCoachSummaryConsentAt"
-    private static let biologySummaryKey = "aiBiologySummaryConsentAt"
+    /// Versioned: when the Biology summary grows to carry new kinds of
+    /// data, bump it so an earlier grant no longer covers the new contents
+    /// and the disclosure is shown again.
+    private static let biologySummaryKey = "aiBiologySummaryConsentAt.v2"
+    private static let retiredBiologySummaryKeys = ["aiBiologySummaryConsentAt"]
 
     static var isGranted: Bool {
         UserDefaults.standard.object(forKey: key) != nil
@@ -60,5 +64,6 @@ enum AIDataConsent {
         UserDefaults.standard.removeObject(forKey: key)
         UserDefaults.standard.removeObject(forKey: coachSummaryKey)
         UserDefaults.standard.removeObject(forKey: biologySummaryKey)
+        retiredBiologySummaryKeys.forEach(UserDefaults.standard.removeObject(forKey:))
     }
 }
