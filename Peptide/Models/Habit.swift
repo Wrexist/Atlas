@@ -228,6 +228,11 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
     /// history. Nil on entries written before targets were stamped.
     var target: Int?
     var notes: String?
+    /// When the day's habit was done: the tick, or the tap that reached
+    /// the target. Kept so reminders can learn when the user really does
+    /// it. Nil for a day logged afterwards and for entries saved before
+    /// times were kept.
+    var loggedAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -236,6 +241,7 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
         value: Int = 1,
         target: Int? = nil,
         notes: String? = nil,
+        loggedAt: Date? = nil,
         calendar: Calendar = .current
     ) {
         self.id = id
@@ -248,6 +254,13 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
         self.value = value
         self.target = target
         self.notes = notes
+        self.loggedAt = loggedAt
+    }
+
+    /// `now` when the habit was done on its own day, nil for a day
+    /// logged afterwards.
+    static func completionTime(of day: Date, now: Date, calendar: Calendar = .current) -> Date? {
+        calendar.isDate(day, inSameDayAs: now) ? now : nil
     }
 }
 

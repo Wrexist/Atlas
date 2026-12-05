@@ -2821,6 +2821,7 @@ final class DataStore {
         // backfilled tick after a goal change can't reset or re-judge it.
         let target = existingIdx.map { HabitsService.entryTarget(profile.habitEntries[$0], habit: habit) }
             ?? habit.targetValue ?? 1
+        let doneAt = HabitEntry.completionTime(of: day, now: Date())
         if habit.isCountable {
             // Countable habit: increment by one toward the target. A tap
             // on a finished count changes nothing: it used to reset the
@@ -2833,9 +2834,12 @@ final class DataStore {
                 } else {
                     profile.habitEntries[idx].value = min(target, current + 1)
                     profile.habitEntries[idx].target = target
+                    if current + 1 >= target { profile.habitEntries[idx].loggedAt = doneAt }
                 }
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
+                profile.habitEntries.append(HabitEntry(
+                    habitId: habitId, date: day, value: 1, target: target, loggedAt: target <= 1 ? doneAt : nil
+                ))
             }
         } else {
             // Boolean habit: tap once to complete, again to un-complete.
@@ -2845,7 +2849,7 @@ final class DataStore {
             if let idx = existingIdx {
                 profile.habitEntries.remove(at: idx)
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
+                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target, loggedAt: doneAt))
             }
         }
         save()
