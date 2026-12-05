@@ -17,6 +17,8 @@ struct ExerciseLibraryView: View {
     @State private var library = ExerciseLibrary.shared
     @State private var isLoading = true
     @State private var showsBodyPicker = false
+    /// Read so the list redraws and re-sorts when the name language flips.
+    @AppStorage(ExerciseNames.storageKey) private var nameLanguage: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,37 +48,35 @@ struct ExerciseLibraryView: View {
     // MARK: - Filter shelf
 
     private var filterShelf: some View {
-        // Each chip row already carries its own hit-area inset; a stack
-        // gap on top doubled the space between the two rows.
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                // The circle, not its wider hit area, sits on the gutter, and
-                // the hit area's margin is the gap to the first chip.
-                bodyPickerButton
-                    .padding(.leading, Spacing.screenPadding - Self.bodyPickerHitMargin)
-                MuscleGroupChipRow(selection: $browsing.muscleFilter, leadingInset: 0)
-            }
-            EquipmentChipRow(selection: $browsing.equipmentFilter)
+        ExerciseFilterShelf(
+            muscle: $browsing.muscleFilter,
+            equipment: $browsing.equipmentFilter,
+            equipmentCounts: library.equipmentCounts(
+                query: browsing.query.isEmpty ? nil : browsing.query,
+                muscleGroup: browsing.muscleFilter
+            )
+        ) {
+            bodyPickerButton
+        } trailing: {
+            ExerciseNameLanguageToggle(stored: $nameLanguage)
         }
-        .padding(.bottom, Spacing.xs)
     }
 
-    private static let bodyPickerDiameter = Spacing.xxxl
-    private static let bodyPickerHitMargin = (Spacing.minimumHitTarget - bodyPickerDiameter) / 2
-
+    /// Opens the body map. Icon only: the tiles beside it already name
+    /// the regions, so a second text label read as a duplicate filter.
     private var bodyPickerButton: some View {
-        Button { showsBodyPicker = true } label: {
-            Image(systemName: "figure.stand")
+        Button {
+            showsBodyPicker = true
+        } label: {
+            Image(systemName: "figure.arms.open")
                 .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(AppColor.accentPrimary)
-                // Chip height, so the button sits on the row's centre line
-                // as a peer of the chips; the target still reaches 44pt.
-                .frame(width: Self.bodyPickerDiameter, height: Self.bodyPickerDiameter)
-                .background(Circle().fill(AppColor.surfaceSecondary))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: Spacing.xxl + Spacing.xs, height: Spacing.xxl + Spacing.xs)
+                .glassControl(.circle, interactive: false)
                 .minimumHitArea()
         }
-        .buttonStyle(ScalePressStyle())
-        .accessibilityLabel("Pick muscles on body")
+        .buttonStyle(.scalePress)
+        .accessibilityLabel("Pick on body map")
         .accessibilityIdentifier("exercise-body-picker")
     }
 
@@ -96,6 +96,9 @@ struct ExerciseLibraryView: View {
 
     @ViewBuilder
     private var content: some View {
+        // The filter sorts by the shown names; reading the choice here
+        // re-runs it when the language flips.
+        let _ = nameLanguage
         let results = library.filter(
             query: browsing.query.isEmpty ? nil : browsing.query,
             muscleGroup: browsing.muscleFilter,

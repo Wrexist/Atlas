@@ -165,8 +165,14 @@ struct ExercisePickerSheet: View {
 
     private var filterShelf: some View {
         VStack(spacing: 0) {
-            MuscleGroupChipRow(selection: $muscleFilter)
-            EquipmentChipRow(selection: $equipmentFilter)
+            ExerciseFilterShelf(
+                muscle: $muscleFilter,
+                equipment: $equipmentFilter,
+                equipmentCounts: library.equipmentCounts(
+                    query: query.isEmpty ? nil : query,
+                    muscleGroup: muscleFilter
+                )
+            )
             if !query.isEmpty || muscleFilter != nil || equipmentFilter != nil {
                 Button("Clear search and filters", action: clearFilters)
                     .font(AppFont.caption2).minimumHitArea()
