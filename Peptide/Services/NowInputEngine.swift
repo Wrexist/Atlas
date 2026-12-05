@@ -40,7 +40,14 @@ enum NowInputEngine {
         var wakeMinute: Int?
         /// Why today's workout should be short and light, if it should.
         var lighterDay: LighterDayEngine.Reason?
+        /// The shift that starts today, and the travel to it.
+        var todayShift: WorkSchedule.Shift?
+        var commuteMinutes = 0
+        var boxPacked = false
     }
+
+    /// A shift this long or longer needs lunch brought from home.
+    static let packedLunchShiftMinutes = 8 * 60
 
     /// The weigh-in and check-in come due this soon after waking.
     static let wakeWeighInDelay = 10
@@ -88,6 +95,8 @@ enum NowInputEngine {
             waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
             openDoses: sources.openDoses,
             box: sources.box,
+            longShiftLeaveMinute: longShiftLeaveMinute(sources.todayShift, commute: sources.commuteMinutes),
+            boxPacked: sources.boxPacked,
             needsClose: sources.tonight == nil,
             bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan),
             deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil
@@ -134,6 +143,15 @@ enum NowInputEngine {
         // Never after lunch: a wake just before it eats breakfast first.
         let latest = max(shiftedWeighIn, lunch - NowActionEngine.leadMinutes)
         return (shiftedWeighIn, min(max(breakfast, shiftedWeighIn + gap), latest))
+    }
+
+    /// When the user leaves for a shift of eight hours or more, break
+    /// included. Nil for a shorter one, or one that starts so early the
+    /// leaving falls on yesterday's clock.
+    static func longShiftLeaveMinute(_ shift: WorkSchedule.Shift?, commute: Int) -> Int? {
+        guard let shift, shift.endOnStartDay - shift.start >= packedLunchShiftMinutes else { return nil }
+        let leave = shift.start - commute
+        return leave >= 0 ? leave : nil
     }
 
     /// When the user woke on `day`: the end of the night that ended on it.
