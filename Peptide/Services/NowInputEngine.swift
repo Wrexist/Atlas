@@ -32,6 +32,9 @@ enum NowInputEngine {
         var trainingWork: [WorkScheduleEngine.Block] = []
         /// The user's buffer, session room and usual workday times.
         var tuning: [DailyReminderKind: WorkScheduleEngine.Tuning] = [:]
+        /// Next week's planned deload week, when today is this week's
+        /// last training day (see `isLastTrainingDay`).
+        var deloadAheadWeek: Int?
     }
 
     static func input(_ sources: Sources) -> NowActionEngine.Input {
@@ -64,8 +67,38 @@ enum NowInputEngine {
             openDoses: sources.openDoses,
             box: sources.box,
             needsClose: sources.tonight == nil,
-            bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan)
+            bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan),
+            deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil
         )
+    }
+
+    /// Whether `now` is a training day with no other one after it this
+    /// week: no later preferred weekday, or, without preferred days, the
+    /// day that reaches the weekly target. Counts the day itself whether
+    /// or not it's trained yet. `weekTrainedDays` is the week's distinct
+    /// trained days through today.
+    static func isLastTrainingDay(
+        preferences: TrainingPreferences?,
+        isTrainingDay: Bool,
+        trainedToday: Bool,
+        weekTrainedDays: Int,
+        now: Date,
+        calendar: Calendar
+    ) -> Bool {
+        guard isTrainingDay else { return false }
+        let preferences = preferences ?? TrainingPreferences()
+        guard preferences.preferredDays.isEmpty else {
+            guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return false }
+            let preferred = Set(preferences.preferredDays.map(\.calendarWeekdayValue))
+            var day = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+            while let next = day, next < week.end {
+                if preferred.contains(calendar.component(.weekday, from: next)) { return false }
+                day = calendar.date(byAdding: .day, value: 1, to: next)
+            }
+            return true
+        }
+        let throughToday = weekTrainedDays + (trainedToday ? 0 : 1)
+        return throughToday >= TrainingPreferences.weeklyTargetDays(preferences)
     }
 
     /// The close whose bedtime row shows now: tonight's, or after

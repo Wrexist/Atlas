@@ -1544,6 +1544,9 @@ struct HomeView: View {
             closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
         case .bedtime:
             acknowledgeBedtime()
+        case .deloadAhead:
+            // Train carries the same heads-up with the week card.
+            appState.selectedTab = .train
         }
     }
 

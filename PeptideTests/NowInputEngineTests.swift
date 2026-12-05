@@ -189,4 +189,74 @@ final class NowInputEngineTests: XCTestCase {
         ))
         XCTAssertEqual(result.bedtimeMinute, 22 * 60 + 30)
     }
+
+    // MARK: - Planned deload heads-up
+
+    /// Monday-first, like the ISO weeks the deload plan counts.
+    private var mondayFirst: Calendar {
+        var c = calendar
+        c.firstWeekday = 2
+        return c
+    }
+
+    /// December 2 2026 is a Wednesday, December 4 a Friday.
+    private func december(_ day: Int) -> Date {
+        mondayFirst.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 12)) ?? Date()
+    }
+
+    private func isLastTrainingDay(
+        _ preferences: TrainingPreferences,
+        isTrainingDay: Bool = true,
+        trainedToday: Bool = false,
+        weekTrainedDays: Int = 0,
+        on day: Int
+    ) -> Bool {
+        NowInputEngine.isLastTrainingDay(
+            preferences: preferences,
+            isTrainingDay: isTrainingDay,
+            trainedToday: trainedToday,
+            weekTrainedDays: weekTrainedDays,
+            now: december(day),
+            calendar: mondayFirst
+        )
+    }
+
+    func test_isLastTrainingDay_lastPreferredDayOfTheWeek_isTrue() {
+        let monWedFri = TrainingPreferences(preferredDays: [.monday, .wednesday, .friday])
+        XCTAssertTrue(isLastTrainingDay(monWedFri, on: 4))
+    }
+
+    func test_isLastTrainingDay_preferredDayLaterThisWeek_isFalse() {
+        let monWedFri = TrainingPreferences(preferredDays: [.monday, .wednesday, .friday])
+        XCTAssertFalse(isLastTrainingDay(monWedFri, on: 2))
+    }
+
+    func test_isLastTrainingDay_restDay_isFalse() {
+        let monWedFri = TrainingPreferences(preferredDays: [.monday, .wednesday, .friday])
+        XCTAssertFalse(isLastTrainingDay(monWedFri, isTrainingDay: false, on: 4))
+    }
+
+    func test_isLastTrainingDay_noPreferredDays_dayThatReachesTheTarget_isTrue() {
+        let threeDays = TrainingPreferences(daysPerWeek: 3)
+        XCTAssertTrue(isLastTrainingDay(threeDays, weekTrainedDays: 2, on: 2))
+        XCTAssertTrue(isLastTrainingDay(threeDays, trainedToday: true, weekTrainedDays: 3, on: 2))
+    }
+
+    func test_isLastTrainingDay_noPreferredDays_sessionsStillToGo_isFalse() {
+        let threeDays = TrainingPreferences(daysPerWeek: 3)
+        XCTAssertFalse(isLastTrainingDay(threeDays, weekTrainedDays: 1, on: 2))
+        XCTAssertFalse(isLastTrainingDay(threeDays, trainedToday: true, weekTrainedDays: 2, on: 2))
+    }
+
+    func test_deloadAheadWeek_trainingDay_reachesTheInput() {
+        var input = sources(checklist())
+        input.deloadAheadWeek = 6
+        XCTAssertEqual(NowInputEngine.input(input).deloadAheadWeek, 6)
+    }
+
+    func test_deloadAheadWeek_restDay_isDropped() {
+        var input = sources(checklist(trainingDay: false))
+        input.deloadAheadWeek = 6
+        XCTAssertNil(NowInputEngine.input(input).deloadAheadWeek)
+    }
 }
