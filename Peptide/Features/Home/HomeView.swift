@@ -273,7 +273,8 @@ struct HomeView: View {
         var checklist = TodayChecklistEngine.state(
             profile: dataStore.profile,
             consumption: dataStore.consumption(for: day),
-            trainedToday: workoutSummary.count > 0,
+            // A gym workout only Health has counts too, on today.
+            trainedToday: workoutSummary.count > 0 || (isViewingToday && dataStore.trainedInHealth(on: day)),
             weekTrainedDays: shownDay.weekTrainedDays,
             steps: steps(on: day),
             // Last night's "Rest day" or "Train" is today's plan, for the

@@ -113,7 +113,7 @@ enum NowInputReader {
         return TodayChecklistEngine.state(
             profile: dataStore.profile,
             consumption: dataStore.consumption(for: day),
-            trainedToday: trained.trainedToday,
+            trainedToday: trained.trainedToday || dataStore.trainedInHealth(on: day, calendar: calendar),
             weekTrainedDays: trained.weekTrainedDays,
             // Last night's "Rest day" or "Train" is today's plan.
             plannedRestDay: EveningClose.plan(for: now, calendar: calendar)?.isRestDay,
