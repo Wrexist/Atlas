@@ -1388,7 +1388,7 @@ final class DataStore {
         if !force, let last = lastWorkLearning, now.timeIntervalSince(last) < 12 * 3600 { return }
         lastWorkLearning = now
         let calendar = Calendar.current
-        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: now) ?? now
+        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: calendar.startOfDay(for: now)) ?? now
         let segments = await HealthKitService.shared.sleepSegments(nights: WorkLearningEngine.windowDays)
         let sessions = repo.loadWorkoutSessions(startedBetween: since..<now).filter { !$0.isActive }
         // Gym sessions recorded only in Health (another app, the Watch

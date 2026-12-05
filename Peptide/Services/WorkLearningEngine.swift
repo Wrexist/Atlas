@@ -43,7 +43,7 @@ enum WorkLearningEngine {
             let onDay: (Date) -> Bool = { isWorkday($0, schedule: schedule, calendar: calendar) == workday }
             var times = mealTimes(meals: recentMeals.filter { onDay($0.date) }, calendar: calendar)
             times[DailyReminderKind.workout.rawValue] = workoutTime(starts: recentWorkouts.filter(onDay), calendar: calendar)
-            times[DailyReminderKind.weighIn.rawValue] = weighInTime(dates: recentWeighIns.filter(onDay), calendar: calendar)
+            times[DailyReminderKind.weighIn.rawValue] = firstOfDayTime(recentWeighIns.filter(onDay), calendar: calendar)
             return times
         }
         return WorkSchedule.Learned(
@@ -113,11 +113,6 @@ enum WorkLearningEngine {
         return result
     }
 
-    /// When the day's first weigh-in usually is.
-    static func weighInTime(dates: [Date], calendar: Calendar) -> Int? {
-        firstOfDayTime(dates, calendar: calendar)
-    }
-
     /// When workouts usually start.
     static func workoutTime(starts: [Date], calendar: Calendar) -> Int? {
         guard starts.count >= minimumWorkouts,
@@ -126,7 +121,8 @@ enum WorkLearningEngine {
         return rounded(middle, to: 15)
     }
 
-    /// The middle of each day's earliest time, once there are enough days.
+    /// The middle of each day's earliest time, once there are enough
+    /// days: the usual first meal of a slot, or the first weigh-in.
     private static func firstOfDayTime(_ dates: [Date], calendar: Calendar) -> Int? {
         let firstPerDay = Dictionary(grouping: dates) { calendar.startOfDay(for: $0) }.values.compactMap { $0.min() }
         guard firstPerDay.count >= minimumMealDays,
