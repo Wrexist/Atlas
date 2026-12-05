@@ -22,6 +22,8 @@ struct CloseDaySheet: View {
     let defaultBedtime: Int
     /// Tomorrow's work, which the workout, box and bedtime plan around.
     let tomorrowShift: WorkSchedule.Shift?
+    /// Tomorrow in clock order: leaving, meals, the workout, home.
+    let tomorrowPlan: [TomorrowPlanEngine.Item]
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -46,6 +48,9 @@ struct CloseDaySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 header
+                if !shownPlan.isEmpty {
+                    timeline
+                }
                 section("Tomorrow's workout") { workoutChips }
                 if !boxes.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -115,6 +120,54 @@ struct CloseDaySheet: View {
                 .padding(.top, Spacing.xxs)
                 .accessibilityIdentifier("close-day-work")
             }
+        }
+    }
+
+    /// A rest day picked here drops the workout from tomorrow's line.
+    private var shownPlan: [TomorrowPlanEngine.Item] {
+        isRestDay ? tomorrowPlan.filter { $0.kind != .workout } : tomorrowPlan
+    }
+
+    private var timeline: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: Spacing.lg) {
+                ForEach(shownPlan) { item in
+                    VStack(spacing: Spacing.xxs) {
+                        Image(systemName: Self.symbol(item.kind))
+                            .font(AppFont.subheadline)
+                            .foregroundStyle(item.kind == .workout ? AppColor.accentPrimary : AppColor.textSecondary)
+                        Text(verbatim: WorkScheduleEngine.clock(item.minute))
+                            .font(AppFont.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textPrimary)
+                        Text(Self.title(item.kind))
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .scrollClipDisabled()
+        .appAnimation(AppAnimation.settle, value: isRestDay)
+        .accessibilityIdentifier("close-day-tomorrow")
+    }
+
+    private static func symbol(_ kind: TomorrowPlanEngine.Kind) -> String {
+        switch kind {
+        case .leave:          "briefcase.fill"
+        case .home:           "house.fill"
+        case .meal(let meal): meal.icon
+        case .workout:        "dumbbell.fill"
+        }
+    }
+
+    private static func title(_ kind: TomorrowPlanEngine.Kind) -> String {
+        switch kind {
+        case .leave:          String(localized: "Leave", comment: "Close-the-day timeline: when the user leaves for work tomorrow")
+        case .home:           String(localized: "Home", comment: "Close-the-day timeline: when the user is home from work tomorrow")
+        case .meal(let meal): meal.displayName
+        case .workout:        String(localized: "Workout")
         }
     }
 
