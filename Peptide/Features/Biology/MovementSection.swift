@@ -15,7 +15,7 @@ struct MovementSection: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     headline
-                    WeekBars(week: summary.week)
+                    WeekBars(week: summary.week, goal: summary.exerciseGoal)
                         .frame(height: 96)
                     tiles
                 }
@@ -60,10 +60,10 @@ struct MovementSection: View {
             }
             StatTile(
                 label: "Active days",
-                value: String(localized: "\(summary.activeDays) of \(summary.week.count)"),
+                value: String(localized: "\(summary.activeDays) of \(summary.daysWithData)"),
                 icon: "flame.fill",
                 tint: AppColor.accentPrimary,
-                footnote: String(localized: "Avg \(Self.minutes(summary.averageExercise)) a day")
+                footnote: summary.averageExercise.map { String(localized: "Avg \(Self.minutes($0)) a day") }
             )
         }
     }
@@ -97,9 +97,9 @@ struct MovementSection: View {
 /// the week reads at a glance.
 private struct WeekBars: View {
     let week: [MovementEngine.Day]
+    let goal: Double
 
     var body: some View {
-        let goal = week.last?.exerciseGoal ?? MovementEngine.defaultExerciseGoal
         let ceiling = max(goal * 1.25, week.map(\.exerciseMinutes).max() ?? 0)
         VStack(spacing: Spacing.xs) {
             GeometryReader { proxy in

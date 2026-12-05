@@ -13,6 +13,9 @@ enum MovementEngine {
         let exerciseGoal: Double
         let standHours: Double
         let standGoal: Double
+        /// False for a day the watch wrote no summary for: it holds zeros
+        /// and the default goals only so the week keeps seven bars.
+        var hasData = true
 
         var metExerciseGoal: Bool { exerciseGoal > 0 && exerciseMinutes >= exerciseGoal }
     }
@@ -25,8 +28,18 @@ enum MovementEngine {
         let week: [Day]
 
         var activeDays: Int { week.filter(\.metExerciseGoal).count }
-        var averageExercise: Double {
-            week.isEmpty ? 0 : week.reduce(0) { $0 + $1.exerciseMinutes } / Double(week.count)
+        /// Days the watch actually recorded, today included.
+        var daysWithData: Int { week.filter(\.hasData).count }
+        /// The newest real goal, so a missing day doesn't draw Apple's default.
+        var exerciseGoal: Double {
+            week.last(where: \.hasData)?.exerciseGoal ?? defaultExerciseGoal
+        }
+        /// Mean over finished days with data: today is still running and a
+        /// day without a summary is unknown, not zero. Nil before there is one.
+        var averageExercise: Double? {
+            let finished = week.dropLast().filter(\.hasData)
+            guard !finished.isEmpty else { return nil }
+            return finished.reduce(0) { $0 + $1.exerciseMinutes } / Double(finished.count)
         }
     }
 
@@ -47,7 +60,8 @@ enum MovementEngine {
                 exerciseMinutes: 0,
                 exerciseGoal: defaultExerciseGoal,
                 standHours: 0,
-                standGoal: defaultStandGoal
+                standGoal: defaultStandGoal,
+                hasData: false
             )
         }
         guard week.contains(where: { $0.exerciseMinutes > 0 || $0.standHours > 0 }) else { return nil }
