@@ -60489,6 +60489,256 @@
           }
         }
       }
+    },
+    "Angry": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arg"
+          }
+        }
+      }
+    },
+    "Annoyed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Störd"
+          }
+        }
+      }
+    },
+    "Anxious": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ängslig"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn"
+          }
+        }
+      }
+    },
+    "Confident": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Självsäker"
+          }
+        }
+      }
+    },
+    "Content": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nöjd"
+          }
+        }
+      }
+    },
+    "Disappointed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besviken"
+          }
+        }
+      }
+    },
+    "Drained": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utmattad"
+          }
+        }
+      }
+    },
+    "Excited": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exalterad"
+          }
+        }
+      }
+    },
+    "From Health": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Hälsa"
+          }
+        }
+      }
+    },
+    "Frustrated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustrerad"
+          }
+        }
+      }
+    },
+    "Grateful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tacksam"
+          }
+        }
+      }
+    },
+    "Happy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glad"
+          }
+        }
+      }
+    },
+    "Hopeful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoppfull"
+          }
+        }
+      }
+    },
+    "Irritated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irriterad"
+          }
+        }
+      }
+    },
+    "Joyful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lycklig"
+          }
+        }
+      }
+    },
+    "Lonely": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensam"
+          }
+        }
+      }
+    },
+    "Overwhelmed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Överväldigad"
+          }
+        }
+      }
+    },
+    "Peaceful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fridfull"
+          }
+        }
+      }
+    },
+    "Proud": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stolt"
+          }
+        }
+      }
+    },
+    "Relieved": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättad"
+          }
+        }
+      }
+    },
+    "Sad": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledsen"
+          }
+        }
+      }
+    },
+    "Satisfied": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillfredsställd"
+          }
+        }
+      }
+    },
+    "Stressed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressad"
+          }
+        }
+      }
+    },
+    "Worried": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orolig"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

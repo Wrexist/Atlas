@@ -35,6 +35,7 @@ struct BiologyView: View {
     @State private var movement: MovementEngine.Summary?
     @State private var trainingLoad: TrainingLoadEngine.Summary?
     @State private var lateMeal: LateMealSleepEngine.Result?
+    @State private var healthMoods: [HealthMood] = []
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -112,7 +113,7 @@ struct BiologyView: View {
                             .transition(.opacity)
                     }
 
-                    HealthJournalCard(onReflect: openAskAtlas)
+                    HealthJournalCard(healthMoods: healthMoods, onReflect: openAskAtlas)
 
                     GlassEntryRow(
                         icon: "cross.vial.fill",
@@ -231,6 +232,9 @@ struct BiologyView: View {
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
+            let moods = isDemo
+                ? HealthJournalCard.demoHealthMoods
+                : await HealthKitService.shared.statesOfMind(days: StateOfMindEngine.windowDays)
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -241,6 +245,7 @@ struct BiologyView: View {
                 heartFitness = heart
                 movement = moved
                 trainingLoad = load
+                healthMoods = moods
             }
         }
         // Its own task so logging, editing or deleting a meal refreshes the
@@ -565,6 +570,7 @@ struct BiologyView: View {
                     unit: dataStore.profile.bodyMetrics.unit,
                     journal: HealthJournalStore.shared.entries,
                     outcomes: dataStore.profile.outcomeHistory,
+                    healthMoods: healthMoods,
                     readings: .init(
                         vitals: nightlyVitals,
                         sleep: sleepInsights,

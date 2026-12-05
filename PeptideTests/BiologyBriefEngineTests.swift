@@ -119,6 +119,40 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(recent.isEmpty, "Nothing in the last two weeks means nothing to find patterns in")
     }
 
+    func test_brief_healthMoodOnEmptyDay_listedAndMarkedFromAppleHealth() {
+        let journal = [HealthJournalEntry(day: day(-1), mood: .good, note: "Slept well", calendar: utc)]
+        let moods = [
+            HealthMood(date: day(-2), kind: .daily, valence: -0.4, labels: ["Stressed"]),
+            HealthMood(date: day(-1), kind: .daily, valence: -0.9, labels: ["Sad"]),
+            HealthMood(date: day(-20), kind: .daily, valence: 0.9, labels: ["Too old"]),
+        ]
+
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            journal: journal, healthMoods: moods, now: now, calendar: utc
+        )
+
+        XCTAssertTrue(brief.contains(
+            "- 2025-10-07: mood 2/5 from Apple Health State of Mind (Stressed)\n- 2025-10-08: mood 4/5 — \"Slept well\""
+        ))
+        XCTAssertFalse(brief.contains("Sad"), "A day with an Atlas entry keeps Atlas's mood")
+        XCTAssertFalse(brief.contains("Too old"))
+    }
+
+    func test_recentHealthDays_checkInDay_isLeftToAtlas() {
+        let checkIn = OutcomeEntry(date: day(-1), energy: 3, sleepQuality: 3, recovery: 3, mood: 4, focus: 3)
+        let moods = [
+            HealthMood(date: day(-1), kind: .daily, valence: -0.9, labels: []),
+            HealthMood(date: day(-3), kind: .momentary, valence: 0.3, labels: []),
+        ]
+
+        let days = BiologyBriefEngine.recentHealthDays(
+            journal: [], outcomes: [checkIn], healthMoods: moods, now: now, calendar: utc
+        )
+
+        XCTAssertEqual(days.map(\.mood), [.good])
+    }
+
     func test_brief_noJournal_hasNoJournalSection() {
         let brief = BiologyBriefEngine.brief(.init(state: .locked, chronologicalAge: 35), unit: .metric, now: now)
         XCTAssertFalse(brief.contains("Health journal"))
