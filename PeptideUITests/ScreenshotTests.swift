@@ -1455,9 +1455,18 @@ final class ScreenshotTests: XCTestCase {
     private func tapMuscleTile(_ group: String) {
         let tile = app.buttons["muscle-tile-\(group)"]
         XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        // isHittable itself fails on an off-screen tile, so judge by frame.
         let row = app.scrollViews.containing(.button, identifier: "muscle-tile-chest").firstMatch
-        for _ in 0..<4 where !tile.isHittable {
-            if tile.frame.minX > row.frame.midX { row.swipeLeft() } else { row.swipeRight() }
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<6 {
+            if tile.frame.maxX > screen.maxX - 8 {
+                row.swipeLeft()
+            } else if tile.frame.minX < screen.minX + 8 {
+                row.swipeRight()
+            } else {
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.5)
         }
         tile.tap()
     }
