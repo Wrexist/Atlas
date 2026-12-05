@@ -87,11 +87,10 @@ struct RoutineCard: View {
     }
 
     private var glyph: some View {
-        Image(systemName: summary.muscleGroup.symbolName)
-            .font(AppFont.scaled(20, weight: .semibold))
-            .foregroundStyle(AppColor.accentLight)
+        MuscleGroupFigure(group: summary.muscleGroup)
+            .frame(height: Spacing.xxxl)
             .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-            .background(Circle().fill(AppColor.accentFill.opacity(0.18)))
+            .background(Circle().fill(AppColor.surfaceSecondary))
             .accessibilityHidden(true)
     }
 

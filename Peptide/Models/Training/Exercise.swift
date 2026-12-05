@@ -67,16 +67,15 @@ struct Exercise: Codable, Hashable, Identifiable, Sendable {
 }
 
 extension Exercise {
-    /// Collapsed muscle taxonomy used to drive the 9-chip filter row.
+    /// Collapsed muscle taxonomy behind the filter tiles.
     /// Reads the first primary muscle when present, otherwise the first
     /// secondary, otherwise `.fullBody`. A lift whose primary + secondary
     /// muscles span `fullBodyGroupThreshold` collapsed groups (cleans,
     /// snatches, stone loads) is full-body; counting raw muscles instead
     /// filed squats and rows there too.
     var muscleGroup: MuscleGroup {
-        if category != .strength && category != .powerlifting && category != .strongman && category != .olympicWeightlifting {
-            return .cardioMobility
-        }
+        if category == .stretching { return .mobility }
+        if category == .cardio || category == .plyometrics { return .cardioMobility }
         let groups = Set((primaryMuscles + secondaryMuscles).compactMap(MuscleGroup.fromRaw))
         if groups.count >= Self.fullBodyGroupThreshold {
             return .fullBody
@@ -97,11 +96,21 @@ extension Exercise {
     /// A user-made exercise lifted by `CustomExercise.asExercise()`.
     var isCustom: Bool { id.hasPrefix(CustomExercise.idPrefix) }
 
-    /// The name as a list shows it. The bundled dataset tags variants as
-    /// "Barbell Bench Press - Medium Grip", which wraps in a narrow row to a
-    /// second line reading "- Medium Grip"; the variant goes in brackets,
-    /// the dataset's other style. A user's own name is shown as typed.
+    /// The name as the app shows it, in the language the user picked for
+    /// exercise names (see `ExerciseNames`).
     var displayName: String {
+        displayName(in: ExerciseNames.language)
+    }
+
+    func displayName(in language: ExerciseNameLanguage) -> String {
+        ExerciseNames.translated(id: id, in: language) ?? englishDisplayName
+    }
+
+    /// The dataset name. Variants are tagged "Barbell Bench Press - Medium
+    /// Grip", which wraps in a narrow row to a second line reading "- Medium
+    /// Grip"; the variant goes in brackets, the dataset's other style. A
+    /// user's own name is shown as typed.
+    var englishDisplayName: String {
         guard !isCustom, let range = name.range(of: " - ") else { return name }
         return "\(name[..<range.lowerBound]) (\(name[range.upperBound...]))"
     }

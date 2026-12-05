@@ -58,7 +58,7 @@ final class ExerciseAnatomyEngineTests: XCTestCase {
     }
 
     func test_customExerciseGroups_lightTheirRegions() {
-        for group in MuscleGroup.allCases where group != .cardioMobility {
+        for group in MuscleGroup.allCases where group != .cardioMobility && group != .mobility {
             let custom = CustomExercise(name: "My lift", primaryMuscles: [group.rawValue]).asExercise()
             let lit = ExerciseAnatomyEngine.highlights(for: custom)
             XCTAssertTrue(lit.values.contains(.primary), group.rawValue)

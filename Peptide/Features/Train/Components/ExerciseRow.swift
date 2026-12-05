@@ -13,9 +13,7 @@ struct ExerciseRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.md) {
-            ExerciseImageView(
-                exercise: exercise
-            )
+            ExerciseImageView(exercise: exercise, showsEquipmentBadge: false)
             .frame(width: Self.tileSize, height: Self.tileSize)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -58,21 +56,20 @@ struct ExerciseRow: View {
             )
     }
 
-    @ViewBuilder
+    /// Every row names its kit, bodyweight included, so a missing pill
+    /// never reads as missing data.
     private var equipmentPill: some View {
-        if exercise.equipmentKind != .bodyweight {
-            HStack(spacing: Spacing.xxs) {
-                GlyphImage(glyph: exercise.equipmentKind.glyph)
-                Text(exercise.equipmentKind.displayName)
-                    .font(AppFont.chipText)
-            }
-            .foregroundStyle(AppColor.textSecondary)
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.xxs)
-            .background(
-                Capsule().stroke(AppColor.glassBorder, lineWidth: 0.5)
-            )
+        HStack(spacing: Spacing.xxs) {
+            GlyphImage(glyph: exercise.equipmentKind.glyph)
+            Text(exercise.equipmentKind.displayName)
+                .font(AppFont.chipText)
         }
+        .foregroundStyle(AppColor.textSecondary)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xxs)
+        .background(
+            Capsule().stroke(AppColor.glassBorder, lineWidth: 0.5)
+        )
     }
 }
 

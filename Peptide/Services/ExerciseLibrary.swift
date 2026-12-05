@@ -35,6 +35,8 @@ final class ExerciseLibrary {
     /// worked out once. `filter` runs on every library render, so it
     /// must not re-classify or re-sort ~870 exercises per keystroke.
     private var catalog: [CatalogEntry] = []
+    /// The same rows in Swedish-name order, for when names show in Swedish.
+    private var catalogBySwedishName: [CatalogEntry] = []
     /// `private(set)` so views can distinguish "still loading" from
     /// "loaded, genuinely no match" instead of flashing a false
     /// not-found state before `load()` completes.
@@ -177,8 +179,12 @@ final class ExerciseLibrary {
 
     private func rebuildCatalog() {
         catalog = (bundled + custom.map { $0.asExercise() })
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             .map(CatalogEntry.init)
+            .sorted { $0.englishName.localizedCaseInsensitiveCompare($1.englishName) == .orderedAscending }
+        let swedish = Locale(identifier: "sv_SE")
+        catalogBySwedishName = catalog.sorted {
+            $0.swedishName.compare($1.swedishName, options: [.caseInsensitive], locale: swedish) == .orderedAscending
+        }
     }
 
     // MARK: - Lookup
@@ -207,7 +213,7 @@ final class ExerciseLibrary {
     /// Full filterable view used by the exercise picker. All
     /// parameters are optional / additive — an unset filter is the
     /// identity. Bundled and custom records are unioned; results are
-    /// sorted by `name` for a stable list order.
+    /// sorted by the name the list shows, in the chosen name language.
     ///
     /// `query` is split into words and every word must appear in the
     /// exercise name, a raw muscle string or the equipment string, so
@@ -223,25 +229,44 @@ final class ExerciseLibrary {
     ) -> [Exercise] {
         let tokens = CatalogEntry.searchKey(query ?? "").split(whereSeparator: \.isWhitespace)
 
-        return catalog.filter { entry in
+        return orderedCatalog.filter { entry in
             if let muscleGroup, entry.muscleGroup != muscleGroup { return false }
             if let equipment, entry.equipmentKind != equipment { return false }
             if let category, entry.exercise.category != category { return false }
             if let level, entry.exercise.level != level { return false }
-            return tokens.allSatisfy { token in entry.searchFields.contains { $0.contains(token) } }
+            return entry.matches(tokens)
         }
         .map(\.exercise)
+    }
+
+    /// Rows in the order of the names the user sees.
+    private var orderedCatalog: [CatalogEntry] {
+        ExerciseNames.language == .swedish ? catalogBySwedishName : catalog
+    }
+
+    /// How many exercises each equipment kind holds under the search and
+    /// muscle filter, so the equipment menu can show counts and leave out
+    /// kinds that would empty the list.
+    func equipmentCounts(query: String? = nil, muscleGroup: MuscleGroup? = nil) -> [EquipmentKind: Int] {
+        let tokens = CatalogEntry.searchKey(query ?? "").split(whereSeparator: \.isWhitespace)
+        var counts: [EquipmentKind: Int] = [:]
+        for entry in catalog where (muscleGroup == nil || entry.muscleGroup == muscleGroup) && entry.matches(tokens) {
+            counts[entry.equipmentKind, default: 0] += 1
+        }
+        return counts
     }
 }
 
 /// One catalog row with the keys `filter` matches on. `searchFields` are
-/// the normalised name (also with its spaces removed), raw muscle
+/// the normalised English and Swedish names (also with spaces removed), raw muscle
 /// strings, the muscle group's name as the filter chips show it, raw
 /// equipment string and the classified equipment name.
 private struct CatalogEntry {
     let exercise: Exercise
     let muscleGroup: MuscleGroup
     let equipmentKind: EquipmentKind
+    let englishName: String
+    let swedishName: String
     let searchFields: [String]
 
     init(_ exercise: Exercise) {
@@ -249,12 +274,20 @@ private struct CatalogEntry {
         self.exercise = exercise
         muscleGroup = exercise.muscleGroup
         equipmentKind = kind
-        var fields = [exercise.name] + exercise.primaryMuscles + exercise.secondaryMuscles
+        englishName = exercise.displayName(in: .english)
+        swedishName = exercise.displayName(in: .swedish)
+        // Every name, whichever the list shows, so "bänkpress" and "bench
+        // press" find the same row, and the dataset's own name still works.
+        let names = Array(Set([exercise.name, englishName, swedishName].map(Self.searchKey)))
+        var fields = exercise.primaryMuscles + exercise.secondaryMuscles
         fields.append(exercise.muscleGroup.displayName)
         if let equipment = exercise.equipment { fields.append(equipment) }
         fields.append(kind.displayName)
-        let keys = fields.map(Self.searchKey)
-        searchFields = keys + [keys[0].replacingOccurrences(of: " ", with: "")]
+        searchFields = names + names.map { $0.replacingOccurrences(of: " ", with: "") } + fields.map(Self.searchKey)
+    }
+
+    func matches(_ tokens: [Substring]) -> Bool {
+        tokens.allSatisfy { token in searchFields.contains { $0.contains(token) } }
     }
 
     /// Folds case and diacritics and reads hyphens as spaces, so query

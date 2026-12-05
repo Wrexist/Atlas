@@ -3,6 +3,27 @@ import XCTest
 
 final class MuscleGroupAndEquipmentTests: XCTestCase {
 
+    // MARK: - MuscleGroupFigure
+
+    /// A tile draws one side of the body, so every lit muscle must be on it.
+    @MainActor
+    func test_figure_everyLitMuscle_isOnTheSideTheFigureShows() {
+        for group in MuscleGroup.allCases {
+            let showsBack = MuscleGroupFigure.showsBack(group)
+            for muscle in MuscleGroupFigure.muscles(for: group) {
+                XCTAssertEqual(muscle.isBack, showsBack, "\(group) lights \(muscle) on the wrong side")
+            }
+        }
+    }
+
+    @MainActor
+    func test_figure_everyMuscleGroupButCardioAndMobility_lightsMuscles() {
+        for group in MuscleGroup.allCases where group != .cardioMobility && group != .mobility {
+            XCTAssertFalse(MuscleGroupFigure.muscles(for: group).isEmpty, "\(group)")
+        }
+        XCTAssertTrue(MuscleGroupFigure.muscles(for: nil).isEmpty)
+    }
+
     // MARK: - MuscleGroup.fromRaw
 
     func test_muscleGroup_fromRaw_collapsesBackMuscles() {
@@ -103,7 +124,7 @@ final class MuscleGroupAndEquipmentTests: XCTestCase {
         XCTAssertEqual(clean.muscleGroup, .fullBody)
     }
 
-    func test_exercise_muscleGroup_stretching_isCardioMobility() {
+    func test_exercise_muscleGroup_stretching_isMobility() {
         let exercise = Exercise(
             id: "test_stretch",
             name: "Forward Fold",
@@ -117,8 +138,8 @@ final class MuscleGroupAndEquipmentTests: XCTestCase {
             category: .stretching,
             images: []
         )
-        XCTAssertEqual(exercise.muscleGroup, .cardioMobility,
-                       "Stretching should fall under Cardio & Mobility chip")
+        XCTAssertEqual(exercise.muscleGroup, .mobility,
+                       "Stretching should fall under the Mobility tile, not Cardio")
     }
 
     func test_exercise_muscleGroup_cardio_isCardioMobility() {

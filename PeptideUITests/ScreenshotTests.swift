@@ -1411,6 +1411,68 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The exercise library's filters: body tiles, a picked region, the
+    /// equipment menu open and both filters applied — Swedish dark,
+    /// English light.
+    func test_captureExerciseFilters() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            app.buttons.matching(NSPredicate(format: "label IN %@", ["Exercises", "Övningar"])).firstMatch.tap()
+            XCTAssertTrue(app.buttons["muscle-tile-all"].waitForExistence(timeout: 10))
+            capture(named: "filters-\(variant.name)-01-all")
+
+            tapMuscleTile("core")
+            capture(named: "filters-\(variant.name)-02-core")
+
+            tapMuscleTile("legs")
+            app.buttons["exercise-equipment-menu"].tap()
+            capture(named: "filters-\(variant.name)-03-equipment-menu")
+            let barbell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Barbell", "Skivstång")).firstMatch
+            XCTAssertTrue(barbell.waitForExistence(timeout: 5))
+            barbell.tap()
+            capture(named: "filters-\(variant.name)-04-legs-barbell")
+
+            tapMuscleTile("back")
+            app.swipeUp()
+            capture(named: "filters-\(variant.name)-05-back-scrolled")
+
+            tapMuscleTile("mobility")
+            capture(named: "filters-\(variant.name)-06-mobility")
+            app.terminate()
+        }
+    }
+
+    /// Taps a body tile, scrolling the horizontal tile row to it first:
+    /// tiles past the screen edge exist but can't be hit.
+    private func tapMuscleTile(_ group: String) {
+        let tile = app.buttons["muscle-tile-\(group)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        // isHittable itself fails on an off-screen tile, so judge by frame.
+        let row = app.scrollViews.containing(.button, identifier: "muscle-tile-chest").firstMatch
+        let screen = app.windows.firstMatch.frame
+        // A swipe flings the row past the tile, so drag it by exactly the
+        // distance that centres the tile, a screen-width at most per drag.
+        for _ in 0..<6 where tile.frame.minX < screen.minX + 8 || tile.frame.maxX > screen.maxX - 8 {
+            let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let reach = screen.width * 0.4
+            let end = start.withOffset(CGVector(dx: min(max(screen.midX - tile.frame.midX, -reach), reach), dy: 0))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        tile.tap()
+    }
+
     func test_captureMuscleActivation() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)

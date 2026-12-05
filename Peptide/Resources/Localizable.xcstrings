@@ -59969,6 +59969,86 @@
           }
         }
       }
+    },
+    "All muscles": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla muskler"
+          }
+        }
+      }
+    },
+    "Swedish": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svenska"
+          }
+        }
+      }
+    },
+    "English": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelska"
+          }
+        }
+      }
+    },
+    "Exercise names": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Övningsnamn"
+          }
+        }
+      }
+    },
+    "Switches exercise names between Swedish and English": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Växlar övningsnamnen mellan svenska och engelska"
+          }
+        }
+      }
+    },
+    "Cardio": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kondition"
+          }
+        }
+      }
+    },
+    "Mobility": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörlighet"
+          }
+        }
+      }
+    },
+    "Pick on body map": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj på kroppskartan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Collapsed 9-chip taxonomy used by the Train tab filter row. The
+/// Collapsed taxonomy behind the Train tab filter tiles. The
 /// underlying dataset uses 17 raw muscle strings; we keep the raw
 /// strings on `Exercise` for the detail screen and only collapse at
 /// the filter layer so the UI stays clean without losing information.
@@ -13,7 +13,10 @@ enum MuscleGroup: String, CaseIterable, Codable, Identifiable, Sendable {
     case glutes
     case core
     case fullBody
+    /// Cardio and plyometrics. The raw value predates the mobility split
+    /// and stays, because custom exercises store it.
     case cardioMobility
+    case mobility
 
     var id: String { rawValue }
 
@@ -27,23 +30,8 @@ enum MuscleGroup: String, CaseIterable, Codable, Identifiable, Sendable {
         case .glutes:         return String(localized: "Glutes")
         case .core:           return String(localized: "Core")
         case .fullBody:       return String(localized: "Full Body")
-        case .cardioMobility: return String(localized: "Cardio & Mobility")
-        }
-    }
-
-    /// SF Symbol picked to read at chip size. Falls back to a neutral
-    /// figure when no better symbol exists.
-    var symbolName: String {
-        switch self {
-        case .chest:          return "figure.mixed.cardio"
-        case .back:           return "figure.archery"
-        case .shoulders:      return "figure.arms.open"
-        case .arms:           return "dumbbell.fill"
-        case .legs:           return "figure.strengthtraining.functional"
-        case .glutes:         return "figure.cooldown"
-        case .core:           return "figure.core.training"
-        case .fullBody:       return "figure.strengthtraining.traditional"
-        case .cardioMobility: return "figure.flexibility"
+        case .cardioMobility: return String(localized: "Cardio")
+        case .mobility:       return String(localized: "Mobility")
         }
     }
 
@@ -68,7 +56,8 @@ enum MuscleGroup: String, CaseIterable, Codable, Identifiable, Sendable {
         case "glutes", "abductors":                              return .glutes
         case "core", "abdominals":                               return .core
         case "fullbody":                                         return .fullBody
-        case "cardiomobility":                                   return .cardioMobility
+        case "cardiomobility", "cardio":                         return .cardioMobility
+        case "mobility":                                         return .mobility
         default:                                                 return nil
         }
     }
