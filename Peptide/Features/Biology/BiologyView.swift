@@ -210,7 +210,7 @@ struct BiologyView: View {
             // demo shows a believable fortnight instead of no card.
             let isDemo = ScreenshotMode.shared.isEnabled
             let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load()
-            let vitals = isDemo ? NightlyVitalsSection.demoSummary : await NightlyVitalsSection.load()
+            let vitals = isDemo ? NightlyVitalsSection.demoSummary : await HealthKitService.shared.nightlyVitals()
             let light = isDemo ? SleepInsightsSection.demoDaylight : await SleepInsightsSection.loadDaylight()
             let metrics = dataStore.profile.bodyMetrics
             let heart = isDemo

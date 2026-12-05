@@ -707,6 +707,26 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// A dive from Health with its depth profile and water temperature.
+    func test_captureDiveProfile() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance, extraArguments: ["--health-workouts-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            app.tabBars.buttons["Train"].tap()
+            app.dismissOverlaysIfNeeded()
+            let dive = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Diving")).firstMatch
+            XCTAssertTrue(dive.waitForExistence(timeout: 10), app.debugDescription)
+            dive.tap()
+            XCTAssertTrue(app.buttons["workout-type-menu"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.0)
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "dive-\(appearance)-01-sheet")
+            app.terminate()
+        }
+    }
+
     func test_captureExerciseRollout() {
         for appearance in ["light", "dark"] {
             launch(appearance: appearance)
@@ -845,6 +865,22 @@ final class ScreenshotTests: XCTestCase {
             }
             scrollToTop()
             capture(named: "work-\(appearance)-05-today")
+            app.terminate()
+        }
+    }
+
+    /// Today's Recovery sheet with an overnight vital outside its range.
+    func test_captureRecoveryStrain() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            XCTAssertTrue(ring.waitForExistence(timeout: 10))
+            ring.tap()
+            Thread.sleep(forTimeInterval: 1.0)
+            captureScrolled(prefix: "strain-\(appearance)", maxPages: 3)
             app.terminate()
         }
     }

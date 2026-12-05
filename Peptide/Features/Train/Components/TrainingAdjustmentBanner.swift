@@ -83,6 +83,7 @@ struct TrainingAdjustmentBanner: View {
         case .hrvBelowBaseline: return String(localized: "Your HRV is well below your baseline.")
         case .restingHeartRateAboveBaseline: return String(localized: "Your resting heart rate is above your baseline.")
         case .shortSleep: return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours last night.")
+        case .vitalsOutsideRange: return String(localized: "Several of last night's vitals were outside your normal range.")
         case .hrvAboveBaseline, .typical, .noData: return nil
         }
     }

@@ -33,6 +33,11 @@ final class DataStore {
     @ObservationIgnored private var customPeptidesReadable = true
     /// When the work hours last learned from the user's logs.
     @ObservationIgnored private var lastWorkLearning: Date?
+    /// When the user woke today, from Health's sleep; the Now card's
+    /// morning follows a late wake. Moving it re-plans Today and the widget.
+    private(set) var todayWake: Date? {
+        didSet { revision &+= 1 }
+    }
 
     /// Observable counterpart to the private `cacheVersion`. Views key
     /// `.task(id:)` / `.onChange(of:)` off this to recompute a derived
@@ -338,6 +343,7 @@ final class DataStore {
         ) { [weak self] _ in
             Task { @MainActor in
                 await self?.refreshWatchVitals()
+                await self?.refreshTodayWake(now: Date())
             }
         }
 
@@ -2821,6 +2827,7 @@ final class DataStore {
         // backfilled tick after a goal change can't reset or re-judge it.
         let target = existingIdx.map { HabitsService.entryTarget(profile.habitEntries[$0], habit: habit) }
             ?? habit.targetValue ?? 1
+        let doneAt = HabitEntry.completionTime(of: day, now: Date())
         if habit.isCountable {
             // Countable habit: increment by one toward the target. A tap
             // on a finished count changes nothing: it used to reset the
@@ -2833,9 +2840,12 @@ final class DataStore {
                 } else {
                     profile.habitEntries[idx].value = min(target, current + 1)
                     profile.habitEntries[idx].target = target
+                    if current + 1 >= target { profile.habitEntries[idx].loggedAt = doneAt }
                 }
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
+                profile.habitEntries.append(HabitEntry(
+                    habitId: habitId, date: day, value: 1, target: target, loggedAt: target <= 1 ? doneAt : nil
+                ))
             }
         } else {
             // Boolean habit: tap once to complete, again to un-complete.
@@ -2845,7 +2855,7 @@ final class DataStore {
             if let idx = existingIdx {
                 profile.habitEntries.remove(at: idx)
             } else {
-                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target))
+                profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: 1, target: target, loggedAt: doneAt))
             }
         }
         save()
@@ -2892,14 +2902,25 @@ final class DataStore {
         } else if let idx = existingIdx {
             profile.habitEntries[idx].value = value
             profile.habitEntries[idx].target = profile.habitEntries[idx].target ?? target
+            syncLoggedAt(at: idx)
         } else {
             profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: restoredTarget ?? target))
+            syncLoggedAt(at: profile.habitEntries.count - 1)
         }
         save()
         if let habit, celebrates {
             registerHabitCompletionCelebration(habit: habit, wasCompleted: wasCompleted, on: date)
         }
         Task { await rescheduleHabitReminders() }
+    }
+
+    /// A corrected count keeps its done time only while it still meets
+    /// the target; one that newly reaches it today is done now.
+    private func syncLoggedAt(at index: Int) {
+        let entry = profile.habitEntries[index]
+        profile.habitEntries[index].loggedAt = entry.value >= (entry.target ?? 1)
+            ? entry.loggedAt ?? HabitEntry.completionTime(of: entry.date, now: Date())
+            : nil
     }
 
     /// The day's one entry for the habit. A CloudKit race can leave two;
@@ -2915,6 +2936,7 @@ final class DataStore {
         if let best = indices.max(by: { profile.habitEntries[$0].value < profile.habitEntries[$1].value }) {
             profile.habitEntries[first].value = profile.habitEntries[best].value
             profile.habitEntries[first].target = profile.habitEntries[best].target
+            profile.habitEntries[first].loggedAt = profile.habitEntries[best].loggedAt ?? profile.habitEntries[first].loggedAt
         }
         for index in indices.dropFirst().reversed() {
             profile.habitEntries.remove(at: index)
@@ -3474,6 +3496,7 @@ final class DataStore {
         async let recentRHR = kit.averageRestingHeartRate(days: 3)
         async let baseRHR = kit.averageRestingHeartRate(days: 30)
         async let segments = kit.recentSleepSegments()
+        async let nightlyVitals = kit.nightlyVitals()
         // The Watch labels these "Resting" / "HRV" like the iPhone, so it
         // shows the same latest daily reading; the 3-day means above feed
         // Recovery only.
@@ -3495,7 +3518,8 @@ final class DataStore {
             recentRHR: rhr,
             baselineRHR: rhrBaseline,
             lastSleepHours: sleepHours,
-            sleepTargetHours: sleepTargetHours
+            sleepTargetHours: sleepTargetHours,
+            strainSignals: await nightlyVitals?.strainSignals ?? []
         ))
         let sleep = night.map { night in
             WatchSleepSnapshot(
@@ -3806,6 +3830,19 @@ final class DataStore {
         lastHealthRefresh = now
         Task { await refreshWatchVitals() }
         Task { await importHealthWeights() }
+        Task { await refreshTodayWake(now: now) }
+    }
+
+    /// Re-read with the other Health pulls: a brief wake at 3 is today's
+    /// longest sleep only until the real night lands.
+    private func refreshTodayWake(now: Date) async {
+        guard profile.healthConnected else { return }
+        let calendar = Calendar.current
+        let segments = await HealthKitService.shared.sleepSegments(nights: 1)
+        let wake = NowInputEngine.wake(on: now, nights: SleepScoreEngine.nights(from: segments, calendar: calendar), calendar: calendar)
+        guard wake != todayWake else { return }
+        todayWake = wake
+        NowWidgetPublisher.shared.setNeedsRefresh(from: self)
     }
 
     /// Pull-to-refresh. Lands pending edits first, so the reload can't

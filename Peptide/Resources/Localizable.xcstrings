@@ -352,6 +352,16 @@
         }
       }
     },
+    "Underwater": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under vattnet"
+          }
+        }
+      }
+    },
     "VO2 max": {
       "localizations": {
         "sv": {
@@ -59746,6 +59756,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du somnar runt %@ före arbetsdagar."
+          }
+        }
+      }
+    },
+    "Several of last night's vitals were outside your normal range.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flera av nattens värden låg utanför ditt normala spann."
+          }
+        }
+      }
+    },
+    "Overnight vitals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nattvärden"
+          }
+        }
+      }
+    },
+    "%@ outside your range": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ utanför ditt spann"
+          }
+        }
+      }
+    },
+    "Max depth": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maxdjup"
+          }
+        }
+      }
+    },
+    "Avg depth": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snittdjup"
+          }
+        }
+      }
+    },
+    "Surface": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yta"
+          }
+        }
+      }
+    },
+    "Depth": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Djup"
           }
         }
       }

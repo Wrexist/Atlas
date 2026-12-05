@@ -180,6 +180,21 @@ final class NightlyVitalsEngineTests: XCTestCase {
         XCTAssertEqual(NightlyVitalsEngine.displayDelta(0.5, unit: .imperial), 0.9, accuracy: 0.0001)
         XCTAssertEqual(NightlyVitalsEngine.displayDelta(-0.5, unit: .metric), -0.5, accuracy: 0.0001)
     }
+
+    // MARK: - strainSignals
+
+    func test_strainSignals_skipHeartMetricsAndOlderNights() {
+        let vitals: [NightlyVitalsEngine.Vital] = [
+            .init(metric: .restingHeartRate, value: 60, range: 48...56, median: 52, status: .high),
+            .init(metric: .respiratoryRate, value: 17, range: 13...15, median: 14, status: .high),
+            .init(metric: .oxygenSaturation, value: 96, range: 94...99, median: 96, status: .typical),
+        ]
+        let lastNight = NightlyVitalsEngine.Summary(night: day(1), isLastNight: true, vitals: vitals)
+        let nightBefore = NightlyVitalsEngine.Summary(night: day(0), isLastNight: false, vitals: vitals)
+
+        XCTAssertEqual(lastNight.strainSignals, [.respiratoryRate])
+        XCTAssertEqual(nightBefore.strainSignals, [])
+    }
 }
 
 final class VitalsRhythmTests: XCTestCase {

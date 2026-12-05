@@ -39,7 +39,10 @@ enum NowInputReader {
                 let area: WorkSchedule.Area = kind == .workout ? .training : .reminders
                 return (kind, profile.workSchedule?.planning(area)?.tuning(kind) ?? WorkScheduleEngine.Tuning())
             }),
-            deloadAheadWeek: deloadAheadWeek(dataStore: dataStore, checklist: checklist, now: now)
+            deloadAheadWeek: deloadAheadWeek(dataStore: dataStore, checklist: checklist, now: now),
+            wakeMinute: dataStore.todayWake.flatMap { wake in
+                Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
+            }
         ))
     }
 

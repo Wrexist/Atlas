@@ -125,4 +125,28 @@ final class ReadinessEngineTests: XCTestCase {
         let decoded = try JSONDecoder().decode(ReadinessEngine.Reading.self, from: JSONEncoder().encode(reading))
         XCTAssertEqual(decoded, reading)
     }
+
+    // MARK: - Overnight vitals
+
+    private func assess(hrv: Double, sleep: Double, strain: [NightlyVitalsEngine.Metric]) -> ReadinessEngine.Assessment {
+        ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
+            recentHRV: hrv, baselineHRV: 60, lastSleepHours: sleep, strainSignals: strain
+        ))
+    }
+
+    func test_twoVitalsOutOfRange_isLow() {
+        XCTAssertEqual(
+            assess(hrv: 60, sleep: 8, strain: [.respiratoryRate, .wristTemperature]),
+            .init(level: .low, reason: .vitalsOutsideRange)
+        )
+    }
+
+    func test_oneVitalOutOfRange_isNotLowButBlocksReady() {
+        XCTAssertEqual(assess(hrv: 66, sleep: 8, strain: []).level, .ready)
+        XCTAssertEqual(assess(hrv: 66, sleep: 8, strain: [.respiratoryRate]), .init(level: .normal, reason: .typical))
+    }
+
+    func test_lowHRV_staysTheReasonOverVitals() {
+        XCTAssertEqual(assess(hrv: 45, sleep: 8, strain: [.respiratoryRate, .wristTemperature]).reason, .hrvBelowBaseline)
+    }
 }

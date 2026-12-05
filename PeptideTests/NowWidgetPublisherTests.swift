@@ -131,6 +131,16 @@ final class NowWidgetPublisherTests: XCTestCase {
         XCTAssertEqual(morning.weighInMinute, input.weighInMinute)
     }
 
+    func test_nextMorning_lateWake_startsBackOnTheClock() {
+        var input = lunchDay
+        input.weighInMinute = 10 * 60 + 10
+        input.mealMinutes[.breakfast] = 10 * 60 + 55
+        input.clockMorning = NowActionEngine.Morning(weighIn: 7 * 60 + 30, breakfast: 8 * 60 + 30)
+        let morning = NowWidgetPublisher.nextMorning(after: input)
+        XCTAssertEqual(morning.weighInMinute, 7 * 60 + 30)
+        XCTAssertEqual(morning.mealMinutes[.breakfast], 8 * 60 + 30)
+    }
+
     func test_breakfastBeforeDose_isSensitive() {
         var input = lunchDay
         input.loggedMeals = []

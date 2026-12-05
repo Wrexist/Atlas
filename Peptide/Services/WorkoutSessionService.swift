@@ -1079,12 +1079,14 @@ final class WorkoutSessionService {
         async let recentRHR = kit.averageRestingHeartRate(days: 3)
         async let baseRHR = kit.averageRestingHeartRate(days: 30)
         async let sleepHours = kit.lastNightSleepHours()
+        async let vitals = kit.nightlyVitals()
         return ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
             recentHRV: await recentHRV,
             baselineHRV: await baseHRV,
             recentRHR: await recentRHR,
             baselineRHR: await baseRHR,
-            lastSleepHours: await sleepHours
+            lastSleepHours: await sleepHours,
+            strainSignals: await vitals?.strainSignals ?? []
         ))
     }
 

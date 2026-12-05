@@ -74,6 +74,8 @@ final class HealthKitService {
             HKWorkoutType.workoutType(),
             HKQuantityType(.activeEnergyBurned),
             HKQuantityType(.heartRate),
+            HKQuantityType(.underwaterDepth),
+            HKQuantityType(.waterTemperature),
         ]
         for identifier in Self.workoutDistanceTypes {
             types.insert(HKQuantityType(identifier))
@@ -755,6 +757,34 @@ final class HealthKitService {
         await dailyQuantity(type: type, unit: unit, days: days, options: .discreteAverage, extract: { $0.averageQuantity() })
     }
 
+    // MARK: - Nightly vitals summary
+
+    /// The newest night from Apple Health, or nil when no vital has a
+    /// reading from last night or the one before.
+    func nightlyVitals(now: Date = .now) async -> NightlyVitalsEngine.Summary? {
+        let days = NightlyVitalsEngine.readDays
+        let calendar = Calendar.current
+        async let segments = sleepSegments(nights: days)
+        async let hrv = hrvReadings(days: days)
+        async let breathing = respiratoryRateReadings(days: days)
+        async let oxygen = oxygenSaturationReadings(days: days)
+        async let temperature = sleepingWristTemperatures(days: days)
+        async let disturbances = breathingDisturbanceReadings(days: days)
+        async let restingHeartRate = dailyRestingHeartRate(days: days)
+
+        let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
+        let restingByDay = await restingHeartRate.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
+            .hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
+            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar),
+            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar),
+            .wristTemperature: NightlyVitalsEngine.perWakeDay(await temperature, calendar: calendar),
+            .breathingDisturbances: NightlyVitalsEngine.perWakeDay(await disturbances, calendar: calendar),
+        ]
+        return NightlyVitalsEngine.summary(nightly: nightly, now: now, calendar: calendar)
+    }
+
     // MARK: - Wrist temperature
 
     /// Apple Watch's nightly wrist temperature readings over the last
@@ -807,9 +837,14 @@ final class HealthKitService {
 
     /// Raw samples of one quantity type, dated by when each ended, oldest first.
     private func readings(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [NightlyVitalsEngine.Reading] {
-        guard isAvailable, days > 0 else { return [] }
+        guard days > 0 else { return [] }
         let end = Date()
         let start = Calendar.current.date(byAdding: .day, value: -days, to: end) ?? end
+        return await readings(type: type, unit: unit, from: start, to: end)
+    }
+
+    private func readings(type: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        guard isAvailable else { return [] }
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(
                 type: HKQuantityType(type),
@@ -825,6 +860,38 @@ final class HealthKitService {
             AppLog.healthKit.error("readings \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
             return []
         }
+    }
+
+    // MARK: - Dives
+
+    /// Depth and water temperature recorded between a dive workout's
+    /// start and end, or nil when the watch wrote no depth below the surface.
+    func dive(from start: Date, to end: Date) async -> DiveEngine.Profile? {
+        async let depths = depthPoints(from: start, to: end)
+        async let temperatures = readings(type: .waterTemperature, unit: .degreeCelsius(), from: start, to: end)
+        return DiveEngine.profile(depths: await depths, waterTemperatures: await temperatures.map(\.value))
+    }
+
+    /// Depth arrives as series samples (about one reading a second), so
+    /// each entry is read rather than one value per sample.
+    private func depthPoints(from start: Date, to end: Date) async -> [DiveEngine.Point] {
+        guard isAvailable else { return [] }
+        let descriptor = HKQuantitySeriesSampleQueryDescriptor(
+            predicate: .quantitySample(
+                type: HKQuantityType(.underwaterDepth),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            ),
+            options: .orderByQuantitySampleStartDate
+        )
+        var points: [DiveEngine.Point] = []
+        do {
+            for try await entry in descriptor.results(for: store) {
+                points.append(DiveEngine.Point(date: entry.dateInterval.start, meters: entry.quantity.doubleValue(for: .meter())))
+            }
+        } catch {
+            AppLog.healthKit.error("underwater depth failed: \(error.localizedDescription, privacy: .private)")
+        }
+        return points
     }
 
     // MARK: - Heart Rate
