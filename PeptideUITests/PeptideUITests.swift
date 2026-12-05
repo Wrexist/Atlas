@@ -77,6 +77,6 @@ final class PeptideUITests: XCTestCase {
 
     private static func describe(_ element: XCUIElement?) -> String {
         guard let element, element.exists else { return "no element" }
-        return "\(element.elementType.rawValue) '\(element.label)' id='\(element.identifier)' frame=\(element.frame)"
+        return "\(element.description) id='\(element.identifier)' frame=\(element.frame)"
     }
 }
