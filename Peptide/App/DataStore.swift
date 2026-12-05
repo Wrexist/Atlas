@@ -1379,21 +1379,30 @@ final class DataStore {
         }
     }
 
-    /// Learns the user's sleep need, morning and workday meal and
-    /// workout times from the last four weeks, at most twice a day unless
-    /// `force`d. Saves, and so re-plans, only when a finding changed.
+    /// Learns the user's sleep need, morning, and weigh-in, meal and
+    /// workout times on workdays and days off from the last four weeks, at
+    /// most twice a day unless `force`d. Saves, and so re-plans, only when
+    /// a finding changed.
     func learnWorkHabits(force: Bool = false, now: Date = Date()) async {
         guard workSchedule.isEnabled, workSchedule.learns else { return }
         if !force, let last = lastWorkLearning, now.timeIntervalSince(last) < 12 * 3600 { return }
         lastWorkLearning = now
         let calendar = Calendar.current
-        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: now) ?? now
+        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: calendar.startOfDay(for: now)) ?? now
         let segments = await HealthKitService.shared.sleepSegments(nights: WorkLearningEngine.windowDays)
+        let sessions = repo.loadWorkoutSessions(startedBetween: since..<now).filter { !$0.isActive }
+        // Gym sessions recorded only in Health (another app, the Watch
+        // Workout app) count too; runs and walks don't move the reminder.
+        let healthGym = CardioWorkoutEngine.unlogged(
+            await HealthKitService.shared.externalWorkouts(days: WorkLearningEngine.windowDays),
+            sessions: sessions
+        ).filter { CardioWorkoutEngine.canLogExercises($0.activity) }
         let learned = WorkLearningEngine.learn(
             schedule: workSchedule,
             nights: SleepScoreEngine.nights(from: segments, calendar: calendar),
             meals: profile.mealHistory.filter { $0.date >= since }.map { (date: $0.date, category: $0.category) },
-            workouts: repo.loadWorkoutSessions(startedBetween: since..<now).filter { !$0.isActive }.map(\.startedAt),
+            workouts: sessions.map(\.startedAt) + healthGym.map(\.start),
+            weighIns: profile.weightHistory.filter { $0.date >= since }.map(\.date),
             now: now,
             calendar: calendar
         )

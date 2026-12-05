@@ -39,6 +39,13 @@ enum WorkScheduleEngine {
         /// When the user usually does it on a workday. Used on workdays
         /// when it is clear of work.
         var preferred: Int?
+        /// When the user usually does it on a day without work.
+        var preferredOff: Int?
+
+        /// The usual time for a day with `blocks` of work.
+        func usual(blocks: [Block]) -> Int? {
+            blocks.isEmpty ? preferredOff : preferred
+        }
     }
 
     /// Gap kept between work and a moved reminder, unless set.
@@ -113,13 +120,13 @@ enum WorkScheduleEngine {
     // MARK: - Moving reminders
 
     /// Where something planned at `planned` goes given the day's work:
-    /// on a workday the time the user usually does it when that is clear,
-    /// else `planned` itself when it doesn't clash, nil when the day has
-    /// no room for it.
+    /// the time the user usually does it on this kind of day when that is
+    /// clear, else `planned` itself when it doesn't clash, nil when the
+    /// day has no room for it.
     static func minute(for planned: Int, rule: Rule, blocks: [Block], tuning: Tuning = Tuning()) -> Int? {
         if rule == .training { return trainingMinute(near: planned, blocks: blocks, tuning: tuning) }
-        if !blocks.isEmpty, let preferred = tuning.preferred, isFree(preferred, blocks: blocks) {
-            return preferred
+        if let usual = tuning.usual(blocks: blocks), isFree(usual, blocks: blocks) {
+            return usual
         }
         guard let clash = blocks.first(where: { $0.contains(planned) && !($0.pause?.contains(planned) ?? false) }) else {
             return planned
@@ -141,12 +148,13 @@ enum WorkScheduleEngine {
         return candidates.first { isFree($0, blocks: blocks) }
     }
 
-    /// On a workday the user's usual training time when a session fits
-    /// there; else `planned` when a whole session from it is clear of
-    /// work, else the start nearest it that is, inside the training hours.
+    /// The user's usual training time for this kind of day when a
+    /// session fits there; else `planned` when a whole session from it is
+    /// clear of work, else the start nearest it that is, inside the
+    /// training hours.
     private static func trainingMinute(near planned: Int, blocks: [Block], tuning: Tuning) -> Int? {
-        if !blocks.isEmpty, let preferred = tuning.preferred, fitsSession(at: preferred, blocks: blocks, tuning: tuning) {
-            return preferred
+        if let usual = tuning.usual(blocks: blocks), fitsSession(at: usual, blocks: blocks, tuning: tuning) {
+            return usual
         }
         if !overlapsWork(from: planned, blocks: blocks, session: tuning.session) { return planned }
         let candidates = [earliestTraining]
