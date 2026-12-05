@@ -438,6 +438,14 @@ struct HomeView: View {
         TrainingPreferences.weeklyTargetDays(dataStore.profile.trainingPreferences)
     }
 
+    /// A learned time waits for the user's yes in work hours.
+    private func hasTimeToCheck(_ work: WorkSchedule) -> Bool {
+        !LearnedTimeEngine.suggestions(
+            schedule: work,
+            reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences)
+        ).isEmpty
+    }
+
     /// Greeting, date row and the Now card. Split out of `body`, which
     /// is past what the type checker handles in one expression.
     @ViewBuilder
@@ -457,8 +465,8 @@ struct HomeView: View {
             )
             .scrollHandOff()
             if dayOffset == 0 { programDayRow }
-            if dayOffset == 0, let shift = dataStore.profile.workSchedule?.shift(on: Date(), calendar: .current) {
-                WorkDayRow(shift: shift) { showWorkHours = true }
+            if dayOffset == 0, let work = dataStore.profile.workSchedule, let shift = work.shift(on: Date(), calendar: .current) {
+                WorkDayRow(shift: shift, hasTimeToCheck: hasTimeToCheck(work)) { showWorkHours = true }
             }
             TodayDayRow(offset: $dayOffset)
             if let pastDayTitle {

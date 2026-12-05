@@ -5,6 +5,8 @@ import SwiftUI
 /// opens the work hours.
 struct WorkDayRow: View {
     let shift: WorkSchedule.Shift
+    /// A learned time waits in the work hours for a yes or no.
+    var hasTimeToCheck = false
     let onTap: () -> Void
 
     var body: some View {
@@ -27,6 +29,11 @@ struct WorkDayRow: View {
                         .foregroundStyle(AppColor.textSecondary)
                 }
                 Spacer(minLength: Spacing.xs)
+                if hasTimeToCheck {
+                    Text("New time to check")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.accentPrimary)
+                }
                 Image(systemName: "chevron.right")
                     .font(AppFont.scaled(11, weight: .semibold))
                     .foregroundStyle(AppColor.textTertiary)

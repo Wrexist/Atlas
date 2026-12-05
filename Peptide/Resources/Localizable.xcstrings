@@ -161,6 +161,26 @@
         }
       }
     },
+    "%@ usually around %@ on days off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ brukar vara runt %@ på lediga dagar"
+          }
+        }
+      }
+    },
+    "%@ usually around %@ on workdays": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ brukar vara runt %@ på arbetsdagar"
+          }
+        }
+      }
+    },
     "%@ was higher than usual. One on its own is often just noise.": {
       "localizations": {
         "sv": {
@@ -382,6 +402,16 @@
         }
       }
     },
+    "Keep %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll %@"
+          }
+        }
+      }
+    },
     "Late shift yesterday, so this one is %lld minutes. Keep the loads easy.": {
       "localizations": {
         "sv": {
@@ -418,6 +448,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lite energi i dag: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "New time to check": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny tid att se över"
           }
         }
       }
@@ -508,6 +548,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Under vattnet"
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd %@"
           }
         }
       }
@@ -11796,6 +11846,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du planerade det igår kväll"
+          }
+        }
+      }
+    },
+    "You set %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du valde %@."
           }
         }
       }
