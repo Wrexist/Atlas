@@ -7647,12 +7647,12 @@
         }
       }
     },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods.": {
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden. Den innehåller också sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, anteckningar i hälsojournalen och humör från Apple Hälsa."
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden. Den innehåller också sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, anteckningar i hälsojournalen och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning och ett återhämtningsmönster."
           }
         }
       }
@@ -60826,6 +60826,216 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mönster i dina egna data, inte bevis för orsak. Uppdateras när du loggar mer."
+          }
+        }
+      }
+    },
+    "%@ less than the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mindre än veckan innan"
+          }
+        }
+      }
+    },
+    "%@ more than the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mer än veckan innan"
+          }
+        }
+      }
+    },
+    "%@ vs a usual week of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mot en vanlig vecka på %@"
+          }
+        }
+      }
+    },
+    "About the same as the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär som veckan innan"
+          }
+        }
+      }
+    },
+    "Above your 28-day normal of %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över ditt normala för 28 dagar, %lld slag/min"
+          }
+        }
+      }
+    },
+    "Above your 28-day normal of %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över ditt normala för 28 dagar, %lld ms"
+          }
+        }
+      }
+    },
+    "Below your 28-day normal of %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under ditt normala för 28 dagar, %lld slag/min"
+          }
+        }
+      }
+    },
+    "Below your 28-day normal of %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under ditt normala för 28 dagar, %lld ms"
+          }
+        }
+      }
+    },
+    "Close to your 28-day normal of %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nära ditt normala för 28 dagar, %lld slag/min"
+          }
+        }
+      }
+    },
+    "Close to your 28-day normal of %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nära ditt normala för 28 dagar, %lld ms"
+          }
+        }
+      }
+    },
+    "From Apple Health, against your own usual. Information, not medical advice.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Apple Hälsa, jämfört med ditt eget vanliga. Information, inte medicinska råd."
+          }
+        }
+      }
+    },
+    "HRV tended to run %@ higher. A pattern, not proof.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV låg oftast %@ högre. Ett mönster, inte ett bevis."
+          }
+        }
+      }
+    },
+    "HRV tended to run %@ lower. A pattern, not proof.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV låg oftast %@ lägre. Ett mönster, inte ett bevis."
+          }
+        }
+      }
+    },
+    "Overnight HRV: %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV under natten: %lld ms"
+          }
+        }
+      }
+    },
+    "Recovery pattern": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningsmönster"
+          }
+        }
+      }
+    },
+    "Resting heart rate: %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilopuls: %lld slag/min"
+          }
+        }
+      }
+    },
+    "Sleep: %@ a night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn: %@ per natt"
+          }
+        }
+      }
+    },
+    "Training load: about your usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning: ungefär som vanligt"
+          }
+        }
+      }
+    },
+    "Training load: higher than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning: högre än vanligt"
+          }
+        }
+      }
+    },
+    "Training load: lighter than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning: lättare än vanligt"
+          }
+        }
+      }
+    },
+    "Your body this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din kropp den här veckan"
           }
         }
       }

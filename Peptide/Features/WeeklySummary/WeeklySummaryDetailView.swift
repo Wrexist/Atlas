@@ -39,6 +39,9 @@ struct WeeklySummaryDetailView: View {
                 }
                 statsGrid
                 bodyText
+                if let bodyFacts = summary.bodyFacts, !bodyFacts.isEmpty {
+                    WeeklyBodySection(facts: bodyFacts)
+                }
                 metadataRow
                 if let checkIn {
                     WeeklyCheckInCard(checkIn: checkIn, unit: unit)

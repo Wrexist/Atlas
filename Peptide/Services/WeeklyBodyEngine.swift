@@ -1,0 +1,170 @@
+import Foundation
+
+/// "Your body this week" in the weekly recap: up to four short facts from
+/// Apple Health, each set against the user's own usual: time asleep
+/// against the week before, overnight HRV and resting heart rate against
+/// the 28-day normal, training load against the usual week, and one
+/// recovery pattern. Information only: a change smaller than the ordinary
+/// week-to-week wobble reads steady, and nothing here judges a value good
+/// or bad. Pure value-in / value-out so it tests without HealthKit.
+enum WeeklyBodyEngine {
+
+    struct Fact: Codable, Hashable, Sendable {
+        enum Kind: String, Codable, Hashable, Sendable {
+            case sleep, hrv, restingHeartRate, trainingLoad, recoveryPattern
+        }
+
+        enum Direction: String, Codable, Hashable, Sendable {
+            case up, down, steady
+        }
+
+        let kind: Kind
+        let direction: Direction
+        /// Mean seconds asleep a night, median ms, median bpm, the week's
+        /// load, or for a recovery pattern the HRV difference in percent.
+        let value: Double
+        /// What `value` is set against: last week's mean time asleep, the
+        /// 28-day normal or the usual week. Nil for a recovery pattern.
+        let reference: Double?
+        /// The habit a recovery pattern is about.
+        var factor: RecoveryDriversEngine.Factor?
+    }
+
+    /// Already loaded from Apple Health; nights and vitals are keyed by
+    /// the start of the day the night ended.
+    struct Inputs: Sendable {
+        var nights: [SleepScoreEngine.Night] = []
+        /// Overnight HRV (ms) per wake-up day.
+        var hrv: [Date: Double] = [:]
+        /// Resting heart rate (bpm) per wake-up day.
+        var restingHeartRate: [Date: Double] = [:]
+        /// Built as of the recap week, so its last week is that week and
+        /// its usual week comes from the weeks before.
+        var trainingLoad: TrainingLoadEngine.Summary?
+        var recoveryPatterns: RecoveryDriversEngine.Result?
+        /// The recap week has ended. A week still running can't yet be
+        /// called light, only heavy.
+        var weekIsOver = false
+    }
+
+    static let maxFacts = 4
+    /// Smaller changes than these read as steady.
+    static let steadySleep: TimeInterval = 15 * 60
+    static let steadyHRVPercent = 5.0
+    static let steadyRestingHeartRate = 2.0
+    /// Nights a week needs before its average says anything.
+    static let minimumNightsPerWeek = 3
+    /// Days before the week the normal is the median of, and the nights it needs.
+    static let baselineDays = NightlyVitalsEngine.baselineWindowNights
+    static let minimumBaselineNights = NightlyVitalsEngine.minBaselineNights
+
+    /// Facts for the week starting at `weekStart`, in reading order. When
+    /// all five exist, resting heart rate gives way: it shares the
+    /// overnight slot with HRV.
+    static func facts(_ inputs: Inputs, weekStart: Date, calendar: Calendar) -> [Fact] {
+        guard let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart),
+              let previousStart = calendar.date(byAdding: .day, value: -7, to: weekStart),
+              let baselineStart = calendar.date(byAdding: .day, value: -baselineDays, to: weekStart) else { return [] }
+        let thisWeek = weekStart..<weekEnd
+        let baseline = baselineStart..<weekStart
+
+        var facts = [
+            sleepFact(inputs.nights, thisWeek: thisWeek, lastWeek: previousStart..<weekStart, calendar: calendar),
+            vitalFact(.hrv, inputs.hrv, thisWeek: thisWeek, baseline: baseline),
+            vitalFact(.restingHeartRate, inputs.restingHeartRate, thisWeek: thisWeek, baseline: baseline),
+            inputs.trainingLoad.flatMap { trainingLoadFact($0, weekStart: weekStart, weekIsOver: inputs.weekIsOver) },
+            inputs.recoveryPatterns.flatMap(recoveryPatternFact),
+        ].compactMap { $0 }
+        if facts.count > maxFacts, let resting = facts.firstIndex(where: { $0.kind == .restingHeartRate }) {
+            facts.remove(at: resting)
+        }
+        return Array(facts.prefix(maxFacts))
+    }
+
+    // MARK: - Facts
+
+    private static func sleepFact(
+        _ nights: [SleepScoreEngine.Night],
+        thisWeek: Range<Date>,
+        lastWeek: Range<Date>,
+        calendar: Calendar
+    ) -> Fact? {
+        func asleep(in week: Range<Date>) -> [Double] {
+            nights.filter { week.contains(calendar.startOfDay(for: $0.end)) }.map(\.asleep)
+        }
+        let week = asleep(in: thisWeek)
+        let before = asleep(in: lastWeek)
+        guard week.count >= minimumNightsPerWeek, before.count >= minimumNightsPerWeek else { return nil }
+        let average = mean(week)
+        let previous = mean(before)
+        return Fact(
+            kind: .sleep,
+            direction: direction(average - previous, steadyWithin: steadySleep),
+            value: average,
+            reference: previous
+        )
+    }
+
+    private static func vitalFact(
+        _ kind: Fact.Kind,
+        _ series: [Date: Double],
+        thisWeek: Range<Date>,
+        baseline: Range<Date>
+    ) -> Fact? {
+        let week = series.filter { thisWeek.contains($0.key) }.map(\.value)
+        let earlier = series.filter { baseline.contains($0.key) }.map(\.value)
+        guard week.count >= minimumNightsPerWeek, earlier.count >= minimumBaselineNights,
+              let value = median(week), let normal = median(earlier), normal > 0 else { return nil }
+        let change = kind == .hrv
+            ? direction((value - normal) / normal * 100, steadyWithin: steadyHRVPercent)
+            : direction(value - normal, steadyWithin: steadyRestingHeartRate)
+        return Fact(kind: kind, direction: change, value: value, reference: normal)
+    }
+
+    /// The recap week's own load against the usual week, with the
+    /// training load card's thresholds.
+    private static func trainingLoadFact(_ summary: TrainingLoadEngine.Summary, weekStart: Date, weekIsOver: Bool) -> Fact? {
+        guard summary.trend != .learning, let usual = summary.usual,
+              let week = summary.weeks.first(where: { $0.start == weekStart }) else { return nil }
+        let direction: Fact.Direction
+        if week.load > usual * TrainingLoadEngine.higherRatio {
+            direction = .up
+        } else if weekIsOver, week.load < usual * TrainingLoadEngine.lowerRatio {
+            direction = .down
+        } else {
+            direction = .steady
+        }
+        return Fact(kind: .trainingLoad, direction: direction, value: week.load, reference: usual)
+    }
+
+    /// The largest pattern only; the engine already left out anything
+    /// under its meaningful difference.
+    private static func recoveryPatternFact(_ result: RecoveryDriversEngine.Result) -> Fact? {
+        guard case .patterns(let effects, _) = result, let top = effects.first, top.percent != 0 else { return nil }
+        return Fact(
+            kind: .recoveryPattern,
+            direction: top.percent > 0 ? .up : .down,
+            value: top.percent,
+            reference: nil,
+            factor: top.factor
+        )
+    }
+
+    // MARK: - Helpers
+
+    static func direction(_ change: Double, steadyWithin threshold: Double) -> Fact.Direction {
+        if abs(change) < threshold { return .steady }
+        return change > 0 ? .up : .down
+    }
+
+    private static func mean(_ values: [Double]) -> Double {
+        values.reduce(0, +) / Double(values.count)
+    }
+
+    private static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    }
+}

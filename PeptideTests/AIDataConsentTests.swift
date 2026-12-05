@@ -42,6 +42,14 @@ final class AIDataConsentTests: XCTestCase {
         XCTAssertTrue(AIDataConsent.allowsSend(attaching: .biology))
     }
 
+    func test_biologyGrantFromBeforeTheWeeklyBodyFacts_asksAgain() {
+        AIDataConsent.grant()
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt.v2")
+
+        XCTAssertFalse(AIDataConsent.isBiologySummaryGranted,
+                       "That grant didn't disclose the weekly summary's body facts")
+    }
+
     func test_revoke_clearsRetiredBiologyGrant() {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt")
 
