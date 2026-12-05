@@ -42,6 +42,13 @@ struct ProgressPhotosCard: View {
         ProgressPhotoMetadata.onDevice(dataStore.profile.progressPhotoFilenames, exists: ProgressPhotoStorage.exists)
     }
 
+    /// The training period's day-1 photo, the one compares open against.
+    private var startPhoto: String? {
+        dataStore.profile.program.flatMap {
+            ProgramDayEngine.startPhoto(localFilenames, plan: $0, calendar: .current)
+        }
+    }
+
     /// Newest-first slice of the most recent four filenames so the grid
     /// fills top-left → bottom-right with the latest photos.
     private var recentFilenames: [String] {
@@ -126,6 +133,7 @@ struct ProgressPhotosCard: View {
             ProgressPhotoCompareView(
                 allFilenames: localFilenames,
                 primary: selection.filename,
+                startPhoto: startPhoto,
                 onClose: { compareSelection = nil }
             )
         }

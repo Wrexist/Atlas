@@ -103,6 +103,44 @@ enum ProgramDayEngine {
         return newYear
     }
 
+    /// The photo day 1 compares against, picked like its weigh-in: the
+    /// start day's last, else the evening before's, else the first one
+    /// the day after.
+    static func startPhoto(_ filenames: [String], plan: ProgramPlan, calendar: Calendar) -> String? {
+        let dated = filenames.compactMap { name in
+            ProgressPhotoMetadata.date(forFilename: name).map { (name: name, date: $0) }
+        }
+        func on(_ index: Int) -> [(name: String, date: Date)] {
+            dated.filter { dayIndex(of: $0.date, in: plan, calendar: calendar) == index }
+        }
+        let photo = on(0).max { $0.date < $1.date }
+            ?? on(-dayOneLeadDays).filter { calendar.component(.hour, from: $0.date) >= eveningStartHour }.max { $0.date < $1.date }
+            ?? on(dayOneGraceDays).min { $0.date < $1.date }
+        return photo?.name
+    }
+
+    /// The photo the compare view opens against: day 1's when there is
+    /// one, else whichever end of the timeline lies further from
+    /// `primary`, since "today vs. the oldest" is the striking one.
+    static func comparePhoto(for primary: String, in filenames: [String], startPhoto: String?) -> String? {
+        if let startPhoto, startPhoto != primary, filenames.contains(startPhoto) { return startPhoto }
+        guard filenames.count >= 2 else { return nil }
+        guard let primaryIndex = filenames.firstIndex(of: primary) else { return filenames.first }
+        let distanceToFirst = primaryIndex
+        let distanceToLast = (filenames.count - 1) - primaryIndex
+        return distanceToFirst > distanceToLast ? filenames.first : filenames.last
+    }
+
+    /// Where a chart spanning `domain` marks day 1, or nil when there's
+    /// no plan or day 1 falls outside it. The domain's end is exclusive:
+    /// it's the midnight after the last charted day.
+    static func chartMarker(for plan: ProgramPlan?, in domain: ClosedRange<Date>, calendar: Calendar) -> Date? {
+        guard let start = plan?.start(in: calendar),
+              start >= domain.lowerBound, start < domain.upperBound
+        else { return nil }
+        return start
+    }
+
     /// Days from day 1 to `date`: 0 on day 1, negative before it.
     private static func dayIndex(of date: Date, in plan: ProgramPlan, calendar: Calendar) -> Int {
         calendar.dateComponents([.day], from: plan.start(in: calendar), to: calendar.startOfDay(for: date)).day ?? 0
