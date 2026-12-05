@@ -266,4 +266,43 @@ final class TodayChecklistEngineTests: XCTestCase {
         XCTAssertEqual(TodayChecklistEngine.glassFluidOunces(for: .imperial), 8)
         XCTAssertEqual(TodayChecklistEngine.glassFluidOunces(for: .metric) * 29.5735, 250, accuracy: 0.01)
     }
+
+    // MARK: - Order
+
+    private func plan(weighIn: Int, workout: Int, logged: Set<MealCategory> = []) -> NowActionEngine.Input {
+        NowActionEngine.Input(
+            loggedMeals: logged,
+            mealMinutes: [.breakfast: 8 * 60 + 30, .lunch: 12 * 60 + 30, .dinner: 19 * 60],
+            weighInMinute: weighIn,
+            workoutMinute: workout
+        )
+    }
+
+    func test_noUsualMinutes_keepsTheFixedOrder() {
+        XCTAssertEqual(state(steps: 1000).items, [.meals, .training, .steps, .water, .weight])
+    }
+
+    func test_morningWorkout_rowsFollowTheDay() {
+        var checklist = state(steps: 1000)
+        checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60))
+        XCTAssertEqual(checklist.items, [.training, .weight, .meals, .steps, .water])
+    }
+
+    func test_mealsRow_movesToTheNextOpenMeal() {
+        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 10 * 60, logged: [.breakfast]))
+        XCTAssertEqual(minutes[.meals], 12 * 60 + 30)
+        XCTAssertEqual(TodayChecklistEngine.ordered([.meals, .training, .weight], by: minutes), [.weight, .training, .meals])
+    }
+
+    func test_allMealsLogged_mealsRowKeepsTheFirstMealsTime() {
+        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 17 * 60, logged: [.breakfast, .lunch, .dinner]))
+        XCTAssertEqual(minutes[.meals], 8 * 60 + 30)
+    }
+
+    func test_doneRows_stayInTheirPlace() {
+        var checklist = state(trainedToday: true)
+        checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60))
+        XCTAssertTrue(checklist.isDone(.training))
+        XCTAssertEqual(checklist.items.first, .training)
+    }
 }
