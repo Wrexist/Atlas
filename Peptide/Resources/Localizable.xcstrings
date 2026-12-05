@@ -352,6 +352,16 @@
         }
       }
     },
+    "Asks Apple Health for access to your overnight vitals, daylight and workout effort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus och ansträngning under pass"
+          }
+        }
+      }
+    },
     "Bedtime before days off: %lld of %lld nights": {
       "localizations": {
         "sv": {
@@ -428,6 +438,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sent pass i går: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Let Atlas read your overnight vitals, time in daylight and workout effort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt Atlas läsa dina nattliga värden, tid i dagsljus och ansträngning under pass"
           }
         }
       }
@@ -7276,16 +7296,6 @@
         }
       }
     },
-    "Asks Apple Health for access to your overnight vitals": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ber Apple Hälsa om åtkomst till dina vitalvärden från natten"
-          }
-        }
-      }
-    },
     "Assess metabolic response and prevent GI tolerance issues": {
       "localizations": {
         "sv": {
@@ -9107,16 +9117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låt Atlas lära sig det här"
-          }
-        }
-      }
-    },
-    "Let Atlas read your overnight vitals and time in daylight": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Låt Atlas läsa dina vitalvärden från natten och tid i dagsljus"
           }
         }
       }
@@ -60196,6 +60196,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Värdena med tillräckligt många nätter låg inom sitt vanliga spann. %lld lär sig fortfarande ditt normala."
+          }
+        }
+      }
+    },
+    "%lld without an effort rating used your average": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld utan ansträngningsbetyg räknades med ditt snitt"
+          }
+        }
+      }
+    },
+    "Apple Health workouts, by week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningspass i Apple Hälsa, per vecka"
+          }
+        }
+      }
+    },
+    "Higher than your usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre än din vanliga vecka"
+          }
+        }
+      }
+    },
+    "In line with your usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I linje med din vanliga vecka"
+          }
+        }
+      }
+    },
+    "Last week was lighter than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan var lättare än vanligt"
+          }
+        }
+      }
+    },
+    "Learning your usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig din vanliga vecka"
+          }
+        }
+      }
+    },
+    "Minutes × effort (1–10) from your workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuter × ansträngning (1–10) från dina träningspass"
+          }
+        }
+      }
+    },
+    "No effort ratings yet, so each workout counts as a moderate 5": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga ansträngningsbetyg än, så varje pass räknas som en måttlig 5:a"
+          }
+        }
+      }
+    },
+    "This week so far": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittills den här veckan"
+          }
+        }
+      }
+    },
+    "Training load": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning"
+          }
+        }
+      }
+    },
+    "Training load by week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning per vecka"
           }
         }
       }

@@ -126,7 +126,7 @@ final class BiologyBriefEngineTests: XCTestCase {
 
     // MARK: - Health readings
 
-    func test_brief_readings_carryVitalsHeartAndMovement() {
+    func test_brief_readings_carryVitalsHeartMovementAndLoad() {
         let vitals = NightlyVitalsEngine.Summary(night: now, isLastNight: true, vitals: [
             .init(metric: .respiratoryRate, value: 17, range: 13...15, median: 14, status: .high),
             .init(metric: .oxygenSaturation, value: 96, range: nil, median: nil, status: .calibrating(nights: 3)),
@@ -141,10 +141,20 @@ final class BiologyBriefEngineTests: XCTestCase {
             .init(date: now.addingTimeInterval(86_400), exerciseMinutes: 20, exerciseGoal: 30, standHours: 9, standGoal: 12),
         ])
 
+        let trainingLoad = TrainingLoadEngine.Summary(
+            weeks: [
+                .init(start: now.addingTimeInterval(-7 * 86_400), load: 900.4, minutes: 150, workouts: 3),
+                .init(start: now, load: 420, minutes: 60, workouts: 1),
+            ],
+            usual: 880,
+            trend: .steady,
+            estimatedEfforts: 1
+        )
+
         let brief = BiologyBriefEngine.brief(
             .init(state: .locked, chronologicalAge: 35),
             unit: .metric,
-            readings: .init(vitals: vitals, heart: heart, movement: movement)
+            readings: .init(vitals: vitals, heart: heart, movement: movement, trainingLoad: trainingLoad)
         )
 
         XCTAssertTrue(brief.contains("Overnight vitals, last night"))
@@ -153,6 +163,7 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("VO2 max 47.6 (+1.4 over 41 days), better than 78%"))
         XCTAssertTrue(brief.contains("exercise goal met on 1 of 2 days with data, average 40 exercise minutes a day on finished days"),
                       "Today is still running, so only the finished day counts toward the average")
+        XCTAssertTrue(brief.contains("last is this week so far: 900, 420; usual week 880; workouts without an effort rating, counted at the user's average effort: 1"))
         XCTAssertFalse(brief.contains("Sleep:"), "No sleep summary was passed")
     }
 }

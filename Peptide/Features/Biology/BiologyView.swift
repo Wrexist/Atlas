@@ -33,6 +33,7 @@ struct BiologyView: View {
     @State private var daylight: DaylightEngine.Summary?
     @State private var heartFitness: HeartFitnessEngine.Summary?
     @State private var movement: MovementEngine.Summary?
+    @State private var trainingLoad: TrainingLoadEngine.Summary?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -102,6 +103,11 @@ struct BiologyView: View {
 
                     if let movement {
                         MovementSection(summary: movement)
+                            .transition(.opacity)
+                    }
+
+                    if let trainingLoad {
+                        TrainingLoadSection(summary: trainingLoad)
                             .transition(.opacity)
                     }
 
@@ -223,6 +229,7 @@ struct BiologyView: View {
                 ? HeartFitnessSection.demoSummary
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
+            let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -232,6 +239,7 @@ struct BiologyView: View {
                 daylight = light
                 heartFitness = heart
                 movement = moved
+                trainingLoad = load
             }
         }
     }
@@ -258,10 +266,10 @@ struct BiologyView: View {
                 GlassEntryRow(
                     icon: "heart.text.square.fill",
                     title: "Allow new Health data",
-                    subtitle: Text("Let Atlas read your overnight vitals and time in daylight"),
+                    subtitle: Text("Let Atlas read your overnight vitals, time in daylight and workout effort"),
                     action: requestNewHealthTypes
                 )
-                .accessibilityHint("Asks Apple Health for access to your overnight vitals")
+                .accessibilityHint("Asks Apple Health for access to your overnight vitals, daylight and workout effort")
             }
         }
         .transition(.opacity.combined(with: .move(edge: .top)))
@@ -534,7 +542,8 @@ struct BiologyView: View {
                         sleep: sleepInsights,
                         daylight: daylight,
                         heart: heartFitness,
-                        movement: movement
+                        movement: movement,
+                        trainingLoad: trainingLoad
                     )
                 )
             )
