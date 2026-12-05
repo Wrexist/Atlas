@@ -21,6 +21,26 @@
         }
       }
     },
+    "%@ years older": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år äldre"
+          }
+        }
+      }
+    },
+    "%@ years younger": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år yngre"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld done": {
       "localizations": {
         "sv": {
@@ -361,6 +381,66 @@
         }
       }
     },
+    "BIO": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BIO"
+          }
+        }
+      }
+    },
+    "Bio age %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bioålder %@"
+          }
+        }
+      }
+    },
+    "Bio age —": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bioålder —"
+          }
+        }
+      }
+    },
+    "Biological Age": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder"
+          }
+        }
+      }
+    },
+    "Biological Age %@, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder %@, %@"
+          }
+        }
+      }
+    },
+    "Biological Age, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder, %@"
+          }
+        }
+      }
+    },
     "Bronze": {
       "localizations": {
         "sv": {
@@ -561,6 +641,16 @@
         }
       }
     },
+    "Matching your age": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motsvarar din ålder"
+          }
+        }
+      }
+    },
     "Next Dose": {
       "localizations": {
         "sv": {
@@ -637,6 +727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inga pass än"
+          }
+        }
+      }
+    },
+    "Not ready yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte klar än"
           }
         }
       }
@@ -957,6 +1057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din Atlas-poäng, nivå och klass med en blick."
+          }
+        }
+      }
+    },
+    "Your Biological Age against your calendar age.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din biologiska ålder jämfört med din kalenderålder."
           }
         }
       }

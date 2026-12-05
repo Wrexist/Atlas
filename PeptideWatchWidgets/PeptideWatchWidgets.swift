@@ -566,6 +566,7 @@ struct PeptideWatchWidgetsBundle: WidgetBundle {
         WatchTrainingHabitsWidget()
         WatchRecoveryWidget()
         WatchSleepWidget()
+        WatchBiologicalAgeWidget()
         WatchWorkoutWidget()
         WatchNutritionWidget()
         // Doses are a secondary feature, so they close the gallery.

@@ -3515,6 +3515,72 @@ final class DataStore {
         updateWatchData()
     }
 
+    /// Biological Age last pushed to the Watch, carried on every push like
+    /// `watchVitals`. Seeded from the last push so a save at launch doesn't
+    /// blank it.
+    @ObservationIgnored private var watchBiologicalAge: WatchBiologicalAgeSnapshot? = WatchSyncService.lastWrittenBiologicalAge()
+    /// The day activation last resolved Biological Age for the Watch. Its
+    /// inputs are 30-day medians, so once a day keeps the wrist current;
+    /// the Biology tab publishes every estimate it resolves in between.
+    @ObservationIgnored private var lastBiologicalAgeRefresh: Date?
+    /// What the last refresh resolved from, so a Profile edit to age, sex,
+    /// height, weight or labs re-resolves instead of waiting for tomorrow.
+    @ObservationIgnored private var biologicalAgeInputs: Int?
+
+    /// Biological Age from the profile and Health, as the Biology tab
+    /// shows it.
+    func resolveBiologicalAge(isPro: Bool) async -> BioAgeStateResolver.Resolved {
+        // The weight Today's targets use: a weigh-in from the last 30
+        // days, else the stored weight, never a months-old weigh-in.
+        let latestWeight = LifestyleDataLogic.currentBodyMetrics(profile).weightKg
+        return await BioAgeStateResolver.resolve(
+            chronologicalAge: profile.bodyMetrics.age,
+            sex: profile.bodyMetrics.sex,
+            bodyMassIndex: BiologicalAgeEngine.bodyMassIndex(
+                weightKg: latestWeight,
+                heightCm: profile.bodyMetrics.heightCm
+            ),
+            weightHistory: profile.weightHistory,
+            labHistory: profile.labHistory,
+            isPro: isPro
+        )
+    }
+
+    /// Hands the Watch a resolved Biological Age. Only a ready estimate
+    /// goes out; locked, needs-age and building clear it from the wrist.
+    func publishBiologicalAge(_ resolved: BioAgeStateResolver.Resolved) {
+        let snapshot = BioAgeStateResolver.watchSnapshot(for: resolved)
+        guard snapshot != watchBiologicalAge else { return }
+        watchBiologicalAge = snapshot
+        updateWatchData()
+    }
+
+    private func refreshWatchBiologicalAge(now: Date, force: Bool = false) async {
+        if !force, let last = lastBiologicalAgeRefresh, Calendar.current.isDate(last, inSameDayAs: now) { return }
+        lastBiologicalAgeRefresh = now
+        biologicalAgeInputs = biologicalAgeInputFingerprint()
+        let resolved = await resolveBiologicalAge(isPro: await StoreService.shared.resolvedProStatus())
+        publishBiologicalAge(resolved)
+    }
+
+    private func biologicalAgeInputFingerprint() -> Int {
+        var hasher = Hasher()
+        hasher.combine(LifestyleDataLogic.currentBodyMetrics(profile))
+        hasher.combine(profile.labHistory.count)
+        return hasher.finalize()
+    }
+
+    /// Re-resolves the Watch estimate when its profile inputs changed
+    /// since the last refresh. Called on every Watch push, so it stays a
+    /// cheap comparison until something actually changed.
+    private func refreshWatchBiologicalAgeIfInputsChanged() {
+        guard let known = biologicalAgeInputs else { return }
+        let current = biologicalAgeInputFingerprint()
+        guard current != known else { return }
+        biologicalAgeInputs = current
+        Task { await refreshWatchBiologicalAge(now: .now, force: true) }
+    }
+
     private static func buildWatchVitals(sleepTargetHours: Double) async -> WatchVitalsSnapshot? {
         let kit = HealthKitService.shared
         async let recentHRV = kit.averageHRV(days: 3)
@@ -3621,6 +3687,7 @@ final class DataStore {
         #if DEBUG
         watchUpdateCountForTesting += 1
         #endif
+        refreshWatchBiologicalAgeIfInputsChanged()
         // Surface the same stats the Stats page on the watch reads —
         // streak, week compliance, total logged — plus the Atlas Score
         // and today's health/training habit split for the Watch
@@ -3662,7 +3729,8 @@ final class DataStore {
             vitals: watchVitals,
             workout: watchWorkout,
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
-            hapticsEnabled: profile.hapticFeedbackEnabled
+            hapticsEnabled: profile.hapticFeedbackEnabled,
+            biologicalAge: watchBiologicalAge
         )
     }
 
@@ -3858,6 +3926,7 @@ final class DataStore {
            Calendar.current.isDate(last, inSameDayAs: now) { return }
         lastHealthRefresh = now
         Task { await refreshWatchVitals() }
+        Task { await refreshWatchBiologicalAge(now: now) }
         Task { await importHealthWeights() }
         Task { await refreshTodayWake(now: now) }
     }

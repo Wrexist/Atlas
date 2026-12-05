@@ -438,27 +438,14 @@ struct BiologyView: View {
     // MARK: - Biological Age resolution
 
     private func refreshState() async {
-        let profile = dataStore.profile
-        // The weight Today's targets use: a weigh-in from the last 30
-        // days, else the stored weight, never a months-old weigh-in.
-        let latestWeight = LifestyleDataLogic.currentBodyMetrics(profile).weightKg
-        let fresh = await BioAgeStateResolver.resolve(
-            chronologicalAge: profile.bodyMetrics.age,
-            sex: profile.bodyMetrics.sex,
-            bodyMassIndex: BiologicalAgeEngine.bodyMassIndex(
-                weightKg: latestWeight,
-                heightCm: profile.bodyMetrics.heightCm
-            ),
-            weightHistory: profile.weightHistory,
-            labHistory: profile.labHistory,
-            isPro: storeService.isProUser
-        )
+        let fresh = await dataStore.resolveBiologicalAge(isPro: storeService.isProUser)
         // A superseded run keeps going after cancellation; it must not
         // overwrite the newer run's result when its reads land last.
         guard !Task.isCancelled else { return }
         resolved = fresh
+        dataStore.publishBiologicalAge(fresh)
         // Not Pro-gated: the free sleep card reads wrist temperature too.
-        if profile.healthConnected {
+        if dataStore.profile.healthConnected {
             let unrequested = await HealthKitService.shared.hasUnrequestedReadTypes()
             guard !Task.isCancelled else { return }
             needsHealthUpgrade = unrequested
