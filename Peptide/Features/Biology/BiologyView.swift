@@ -29,7 +29,7 @@ struct BiologyView: View {
     /// Biological Age `.task(id:)` re-runs against today's Health data.
     @State private var foregroundRefreshID = 0
     @State private var sleepInsights: SleepInsightsEngine.Insights?
-    @State private var wristTemperature: WristTemperatureEngine.Deviation?
+    @State private var nightlyVitals: NightlyVitalsEngine.Summary?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -71,6 +71,11 @@ struct BiologyView: View {
 
                     healthPrompt
 
+                    if let nightlyVitals {
+                        NightlyVitalsSection(summary: nightlyVitals, unit: dataStore.profile.bodyMetrics.unit)
+                            .transition(.opacity)
+                    }
+
                     BiomarkerListSection(
                         visibleBiomarkers: visibleBiomarkers,
                         reloadID: reloadID,
@@ -83,11 +88,7 @@ struct BiologyView: View {
                     )
 
                     if let sleepInsights {
-                        SleepInsightsSection(
-                            insights: sleepInsights,
-                            wristTemperature: wristTemperature,
-                            unit: dataStore.profile.bodyMetrics.unit
-                        )
+                        SleepInsightsSection(insights: sleepInsights)
                         .transition(.opacity)
                     }
 
@@ -202,13 +203,13 @@ struct BiologyView: View {
             // demo shows a believable fortnight instead of no card.
             let isDemo = ScreenshotMode.shared.isEnabled
             let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load()
-            let temperature = isDemo ? SleepInsightsSection.demoWristTemperature : await SleepInsightsSection.loadWristTemperature()
+            let vitals = isDemo ? NightlyVitalsSection.demoSummary : await NightlyVitalsSection.load()
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
             AppAnimation.with(AppAnimation.springSmooth) {
                 sleepInsights = next
-                wristTemperature = temperature
+                nightlyVitals = vitals
             }
         }
     }
@@ -235,10 +236,10 @@ struct BiologyView: View {
                 GlassEntryRow(
                     icon: "heart.text.square.fill",
                     title: "Allow new Health data",
-                    subtitle: Text("Let Atlas read cardio fitness and wrist temperature from Apple Health"),
+                    subtitle: Text("Let Atlas read breathing rate, blood oxygen and the rest of your overnight vitals"),
                     action: requestNewHealthTypes
                 )
-                .accessibilityHint("Asks Apple Health for access to VO2 max and wrist temperature")
+                .accessibilityHint("Asks Apple Health for access to your overnight vitals")
             }
         }
         .transition(.opacity.combined(with: .move(edge: .top)))

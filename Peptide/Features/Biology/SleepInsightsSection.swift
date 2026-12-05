@@ -5,12 +5,10 @@ import SwiftUI
 /// stages, the regularity of bedtime and wake time, and sleep debt.
 /// The parent shows it only once `load()` finds at least
 /// `SleepInsightsEngine.minNights` nights, so a new user never sees a
-/// card of dashes. Last night's wrist temperature, when Apple Watch has
-/// recorded enough nights for a baseline, rides along as one more tile.
+/// card of dashes. Wrist temperature lives with the other overnight
+/// vitals in `NightlyVitalsSection`.
 struct SleepInsightsSection: View {
     let insights: SleepInsightsEngine.Insights
-    var wristTemperature: WristTemperatureEngine.Deviation?
-    var unit: MeasurementUnit = .metric
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -42,13 +40,6 @@ struct SleepInsightsSection: View {
         return SleepInsightsEngine.insights(nights: nights, targetHours: targetHours, calendar: .current)
     }
 
-    /// Last night's wrist temperature against the user's baseline, or nil
-    /// without an Apple Watch reading from last night or enough nights before it.
-    static func loadWristTemperature() async -> WristTemperatureEngine.Deviation? {
-        let readings = await HealthKitService.shared.sleepingWristTemperatures(days: WristTemperatureEngine.readDays)
-        return WristTemperatureEngine.deviation(readings: readings, now: .now, calendar: .current)
-    }
-
     /// Two weeks of short, uneven nights for the screenshot demo.
     static let demoInsights = SleepInsightsEngine.Insights(
         nightCount: 14,
@@ -60,13 +51,6 @@ struct SleepInsightsSection: View {
         bedtimeSpread: 70,
         wakeSpread: 104,
         sleepDebt: 17 * 3600 + 21 * 60
-    )
-
-    static let demoWristTemperature = WristTemperatureEngine.Deviation(
-        night: .now,
-        celsius: 0.1,
-        baselineNights: 21,
-        isLastNight: true
     )
 
     // MARK: - Rows
@@ -164,28 +148,32 @@ struct SleepInsightsSection: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The schedule, the debt and the temperature as one grid of the
-    /// app's stat tiles: each number leads, its name sits under it, and
+    /// The schedule as a pair of the app's stat tiles and the debt
+    /// under them: each number leads, its name sits under it, and
     /// the qualifier ("varies 1 h 10 min") gets its own line instead of
     /// a "±" squeezed beside the time.
     private func tiles(_ insights: SleepInsightsEngine.Insights) -> some View {
         let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.sm, alignment: .top), count: columnCount)
-        return LazyVGrid(columns: columns, spacing: Spacing.sm) {
-            StatTile(
-                label: "Bedtime",
-                value: Self.time(insights.averageBedtime),
-                icon: "moon.fill",
-                tint: AppColor.accentPrimary,
-                footnote: String(localized: "Varies by \(Self.minutes(insights.bedtimeSpread))")
-            )
-            StatTile(
-                label: "Wake time",
-                value: Self.time(insights.averageWake),
-                icon: "sunrise.fill",
-                tint: AppColor.accentPrimary,
-                footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
-            )
+        return VStack(spacing: Spacing.sm) {
+            LazyVGrid(columns: columns, spacing: Spacing.sm) {
+                StatTile(
+                    label: "Bedtime",
+                    value: Self.time(insights.averageBedtime),
+                    icon: "moon.fill",
+                    tint: AppColor.accentPrimary,
+                    footnote: String(localized: "Varies by \(Self.minutes(insights.bedtimeSpread))")
+                )
+                StatTile(
+                    label: "Wake time",
+                    value: Self.time(insights.averageWake),
+                    icon: "sunrise.fill",
+                    tint: AppColor.accentPrimary,
+                    footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
+                )
+            }
+            // Full width under the pair, so two columns never leave one
+            // tile hanging alone on its row.
             StatTile(
                 label: "Sleep debt",
                 value: insights.sleepDebt < 60
@@ -193,20 +181,9 @@ struct SleepInsightsSection: View {
                     : Self.duration(insights.sleepDebt),
                 icon: "hourglass",
                 tint: AppColor.accentPrimary,
-                footnote: String(localized: "vs \(RecoveryScoreEngine.defaultSleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights")
+                footnote: String(localized: "vs \(RecoveryScoreEngine.defaultSleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights"),
+                layout: dynamicTypeSize.isAccessibilitySize ? .stacked : .wide
             )
-            if let wristTemperature {
-                StatTile(
-                    label: "Wrist temp",
-                    value: Self.temperatureDelta(wristTemperature.celsius, unit: unit),
-                    icon: "thermometer.medium",
-                    tint: AppColor.accentPrimary,
-                    footnote: wristTemperature.isLastNight
-                        ? String(localized: "Last night vs your normal")
-                        : String(localized: "Night before last vs your normal")
-                )
-                .transition(.opacity)
-            }
         }
     }
 
@@ -227,13 +204,6 @@ struct SleepInsightsSection: View {
     }
 
     // MARK: - Formatting
-
-    /// Signed, one decimal, in the user's unit: "+0.3 °C", "−0.5 °F".
-    private static func temperatureDelta(_ celsius: Double, unit: MeasurementUnit) -> String {
-        let delta = WristTemperatureEngine.displayDelta(celsius, unit: unit)
-        let number = delta.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
-        return number + (unit == .imperial ? " °F" : " °C")
-    }
 
     private static func duration(_ seconds: TimeInterval) -> String {
         Duration.seconds(seconds.rounded()).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
