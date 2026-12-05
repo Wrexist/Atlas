@@ -10297,6 +10297,16 @@
         }
       }
     },
+    "Sleep score %lld, latest night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng %lld, senaste natten"
+          }
+        }
+      }
+    },
     "Sleep score, latest night": {
       "localizations": {
         "sv": {

@@ -52,6 +52,9 @@ enum SleepRegularityEngine {
     }
 
     private static func isAsleep(at time: Date, nights: [SleepScoreEngine.Night]) -> Bool {
-        nights.contains { $0.start <= time && time < $0.end }
+        nights.contains { night in
+            night.start <= time && time < night.end
+                && !night.awakeSpans.contains { $0.start <= time && time < $0.end }
+        }
     }
 }

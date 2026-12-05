@@ -84,7 +84,10 @@ struct SleepInsightsSection: View {
                 .monospacedDigit()
         }
         let text = VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text("Sleep score, latest night")
+            // The ring is hidden at accessibility sizes, so the score moves here.
+            (dynamicTypeSize.isAccessibilitySize
+                ? Text("Sleep score \(insights.latestScore), latest night")
+                : Text("Sleep score, latest night"))
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
             Text(Self.duration(insights.averageAsleep))

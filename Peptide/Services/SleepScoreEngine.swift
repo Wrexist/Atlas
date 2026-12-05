@@ -39,6 +39,10 @@ enum SleepScoreEngine {
         let rem: TimeInterval
         let unspecified: TimeInterval
         let awake: TimeInterval
+        /// Stretches inside start..<end with no sleep recorded: awake
+        /// samples and gaps between segments. Kept so clock-time measures
+        /// like the regularity index don't count a 3 am wake as sleep.
+        var awakeSpans: [DateInterval] = []
 
         var asleep: TimeInterval { deep + core + rem + unspecified }
         /// True when most of the night carries stages. A mostly
@@ -173,7 +177,22 @@ enum SleepScoreEngine {
             core: total(.core),
             rem: total(.rem),
             unspecified: total(.unspecified),
-            awake: total(.awake)
+            awake: total(.awake),
+            awakeSpans: awakeSpans(in: session)
         )
+    }
+
+    /// The parts of a session's span that no asleep segment covers.
+    private static func awakeSpans(in session: [Segment]) -> [DateInterval] {
+        let asleep = session.filter { $0.stage != .awake }.sorted { $0.start < $1.start }
+        guard var cursor = session.map(\.start).min() else { return [] }
+        let end = session.map(\.end).max() ?? cursor
+        var spans: [DateInterval] = []
+        for segment in asleep {
+            if segment.start > cursor { spans.append(DateInterval(start: cursor, end: segment.start)) }
+            cursor = max(cursor, segment.end)
+        }
+        if end > cursor { spans.append(DateInterval(start: cursor, end: end)) }
+        return spans
     }
 }
