@@ -707,6 +707,26 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// A dive from Health with its depth profile and water temperature.
+    func test_captureDiveProfile() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance, extraArguments: ["--health-workouts-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            app.tabBars.buttons["Train"].tap()
+            app.dismissOverlaysIfNeeded()
+            let dive = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Diving")).firstMatch
+            XCTAssertTrue(dive.waitForExistence(timeout: 10), app.debugDescription)
+            dive.tap()
+            XCTAssertTrue(app.buttons["workout-type-menu"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.0)
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "dive-\(appearance)-01-sheet")
+            app.terminate()
+        }
+    }
+
     func test_captureExerciseRollout() {
         for appearance in ["light", "dark"] {
             launch(appearance: appearance)

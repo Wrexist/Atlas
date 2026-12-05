@@ -1,0 +1,78 @@
+import Charts
+import SwiftUI
+
+/// A dive drawn the way a dive computer shows it: time across, depth
+/// downward from the surface, with the deepest point and the coldest
+/// water as numbers above.
+struct DiveProfileCard: View {
+    let profile: DiveEngine.Profile
+    let unit: MeasurementUnit
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.lg) {
+                figure(DiveEngine.depthLabel(profile.maxDepth, unit: unit), label: "Max depth")
+                figure(DiveEngine.depthLabel(profile.averageDepth, unit: unit), label: "Avg depth")
+                if let water = profile.coldestWater {
+                    figure(DiveEngine.temperatureLabel(water, unit: unit), label: "Water")
+                }
+                Spacer(minLength: 0)
+            }
+            chart
+                .frame(height: 140)
+                .accessibilityHidden(true)
+        }
+        .padding(Spacing.md)
+        .glassSurface(cornerRadius: Spacing.smallCornerRadius)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func figure(_ value: String, label: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(value)
+                .font(AppFont.scaled(20, weight: .medium))
+                .foregroundStyle(AppColor.textPrimary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+        }
+    }
+
+    /// Depth is plotted below zero so the surface sits on top.
+    private var chart: some View {
+        Chart(profile.points, id: \.date) { point in
+            AreaMark(x: .value("Time", point.date), yStart: .value("Surface", 0), yEnd: .value("Depth", -point.meters))
+                .interpolationMethod(.monotone)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [AppColor.accentPrimary.opacity(0.08), AppColor.accentPrimary.opacity(0.4)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            LineMark(x: .value("Time", point.date), y: .value("Depth", -point.meters))
+                .interpolationMethod(.monotone)
+                .foregroundStyle(AppColor.accentPrimary)
+                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+        }
+        .chartYScale(domain: (-profile.maxDepth * 1.1)...0)
+        .chartYAxis {
+            AxisMarks(values: .automatic(desiredCount: 3)) { value in
+                AxisGridLine().foregroundStyle(AppColor.textTertiary.opacity(0.3))
+                AxisValueLabel {
+                    if let depth = value.as(Double.self) {
+                        Text(DiveEngine.depthLabel(-depth, unit: unit))
+                    }
+                }
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisValueLabel(format: .dateTime.hour().minute())
+            }
+        }
+    }
+}
