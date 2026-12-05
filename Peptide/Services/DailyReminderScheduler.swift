@@ -251,6 +251,7 @@ enum DailyReminderScheduler {
             UNNotificationCategory(identifier: mealRepeatCategoryID, actions: [repeatMeal, scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealBoxCategoryID, actions: [eatBox, scan], intentIdentifiers: []),
             UNNotificationCategory(identifier: mealRepeatBoxCategoryID, actions: [eatBox, repeatMeal, scan], intentIdentifiers: []),
+            UNNotificationCategory(identifier: PrepBoxReminderScheduler.categoryID, actions: [eatBox], intentIdentifiers: []),
             UNNotificationCategory(identifier: workoutCategoryID, actions: [startWorkout], intentIdentifiers: []),
             UNNotificationCategory(identifier: weighInCategoryID, actions: [logWeight], intentIdentifiers: []),
         ]

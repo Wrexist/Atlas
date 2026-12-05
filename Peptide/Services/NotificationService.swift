@@ -128,20 +128,39 @@ final class NotificationService {
         title: String,
         body: String,
         after seconds: TimeInterval,
-        deeplink: String? = nil
+        deeplink: String? = nil,
+        categoryIdentifier: String? = nil,
+        userInfo: [String: String] = [:]
     ) {
-        let content = oneShotContent(title: title, body: body, deeplink: deeplink)
+        let content = oneShotContent(
+            title: title,
+            body: body,
+            deeplink: deeplink,
+            categoryIdentifier: categoryIdentifier,
+            userInfo: userInfo
+        )
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
         let request = UNNotificationRequest(identifier: "\(adHocIDPrefix)\(id)", content: content, trigger: trigger)
         UNUserNotificationCenter.current().add(request) { _ in /* best effort */ }
     }
 
-    nonisolated static func oneShotContent(title: String, body: String, deeplink: String?) -> UNMutableNotificationContent {
+    /// `categoryIdentifier` gives the alert its lock-screen actions;
+    /// `userInfo` carries what the action needs, such as the fast it ends.
+    nonisolated static func oneShotContent(
+        title: String,
+        body: String,
+        deeplink: String?,
+        categoryIdentifier: String? = nil,
+        userInfo: [String: String] = [:]
+    ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        if let deeplink { content.userInfo = ["deeplink": deeplink] }
+        var info = userInfo
+        if let deeplink { info["deeplink"] = deeplink }
+        if !info.isEmpty { content.userInfo = info }
+        if let categoryIdentifier { content.categoryIdentifier = categoryIdentifier }
         return content
     }
 
@@ -666,7 +685,15 @@ final class NotificationService {
             actions: [habitDone],
             intentIdentifiers: []
         )
-        center.setNotificationCategories(DailyReminderScheduler.categories.union([category, habitCategory]))
+        center.setNotificationCategories(
+            DailyReminderScheduler.categories.union([
+                category,
+                habitCategory,
+                FastingStore.reminderCategory,
+                FridgeReminderScheduler.category,
+                WeeklySummaryNotificationScheduler.category,
+            ])
+        )
     }
 
     /// Replaces the tracked daily-reminder IDs with the set
