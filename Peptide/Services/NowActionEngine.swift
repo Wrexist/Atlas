@@ -11,6 +11,9 @@ enum NowActionEngine {
         /// Lunch is still open at 14:00. Stimulant medication blunts
         /// appetite, and this is where the day's protein usually goes.
         case eatNow(box: String?)
+        /// Half an hour before leaving for a long shift: pack the prep
+        /// box, or eat first when there's none.
+        case beforeLeaving(box: String?, leaveMinute: Int)
         /// True while breakfast is still open, so "Before breakfast" holds.
         case weighIn(beforeBreakfast: Bool)
         case checkIn
@@ -38,16 +41,17 @@ enum NowActionEngine {
             switch self {
             case .resumeWorkout: 0
             case .eatNow:        1
-            case .weighIn:       2
-            case .checkIn:       3
-            case .meal:          4
-            case .dose:          5
-            case .workout:       6
-            case .protein:       7
-            case .water:         8
-            case .closeDay:      9
-            case .bedtime:       10
-            case .deloadAhead:   11
+            case .beforeLeaving: 2
+            case .weighIn:       3
+            case .checkIn:       4
+            case .meal:          5
+            case .dose:          6
+            case .workout:       7
+            case .protein:       8
+            case .water:         9
+            case .closeDay:      10
+            case .bedtime:       11
+            case .deloadAhead:   12
             }
         }
     }
@@ -110,6 +114,9 @@ enum NowActionEngine {
         var openDoses: [Dose] = []
         /// The prep box to eat next, if one is in the fridge.
         var box: String?
+        /// When the user leaves for today's long shift; nil on a shorter
+        /// one or a day off.
+        var longShiftLeaveMinute: Int?
         /// Tonight's evening close isn't done yet.
         var needsClose = false
         /// Tonight's bedtime from the close, unless already tapped away.
@@ -209,6 +216,16 @@ enum NowActionEngine {
             let beforeDose = meal == .breakfast && morningDose != nil
             let box = meal == .breakfast ? nil : input.box
             add(.meal(meal, box: box, beforeDose: beforeDose), planned: planned, dueFrom: planned - leadMinutes)
+        }
+
+        // Lunch at work comes from home: the box goes in the bag, or
+        // the user eats before going. Gone once lunch is logged.
+        if let leave = input.longShiftLeaveMinute, now < leave, !input.loggedMeals.contains(.lunch) {
+            let meal: MealCategory = leave < mealWindowEnd[.breakfast, default: 0] ? .breakfast : .lunch
+            if input.box != nil || !input.loggedMeals.contains(meal) {
+                let planned = leave - leadMinutes
+                add(.beforeLeaving(box: input.box, leaveMinute: leave), planned: planned, dueFrom: planned)
+            }
         }
 
         for dose in input.openDoses {

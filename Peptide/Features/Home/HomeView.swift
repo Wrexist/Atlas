@@ -1529,6 +1529,10 @@ struct HomeView: View {
             if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
         case .meal(let category, let box, _):
             if box == nil { openMealScan(category) } else { eatPrepBox(as: category) }
+        case .beforeLeaving(let box, _):
+            // The packed box is the day's lunch; with none, the scanner
+            // files the meal by the clock.
+            if box == nil { openMealScan(nil) } else { eatPrepBox(as: .lunch) }
         case .protein:
             openMealScan(nil)
         case .weighIn:

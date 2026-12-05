@@ -43,7 +43,9 @@ enum NowInputReader {
             wakeMinute: dataStore.todayWake.flatMap { wake in
                 Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
             },
-            lighterDay: lighterDay(dataStore: dataStore, now: now)
+            lighterDay: lighterDay(dataStore: dataStore, now: now),
+            todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
+            commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0
         ))
     }
 

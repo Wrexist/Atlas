@@ -8169,6 +8169,16 @@
         }
       }
     },
+    "Eat before you leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät innan du går"
+          }
+        }
+      }
+    },
     "Eat something now": {
       "localizations": {
         "sv": {
@@ -9783,6 +9793,26 @@
         }
       }
     },
+    "Pack it tonight or before you leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packa den i kväll eller innan du går"
+          }
+        }
+      }
+    },
+    "Pack your box before you leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packa lådan innan du går"
+          }
+        }
+      }
+    },
     "PEGylated for extended half-life. Post-workout on non-IGF days": {
       "localizations": {
         "sv": {
@@ -10633,6 +10663,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du går ungefär %lld min efter att du vaknat på arbetsdagar."
+          }
+        }
+      }
+    },
+    "You leave at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du går %@"
           }
         }
       }
