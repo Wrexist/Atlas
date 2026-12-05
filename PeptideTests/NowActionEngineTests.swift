@@ -92,6 +92,26 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertNil(checkIn?.minute)
     }
 
+    func test_lateWake_weighInAndBreakfastStayOpenPastTheirUsualHours() {
+        var input = day()
+        input.weighInMinute = at(11, 40)
+        input.mealMinutes[.breakfast] = at(12, 25)
+        let actions = NowActionEngine.actions(input, minute: at(12, 10))
+        XCTAssertEqual(actions.map(\.kind), [
+            .weighIn(beforeBreakfast: true), .checkIn, .meal(.breakfast, box: nil, beforeDose: false),
+        ])
+        XCTAssertEqual(actions[1].minute, at(11, 40))
+        XCTAssertTrue(actions.allSatisfy(\.isDue))
+    }
+
+    func test_lateWake_checkInWaitsAnHourAfterItsTime() {
+        var input = day(logged: [.breakfast], weighedIn: true, trainingDay: false)
+        input.weighInMinute = at(11, 40)
+        let checkIn = NowActionEngine.actions(input, minute: at(12, 50)).first { $0.kind == .checkIn }
+        XCTAssertEqual(checkIn?.isDue, false)
+        XCTAssertNil(checkIn?.minute)
+    }
+
     // MARK: - Midday
 
     func test_lunchTime_logLunchWithTheBox() {

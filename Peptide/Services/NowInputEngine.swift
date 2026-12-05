@@ -35,7 +35,17 @@ enum NowInputEngine {
         /// Next week's planned deload week, when today is this week's
         /// last training day (see `isLastTrainingDay`).
         var deloadAheadWeek: Int?
+        /// Minute of the day the user woke today, from Health; nil without
+        /// a night ending today.
+        var wakeMinute: Int?
     }
+
+    /// The weigh-in and check-in come due this soon after waking.
+    static let wakeWeighInDelay = 10
+    /// Breakfast after a late wake when the plan has no gap of its own.
+    static let defaultBreakfastGap = 45
+    /// A planned gap longer than this isn't kept after a late wake.
+    static let longestBreakfastGap = 90
 
     static func input(_ sources: Sources) -> NowActionEngine.Input {
         let checklist = sources.checklist
@@ -46,17 +56,26 @@ enum NowInputEngine {
             let planned = slot.hour * 60 + slot.minute
             return WorkScheduleEngine.minute(for: planned, rule: WorkScheduleEngine.rule(for: kind), blocks: kind == .workout ? sources.trainingWork : sources.work, tuning: sources.tuning[kind] ?? WorkScheduleEngine.Tuning()) ?? planned
         }
+        let morning = morningMinutes(
+            weighIn: minute(.weighIn),
+            breakfast: minute(.breakfast),
+            lunch: minute(.lunch),
+            wake: sources.wakeMinute
+        )
         return NowActionEngine.Input(
             checkedIn: sources.checkedIn,
             weighedIn: checklist.weightTodayKg != nil,
             loggedMeals: checklist.loggedMeals,
             countedMeals: checklist.goals.meals,
             mealMinutes: [
-                .breakfast: minute(.breakfast),
+                .breakfast: morning.breakfast,
                 .lunch: minute(.lunch),
                 .dinner: minute(.dinner),
             ],
-            weighInMinute: minute(.weighIn),
+            weighInMinute: morning.weighIn,
+            clockMorning: morning.weighIn == minute(.weighIn) && morning.breakfast == minute(.breakfast)
+                ? nil
+                : NowActionEngine.Morning(weighIn: minute(.weighIn), breakfast: minute(.breakfast)),
             isTrainingDay: checklist.isTrainingDay,
             trainedToday: checklist.trainedToday,
             workoutActive: sources.workoutActive,
@@ -99,6 +118,24 @@ enum NowInputEngine {
         }
         let throughToday = weekTrainedDays + (trainedToday ? 0 : 1)
         return throughToday >= TrainingPreferences.weeklyTargetDays(preferences)
+    }
+
+    /// After a late wake, a shift sleeper's weigh-in and check-in come
+    /// due just after getting up and breakfast the plan's usual gap
+    /// later, instead of being overdue the moment he opens his eyes. An
+    /// early wake, no wake, or one too close to lunch keeps the clock.
+    static func morningMinutes(weighIn: Int, breakfast: Int, lunch: Int, wake: Int?) -> (weighIn: Int, breakfast: Int) {
+        guard let wake, wake + wakeWeighInDelay < lunch, wake + wakeWeighInDelay > weighIn else { return (weighIn, breakfast) }
+        let gap = breakfast > weighIn ? min(breakfast - weighIn, longestBreakfastGap) : defaultBreakfastGap
+        let shiftedWeighIn = wake + wakeWeighInDelay
+        // Never after lunch: a wake just before it eats breakfast first.
+        let latest = max(shiftedWeighIn, lunch - NowActionEngine.leadMinutes)
+        return (shiftedWeighIn, min(max(breakfast, shiftedWeighIn + gap), latest))
+    }
+
+    /// When the user woke on `day`: the end of the night that ended on it.
+    static func wake(on day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Date? {
+        nights.last { calendar.isDate($0.end, inSameDayAs: day) }?.end
     }
 
     /// The close whose bedtime row shows now: tonight's, or after
