@@ -295,7 +295,8 @@ struct TodayMacrosIntent: AppIntent {
 /// iOS caps an app at 10 App Shortcuts and this list is at that cap.
 /// `StartFastIntent` and `EndFastIntent` stay out of it: they're still
 /// in the Shortcuts app, Spotlight and the Action button, just without
-/// a built-in Siri phrase. Adding another entry means dropping one.
+/// a built-in Siri phrase, and so does `ComplianceIntent`, which gave
+/// its place to "Log my usual". Adding another entry means dropping one.
 struct PeptideShortcuts: AppShortcutsProvider {
 
     static let shortcutTileColor: ShortcutTileColor = .lightBlue
@@ -351,6 +352,15 @@ struct PeptideShortcuts: AppShortcutsProvider {
             systemImageName: "fork.knife.circle.fill"
         )
         AppShortcut(
+            intent: LogUsualMealIntent(),
+            phrases: [
+                "Log my usual in \(.applicationName)",
+                "Log my usual meal in \(.applicationName)",
+            ],
+            shortTitle: "Log My Usual",
+            systemImageName: "arrow.clockwise.circle.fill"
+        )
+        AppShortcut(
             intent: LogRecipeIntent(),
             phrases: [
                 "Log a recipe in \(.applicationName)",
@@ -388,16 +398,6 @@ struct PeptideShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Next Dose",
             systemImageName: "clock.badge.fill"
-        )
-        AppShortcut(
-            intent: ComplianceIntent(),
-            phrases: [
-                "How's my adherence in \(.applicationName)",
-                "Check my \(.applicationName) adherence",
-                "Show \(.applicationName) stats",
-            ],
-            shortTitle: "Adherence",
-            systemImageName: "chart.bar.fill"
         )
     }
 }

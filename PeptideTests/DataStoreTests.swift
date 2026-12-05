@@ -844,6 +844,28 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(copies.map(\.name), ["Chicken and rice"])
     }
 
+    /// "Log my usual" from Siri logs the slot's usual meal once, then
+    /// says it's already in; late at night there is no slot to fill.
+    func test_logUsualMealIntent_logsOnceAndKnowsTheSlot() throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        store.profile.mealHistory = []
+        store.profile.workSchedule = nil
+        for daysAgo in 1...3 {
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: -daysAgo, to: today))
+            LifestyleDataLogic.logMealEntry(into: &store.profile, entry: MealEntry(
+                date: try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)),
+                category: .lunch, name: "Chicken and rice", calories: 650, proteinG: 50, carbsG: 70, fatG: 15, source: .manual
+            ))
+        }
+        let noon = try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 15, second: 0, of: today))
+        let lateNight = try XCTUnwrap(calendar.date(bySettingHour: 23, minute: 30, second: 0, of: today))
+
+        XCTAssertEqual(LogUsualMealIntent.log(in: store, at: noon), .logged(.lunch, names: "Chicken and rice", calories: 650))
+        XCTAssertEqual(LogUsualMealIntent.log(in: store, at: noon), .alreadyLogged(.lunch))
+        XCTAssertEqual(LogUsualMealIntent.log(in: store, at: lateNight), .notMealTime)
+    }
+
     /// The notification reports "Nothing to repeat" off this empty result,
     /// so a day before with no meal in the slot must come back empty.
     func test_repeatMeals_previousDayHasNoMealInSlot_returnsNoCopies() throws {

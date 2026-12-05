@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ is already logged today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är redan loggad i dag."
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "sv": {
@@ -412,6 +422,16 @@
         }
       }
     },
+    "It isn't breakfast, lunch or dinner time right now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är inte dags för frukost, lunch eller middag just nu."
+          }
+        }
+      }
+    },
     "Keep %@": {
       "localizations": {
         "sv": {
@@ -458,6 +478,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låt Atlas läsa dina nattliga värden, tid i dagsljus och ansträngning under pass"
+          }
+        }
+      }
+    },
+    "Log My Usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga min vanliga"
+          }
+        }
+      }
+    },
+    "Log my usual meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga min vanliga måltid"
+          }
+        }
+      }
+    },
+    "Logged your usual %@: %@, %lld calories.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggade din vanliga %1$@: %2$@, %3$lld kalorier."
+          }
+        }
+      }
+    },
+    "Logs the meal you usually have at this time of day: breakfast, lunch or dinner, from the last four weeks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar måltiden du brukar äta vid den här tiden: frukost, lunch eller middag, utifrån de senaste fyra veckorna."
           }
         }
       }
@@ -548,6 +608,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lär sig fortfarande"
+          }
+        }
+      }
+    },
+    "There's no usual %@ yet. Log it in Atlas a few times first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns ingen vanlig %@ än. Logga den i Atlas några gånger först."
           }
         }
       }
