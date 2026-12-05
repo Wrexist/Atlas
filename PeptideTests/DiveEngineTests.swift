@@ -15,12 +15,20 @@ final class DiveEngineTests: XCTestCase {
 
         XCTAssertEqual(profile.maxDepth, 18)
         XCTAssertEqual(profile.averageDepth, 12, accuracy: 0.001)   // 6, 12, 18, 12
+        XCTAssertEqual(profile.timeUnderwater, 180)   // minutes 2 to 5
         XCTAssertEqual(profile.coldestWater, 12.5)
         XCTAssertEqual(profile.points.count, 7)
     }
 
     func test_profile_onlySurfaceReadings_isNil() {
         XCTAssertNil(DiveEngine.profile(depths: points([0, 0.3, 0.1]), waterTemperatures: [15]))
+    }
+
+    func test_timeUnderwater_surfaceIntervalAndDataGap_dontCount() {
+        var readings = points([5, 5, 0, 0, 5, 5])
+        readings.append(DiveEngine.Point(date: start.addingTimeInterval(20 * 60), meters: 5))
+
+        XCTAssertEqual(DiveEngine.timeUnderwater(readings), 120)
     }
 
     func test_thinned_keepsTheDeepestPoint() {

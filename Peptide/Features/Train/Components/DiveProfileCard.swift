@@ -2,17 +2,18 @@ import Charts
 import SwiftUI
 
 /// A dive drawn the way a dive computer shows it: time across, depth
-/// downward from the surface, with the deepest point and the coldest
-/// water as numbers above.
+/// downward from the surface, with the deepest point, time underwater
+/// and the coldest water as numbers above.
 struct DiveProfileCard: View {
     let profile: DiveEngine.Profile
     let unit: MeasurementUnit
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.lg) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
                 figure(DiveEngine.depthLabel(profile.maxDepth, unit: unit), label: "Max depth")
                 figure(DiveEngine.depthLabel(profile.averageDepth, unit: unit), label: "Avg depth")
+                figure(DiveEngine.durationLabel(profile.timeUnderwater), label: "Underwater")
                 if let water = profile.coldestWater {
                     figure(DiveEngine.temperatureLabel(water, unit: unit), label: "Water")
                 }

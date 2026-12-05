@@ -17,6 +17,8 @@ enum DiveEngine {
         let maxDepth: Double
         /// Mean of the readings taken below `surfaceMeters`.
         let averageDepth: Double
+        /// Seconds spent below `surfaceMeters`; surface intervals don't count.
+        let timeUnderwater: TimeInterval
         /// Coldest water reading during the dive, °C.
         let coldestWater: Double?
     }
@@ -25,6 +27,8 @@ enum DiveEngine {
     static let surfaceMeters = 0.5
     /// Plenty for a phone-wide chart; the Watch samples about once a second.
     static let maxChartPoints = 120
+    /// Samples further apart than this are a gap in the data, not time underwater.
+    static let maxSampleGap: TimeInterval = 120
 
     /// Nil when nothing in the readings went below the surface.
     static func profile(depths: [Point], waterTemperatures: [Double]) -> Profile? {
@@ -35,8 +39,18 @@ enum DiveEngine {
             points: thinned(sorted),
             maxDepth: deepest,
             averageDepth: submerged.reduce(0) { $0 + $1.meters } / Double(submerged.count),
+            timeUnderwater: timeUnderwater(sorted),
             coldestWater: waterTemperatures.min()
         )
+    }
+
+    /// Sums the spans between neighbouring readings that are both below the surface.
+    static func timeUnderwater(_ sorted: [Point]) -> TimeInterval {
+        zip(sorted, sorted.dropFirst()).reduce(0) { total, pair in
+            let gap = pair.1.date.timeIntervalSince(pair.0.date)
+            let submerged = pair.0.meters >= surfaceMeters && pair.1.meters >= surfaceMeters
+            return submerged && gap <= maxSampleGap ? total + gap : total
+        }
     }
 
     /// Every n-th point, plus the deepest, so the chart's floor stays true.
@@ -59,6 +73,10 @@ enum DiveEngine {
         unit == .imperial
             ? (meters * feetPerMeter).formatted(.number.precision(.fractionLength(0))) + " ft"
             : meters.formatted(.number.precision(.fractionLength(1))) + " m"
+    }
+
+    static func durationLabel(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 
     static func temperatureLabel(_ celsius: Double, unit: MeasurementUnit) -> String {

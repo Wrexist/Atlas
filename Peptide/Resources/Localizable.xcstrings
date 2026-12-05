@@ -352,6 +352,16 @@
         }
       }
     },
+    "Underwater": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under vattnet"
+          }
+        }
+      }
+    },
     "VO2 max": {
       "localizations": {
         "sv": {
