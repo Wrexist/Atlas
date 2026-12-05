@@ -59899,6 +59899,76 @@
           }
         }
       }
+    },
+    "Apple Watch, last 7 days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch, senaste 7 dagarna"
+          }
+        }
+      }
+    },
+    "Exercise today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning i dag"
+          }
+        }
+      }
+    },
+    "of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "av %@"
+          }
+        }
+      }
+    },
+    "Stand hours": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ståtimmar"
+          }
+        }
+      }
+    },
+    "Active days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiva dagar"
+          }
+        }
+      }
+    },
+    "Avg %@ a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt %@ per dag"
+          }
+        }
+      }
+    },
+    "Exercise minutes, last 7 days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsminuter, senaste 7 dagarna"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
