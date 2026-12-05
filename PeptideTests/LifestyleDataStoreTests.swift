@@ -322,6 +322,22 @@ final class LifestyleDataStoreTests: XCTestCase {
         XCTAssertNotNil(store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt)
     }
 
+    /// Removing one from a finished count drops its done time; setting it
+    /// back to the target today keeps one again.
+    func test_setHabitEntry_belowTarget_clearsDoneTime() {
+        let store = makeStore()
+        let water = Habit(name: "Water", iconSymbol: "drop.fill", tintHex: 0x6B8AFF, targetValue: 2)
+        store.addHabit(water)
+        store.toggleHabitEntry(habitId: water.id)
+        store.toggleHabitEntry(habitId: water.id)
+
+        store.setHabitEntry(habitId: water.id, date: Date(), value: 1)
+        XCTAssertNil(store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt)
+
+        store.setHabitEntry(habitId: water.id, date: Date(), value: 2)
+        XCTAssertNotNil(store.profile.habitEntries.first { $0.habitId == water.id }?.loggedAt)
+    }
+
     /// One stray tap on a finished "8/8" used to wipe the day to zero.
     func test_toggleHabitEntry_countAtTarget_keepsTheCount() {
         let store = makeStore()

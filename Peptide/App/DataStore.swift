@@ -2896,14 +2896,25 @@ final class DataStore {
         } else if let idx = existingIdx {
             profile.habitEntries[idx].value = value
             profile.habitEntries[idx].target = profile.habitEntries[idx].target ?? target
+            syncLoggedAt(at: idx)
         } else {
             profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: restoredTarget ?? target))
+            syncLoggedAt(at: profile.habitEntries.count - 1)
         }
         save()
         if let habit, celebrates {
             registerHabitCompletionCelebration(habit: habit, wasCompleted: wasCompleted, on: date)
         }
         Task { await rescheduleHabitReminders() }
+    }
+
+    /// A corrected count keeps its done time only while it still meets
+    /// the target; one that newly reaches it today is done now.
+    private func syncLoggedAt(at index: Int) {
+        let entry = profile.habitEntries[index]
+        profile.habitEntries[index].loggedAt = entry.value >= (entry.target ?? 1)
+            ? entry.loggedAt ?? HabitEntry.completionTime(of: entry.date, now: Date())
+            : nil
     }
 
     /// The day's one entry for the habit. A CloudKit race can leave two;
@@ -2919,6 +2930,7 @@ final class DataStore {
         if let best = indices.max(by: { profile.habitEntries[$0].value < profile.habitEntries[$1].value }) {
             profile.habitEntries[first].value = profile.habitEntries[best].value
             profile.habitEntries[first].target = profile.habitEntries[best].target
+            profile.habitEntries[first].loggedAt = profile.habitEntries[best].loggedAt ?? profile.habitEntries[first].loggedAt
         }
         for index in indices.dropFirst().reversed() {
             profile.habitEntries.remove(at: index)
