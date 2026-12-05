@@ -3523,6 +3523,9 @@ final class DataStore {
     /// inputs are 30-day medians, so once a day keeps the wrist current;
     /// the Biology tab publishes every estimate it resolves in between.
     @ObservationIgnored private var lastBiologicalAgeRefresh: Date?
+    /// What the last refresh resolved from, so a Profile edit to age, sex,
+    /// height, weight or labs re-resolves instead of waiting for tomorrow.
+    @ObservationIgnored private var biologicalAgeInputs: Int?
 
     /// Biological Age from the profile and Health, as the Biology tab
     /// shows it.
@@ -3552,11 +3555,30 @@ final class DataStore {
         updateWatchData()
     }
 
-    private func refreshWatchBiologicalAge(now: Date) async {
-        if let last = lastBiologicalAgeRefresh, Calendar.current.isDate(last, inSameDayAs: now) { return }
+    private func refreshWatchBiologicalAge(now: Date, force: Bool = false) async {
+        if !force, let last = lastBiologicalAgeRefresh, Calendar.current.isDate(last, inSameDayAs: now) { return }
         lastBiologicalAgeRefresh = now
+        biologicalAgeInputs = biologicalAgeInputFingerprint()
         let resolved = await resolveBiologicalAge(isPro: await StoreService.shared.resolvedProStatus())
         publishBiologicalAge(resolved)
+    }
+
+    private func biologicalAgeInputFingerprint() -> Int {
+        var hasher = Hasher()
+        hasher.combine(LifestyleDataLogic.currentBodyMetrics(profile))
+        hasher.combine(profile.labHistory.count)
+        return hasher.finalize()
+    }
+
+    /// Re-resolves the Watch estimate when its profile inputs changed
+    /// since the last refresh. Called on every Watch push, so it stays a
+    /// cheap comparison until something actually changed.
+    private func refreshWatchBiologicalAgeIfInputsChanged() {
+        guard let known = biologicalAgeInputs else { return }
+        let current = biologicalAgeInputFingerprint()
+        guard current != known else { return }
+        biologicalAgeInputs = current
+        Task { await refreshWatchBiologicalAge(now: .now, force: true) }
     }
 
     private static func buildWatchVitals(sleepTargetHours: Double) async -> WatchVitalsSnapshot? {
@@ -3665,6 +3687,7 @@ final class DataStore {
         #if DEBUG
         watchUpdateCountForTesting += 1
         #endif
+        refreshWatchBiologicalAgeIfInputsChanged()
         // Surface the same stats the Stats page on the watch reads —
         // streak, week compliance, total logged — plus the Atlas Score
         // and today's health/training habit split for the Watch
