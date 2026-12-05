@@ -442,6 +442,16 @@
         }
       }
     },
+    "Leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åk"
+          }
+        }
+      }
+    },
     "Let Atlas read your overnight vitals, time in daylight and workout effort": {
       "localizations": {
         "sv": {

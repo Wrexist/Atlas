@@ -1507,7 +1507,13 @@ struct HomeView: View {
                 sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
                 morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
             ) ?? usualBedtime,
-            tomorrowShift: tomorrowShift
+            tomorrowShift: tomorrowShift,
+            tomorrowPlan: TomorrowPlanEngine.items(
+                reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
+                schedule: work,
+                on: tomorrow,
+                calendar: calendar
+            )
         ) { close in
             close.save()
             Task { await BedtimeReminderScheduler.reconcile(close: close) }
