@@ -3,7 +3,7 @@ import WidgetKit
 
 /// The snapshot the Watch app mirrors into its App Group container, read
 /// the same way the dose, score and vitals providers read it.
-private enum WatchSnapshotFile {
+enum WatchSnapshotFile {
     static func read() -> WatchData? {
         guard let url = FileManager.default
                 .containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?

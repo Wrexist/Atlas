@@ -56,6 +56,8 @@ struct TodayPage: View {
                 }
                 atlasScore
                     .entrance(1)
+                biologicalAge
+                    .entrance(2)
             }
         }
         .navigationTitle("Today")
@@ -105,6 +107,32 @@ struct TodayPage: View {
             .background(Capsule().fill(tint.opacity(0.16)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenScore(score, level: data.atlasLevel, earned: data.atlasTodayEarned))
+        }
+    }
+
+    /// Shown only once the phone has an estimate: locked and building
+    /// states send none.
+    @ViewBuilder
+    private var biologicalAge: some View {
+        if let age = store.watchData.biologicalAge {
+            let comparison = age.comparison
+            VStack(spacing: 0) {
+                Text("Biological Age")
+                    .font(.system(.caption2, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Text(age.formattedValue)
+                    .font(.system(.title2, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(WatchMotion.update, value: age.value)
+                Text(comparison.label)
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                    .foregroundStyle(WatchPalette.biologicalAge(comparison))
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Biological Age \(age.formattedValue), \(comparison.label)"))
         }
     }
 
