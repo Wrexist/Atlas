@@ -343,6 +343,7 @@ final class DataStore {
         ) { [weak self] _ in
             Task { @MainActor in
                 await self?.refreshWatchVitals()
+                await self?.refreshTodayWake(now: Date())
             }
         }
 

@@ -146,10 +146,13 @@ final class NowWidgetPublisher {
     /// app's data, so they wait until it's opened. A bedtime past midnight
     /// carries over, as it does in the app.
     nonisolated static func nextMorning(after input: NowActionEngine.Input) -> NowActionEngine.Input {
-        NowActionEngine.Input(
+        // Today's late wake doesn't carry over: tomorrow starts on the clock.
+        var meals = input.mealMinutes
+        if let clock = input.clockMorning { meals[.breakfast] = clock.breakfast }
+        return NowActionEngine.Input(
             countedMeals: input.countedMeals,
-            mealMinutes: input.mealMinutes,
-            weighInMinute: input.weighInMinute,
+            mealMinutes: meals,
+            weighInMinute: input.clockMorning?.weighIn ?? input.weighInMinute,
             workoutMinute: input.workoutMinute,
             waterDone: true,
             // A bedtime after midnight is tonight's, so it still shows

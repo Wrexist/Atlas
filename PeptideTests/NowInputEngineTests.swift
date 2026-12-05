@@ -274,12 +274,14 @@ final class NowInputEngineTests: XCTestCase {
         // The plan's hour between weigh-in and breakfast is kept.
         XCTAssertEqual(result.mealMinutes[.breakfast], 11 * 60 + 40)
         XCTAssertEqual(result.mealMinutes[.lunch], 12 * 60 + 30)
+        XCTAssertEqual(result.clockMorning, NowActionEngine.Morning(weighIn: 7 * 60 + 30, breakfast: 8 * 60 + 30))
     }
 
     func test_earlyWake_keepsTheClock() {
         let result = wokeAt(6 * 60 + 15)
         XCTAssertEqual(result.weighInMinute, 7 * 60 + 30)
         XCTAssertEqual(result.mealMinutes[.breakfast], 8 * 60 + 30)
+        XCTAssertNil(result.clockMorning)
     }
 
     func test_noWake_keepsTheClock() {
@@ -310,6 +312,12 @@ final class NowInputEngineTests: XCTestCase {
         let result = NowInputEngine.morningMinutes(weighIn: 7 * 60 + 30, breakfast: 8 * 60 + 30, lunch: 12 * 60 + 30, wake: 11 * 60 + 50)
         XCTAssertEqual(result.weighIn, 12 * 60)
         XCTAssertEqual(result.breakfast, 12 * 60, "Breakfast never comes after lunch")
+    }
+
+    func test_wakeMinutesBeforeLunch_keepsTheClock() {
+        let result = NowInputEngine.morningMinutes(weighIn: 7 * 60 + 30, breakfast: 8 * 60 + 30, lunch: 12 * 60, wake: 11 * 60 + 55)
+        XCTAssertEqual(result.weighIn, 7 * 60 + 30)
+        XCTAssertEqual(result.breakfast, 8 * 60 + 30)
     }
 
     func test_wake_isTheNightEndingToday() {

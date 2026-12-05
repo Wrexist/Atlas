@@ -67,6 +67,11 @@ enum NowActionEngine {
         var isPlanned = false
     }
 
+    struct Morning: Equatable, Sendable {
+        let weighIn: Int
+        let breakfast: Int
+    }
+
     struct Dose: Equatable, Sendable {
         let name: String
         let entryID: UUID
@@ -85,6 +90,9 @@ enum NowActionEngine {
         /// Planned minute of each main meal, from the meal reminder times.
         var mealMinutes: [MealCategory: Int] = [:]
         var weighInMinute = 7 * 60 + 30
+        /// The reminder clock's weigh-in and breakfast when a late wake
+        /// moved today's; tomorrow starts from these again.
+        var clockMorning: Morning?
         var isTrainingDay = false
         var trainedToday = false
         var workoutActive = false

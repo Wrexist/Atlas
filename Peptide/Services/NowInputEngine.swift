@@ -73,6 +73,9 @@ enum NowInputEngine {
                 .dinner: minute(.dinner),
             ],
             weighInMinute: morning.weighIn,
+            clockMorning: morning.weighIn == minute(.weighIn) && morning.breakfast == minute(.breakfast)
+                ? nil
+                : NowActionEngine.Morning(weighIn: minute(.weighIn), breakfast: minute(.breakfast)),
             isTrainingDay: checklist.isTrainingDay,
             trainedToday: checklist.trainedToday,
             workoutActive: sources.workoutActive,
@@ -120,9 +123,9 @@ enum NowInputEngine {
     /// After a late wake, a shift sleeper's weigh-in and check-in come
     /// due just after getting up and breakfast the plan's usual gap
     /// later, instead of being overdue the moment he opens his eyes. An
-    /// early wake, no wake, or one at lunch or later keeps the clock.
+    /// early wake, no wake, or one too close to lunch keeps the clock.
     static func morningMinutes(weighIn: Int, breakfast: Int, lunch: Int, wake: Int?) -> (weighIn: Int, breakfast: Int) {
-        guard let wake, wake < lunch, wake + wakeWeighInDelay > weighIn else { return (weighIn, breakfast) }
+        guard let wake, wake + wakeWeighInDelay < lunch, wake + wakeWeighInDelay > weighIn else { return (weighIn, breakfast) }
         let gap = breakfast > weighIn ? min(breakfast - weighIn, longestBreakfastGap) : defaultBreakfastGap
         let shiftedWeighIn = wake + wakeWeighInDelay
         // Never after lunch: a wake just before it eats breakfast first.
