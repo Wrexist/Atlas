@@ -115,14 +115,14 @@ final class DailyReminderEngineTests: XCTestCase {
         XCTAssertEqual(plan.count, 14)
     }
 
-    func test_previousDayMeals_matchesCategoryAndYesterdayOnly() {
+    func test_meals_matchesCategoryAndDayOnly() {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: monday(8)) ?? Date()
         let history = [
             MealEntry(date: yesterday, category: .breakfast, name: "Oats", calories: 400, proteinG: 20, carbsG: 60, fatG: 8, source: .manual),
             MealEntry(date: yesterday, category: .lunch, name: "Salad", calories: 500, proteinG: 30, carbsG: 30, fatG: 20, source: .manual),
             MealEntry(date: monday(8), category: .breakfast, name: "Eggs", calories: 300, proteinG: 25, carbsG: 2, fatG: 20, source: .manual),
         ]
-        let repeated = DailyReminderEngine.previousDayMeals(.breakfast, before: monday(8, 30), in: history, calendar: calendar)
+        let repeated = DailyReminderEngine.meals(.breakfast, on: yesterday, in: history, calendar: calendar)
         XCTAssertEqual(repeated.map(\.name), ["Oats"])
     }
 

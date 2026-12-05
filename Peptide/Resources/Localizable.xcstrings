@@ -8821,6 +8821,26 @@
         }
       }
     },
+    "Log my usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga det vanliga"
+          }
+        }
+      }
+    },
+    "Log usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga vanliga"
+          }
+        }
+      }
+    },
     "Log Weight": {
       "localizations": {
         "sv": {
@@ -8837,6 +8857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Logga ett värde"
+          }
+        }
+      }
+    },
+    "Log your usual %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga det vanliga till %@"
           }
         }
       }
@@ -9479,6 +9509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppnar grafen"
+          }
+        }
+      }
+    },
+    "Or tap Log my usual to log what you usually have.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eller tryck på Logga det vanliga för att logga det du brukar äta."
           }
         }
       }
@@ -11567,6 +11607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din sömn, dina måltider och pass från de senaste fyra veckorna"
+          }
+        }
+      }
+    },
+    "Your usual? %@ · %lld kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det vanliga? %@ · %lld kcal"
           }
         }
       }
@@ -35072,16 +35122,6 @@
         }
       }
     },
-    "Same as yesterday": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Samma som igår"
-          }
-        }
-      }
-    },
     "Same as yesterday? %@ · %lld kcal": {
       "localizations": {
         "sv": {
@@ -52329,17 +52369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inga övningar passar din utrustning för det här. Välj en annan muskel eller lägg till utrustning i Profil."
-          }
-        }
-      }
-    },
-    "Or tap Same as yesterday to log it again.": {
-      "comment": "Second line of a repeating meal reminder. 'Same as yesterday' is the notification action's title.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eller tryck på Samma som igår för att logga den igen."
           }
         }
       }
