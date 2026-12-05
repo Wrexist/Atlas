@@ -1391,8 +1391,8 @@ final class DataStore {
 
     /// Learns the user's sleep need, morning, and weigh-in, meal and
     /// workout times on workdays and days off from the last four weeks, at
-    /// most twice a day unless `force`d. Saves, and so re-plans, only when
-    /// a finding changed.
+    /// most twice a day unless `force`d. Saves when a finding or how far a
+    /// missing one has come changed, and re-plans only for a finding.
     func learnWorkHabits(force: Bool = false, now: Date = Date()) async {
         guard workSchedule.isEnabled, workSchedule.learns else { return }
         if !force, let last = lastWorkLearning, now.timeIntervalSince(last) < 12 * 3600 { return }
@@ -1416,13 +1416,16 @@ final class DataStore {
             now: now,
             calendar: calendar
         )
-        guard !learned.sameFindings(as: workSchedule.learned) else { return }
+        let findingsChanged = !learned.sameFindings(as: workSchedule.learned)
+        guard findingsChanged || learned.progress != workSchedule.learned?.progress else { return }
         // Keeps `updatedAt`: a relearn must not win a sync over a hand
         // edit made on another device.
         var updated = workSchedule
         updated.learned = learned
         profile.workSchedule = updated
         save()
+        // New counts only show in the settings; reminders stay as planned.
+        guard findingsChanged else { return }
         NotificationCenter.default.post(name: .workScheduleDidChange, object: nil)
         await DailyReminderScheduler.reconcile(dataStore: self)
         await rescheduleHabitReminders()

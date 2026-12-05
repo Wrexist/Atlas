@@ -476,7 +476,8 @@ private struct ChoiceRow: View {
     }
 }
 
-/// What Atlas learned, line by line, or what it still needs.
+/// What Atlas learned, line by line, and how far it has come with what
+/// it hasn't yet.
 private struct LearnedFacts: View {
     let learned: WorkSchedule.Learned?
 
@@ -508,15 +509,72 @@ private struct LearnedFacts: View {
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Spacing.xxs)
-            } else {
+            } else if stillLearning.isEmpty {
                 Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if !stillLearning.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Still learning")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                    ForEach(stillLearning) { item in
+                        item.text
+                            .font(AppFont.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, Spacing.xxs)
+                .accessibilityElement(children: .combine)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("work-learned")
+    }
+
+    private struct Counting: Identifiable {
+        let id: String
+        let text: Text
+    }
+
+    /// Each finding still missing that Atlas has seen something of, as
+    /// "Lunch on workdays: 2 of 4 days", in the order the facts read.
+    private var stillLearning: [Counting] {
+        guard let progress = learned?.progress, !progress.isEmpty else { return [] }
+        typealias Key = WorkLearningEngine.ProgressKey
+        func item(_ key: String, _ line: (Int, Int) -> Text) -> Counting? {
+            guard let count = progress[key] else { return nil }
+            let needed = WorkLearningEngine.needed(for: key)
+            return Counting(id: key, text: line(min(count, needed), needed))
+        }
+        let sleep = [
+            item(Key.sleep) { Text("Sleep: \($0) of \($1) nights") },
+            item(Key.morning) { Text("Waking to leaving: \($0) of \($1) mornings") },
+            item(Key.workBedtime) { Text("Bedtime before workdays: \($0) of \($1) nights") },
+            item(Key.offBedtime) { Text("Bedtime before days off: \($0) of \($1) nights") },
+        ]
+        let times = DailyReminderKind.allCases.flatMap { kind in
+            [true, false].map { workday in
+                item(Key.time(kind, workday: workday)) { timeLine(kind, workday: workday, count: $0, needed: $1) }
+            }
+        }
+        return (sleep + times).compactMap { $0 }
+    }
+
+    private func timeLine(_ kind: DailyReminderKind, workday: Bool, count: Int, needed: Int) -> Text {
+        if kind == .workout {
+            return workday
+                ? Text("Training on workdays: \(count) of \(needed) workouts")
+                : Text("Training on days off: \(count) of \(needed) workouts")
+        }
+        let name = kind == .weighIn ? String(localized: "Weigh-in") : kind.displayName
+        return workday
+            ? Text("\(name) on workdays: \(count) of \(needed) days")
+            : Text("\(name) on days off: \(count) of \(needed) days")
     }
 
     private func hasFindings(_ learned: WorkSchedule.Learned) -> Bool {
