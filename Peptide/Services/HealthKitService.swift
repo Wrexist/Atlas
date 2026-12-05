@@ -1017,6 +1017,33 @@ final class HealthKitService {
         return points
     }
 
+    // MARK: - Workout heart rate
+
+    /// Heart-rate readings between a workout's start and end, oldest first.
+    /// The Watch writes workout heart rate as series samples (a reading
+    /// every few seconds), so each entry is read rather than one value per
+    /// sample.
+    func workoutHeartRate(from start: Date, to end: Date) async -> [HeartRateZoneEngine.Sample] {
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        guard isAvailable, start <= end, Self.canRead(.heartRate, in: unit) else { return [] }
+        let descriptor = HKQuantitySeriesSampleQueryDescriptor(
+            predicate: .quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            ),
+            options: .orderByQuantitySampleStartDate
+        )
+        var samples: [HeartRateZoneEngine.Sample] = []
+        do {
+            for try await entry in descriptor.results(for: store) where (start...end).contains(entry.dateInterval.start) {
+                samples.append(HeartRateZoneEngine.Sample(date: entry.dateInterval.start, bpm: entry.quantity.doubleValue(for: unit)))
+            }
+        } catch {
+            AppLog.healthKit.error("workout heart rate failed: \(error.localizedDescription, privacy: .private)")
+        }
+        return samples
+    }
+
     // MARK: - Heart Rate
 
     func averageRestingHeartRate(days: Int) async -> Double? {
