@@ -21,20 +21,27 @@ struct MuscleGroupFigure: View {
             primaryColor: tint,
             identifiesOnTap: false
         )
-        .overlay {
-            // Cardio has no muscle of its own; a heart over the chest says it.
-            if group == .cardioMobility {
-                GeometryReader { geo in
-                    Image(systemName: "heart.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(tint)
-                        .frame(width: geo.size.width * 0.28)
-                        .position(x: geo.size.width * 0.5, y: geo.size.height * 0.24)
-                }
+        .overlay(alignment: .bottomTrailing) {
+            // Cardio and mobility train no one region, so the bare body
+            // carries a badge instead of a lit muscle.
+            if let badge = Self.badge(for: group) {
+                Image(systemName: badge)
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .padding(Spacing.xs)
+                    .background(Circle().fill(AppColor.surfaceElevated))
+                    .overlay(Circle().stroke(tint.opacity(0.5), lineWidth: 1))
             }
         }
         .accessibilityHidden(true)
+    }
+
+    static func badge(for group: MuscleGroup?) -> String? {
+        switch group {
+        case .cardioMobility: "heart.fill"
+        case .mobility:       "figure.flexibility"
+        default:              nil
+        }
     }
 
     /// Back muscles and glutes only show from behind.
@@ -52,7 +59,7 @@ struct MuscleGroupFigure: View {
         case .glutes:    [.glutes, .gluteMedius]
         case .core:      [.abdominals, .obliques]
         case .fullBody:  AnatomicalMuscle.allCases.filter { !$0.isBack && $0 != .neck }
-        case .cardioMobility, nil: []
+        case .cardioMobility, .mobility, nil: []
         }
     }
 

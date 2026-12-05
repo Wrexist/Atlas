@@ -17,8 +17,8 @@ final class MuscleGroupAndEquipmentTests: XCTestCase {
     }
 
     @MainActor
-    func test_figure_everyMuscleGroupButCardio_lightsMuscles() {
-        for group in MuscleGroup.allCases where group != .cardioMobility {
+    func test_figure_everyMuscleGroupButCardioAndMobility_lightsMuscles() {
+        for group in MuscleGroup.allCases where group != .cardioMobility && group != .mobility {
             XCTAssertFalse(MuscleGroupFigure.muscles(for: group).isEmpty, "\(group)")
         }
         XCTAssertTrue(MuscleGroupFigure.muscles(for: nil).isEmpty)
@@ -124,7 +124,7 @@ final class MuscleGroupAndEquipmentTests: XCTestCase {
         XCTAssertEqual(clean.muscleGroup, .fullBody)
     }
 
-    func test_exercise_muscleGroup_stretching_isCardioMobility() {
+    func test_exercise_muscleGroup_stretching_isMobility() {
         let exercise = Exercise(
             id: "test_stretch",
             name: "Forward Fold",
@@ -138,8 +138,8 @@ final class MuscleGroupAndEquipmentTests: XCTestCase {
             category: .stretching,
             images: []
         )
-        XCTAssertEqual(exercise.muscleGroup, .cardioMobility,
-                       "Stretching should fall under Cardio & Mobility chip")
+        XCTAssertEqual(exercise.muscleGroup, .mobility,
+                       "Stretching should fall under the Mobility tile, not Cardio")
     }
 
     func test_exercise_muscleGroup_cardio_isCardioMobility() {

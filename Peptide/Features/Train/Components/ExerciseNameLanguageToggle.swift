@@ -18,6 +18,7 @@ struct ExerciseNameLanguageToggle: View {
             }
             .padding(Spacing.xxs)
             .background(Capsule(style: .continuous).fill(AppColor.surfaceSecondary))
+            .overlay(Capsule(style: .continuous).strokeBorder(AppColor.glassBorder, lineWidth: 0.5))
             .appAnimation(AppAnimation.quick, value: language)
             .minimumHitArea()
         }
@@ -31,11 +32,11 @@ struct ExerciseNameLanguageToggle: View {
     private func segment(_ code: String, isOn: Bool) -> some View {
         Text(verbatim: code)
             .font(AppFont.caption2.weight(.semibold))
-            .foregroundStyle(isOn ? AppColor.textPrimary : AppColor.textTertiary)
+            .foregroundStyle(isOn ? AppColor.accentInkOnWash : AppColor.textSecondary)
             .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.xxs)
+            .padding(.vertical, Spacing.xs)
             .background {
-                if isOn { Capsule(style: .continuous).fill(AppColor.surfaceElevated) }
+                if isOn { Capsule(style: .continuous).fill(AppColor.accentPrimary.opacity(0.18)) }
             }
     }
 }

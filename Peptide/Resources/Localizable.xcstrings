@@ -59980,22 +59980,6 @@
         }
       }
     },
-    "muscleGroup.cardio.short": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cardio"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kondition"
-          }
-        }
-      }
-    },
     "Swedish": {
       "localizations": {
         "sv": {
@@ -60032,6 +60016,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Växlar övningsnamnen mellan svenska och engelska"
+          }
+        }
+      }
+    },
+    "Cardio": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kondition"
+          }
+        }
+      }
+    },
+    "Mobility": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörlighet"
+          }
+        }
+      }
+    },
+    "Pick on body map": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj på kroppskartan"
           }
         }
       }

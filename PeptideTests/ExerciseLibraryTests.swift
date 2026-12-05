@@ -314,7 +314,12 @@ final class ExerciseLibraryTests: XCTestCase {
     func test_displayName_swedish_namesWhatTheExerciseIs() throws {
         let airBike = try XCTUnwrap(library.lookup(id: "Air_Bike"))
         XCTAssertEqual(airBike.displayName(in: .swedish), "Cykelcrunch")
-        XCTAssertEqual(airBike.displayName(in: .english), "Air Bike")
+        XCTAssertEqual(airBike.displayName(in: .english), "Bicycle Crunch")
+    }
+
+    func test_search_datasetNameStillFindsRenamedExercise() {
+        let ids = library.filter(query: "air bike").map(\.id)
+        XCTAssertTrue(ids.contains("Air_Bike"))
     }
 
     func test_displayName_customExercise_staysAsTypedInSwedish() {

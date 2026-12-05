@@ -27,10 +27,19 @@ enum ExerciseNames {
         return appLanguage == "sv" ? .swedish : .english
     }
 
-    /// The translated name, or nil when the language is English or the id
-    /// has no translation (custom exercises).
+    /// English names where the dataset's own name misleads: its "Air Bike"
+    /// is a floor bicycle crunch, not the fan bike.
+    static let englishOverrides: [String: String] = [
+        "Air_Bike": "Bicycle Crunch",
+    ]
+
+    /// The translated or corrected name, or nil when the dataset's English
+    /// name stands (and for custom exercises).
     static func translated(id: String, in language: ExerciseNameLanguage) -> String? {
-        language == .swedish ? swedish[id] : nil
+        switch language {
+        case .swedish: swedish[id]
+        case .english: englishOverrides[id]
+        }
     }
 
     static func load(_ language: String, bundle: Bundle = .main) -> [String: String] {

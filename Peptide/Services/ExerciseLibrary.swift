@@ -179,8 +179,8 @@ final class ExerciseLibrary {
 
     private func rebuildCatalog() {
         catalog = (bundled + custom.map { $0.asExercise() })
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             .map(CatalogEntry.init)
+            .sorted { $0.englishName.localizedCaseInsensitiveCompare($1.englishName) == .orderedAscending }
         let swedish = Locale(identifier: "sv_SE")
         catalogBySwedishName = catalog.sorted {
             $0.swedishName.compare($1.swedishName, options: [.caseInsensitive], locale: swedish) == .orderedAscending
@@ -265,6 +265,7 @@ private struct CatalogEntry {
     let exercise: Exercise
     let muscleGroup: MuscleGroup
     let equipmentKind: EquipmentKind
+    let englishName: String
     let swedishName: String
     let searchFields: [String]
 
@@ -273,10 +274,11 @@ private struct CatalogEntry {
         self.exercise = exercise
         muscleGroup = exercise.muscleGroup
         equipmentKind = kind
+        englishName = exercise.displayName(in: .english)
         swedishName = exercise.displayName(in: .swedish)
-        // Both names, whichever the list shows, so "bänkpress" and "bench
-        // press" find the same row.
-        let names = [exercise.name, swedishName].map(Self.searchKey)
+        // Every name, whichever the list shows, so "bänkpress" and "bench
+        // press" find the same row, and the dataset's own name still works.
+        let names = Array(Set([exercise.name, englishName, swedishName].map(Self.searchKey)))
         var fields = exercise.primaryMuscles + exercise.secondaryMuscles
         fields.append(exercise.muscleGroup.displayName)
         if let equipment = exercise.equipment { fields.append(equipment) }

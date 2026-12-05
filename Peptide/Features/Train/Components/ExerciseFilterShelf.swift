@@ -3,15 +3,17 @@ import SwiftUI
 /// The exercise filters, shared by the library and the workout picker:
 /// one scrolling row of body tiles (each a small figure with its muscles
 /// lit) and, under it, an equipment menu that lists only the kit the
-/// current filters still hold, with counts. One row of tiles plus one
-/// compact menu replaces two scrolling chip rows that both ran off the
+/// current filters still hold, with counts, plus whatever the screen adds
+/// after the menu and at the trailing end. One row of tiles plus one
+/// compact row replaces two scrolling chip rows that both ran off the
 /// screen edge.
-struct ExerciseFilterShelf<Accessory: View>: View {
+struct ExerciseFilterShelf<Accessory: View, Trailing: View>: View {
     @Binding var muscle: MuscleGroup?
     @Binding var equipment: EquipmentKind?
     /// Exercises per kind under the search and muscle filter.
     let equipmentCounts: [EquipmentKind: Int]
     @ViewBuilder var accessory: () -> Accessory
+    @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -20,10 +22,17 @@ struct ExerciseFilterShelf<Accessory: View>: View {
                 EquipmentMenu(selection: $equipment, counts: equipmentCounts)
                 accessory()
                 Spacer(minLength: 0)
+                trailing()
             }
             .padding(.horizontal, Spacing.screenPadding)
         }
-        .padding(.vertical, Spacing.sm)
+        .padding(.top, Spacing.sm)
+        .padding(.bottom, Spacing.xs)
+        // A hairline where the pinned shelf meets the scrolling list, so
+        // rows slide under an edge rather than being cut off in mid-air.
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
+        }
     }
 
     private var muscleRow: some View {
@@ -52,22 +61,24 @@ struct ExerciseFilterShelf<Accessory: View>: View {
     }
 }
 
-extension ExerciseFilterShelf where Accessory == EmptyView {
+extension ExerciseFilterShelf where Accessory == EmptyView, Trailing == EmptyView {
     init(muscle: Binding<MuscleGroup?>, equipment: Binding<EquipmentKind?>, equipmentCounts: [EquipmentKind: Int]) {
-        self.init(muscle: muscle, equipment: equipment, equipmentCounts: equipmentCounts) { EmptyView() }
+        self.init(muscle: muscle, equipment: equipment, equipmentCounts: equipmentCounts,
+                  accessory: { EmptyView() }, trailing: { EmptyView() })
     }
 }
 
 /// One body-region filter: the figure with the region lit over its name.
-/// Selected tiles take the accent wash and ink, like a `.glass` chip; a
-/// solid accent fill would swallow the lit muscles.
+/// Every tile is the same width so the row keeps one rhythm. A selected
+/// tile keeps its neutral fill and takes an accent ring and label; an
+/// accent wash would sit under the lit muscles and swallow them.
 private struct MuscleGroupTile: View {
     let group: MuscleGroup?
     let isSelected: Bool
     let action: () -> Void
 
-    private static let figureHeight = Spacing.xxxxl + Spacing.lg
-    private static let minWidth = Spacing.xxxxl + Spacing.xxl
+    @ScaledMetric(relativeTo: .footnote) private var width: CGFloat = 76
+    private static let figureHeight = Spacing.xxxxl + Spacing.xl
 
     var body: some View {
         Button {
@@ -77,21 +88,22 @@ private struct MuscleGroupTile: View {
             VStack(spacing: Spacing.xs) {
                 MuscleGroupFigure(group: group)
                     .frame(height: Self.figureHeight)
-                Text(group?.shortName ?? String(localized: "All"))
+                Text(group?.displayName ?? String(localized: "All"))
                     .font(AppFont.chipText)
                     .lineLimit(1)
-                    .fixedSize()
+                    .minimumScaleFactor(0.8)
                     .foregroundStyle(isSelected ? AppColor.accentInkOnWash : AppColor.textSecondary)
             }
             .padding(.vertical, Spacing.sm)
-            .padding(.horizontal, Spacing.sm)
-            .frame(minWidth: Self.minWidth)
-            .glassControl(
-                .rect(cornerRadius: Spacing.smallCornerRadius),
-                tint: isSelected ? AppColor.accentPrimary.opacity(0.18) : nil,
-                border: isSelected ? AppColor.accentPrimary.opacity(0.4) : AppColor.glassBorder,
-                interactive: false
-            )
+            .padding(.horizontal, Spacing.xs)
+            .frame(width: width)
+            .glassControl(.rect(cornerRadius: Spacing.smallCornerRadius), interactive: false)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+                        .stroke(AppColor.accentPrimary, lineWidth: 1.5)
+                }
+            }
             .appAnimation(AppAnimation.quick, value: isSelected)
         }
         .buttonStyle(.scalePress)

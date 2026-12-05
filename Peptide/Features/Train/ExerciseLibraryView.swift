@@ -56,11 +56,28 @@ struct ExerciseLibraryView: View {
                 muscleGroup: browsing.muscleFilter
             )
         ) {
-            GlassChip("Pick on body", icon: "figure.arms.open", isSelected: false) {
-                showsBodyPicker = true
-            }
-            .accessibilityIdentifier("exercise-body-picker")
+            bodyPickerButton
+        } trailing: {
+            ExerciseNameLanguageToggle(stored: $nameLanguage)
         }
+    }
+
+    /// Opens the body map. Icon only: the tiles beside it already name
+    /// the regions, so a second text label read as a duplicate filter.
+    private var bodyPickerButton: some View {
+        Button {
+            showsBodyPicker = true
+        } label: {
+            Image(systemName: "figure.arms.open")
+                .font(AppFont.scaled(16, weight: .semibold))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: Spacing.xxl + Spacing.xs, height: Spacing.xxl + Spacing.xs)
+                .glassControl(.circle, interactive: false)
+                .minimumHitArea()
+        }
+        .buttonStyle(.scalePress)
+        .accessibilityLabel("Pick on body map")
+        .accessibilityIdentifier("exercise-body-picker")
     }
 
     /// Picking on the body starts a fresh browse, so it drops any search
@@ -144,7 +161,6 @@ struct ExerciseLibraryView: View {
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.accentPrimary)
             }
-            ExerciseNameLanguageToggle(stored: $nameLanguage)
         }
         .padding(.horizontal, Spacing.screenPadding)
         .padding(.vertical, Spacing.sm)

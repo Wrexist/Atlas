@@ -1446,6 +1446,9 @@ final class ScreenshotTests: XCTestCase {
             tapMuscleTile("back")
             app.swipeUp()
             capture(named: "filters-\(variant.name)-05-back-scrolled")
+
+            tapMuscleTile("mobility")
+            capture(named: "filters-\(variant.name)-06-mobility")
             app.terminate()
         }
     }
