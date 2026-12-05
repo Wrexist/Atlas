@@ -62,6 +62,7 @@ final class HealthKitService {
             HKQuantityType(.timeInDaylight),
             HKQuantityType(.heartRateRecoveryOneMinute),
             HKQuantityType(.walkingHeartRateAverage),
+            HKObjectType.activitySummaryType(),
         ]
     }
 
@@ -858,6 +859,40 @@ final class HealthKitService {
             }
         } catch {
             AppLog.healthKit.error("readings \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    // MARK: - Movement
+
+    /// Apple Watch's Activity summaries for the last `days` days, today
+    /// included: exercise minutes and stand hours with their goals.
+    func movementDays(days: Int) async -> [MovementEngine.Day] {
+        guard isAvailable, days > 0 else { return [] }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        guard let first = calendar.date(byAdding: .day, value: -(days - 1), to: today) else { return [] }
+        let components: Set<Calendar.Component> = [.era, .year, .month, .day]
+        var start = calendar.dateComponents(components, from: first)
+        var end = calendar.dateComponents(components, from: today)
+        start.calendar = calendar
+        end.calendar = calendar
+        let descriptor = HKActivitySummaryQueryDescriptor(
+            predicate: HKQuery.predicate(forActivitySummariesBetweenStart: start, end: end)
+        )
+        do {
+            return try await descriptor.result(for: store).compactMap { summary in
+                guard let date = calendar.date(from: summary.dateComponents(for: calendar)) else { return nil }
+                return MovementEngine.Day(
+                    date: date,
+                    exerciseMinutes: summary.appleExerciseTime.doubleValue(for: .minute()),
+                    exerciseGoal: summary.exerciseTimeGoal?.doubleValue(for: .minute()) ?? MovementEngine.defaultExerciseGoal,
+                    standHours: summary.appleStandHours.doubleValue(for: .count()),
+                    standGoal: summary.standHoursGoal?.doubleValue(for: .count()) ?? MovementEngine.defaultStandGoal
+                )
+            }
+        } catch {
+            AppLog.healthKit.error("activity summaries failed: \(error.localizedDescription, privacy: .private)")
             return []
         }
     }
