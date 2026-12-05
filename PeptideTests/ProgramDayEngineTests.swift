@@ -183,6 +183,72 @@ final class ProgramDayEngineTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(ProgramDayEngine.defaultStart(now: date(2027, 5, 3), calendar: calendar), inSameDayAs: date(2027, 5, 3)))
     }
 
+    // MARK: - Start photo and chart marker
+
+    private func photo(_ date: Date) -> String {
+        "progress-\(Int(date.timeIntervalSince1970))-ABCDEF.jpg"
+    }
+
+    func test_startPhoto_photoOnStartDay_isChosen() {
+        let before = photo(date(2026, 11, 1))
+        let dayOne = photo(date(2027, 1, 1, hour: 8))
+        let later = photo(date(2027, 2, 1))
+
+        XCTAssertEqual(ProgramDayEngine.startPhoto([before, dayOne, later], plan: plan, calendar: calendar), dayOne)
+    }
+
+    func test_startPhoto_eveningBeforeStart_counts() {
+        let evening = photo(date(2026, 12, 31, hour: 20))
+
+        XCTAssertEqual(ProgramDayEngine.startPhoto([evening], plan: plan, calendar: calendar), evening)
+    }
+
+    func test_startPhoto_noneAroundStart_isNil() {
+        let names = [photo(date(2026, 11, 1)), photo(date(2027, 2, 1)), "legacy.jpg"]
+
+        XCTAssertNil(ProgramDayEngine.startPhoto(names, plan: plan, calendar: calendar))
+    }
+
+    func test_comparePhoto_withStartPhoto_comparesAgainstIt() {
+        let names = ["a", "start", "c", "d", "latest"]
+
+        XCTAssertEqual(ProgramDayEngine.comparePhoto(for: "latest", in: names, startPhoto: "start"), "start")
+    }
+
+    func test_comparePhoto_withoutStartPhoto_picksFurtherEnd() {
+        let names = ["a", "b", "c", "d"]
+
+        XCTAssertEqual(ProgramDayEngine.comparePhoto(for: "d", in: names, startPhoto: nil), "a")
+        XCTAssertEqual(ProgramDayEngine.comparePhoto(for: "a", in: names, startPhoto: nil), "d")
+    }
+
+    func test_comparePhoto_primaryIsStartPhoto_fallsBackToFurtherEnd() {
+        let names = ["start", "b", "c"]
+
+        XCTAssertEqual(ProgramDayEngine.comparePhoto(for: "start", in: names, startPhoto: "start"), "c")
+    }
+
+    func test_chartMarker_startInsideRange_marksStart() {
+        let domain = date(2026, 12, 20, hour: 0)...date(2027, 1, 10, hour: 0)
+
+        XCTAssertEqual(ProgramDayEngine.chartMarker(for: plan, in: domain, calendar: calendar), date(2027, 1, 1, hour: 0))
+    }
+
+    func test_chartMarker_startOutsideRange_isNil() {
+        let before = date(2027, 1, 10, hour: 0)...date(2027, 2, 10, hour: 0)
+        // The range ends at the midnight that begins day 1, so day 1 isn't charted.
+        let endingAtStart = date(2026, 12, 1, hour: 0)...date(2027, 1, 1, hour: 0)
+
+        XCTAssertNil(ProgramDayEngine.chartMarker(for: plan, in: before, calendar: calendar))
+        XCTAssertNil(ProgramDayEngine.chartMarker(for: plan, in: endingAtStart, calendar: calendar))
+    }
+
+    func test_chartMarker_noPlan_isNil() {
+        let domain = date(2026, 12, 20, hour: 0)...date(2027, 1, 10, hour: 0)
+
+        XCTAssertNil(ProgramDayEngine.chartMarker(for: nil, in: domain, calendar: calendar))
+    }
+
     // MARK: - Sync
 
     func test_storedProfile_roundTrip_keepsProgram() throws {

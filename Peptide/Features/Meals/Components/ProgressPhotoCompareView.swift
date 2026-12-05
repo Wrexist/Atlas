@@ -15,6 +15,9 @@ import SwiftUI
 struct ProgressPhotoCompareView: View {
     let allFilenames: [String]              // chronological, oldest-first
     let primary: String                     // user came in with this photo selected
+    /// The training period's day-1 photo, labelled "Day 1" and compared
+    /// against by default. Nil without a period or a day-1 photo.
+    var startPhoto: String?
     let onClose: () -> Void
 
     @State private var compareWith: String?
@@ -28,20 +31,8 @@ struct ProgressPhotoCompareView: View {
     /// readable lines instead of shrinking below the caption floor.
     @ScaledMetric(relativeTo: .caption2) private var dateLabelWidth: CGFloat = 64
 
-    /// Default the comparison target to the photo furthest from
-    /// `primary` chronologically — the most striking comparison
-    /// is usually "today vs. the oldest one I've got".
     private var defaultCompareWith: String? {
-        guard allFilenames.count >= 2 else { return nil }
-        guard let primaryIndex = allFilenames.firstIndex(of: primary) else {
-            return allFilenames.first
-        }
-        // Pick whichever endpoint is further away than the primary.
-        let distanceToFirst = primaryIndex
-        let distanceToLast = (allFilenames.count - 1) - primaryIndex
-        return distanceToFirst > distanceToLast
-            ? allFilenames.first
-            : allFilenames.last
+        ProgramDayEngine.comparePhoto(for: primary, in: allFilenames, startPhoto: startPhoto)
     }
 
     private var resolvedCompare: String? {
@@ -98,9 +89,8 @@ struct ProgressPhotoCompareView: View {
     private var photoPair: some View {
         let pair = orderedPair
         return HStack(spacing: Spacing.sm) {
-            photoColumn(filename: pair.earlier, label: pair.earlier.map { ProgressPhotoMetadata.displayDate(forFilename: $0) }
-                ?? String(localized: "Before"))
-            photoColumn(filename: pair.later, label: ProgressPhotoMetadata.displayDate(forFilename: pair.later))
+            photoColumn(filename: pair.earlier, label: pair.earlier.map { columnLabel(for: $0) } ?? String(localized: "Before"))
+            photoColumn(filename: pair.later, label: columnLabel(for: pair.later))
         }
         .frame(maxHeight: 360)
     }
@@ -112,6 +102,12 @@ struct ProgressPhotoCompareView: View {
             return (primary, compare)
         }
         return (resolvedCompare, primary)
+    }
+
+    private func columnLabel(for filename: String) -> String {
+        filename == startPhoto
+            ? String(localized: "Day 1")
+            : ProgressPhotoMetadata.displayDate(forFilename: filename)
     }
 
     @ViewBuilder
