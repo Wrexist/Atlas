@@ -48,7 +48,8 @@ enum TrainingLoadEngine {
 
     /// Full weeks shown before the current one.
     static let fullWeeks = 8
-    /// Recent full weeks the usual week is the mean of.
+    /// The most recent full weeks with a workout that the usual week is
+    /// the mean of; rest weeks are skipped, not counted as zero.
     static let usualWeeks = 4
     /// Weeks with a workout needed before there is a usual week to compare with.
     static let minimumUsualWeeks = 2
@@ -97,7 +98,7 @@ enum TrainingLoadEngine {
     }
 
     private static func usualLoad(fullWeeks: [Week]) -> Double? {
-        let active = fullWeeks.suffix(usualWeeks).filter { $0.workouts > 0 }
+        let active = fullWeeks.filter { $0.workouts > 0 }.suffix(usualWeeks)
         guard active.count >= minimumUsualWeeks else { return nil }
         return active.reduce(0) { $0 + $1.load } / Double(active.count)
     }

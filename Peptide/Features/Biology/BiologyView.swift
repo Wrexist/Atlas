@@ -266,10 +266,10 @@ struct BiologyView: View {
                 GlassEntryRow(
                     icon: "heart.text.square.fill",
                     title: "Allow new Health data",
-                    subtitle: Text("Let Atlas read your overnight vitals and time in daylight"),
+                    subtitle: Text("Let Atlas read your overnight vitals, time in daylight and workout effort"),
                     action: requestNewHealthTypes
                 )
-                .accessibilityHint("Asks Apple Health for access to your overnight vitals")
+                .accessibilityHint("Asks Apple Health for access to your overnight vitals, daylight and workout effort")
             }
         }
         .transition(.opacity.combined(with: .move(edge: .top)))

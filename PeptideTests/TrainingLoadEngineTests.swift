@@ -65,15 +65,27 @@ final class TrainingLoadEngineTests: XCTestCase {
         XCTAssertEqual(result.trend, .learning)
     }
 
-    func test_usual_meansOnlyRecentWeeksWithWorkouts() throws {
-        // Weeks 1 and 3 back have workouts, 2 and 4 don't; week 6 is older than the usual window.
+    func test_usual_meansTheLastFourWeeksWithWorkouts_skippingRestWeeks() throws {
+        // Weeks 1, 3, 5 and 6 back count; 2 and 4 were rest weeks; week 7 is a fifth active week, too old.
         let result = try summary([
-            workout(weeksAgo: 1, effort: 5),
-            workout(weeksAgo: 3, effort: 7),
-            workout(weeksAgo: 6, minutes: 600),
+            workout(weeksAgo: 1, minutes: 60),
+            workout(weeksAgo: 3, minutes: 80),
+            workout(weeksAgo: 5, minutes: 100),
+            workout(weeksAgo: 6, minutes: 120),
+            workout(weeksAgo: 7, minutes: 600),
         ])
 
-        XCTAssertEqual(try XCTUnwrap(result.usual), 360, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(result.usual), 450, accuracy: 0.001, "(300 + 400 + 500 + 600) / 4")
+    }
+
+    func test_usual_recentRestWeeks_stillUseOlderActiveWeeks() throws {
+        let result = try summary([
+            workout(weeksAgo: 5, minutes: 60),
+            workout(weeksAgo: 6, minutes: 60),
+        ])
+
+        XCTAssertEqual(try XCTUnwrap(result.usual), 300, accuracy: 0.001)
+        XCTAssertNotEqual(result.trend, .learning)
     }
 
     func test_trend_thisWeekPastHigherThreshold_isHigher() throws {
