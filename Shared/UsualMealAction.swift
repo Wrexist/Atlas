@@ -12,7 +12,9 @@ struct LogUsualMealControlIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         PendingUsualMealStore.enqueue(Date())
-        await MainActor.run { PendingUsualMealStore.applyInProcess?() }
+        // Waits for the notice and reminder re-plan too: iOS may suspend
+        // the app as soon as this returns.
+        if let apply = await PendingUsualMealStore.applyInProcess { await apply() }
         return .result()
     }
 }
@@ -23,7 +25,7 @@ enum PendingUsualMealStore {
     private static let key = "com.peptidesai.app.pendingUsualMeal"
 
     /// The app's drain, registered at launch; nil in the widget extension.
-    @MainActor static var applyInProcess: (@MainActor () -> Void)?
+    @MainActor static var applyInProcess: (@MainActor () async -> Void)?
 
     static func enqueue(_ tappedAt: Date, defaults: UserDefaults? = nil) {
         (defaults ?? sharedDefaults).set(tappedAt, forKey: key)
