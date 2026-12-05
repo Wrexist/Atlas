@@ -45,7 +45,9 @@ enum ReadinessEngine {
         let hrv = ratio(inputs.recentHRV, to: inputs.baselineHRV)
         let rhr = ratio(inputs.recentRHR, to: inputs.baselineRHR)
         let sleep = inputs.lastSleepHours.flatMap { $0 > 0 ? $0 : nil }
-        if hrv == nil, rhr == nil, sleep == nil, inputs.strainSignals.isEmpty { return .unknown }
+        // One vital out of range says nothing on its own; with no HRV, resting
+        // heart rate or sleep to weigh it against, the day stays unknown.
+        if hrv == nil, rhr == nil, sleep == nil, inputs.strainSignals.count < strainSignalsForLow { return .unknown }
 
         if let hrv, hrv < lowHRVRatio { return Assessment(level: .low, reason: .hrvBelowBaseline) }
         if let rhr, rhr > highRHRRatio { return Assessment(level: .low, reason: .restingHeartRateAboveBaseline) }

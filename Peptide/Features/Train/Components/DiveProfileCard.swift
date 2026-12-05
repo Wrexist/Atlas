@@ -44,8 +44,9 @@ struct DiveProfileCard: View {
 
     /// Depth is plotted below zero so the surface sits on top.
     private var chart: some View {
-        Chart(profile.points, id: \.date) { point in
-            AreaMark(x: .value("Time", point.date), yStart: .value("Surface", 0), yEnd: .value("Depth", -point.meters))
+        // Index as id: overlapping series samples can repeat a timestamp.
+        Chart(Array(profile.points.enumerated()), id: \.offset) { entry in
+            AreaMark(x: .value("Time", entry.element.date), yStart: .value("Surface", 0), yEnd: .value("Depth", -entry.element.meters))
                 .interpolationMethod(.monotone)
                 .foregroundStyle(
                     LinearGradient(
@@ -54,7 +55,7 @@ struct DiveProfileCard: View {
                         endPoint: .bottom
                     )
                 )
-            LineMark(x: .value("Time", point.date), y: .value("Depth", -point.meters))
+            LineMark(x: .value("Time", entry.element.date), y: .value("Depth", -entry.element.meters))
                 .interpolationMethod(.monotone)
                 .foregroundStyle(AppColor.accentPrimary)
                 .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
