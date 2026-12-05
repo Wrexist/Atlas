@@ -831,9 +831,12 @@ final class HealthKitService {
     }
 
     /// Apple Watch's breathing disturbances per hour, one sample per night.
-    /// Health stores the rate in plain count units, not count per hour.
+    /// Apple doesn't document this type's unit; the generated schema
+    /// says plain count, so count per hour is only the fallback.
     func breathingDisturbanceReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
-        await readings(type: .appleSleepingBreathingDisturbances, unit: .count(), days: days)
+        let type = HKQuantityTypeIdentifier.appleSleepingBreathingDisturbances
+        guard let unit = Self.firstReadableUnit(of: type, among: [.count(), .count().unitDivided(by: .hour())]) else { return [] }
+        return await readings(type: type, unit: unit, days: days)
     }
 
     /// Raw samples of one quantity type, dated by when each ended, oldest first.
@@ -975,10 +978,13 @@ final class HealthKitService {
         )
     }
 
-    /// Every one-minute heart rate drop after a workout (bpm), oldest
+    /// Every one-minute heart rate drop after a workout (beats), oldest
     /// first: one sample per workout, so two workouts on a day stay two.
+    /// Apple documents count units; count per minute is only the fallback.
     func heartRateRecoveryDrops(days: Int) async -> [(date: Date, value: Double)] {
-        await readings(type: .heartRateRecoveryOneMinute, unit: .count().unitDivided(by: .minute()), days: days)
+        let type = HKQuantityTypeIdentifier.heartRateRecoveryOneMinute
+        guard let unit = Self.firstReadableUnit(of: type, among: [.count(), .count().unitDivided(by: .minute())]) else { return [] }
+        return await readings(type: type, unit: unit, days: days)
             .map { (date: $0.date, value: $0.value) }
     }
 
@@ -1110,6 +1116,12 @@ final class HealthKitService {
     }
 
     // MARK: - Private Helpers
+
+    /// The first unit Health can convert this type to, for types whose
+    /// unit Apple documents loosely.
+    private static func firstReadableUnit(of type: HKQuantityTypeIdentifier, among units: [HKUnit]) -> HKUnit? {
+        units.first { HKQuantityType(type).is(compatibleWith: $0) }
+    }
 
     /// `HKQuantity.doubleValue(for:)` raises an Objective-C exception for
     /// a unit the type can't convert to, which Swift can't catch: the app
