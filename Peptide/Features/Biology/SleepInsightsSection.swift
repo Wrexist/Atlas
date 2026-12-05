@@ -78,23 +78,31 @@ struct SleepInsightsSection: View {
             appearAnimated: true,
             raised: true
         ) {
-            Text("\(insights.latestScore)")
-                .font(AppFont.scaled(20, weight: .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .monospacedDigit()
+            VStack(spacing: 0) {
+                Text("\(insights.latestScore)")
+                    .font(AppFont.scaled(20, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .monospacedDigit()
+                Text("Score")
+                    .font(AppFont.scaled(11))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
         }
         let text = VStack(alignment: .leading, spacing: Spacing.xxs) {
             // The ring is hidden at accessibility sizes, so the score moves here.
-            (dynamicTypeSize.isAccessibilitySize
-                ? Text("Sleep score \(insights.latestScore), latest night")
-                : Text("Sleep score, latest night"))
+            if dynamicTypeSize.isAccessibilitySize {
+                Text("Sleep score \(insights.latestScore), latest night")
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            Text("Average asleep")
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
             Text(Self.duration(insights.averageAsleep))
                 .font(AppFont.scaled(24, weight: .light))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
-            Text("Average asleep, \(insights.efficiency.formatted(.percent.precision(.fractionLength(0)))) efficiency")
+            Text("\(insights.efficiency.formatted(.percent.precision(.fractionLength(0)))) efficiency")
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

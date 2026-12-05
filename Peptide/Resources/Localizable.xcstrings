@@ -7016,16 +7016,6 @@
         }
       }
     },
-    "Average asleep, %@ efficiency": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snitt sömn, %@ effektivitet"
-          }
-        }
-      }
-    },
     "Awful": {
       "localizations": {
         "sv": {
@@ -10303,16 +10293,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sömnpoäng %lld, senaste natten"
-          }
-        }
-      }
-    },
-    "Sleep score, latest night": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sömnpoäng, senaste natten"
           }
         }
       }
@@ -59576,6 +59556,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sortera recept"
+          }
+        }
+      }
+    },
+    "Score": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poäng"
+          }
+        }
+      }
+    },
+    "%@ efficiency": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ effektivitet"
           }
         }
       }
