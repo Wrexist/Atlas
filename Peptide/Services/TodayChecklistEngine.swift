@@ -40,12 +40,16 @@ enum TodayChecklistEngine {
         /// Steps card — so the checklist doesn't ask the same question
         /// twice. Hiding that card in Edit Today brings its row back.
         var coveredElsewhere: Set<Item> = []
+        /// The minute of the day each row is usually done, so the rows
+        /// read in the order the day runs. Rows without one follow.
+        var usualMinutes: [Item: Int] = [:]
 
         /// The rows this day has, in display order.
         var items: [Item] {
-            Item.allCases.filter {
-                ($0 != .steps || steps != nil) && !coveredElsewhere.contains($0)
-            }
+            TodayChecklistEngine.ordered(
+                Item.allCases.filter { ($0 != .steps || steps != nil) && !coveredElsewhere.contains($0) },
+                by: usualMinutes
+            )
         }
 
         /// The first unlogged main meal from the current window on. Nil
@@ -88,6 +92,35 @@ enum TodayChecklistEngine {
         var completedCount: Int {
             items.filter(isDone).count
         }
+    }
+
+    /// Earliest usual minute first; rows without one, and ties, keep
+    /// their fixed order.
+    static func ordered(_ items: [Item], by minutes: [Item: Int]) -> [Item] {
+        items.enumerated()
+            .sorted { lhs, rhs in
+                let left = minutes[lhs.element] ?? .max
+                let right = minutes[rhs.element] ?? .max
+                return left != right ? left < right : lhs.offset < rhs.offset
+            }
+            .map(\.element)
+    }
+
+    /// When each row usually happens, from the Now card's plan: reminder
+    /// times moved around work, learned times and a late wake. The meals
+    /// row sits at the next meal still open, as the Now card reads its
+    /// windows, so a skipped breakfast doesn't hold it at 8:30 by lunch.
+    /// Steps and water run all day.
+    static func usualMinutes(_ plan: NowActionEngine.Input, minute now: Int) -> [Item: Int] {
+        let meals = countableMeals.filter(plan.countedMeals.contains)
+        let unlogged = meals.filter { !plan.loggedMeals.contains($0) }
+        let open = unlogged.first { meal in
+            plan.mealMinutes[meal].map { now < NowActionEngine.windowEnd(meal, planned: $0) } ?? true
+        }
+        let meal = open ?? unlogged.first ?? meals.first
+        var minutes: [Item: Int] = [.weight: plan.weighInMinute, .training: plan.workoutMinute]
+        minutes[.meals] = meal.flatMap { plan.mealMinutes[$0] }
+        return minutes
     }
 
     static func state(
