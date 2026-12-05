@@ -1432,10 +1432,10 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["muscle-tile-all"].waitForExistence(timeout: 10))
             capture(named: "filters-\(variant.name)-01-all")
 
-            app.buttons["muscle-tile-core"].tap()
+            tapMuscleTile("core")
             capture(named: "filters-\(variant.name)-02-core")
 
-            app.buttons["muscle-tile-legs"].tap()
+            tapMuscleTile("legs")
             app.buttons["exercise-equipment-menu"].tap()
             capture(named: "filters-\(variant.name)-03-equipment-menu")
             let barbell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Barbell", "Skivstång")).firstMatch
@@ -1443,11 +1443,23 @@ final class ScreenshotTests: XCTestCase {
             barbell.tap()
             capture(named: "filters-\(variant.name)-04-legs-barbell")
 
-            app.buttons["muscle-tile-back"].tap()
+            tapMuscleTile("back")
             app.swipeUp()
             capture(named: "filters-\(variant.name)-05-back-scrolled")
             app.terminate()
         }
+    }
+
+    /// Taps a body tile, scrolling the horizontal tile row to it first:
+    /// tiles past the screen edge exist but can't be hit.
+    private func tapMuscleTile(_ group: String) {
+        let tile = app.buttons["muscle-tile-\(group)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        let row = app.scrollViews.containing(.button, identifier: "muscle-tile-chest").firstMatch
+        for _ in 0..<4 where !tile.isHittable {
+            if tile.frame.minX > row.frame.midX { row.swipeLeft() } else { row.swipeRight() }
+        }
+        tile.tap()
     }
 
     func test_captureMuscleActivation() {
