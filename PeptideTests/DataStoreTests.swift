@@ -793,7 +793,7 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(store.momentumSnapshot(on: nextMorning, calendar: calendar).todayEarned, 0)
     }
 
-    // MARK: - Meal reminder "Same as yesterday"
+    // MARK: - Meal reminder "Log my usual"
 
     /// Yesterday's dinner reminder, tapped today, fills yesterday from the
     /// day before it, not today. Production reads the device calendar, so
@@ -816,6 +816,32 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(copies.map(\.name), ["Salmon bowl"])
         XCTAssertEqual(store.mealEntries(for: yesterday).map(\.name), ["Salmon bowl"])
         XCTAssertTrue(store.mealEntries(for: today).isEmpty)
+    }
+
+    /// A lunch logged on three of the last days is the usual, and wins
+    /// over yesterday's one-off.
+    func test_repeatMeals_usualMealRepeats_logsTheUsualNotYesterday() throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        store.profile.mealHistory = []
+        store.profile.workSchedule = nil
+        for daysAgo in 2...4 {
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: -daysAgo, to: today))
+            LifestyleDataLogic.logMealEntry(into: &store.profile, entry: MealEntry(
+                date: try XCTUnwrap(calendar.date(bySettingHour: 11, minute: 30, second: 0, of: day)),
+                category: .lunch, name: "Chicken and rice", calories: 650, proteinG: 50, carbsG: 70, fatG: 15, source: .manual
+            ))
+        }
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: today))
+        LifestyleDataLogic.logMealEntry(into: &store.profile, entry: MealEntry(
+            date: try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 0, second: 0, of: yesterday)),
+            category: .lunch, name: "Pizza", calories: 900, proteinG: 35, carbsG: 100, fatG: 35, source: .manual
+        ))
+        let reminder = try XCTUnwrap(calendar.date(bySettingHour: 11, minute: 0, second: 0, of: today))
+
+        let copies = store.repeatMeals(.lunch, from: reminder)
+
+        XCTAssertEqual(copies.map(\.name), ["Chicken and rice"])
     }
 
     /// The notification reports "Nothing to repeat" off this empty result,

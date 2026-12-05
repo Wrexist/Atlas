@@ -4,9 +4,9 @@ import SwiftUI
 /// Renders the day's `MealEntry` rows grouped under Breakfast, Lunch,
 /// Dinner and Snack, each with its calorie subtotal, in the order eaten.
 /// Tap a row to edit it; long-press for Edit, Log again and Delete.
-/// A meal the previous day had and this day lacks offers a one-tap
-/// copy; each meal's menu (and the header's, for the whole day) can
-/// copy from any other day.
+/// An empty meal slot offers the meal usually logged there with one tap,
+/// else the previous day's; each meal's menu (and the header's, for the
+/// whole day) can copy from any other day.
 ///
 /// Fills the visibility gap the auto-close success screens leave —
 /// once those dismiss, users had no way to see (or fix) what got
@@ -28,6 +28,16 @@ struct TodaysMealsCard: View {
     var onCopyFromPreviousDay: (MealCategory?) -> Void = { _ in }
     /// Opens the day picker to copy one meal (or the whole day when nil).
     var onCopyFromAnotherDay: (MealCategory?) -> Void = { _ in }
+    /// The meal usually logged in each slot this day lacks. It replaces
+    /// the previous day's copy offer in that slot.
+    var usual: [MealCategory: Usual] = [:]
+    var onLogUsual: (MealCategory) -> Void = { _ in }
+
+    /// A slot's usual meal, as the offer names it.
+    struct Usual: Equatable {
+        let names: String
+        let calories: Int
+    }
 
     var body: some View {
         // The default card inset, like every other card on the tab.
@@ -38,7 +48,7 @@ struct TodaysMealsCard: View {
                     emptyState
                         .transition(.opacity)
                 }
-                if !entries.isEmpty || !previousDayCategories.isEmpty {
+                if !entries.isEmpty || !previousDayCategories.isEmpty || !usual.isEmpty {
                     rows
                 }
             }
@@ -86,14 +96,18 @@ struct TodaysMealsCard: View {
         }
     }
 
-    /// Logged meals in breakfast-to-snack order, with a copy offer in
-    /// the slot of each meal the previous day had and this day lacks.
+    /// Logged meals in breakfast-to-snack order, with the usual meal
+    /// offered in each empty slot that has one, else a copy offer in the
+    /// slot of each meal the previous day had and this day lacks.
     private var rows: some View {
         let sections = MealDiarySection.sections(of: entries)
         return VStack(alignment: .leading, spacing: Spacing.md) {
             ForEach(MealCategory.allCases, id: \.self) { category in
                 if let section = sections.first(where: { $0.category == category }) {
                     loggedSection(section)
+                } else if let meal = usual[category] {
+                    usualSuggestion(category, meal: meal)
+                        .transition(.opacity)
                 } else if previousDayCategories.contains(category) {
                     copySuggestion(category)
                         .transition(.opacity)
@@ -169,6 +183,35 @@ struct TodaysMealsCard: View {
                     .minimumHitArea()
             }
             .buttonStyle(.plain)
+            copyMenu(for: category)
+        }
+        .padding(.horizontal, Spacing.sm)
+    }
+
+    /// An empty meal slot with a usual meal: one tap logs it.
+    private func usualSuggestion(_ category: MealCategory, meal: Usual) -> some View {
+        HStack(spacing: Spacing.xs) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                categoryLabel(category)
+                Text("\(meal.names) · \(meal.calories) kcal")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .lineLimit(2)
+            }
+            .accessibilityElement(children: .combine)
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            Button {
+                onLogUsual(category)
+            } label: {
+                Label(String(localized: "Log usual", comment: "Diary button: logs the meal the user usually has in this slot"), systemImage: "arrow.uturn.backward")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .multilineTextAlignment(.trailing)
+                    .minimumHitArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Log your usual \(category.displayName)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
             copyMenu(for: category)
         }
         .padding(.horizontal, Spacing.sm)

@@ -215,7 +215,7 @@ enum DailyReminderScheduler {
         )
         let repeatMeal = UNNotificationAction(
             identifier: repeatMealAction,
-            title: String(localized: "Same as yesterday", comment: "Meal reminder action — re-logs yesterday's meal"),
+            title: String(localized: "Log my usual", comment: "Meal reminder action — logs the meal the user usually has here, else yesterday's"),
             options: [.authenticationRequired],
             icon: UNNotificationActionIcon(systemImageName: "arrow.uturn.backward")
         )
@@ -288,25 +288,30 @@ enum DailyReminderScheduler {
             guard let category = reminder.kind.mealCategory else { break }
             content.userInfo = ["deeplink": "peptidex://meals", "mealCategory": category.rawValue]
             guard !reminder.trigger.repeats else {
-                // A repeat fires on days whose yesterday is not known yet,
-                // so it names no meals. The action still repeats the real
-                // previous day: the delegate reads the delivery date.
+                // A repeat fires on days not known yet, so it names no
+                // meals. The action still logs that day's usual: the
+                // delegate reads the delivery date.
                 let invite = String(
-                    localized: "Or tap Same as yesterday to log it again.",
-                    comment: "Second line of a repeating meal reminder. 'Same as yesterday' is the notification action's title."
+                    localized: "Or tap Log my usual to log what you usually have.",
+                    comment: "Second line of a repeating meal reminder. 'Log my usual' is the notification action's title."
                 )
                 content.body = String(localized: "Snap your plate — logging takes a few seconds.") + "\n" + invite
                 content.categoryIdentifier = mealRepeatCategoryID
                 break
             }
-            let previous = DailyReminderEngine.previousDayMeals(category, before: reminder.fireDate, in: profile.mealHistory, calendar: calendar)
-            if previous.isEmpty {
+            let source = UsualMealEngine.sourceDay(
+                for: category, on: reminder.fireDate, in: profile.mealHistory, schedule: profile.workSchedule, calendar: calendar
+            )
+            let meals = source.map { DailyReminderEngine.meals(category, on: $0.day, in: profile.mealHistory, calendar: calendar) } ?? []
+            if meals.isEmpty {
                 content.body = String(localized: "Snap your plate — logging takes a few seconds.")
                 content.categoryIdentifier = mealCategoryID
             } else {
-                let names = previous.map(\.name).joined(separator: ", ")
-                let calories = previous.reduce(0) { $0 + $1.calories }
-                content.body = String(localized: "Same as yesterday? \(names) · \(calories) kcal")
+                let names = meals.map(\.name).joined(separator: ", ")
+                let calories = meals.reduce(0) { $0 + $1.calories }
+                content.body = source?.isUsual == true
+                    ? String(localized: "Your usual? \(names) · \(calories) kcal", comment: "Meal reminder body: the meal the user usually has in this slot, then its calories.")
+                    : String(localized: "Same as yesterday? \(names) · \(calories) kcal")
                 content.categoryIdentifier = mealRepeatCategoryID
             }
         }

@@ -1718,19 +1718,27 @@ final class DataStore {
         }
     }
 
-    /// Re-logs `category` from the day before the reminder onto the
-    /// reminder's own day, at the original clock times — the meal
-    /// reminder's "Same as yesterday" action. Both days come from when the
-    /// reminder fired, not when it was tapped: Monday's reminder tapped on
-    /// Tuesday fills Monday from Sunday. A no-op when that meal is already
+    /// Re-logs `category` onto the reminder's own day, at the original
+    /// clock times — the meal reminder's "Log my usual" action: the usual
+    /// meal when one repeats, else the day before's. Both days come from
+    /// when the reminder fired, not when it was tapped: Monday's reminder
+    /// tapped on Tuesday fills Monday. A no-op when that meal is already
     /// logged on the reminder's day, so a second tap can't double it.
     /// Returns the copies logged, empty when nothing was.
     @discardableResult
     func repeatMeals(_ category: MealCategory, from reminderDate: Date) -> [MealEntry] {
         guard !mealEntries(for: reminderDate).contains(where: { $0.category == category }),
-              let previousDay = Calendar.current.date(byAdding: .day, value: -1, to: reminderDate)
+              let source = mealSourceDay(category, for: reminderDate)
         else { return [] }
-        return copyMeals(from: previousDay, to: reminderDate, category: category)
+        return copyMeals(from: source.day, to: reminderDate, category: category)
+    }
+
+    /// The day "Log my usual" copies `category` from onto `day`, and
+    /// whether it is the usual meal or only the day before's.
+    func mealSourceDay(_ category: MealCategory, for day: Date) -> (day: Date, isUsual: Bool)? {
+        UsualMealEngine.sourceDay(
+            for: category, on: day, in: profile.mealHistory, schedule: profile.workSchedule, calendar: .current
+        )
     }
 
     /// Logs copies of `sourceDay`'s meals — one `category`, or the whole

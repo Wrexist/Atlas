@@ -276,7 +276,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     private static func reportBoxEaten(_ entry: MealEntry) async {
         await postNotice(
             id: "prep-box-eaten",
-            title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Same as yesterday' copied a meal. The value is the meal slot, e.g. Lunch."),
+            title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."),
             body: String(localized: "\(entry.name) · \(entry.calories) kcal", comment: "Notification body after eating a prep box from a reminder: the dish, then its calories."),
             deeplink: "peptidex://meals",
             sound: nil
@@ -293,15 +293,15 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         )
     }
 
-    /// "Same as yesterday" ran from the lock screen, so confirm what it
+    /// "Log my usual" ran from the lock screen, so confirm what it
     /// logged. Quiet: the user just asked for it.
     private static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
         let names = copies.map(\.name).joined(separator: ", ")
         let calories = copies.reduce(0) { $0 + $1.calories }
         await postNotice(
             id: "meal-repeat-done",
-            title: String(localized: "\(category.displayName) logged", comment: "Notification title after 'Same as yesterday' copied a meal. The value is the meal slot, e.g. Lunch."),
-            body: String(localized: "\(names) · \(calories) kcal", comment: "Notification body after 'Same as yesterday': the meals copied, then their total calories."),
+            title: String(localized: "\(category.displayName) logged", comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."),
+            body: String(localized: "\(names) · \(calories) kcal", comment: "Notification body after 'Log my usual': the meals copied, then their total calories."),
             deeplink: "peptidex://meals",
             sound: nil
         )
@@ -312,8 +312,8 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     private static func reportNothingToRepeat(_ category: MealCategory) async {
         await postNotice(
             id: "meal-repeat-empty",
-            title: String(localized: "Nothing to repeat", comment: "Notification title when 'Same as yesterday' found no meal to copy"),
-            body: String(localized: "\(category.displayName) wasn't logged yesterday. Tap to log it now.", comment: "Notification body when 'Same as yesterday' found no meal to copy. The value is the meal slot, e.g. Lunch."),
+            title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),
+            body: String(localized: "\(category.displayName) wasn't logged yesterday. Tap to log it now.", comment: "Notification body when 'Log my usual' found no meal to copy. The value is the meal slot, e.g. Lunch."),
             deeplink: QuickAction.scanMeal.url?.absoluteString
         )
     }

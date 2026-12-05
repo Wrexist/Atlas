@@ -121,18 +121,16 @@ enum DailyReminderEngine {
         "\(NotificationService.dailyIDPrefix)\(kind.rawValue)-\(triggerKey)"
     }
 
-    /// Entries from the day before `day` in the given meal slot — what the
-    /// "Same as yesterday" action re-logs. Empty when there is nothing to
-    /// repeat, in which case the reminder offers only the scanner.
-    static func previousDayMeals(
+    /// The entries of one meal slot on `day`, in the order eaten — what
+    /// the "Log my usual" action copies from its source day.
+    static func meals(
         _ category: MealCategory,
-        before day: Date,
+        on day: Date,
         in history: [MealEntry],
         calendar: Calendar = .current
     ) -> [MealEntry] {
-        guard let previous = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: day)) else { return [] }
-        return history
-            .filter { $0.category == category && calendar.isDate($0.date, inSameDayAs: previous) }
+        history
+            .filter { $0.category == category && calendar.isDate($0.date, inSameDayAs: day) }
             .sorted { $0.date < $1.date }
     }
 
