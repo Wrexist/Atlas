@@ -831,8 +831,9 @@ final class HealthKitService {
     }
 
     /// Apple Watch's breathing disturbances per hour, one sample per night.
+    /// Health stores the rate in plain count units, not count per hour.
     func breathingDisturbanceReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
-        await readings(type: .appleSleepingBreathingDisturbances, unit: .count().unitDivided(by: .hour()), days: days)
+        await readings(type: .appleSleepingBreathingDisturbances, unit: .count(), days: days)
     }
 
     /// Raw samples of one quantity type, dated by when each ended, oldest first.
@@ -844,7 +845,7 @@ final class HealthKitService {
     }
 
     private func readings(type: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
-        guard isAvailable else { return [] }
+        guard isAvailable, Self.canRead(type, in: unit) else { return [] }
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(
                 type: HKQuantityType(type),
@@ -974,11 +975,10 @@ final class HealthKitService {
         )
     }
 
-    /// Every one-minute heart rate drop after a workout (beats), oldest
+    /// Every one-minute heart rate drop after a workout (bpm), oldest
     /// first: one sample per workout, so two workouts on a day stay two.
-    /// Health stores these in count units, not count per minute.
     func heartRateRecoveryDrops(days: Int) async -> [(date: Date, value: Double)] {
-        await readings(type: .heartRateRecoveryOneMinute, unit: .count(), days: days)
+        await readings(type: .heartRateRecoveryOneMinute, unit: .count().unitDivided(by: .minute()), days: days)
             .map { (date: $0.date, value: $0.value) }
     }
 
@@ -1111,8 +1111,20 @@ final class HealthKitService {
 
     // MARK: - Private Helpers
 
+    /// `HKQuantity.doubleValue(for:)` raises an Objective-C exception for
+    /// a unit the type can't convert to, which Swift can't catch: the app
+    /// dies on launch as soon as Health holds one sample. Checking the
+    /// type first turns a wrong unit into a logged empty read instead.
+    private static func canRead(_ type: HKQuantityTypeIdentifier, in unit: HKUnit) -> Bool {
+        guard HKQuantityType(type).is(compatibleWith: unit) else {
+            AppLog.healthKit.fault("\(type.rawValue, privacy: .public) can't be read in \(unit.unitString, privacy: .public)")
+            return false
+        }
+        return true
+    }
+
     private func averageQuantity(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> Double? {
-        guard isAvailable else { return nil }
+        guard isAvailable, Self.canRead(type, in: unit) else { return nil }
 
         let calendar = Calendar.current
         let endDate = Date()
@@ -1145,7 +1157,7 @@ final class HealthKitService {
         options: HKStatisticsOptions,
         extract: @escaping (HKStatistics) -> HKQuantity?
     ) async -> [(date: Date, value: Double)] {
-        guard isAvailable, days > 0 else { return [] }
+        guard isAvailable, days > 0, Self.canRead(type, in: unit) else { return [] }
 
         let calendar = Calendar.current
         // Use calendar day arithmetic, not a hardcoded 86_400s: on a DST
