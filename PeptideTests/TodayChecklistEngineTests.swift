@@ -284,24 +284,30 @@ final class TodayChecklistEngineTests: XCTestCase {
 
     func test_morningWorkout_rowsFollowTheDay() {
         var checklist = state(steps: 1000)
-        checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60))
+        checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60), minute: 5 * 60)
         XCTAssertEqual(checklist.items, [.training, .weight, .meals, .steps, .water])
     }
 
     func test_mealsRow_movesToTheNextOpenMeal() {
-        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 10 * 60, logged: [.breakfast]))
+        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 10 * 60, logged: [.breakfast]), minute: 9 * 60)
         XCTAssertEqual(minutes[.meals], 12 * 60 + 30)
         XCTAssertEqual(TodayChecklistEngine.ordered([.meals, .training, .weight], by: minutes), [.weight, .training, .meals])
     }
 
+    func test_skippedBreakfast_mealsRowMovesToLunchOnceItsWindowCloses() {
+        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 17 * 60), minute: 12 * 60)
+        XCTAssertEqual(minutes[.meals], 12 * 60 + 30)
+        XCTAssertEqual(TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 17 * 60), minute: 9 * 60)[.meals], 8 * 60 + 30)
+    }
+
     func test_allMealsLogged_mealsRowKeepsTheFirstMealsTime() {
-        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 17 * 60, logged: [.breakfast, .lunch, .dinner]))
+        let minutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 17 * 60, logged: [.breakfast, .lunch, .dinner]), minute: 20 * 60)
         XCTAssertEqual(minutes[.meals], 8 * 60 + 30)
     }
 
     func test_doneRows_stayInTheirPlace() {
         var checklist = state(trainedToday: true)
-        checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60))
+        checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60), minute: 5 * 60)
         XCTAssertTrue(checklist.isDone(.training))
         XCTAssertEqual(checklist.items.first, .training)
     }

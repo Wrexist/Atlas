@@ -268,7 +268,7 @@ enum NowActionEngine {
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     }
 
-    private static func windowEnd(_ meal: MealCategory, planned: Int) -> Int {
+    static func windowEnd(_ meal: MealCategory, planned: Int) -> Int {
         max(mealWindowEnd[meal] ?? 0, planned + windowGraceMinutes)
     }
 

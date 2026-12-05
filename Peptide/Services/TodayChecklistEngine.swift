@@ -108,10 +108,16 @@ enum TodayChecklistEngine {
 
     /// When each row usually happens, from the Now card's plan: reminder
     /// times moved around work, learned times and a late wake. The meals
-    /// row sits at the next meal still open. Steps and water run all day.
-    static func usualMinutes(_ plan: NowActionEngine.Input) -> [Item: Int] {
+    /// row sits at the next meal still open, as the Now card reads its
+    /// windows, so a skipped breakfast doesn't hold it at 8:30 by lunch.
+    /// Steps and water run all day.
+    static func usualMinutes(_ plan: NowActionEngine.Input, minute now: Int) -> [Item: Int] {
         let meals = countableMeals.filter(plan.countedMeals.contains)
-        let meal = meals.first { !plan.loggedMeals.contains($0) } ?? meals.first
+        let unlogged = meals.filter { !plan.loggedMeals.contains($0) }
+        let open = unlogged.first { meal in
+            plan.mealMinutes[meal].map { now < NowActionEngine.windowEnd(meal, planned: $0) } ?? true
+        }
+        let meal = open ?? unlogged.first ?? meals.first
         var minutes: [Item: Int] = [.weight: plan.weighInMinute, .training: plan.workoutMinute]
         minutes[.meals] = meal.flatMap { plan.mealMinutes[$0] }
         return minutes

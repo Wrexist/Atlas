@@ -285,7 +285,7 @@ struct HomeView: View {
         // plan. The clock is applied in the card, every minute.
         let nowInput = isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
         // Today's rows follow the same plan, in the order the day runs.
-        if let nowInput { checklist.usualMinutes = TodayChecklistEngine.usualMinutes(nowInput) }
+        if let nowInput { checklist.usualMinutes = TodayChecklistEngine.usualMinutes(nowInput, minute: NowActionEngine.minuteOfDay(reference)) }
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
