@@ -10,6 +10,10 @@ import UserNotifications
 enum PrepBoxReminderScheduler {
 
     nonisolated static let identifier = "atlas.weeklyPrep.boxExpiry"
+    /// Carries the meal reminders' "Eat a prep box" (see
+    /// `DailyReminderScheduler.categories`), logging the box as a meal of
+    /// the time it is tapped.
+    nonisolated static let categoryID = "PREP_BOX_REMINDER"
 
     static func reconcile(boxes: [PrepBoxBatch], recipes: [String: LibraryRecipe]) async {
         cancel()
@@ -25,6 +29,7 @@ enum PrepBoxReminderScheduler {
         content.body = ListFormatter.localizedString(byJoining: names)
         content.sound = .default
         content.threadIdentifier = identifier
+        content.categoryIdentifier = categoryID
 
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)

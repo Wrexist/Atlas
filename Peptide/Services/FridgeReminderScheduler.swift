@@ -10,6 +10,20 @@ import UserNotifications
 enum FridgeReminderScheduler {
 
     nonisolated static let identifier = "atlas.fridge.expiry"
+    nonisolated static let categoryID = "FRIDGE_REMINDER"
+    nonisolated static let openFridgeAction = "OPEN_FRIDGE"
+    /// The fridge, where what is due can be cooked or thrown out.
+    nonisolated static let deeplink = "peptidex://fridge"
+
+    static var category: UNNotificationCategory {
+        let open = UNNotificationAction(
+            identifier: openFridgeAction,
+            title: String(localized: "Open fridge", comment: "Fridge use-by reminder action — opens the fridge"),
+            options: [.foreground],
+            icon: UNNotificationActionIcon(systemImageName: "refrigerator.fill")
+        )
+        return UNNotificationCategory(identifier: categoryID, actions: [open], intentIdentifiers: [])
+    }
 
     static func reconcile(items: [FridgeItem], products: [UUID: FridgeProduct]) async {
         cancel()
@@ -28,6 +42,8 @@ enum FridgeReminderScheduler {
         content.body = ListFormatter.localizedString(byJoining: Array(Set(names)).sorted())
         content.sound = .default
         content.threadIdentifier = identifier
+        content.categoryIdentifier = categoryID
+        content.userInfo = ["deeplink": deeplink]
 
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)

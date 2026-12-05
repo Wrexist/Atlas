@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 /// The user's fasting history, held in memory so the Meals card and the
 /// fasting sheet read one array and re-render together. Writes go
@@ -168,6 +169,23 @@ final class FastingStore {
     static let reminderID = "atlas.fasting.end"
     static let overrunReminderID = "atlas.fasting.overrun"
 
+    /// "Fast complete" carries End fast, which ends the fast from the lock
+    /// screen at the tap, as the Live Activity's button does. "Still
+    /// fasting?" has none: it asks for the time the user ate, not now.
+    nonisolated static let reminderCategoryID = "FAST_END_REMINDER"
+    nonisolated static let endFastAction = "END_FAST"
+    nonisolated static let fastIDKey = "fastId"
+
+    static var reminderCategory: UNNotificationCategory {
+        let endFast = UNNotificationAction(
+            identifier: endFastAction,
+            title: String(localized: "End fast"),
+            options: [.authenticationRequired],
+            icon: UNNotificationActionIcon(systemImageName: "stop.fill")
+        )
+        return UNNotificationCategory(identifier: reminderCategoryID, actions: [endFast], intentIdentifiers: [])
+    }
+
     /// How long past the goal a still-running fast gets its "did you eat?"
     /// nudge, so one left running by mistake can be ended at the real time.
     static let overrunNudgeDelay: TimeInterval = 4 * 3600
@@ -200,7 +218,9 @@ final class FastingStore {
                 body: String(localized: "You reached your \(Int(fast.targetHours))-hour fasting goal. End the fast in Atlas when you eat."),
                 after: remaining,
                 // Meals holds the fasting card and its End button.
-                deeplink: "peptidex://meals"
+                deeplink: "peptidex://meals",
+                categoryIdentifier: Self.reminderCategoryID,
+                userInfo: [Self.fastIDKey: fast.id.uuidString]
             )
         }
         let untilOverrun = fast.targetEnd.addingTimeInterval(Self.overrunNudgeDelay).timeIntervalSince(now)

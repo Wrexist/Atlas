@@ -24,6 +24,19 @@ enum WeeklySummaryNotificationScheduler {
     /// stacking duplicates.
     static let identifier = "peptidex.weeklySummary.sunday"
 
+    nonisolated static let categoryID = "WEEKLY_SUMMARY"
+    nonisolated static let openSummaryAction = "OPEN_WEEKLY_SUMMARY"
+
+    static var category: UNNotificationCategory {
+        let open = UNNotificationAction(
+            identifier: openSummaryAction,
+            title: String(localized: "Open summary", comment: "Weekly recap notification action — opens the week's summary"),
+            options: [.foreground],
+            icon: UNNotificationActionIcon(systemImageName: "calendar")
+        )
+        return UNNotificationCategory(identifier: categoryID, actions: [open], intentIdentifiers: [])
+    }
+
     /// Reconciles the system's pending notification list against
     /// the user's profile preference. Call on every transition to
     /// `.active` so flipping the toggle off / on takes effect on
@@ -122,6 +135,7 @@ enum WeeklySummaryNotificationScheduler {
         content.sound = .default
         content.userInfo = ["deeplink": "peptidex://weekly/current"]
         content.threadIdentifier = identifier
+        content.categoryIdentifier = categoryID
 
         let trigger = UNCalendarNotificationTrigger(
             dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date),

@@ -9433,6 +9433,26 @@
         }
       }
     },
+    "Open fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna kylskåpet"
+          }
+        }
+      }
+    },
+    "Open summary": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna sammanfattningen"
+          }
+        }
+      }
+    },
     "Opens a keypad to type the weight and reps": {
       "localizations": {
         "sv": {
