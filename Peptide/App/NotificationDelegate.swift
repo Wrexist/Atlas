@@ -380,6 +380,13 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 body: String(localized: "It isn't breakfast, lunch or dinner time right now."),
                 deeplink: nil
             )
+        case .saveFailed:
+            await postNotice(
+                id: "meal-repeat-empty",
+                title: String(localized: "The meal couldn't be saved. Open Atlas and retry."),
+                body: "",
+                deeplink: "peptidex://meals"
+            )
         }
     }
 
