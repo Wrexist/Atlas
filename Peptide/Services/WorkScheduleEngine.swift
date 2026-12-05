@@ -176,7 +176,7 @@ enum WorkScheduleEngine {
     ) -> Date? {
         let start = calendar.startOfDay(for: day)
         let busy = blocks(on: start, schedule: schedule, calendar: calendar)
-        guard let moved = minute(for: planned, rule: rule, blocks: busy, tuning: schedule?.tuning(kind) ?? Tuning())
+        guard let moved = minute(for: planned, rule: rule, blocks: busy, tuning: schedule?.tuning(kind, planned: planned) ?? Tuning())
         else { return nil }
         return calendar.date(bySettingHour: moved / 60, minute: moved % 60, second: 0, of: start)
     }

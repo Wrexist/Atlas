@@ -63,6 +63,13 @@ enum CardioWorkoutEngine {
         }
     }
 
+    /// Whether Health holds a gym workout started in `range` that no
+    /// Atlas session already covers. Runs and walks don't count: they
+    /// aren't the workout the reminder asks for.
+    static func hasUnloggedGymWorkout(_ workouts: [ImportedCardioWorkout], sessions: [WorkoutSession], in range: Range<Date>) -> Bool {
+        unlogged(workouts, sessions: sessions).contains { canLogExercises($0.activity) && range.contains($0.start) }
+    }
+
     /// Shared time covers at least half of the shorter of the two.
     private static func mostlyOverlap(_ lhs: DateInterval, _ rhs: DateInterval) -> Bool {
         guard let shared = lhs.intersection(with: rhs) else { return false }

@@ -20,6 +20,13 @@ final class HealthKitService {
     /// Live for the rest of the process once started.
     private var observerQueries: [HKObserverQuery] = []
     private var pendingChangePost: Task<Void, Never>?
+    /// Today, the Watch push, workout readiness and Biology all ask for
+    /// last night's vitals at launch; one read of 30 days of samples serves them.
+    private var nightlyVitalsCache: (day: Date, loaded: Date, task: Task<NightlyVitalsEngine.Summary?, Never>)?
+    /// Effort scores of workouts that ended over a day ago, by workout:
+    /// Biology reads two months of workouts on every visit, and their
+    /// ratings rarely change once the day is over.
+    private var settledEfforts: [UUID: Double] = [:]
     /// Each observer query fires once as it starts, with nothing new.
     private var observingSince: Date?
     private static let initialFireSeconds: TimeInterval = 2
@@ -43,8 +50,10 @@ final class HealthKitService {
     /// steps (the home health summary and Biological Age), sleep,
     /// sleeping wrist temperature (the Biology sleep card), and breathing
     /// rate, blood oxygen and breathing disturbances (Biology's
-    /// last-night vitals), time in daylight (the sleep card's rhythm), and
-    /// heart rate recovery and walking heart rate (Heart and fitness).
+    /// last-night vitals), time in daylight (the sleep card's rhythm),
+    /// heart rate recovery and walking heart rate (Heart and fitness),
+    /// workout effort, rated and estimated (Training load), and State of
+    /// Mind (moods logged in Health fill the journal's empty days).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -63,6 +72,9 @@ final class HealthKitService {
             HKQuantityType(.heartRateRecoveryOneMinute),
             HKQuantityType(.walkingHeartRateAverage),
             HKObjectType.activitySummaryType(),
+            HKQuantityType(.workoutEffortScore),
+            HKQuantityType(.estimatedWorkoutEffortScore),
+            HKObjectType.stateOfMindType(),
         ]
     }
 
@@ -100,14 +112,18 @@ final class HealthKitService {
     /// Not breathing rate or blood oxygen: Apple Watch also measures them
     /// through the day and would refresh everything for a daytime reading.
     /// Not steps: Today already ticks those, and a walk would refresh
-    /// everything every few minutes.
+    /// everything every few minutes. Workouts: rare, and a Watch-only
+    /// gym workout quiets today's workout reminder. State of Mind: rare,
+    /// and a mood logged on the Watch should reach the open journal.
     private var observedSampleTypes: [HKSampleType] {
         [
+            HKWorkoutType.workoutType(),
             HKCategoryType(.sleepAnalysis),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.appleSleepingWristTemperature),
             HKQuantityType(.appleSleepingBreathingDisturbances),
+            HKObjectType.stateOfMindType(),
         ]
     }
 
@@ -141,6 +157,7 @@ final class HealthKitService {
         pendingChangePost = Task {
             try? await Task.sleep(for: .seconds(Self.changeCoalesceSeconds))
             self.pendingChangePost = nil
+            self.nightlyVitalsCache = nil
             NotificationCenter.default.post(name: .healthSamplesDidChange, object: nil)
         }
     }
@@ -760,9 +777,24 @@ final class HealthKitService {
 
     // MARK: - Nightly vitals summary
 
+    /// How long one read of last night's vitals is reused. New samples
+    /// clear it sooner (see the change observer).
+    private static let nightlyVitalsReuse: TimeInterval = 10 * 60
+
     /// The newest night from Apple Health, or nil when no vital has a
-    /// reading from last night or the one before.
+    /// reading from last night or the one before. Callers at the same
+    /// moment share one read.
     func nightlyVitals(now: Date = .now) async -> NightlyVitalsEngine.Summary? {
+        let day = Calendar.current.startOfDay(for: now)
+        if let cache = nightlyVitalsCache, cache.day == day, now.timeIntervalSince(cache.loaded) < Self.nightlyVitalsReuse {
+            return await cache.task.value
+        }
+        let task = Task { await self.loadNightlyVitals(now: now) }
+        nightlyVitalsCache = (day, now, task)
+        return await task.value
+    }
+
+    private func loadNightlyVitals(now: Date) async -> NightlyVitalsEngine.Summary? {
         let days = NightlyVitalsEngine.readDays
         let calendar = Calendar.current
         async let segments = sleepSegments(nights: days)
@@ -778,8 +810,8 @@ final class HealthKitService {
         let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
             .restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
             .hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
-            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar),
-            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar),
+            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar, minimumSamples: NightlyVitalsEngine.minSamplesPerNight),
+            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar, minimumSamples: NightlyVitalsEngine.minSamplesPerNight),
             .wristTemperature: NightlyVitalsEngine.perWakeDay(await temperature, calendar: calendar),
             .breathingDisturbances: NightlyVitalsEngine.perWakeDay(await disturbances, calendar: calendar),
         ]
@@ -901,6 +933,123 @@ final class HealthKitService {
         }
     }
 
+    // MARK: - State of Mind
+
+    /// Moods and feelings logged in Apple Health over the last `days`
+    /// days, today included, oldest first. Read only: Atlas never writes
+    /// State of Mind.
+    func statesOfMind(days: Int) async -> [HealthMood] {
+        guard isAvailable, days > 0 else { return [] }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        guard let start = calendar.date(byAdding: .day, value: -(days - 1), to: today) else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.stateOfMind(HKQuery.predicateForSamples(withStart: start, end: Date()))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store).map { sample in
+                HealthMood(
+                    date: sample.startDate,
+                    kind: sample.kind == .dailyMood ? .daily : .momentary,
+                    valence: sample.valence,
+                    labels: sample.labels.compactMap(Self.labelName)
+                )
+            }
+        } catch {
+            AppLog.healthKit.error("state of mind failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    /// The feelings people pick most often. Any other label is left out
+    /// rather than shown under Apple's raw name.
+    nonisolated private static func labelName(_ label: HKStateOfMind.Label) -> String? {
+        switch label {
+        case .angry: String(localized: "Angry")
+        case .annoyed: String(localized: "Annoyed")
+        case .anxious: String(localized: "Anxious")
+        case .calm: String(localized: "Calm")
+        case .confident: String(localized: "Confident")
+        case .content: String(localized: "Content")
+        case .disappointed: String(localized: "Disappointed")
+        case .drained: String(localized: "Drained")
+        case .excited: String(localized: "Excited")
+        case .frustrated: String(localized: "Frustrated")
+        case .grateful: String(localized: "Grateful")
+        case .happy: String(localized: "Happy")
+        case .hopeful: String(localized: "Hopeful")
+        case .irritated: String(localized: "Irritated")
+        case .joyful: String(localized: "Joyful")
+        case .lonely: String(localized: "Lonely")
+        case .overwhelmed: String(localized: "Overwhelmed")
+        case .peaceful: String(localized: "Peaceful")
+        case .proud: String(localized: "Proud")
+        case .relieved: String(localized: "Relieved")
+        case .sad: String(localized: "Sad")
+        case .satisfied: String(localized: "Satisfied")
+        case .stressed: String(localized: "Stressed")
+        case .worried: String(localized: "Worried")
+        default: nil
+        }
+    }
+
+    // MARK: - Training load
+
+    /// Every workout in Apple Health since `start`, Atlas's own included,
+    /// with its duration and effort: the user's rating, else the watch's
+    /// estimate.
+    func trainingLoadWorkouts(since start: Date) async -> [TrainingLoadEngine.Workout] {
+        guard isAvailable else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: Date()))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let workouts: [HKWorkout]
+        do {
+            workouts = try await descriptor.result(for: store)
+        } catch {
+            AppLog.healthKit.error("training load workouts failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+        let settledBefore = Date().addingTimeInterval(-86_400)
+        var loads: [TrainingLoadEngine.Workout] = []
+        for workout in workouts {
+            let effort = await effort(for: workout)
+            if let effort, workout.endDate < settledBefore { settledEfforts[workout.uuid] = effort }
+            loads.append(TrainingLoadEngine.Workout(start: workout.startDate, minutes: workout.duration / 60, effort: effort))
+        }
+        return loads
+    }
+
+    /// The user's own rating, else the watch's estimate.
+    private func effort(for workout: HKWorkout) async -> Double? {
+        if let settled = settledEfforts[workout.uuid] { return settled }
+        if let rated = await effortScore(.workoutEffortScore, for: workout) { return rated }
+        return await effortScore(.estimatedWorkoutEffortScore, for: workout)
+    }
+
+    /// The newest effort sample of `type` related to `workout`, on Apple's
+    /// 1–10 scale.
+    private func effortScore(_ type: HKQuantityTypeIdentifier, for workout: HKWorkout) async -> Double? {
+        let unit = HKUnit.appleEffortScore()
+        guard Self.canRead(type, in: unit) else { return nil }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(type),
+                predicate: HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
+            )],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1
+        )
+        do {
+            return try await descriptor.result(for: store).first?.quantity.doubleValue(for: unit)
+        } catch {
+            AppLog.healthKit.error("effort \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
+            return nil
+        }
+    }
+
     // MARK: - Dives
 
     /// Depth and water temperature recorded between a dive workout's
@@ -924,13 +1073,67 @@ final class HealthKitService {
         )
         var points: [DiveEngine.Point] = []
         do {
-            for try await entry in descriptor.results(for: store) {
+            // A sample can begin before the workout and end after it; only
+            // entries inside the dive belong on its chart.
+            for try await entry in descriptor.results(for: store) where (start...end).contains(entry.dateInterval.start) {
                 points.append(DiveEngine.Point(date: entry.dateInterval.start, meters: entry.quantity.doubleValue(for: .meter())))
             }
         } catch {
             AppLog.healthKit.error("underwater depth failed: \(error.localizedDescription, privacy: .private)")
         }
         return points
+    }
+
+    // MARK: - Workout heart rate
+
+    /// Heart-rate readings between a workout's start and end, oldest first.
+    /// The Watch writes workout heart rate as series samples (a reading
+    /// every few seconds), so each entry is read rather than one value per
+    /// sample.
+    func workoutHeartRate(from start: Date, to end: Date) async -> [HeartRateZoneEngine.Sample] {
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        guard isAvailable, start <= end, Self.canRead(.heartRate, in: unit) else { return [] }
+        let descriptor = HKQuantitySeriesSampleQueryDescriptor(
+            predicate: .quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            ),
+            options: .orderByQuantitySampleStartDate
+        )
+        var samples: [HeartRateZoneEngine.Sample] = []
+        do {
+            for try await entry in descriptor.results(for: store) where (start...end).contains(entry.dateInterval.start) {
+                samples.append(HeartRateZoneEngine.Sample(date: entry.dateInterval.start, bpm: entry.quantity.doubleValue(for: unit)))
+            }
+        } catch {
+            AppLog.healthKit.error("workout heart rate failed: \(error.localizedDescription, privacy: .private)")
+        }
+        samples += await singleHeartRateReadings(from: start, to: end, unit: unit, skipping: Set(samples.map(\.date)))
+        return samples.sorted { $0.date < $1.date }
+    }
+
+    /// Plain one-reading heart-rate samples in the window. A workout the
+    /// Watch hasn't condensed into series yet, or one another app wrote,
+    /// stores its readings this way, and the series query is not
+    /// documented to return them. Readings the series query already gave
+    /// (same start) are skipped so nothing counts twice.
+    private func singleHeartRateReadings(from start: Date, to end: Date, unit: HKUnit, skipping seen: Set<Date>) async -> [HeartRateZoneEngine.Sample] {
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            )],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store)
+                .filter { ($0 as? HKDiscreteQuantitySample)?.count ?? 1 <= 1 && !seen.contains($0.startDate) }
+                .filter { (start...end).contains($0.startDate) }
+                .map { HeartRateZoneEngine.Sample(date: $0.startDate, bpm: $0.quantity.doubleValue(for: unit)) }
+        } catch {
+            AppLog.healthKit.error("workout heart rate samples failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
     }
 
     // MARK: - Heart Rate

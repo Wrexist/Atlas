@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ is already logged today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är redan loggad i dag."
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "sv": {
@@ -131,12 +141,52 @@
         }
       }
     },
+    "%@ on days off: %lld of %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ på lediga dagar: %lld av %lld dagar"
+          }
+        }
+      }
+    },
+    "%@ on workdays: %lld of %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ på arbetsdagar: %lld av %lld dagar"
+          }
+        }
+      }
+    },
     "%@ routines": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ rutiner"
+          }
+        }
+      }
+    },
+    "%@ usually around %@ on days off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ brukar vara runt %@ på lediga dagar"
+          }
+        }
+      }
+    },
+    "%@ usually around %@ on workdays": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ brukar vara runt %@ på arbetsdagar"
           }
         }
       }
@@ -312,6 +362,36 @@
         }
       }
     },
+    "Asks Apple Health for access to your overnight vitals, daylight, workout effort and moods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus, ansträngning under pass och humör"
+          }
+        }
+      }
+    },
+    "Bedtime before days off: %lld of %lld nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags före lediga dagar: %lld av %lld nätter"
+          }
+        }
+      }
+    },
+    "Bedtime before workdays: %lld of %lld nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags före arbetsdagar: %lld av %lld nätter"
+          }
+        }
+      }
+    },
     "Drop in 1 min, last %lld workouts": {
       "localizations": {
         "sv": {
@@ -342,6 +422,26 @@
         }
       }
     },
+    "It isn't breakfast, lunch or dinner time right now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är inte dags för frukost, lunch eller middag just nu."
+          }
+        }
+      }
+    },
+    "Keep %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll %@"
+          }
+        }
+      }
+    },
     "Late shift yesterday, so this one is %lld minutes. Keep the loads easy.": {
       "localizations": {
         "sv": {
@@ -362,6 +462,66 @@
         }
       }
     },
+    "Leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åk"
+          }
+        }
+      }
+    },
+    "Let Atlas read your overnight vitals, daylight, workout effort and moods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt Atlas läsa dina nattliga värden, dagsljus, ansträngning under pass och humör"
+          }
+        }
+      }
+    },
+    "Log My Usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga min vanliga"
+          }
+        }
+      }
+    },
+    "Log my usual meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga min vanliga måltid"
+          }
+        }
+      }
+    },
+    "Logged your usual %@: %@, %lld calories.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggade din vanliga %1$@: %2$@, %3$lld kalorier."
+          }
+        }
+      }
+    },
+    "Logs the meal you usually have at this time of day: breakfast, lunch or dinner, from the last four weeks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar måltiden du brukar äta vid den här tiden: frukost, lunch eller middag, utifrån de senaste fyra veckorna."
+          }
+        }
+      }
+    },
     "Low energy today, so this one is %lld minutes. Keep the loads easy.": {
       "localizations": {
         "sv": {
@@ -378,6 +538,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lite energi i dag: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "New time to check": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny tid att se över"
           }
         }
       }
@@ -422,6 +592,56 @@
         }
       }
     },
+    "Sleep: %lld of %lld nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn: %lld av %lld nätter"
+          }
+        }
+      }
+    },
+    "Still learning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig fortfarande"
+          }
+        }
+      }
+    },
+    "There's no usual %@ yet. Log it in Atlas a few times first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns ingen vanlig %@ än. Logga den i Atlas några gånger först."
+          }
+        }
+      }
+    },
+    "Training on days off: %lld of %lld workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning på lediga dagar: %lld av %lld pass"
+          }
+        }
+      }
+    },
+    "Training on workdays: %lld of %lld workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning på arbetsdagar: %lld av %lld pass"
+          }
+        }
+      }
+    },
     "Underwater": {
       "localizations": {
         "sv": {
@@ -432,12 +652,32 @@
         }
       }
     },
+    "Use %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd %@"
+          }
+        }
+      }
+    },
     "VO2 max": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "VO2 max"
+          }
+        }
+      }
+    },
+    "Waking to leaving: %lld of %lld mornings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från vaken till att gå: %lld av %lld morgnar"
           }
         }
       }
@@ -7096,12 +7336,12 @@
         }
       }
     },
-    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary, and from Biology a summary of your Biological Age signals with two weeks of check-in moods and journal notes. Turning sharing off also turns off the weekly recap.": {
+    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar och journalanteckningar. Stänger du av delningen stängs även veckosammanfattningen av."
+            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, journalanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
           }
         }
       }
@@ -7132,16 +7372,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga vad som påverkar din biologiska ålder."
-          }
-        }
-      }
-    },
-    "Asks Apple Health for access to your overnight vitals": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ber Apple Hälsa om åtkomst till dina vitalvärden från natten"
           }
         }
       }
@@ -7483,6 +7713,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Båda verkar på GHS-R1a. GHRP-2 höjer ACTH till 350% av utgångsvärdet och ökar kortisol. Att lägga till Ipamorelin ger ingen ytterligare nytta på receptornivå."
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden. Den innehåller också sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, anteckningar i hälsojournalen och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning och ett återhämtningsmönster."
           }
         }
       }
@@ -8165,6 +8405,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ät en matlåda"
+          }
+        }
+      }
+    },
+    "Eat before you leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät innan du går"
           }
         }
       }
@@ -8947,16 +9197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låt Atlas lära sig det här"
-          }
-        }
-      }
-    },
-    "Let Atlas read your overnight vitals and time in daylight": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Låt Atlas läsa dina vitalvärden från natten och tid i dagsljus"
           }
         }
       }
@@ -9779,6 +10019,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Takt"
+          }
+        }
+      }
+    },
+    "Pack it tonight or before you leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packa den i kväll eller innan du går"
+          }
+        }
+      }
+    },
+    "Pack your box before you leave": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packa lådan innan du går"
           }
         }
       }
@@ -10633,6 +10893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du går ungefär %lld min efter att du vaknat på arbetsdagar."
+          }
+        }
+      }
+    },
+    "You leave at %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du går %@"
           }
         }
       }
@@ -11666,6 +11936,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du planerade det igår kväll"
+          }
+        }
+      }
+    },
+    "You set %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du valde %@."
           }
         }
       }
@@ -50683,12 +50963,12 @@
         }
       }
     },
-    "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods and journal notes — to answer your request.": {
+    "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods, journal notes and Apple Health moods — to answer your request.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas har ingen server som lagrar dina loggar. AI-funktioner du använder skickar bara det som behövs – en måltidsbild, veckosnitt, en sammanfattning av kost eller biologisk ålder med humör från de senaste incheckningarna och journalanteckningar – för att besvara din förfrågan."
+            "value": "Atlas har ingen server som lagrar dina loggar. AI-funktioner du använder skickar bara det som behövs – en måltidsbild, veckosnitt, en sammanfattning av kost eller biologisk ålder med humör från de senaste incheckningarna, journalanteckningar och humör från Apple Hälsa – för att besvara din förfrågan."
           }
         }
       }
@@ -57135,22 +57415,12 @@
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of check-in moods and journal notes — not your raw Health data.": {
+    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den och ditt humör från incheckningarna och dina dagboksanteckningar från de senaste två veckorna – inte dina råa hälsodata."
-          }
-        }
-      }
-    },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results, plus your last two weeks of daily check-in moods and health journal notes.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition, vikt och labbvärden, samt ditt humör från de dagliga incheckningarna och dina dagboksanteckningar från de senaste två veckorna."
+            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
           }
         }
       }
@@ -59966,6 +60236,876 @@
           "stringUnit": {
             "state": "translated",
             "value": "Träningsminuter, senaste 7 dagarna"
+          }
+        }
+      }
+    },
+    "Compared with your last %lld nights. Not a diagnosis: if a value stays outside your normal, talk to a doctor.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämfört med dina senaste %lld nätter. Ingen diagnos: om ett värde ligger kvar utanför ditt normala, prata med en läkare."
+          }
+        }
+      }
+    },
+    "None outside your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget utanför ditt normala"
+          }
+        }
+      }
+    },
+    "Not a diagnosis: if a value stays outside your normal, talk to a doctor.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen diagnos: om ett värde ligger kvar utanför ditt normala, prata med en läkare."
+          }
+        }
+      }
+    },
+    "The vitals with enough nights sat inside their usual range. %lld still learning your normal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Värdena med tillräckligt många nätter låg inom sitt vanliga spann. %lld lär sig fortfarande ditt normala."
+          }
+        }
+      }
+    },
+    "%lld without an effort rating used your average": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld utan ansträngningsbetyg räknades med ditt snitt"
+          }
+        }
+      }
+    },
+    "Apple Health workouts, by week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningspass i Apple Hälsa, per vecka"
+          }
+        }
+      }
+    },
+    "Higher than your usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre än din vanliga vecka"
+          }
+        }
+      }
+    },
+    "In line with your usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I linje med din vanliga vecka"
+          }
+        }
+      }
+    },
+    "Last week was lighter than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan var lättare än vanligt"
+          }
+        }
+      }
+    },
+    "Learning your usual week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig din vanliga vecka"
+          }
+        }
+      }
+    },
+    "Minutes × effort (1–10) from your workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuter × ansträngning (1–10) från dina träningspass"
+          }
+        }
+      }
+    },
+    "No effort ratings yet, so each workout counts as a moderate 5": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga ansträngningsbetyg än, så varje pass räknas som en måttlig 5:a"
+          }
+        }
+      }
+    },
+    "This week so far": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittills den här veckan"
+          }
+        }
+      }
+    },
+    "Training load": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning"
+          }
+        }
+      }
+    },
+    "Training load by week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning per vecka"
+          }
+        }
+      }
+    },
+    "%lld+ bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld+ slag/min"
+          }
+        }
+      }
+    },
+    "%lld–%lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld–%lld slag/min"
+          }
+        }
+      }
+    },
+    "Avg %lld bpm · max %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt %lld slag/min · max %lld slag/min"
+          }
+        }
+      }
+    },
+    "Heart rate zones": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulszoner"
+          }
+        }
+      }
+    },
+    "Z%lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z%lld"
+          }
+        }
+      }
+    },
+    "Zone %lld, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zon %lld, %@"
+          }
+        }
+      }
+    },
+    "Zones from a standard max of %lld bpm. Add your age in Profile for a personal estimate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonerna utgår från en standardmaxpuls på %lld slag/min. Lägg till din ålder i Profil för en personlig uppskattning."
+          }
+        }
+      }
+    },
+    "Zones from an estimated max of %lld bpm (208 − 0.7 × age)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonerna utgår från en uppskattad maxpuls på %lld slag/min (208 − 0,7 × ålder)"
+          }
+        }
+      }
+    },
+    "%lld late nights vs %lld other nights, last 4 weeks. A pattern, not proof.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sena kvällar mot %lld andra nätter, senaste 4 veckorna. Ett mönster, inte ett bevis."
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, you slept %@ less": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet sov du %@ kortare"
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, you slept %@ more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet sov du %@ längre"
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, your sleep efficiency was %lld points higher": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet var din sömneffektivitet %lld procentenheter högre"
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, your sleep efficiency was %lld points lower": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet var din sömneffektivitet %lld procentenheter lägre"
+          }
+        }
+      }
+    },
+    "Comparing late meals with your sleep: %lld of %lld late nights logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför sena måltider med din sömn: %lld av %lld sena kvällar loggade"
+          }
+        }
+      }
+    },
+    "Comparing late meals with your sleep: %lld of %lld other nights logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför sena måltider med din sömn: %lld av %lld andra kvällar loggade"
+          }
+        }
+      }
+    },
+    "Late meals and your sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sena måltider och din sömn"
+          }
+        }
+      }
+    },
+    "No clear difference between nights after late meals and other nights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen tydlig skillnad mellan nätter efter sena måltider och andra nätter."
+          }
+        }
+      }
+    },
+    "Angry": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arg"
+          }
+        }
+      }
+    },
+    "Annoyed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Störd"
+          }
+        }
+      }
+    },
+    "Anxious": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ängslig"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn"
+          }
+        }
+      }
+    },
+    "Confident": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Självsäker"
+          }
+        }
+      }
+    },
+    "Content": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nöjd"
+          }
+        }
+      }
+    },
+    "Disappointed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besviken"
+          }
+        }
+      }
+    },
+    "Drained": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utmattad"
+          }
+        }
+      }
+    },
+    "Excited": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exalterad"
+          }
+        }
+      }
+    },
+    "From Health": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Hälsa"
+          }
+        }
+      }
+    },
+    "Frustrated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustrerad"
+          }
+        }
+      }
+    },
+    "Grateful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tacksam"
+          }
+        }
+      }
+    },
+    "Happy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glad"
+          }
+        }
+      }
+    },
+    "Hopeful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoppfull"
+          }
+        }
+      }
+    },
+    "Irritated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irriterad"
+          }
+        }
+      }
+    },
+    "Joyful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lycklig"
+          }
+        }
+      }
+    },
+    "Lonely": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensam"
+          }
+        }
+      }
+    },
+    "Overwhelmed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Överväldigad"
+          }
+        }
+      }
+    },
+    "Peaceful": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fridfull"
+          }
+        }
+      }
+    },
+    "Proud": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stolt"
+          }
+        }
+      }
+    },
+    "Relieved": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättad"
+          }
+        }
+      }
+    },
+    "Sad": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledsen"
+          }
+        }
+      }
+    },
+    "Satisfied": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillfredsställd"
+          }
+        }
+      }
+    },
+    "Stressed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressad"
+          }
+        }
+      }
+    },
+    "Worried": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orolig"
+          }
+        }
+      }
+    },
+    "%lld nights vs %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nätter mot %lld"
+          }
+        }
+      }
+    },
+    "After a hard training day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en hård träningsdag"
+          }
+        }
+      }
+    },
+    "After a late meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en sen måltid"
+          }
+        }
+      }
+    },
+    "After a short night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en kort natt"
+          }
+        }
+      }
+    },
+    "HRV %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV %@"
+          }
+        }
+      }
+    },
+    "Looking for patterns: %lld of %lld nights so far": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letar efter mönster: %lld av %lld nätter hittills"
+          }
+        }
+      }
+    },
+    "No clear patterns in your nights yet. Updated as you log more.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga tydliga mönster i dina nätter än. Uppdateras när du loggar mer."
+          }
+        }
+      }
+    },
+    "Patterns in your nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mönster i dina nätter"
+          }
+        }
+      }
+    },
+    "Patterns in your own data, not proof of cause. Updated as you log more.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mönster i dina egna data, inte bevis för orsak. Uppdateras när du loggar mer."
+          }
+        }
+      }
+    },
+    "%@ less than the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mindre än veckan innan"
+          }
+        }
+      }
+    },
+    "%@ more than the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mer än veckan innan"
+          }
+        }
+      }
+    },
+    "%@ vs a usual week of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mot en vanlig vecka på %@"
+          }
+        }
+      }
+    },
+    "About the same as the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär som veckan innan"
+          }
+        }
+      }
+    },
+    "Above your 28-day normal of %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över ditt normala för 28 dagar, %lld slag/min"
+          }
+        }
+      }
+    },
+    "Above your 28-day normal of %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över ditt normala för 28 dagar, %lld ms"
+          }
+        }
+      }
+    },
+    "Below your 28-day normal of %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under ditt normala för 28 dagar, %lld slag/min"
+          }
+        }
+      }
+    },
+    "Below your 28-day normal of %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under ditt normala för 28 dagar, %lld ms"
+          }
+        }
+      }
+    },
+    "Close to your 28-day normal of %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nära ditt normala för 28 dagar, %lld slag/min"
+          }
+        }
+      }
+    },
+    "Close to your 28-day normal of %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nära ditt normala för 28 dagar, %lld ms"
+          }
+        }
+      }
+    },
+    "From Apple Health, against your own usual. Information, not medical advice.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Apple Hälsa, jämfört med ditt eget vanliga. Information, inte medicinska råd."
+          }
+        }
+      }
+    },
+    "HRV tended to run %@ higher. A pattern, not proof.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV låg oftast %@ högre. Ett mönster, inte ett bevis."
+          }
+        }
+      }
+    },
+    "HRV tended to run %@ lower. A pattern, not proof.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV låg oftast %@ lägre. Ett mönster, inte ett bevis."
+          }
+        }
+      }
+    },
+    "Overnight HRV: %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV under natten: %lld ms"
+          }
+        }
+      }
+    },
+    "Recovery pattern": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningsmönster"
+          }
+        }
+      }
+    },
+    "Resting heart rate: %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilopuls: %lld slag/min"
+          }
+        }
+      }
+    },
+    "Sleep: %@ a night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn: %@ per natt"
+          }
+        }
+      }
+    },
+    "Training load: about your usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning: ungefär som vanligt"
+          }
+        }
+      }
+    },
+    "Training load: higher than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning: högre än vanligt"
+          }
+        }
+      }
+    },
+    "Training load: lighter than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsbelastning: lättare än vanligt"
+          }
+        }
+      }
+    },
+    "Your body this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din kropp den här veckan"
           }
         }
       }

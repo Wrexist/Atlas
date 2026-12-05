@@ -71,6 +71,26 @@
         }
       }
     },
+    "%@ years older": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år äldre"
+          }
+        }
+      }
+    },
+    "%@ years younger": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år yngre"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "sv": {
@@ -679,6 +699,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Markerar en peptiddos som tagen från låsskärmen."
+          }
+        }
+      }
+    },
+    "Matching your age": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motsvarar din ålder"
           }
         }
       }

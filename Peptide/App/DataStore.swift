@@ -43,6 +43,23 @@ final class DataStore {
     /// When the user woke today.
     var todayWake: Date? { todayNight?.end }
 
+    /// The day a gym workout recorded only in Health (the Watch Workout
+    /// app, another app) was last seen on, so a day trained there keeps
+    /// the workout reminder and Today's workout row quiet too.
+    private(set) var healthTrainedDay: Date? {
+        didSet { revision &+= 1 }
+    }
+
+    /// Whether `day` has a gym workout that lives only in Health.
+    func trainedInHealth(on day: Date, calendar: Calendar = .current) -> Bool {
+        healthTrainedDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
+    }
+
+    /// A finished session in Atlas, or a gym workout only Health has.
+    func hasTrained(on day: Date, calendar: Calendar = .current) -> Bool {
+        workoutSummary(for: day).count > 0 || trainedInHealth(on: day, calendar: calendar)
+    }
+
     /// Observable counterpart to the private `cacheVersion`. Views key
     /// `.task(id:)` / `.onChange(of:)` off this to recompute a derived
     /// snapshot exactly once per mutation, instead of doing the work inline
@@ -339,7 +356,8 @@ final class DataStore {
         }
 
         // New Health samples while the app runs: the Watch glance would
-        // otherwise keep last night's missing sleep until the next activation.
+        // otherwise keep last night's missing sleep, and the workout reminder
+        // a Watch-only workout, until the next activation.
         NotificationCenter.default.addObserver(
             forName: .healthSamplesDidChange,
             object: nil,
@@ -348,6 +366,7 @@ final class DataStore {
             Task { @MainActor in
                 await self?.refreshWatchVitals()
                 await self?.refreshTodayWake(now: Date())
+                await self?.refreshHealthTraining(now: Date())
             }
         }
 
@@ -1391,8 +1410,8 @@ final class DataStore {
 
     /// Learns the user's sleep need, morning, and weigh-in, meal and
     /// workout times on workdays and days off from the last four weeks, at
-    /// most twice a day unless `force`d. Saves, and so re-plans, only when
-    /// a finding changed.
+    /// most twice a day unless `force`d. Saves when a finding or how far a
+    /// missing one has come changed, and re-plans only for a finding.
     func learnWorkHabits(force: Bool = false, now: Date = Date()) async {
         guard workSchedule.isEnabled, workSchedule.learns else { return }
         if !force, let last = lastWorkLearning, now.timeIntervalSince(last) < 12 * 3600 { return }
@@ -1416,13 +1435,16 @@ final class DataStore {
             now: now,
             calendar: calendar
         )
-        guard !learned.sameFindings(as: workSchedule.learned) else { return }
+        let findingsChanged = !learned.sameFindings(as: workSchedule.learned)
+        guard findingsChanged || learned.progress != workSchedule.learned?.progress else { return }
         // Keeps `updatedAt`: a relearn must not win a sync over a hand
         // edit made on another device.
         var updated = workSchedule
         updated.learned = learned
         profile.workSchedule = updated
         save()
+        // New counts only show in the settings; reminders stay as planned.
+        guard findingsChanged else { return }
         NotificationCenter.default.post(name: .workScheduleDidChange, object: nil)
         await DailyReminderScheduler.reconcile(dataStore: self)
         await rescheduleHabitReminders()
@@ -3493,6 +3515,72 @@ final class DataStore {
         updateWatchData()
     }
 
+    /// Biological Age last pushed to the Watch, carried on every push like
+    /// `watchVitals`. Seeded from the last push so a save at launch doesn't
+    /// blank it.
+    @ObservationIgnored private var watchBiologicalAge: WatchBiologicalAgeSnapshot? = WatchSyncService.lastWrittenBiologicalAge()
+    /// The day activation last resolved Biological Age for the Watch. Its
+    /// inputs are 30-day medians, so once a day keeps the wrist current;
+    /// the Biology tab publishes every estimate it resolves in between.
+    @ObservationIgnored private var lastBiologicalAgeRefresh: Date?
+    /// What the last refresh resolved from, so a Profile edit to age, sex,
+    /// height, weight or labs re-resolves instead of waiting for tomorrow.
+    @ObservationIgnored private var biologicalAgeInputs: Int?
+
+    /// Biological Age from the profile and Health, as the Biology tab
+    /// shows it.
+    func resolveBiologicalAge(isPro: Bool) async -> BioAgeStateResolver.Resolved {
+        // The weight Today's targets use: a weigh-in from the last 30
+        // days, else the stored weight, never a months-old weigh-in.
+        let latestWeight = LifestyleDataLogic.currentBodyMetrics(profile).weightKg
+        return await BioAgeStateResolver.resolve(
+            chronologicalAge: profile.bodyMetrics.age,
+            sex: profile.bodyMetrics.sex,
+            bodyMassIndex: BiologicalAgeEngine.bodyMassIndex(
+                weightKg: latestWeight,
+                heightCm: profile.bodyMetrics.heightCm
+            ),
+            weightHistory: profile.weightHistory,
+            labHistory: profile.labHistory,
+            isPro: isPro
+        )
+    }
+
+    /// Hands the Watch a resolved Biological Age. Only a ready estimate
+    /// goes out; locked, needs-age and building clear it from the wrist.
+    func publishBiologicalAge(_ resolved: BioAgeStateResolver.Resolved) {
+        let snapshot = BioAgeStateResolver.watchSnapshot(for: resolved)
+        guard snapshot != watchBiologicalAge else { return }
+        watchBiologicalAge = snapshot
+        updateWatchData()
+    }
+
+    private func refreshWatchBiologicalAge(now: Date, force: Bool = false) async {
+        if !force, let last = lastBiologicalAgeRefresh, Calendar.current.isDate(last, inSameDayAs: now) { return }
+        lastBiologicalAgeRefresh = now
+        biologicalAgeInputs = biologicalAgeInputFingerprint()
+        let resolved = await resolveBiologicalAge(isPro: await StoreService.shared.resolvedProStatus())
+        publishBiologicalAge(resolved)
+    }
+
+    private func biologicalAgeInputFingerprint() -> Int {
+        var hasher = Hasher()
+        hasher.combine(LifestyleDataLogic.currentBodyMetrics(profile))
+        hasher.combine(profile.labHistory.count)
+        return hasher.finalize()
+    }
+
+    /// Re-resolves the Watch estimate when its profile inputs changed
+    /// since the last refresh. Called on every Watch push, so it stays a
+    /// cheap comparison until something actually changed.
+    private func refreshWatchBiologicalAgeIfInputsChanged() {
+        guard let known = biologicalAgeInputs else { return }
+        let current = biologicalAgeInputFingerprint()
+        guard current != known else { return }
+        biologicalAgeInputs = current
+        Task { await refreshWatchBiologicalAge(now: .now, force: true) }
+    }
+
     private static func buildWatchVitals(sleepTargetHours: Double) async -> WatchVitalsSnapshot? {
         let kit = HealthKitService.shared
         async let recentHRV = kit.averageHRV(days: 3)
@@ -3599,6 +3687,7 @@ final class DataStore {
         #if DEBUG
         watchUpdateCountForTesting += 1
         #endif
+        refreshWatchBiologicalAgeIfInputsChanged()
         // Surface the same stats the Stats page on the watch reads —
         // streak, week compliance, total logged — plus the Atlas Score
         // and today's health/training habit split for the Watch
@@ -3640,7 +3729,8 @@ final class DataStore {
             vitals: watchVitals,
             workout: watchWorkout,
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
-            hapticsEnabled: profile.hapticFeedbackEnabled
+            hapticsEnabled: profile.hapticFeedbackEnabled,
+            biologicalAge: watchBiologicalAge
         )
     }
 
@@ -3826,15 +3916,38 @@ final class DataStore {
 
     private func refreshHealthIfDue() {
         let now = Date()
+        // Not stamped while locked, so the unlock retries the reads.
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        // Outside the throttle: one small read, and a Watch workout saved a
+        // minute after the last open should quiet the reminder now.
+        Task { await refreshHealthTraining(now: now) }
         if let last = lastHealthRefresh,
            now.timeIntervalSince(last) < Self.healthRefreshInterval,
            Calendar.current.isDate(last, inSameDayAs: now) { return }
-        // Not stamped while locked, so the unlock retries the reads.
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
         lastHealthRefresh = now
         Task { await refreshWatchVitals() }
+        Task { await refreshWatchBiologicalAge(now: now) }
         Task { await importHealthWeights() }
         Task { await refreshTodayWake(now: now) }
+    }
+
+    /// A strength workout logged on the Watch's own Workout app lands in
+    /// Health only; once it shows, today's workout reminder goes quiet.
+    private func refreshHealthTraining(now: Date) async {
+        guard profile.healthConnected else { return }
+        let calendar = Calendar.current
+        let range = TodayDayEngine.dayRange(for: now, calendar: calendar)
+        let sessions = repo.loadWorkoutSessions(startedBetween: range).filter { !$0.isActive }
+        let trained = CardioWorkoutEngine.hasUnloggedGymWorkout(
+            await HealthKitService.shared.externalWorkouts(days: 1),
+            sessions: sessions,
+            in: range
+        )
+        let day: Date? = trained ? calendar.startOfDay(for: now) : nil
+        guard day != healthTrainedDay else { return }
+        healthTrainedDay = day
+        NowWidgetPublisher.shared.setNeedsRefresh(from: self)
+        await DailyReminderScheduler.reconcile(dataStore: self)
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's

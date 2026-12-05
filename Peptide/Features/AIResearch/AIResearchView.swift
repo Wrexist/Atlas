@@ -210,7 +210,7 @@ struct AIResearchView: View {
             )
         case .biology:
             AIConsentSheet(
-                whatIsSent: "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results, plus your last two weeks of daily check-in moods and health journal notes.",
+                whatIsSent: "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.",
                 grant: AIDataConsent.grantBiologySummary
             )
         case nil:
@@ -231,7 +231,7 @@ struct AIResearchView: View {
         case .nutrition:
             "The coach sees your targets, average intake, protein days and weight trend from the last 7 days — not your individual meals."
         case .biology:
-            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it and your last two weeks of check-in moods and journal notes — not your raw Health data."
+            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
         case nil:
             "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Atlas's compound library before answering."
         }

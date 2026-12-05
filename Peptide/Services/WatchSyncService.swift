@@ -36,6 +36,12 @@ final class WatchSyncService: NSObject {
         readLastWritten()?.vitals
     }
 
+    /// Biological Age from the last snapshot this phone wrote, carried
+    /// across a relaunch for the same reason as `lastWrittenVitals()`.
+    nonisolated static func lastWrittenBiologicalAge() -> WatchBiologicalAgeSnapshot? {
+        readLastWritten()?.biologicalAge
+    }
+
     nonisolated private static func readLastWritten() -> WatchData? {
         guard let url = FileManager.default
                 .containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?
@@ -75,7 +81,8 @@ final class WatchSyncService: NSObject {
         vitals: WatchVitalsSnapshot? = nil,
         workout: WatchWorkoutSnapshot? = nil,
         training: WatchTrainingSnapshot? = nil,
-        hapticsEnabled: Bool? = nil
+        hapticsEnabled: Bool? = nil,
+        biologicalAge: WatchBiologicalAgeSnapshot? = nil
     ) {
         let watchEntries = Self.todayWatchEntries(from: entries, protocols: protocols, now: Date())
         let completed = watchEntries.filter(\.completed).count
@@ -103,7 +110,8 @@ final class WatchSyncService: NSObject {
             workout: workout,
             training: training,
             hapticsEnabled: hapticsEnabled,
-            accent: ThemeAccent.stored()
+            accent: ThemeAccent.stored(),
+            biologicalAge: biologicalAge
         )
         publish(data)
     }

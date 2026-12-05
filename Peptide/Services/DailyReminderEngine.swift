@@ -78,7 +78,7 @@ enum DailyReminderEngine {
     ) -> [ReminderTriggerEngine.Slot] {
         weekdays.compactMap { weekday in
             let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
-            let tuning = work?.tuning(kind) ?? WorkScheduleEngine.Tuning()
+            let tuning = work?.tuning(kind, planned: planned) ?? WorkScheduleEngine.Tuning()
             guard let minute = WorkScheduleEngine.minute(for: planned, rule: rule, blocks: blocks, tuning: tuning) else { return nil }
             return ReminderTriggerEngine.Slot(weekday: weekday, hour: minute / 60, minute: minute % 60)
         }

@@ -67,6 +67,20 @@ final class SleepRegularityEngineTests: XCTestCase {
         // Two hours of each 24 disagree: 200 × 22/24 − 100.
         XCTAssertEqual(brokenIndex, 83)
     }
+
+    func test_index_sameClockTimesAcrossTheAutumnClockChange_isPerfect() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        // 23:00 to 07:00 local every night, 21 to 31 Oct 2025; clocks go back on the 26th.
+        let nights = try (21...31).map { wakeDay -> SleepScoreEngine.Night in
+            let start = try XCTUnwrap(stockholm.date(from: DateComponents(year: 2025, month: 10, day: wakeDay - 1, hour: 23)))
+            let end = try XCTUnwrap(stockholm.date(from: DateComponents(year: 2025, month: 10, day: wakeDay, hour: 7)))
+            let asleep = end.timeIntervalSince(start)
+            return SleepScoreEngine.Night(start: start, end: end, deep: 0, core: asleep, rem: 0, unspecified: 0, awake: 0)
+        }
+
+        XCTAssertEqual(SleepRegularityEngine.index(nights: nights, calendar: stockholm), 100)
+    }
 }
 
 final class DaylightEngineTests: XCTestCase {

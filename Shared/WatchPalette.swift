@@ -45,6 +45,17 @@ enum WatchPalette {
     static let stageCore = hex(0x3D7BFF)
     static let stageDeep = hex(0x7B61FF)
 
+    // MARK: Biological Age
+
+    /// `AppColor.positive` / `AppColor.negative`'s dark stops, the tints the
+    /// Biology tab gives younger-or-matching and older.
+    static let ageYounger = hex(0x66C78C)
+    static let ageOlder = hex(0xEE8C70)
+
+    static func biologicalAge(_ comparison: BiologicalAgeComparison) -> Color {
+        comparison.isOlder ? ageOlder : ageYounger
+    }
+
     // MARK: Nutrition
 
     /// The iPhone's own nutrition colours (dark variants), so a calorie

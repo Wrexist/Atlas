@@ -338,4 +338,33 @@ final class NowInputEngineTests: XCTestCase {
         input.lighterDay = .lateShift
         XCTAssertEqual(NowInputEngine.input(input).lighterDay, .lateShift)
     }
+
+    // MARK: - Long shift
+
+    private func shift(_ start: Int, _ end: Int) -> WorkSchedule.Shift {
+        WorkSchedule.Shift(start: start, end: end, breakStart: nil, breakMinutes: 0)
+    }
+
+    func test_eightHourShift_leavesAtStartLessCommute() {
+        XCTAssertEqual(NowInputEngine.longShiftLeaveMinute(shift(7 * 60, 15 * 60), commute: 30), 6 * 60 + 30)
+    }
+
+    func test_shortShift_noLeaveMinute() {
+        XCTAssertNil(NowInputEngine.longShiftLeaveMinute(shift(8 * 60, 15 * 60), commute: 30))
+    }
+
+    func test_nightShift_countsPastMidnight() {
+        XCTAssertEqual(NowInputEngine.longShiftLeaveMinute(shift(22 * 60, 6 * 60), commute: 15), 21 * 60 + 45)
+    }
+
+    func test_dayOff_noLeaveMinute() {
+        XCTAssertNil(NowInputEngine.longShiftLeaveMinute(nil, commute: 30))
+    }
+
+    func test_longShift_reachesTheInput() {
+        var input = sources(checklist())
+        input.todayShift = shift(7 * 60, 16 * 60)
+        input.commuteMinutes = 20
+        XCTAssertEqual(NowInputEngine.input(input).longShiftLeaveMinute, 6 * 60 + 40)
+    }
 }

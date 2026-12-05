@@ -14,7 +14,7 @@ final class DiveEngineTests: XCTestCase {
         let profile = try XCTUnwrap(DiveEngine.profile(depths: points([0, 0.2, 6, 12, 18, 12, 0.1]), waterTemperatures: [14, 12.5, 13]))
 
         XCTAssertEqual(profile.maxDepth, 18)
-        XCTAssertEqual(profile.averageDepth, 12, accuracy: 0.001)   // 6, 12, 18, 12
+        XCTAssertEqual(profile.averageDepth, 13, accuracy: 0.001)   // minute spans at 9, 15 and 15 m
         XCTAssertEqual(profile.timeUnderwater, 180)   // minutes 2 to 5
         XCTAssertEqual(profile.coldestWater, 12.5)
         XCTAssertEqual(profile.points.count, 7)
@@ -33,6 +33,16 @@ final class DiveEngineTests: XCTestCase {
         let readings = minutes.map { DiveEngine.Point(date: start.addingTimeInterval($0 * 60), meters: $0 == 0 ? 0 : 12) }
 
         XCTAssertEqual(DiveEngine.timeUnderwater(readings), 30 * 60)
+    }
+
+    func test_averageDepth_weighsALongThinBottomByItsTime() throws {
+        // Dense descent to 20 m, then one reading 30 minutes later still at 20 m.
+        let dense = points([2, 4, 6, 8, 10, 12, 14, 16, 18, 20])
+        let bottom = DiveEngine.Point(date: start.addingTimeInterval(39 * 60), meters: 20)
+
+        let average = try XCTUnwrap(DiveEngine.averageDepth(dense + [bottom]))
+
+        XCTAssertGreaterThan(average, 17)   // per-sample mean would be about 12.7
     }
 
     func test_thinned_keepsTheDeepestPoint() {

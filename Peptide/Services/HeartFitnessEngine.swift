@@ -17,6 +17,8 @@ enum HeartFitnessEngine {
         let date: Date
         /// Change against the oldest estimate in the window; nil with one.
         let change: Double?
+        /// Date of the estimate `change` is measured from.
+        let changeSince: Date?
         /// Share of the user's age and sex group they beat; nil without an age.
         let betterThan: Int?
     }
@@ -74,6 +76,7 @@ enum HeartFitnessEngine {
             latest: newest.value,
             date: newest.date,
             change: sorted.count > 1 ? newest.value - (oldest?.value ?? newest.value) : nil,
+            changeSince: sorted.count > 1 ? oldest?.date : nil,
             betterThan: age.flatMap { AgeGroupPercentileEngine.betterThan(.vo2Max, value: newest.value, age: $0, sex: sex) }
         )
     }

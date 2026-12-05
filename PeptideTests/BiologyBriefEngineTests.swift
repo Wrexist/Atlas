@@ -119,8 +119,131 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(recent.isEmpty, "Nothing in the last two weeks means nothing to find patterns in")
     }
 
+    func test_brief_healthMoodOnEmptyDay_listedAndMarkedFromAppleHealth() {
+        let journal = [HealthJournalEntry(day: day(-1), mood: .good, note: "Slept well", calendar: utc)]
+        let moods = [
+            HealthMood(date: day(-2), kind: .daily, valence: -0.4, labels: ["Stressed"]),
+            HealthMood(date: day(-1), kind: .daily, valence: -0.9, labels: ["Sad"]),
+            HealthMood(date: day(-20), kind: .daily, valence: 0.9, labels: ["Too old"]),
+        ]
+
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            journal: journal, healthMoods: moods, now: now, calendar: utc
+        )
+
+        XCTAssertTrue(brief.contains(
+            "- 2025-10-07: mood 2/5 from Apple Health State of Mind (Stressed)\n- 2025-10-08: mood 4/5 — \"Slept well\""
+        ))
+        XCTAssertFalse(brief.contains("Sad"), "A day with an Atlas entry keeps Atlas's mood")
+        XCTAssertFalse(brief.contains("Too old"))
+    }
+
+    func test_recentHealthDays_checkInDay_isLeftToAtlas() {
+        let checkIn = OutcomeEntry(date: day(-1), energy: 3, sleepQuality: 3, recovery: 3, mood: 4, focus: 3)
+        let moods = [
+            HealthMood(date: day(-1), kind: .daily, valence: -0.9, labels: []),
+            HealthMood(date: day(-3), kind: .momentary, valence: 0.3, labels: []),
+        ]
+
+        let days = BiologyBriefEngine.recentHealthDays(
+            journal: [], outcomes: [checkIn], healthMoods: moods, now: now, calendar: utc
+        )
+
+        XCTAssertEqual(days.map(\.mood), [.good])
+    }
+
     func test_brief_noJournal_hasNoJournalSection() {
         let brief = BiologyBriefEngine.brief(.init(state: .locked, chronologicalAge: 35), unit: .metric, now: now)
         XCTAssertFalse(brief.contains("Health journal"))
+    }
+
+    // MARK: - Health readings
+
+    func test_brief_readings_carryVitalsHeartMovementAndLoad() {
+        let vitals = NightlyVitalsEngine.Summary(night: now, isLastNight: true, vitals: [
+            .init(metric: .respiratoryRate, value: 17, range: 13...15, median: 14, status: .high),
+            .init(metric: .oxygenSaturation, value: 96, range: nil, median: nil, status: .calibrating(nights: 3)),
+        ])
+        let heart = HeartFitnessEngine.Summary(
+            cardioFitness: .init(latest: 47.6, date: now, change: 1.4, changeSince: now.addingTimeInterval(-41 * 86_400), betterThan: 78),
+            recovery: nil,
+            walking: nil
+        )
+        let movement = MovementEngine.Summary(today: nil, week: [
+            .init(date: now, exerciseMinutes: 40, exerciseGoal: 30, standHours: 10, standGoal: 12),
+            .init(date: now.addingTimeInterval(86_400), exerciseMinutes: 20, exerciseGoal: 30, standHours: 9, standGoal: 12),
+        ])
+
+        let trainingLoad = TrainingLoadEngine.Summary(
+            weeks: [
+                .init(start: now.addingTimeInterval(-7 * 86_400), load: 900.4, minutes: 150, workouts: 3),
+                .init(start: now, load: 420, minutes: 60, workouts: 1),
+            ],
+            usual: 880,
+            trend: .steady,
+            estimatedEfforts: 1
+        )
+
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35),
+            unit: .metric,
+            readings: .init(vitals: vitals, heart: heart, movement: movement, trainingLoad: trainingLoad)
+        )
+
+        XCTAssertTrue(brief.contains("Overnight vitals, last night"))
+        XCTAssertTrue(brief.contains("above range"))
+        XCTAssertTrue(brief.contains("still calibrating, 3 earlier nights"))
+        XCTAssertTrue(brief.contains("VO2 max 47.6 (+1.4 over 41 days), better than 78%"))
+        XCTAssertTrue(brief.contains("exercise goal met on 1 of 2 days with data, average 40 exercise minutes a day on finished days"),
+                      "Today is still running, so only the finished day counts toward the average")
+        XCTAssertTrue(brief.contains("last is this week so far: 900, 420; usual week 880; workouts without an effort rating, counted at the user's average effort: 1"))
+        XCTAssertFalse(brief.contains("Sleep:"), "No sleep summary was passed")
+    }
+
+    func test_brief_lateMealFinding_carriesMediansAndCounts() {
+        let finding = LateMealSleepEngine.Finding(
+            metric: .asleep, lateMedian: 5.5 * 3600, otherMedian: 6 * 3600 + 10 * 60, lateNights: 6, otherNights: 14
+        )
+        let found = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric, readings: .init(lateMeal: .found(finding))
+        )
+        let learning = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(lateMeal: .learning(lateNights: 2, otherNights: 9))
+        )
+
+        XCTAssertTrue(found.contains("median time asleep 5 h 30 min after late meals vs 6 h 10 min otherwise (6 vs 14 nights)"))
+        XCTAssertTrue(found.contains("not causation"))
+        XCTAssertFalse(learning.contains("Late meals"), "Too few nights to say anything")
+    }
+
+    func test_brief_recoveryPatterns_carryPercentAndCountsButNotWhileLearning() {
+        let effect = RecoveryDriversEngine.Effect(
+            factor: .lateMeal, deltaMs: -4.6, percent: -9.8, withNights: 11, withoutNights: 30
+        )
+        let found = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .patterns([effect], baseline: 47))
+        )
+        let learning = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .learning(nights: 3, needed: 8))
+        )
+
+        XCTAssertTrue(found.contains("median HRV of 47 ms: after a last meal under 3 h before sleep −10% (−4.6 ms; 11 vs 30 nights)"))
+        XCTAssertTrue(found.contains("not causation"))
+        XCTAssertFalse(learning.contains("Recovery patterns"), "Too few nights to say anything")
+    }
+
+    func test_brief_noClearPattern_namesOnlyTheComparedHabits() {
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .noClearPattern(baseline: 47, compared: [.lateMeal]))
+        )
+
+        XCTAssertTrue(brief.contains("none of these differed by 5% or more: after a last meal under 3 h before sleep."))
+        XCTAssertTrue(brief.contains("Other habits have too few nights to compare yet."))
+        XCTAssertFalse(brief.contains("hard training day"))
     }
 }

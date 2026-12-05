@@ -51,6 +51,26 @@
         }
       }
     },
+    "%@ years older": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år äldre"
+          }
+        }
+      }
+    },
+    "%@ years younger": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ år yngre"
+          }
+        }
+      }
+    },
     "%@, %lld of %lld done": {
       "localizations": {
         "sv": {
@@ -407,6 +427,26 @@
         }
       }
     },
+    "Biological Age": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder"
+          }
+        }
+      }
+    },
+    "Biological Age %@, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder %@, %@"
+          }
+        }
+      }
+    },
     "Bronze": {
       "localizations": {
         "sv": {
@@ -743,6 +783,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "MS"
+          }
+        }
+      }
+    },
+    "Matching your age": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motsvarar din ålder"
           }
         }
       }

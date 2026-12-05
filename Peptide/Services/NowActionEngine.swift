@@ -11,6 +11,9 @@ enum NowActionEngine {
         /// Lunch is still open at 14:00. Stimulant medication blunts
         /// appetite, and this is where the day's protein usually goes.
         case eatNow(box: String?)
+        /// Half an hour before leaving for a long shift: pack the prep
+        /// box, or eat first when there's none.
+        case beforeLeaving(box: String?, leaveMinute: Int)
         /// True while breakfast is still open, so "Before breakfast" holds.
         case weighIn(beforeBreakfast: Bool)
         case checkIn
@@ -38,16 +41,17 @@ enum NowActionEngine {
             switch self {
             case .resumeWorkout: 0
             case .eatNow:        1
-            case .weighIn:       2
-            case .checkIn:       3
-            case .meal:          4
-            case .dose:          5
-            case .workout:       6
-            case .protein:       7
-            case .water:         8
-            case .closeDay:      9
-            case .bedtime:       10
-            case .deloadAhead:   11
+            case .beforeLeaving: 2
+            case .weighIn:       3
+            case .checkIn:       4
+            case .meal:          5
+            case .dose:          6
+            case .workout:       7
+            case .protein:       8
+            case .water:         9
+            case .closeDay:      10
+            case .bedtime:       11
+            case .deloadAhead:   12
             }
         }
     }
@@ -105,11 +109,19 @@ enum NowActionEngine {
         var lighterDay: LighterDayEngine.Reason?
         /// Nil without a protein target.
         var proteinRemainingG: Int?
+        /// When the protein row comes due: the usual afternoon snack, else
+        /// the evening.
+        var proteinMinute = NowActionEngine.proteinDueMinute
         var waterDone = false
         /// Today's doses not yet taken.
         var openDoses: [Dose] = []
         /// The prep box to eat next, if one is in the fridge.
         var box: String?
+        /// When the user leaves for today's long shift; nil on a shorter
+        /// one or a day off.
+        var longShiftLeaveMinute: Int?
+        /// The box already went in the bag today.
+        var boxPacked = false
         /// Tonight's evening close isn't done yet.
         var needsClose = false
         /// Tonight's bedtime from the close, unless already tapped away.
@@ -124,7 +136,8 @@ enum NowActionEngine {
     static let workoutLeadMinutes = 60
     /// Lunch still unlogged at this minute becomes "Eat something now".
     static let eatNowMinute = 14 * 60
-    /// The evening protein reminder is due from here.
+    /// The evening protein reminder is due from here, without a usual
+    /// snack time.
     static let proteinDueMinute = 20 * 60
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
@@ -211,6 +224,18 @@ enum NowActionEngine {
             add(.meal(meal, box: box, beforeDose: beforeDose), planned: planned, dueFrom: planned - leadMinutes)
         }
 
+        // The meal at work comes from home: the box goes in the bag, or
+        // without one the user eats the meal of the leaving hour first.
+        // Gone once packed, or once that meal is logged.
+        if let leave = input.longShiftLeaveMinute, now < leave {
+            let meal = mealAt(leave)
+            let open = input.countedMeals.contains(meal) && !input.loggedMeals.contains(meal)
+            if input.box != nil ? !input.boxPacked : open {
+                let planned = leave - leadMinutes
+                add(.beforeLeaving(box: input.box, leaveMinute: leave), planned: planned, dueFrom: planned)
+            }
+        }
+
         for dose in input.openDoses {
             let kind = Kind.dose(name: dose.name, entryID: dose.entryID)
             if now < dose.minute + doseWindowMinutes {
@@ -238,7 +263,7 @@ enum NowActionEngine {
 
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
-            add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: proteinDueMinute, sortMinute: proteinDueMinute)
+            add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
         }
 
         if !input.waterDone, now >= afternoonStart {
@@ -272,6 +297,12 @@ enum NowActionEngine {
     static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// The meal whose window holds `minute`.
+    private static func mealAt(_ minute: Int) -> MealCategory {
+        if minute < mealWindowEnd[.breakfast, default: 0] { return .breakfast }
+        return minute < mealWindowEnd[.lunch, default: 0] ? .lunch : .dinner
     }
 
     static func windowEnd(_ meal: MealCategory, planned: Int) -> Int {

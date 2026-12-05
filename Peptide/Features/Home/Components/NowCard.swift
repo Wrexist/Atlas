@@ -154,6 +154,10 @@ extension NowActionEngine.Kind {
             String(localized: "Resume your workout", comment: "Today Now card — a workout is in progress")
         case .eatNow:
             String(localized: "Eat something now", comment: "Today Now card — lunch is still unlogged in the afternoon")
+        case .beforeLeaving(_?, _):
+            String(localized: "Pack your box before you leave", comment: "Today Now card — a prep box to take to a long shift")
+        case .beforeLeaving(nil, _):
+            String(localized: "Eat before you leave", comment: "Today Now card — eat before leaving for a long shift")
         case .weighIn:
             String(localized: "Weigh in", comment: "Today Now card — log the morning bodyweight")
         case .checkIn:
@@ -187,10 +191,12 @@ extension NowActionEngine.Kind {
 
     var detail: String? {
         switch self {
-        case .eatNow(let box?), .meal(_, let box?, _):
+        case .eatNow(let box?), .meal(_, let box?, _), .beforeLeaving(let box?, _):
             String(localized: "Prep box: \(box)", comment: "Today Now card — the meal-prep box to eat. The value is the dish name.")
         case .eatNow(nil):
             String(localized: "Lunch isn't logged yet", comment: "Today Now card — detail under Eat something now")
+        case .beforeLeaving(nil, let leave):
+            String(localized: "You leave at \(WorkScheduleEngine.clock(leave))", comment: "Today Now card — detail under Eat before you leave. The value is a clock time.")
         case .meal(.breakfast, _, true):
             String(localized: "With protein, before your dose", comment: "Today Now card — breakfast ahead of a morning dose")
         case .weighIn(beforeBreakfast: true):
@@ -222,6 +228,8 @@ extension NowActionEngine.Kind {
         switch self {
         case .resumeWorkout:            "play.fill"
         case .eatNow:                   "fork.knife"
+        case .beforeLeaving(_?, _):     "shippingbox.fill"
+        case .beforeLeaving:            "takeoutbag.and.cup.and.straw.fill"
         case .weighIn:                  "scalemass.fill"
         case .checkIn:                  "face.smiling"
         case .meal(.breakfast, _, _):   "sunrise.fill"

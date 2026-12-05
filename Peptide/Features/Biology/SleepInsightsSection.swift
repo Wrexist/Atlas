@@ -3,7 +3,8 @@ import SwiftUI
 /// "Sleep and rhythm" on the Biology tab: the last two weeks of nights
 /// from Apple Health, reduced by `SleepInsightsEngine` to the newest
 /// night's score, duration, stages, bed and wake times, the Sleep
-/// Regularity Index and sleep debt, plus today's daylight.
+/// Regularity Index and sleep debt, plus today's daylight and, for users
+/// who log meals, how nights after a late meal compare.
 /// The parent shows it only once `load()` finds at least
 /// `SleepInsightsEngine.minNights` nights, so a new user never sees a
 /// card of dashes. Wrist temperature lives with the other overnight
@@ -11,6 +12,7 @@ import SwiftUI
 struct SleepInsightsSection: View {
     let insights: SleepInsightsEngine.Insights
     var daylight: DaylightEngine.Summary?
+    var lateMeal: LateMealSleepEngine.Result?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -28,6 +30,9 @@ struct SleepInsightsSection: View {
                     }
                     tiles(insights)
                     consistencyNote(insights.consistency)
+                    if let lateMeal {
+                        LateMealSleepRow(result: lateMeal)
+                    }
                 }
             }
         }
