@@ -2,7 +2,7 @@ import Foundation
 
 /// The rest of what the Biology tab shows from Apple Health, so Ask Atlas
 /// can answer "why was my recovery low?" with last night's vitals, sleep,
-/// heart, movement, training load and late-meal nights in hand rather than the Biological Age signals alone.
+/// heart, movement, training load, late-meal nights and recovery patterns in hand rather than the Biological Age signals alone.
 extension BiologyBriefEngine {
 
     struct Readings: Sendable {
@@ -13,6 +13,7 @@ extension BiologyBriefEngine {
         var movement: MovementEngine.Summary?
         var trainingLoad: TrainingLoadEngine.Summary?
         var lateMeal: LateMealSleepEngine.Result?
+        var recoveryPatterns: RecoveryDriversEngine.Result?
     }
 
     static func readingLines(_ readings: Readings, unit: MeasurementUnit) -> [String] {
@@ -37,6 +38,9 @@ extension BiologyBriefEngine {
             lines.append(trainingLoadLine(trainingLoad))
         }
         if let line = readings.lateMeal.flatMap(lateMealLine) {
+            lines.append(line)
+        }
+        if let line = readings.recoveryPatterns.flatMap(recoveryPatternsLine) {
             lines.append(line)
         }
         return lines
@@ -139,6 +143,34 @@ extension BiologyBriefEngine {
         case .learning:
             return nil
         }
+    }
+
+    /// Nil while still learning: too few nights on either side to compare.
+    private static func recoveryPatternsLine(_ result: RecoveryDriversEngine.Result) -> String? {
+        let prefix = "Recovery patterns (personal associations, not causation), last \(RecoveryDriversEngine.windowNights) nights: overnight HRV on nights with each habit vs nights without, as a share of the user's \(RecoveryDriversEngine.baselineNights)-day median HRV"
+        switch result {
+        case .patterns(let effects, let baseline):
+            let parts = effects.map { effect in
+                "\(patternName(effect.factor)) \(signedPercent(effect.percent)) (\(signed(effect.deltaMs)) ms; \(effect.withNights) vs \(effect.withoutNights) nights)"
+            }
+            return prefix + " of \(Int(baseline.rounded())) ms: " + parts.joined(separator: "; ") + "."
+        case .noClearPattern(let baseline):
+            return prefix + " of \(Int(baseline.rounded())) ms: no habit differed by \(Int(RecoveryDriversEngine.meaningfulPercent))% or more."
+        case .learning:
+            return nil
+        }
+    }
+
+    private static func patternName(_ factor: RecoveryDriversEngine.Factor) -> String {
+        switch factor {
+        case .lateMeal: "after a last meal under 3 h before sleep"
+        case .hardTraining: "after a hard training day (top third of the user's training days, vs rest days)"
+        case .shortSleep: "after a night \(Int(RecoveryDriversEngine.shortSleepMargin / 60)) min or more shorter than the user's median"
+        }
+    }
+
+    private static func signedPercent(_ value: Double) -> String {
+        (value >= 0 ? "+" : "−") + "\(Int(abs(value).rounded()))%"
     }
 
     private static func daysBetween(_ start: Date, _ end: Date) -> Int {

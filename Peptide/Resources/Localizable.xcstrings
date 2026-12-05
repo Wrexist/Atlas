@@ -60739,6 +60739,96 @@
           }
         }
       }
+    },
+    "%lld nights vs %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nätter mot %lld"
+          }
+        }
+      }
+    },
+    "After a hard training day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en hård träningsdag"
+          }
+        }
+      }
+    },
+    "After a late meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en sen måltid"
+          }
+        }
+      }
+    },
+    "After a short night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en kort natt"
+          }
+        }
+      }
+    },
+    "HRV %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV %@"
+          }
+        }
+      }
+    },
+    "Looking for patterns: %lld of %lld nights so far": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letar efter mönster: %lld av %lld nätter hittills"
+          }
+        }
+      }
+    },
+    "No clear patterns in your nights yet. Updated as you log more.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga tydliga mönster i dina nätter än. Uppdateras när du loggar mer."
+          }
+        }
+      }
+    },
+    "Patterns in your nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mönster i dina nätter"
+          }
+        }
+      }
+    },
+    "Patterns in your own data, not proof of cause. Updated as you log more.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mönster i dina egna data, inte bevis för orsak. Uppdateras när du loggar mer."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

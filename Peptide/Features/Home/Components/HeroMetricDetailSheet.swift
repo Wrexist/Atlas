@@ -51,6 +51,8 @@ struct HeroMetricDetailSheet: View {
     @State private var chromeHeight: CGFloat = 0
     /// Whether the user dragged the sheet up to large.
     @State private var expanded = false
+    /// Habits that line up with HRV, read when a Recovery sheet opens.
+    @State private var recoveryPatterns: RecoveryDriversEngine.Result?
 
     private struct DriverDetailItem: Identifiable {
         let biomarker: Biomarker
@@ -102,6 +104,7 @@ struct HeroMetricDetailSheet: View {
                 .liquidGlassPresentation()
             }
         }
+        .task { await loadRecoveryPatterns() }
         // Set(_:) rather than a literal: before the first measurement both
         // entries are .large, and a duplicate in a Set literal traps.
         .presentationDetents(Set([fittedDetent, .large]), selection: detentSelection)
@@ -324,6 +327,10 @@ struct HeroMetricDetailSheet: View {
                 driverRow(.rhr, value: components.rhr)
                 if !components.strainSignals.isEmpty {
                     strainRow(components.strainSignals)
+                }
+                if let recoveryPatterns {
+                    RecoveryPatternsSection(result: recoveryPatterns)
+                        .transition(.contentAppear)
                 }
                 if let tip = recoveryTip(for: components) {
                     tipCard(tip)
@@ -571,6 +578,16 @@ struct HeroMetricDetailSheet: View {
     }
 
     // MARK: - Helpers
+
+    /// The screenshot simulator has no Apple Watch nights, so the capture
+    /// shows the demo patterns, as the rings above it show demo scores.
+    private func loadRecoveryPatterns() async {
+        guard kind == .recovery, snapshot.healthConnected else { return }
+        let patterns = ScreenshotMode.shared.isEnabled
+            ? RecoveryPatternsSection.demoResult
+            : await RecoveryPatternsSection.load(meals: dataStore.profile.mealHistory)
+        AppAnimation.with(AppAnimation.springSmooth) { recoveryPatterns = patterns }
+    }
 
     /// 90-day series for a driver's biomarker, on the same path the
     /// Biology tab uses so both surfaces show the identical history.

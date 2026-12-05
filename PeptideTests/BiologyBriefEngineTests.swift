@@ -217,4 +217,22 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(found.contains("not causation"))
         XCTAssertFalse(learning.contains("Late meals"), "Too few nights to say anything")
     }
+
+    func test_brief_recoveryPatterns_carryPercentAndCountsButNotWhileLearning() {
+        let effect = RecoveryDriversEngine.Effect(
+            factor: .lateMeal, deltaMs: -4.6, percent: -9.8, withNights: 11, withoutNights: 30
+        )
+        let found = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .patterns([effect], baseline: 47))
+        )
+        let learning = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .learning(nights: 3, needed: 8))
+        )
+
+        XCTAssertTrue(found.contains("median HRV of 47 ms: after a last meal under 3 h before sleep −10% (−4.6 ms; 11 vs 30 nights)"))
+        XCTAssertTrue(found.contains("not causation"))
+        XCTAssertFalse(learning.contains("Recovery patterns"), "Too few nights to say anything")
+    }
 }

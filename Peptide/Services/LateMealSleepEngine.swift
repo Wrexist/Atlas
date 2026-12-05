@@ -84,16 +84,16 @@ enum LateMealSleepEngine {
         return first.end
     }
 
-    // MARK: - Private
-
     /// True when the last meal before onset came within `lateGap`; nil when
     /// no meal fell in the `lookback` before onset. Meals logged after onset
     /// (a midnight snack, a next-morning entry) are ignored.
-    private static func isLate(_ night: SleepScoreEngine.Night, meals: [Date]) -> Bool? {
+    static func isLate(_ night: SleepScoreEngine.Night, meals: [Date]) -> Bool? {
         let onset = onset(of: night)
         let lastMeal = meals.filter { $0 <= onset && onset.timeIntervalSince($0) <= lookback }.max()
         return lastMeal.map { onset.timeIntervalSince($0) < lateGap }
     }
+
+    // MARK: - Private
 
     private static func value(_ metric: Metric, of night: SleepScoreEngine.Night) -> Double? {
         switch metric {
