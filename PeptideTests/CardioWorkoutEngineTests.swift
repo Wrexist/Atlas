@@ -159,6 +159,29 @@ final class CardioWorkoutEngineTests: XCTestCase {
         XCTAssertEqual(CardioWorkoutEngine.unlogged([watch], sessions: [atlas]).map(\.id), [watch.id])
     }
 
+    func test_watchStrengthWorkoutToday_countsAsTrained() {
+        let watch = workout(start: october(7, 18), minutes: 60).categorized(as: .strength)
+        let today = october(7, 0)..<october(8, 0)
+
+        XCTAssertTrue(CardioWorkoutEngine.hasUnloggedGymWorkout([watch], sessions: [], in: today))
+    }
+
+    func test_runOrYesterdaysLift_doesNotCountAsTrained() {
+        let run = workout(start: october(7, 7), minutes: 30)
+        let yesterday = workout(start: october(6, 18), minutes: 60).categorized(as: .strength)
+        let today = october(7, 0)..<october(8, 0)
+
+        XCTAssertFalse(CardioWorkoutEngine.hasUnloggedGymWorkout([run, yesterday], sessions: [], in: today))
+    }
+
+    func test_strengthWorkoutAlreadyInAtlas_isNotCountedAgain() {
+        let watch = workout(start: october(7, 18), minutes: 60).categorized(as: .strength)
+        let atlas = WorkoutSession(startedAt: october(7, 18), finishedAt: october(7, 19))
+        let today = october(7, 0)..<october(8, 0)
+
+        XCTAssertFalse(CardioWorkoutEngine.hasUnloggedGymWorkout([watch], sessions: [atlas], in: today))
+    }
+
     func test_unlistedType_mapsToOther() {
         XCTAssertEqual(CardioActivity(.archery), .other)
         XCTAssertEqual(CardioActivity(.fishing), .other)

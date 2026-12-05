@@ -110,9 +110,11 @@ final class HealthKitService {
     /// Not breathing rate or blood oxygen: Apple Watch also measures them
     /// through the day and would refresh everything for a daytime reading.
     /// Not steps: Today already ticks those, and a walk would refresh
-    /// everything every few minutes.
+    /// everything every few minutes. Workouts: rare, and a Watch-only
+    /// gym workout quiets today's workout reminder.
     private var observedSampleTypes: [HKSampleType] {
         [
+            HKWorkoutType.workoutType(),
             HKCategoryType(.sleepAnalysis),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKQuantityType(.restingHeartRate),

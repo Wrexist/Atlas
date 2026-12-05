@@ -62,7 +62,7 @@ enum DailyReminderScheduler {
         // Only today can already hold a finished workout; checking the
         // whole horizon ran one SwiftData fetch per future day.
         let today = calendar.startOfDay(for: Date())
-        let trainedDays = dataStore.workoutSummary(for: today).count > 0 ? [today] : []
+        let trainedDays = dataStore.hasTrained(on: today, calendar: calendar) ? [today] : []
         let thisWeek = dataStore.trainedDaysInWeek(of: today, calendar: calendar)
         // Lunch and dinner offer a box only while one is in the fridge;
         // the action itself checks again when tapped.
@@ -151,7 +151,7 @@ enum DailyReminderScheduler {
     /// the foreground banner checks again at delivery.
     static func isAlreadyDone(requestID: String, on day: Date, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
         guard let reminderKind = Self.kind(forRequestID: requestID) else { return false }
-        let trainedDays = dataStore.workoutSummary(for: day).count > 0 ? [day] : []
+        let trainedDays = dataStore.hasTrained(on: day, calendar: calendar) ? [day] : []
         let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
         return isAlreadyDone(
             reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek,

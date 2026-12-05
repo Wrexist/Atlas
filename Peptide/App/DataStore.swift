@@ -43,6 +43,23 @@ final class DataStore {
     /// When the user woke today.
     var todayWake: Date? { todayNight?.end }
 
+    /// The day a gym workout recorded only in Health (the Watch Workout
+    /// app, another app) was last seen on, so a day trained there keeps
+    /// the workout reminder and Today's workout row quiet too.
+    private(set) var healthTrainedDay: Date? {
+        didSet { revision &+= 1 }
+    }
+
+    /// Whether `day` has a gym workout that lives only in Health.
+    func trainedInHealth(on day: Date, calendar: Calendar = .current) -> Bool {
+        healthTrainedDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
+    }
+
+    /// A finished session in Atlas, or a gym workout only Health has.
+    func hasTrained(on day: Date, calendar: Calendar = .current) -> Bool {
+        workoutSummary(for: day).count > 0 || trainedInHealth(on: day, calendar: calendar)
+    }
+
     /// Observable counterpart to the private `cacheVersion`. Views key
     /// `.task(id:)` / `.onChange(of:)` off this to recompute a derived
     /// snapshot exactly once per mutation, instead of doing the work inline
@@ -339,7 +356,8 @@ final class DataStore {
         }
 
         // New Health samples while the app runs: the Watch glance would
-        // otherwise keep last night's missing sleep until the next activation.
+        // otherwise keep last night's missing sleep, and the workout reminder
+        // a Watch-only workout, until the next activation.
         NotificationCenter.default.addObserver(
             forName: .healthSamplesDidChange,
             object: nil,
@@ -348,6 +366,7 @@ final class DataStore {
             Task { @MainActor in
                 await self?.refreshWatchVitals()
                 await self?.refreshTodayWake(now: Date())
+                await self?.refreshHealthTraining(now: Date())
             }
         }
 
@@ -3829,15 +3848,37 @@ final class DataStore {
 
     private func refreshHealthIfDue() {
         let now = Date()
+        // Not stamped while locked, so the unlock retries the reads.
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        // Outside the throttle: one small read, and a Watch workout saved a
+        // minute after the last open should quiet the reminder now.
+        Task { await refreshHealthTraining(now: now) }
         if let last = lastHealthRefresh,
            now.timeIntervalSince(last) < Self.healthRefreshInterval,
            Calendar.current.isDate(last, inSameDayAs: now) { return }
-        // Not stamped while locked, so the unlock retries the reads.
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
         lastHealthRefresh = now
         Task { await refreshWatchVitals() }
         Task { await importHealthWeights() }
         Task { await refreshTodayWake(now: now) }
+    }
+
+    /// A strength workout logged on the Watch's own Workout app lands in
+    /// Health only; once it shows, today's workout reminder goes quiet.
+    private func refreshHealthTraining(now: Date) async {
+        guard profile.healthConnected else { return }
+        let calendar = Calendar.current
+        let range = TodayDayEngine.dayRange(for: now, calendar: calendar)
+        let sessions = repo.loadWorkoutSessions(startedBetween: range).filter { !$0.isActive }
+        let trained = CardioWorkoutEngine.hasUnloggedGymWorkout(
+            await HealthKitService.shared.externalWorkouts(days: 1),
+            sessions: sessions,
+            in: range
+        )
+        let day: Date? = trained ? calendar.startOfDay(for: now) : nil
+        guard day != healthTrainedDay else { return }
+        healthTrainedDay = day
+        NowWidgetPublisher.shared.setNeedsRefresh(from: self)
+        await DailyReminderScheduler.reconcile(dataStore: self)
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's
