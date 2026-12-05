@@ -2227,6 +2227,7 @@ final class DataStore {
             metDayKeys: minimumDay.metDayKeys,
             metToday: MinimumDayEngine.isMet(minimumDayInput(for: now, steps: todaySteps), parts: minimumDay.parts),
             now: now,
+            programStart: profile.program?.start(in: .current),
             calendar: .current
         )
     }

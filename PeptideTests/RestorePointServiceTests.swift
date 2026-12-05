@@ -31,6 +31,42 @@ final class RestorePointServiceTests: XCTestCase {
         XCTAssertEqual(backup.profile.name, "Isac")
     }
 
+    func test_writeIfDue_restoredIntoFreshStore_bringsBackTheData() async throws {
+        let source = DataStore(seedSampleData: false)
+        source.profile.name = "Isac"
+        source.profile.minimumDay = MinimumDay(parts: [.logFood, .checkIn], metDayKeys: ["20261201", "20261202"])
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Recovery",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1, 2, 3, 4, 5, 6, 7], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 8,
+            startDate: Date(),
+            status: .active,
+            notes: ""
+        )
+        source.addProtocol(proto)
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        let fast = FastSession(startedAt: start, endedAt: start.addingTimeInterval(16 * 3600), targetHours: 16, plan: .sixteen)
+        SwiftDataRepository.shared.upsertFast(fast)
+        let entryIDs = Set(source.entries.map(\.id))
+        XCTAssertFalse(entryIDs.isEmpty)
+
+        await RestorePointService.writeIfDue(dataStore: source)
+        let point = try XCTUnwrap(RestorePointService.restorePoints().first)
+        let (backup, _) = try BackupImportService.validate(BackupSnapshotService.read(point))
+        SwiftDataRepository.shared.configureForTesting()
+        let restored = DataStore(seedSampleData: false)
+        try BackupImportService.apply(backup, strategy: .replace, into: restored)
+
+        XCTAssertEqual(restored.profile.name, "Isac")
+        XCTAssertEqual(restored.minimumDay.metDayKeys, ["20261201", "20261202"])
+        XCTAssertEqual(restored.protocols.map(\.id), [proto.id])
+        XCTAssertEqual(restored.protocols.first?.peptides.map(\.id), [MockPeptides.bpc157.id])
+        XCTAssertEqual(Set(restored.entries.map(\.id)), entryIDs)
+        XCTAssertEqual(SwiftDataRepository.shared.loadFasts().map(\.id), [fast.id])
+    }
+
     func test_writeIfDue_pointFromAnHourAgo_writesNothing() async {
         let store = DataStore(seedSampleData: false)
         let now = Date()

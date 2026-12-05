@@ -168,8 +168,11 @@ extension CycleCardModel {
         return String(localized: "Day \(cycleDay) of \(cycleTotalDays) cycle")
     }
 
-    var streakValue: String {
-        currentStreakDays == 1 ? String(localized: "1 day") : String(localized: "\(currentStreakDays) days")
+    /// Nil at zero: a broken streak is left off the card rather than
+    /// shown as "0 days".
+    var streakValue: String? {
+        guard currentStreakDays > 0 else { return nil }
+        return currentStreakDays == 1 ? String(localized: "1 day") : String(localized: "\(currentStreakDays) days")
     }
 
     var streakTitle: String {
@@ -184,10 +187,12 @@ extension CycleCardModel {
         let names = maskCompoundNames
             ? peptides.indices.map(Self.maskedCompoundName).joined(separator: ", ")
             : peptides.map(\.abbreviation).joined(separator: ", ")
+        let closing = streakValue.map { String(localized: "\(streakTitle): \($0). Watermark: Atlas.") }
+            ?? String(localized: "Watermark: Atlas.")
         return String(localized: "\(displayTitle(maskCompoundNames: maskCompoundNames)) cycle card. \(cycleProgressLine). ") +
                String(localized: "Peptides: \(names). ") +
                String(localized: "Doses logged: \(dosesLogged). Adherence: \(adherencePercent) percent. ") +
-               String(localized: "\(streakTitle): \(streakValue). Watermark: Atlas.")
+               closing
     }
 
     /// 1-based calendar day of a cycle that began on `start`, counted

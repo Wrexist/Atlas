@@ -363,7 +363,8 @@ struct ProfileCustomizationSheet: View {
         HStack(spacing: Spacing.sm) {
             // The streak counts doses, so it means nothing without a
             // protocol running — a training-only user would see 0 forever.
-            if dataStore.protocols.contains(where: { $0.status == .active }) {
+            // A broken streak is left out too, never shown as 0.
+            if dataStore.currentStreak > 0, dataStore.protocols.contains(where: { $0.status == .active }) {
                 StatTile(
                     label: "Dose streak",
                     value: "\(dataStore.currentStreak)",
