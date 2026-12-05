@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "86F158BB-9E46-4B7D-8A20-9AD326B776E5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "dive-light-01-sheet_0_D1017897-900D-4A45-A05B-66F397B0F26F.png",
+        "timestamp" : 1796456027.663
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5AB463CB-2D87-43AA-B733-919B7A733033.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "dive-dark-01-sheet_0_ACFE911E-9DBB-4E72-B2BE-81BACB59F648.png",
+        "timestamp" : 1796456002.309
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureDiveProfile()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureDiveProfile"
+  }
+]
