@@ -1,0 +1,202 @@
+import XCTest
+@testable import Peptide
+
+final class NightlyVitalsEngineTests: XCTestCase {
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// 2025-10-10 00:00 UTC.
+    private let dayZero = Date(timeIntervalSince1970: 1_760_054_400)
+
+    private func day(_ index: Int, hour: Double = 0) -> Date {
+        dayZero.addingTimeInterval(Double(index) * 86_400 + hour * 3600)
+    }
+
+    /// One value per wake-up day for `days` days, then `last` on the day after.
+    private func series(_ values: [Double], last: Double) -> [Date: Double] {
+        var result: [Date: Double] = [:]
+        for (index, value) in values.enumerated() { result[day(index)] = value }
+        result[day(values.count)] = last
+        return result
+    }
+
+    // MARK: - vital
+
+    func test_vital_fewerThanAWeekOfNights_isCalibrating() {
+        let vital = NightlyVitalsEngine.vital(.restingHeartRate, value: 60, baseline: [50, 51, 52])
+
+        XCTAssertEqual(vital.status, .calibrating(nights: 3))
+        XCTAssertNil(vital.range)
+    }
+
+    func test_vital_restingHeartRateWellAboveNormal_isHigh() {
+        let vital = NightlyVitalsEngine.vital(.restingHeartRate, value: 60, baseline: [50, 51, 52, 50, 51, 52, 51])
+
+        XCTAssertEqual(vital.status, .high)
+        XCTAssertEqual(vital.median, 51)
+    }
+
+    func test_vital_lowRestingHeartRate_isNeverFlagged() {
+        let vital = NightlyVitalsEngine.vital(.restingHeartRate, value: 40, baseline: [50, 51, 52, 50, 51, 52, 51])
+
+        XCTAssertEqual(vital.status, .typical)
+    }
+
+    func test_vital_highHRV_isNeverFlaggedButLowIs() {
+        let baseline: [Double] = [60, 62, 58, 61, 59, 60, 63]
+
+        XCTAssertEqual(NightlyVitalsEngine.vital(.hrv, value: 95, baseline: baseline).status, .typical)
+        XCTAssertEqual(NightlyVitalsEngine.vital(.hrv, value: 40, baseline: baseline).status, .low)
+    }
+
+    func test_vital_flatBaseline_usesNoiseFloorSoATinyWobbleIsTypical() throws {
+        // Seven identical nights give zero spread; without the floor any
+        // change at all would be flagged.
+        let vital = NightlyVitalsEngine.vital(.respiratoryRate, value: 14.8, baseline: Array(repeating: 14, count: 7))
+
+        XCTAssertEqual(vital.status, .typical)
+        let range = try XCTUnwrap(vital.range)
+        XCTAssertEqual(range.lowerBound, 13, accuracy: 0.0001)
+        XCTAssertEqual(range.upperBound, 15, accuracy: 0.0001)
+    }
+
+    func test_vital_oneOddNightInBaseline_doesNotWidenRange() throws {
+        // Median absolute deviation ignores the single 30 br/min night.
+        let baseline: [Double] = [14, 14.2, 13.8, 14.1, 13.9, 14, 30]
+        let vital = NightlyVitalsEngine.vital(.respiratoryRate, value: 16, baseline: baseline)
+
+        XCTAssertEqual(vital.status, .high)
+        XCTAssertLessThan(try XCTUnwrap(vital.range).upperBound, 16)
+    }
+
+    func test_vital_wristTemperatureFlagsBothDirections() {
+        let baseline: [Double] = [35.1, 35.2, 35.0, 35.1, 35.2, 35.0, 35.1]
+
+        XCTAssertEqual(NightlyVitalsEngine.vital(.wristTemperature, value: 35.9, baseline: baseline).status, .high)
+        XCTAssertEqual(NightlyVitalsEngine.vital(.wristTemperature, value: 34.4, baseline: baseline).status, .low)
+    }
+
+    func test_vital_lowBloodOxygen_isLowButHighIsTypical() {
+        let baseline: [Double] = [96, 97, 96, 95, 96, 97, 96]
+
+        XCTAssertEqual(NightlyVitalsEngine.vital(.oxygenSaturation, value: 92, baseline: baseline).status, .low)
+        XCTAssertEqual(NightlyVitalsEngine.vital(.oxygenSaturation, value: 100, baseline: baseline).status, .typical)
+    }
+
+    // MARK: - summary
+
+    func test_summary_usesTodaysNightAndOnlyEarlierNightsAsBaseline() throws {
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: series([50, 51, 52, 50, 51, 52, 51], last: 60),
+            .hrv: series([60, 62, 58, 61, 59, 60, 63], last: 61),
+        ]
+
+        let summary = try XCTUnwrap(NightlyVitalsEngine.summary(nightly: nightly, now: day(7, hour: 9), calendar: utc))
+
+        XCTAssertEqual(summary.night, day(7))
+        XCTAssertTrue(summary.isLastNight)
+        XCTAssertEqual(summary.vitals.map(\.metric), [.restingHeartRate, .hrv])
+        XCTAssertEqual(summary.outOfRange.map(\.metric), [.restingHeartRate])
+        XCTAssertFalse(summary.isCalibrating)
+    }
+
+    func test_summary_noReadingThisMorning_fallsBackToYesterday() throws {
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: series([50, 51, 52, 50, 51, 52, 51], last: 51),
+        ]
+
+        let summary = try XCTUnwrap(NightlyVitalsEngine.summary(nightly: nightly, now: day(8, hour: 9), calendar: utc))
+
+        XCTAssertEqual(summary.night, day(7))
+        XCTAssertFalse(summary.isLastNight)
+    }
+
+    func test_summary_newestNightOlderThanYesterday_isNil() {
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: series([50, 51, 52], last: 51),
+        ]
+
+        XCTAssertNil(NightlyVitalsEngine.summary(nightly: nightly, now: day(6, hour: 9), calendar: utc))
+    }
+
+    func test_summary_metricMissingLastNight_isLeftOut() throws {
+        var breathing = series([14, 14, 14, 14, 14, 14, 14], last: 14)
+        breathing[day(7)] = nil
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: series([50, 51, 52, 50, 51, 52, 51], last: 51),
+            .respiratoryRate: breathing,
+        ]
+
+        let summary = try XCTUnwrap(NightlyVitalsEngine.summary(nightly: nightly, now: day(7, hour: 9), calendar: utc))
+
+        XCTAssertEqual(summary.vitals.map(\.metric), [.restingHeartRate])
+    }
+
+    func test_summary_allMetricsThin_isCalibrating() throws {
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: series([50, 51], last: 51),
+            .hrv: series([60], last: 61),
+        ]
+
+        let summary = try XCTUnwrap(NightlyVitalsEngine.summary(nightly: nightly, now: day(2, hour: 9), calendar: utc))
+
+        XCTAssertTrue(summary.isCalibrating)
+        XCTAssertTrue(summary.outOfRange.isEmpty)
+    }
+
+    // MARK: - Bucketing
+
+    func test_duringSleep_keepsOnlySamplesInsideTheNight_keyedByWakeDay() {
+        let night = SleepScoreEngine.Night(
+            start: day(0, hour: -1),
+            end: day(0, hour: 7),
+            deep: 3600, core: 4 * 3600, rem: 7200, unspecified: 0, awake: 600
+        )
+        let readings = [
+            NightlyVitalsEngine.Reading(date: day(0, hour: 2), value: 14),
+            NightlyVitalsEngine.Reading(date: day(0, hour: 5), value: 16),
+            NightlyVitalsEngine.Reading(date: day(0, hour: 12), value: 30),
+        ]
+
+        let nightly = NightlyVitalsEngine.duringSleep(readings, nights: [night], calendar: utc)
+
+        XCTAssertEqual(nightly, [day(0): 15])
+    }
+
+    func test_perWakeDay_averagesSplitSamples() {
+        let readings = [
+            NightlyVitalsEngine.Reading(date: day(3, hour: 4), value: 35.0),
+            NightlyVitalsEngine.Reading(date: day(3, hour: 7), value: 35.4),
+        ]
+
+        XCTAssertEqual(NightlyVitalsEngine.perWakeDay(readings, calendar: utc)[day(3)] ?? 0, 35.2, accuracy: 0.0001)
+    }
+
+    func test_displayDelta_fahrenheitScalesWithoutOffset() {
+        XCTAssertEqual(NightlyVitalsEngine.displayDelta(0.5, unit: .imperial), 0.9, accuracy: 0.0001)
+        XCTAssertEqual(NightlyVitalsEngine.displayDelta(-0.5, unit: .metric), -0.5, accuracy: 0.0001)
+    }
+}
+
+final class VitalsRhythmTests: XCTestCase {
+
+    func test_beat_peaksEarlyThenRestsForMostOfTheCycle() {
+        XCTAssertGreaterThan(VitalsRhythm.beat(phase: 0.08), 0.99)
+        XCTAssertGreaterThan(VitalsRhythm.beat(phase: 0.24), 0.55)
+        XCTAssertLessThan(VitalsRhythm.beat(phase: 0.7), 0.01)
+    }
+
+    func test_beat_repeatsEveryCycle() {
+        XCTAssertEqual(VitalsRhythm.beat(phase: 3.08), VitalsRhythm.beat(phase: 0.08), accuracy: 1e-9)
+    }
+
+    func test_breath_restsAtCycleStartAndPeaksHalfway() {
+        XCTAssertEqual(VitalsRhythm.breath(phase: 0), 0, accuracy: 1e-9)
+        XCTAssertEqual(VitalsRhythm.breath(phase: 0.5), 1, accuracy: 1e-9)
+        XCTAssertEqual(VitalsRhythm.breath(phase: 2.25), 0.5, accuracy: 1e-9)
+    }
+}

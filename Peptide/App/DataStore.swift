@@ -1379,21 +1379,30 @@ final class DataStore {
         }
     }
 
-    /// Learns the user's sleep need, morning and workday meal and
-    /// workout times from the last four weeks, at most twice a day unless
-    /// `force`d. Saves, and so re-plans, only when a finding changed.
+    /// Learns the user's sleep need, morning, and weigh-in, meal and
+    /// workout times on workdays and days off from the last four weeks, at
+    /// most twice a day unless `force`d. Saves, and so re-plans, only when
+    /// a finding changed.
     func learnWorkHabits(force: Bool = false, now: Date = Date()) async {
         guard workSchedule.isEnabled, workSchedule.learns else { return }
         if !force, let last = lastWorkLearning, now.timeIntervalSince(last) < 12 * 3600 { return }
         lastWorkLearning = now
         let calendar = Calendar.current
-        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: now) ?? now
+        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: calendar.startOfDay(for: now)) ?? now
         let segments = await HealthKitService.shared.sleepSegments(nights: WorkLearningEngine.windowDays)
+        let sessions = repo.loadWorkoutSessions(startedBetween: since..<now).filter { !$0.isActive }
+        // Gym sessions recorded only in Health (another app, the Watch
+        // Workout app) count too; runs and walks don't move the reminder.
+        let healthGym = CardioWorkoutEngine.unlogged(
+            await HealthKitService.shared.externalWorkouts(days: WorkLearningEngine.windowDays),
+            sessions: sessions
+        ).filter { CardioWorkoutEngine.canLogExercises($0.activity) }
         let learned = WorkLearningEngine.learn(
             schedule: workSchedule,
             nights: SleepScoreEngine.nights(from: segments, calendar: calendar),
             meals: profile.mealHistory.filter { $0.date >= since }.map { (date: $0.date, category: $0.category) },
-            workouts: repo.loadWorkoutSessions(startedBetween: since..<now).filter { !$0.isActive }.map(\.startedAt),
+            workouts: sessions.map(\.startedAt) + healthGym.map(\.start),
+            weighIns: profile.weightHistory.filter { $0.date >= since }.map(\.date),
             now: now,
             calendar: calendar
         )
@@ -1709,19 +1718,27 @@ final class DataStore {
         }
     }
 
-    /// Re-logs `category` from the day before the reminder onto the
-    /// reminder's own day, at the original clock times — the meal
-    /// reminder's "Same as yesterday" action. Both days come from when the
-    /// reminder fired, not when it was tapped: Monday's reminder tapped on
-    /// Tuesday fills Monday from Sunday. A no-op when that meal is already
+    /// Re-logs `category` onto the reminder's own day, at the original
+    /// clock times — the meal reminder's "Log my usual" action: the usual
+    /// meal when one repeats, else the day before's. Both days come from
+    /// when the reminder fired, not when it was tapped: Monday's reminder
+    /// tapped on Tuesday fills Monday. A no-op when that meal is already
     /// logged on the reminder's day, so a second tap can't double it.
     /// Returns the copies logged, empty when nothing was.
     @discardableResult
     func repeatMeals(_ category: MealCategory, from reminderDate: Date) -> [MealEntry] {
         guard !mealEntries(for: reminderDate).contains(where: { $0.category == category }),
-              let previousDay = Calendar.current.date(byAdding: .day, value: -1, to: reminderDate)
+              let source = mealSourceDay(category, for: reminderDate)
         else { return [] }
-        return copyMeals(from: previousDay, to: reminderDate, category: category)
+        return copyMeals(from: source.day, to: reminderDate, category: category)
+    }
+
+    /// The day "Log my usual" copies `category` from onto `day`, and
+    /// whether it is the usual meal or only the day before's.
+    func mealSourceDay(_ category: MealCategory, for day: Date) -> (day: Date, isUsual: Bool)? {
+        UsualMealEngine.sourceDay(
+            for: category, on: day, in: profile.mealHistory, schedule: profile.workSchedule, calendar: .current
+        )
     }
 
     /// Logs copies of `sourceDay`'s meals — one `category`, or the whole
@@ -2218,6 +2235,7 @@ final class DataStore {
             metDayKeys: minimumDay.metDayKeys,
             metToday: MinimumDayEngine.isMet(minimumDayInput(for: now, steps: todaySteps), parts: minimumDay.parts),
             now: now,
+            programStart: profile.program?.start(in: .current),
             calendar: .current
         )
     }

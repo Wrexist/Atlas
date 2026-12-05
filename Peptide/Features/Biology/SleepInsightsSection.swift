@@ -1,23 +1,23 @@
 import SwiftUI
 
-/// "Sleep" on the Biology tab: the last two weeks of nights from Apple
-/// Health, reduced by `SleepInsightsEngine` to duration, efficiency,
-/// stages, the regularity of bedtime and wake time, and sleep debt.
+/// "Sleep and rhythm" on the Biology tab: the last two weeks of nights
+/// from Apple Health, reduced by `SleepInsightsEngine` to the newest
+/// night's score, duration, stages, bed and wake times, the Sleep
+/// Regularity Index and sleep debt, plus today's daylight.
 /// The parent shows it only once `load()` finds at least
 /// `SleepInsightsEngine.minNights` nights, so a new user never sees a
-/// card of dashes. Last night's wrist temperature, when Apple Watch has
-/// recorded enough nights for a baseline, rides along as one more tile.
+/// card of dashes. Wrist temperature lives with the other overnight
+/// vitals in `NightlyVitalsSection`.
 struct SleepInsightsSection: View {
     let insights: SleepInsightsEngine.Insights
-    var wristTemperature: WristTemperatureEngine.Deviation?
-    var unit: MeasurementUnit = .metric
+    var daylight: DaylightEngine.Summary?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
-                title: "Sleep",
+                title: "Sleep and rhythm",
                 subtitle: "Last \(insights.nightCount) nights from Apple Health"
             )
             GlassCard {
@@ -42,12 +42,13 @@ struct SleepInsightsSection: View {
         return SleepInsightsEngine.insights(nights: nights, targetHours: targetHours, calendar: .current)
     }
 
-    /// Last night's wrist temperature against the user's baseline, or nil
-    /// without an Apple Watch reading from last night or enough nights before it.
-    static func loadWristTemperature() async -> WristTemperatureEngine.Deviation? {
-        let readings = await HealthKitService.shared.sleepingWristTemperatures(days: WristTemperatureEngine.readDays)
-        return WristTemperatureEngine.deviation(readings: readings, now: .now, calendar: .current)
+    /// Today's daylight against the past week, or nil without readings.
+    static func loadDaylight() async -> DaylightEngine.Summary? {
+        let daily = await HealthKitService.shared.dailyDaylightMinutes(days: DaylightEngine.readDays)
+        return DaylightEngine.summary(daily: daily, now: .now, calendar: .current)
     }
+
+    static let demoDaylight = DaylightEngine.Summary(today: 38, weekAverage: 52)
 
     /// Two weeks of short, uneven nights for the screenshot demo.
     static let demoInsights = SleepInsightsEngine.Insights(
@@ -59,51 +60,57 @@ struct SleepInsightsSection: View {
         averageWake: 6 * 60 + 57,
         bedtimeSpread: 70,
         wakeSpread: 104,
-        sleepDebt: 17 * 3600 + 21 * 60
-    )
-
-    static let demoWristTemperature = WristTemperatureEngine.Deviation(
-        night: .now,
-        celsius: 0.1,
-        baselineNights: 21,
-        isLastNight: true
+        sleepDebt: 17 * 3600 + 21 * 60,
+        latestScore: 74,
+        regularity: 71
     )
 
     // MARK: - Rows
 
+    /// The newest night's score on a raised ring, beside the fortnight's
+    /// average asleep and efficiency.
     private func summary(_ insights: SleepInsightsEngine.Insights) -> some View {
-        let asleep = VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(Self.duration(insights.averageAsleep))
-                .font(AppFont.scaled(28, weight: .light, relativeTo: .title1))
-                .foregroundStyle(AppColor.textPrimary)
-                .monospacedDigit()
+        let ring = MetricRing(
+            progress: Double(insights.latestScore) / 100,
+            diameter: 72,
+            strokeWidth: 8,
+            gradient: [AppColor.ringSleepStart, AppColor.ringSleepEnd],
+            appearAnimated: true,
+            raised: true
+        ) {
+            VStack(spacing: 0) {
+                Text("\(insights.latestScore)")
+                    .font(AppFont.scaled(20, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .monospacedDigit()
+                Text("Score")
+                    .font(AppFont.scaled(11))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+        }
+        let text = VStack(alignment: .leading, spacing: Spacing.xxs) {
+            // The ring is hidden at accessibility sizes, so the score moves here.
+            if dynamicTypeSize.isAccessibilitySize {
+                Text("Sleep score \(insights.latestScore), latest night")
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
             Text("Average asleep")
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
+            Text(Self.duration(insights.averageAsleep))
+                .font(AppFont.scaled(24, weight: .light))
+                .foregroundStyle(AppColor.textPrimary)
+                .monospacedDigit()
+            Text("\(insights.efficiency.formatted(.percent.precision(.fractionLength(0)))) efficiency")
+                .font(AppFont.scaled(13))
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        let efficiency = Text(insights.efficiency.formatted(.percent.precision(.fractionLength(0))))
-            .font(AppFont.scaled(20, weight: .semibold))
-            .foregroundStyle(AppColor.textPrimary)
-            .monospacedDigit()
-        let efficiencyLabel = Text("Efficiency")
-            .font(AppFont.scaled(13))
-            .foregroundStyle(AppColor.textSecondary)
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                asleep
-                Spacer()
-                VStack(alignment: .trailing, spacing: Spacing.xxs) {
-                    efficiency
-                    efficiencyLabel
-                }
-            }
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                asleep
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    efficiency
-                    efficiencyLabel
-                }
-            }
+        return HStack(alignment: .center, spacing: Spacing.lg) {
+            if !dynamicTypeSize.isAccessibilitySize { ring }
+            text
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
     }
@@ -164,28 +171,50 @@ struct SleepInsightsSection: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The schedule, the debt and the temperature as one grid of the
-    /// app's stat tiles: each number leads, its name sits under it, and
+    /// The schedule as a pair of the app's stat tiles and the debt
+    /// under them: each number leads, its name sits under it, and
     /// the qualifier ("varies 1 h 10 min") gets its own line instead of
     /// a "±" squeezed beside the time.
     private func tiles(_ insights: SleepInsightsEngine.Insights) -> some View {
         let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.sm, alignment: .top), count: columnCount)
-        return LazyVGrid(columns: columns, spacing: Spacing.sm) {
-            StatTile(
-                label: "Bedtime",
-                value: Self.time(insights.averageBedtime),
-                icon: "moon.fill",
-                tint: AppColor.accentPrimary,
-                footnote: String(localized: "Varies by \(Self.minutes(insights.bedtimeSpread))")
-            )
-            StatTile(
-                label: "Wake time",
-                value: Self.time(insights.averageWake),
-                icon: "sunrise.fill",
-                tint: AppColor.accentPrimary,
-                footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
-            )
+        return VStack(spacing: Spacing.sm) {
+            LazyVGrid(columns: columns, spacing: Spacing.sm) {
+                StatTile(
+                    label: "Bedtime",
+                    value: Self.time(insights.averageBedtime),
+                    icon: "moon.fill",
+                    tint: AppColor.accentPrimary,
+                    footnote: String(localized: "Varies by \(Self.minutes(insights.bedtimeSpread))")
+                )
+                StatTile(
+                    label: "Wake time",
+                    value: Self.time(insights.averageWake),
+                    icon: "sunrise.fill",
+                    tint: AppColor.accentPrimary,
+                    footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
+                )
+                if let regularity = insights.regularity {
+                    StatTile(
+                        label: "Regularity",
+                        value: "\(regularity)",
+                        icon: "repeat",
+                        tint: AppColor.accentPrimary,
+                        footnote: String(localized: "Same state 24 h apart, of 100")
+                    )
+                }
+                if let daylight {
+                    StatTile(
+                        label: "Daylight today",
+                        value: Self.minutes(daylight.today),
+                        icon: "sun.max.fill",
+                        tint: AppColor.accentPrimary,
+                        footnote: daylight.weekAverage.map { String(localized: "Week avg \(Self.minutes($0))") }
+                    )
+                }
+            }
+            // Full width under the pair, so two columns never leave one
+            // tile hanging alone on its row.
             StatTile(
                 label: "Sleep debt",
                 value: insights.sleepDebt < 60
@@ -193,20 +222,9 @@ struct SleepInsightsSection: View {
                     : Self.duration(insights.sleepDebt),
                 icon: "hourglass",
                 tint: AppColor.accentPrimary,
-                footnote: String(localized: "vs \(RecoveryScoreEngine.defaultSleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights")
+                footnote: String(localized: "vs \(RecoveryScoreEngine.defaultSleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights"),
+                layout: dynamicTypeSize.isAccessibilitySize ? .stacked : .wide
             )
-            if let wristTemperature {
-                StatTile(
-                    label: "Wrist temp",
-                    value: Self.temperatureDelta(wristTemperature.celsius, unit: unit),
-                    icon: "thermometer.medium",
-                    tint: AppColor.accentPrimary,
-                    footnote: wristTemperature.isLastNight
-                        ? String(localized: "Last night vs your normal")
-                        : String(localized: "Night before last vs your normal")
-                )
-                .transition(.opacity)
-            }
         }
     }
 
@@ -227,13 +245,6 @@ struct SleepInsightsSection: View {
     }
 
     // MARK: - Formatting
-
-    /// Signed, one decimal, in the user's unit: "+0.3 °C", "−0.5 °F".
-    private static func temperatureDelta(_ celsius: Double, unit: MeasurementUnit) -> String {
-        let delta = WristTemperatureEngine.displayDelta(celsius, unit: unit)
-        let number = delta.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
-        return number + (unit == .imperial ? " °F" : " °C")
-    }
 
     private static func duration(_ seconds: TimeInterval) -> String {
         Duration.seconds(seconds.rounded()).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))

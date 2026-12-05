@@ -118,12 +118,15 @@ struct NutritionPage: View {
                     ? String(localized: "Protein \(nutrition.proteinToday) of \(nutrition.proteinTarget) grams")
                     : String(localized: "Protein \(nutrition.proteinToday) grams")
             )
-            StatColumn(
-                value: String(localized: "\(nutrition.mealLoggingStreak)d"),
-                label: String(localized: "Streak"),
-                color: WatchPalette.calories,
-                spoken: String(localized: "Meal streak \(nutrition.mealLoggingStreak) days")
-            )
+            // A broken streak is left out rather than shown as "0d".
+            if nutrition.mealLoggingStreak > 0 {
+                StatColumn(
+                    value: String(localized: "\(nutrition.mealLoggingStreak)d"),
+                    label: String(localized: "Streak"),
+                    color: WatchPalette.calories,
+                    spoken: String(localized: "Meal streak \(nutrition.mealLoggingStreak) days")
+                )
+            }
         }
     }
 

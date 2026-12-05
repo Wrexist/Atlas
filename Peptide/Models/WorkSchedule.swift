@@ -62,8 +62,8 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         case sleep, morning
     }
 
-    /// What Atlas picked up from the last four weeks of sleep, meals and
-    /// workouts. Nil fields didn't have enough data yet.
+    /// What Atlas picked up from the last four weeks of sleep, meals,
+    /// weigh-ins and workouts. Nil fields didn't have enough data yet.
     struct Learned: Codable, Equatable, Sendable {
         /// Sleep the user gets when nothing wakes them: nights before a
         /// day off.
@@ -71,10 +71,57 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         /// Waking to leaving on a workday.
         var morningMinutes: Int?
         /// `DailyReminderKind.rawValue` to the minute it usually happens
-        /// on a workday: breakfast, lunch, dinner and workout.
+        /// on a workday: weigh-in, breakfast, lunch, dinner and workout.
         var workdayTimes: [String: Int]
+        /// The same on a day without work.
+        var dayOffTimes: [String: Int] = [:]
+        /// When the user usually falls asleep before a workday, in minutes
+        /// after the evening's midnight (past 1440 is after midnight).
+        var workBedtime: Int?
+        /// The same before a day off.
+        var offBedtime: Int?
         var nights: Int
         var learnedAt: Date
+
+        init(
+            sleepMinutes: Int?,
+            morningMinutes: Int?,
+            workdayTimes: [String: Int],
+            dayOffTimes: [String: Int] = [:],
+            workBedtime: Int? = nil,
+            offBedtime: Int? = nil,
+            nights: Int,
+            learnedAt: Date
+        ) {
+            self.sleepMinutes = sleepMinutes
+            self.morningMinutes = morningMinutes
+            self.workdayTimes = workdayTimes
+            self.dayOffTimes = dayOffTimes
+            self.workBedtime = workBedtime
+            self.offBedtime = offBedtime
+            self.nights = nights
+            self.learnedAt = learnedAt
+        }
+
+        /// Reads findings saved before days off were learned.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            sleepMinutes = try c.decodeIfPresent(Int.self, forKey: .sleepMinutes)
+            morningMinutes = try c.decodeIfPresent(Int.self, forKey: .morningMinutes)
+            workdayTimes = try c.decode([String: Int].self, forKey: .workdayTimes)
+            dayOffTimes = try c.decodeIfPresent([String: Int].self, forKey: .dayOffTimes) ?? [:]
+            workBedtime = try c.decodeIfPresent(Int.self, forKey: .workBedtime)
+            offBedtime = try c.decodeIfPresent(Int.self, forKey: .offBedtime)
+            nights = try c.decode(Int.self, forKey: .nights)
+            learnedAt = try c.decode(Date.self, forKey: .learnedAt)
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case sleepMinutes, morningMinutes, workdayTimes, dayOffTimes, workBedtime, offBedtime, nights, learnedAt
+        }
+
+        /// Whether any time was found, on either kind of day.
+        var hasTimes: Bool { !workdayTimes.isEmpty || !dayOffTimes.isEmpty }
 
         /// Same findings, whenever and from however many nights.
         func sameFindings(as other: Learned?) -> Bool {
@@ -82,6 +129,9 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             return sleepMinutes == other.sleepMinutes
                 && morningMinutes == other.morningMinutes
                 && workdayTimes == other.workdayTimes
+                && dayOffTimes == other.dayOffTimes
+                && workBedtime == other.workBedtime
+                && offBedtime == other.offBedtime
         }
     }
 
@@ -239,12 +289,20 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     /// Waking to leaving, as the bedtime plans it.
     var morningNeed: Int { isLearned(.morning) ? learned?.morningMinutes ?? morningMinutes : morningMinutes }
 
+    /// When the user usually falls asleep before a workday or a day off,
+    /// once learned and while learning is on.
+    func usualBedtime(beforeWorkday: Bool) -> Int? {
+        guard learns else { return nil }
+        return beforeWorkday ? learned?.workBedtime : learned?.offBedtime
+    }
+
     /// How moves are tuned for `kind`, or for a supplement or habit.
     func tuning(_ kind: DailyReminderKind? = nil) -> WorkScheduleEngine.Tuning {
         WorkScheduleEngine.Tuning(
             buffer: bufferMinutes,
             session: trainingMinutes,
-            preferred: learns ? kind.flatMap { learned?.workdayTimes[$0.rawValue] } : nil
+            preferred: learns ? kind.flatMap { learned?.workdayTimes[$0.rawValue] } : nil,
+            preferredOff: learns ? kind.flatMap { learned?.dayOffTimes[$0.rawValue] } : nil
         )
     }
 }

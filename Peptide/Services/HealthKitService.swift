@@ -40,8 +40,10 @@ final class HealthKitService {
 
     /// Exactly the types the app reads back: HRV and resting heart rate
     /// (Recovery, Biological Age, correlations), VO2 max (Biological Age),
-    /// steps (the home health summary and Biological Age), sleep, and
-    /// sleeping wrist temperature (the Biology sleep card).
+    /// steps (the home health summary and Biological Age), sleep,
+    /// sleeping wrist temperature (the Biology sleep card), and breathing
+    /// rate, blood oxygen and breathing disturbances (Biology's
+    /// last-night vitals), and time in daylight (the sleep card's rhythm).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -53,6 +55,10 @@ final class HealthKitService {
             HKQuantityType(.stepCount),
             HKCategoryType(.sleepAnalysis),
             HKQuantityType(.appleSleepingWristTemperature),
+            HKQuantityType(.respiratoryRate),
+            HKQuantityType(.oxygenSaturation),
+            HKQuantityType(.appleSleepingBreathingDisturbances),
+            HKQuantityType(.timeInDaylight),
         ]
     }
 
@@ -83,7 +89,10 @@ final class HealthKitService {
         biologyReadTypes.union(workoutReadTypes)
     }
 
-    /// The types Today, Biology and the Watch glance re-read on change.
+    /// The types Today, Biology and the Watch glance re-read on change,
+    /// plus the once-a-night vitals that can sync after the sleep itself.
+    /// Not breathing rate or blood oxygen: Apple Watch also measures them
+    /// through the day and would refresh everything for a daytime reading.
     /// Not steps: Today already ticks those, and a walk would refresh
     /// everything every few minutes.
     private var observedSampleTypes: [HKSampleType] {
@@ -91,6 +100,8 @@ final class HealthKitService {
             HKCategoryType(.sleepAnalysis),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKQuantityType(.restingHeartRate),
+            HKQuantityType(.appleSleepingWristTemperature),
+            HKQuantityType(.appleSleepingBreathingDisturbances),
         ]
     }
 
@@ -745,7 +756,7 @@ final class HealthKitService {
 
     /// Apple Watch's nightly wrist temperature readings over the last
     /// `days` days, dated by when each night's sample ended.
-    func sleepingWristTemperatures(days: Int) async -> [WristTemperatureEngine.Reading] {
+    func sleepingWristTemperatures(days: Int) async -> [NightlyVitalsEngine.Reading] {
         guard isAvailable, days > 0 else { return [] }
         let end = Date()
         let start = Calendar.current.date(byAdding: .day, value: -days, to: end) ?? end
@@ -758,10 +769,57 @@ final class HealthKitService {
         )
         do {
             return try await descriptor.result(for: store).map {
-                WristTemperatureEngine.Reading(date: $0.endDate, celsius: $0.quantity.doubleValue(for: .degreeCelsius()))
+                NightlyVitalsEngine.Reading(date: $0.endDate, value: $0.quantity.doubleValue(for: .degreeCelsius()))
             }
         } catch {
             AppLog.healthKit.error("sleepingWristTemperatures failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    // MARK: - Nightly vitals
+
+    /// Every breathing-rate reading (breaths/min) from the last `days` days.
+    func respiratoryRateReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .respiratoryRate, unit: .count().unitDivided(by: .minute()), days: days)
+    }
+
+    /// Every blood-oxygen reading from the last `days` days, in percent
+    /// (Health's fraction × 100).
+    func oxygenSaturationReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .oxygenSaturation, unit: .percent(), days: days)
+            .map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value * 100) }
+    }
+
+    /// Every HRV reading (ms) from the last `days` days, so the nightly
+    /// vitals can keep only the ones taken asleep.
+    func hrvReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), days: days)
+    }
+
+    /// Apple Watch's breathing disturbances per hour, one sample per night.
+    func breathingDisturbanceReadings(days: Int) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .appleSleepingBreathingDisturbances, unit: .count().unitDivided(by: .hour()), days: days)
+    }
+
+    /// Raw samples of one quantity type, dated by when each ended, oldest first.
+    private func readings(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [NightlyVitalsEngine.Reading] {
+        guard isAvailable, days > 0 else { return [] }
+        let end = Date()
+        let start = Calendar.current.date(byAdding: .day, value: -days, to: end) ?? end
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(type),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            )],
+            sortDescriptors: [SortDescriptor(\.endDate)]
+        )
+        do {
+            return try await descriptor.result(for: store).map {
+                NightlyVitalsEngine.Reading(date: $0.endDate, value: $0.quantity.doubleValue(for: unit))
+            }
+        } catch {
+            AppLog.healthKit.error("readings \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
             return []
         }
     }
@@ -847,6 +905,18 @@ final class HealthKitService {
     }
 
     // MARK: - Activity
+
+    /// Minutes in daylight per day that has any, as Apple Watch measures
+    /// it from its ambient light sensor.
+    func dailyDaylightMinutes(days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(
+            type: .timeInDaylight,
+            unit: .minute(),
+            days: days,
+            options: .cumulativeSum,
+            extract: { $0.sumQuantity() }
+        )
+    }
 
     /// Total steps per day that has any, over the past `days`.
     func dailySteps(days: Int) async -> [(date: Date, value: Double)] {

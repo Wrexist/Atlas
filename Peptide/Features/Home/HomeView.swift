@@ -1461,7 +1461,7 @@ struct HomeView: View {
         let now = Date()
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        let next = nextRoutine()
+        let next = nextRoutine(on: tomorrow)
         let routines = ([next].compactMap { $0 } + startableRoutines().filter { $0.id != next?.id })
             .map { CloseDaySheet.Option(id: $0.id, name: $0.name) }
         // A new week starts its count again.
@@ -1477,6 +1477,11 @@ struct HomeView: View {
         ) && WorkScheduleEngine.hasRoomToTrain(on: tomorrow, schedule: work?.planning(.training), calendar: calendar)
         let tomorrowShift = work?.shift(on: tomorrow, calendar: calendar)
         let sleepWork = work?.planning(.bedtime)
+        // What the user usually does before this kind of day, else the
+        // last pick: a full night before work only ever moves it earlier.
+        let usualBedtime = sleepWork.flatMap { work in
+            work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
+        } ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
         return CloseDaySheet(
             closedOn: now,
             routines: routines,
@@ -1486,13 +1491,14 @@ struct HomeView: View {
             defaultBedtime: WorkScheduleEngine.bedtime(
                 before: sleepWork == nil ? nil : tomorrowShift,
                 commute: work?.commuteMinutes ?? 0,
-                latest: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+                latest: usualBedtime,
                 sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
                 morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
-            ) ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+            ) ?? usualBedtime,
             tomorrowShift: tomorrowShift
         ) { close in
             close.save()
+            Task { await BedtimeReminderScheduler.reconcile(close: close) }
             // A rest day picked for tomorrow drops its workout reminder.
             Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
         }
@@ -1506,10 +1512,10 @@ struct HomeView: View {
         close.save()
     }
 
-    /// The routine next in the rotation: the same pick, from the same
+    /// The routine suggested for `day`: the same pick, from the same
     /// cached history, as Train's start button.
-    private func nextRoutine() -> Routine? {
-        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory())
+    private func nextRoutine(on day: Date) -> Routine? {
+        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
     }
 
     private func handleNowAction(_ kind: NowActionEngine.Kind) {
@@ -1544,6 +1550,9 @@ struct HomeView: View {
             closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
         case .bedtime:
             acknowledgeBedtime()
+        case .deloadAhead:
+            // Train carries the same heads-up with the week card.
+            appState.selectedTab = .train
         }
     }
 

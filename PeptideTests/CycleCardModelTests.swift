@@ -36,7 +36,7 @@ final class CycleCardModelTests: XCTestCase {
 
     // MARK: - Masked names and spoken summary (C260, C261)
 
-    private func model(streakIsOverall: Bool = false) -> CycleCardModel {
+    private func model(streakIsOverall: Bool = false, streakDays: Int = 4) -> CycleCardModel {
         CycleCardModel(
             subjectTitle: "BPC-157 + TB-500",
             peptides: [MockPeptides.bpc157],
@@ -45,7 +45,7 @@ final class CycleCardModelTests: XCTestCase {
             cycleTotalDays: 56,
             dosesLogged: 12,
             adherencePercent: 90,
-            currentStreakDays: 4,
+            currentStreakDays: streakDays,
             healthSummary: nil,
             streakIsOverall: streakIsOverall
         )
@@ -64,5 +64,11 @@ final class CycleCardModelTests: XCTestCase {
     func test_streakTitle_perProtocolCard_saysOverall() {
         XCTAssertEqual(model(streakIsOverall: true).streakTitle, String(localized: "Overall streak"))
         XCTAssertEqual(model().streakTitle, String(localized: "Streak"))
+    }
+
+    func test_streakValue_zeroDays_isHidden() {
+        XCTAssertNil(model(streakDays: 0).streakValue)
+        XCTAssertFalse(model(streakDays: 0).spokenSummary(maskCompoundNames: false).contains(String(localized: "Streak")))
+        XCTAssertEqual(model(streakDays: 1).streakValue, String(localized: "1 day"))
     }
 }

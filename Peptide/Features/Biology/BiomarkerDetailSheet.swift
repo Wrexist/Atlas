@@ -351,6 +351,13 @@ struct BiomarkerDetailSheet: View {
     }
     private var chartSecondarySamples: [BiomarkerSnapshot.Sample] { inRange(snapshot.secondarySamples) }
 
+    /// The training period's day 1, marked on the weight chart when the
+    /// range reaches it, so the trend reads against where the period began.
+    private var dayOneDate: Date? {
+        guard biomarker == .weight else { return nil }
+        return ProgramDayEngine.chartMarker(for: dataStore.profile.program, in: rangeDomain, calendar: .current)
+    }
+
     /// Mean of the charted readings in display units. Blood pressure has
     /// none: a systolic-only mean would read as the whole pressure.
     private var chartMean: Double? {
@@ -439,6 +446,17 @@ struct BiomarkerDetailSheet: View {
                     .foregroundStyle(AppColor.textTertiary)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .accessibilityHidden(true)
+            }
+            if let dayOneDate {
+                RuleMark(x: .value("Day 1", dayOneDate, unit: .day))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .annotation(position: .top, alignment: .leading, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        Text("Day 1")
+                            .font(AppFont.scaled(11, weight: .semibold))
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                    .accessibilityLabel(Text("Day 1"))
             }
             if let selectedSample {
                 RuleMark(x: .value("Date", selectedSample.date, unit: .day))

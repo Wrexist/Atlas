@@ -128,20 +128,39 @@ final class NotificationService {
         title: String,
         body: String,
         after seconds: TimeInterval,
-        deeplink: String? = nil
+        deeplink: String? = nil,
+        categoryIdentifier: String? = nil,
+        userInfo: [String: String] = [:]
     ) {
-        let content = oneShotContent(title: title, body: body, deeplink: deeplink)
+        let content = oneShotContent(
+            title: title,
+            body: body,
+            deeplink: deeplink,
+            categoryIdentifier: categoryIdentifier,
+            userInfo: userInfo
+        )
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
         let request = UNNotificationRequest(identifier: "\(adHocIDPrefix)\(id)", content: content, trigger: trigger)
         UNUserNotificationCenter.current().add(request) { _ in /* best effort */ }
     }
 
-    nonisolated static func oneShotContent(title: String, body: String, deeplink: String?) -> UNMutableNotificationContent {
+    /// `categoryIdentifier` gives the alert its lock-screen actions;
+    /// `userInfo` carries what the action needs, such as the fast it ends.
+    nonisolated static func oneShotContent(
+        title: String,
+        body: String,
+        deeplink: String?,
+        categoryIdentifier: String? = nil,
+        userInfo: [String: String] = [:]
+    ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        if let deeplink { content.userInfo = ["deeplink": deeplink] }
+        var info = userInfo
+        if let deeplink { info["deeplink"] = deeplink }
+        if !info.isEmpty { content.userInfo = info }
+        if let categoryIdentifier { content.categoryIdentifier = categoryIdentifier }
         return content
     }
 
@@ -666,7 +685,15 @@ final class NotificationService {
             actions: [habitDone],
             intentIdentifiers: []
         )
-        center.setNotificationCategories(DailyReminderScheduler.categories.union([category, habitCategory]))
+        center.setNotificationCategories(
+            DailyReminderScheduler.categories.union([
+                category,
+                habitCategory,
+                FastingStore.reminderCategory,
+                FridgeReminderScheduler.category,
+                WeeklySummaryNotificationScheduler.category,
+            ])
+        )
     }
 
     /// Replaces the tracked daily-reminder IDs with the set
@@ -720,8 +747,8 @@ final class NotificationService {
 
     /// True for a pending request that the dose scheduler doesn't own:
     /// snoozes, habit / daily / ad-hoc reminders, the trial reminder, the
-    /// Sunday recap, the meal-prep box reminder and the fridge's use-by
-    /// reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
+    /// Sunday recap, the meal-prep box reminder, the fridge's use-by
+    /// reminder, the bedtime reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
     /// `cancelProtocolReminders` so the three can never disagree.
     static func isOwnedByAnotherScheduler(_ identifier: String) -> Bool {
         let prefixes = [Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix, CookingTimers.identifierPrefix]
@@ -730,6 +757,7 @@ final class NotificationService {
             || identifier == WeeklySummaryNotificationScheduler.identifier
             || identifier == PrepBoxReminderScheduler.identifier
             || identifier == FridgeReminderScheduler.identifier
+            || identifier == BedtimeReminderScheduler.identifier
     }
 
     /// Wipes only the protocol-dose reminders, leaving every other

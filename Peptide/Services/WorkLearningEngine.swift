@@ -2,10 +2,10 @@ import Foundation
 
 /// What four weeks of sleep, meals and workouts say about the user's day
 /// around work: how much they sleep when nothing wakes them, how long
-/// they take from waking to leaving, and when they eat and train on a
-/// workday. The work hours plan on it, so a bedtime and a moved
-/// reminder follow the user instead of a guess. Pure, so each finding
-/// is pinned by a test.
+/// they take from waking to leaving, and when they weigh in, eat and
+/// train, on workdays and on days off apart. The work hours plan on it,
+/// so a bedtime and a reminder follow the user instead of a guess.
+/// Pure, so each finding is pinned by a test.
 enum WorkLearningEngine {
     static let windowDays = 28
     /// Fewest nights before a day off for a sleep need of its own.
@@ -13,7 +13,8 @@ enum WorkLearningEngine {
     /// Fewest nights in all to fall back on.
     static let minimumNights = 5
     static let minimumMornings = 3
-    /// Fewest workdays a meal was logged on before its time counts.
+    /// Fewest days of one kind a meal or weigh-in was logged on before
+    /// its time counts.
     static let minimumMealDays = 4
     static let minimumWorkouts = 3
 
@@ -28,22 +29,42 @@ enum WorkLearningEngine {
         nights: [SleepScoreEngine.Night],
         meals: [(date: Date, category: MealCategory)],
         workouts: [Date],
+        weighIns: [Date] = [],
         now: Date,
         calendar: Calendar
     ) -> WorkSchedule.Learned {
         let since = calendar.date(byAdding: .day, value: -windowDays, to: calendar.startOfDay(for: now)) ?? now
-        let recent = nights.filter { $0.end >= since && $0.end <= now }
-        var times = mealTimes(schedule: schedule, meals: meals.filter { $0.date >= since && $0.date <= now }, calendar: calendar)
-        if let workout = workoutTime(schedule: schedule, starts: workouts.filter { $0 >= since && $0 <= now }, calendar: calendar) {
-            times[DailyReminderKind.workout.rawValue] = workout
+        let window = since...now
+        let recent = nights.filter { window.contains($0.end) }
+        let recentMeals = meals.filter { window.contains($0.date) }
+        let recentWorkouts = workouts.filter { window.contains($0) }
+        let recentWeighIns = weighIns.filter { window.contains($0) }
+        func times(workday: Bool) -> [String: Int] {
+            let onDay: (Date) -> Bool = { isWorkday($0, schedule: schedule, calendar: calendar) == workday }
+            var times = mealTimes(meals: recentMeals.filter { onDay($0.date) }, calendar: calendar)
+            times[DailyReminderKind.workout.rawValue] = workoutTime(starts: recentWorkouts.filter(onDay), calendar: calendar)
+            times[DailyReminderKind.weighIn.rawValue] = firstOfDayTime(recentWeighIns.filter(onDay), calendar: calendar)
+            return times
         }
+        let beforeWork = recent.filter { isWorkday($0.end, schedule: schedule, calendar: calendar) }
+        let beforeOff = recent.filter { !isWorkday($0.end, schedule: schedule, calendar: calendar) }
         return WorkSchedule.Learned(
             sleepMinutes: sleepNeed(schedule: schedule, nights: recent, calendar: calendar),
             morningMinutes: morning(schedule: schedule, nights: recent, calendar: calendar),
-            workdayTimes: times,
+            workdayTimes: times(workday: true),
+            dayOffTimes: times(workday: false),
+            workBedtime: bedtime(nights: beforeWork, calendar: calendar),
+            offBedtime: bedtime(nights: beforeOff, calendar: calendar),
             nights: recent.count,
             learnedAt: now
         )
+    }
+
+    /// Whether work takes up part of the day containing `date`: its own
+    /// shift, or last night's running into it. The same test the
+    /// reminders use to pick a workday time.
+    static func isWorkday(_ date: Date, schedule: WorkSchedule, calendar: Calendar) -> Bool {
+        !WorkScheduleEngine.blocks(on: calendar.startOfDay(for: date), schedule: schedule, calendar: calendar).isEmpty
     }
 
     // MARK: - Sleep
@@ -58,6 +79,22 @@ enum WorkLearningEngine {
         else { return nil }
         return clamp(rounded(middle, to: 15), to: sleepRange)
     }
+
+    /// When sleep usually starts, on the evening's clock: 00:30 reads
+    /// as 1470. Sleep that starts in daytime, after a night shift, is no
+    /// bedtime and is left out.
+    static func bedtime(nights: [SleepScoreEngine.Night], calendar: Calendar) -> Int? {
+        let starts = nights.compactMap { night -> Int? in
+            let minute = minuteOfDay(night.start, calendar: calendar)
+            let evening = minute < 12 * 60 ? minute + 24 * 60 : minute
+            return bedtimeRange.contains(evening) ? evening : nil
+        }
+        guard starts.count >= minimumFreeNights, let middle = median(starts) else { return nil }
+        return rounded(middle, to: 15)
+    }
+
+    /// 19:00 to 05:00 on the evening's clock.
+    static let bedtimeRange = (19 * 60)...(29 * 60)
 
     /// Waking to leaving on workday mornings.
     static func morning(schedule: WorkSchedule, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Int? {
@@ -83,38 +120,35 @@ enum WorkLearningEngine {
         calendar.startOfDay(for: night.end)
     }
 
-    // MARK: - Workday times
+    // MARK: - Usual times
 
-    /// The usual minute of each meal on workdays: each day's first log
-    /// of it, the middle of those.
-    static func mealTimes(
-        schedule: WorkSchedule,
-        meals: [(date: Date, category: MealCategory)],
-        calendar: Calendar
-    ) -> [String: Int] {
+    /// The usual minute of each meal on the days given: each day's first
+    /// log of it, the middle of those.
+    static func mealTimes(meals: [(date: Date, category: MealCategory)], calendar: Calendar) -> [String: Int] {
         var result: [String: Int] = [:]
         for kind in DailyReminderKind.allCases {
             guard let category = kind.mealCategory else { continue }
-            let dates = meals.filter { $0.category == category }.map { $0.date }
-            let byDay = Dictionary(grouping: dates) { calendar.startOfDay(for: $0) }
-            let firstPerDay: [Date] = byDay
-                .filter { schedule.shift(on: $0.key, calendar: calendar) != nil }
-                .compactMap { $0.value.min() }
-            guard firstPerDay.count >= minimumMealDays,
-                  let middle = median(firstPerDay.map { minuteOfDay($0, calendar: calendar) })
-            else { continue }
-            result[kind.rawValue] = rounded(middle, to: 5)
+            result[kind.rawValue] = firstOfDayTime(meals.filter { $0.category == category }.map(\.date), calendar: calendar)
         }
         return result
     }
 
-    /// When workouts on workdays usually start.
-    static func workoutTime(schedule: WorkSchedule, starts: [Date], calendar: Calendar) -> Int? {
-        let onWorkdays = starts.filter { schedule.shift(on: calendar.startOfDay(for: $0), calendar: calendar) != nil }
-        guard onWorkdays.count >= minimumWorkouts,
-              let middle = median(onWorkdays.map { minuteOfDay($0, calendar: calendar) })
+    /// When workouts usually start.
+    static func workoutTime(starts: [Date], calendar: Calendar) -> Int? {
+        guard starts.count >= minimumWorkouts,
+              let middle = median(starts.map { minuteOfDay($0, calendar: calendar) })
         else { return nil }
         return rounded(middle, to: 15)
+    }
+
+    /// The middle of each day's earliest time, once there are enough
+    /// days: the usual first meal of a slot, or the first weigh-in.
+    private static func firstOfDayTime(_ dates: [Date], calendar: Calendar) -> Int? {
+        let firstPerDay = Dictionary(grouping: dates) { calendar.startOfDay(for: $0) }.values.compactMap { $0.min() }
+        guard firstPerDay.count >= minimumMealDays,
+              let middle = median(firstPerDay.map { minuteOfDay($0, calendar: calendar) })
+        else { return nil }
+        return rounded(middle, to: 5)
     }
 
     // MARK: - Maths

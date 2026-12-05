@@ -135,7 +135,9 @@ struct HomeMealsSection: View {
                 previousDayCategories: Set(dataStore.mealEntries(for: previousDay).map(\.category)),
                 previousDayName: MealDaySwitcher.inlineTitle(for: previousDay),
                 onCopyFromPreviousDay: { category in copyMeals(from: previousDay, category: category) },
-                onCopyFromAnotherDay: { category in copyRequest = CopyRequest(category: category) }
+                onCopyFromAnotherDay: { category in copyRequest = CopyRequest(category: category) },
+                usual: usualMeals(lacking: Set(dayEntries.map(\.category))),
+                onLogUsual: logUsual
             )
             .scrollReveal()
 
@@ -365,6 +367,34 @@ struct HomeMealsSection: View {
         offerUndo(.deleted(deleted), message: LocalizedStringResource(
             "Deleted \(deleted.entry.name)",
             comment: "Toast after deleting a meal from the diary. The value is the meal's name."
+        ))
+    }
+
+    /// The usual meal of each slot the viewed day lacks, on days up to
+    /// today: a future day can't be logged.
+    private func usualMeals(lacking logged: Set<MealCategory>) -> [MealCategory: TodaysMealsCard.Usual] {
+        guard dayOffset <= 0 else { return [:] }
+        var result: [MealCategory: TodaysMealsCard.Usual] = [:]
+        for category in MealCategory.allCases where !logged.contains(category) {
+            guard let source = dataStore.mealSourceDay(category, for: selectedDay), source.isUsual else { continue }
+            let meals = DailyReminderEngine.meals(category, on: source.day, in: dataStore.profile.mealHistory)
+            guard !meals.isEmpty else { continue }
+            result[category] = TodaysMealsCard.Usual(
+                names: meals.map(\.name).joined(separator: ", "),
+                calories: meals.reduce(0) { $0 + $1.calories }
+            )
+        }
+        return result
+    }
+
+    private func logUsual(_ category: MealCategory) {
+        guard let source = dataStore.mealSourceDay(category, for: selectedDay), source.isUsual else { return }
+        let copies = dataStore.copyMeals(from: source.day, to: selectedDay, category: category)
+        guard !copies.isEmpty else { return }
+        Haptics.success()
+        offerUndo(.logged(copies), message: LocalizedStringResource(
+            "\(category.displayName) logged",
+            comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."
         ))
     }
 

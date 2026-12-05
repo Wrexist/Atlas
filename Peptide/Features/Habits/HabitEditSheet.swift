@@ -176,7 +176,10 @@ struct HabitEditSheet: View {
                 // A times-per-week habit's streaks count weeks, as its
                 // row says; the summary was built from the saved schedule.
                 let inWeeks = editing?.schedule.countsStreakInWeeks == true
-                stat(value: history.summary.currentStreak, label: inWeeks ? "Week streak" : "Streak")
+                // A broken streak is left out, not shown as an empty stat.
+                if history.summary.currentStreak > 0 {
+                    stat(value: history.summary.currentStreak, label: inWeeks ? "Week streak" : "Streak")
+                }
                 stat(value: history.summary.bestStreak, label: inWeeks ? "Best weeks" : "Best")
                 stat(value: history.summary.totalCompletedDays, label: "Days done")
                 Spacer(minLength: 0)

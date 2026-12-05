@@ -166,6 +166,14 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertTrue(first.isDue)
     }
 
+    func test_proteinLeft_isSplitOverTheMealsStillOpen() {
+        let twoLeft = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trainingDay: false, protein: 81)
+        let oneLeft = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, protein: 81)
+
+        XCTAssertTrue(kinds(twoLeft, at(12, 15)).contains(.protein(grams: 81, perMeal: 41)))
+        XCTAssertTrue(kinds(oneLeft, at(17)).contains(.protein(grams: 81)), "one meal left needs no split")
+    }
+
     func test_smallProteinGap_isLeftOut() {
         let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true, protein: 10)
         XCTAssertTrue(kinds(input, at(21)).isEmpty)
@@ -313,6 +321,30 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(late.kind, .bedtime(minute: at(24, 30)))
         XCTAssertTrue(late.isDue)
         XCTAssertNil(late.minute)
+    }
+
+    // MARK: - Planned deload
+
+    func test_deloadAhead_waitsRightBehindTheWorkout() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        input.deloadAheadWeek = 6
+        XCTAssertEqual(kinds(input, at(16)), [
+            .workout(Self.pushA), .deloadAhead(week: 6), .meal(.dinner, box: nil, beforeDose: false),
+        ])
+    }
+
+    func test_deloadAhead_afterTraining_staysAsNextWithoutATime() {
+        var input = doneDay
+        input.deloadAheadWeek = 6
+        let actions = NowActionEngine.actions(input, minute: at(21, 30))
+        XCTAssertEqual(actions.map(\.kind), [.deloadAhead(week: 6)])
+        XCTAssertFalse(actions[0].isDue)
+        XCTAssertNil(actions[0].minute)
+    }
+
+    func test_noDeloadAhead_noRow() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        XCTAssertFalse(kinds(input, at(16)).contains(.deloadAhead(week: 6)))
     }
 
     func test_plannedRoutine_isTheWorkoutShown() {

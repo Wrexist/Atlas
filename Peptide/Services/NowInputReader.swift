@@ -35,8 +35,32 @@ enum NowInputReader {
             tonight: EveningClose.closed(on: now),
             work: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.reminders), calendar: .current),
             trainingWork: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.training), calendar: .current),
-            tuning: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map { ($0, profile.workSchedule?.tuning($0) ?? WorkScheduleEngine.Tuning()) })
+            tuning: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map { kind in
+                let area: WorkSchedule.Area = kind == .workout ? .training : .reminders
+                return (kind, profile.workSchedule?.planning(area)?.tuning(kind) ?? WorkScheduleEngine.Tuning())
+            }),
+            deloadAheadWeek: deloadAheadWeek(dataStore: dataStore, checklist: checklist, now: now)
         ))
+    }
+
+    /// Next week's planned deload, as Train's note reads it, on this
+    /// week's last training day only. The history is read only then.
+    private static func deloadAheadWeek(dataStore: DataStore, checklist: TodayChecklistEngine.State, now: Date) -> Int? {
+        let calendar = Calendar.current
+        guard checklist.isTrainingDay,
+              let plan = dataStore.profile.program,
+              let week = calendar.dateInterval(of: .weekOfYear, for: now)
+        else { return nil }
+        let history = dataStore.finishedWorkoutHistory()
+        guard NowInputEngine.isLastTrainingDay(
+            preferences: dataStore.profile.trainingPreferences,
+            isTrainingDay: checklist.isTrainingDay,
+            trainedToday: checklist.trainedToday,
+            weekTrainedDays: TrainingWeekEngine.trainedDays(history, in: week.start..<week.end, calendar: calendar),
+            now: now,
+            calendar: calendar
+        ) else { return nil }
+        return DeloadEngine.plannedDeloadAhead(plan, history: history, on: now, calendar: calendar)
     }
 
     /// What the input reads from stores that don't bump the DataStore

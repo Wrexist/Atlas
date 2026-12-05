@@ -489,18 +489,27 @@ private struct LearnedFacts: View {
                 if let morning = learned.morningMinutes {
                     fact("sunrise.fill", Text("You leave about \(morning) min after waking on workdays."))
                 }
+                if let bedtime = learned.workBedtime {
+                    fact("moon.fill", Text("You fall asleep around \(WorkScheduleEngine.clock(bedtime)) before workdays."))
+                }
+                if let bedtime = learned.offBedtime {
+                    fact("moon.fill", Text("You fall asleep around \(WorkScheduleEngine.clock(bedtime)) before days off."))
+                }
                 ForEach(DailyReminderKind.allCases) { kind in
                     if let minute = learned.workdayTimes[kind.rawValue] {
                         fact(kind.systemImage, line(kind, clock: WorkScheduleEngine.clock(minute)))
                     }
+                    if let minute = learned.dayOffTimes[kind.rawValue] {
+                        fact(kind.systemImage, dayOffLine(kind, clock: WorkScheduleEngine.clock(minute)))
+                    }
                 }
-                Text("Reminders on workdays move to these times when they are free.")
+                Text("Reminders move to these times when they are free.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Spacing.xxs)
             } else {
-                Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and meals or workouts logged on workdays.")
+                Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -511,7 +520,8 @@ private struct LearnedFacts: View {
     }
 
     private func hasFindings(_ learned: WorkSchedule.Learned) -> Bool {
-        learned.sleepMinutes != nil || learned.morningMinutes != nil || !learned.workdayTimes.isEmpty
+        learned.sleepMinutes != nil || learned.morningMinutes != nil || learned.hasTimes
+            || learned.workBedtime != nil || learned.offBedtime != nil
     }
 
     private func line(_ kind: DailyReminderKind, clock: String) -> Text {
@@ -521,6 +531,16 @@ private struct LearnedFacts: View {
         case .lunch:     Text("Lunch around \(clock) on workdays.")
         case .dinner:    Text("Dinner around \(clock) on workdays.")
         case .workout:   Text("You train around \(clock) on workdays.")
+        }
+    }
+
+    private func dayOffLine(_ kind: DailyReminderKind, clock: String) -> Text {
+        switch kind {
+        case .weighIn:   Text("You weigh in around \(clock) on days off.")
+        case .breakfast: Text("Breakfast around \(clock) on days off.")
+        case .lunch:     Text("Lunch around \(clock) on days off.")
+        case .dinner:    Text("Dinner around \(clock) on days off.")
+        case .workout:   Text("You train around \(clock) on days off.")
         }
     }
 

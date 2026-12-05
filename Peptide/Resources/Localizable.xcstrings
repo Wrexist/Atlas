@@ -141,6 +141,26 @@
         }
       }
     },
+    "%@ was higher than usual. One on its own is often just noise.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ var högre än vanligt. Ett enstaka värde är ofta bara brus."
+          }
+        }
+      }
+    },
+    "%@ was lower than usual. One on its own is often just noise.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ var lägre än vanligt. Ett enstaka värde är ofta bara brus."
+          }
+        }
+      }
+    },
     "%@ ± %@": {
       "localizations": {
         "sv": {
@@ -258,6 +278,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@: %@. Vattenstämpel: Atlas."
+          }
+        }
+      }
+    },
+    "Watermark: Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vattenstämpel: Atlas."
           }
         }
       }
@@ -4855,6 +4885,16 @@
         }
       }
     },
+    "%lld vitals outside your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld värden utanför ditt normala"
+          }
+        }
+      }
+    },
     "%lld week streak": {
       "localizations": {
         "sv": {
@@ -6666,6 +6706,16 @@
         }
       }
     },
+    "About %lld g at each meal left today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %lld g vid varje måltid som är kvar idag"
+          }
+        }
+      }
+    },
     "Add your height and age in Profile to plan calories from a weekly rate": {
       "localizations": {
         "sv": {
@@ -6692,6 +6742,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI och integritet"
+          }
+        }
+      }
+    },
+    "All within your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt inom ditt normala"
           }
         }
       }
@@ -6846,6 +6906,16 @@
         }
       }
     },
+    "Apple Watch vitals against your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitalvärden från Apple Watch mot ditt normala"
+          }
+        }
+      }
+    },
     "Ask Atlas": {
       "localizations": {
         "sv": {
@@ -6892,6 +6962,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga vad som påverkar din biologiska ålder."
+          }
+        }
+      }
+    },
+    "Asks Apple Health for access to your overnight vitals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ber Apple Hälsa om åtkomst till dina vitalvärden från natten"
           }
         }
       }
@@ -7022,6 +7102,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa uppskattade maxlyft per pass, från set med upp till 12 reps. Den streckade linjen är där du började."
+          }
+        }
+      }
+    },
+    "Blood oxygen": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syremättnad"
           }
         }
       }
@@ -7227,6 +7317,16 @@
         }
       }
     },
+    "br/min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "andetag/min"
+          }
+        }
+      }
+    },
     "Break": {
       "localizations": {
         "sv": {
@@ -7257,12 +7357,42 @@
         }
       }
     },
+    "Breakfast around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frukost runt %@ på lediga dagar."
+          }
+        }
+      }
+    },
     "Breakfast around %@ on workdays.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Frukost runt %@ på arbetsdagar."
+          }
+        }
+      }
+    },
+    "Breathing disturbances": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andningsstörningar"
+          }
+        }
+      }
+    },
+    "Breathing rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andningsfrekvens"
           }
         }
       }
@@ -7443,6 +7573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kombinera med Ipamorelin vid samma injektionstillfälle"
+          }
+        }
+      }
+    },
+    "Compared with your last four weeks. Not a diagnosis: if a value stays outside your normal, talk to a doctor.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämfört med dina senaste fyra veckor. Ingen diagnos: om ett värde ligger kvar utanför ditt normala, prata med en läkare."
           }
         }
       }
@@ -7669,6 +7809,16 @@
         }
       }
     },
+    "Daylight today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagsljus i dag"
+          }
+        }
+      }
+    },
     "Days kept this week": {
       "localizations": {
         "sv": {
@@ -7779,6 +7929,16 @@
         }
       }
     },
+    "Dinner around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middag runt %@ på lediga dagar."
+          }
+        }
+      }
+    },
     "Dinner around %@ on workdays.": {
       "localizations": {
         "sv": {
@@ -7815,6 +7975,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drick ett glas vatten"
+          }
+        }
+      }
+    },
+    "Each night is compared with your own. %lld of %lld nights so far.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje natt jämförs med dina egna. %lld av %lld nätter hittills."
           }
         }
       }
@@ -8025,6 +8195,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kväll/före sänggåendet för att stödja melatoninreglering och dygnsrytm"
+          }
+        }
+      }
+    },
+    "Every vital Apple Watch measured sat inside its usual range.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla värden som Apple Watch mätte låg inom sitt vanliga spann."
           }
         }
       }
@@ -8571,6 +8751,16 @@
         }
       }
     },
+    "Learning your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig ditt normala"
+          }
+        }
+      }
+    },
     "Length": {
       "localizations": {
         "sv": {
@@ -8587,6 +8777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låt Atlas lära sig det här"
+          }
+        }
+      }
+    },
+    "Let Atlas read your overnight vitals and time in daylight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt Atlas läsa dina vitalvärden från natten och tid i dagsljus"
           }
         }
       }
@@ -8641,6 +8841,26 @@
         }
       }
     },
+    "Log my usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga det vanliga"
+          }
+        }
+      }
+    },
+    "Log usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga vanliga"
+          }
+        }
+      }
+    },
     "Log Weight": {
       "localizations": {
         "sv": {
@@ -8657,6 +8877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Logga ett värde"
+          }
+        }
+      }
+    },
+    "Log your usual %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga det vanliga till %@"
           }
         }
       }
@@ -8718,6 +8948,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lunch- och tillskottspåminnelser flyttas hit"
+          }
+        }
+      }
+    },
+    "Lunch around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunch runt %@ på lediga dagar."
           }
         }
       }
@@ -8798,6 +9038,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flyttade påminnelser håller så här långt avstånd till jobbet."
+          }
+        }
+      }
+    },
+    "ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ms"
           }
         }
       }
@@ -9113,12 +9363,12 @@
         }
       }
     },
-    "Nothing yet. Atlas needs a few nights of sleep from Apple Health, and meals or workouts logged on workdays.": {
+    "Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inget än. Atlas behöver några nätter sömn från Apple Hälsa, och måltider eller pass loggade på arbetsdagar."
+            "value": "Inget än. Atlas behöver några nätter sömn från Apple Hälsa, och några dagar med måltider, vägningar eller pass."
           }
         }
       }
@@ -9213,6 +9463,16 @@
         }
       }
     },
+    "One vital outside your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett värde utanför ditt normala"
+          }
+        }
+      }
+    },
     "Ones that land at work move to your break, or to before or after the shift": {
       "localizations": {
         "sv": {
@@ -9269,6 +9529,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppnar grafen"
+          }
+        }
+      }
+    },
+    "Or tap Log my usual to log what you usually have.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eller tryck på Logga det vanliga för att logga det du brukar äta."
           }
         }
       }
@@ -9379,6 +9649,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per 100 ml"
+          }
+        }
+      }
+    },
+    "per hour": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per timme"
           }
         }
       }
@@ -9623,12 +9903,22 @@
         }
       }
     },
-    "Reminders on workdays move to these times when they are free.": {
+    "Regularity": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Påminnelser på arbetsdagar flyttas till de här tiderna när de är lediga."
+            "value": "Regelbundenhet"
+          }
+        }
+      }
+    },
+    "Reminders move to these times when they are free.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelser flyttas till de här tiderna när de är lediga."
           }
         }
       }
@@ -9876,6 +10166,16 @@
         }
       }
     },
+    "Same state 24 h apart, of 100": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma läge 24 h senare, av 100"
+          }
+        }
+      }
+    },
     "Saturated fat": {
       "localizations": {
         "sv": {
@@ -9967,12 +10267,42 @@
         }
       }
     },
+    "Several at once can mean a cold coming on, alcohol, a hard late session or a short night. Go easier today if you feel off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flera samtidigt kan betyda en förkylning på gång, alkohol, ett hårt sent pass eller en kort natt. Ta det lugnare i dag om du känner dig sliten."
+          }
+        }
+      }
+    },
     "Shows on Today, Sunday and Monday. Allow notifications for a reminder.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Visas på Idag, söndag och måndag. Tillåt aviseringar för en påminnelse."
+          }
+        }
+      }
+    },
+    "Sleep and rhythm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn och dygnsrytm"
+          }
+        }
+      }
+    },
+    "Sleep score %lld, latest night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng %lld, senaste natten"
           }
         }
       }
@@ -9993,6 +10323,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tryck på en dag för ett extrapass, ett byte eller en ledig dag."
+          }
+        }
+      }
+    },
+    "The night before, against your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natten innan, mot ditt normala"
           }
         }
       }
@@ -10043,6 +10383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Från att du vaknar tills du går"
+          }
+        }
+      }
+    },
+    "Week avg %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckosnitt %@"
           }
         }
       }
@@ -11160,12 +11510,32 @@
         }
       }
     },
+    "You train around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du tränar runt %@ på lediga dagar."
+          }
+        }
+      }
+    },
     "You train around %@ on workdays.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Du tränar runt %@ på arbetsdagar."
+          }
+        }
+      }
+    },
+    "You weigh in around %@ on days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du väger dig runt %@ på lediga dagar."
           }
         }
       }
@@ -11281,6 +11651,16 @@
         }
       }
     },
+    "Your normal %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt normala %@"
+          }
+        }
+      }
+    },
     "Your plan": {
       "localizations": {
         "sv": {
@@ -11297,6 +11677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din sömn, dina måltider och pass från de senaste fyra veckorna"
+          }
+        }
+      }
+    },
+    "Your usual? %@ · %lld kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det vanliga? %@ · %lld kcal"
           }
         }
       }
@@ -34802,16 +35192,6 @@
         }
       }
     },
-    "Same as yesterday": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Samma som igår"
-          }
-        }
-      }
-    },
     "Same as yesterday? %@ · %lld kcal": {
       "localizations": {
         "sv": {
@@ -47751,26 +48131,6 @@
         }
       }
     },
-    "Let Atlas read cardio fitness and wrist temperature from Apple Health": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Låt Atlas läsa konditionsvärde och handledstemperatur från Apple Hälsa"
-          }
-        }
-      }
-    },
-    "Asks Apple Health for access to VO2 max and wrist temperature": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ber Apple Hälsa om åtkomst till VO2 max och handledstemperatur"
-          }
-        }
-      }
-    },
     "Opens an AI chat about today's biology": {
       "localizations": {
         "sv": {
@@ -52083,17 +52443,6 @@
         }
       }
     },
-    "Or tap Same as yesterday to log it again.": {
-      "comment": "Second line of a repeating meal reminder. 'Same as yesterday' is the notification action's title.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eller tryck på Samma som igår för att logga den igen."
-          }
-        }
-      }
-    },
     "Cook step by step": {
       "localizations": {
         "sv": {
@@ -55974,26 +56323,6 @@
         }
       }
     },
-    "Last night vs your normal": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I natt mot ditt normala"
-          }
-        }
-      }
-    },
-    "Night before last vs your normal": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Förrförra natten mot ditt normala"
-          }
-        }
-      }
-    },
     "Add lab results": {
       "localizations": {
         "sv": {
@@ -58656,6 +58985,38 @@
         }
       }
     },
+    "^[%lld day](inflect: true) at the minimum since %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@days@ med minimum sedan %2$@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg dag"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg dagar"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Do the daily check-in": {
       "localizations": {
         "sv": {
@@ -59205,6 +59566,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sortera recept"
+          }
+        }
+      }
+    },
+    "Score": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poäng"
+          }
+        }
+      }
+    },
+    "%@ efficiency": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ effektivitet"
+          }
+        }
+      }
+    },
+    "Bed at %@. Start winding down now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du lägger dig %@. Börja varva ner nu."
+          }
+        }
+      }
+    },
+    "Bedtime in 30 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags om 30 min"
+          }
+        }
+      }
+    },
+    "Open fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna kylskåpet"
+          }
+        }
+      }
+    },
+    "Open summary": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna sammanfattningen"
+          }
+        }
+      }
+    },
+    "Remind me 30 min before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig 30 min innan"
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före lediga dagar."
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före arbetsdagar."
           }
         }
       }

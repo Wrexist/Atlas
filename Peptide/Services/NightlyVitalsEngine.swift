@@ -1,0 +1,169 @@
+import Foundation
+
+/// Last night's vitals from Apple Watch, each against the user's own
+/// normal range: resting heart rate, HRV, breathing rate, blood oxygen,
+/// wrist temperature and breathing disturbances. The idea is Apple's
+/// Vitals app — one value out of range is noise, several at once often
+/// mean illness, alcohol, a hard late session or a bad night — but
+/// computed here, because HealthKit exposes the samples, not Apple's flags.
+///
+/// The range is the median of up to four weeks of earlier nights, plus or
+/// minus twice their spread (median absolute deviation, so one odd night
+/// doesn't widen it) and never narrower than the metric's own noise floor.
+/// Pure value-in / value-out so it tests without HealthKit.
+enum NightlyVitalsEngine {
+
+    enum Metric: String, CaseIterable, Sendable {
+        case restingHeartRate, hrv, respiratoryRate, oxygenSaturation, wristTemperature, breathingDisturbances
+
+        /// The direction that means something. A low resting heart rate or
+        /// a high HRV is good news, and a high blood-oxygen reading is
+        /// just a reading, so only the other side is ever flagged.
+        var concern: Concern {
+            switch self {
+            case .restingHeartRate, .respiratoryRate, .breathingDisturbances: .high
+            case .hrv, .oxygenSaturation: .low
+            case .wristTemperature: .both
+            }
+        }
+
+        /// Half-width the range never goes under. Below it, a sensor's
+        /// night-to-night noise would flag perfectly ordinary nights.
+        func minimumHalfWidth(median: Double) -> Double {
+            switch self {
+            case .restingHeartRate: 3
+            case .hrv: max(5, median * 0.15)
+            case .respiratoryRate: 1
+            case .oxygenSaturation: 2
+            case .wristTemperature: 0.5
+            case .breathingDisturbances: 3
+            }
+        }
+    }
+
+    enum Concern: Sendable { case high, low, both }
+
+    struct Reading: Equatable, Sendable {
+        let date: Date
+        let value: Double
+    }
+
+    enum Status: Equatable, Sendable {
+        case typical, high, low
+        /// Fewer than `minBaselineNights` earlier nights to compare with.
+        case calibrating(nights: Int)
+
+        var isOutOfRange: Bool { self == .high || self == .low }
+    }
+
+    struct Vital: Equatable, Sendable {
+        let metric: Metric
+        let value: Double
+        /// The user's normal range; nil while calibrating.
+        let range: ClosedRange<Double>?
+        /// Median of the earlier nights, for showing a deviation (wrist
+        /// temperature reads as "+0.3 °C", not an absolute).
+        let median: Double?
+        let status: Status
+    }
+
+    struct Summary: Equatable, Sendable {
+        /// Start of the wake-up day the night belongs to.
+        let night: Date
+        /// True for the night that ended this morning.
+        let isLastNight: Bool
+        /// In `Metric.allCases` order; a metric without a reading that
+        /// night is left out.
+        let vitals: [Vital]
+
+        var outOfRange: [Vital] { vitals.filter(\.status.isOutOfRange) }
+        var isCalibrating: Bool {
+            !vitals.isEmpty && vitals.allSatisfy { if case .calibrating = $0.status { true } else { false } }
+        }
+    }
+
+    /// Apple's Vitals app wants about a week of nights before it judges.
+    static let minBaselineNights = 7
+    static let baselineWindowNights = 28
+    /// Days of history to read for a full baseline plus last night.
+    static let readDays = baselineWindowNights + 2
+    /// Spread multiplier: about 95 % of ordinary nights land inside.
+    static let spreadMultiplier = 2.0
+    /// Scales a median absolute deviation to a standard deviation.
+    private static let madScale = 1.4826
+
+    /// The newest night that ended today or yesterday, with every metric
+    /// measured that night judged against the nights before it. Nil when
+    /// no metric has a reading from either night.
+    static func summary(nightly: [Metric: [Date: Double]], now: Date, calendar: Calendar) -> Summary? {
+        let today = calendar.startOfDay(for: now)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return nil }
+        let recentNights = nightly.values.flatMap(\.keys).filter { $0 == today || $0 == yesterday }
+        guard let night = recentNights.max() else { return nil }
+
+        let vitals = Metric.allCases.compactMap { metric -> Vital? in
+            guard let series = nightly[metric], let value = series[night] else { return nil }
+            let earlier = series.filter { $0.key < night }.sorted { $0.key < $1.key }.suffix(baselineWindowNights).map { $0.value }
+            return vital(metric, value: value, baseline: Array(earlier))
+        }
+        guard !vitals.isEmpty else { return nil }
+        return Summary(night: night, isLastNight: night == today, vitals: vitals)
+    }
+
+    /// One value against its baseline nights.
+    static func vital(_ metric: Metric, value: Double, baseline: [Double]) -> Vital {
+        guard baseline.count >= minBaselineNights, let median = median(baseline) else {
+            return Vital(metric: metric, value: value, range: nil, median: nil, status: .calibrating(nights: baseline.count))
+        }
+        let mad = Self.median(baseline.map { abs($0 - median) }) ?? 0
+        let halfWidth = max(spreadMultiplier * mad * madScale, metric.minimumHalfWidth(median: median))
+        let range = (median - halfWidth)...(median + halfWidth)
+        return Vital(metric: metric, value: value, range: range, median: median, status: status(metric, value: value, range: range))
+    }
+
+    /// Averages samples that fall inside a night's sleep, keyed by that
+    /// night's wake-up day. A daytime blood-oxygen spot check or an HRV
+    /// reading during a workout says nothing about the night.
+    static func duringSleep(_ readings: [Reading], nights: [SleepScoreEngine.Night], calendar: Calendar) -> [Date: Double] {
+        var sums: [Date: (total: Double, count: Int)] = [:]
+        for night in nights {
+            let inside = readings.filter { $0.date >= night.start && $0.date <= night.end }
+            guard !inside.isEmpty else { continue }
+            let day = calendar.startOfDay(for: night.end)
+            let previous = sums[day] ?? (0, 0)
+            sums[day] = (previous.total + inside.reduce(0) { $0 + $1.value }, previous.count + inside.count)
+        }
+        return sums.mapValues { $0.total / Double($0.count) }
+    }
+
+    /// One value per wake-up day for metrics Apple Watch writes once per
+    /// night (wrist temperature, breathing disturbances) or once per day
+    /// (resting heart rate), dated by when the sample ended.
+    static func perWakeDay(_ readings: [Reading], calendar: Calendar) -> [Date: Double] {
+        Dictionary(grouping: readings) { calendar.startOfDay(for: $0.date) }
+            .mapValues { $0.reduce(0) { $0 + $1.value } / Double($0.count) }
+    }
+
+    /// A temperature *difference* in the user's unit: Fahrenheit scales
+    /// by 1.8 with no offset.
+    static func displayDelta(_ celsius: Double, unit: MeasurementUnit) -> Double {
+        unit == .imperial ? celsius * 9 / 5 : celsius
+    }
+
+    // MARK: - Private
+
+    private static func status(_ metric: Metric, value: Double, range: ClosedRange<Double>) -> Status {
+        switch metric.concern {
+        case .high: value > range.upperBound ? .high : .typical
+        case .low: value < range.lowerBound ? .low : .typical
+        case .both: value > range.upperBound ? .high : value < range.lowerBound ? .low : .typical
+        }
+    }
+
+    private static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let mid = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+    }
+}

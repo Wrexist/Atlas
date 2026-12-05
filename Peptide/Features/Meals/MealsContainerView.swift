@@ -32,6 +32,7 @@ struct MealsContainerView: View {
     @State private var fridge = FridgeStore.shared
     @State private var showMealPlan = false
     @State private var showCoach = false
+    @State private var showFridge = false
     /// The diary day being viewed, shared by the diary and the recipe shelf.
     @State private var mealDayOffset = 0
     @State private var diaryUndo = DiaryUndoToast()
@@ -87,6 +88,7 @@ struct MealsContainerView: View {
             .navigationTitle("Meals")
             .navigationBarTitleDisplayMode(.large)
             .solidTopScrollEdge()
+            .navigationDestination(isPresented: $showFridge) { FridgeView() }
             #if DEBUG
             .navigationDestination(item: $fixtureRecipe) { RecipeDetailView(recipe: $0) }
             #endif
@@ -121,6 +123,7 @@ struct MealsContainerView: View {
             }
         }
         .onChange(of: appState.todayRequest) { mealDayOffset = 0 }
+        .onChange(of: appState.pendingFridgeOpen, initial: true) { consumePendingFridge() }
         .onReceive(
             NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
                 .receive(on: DispatchQueue.main)
@@ -128,6 +131,12 @@ struct MealsContainerView: View {
             mealDayOffset = 0
             today = Calendar.current.startOfDay(for: .now)
         }
+    }
+
+    private func consumePendingFridge() {
+        guard appState.pendingFridgeOpen else { return }
+        appState.pendingFridgeOpen = false
+        showFridge = true
     }
 
     /// Four tools as a 2×2 grid of short tiles: icon and name on one line,
