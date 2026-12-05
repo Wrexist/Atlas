@@ -907,15 +907,12 @@ final class HealthKitService {
         )
     }
 
-    /// Heart rate drop one minute after a workout (bpm), per day that has one.
-    func dailyHeartRateRecovery(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyQuantity(
-            type: .heartRateRecoveryOneMinute,
-            unit: .count().unitDivided(by: .minute()),
-            days: days,
-            options: .discreteAverage,
-            extract: { $0.averageQuantity() }
-        )
+    /// Every one-minute heart rate drop after a workout (beats), oldest
+    /// first: one sample per workout, so two workouts on a day stay two.
+    /// Health stores these in count units, not count per minute.
+    func heartRateRecoveryDrops(days: Int) async -> [(date: Date, value: Double)] {
+        await readings(type: .heartRateRecoveryOneMinute, unit: .count(), days: days)
+            .map { (date: $0.date, value: $0.value) }
     }
 
     /// Average heart rate while walking (bpm), per day that has one.

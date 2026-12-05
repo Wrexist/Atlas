@@ -111,7 +111,7 @@ struct HeartFitnessSection: View {
         let health = HealthKitService.shared
         let days = HeartFitnessEngine.readDays
         async let vo2 = health.dailyVO2Max(days: days)
-        async let recovery = health.dailyHeartRateRecovery(days: days)
+        async let recovery = health.heartRateRecoveryDrops(days: days)
         async let walking = health.dailyWalkingHeartRate(days: 35)
         return HeartFitnessEngine.summary(
             vo2Max: await vo2,
