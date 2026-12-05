@@ -352,12 +352,12 @@
         }
       }
     },
-    "Asks Apple Health for access to your overnight vitals, daylight and workout effort": {
+    "Asks Apple Health for access to your overnight vitals, daylight, workout effort and moods": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus och ansträngning under pass"
+            "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus, ansträngning under pass och humör"
           }
         }
       }
@@ -452,12 +452,12 @@
         }
       }
     },
-    "Let Atlas read your overnight vitals, time in daylight and workout effort": {
+    "Let Atlas read your overnight vitals, daylight, workout effort and moods": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låt Atlas läsa dina nattliga värden, tid i dagsljus och ansträngning under pass"
+            "value": "Låt Atlas läsa dina nattliga värden, dagsljus, ansträngning under pass och humör"
           }
         }
       }
