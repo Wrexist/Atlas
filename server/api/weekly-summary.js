@@ -11,7 +11,9 @@
  * Payload from the iOS client: `{ aggregate: WeeklyAggregate }`.
  * The aggregate is anonymized — no peptide names, no UUIDs, no raw
  * dates beyond `weekStart`. See `Peptide/Models/WeeklySummary.swift`
- * for the full privacy contract.
+ * for the full privacy contract. `aggregate.body` (optional) carries up
+ * to four structured "your body this week" facts from Apple Health; they
+ * reach the model as short fixed-template lines, never as client text.
  *
  * Returns: `{ text: string, generatedAt: ISOString }`.
  *
@@ -42,6 +44,7 @@ const SYSTEM_PROMPT = [
   "• Use the numbers provided verbatim. Percentages arrive as whole numbers: if pctPercent is 86, say 86 %, not \"strong\" or \"most\".",
   "• Check-in averages (energyAvg, sleepQualityAvg, recoveryAvg, moodAvg, focusAvg) are 1-5 self-ratings, not hours or percentages. sleepQualityAvg is how well the user rated their sleep, not hours slept.",
   "• compositeDelta is the change in the average 1-5 check-in score versus the previous week. Mention it only when it is at least 0.2 either way, and then in words (up or down), never as a raw number. A smaller value, including 0, may mean there was no earlier week to compare with, so say nothing about it.",
+  "• bodyThisWeek, when present, holds up to 4 short lines from Apple Health on how the user's body did this week, each already set against the user's own usual. Mention them in at most two sentences, as information only: never diagnose, never advise, and never call a value good, bad, worrying or healthy. A line marked steady is within ordinary week-to-week variation. A recovery pattern is a pattern in the user's own data, not proof: say \"tended to\" or \"alongside\", never \"caused\".",
   "• Write in the language named after the aggregate.",
   "• Never use emoji.",
   "",
@@ -176,7 +179,85 @@ function sanitiseAggregate(agg) {
     clean.topInsightCategory = agg.topInsightCategory;
   }
 
+  const body = bodyLines(agg.body);
+  if (body) clean.bodyThisWeek = body;
+
   return clean;
+}
+
+// "Your body this week" (see `WeeklyBodyEngine` in the app). The client
+// sends structured facts; each becomes one fixed-template line here, so
+// only allowlisted words and bounded numbers ever reach the prompt.
+const MAX_BODY_FACTS = 4;
+const BODY_DIRECTIONS = new Map([
+  ['up', 'up'],
+  ['down', 'down'],
+  ['steady', 'steady, within ordinary week-to-week variation'],
+]);
+const PATTERN_HABITS = new Map([
+  ['lateMeal', 'a last meal under 3 h before sleep'],
+  ['hardTraining', 'a hard training day'],
+  ['shortSleep', 'a night 45 min or more shorter than usual'],
+]);
+
+function inRange(v, min, max) {
+  const n = asNum(v);
+  return n !== undefined && n >= min && n <= max ? n : undefined;
+}
+
+function hoursMinutes(seconds) {
+  const minutes = Math.round(seconds / 60);
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function patternLine(fact) {
+  const percent = inRange(fact.value, -100, 100);
+  const habit = PATTERN_HABITS.get(fact.factor);
+  if (percent === undefined || !habit || Math.round(percent) === 0) return undefined;
+  const way = percent > 0 ? 'higher' : 'lower';
+  return `Recovery pattern in the user's own recent nights (a pattern, not proof): overnight HRV tended to run ${Math.abs(Math.round(percent))}% ${way} on nights after ${habit}.`;
+}
+
+function bodyLine(fact) {
+  if (!fact || typeof fact !== 'object') return undefined;
+  if (fact.kind === 'recoveryPattern') return patternLine(fact);
+  const direction = BODY_DIRECTIONS.get(fact.direction);
+  if (!direction) return undefined;
+  const pair = (min, max) => {
+    const value = inRange(fact.value, min, max);
+    const reference = inRange(fact.reference, min, max);
+    return value === undefined || reference === undefined ? undefined : [value, reference];
+  };
+  let values;
+  switch (fact.kind) {
+    case 'sleep':
+      if (!(values = pair(0, 86_400))) return undefined;
+      return `Sleep: averaged ${hoursMinutes(values[0])} asleep a night, vs ${hoursMinutes(values[1])} the week before (${direction}).`;
+    case 'hrv':
+      if (!(values = pair(1, 300))) return undefined;
+      return `Overnight HRV: median ${Math.round(values[0])} ms this week vs the user's 28-day normal of ${Math.round(values[1])} ms (${direction}).`;
+    case 'restingHeartRate':
+      if (!(values = pair(20, 250))) return undefined;
+      return `Resting heart rate: median ${Math.round(values[0])} bpm this week vs the user's 28-day normal of ${Math.round(values[1])} bpm (${direction}).`;
+    case 'trainingLoad':
+      if (!(values = pair(0, 100_000))) return undefined;
+      return `Training load (workout minutes × effort 1-10): ${Math.round(values[0])} vs the user's usual week of ${Math.round(values[1])} (${direction}).`;
+    default:
+      return undefined;
+  }
+}
+
+function bodyLines(body) {
+  if (!Array.isArray(body)) return undefined;
+  const kinds = new Set();
+  const lines = [];
+  for (const fact of body.slice(0, MAX_BODY_FACTS)) {
+    const line = bodyLine(fact);
+    if (!line || kinds.has(fact.kind)) continue;
+    kinds.add(fact.kind);
+    lines.push(line);
+  }
+  return lines.length > 0 ? lines : undefined;
 }
 
 // The app ships English and Swedish. The body's `locale` (the app's UI

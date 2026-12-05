@@ -9,7 +9,7 @@ import Foundation
 /// Pure value-in / value-out so it tests without HealthKit.
 enum RecoveryDriversEngine {
 
-    enum Factor: Hashable, CaseIterable, Sendable {
+    enum Factor: String, Hashable, CaseIterable, Codable, Sendable {
         /// The last logged meal came within 3 h of falling asleep.
         case lateMeal
         /// The day before was in the top third of the user's training days;

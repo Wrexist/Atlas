@@ -498,10 +498,20 @@ enum ScreenshotSeedData {
                 hrvDelta: 5
             ),
             kind: .ai,
-            generatedAt: Date()
+            generatedAt: Date(),
+            bodyFacts: demoBodyFacts
         )
 
         return [weekStart: summary]
     }
+
+    /// "Your body this week" under the seeded recap, agreeing with its
+    /// text: HRV 62 ms, up on the user's normal.
+    private static let demoBodyFacts: [WeeklyBodyEngine.Fact] = [
+        .init(kind: .sleep, direction: .up, value: 7 * 3600 + 12 * 60, reference: 6 * 3600 + 48 * 60),
+        .init(kind: .hrv, direction: .up, value: 62, reference: 57),
+        .init(kind: .trainingLoad, direction: .steady, value: 1_280, reference: 1_210),
+        .init(kind: .recoveryPattern, direction: .down, value: -11, reference: nil, factor: .lateMeal),
+    ]
 }
 #endif

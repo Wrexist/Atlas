@@ -11,6 +11,8 @@ import Foundation
 ///   • No body metrics (weight, photos, height)
 ///   • No raw lab values — only "did the user log any this week"
 ///   • No free-text fields (notes, journal entries)
+///   • Apple Health beyond the HRV trend (`body`) only with the
+///     Biology summary consent, and only as compared-to-usual facts
 ///
 /// The proxy logs aggregate counts only; nothing crosses the
 /// network that could be used to reconstruct the user's protocol.
@@ -36,6 +38,11 @@ struct WeeklyAggregate: Codable, Hashable, Sendable {
     /// can re-phrase from the category code + the numeric fields
     /// already present in the aggregate.
     let topInsightCategory: String?
+    /// "Your body this week" facts from `WeeklyBodyEngine`. Set only when
+    /// the user allowed the Biology summary to be shared, which already
+    /// covers these Apple Health readings; nil otherwise, and the facts
+    /// stay on device.
+    var body: [WeeklyBodyEngine.Fact]? = nil
 
     struct Compliance: Codable, Hashable, Sendable {
         let completed: Int
@@ -128,6 +135,10 @@ struct WeeklySummary: Codable, Hashable, Sendable, Identifiable {
     /// served a frozen summary. Optional: summaries cached before this
     /// field existed decode as nil and are treated as stale once.
     var sourceFingerprint: String? = nil
+    /// "Your body this week", computed on device when the summary was
+    /// generated and shown under the recap whatever the server wrote.
+    /// Nil for summaries without Apple Health data or cached before it.
+    var bodyFacts: [WeeklyBodyEngine.Fact]? = nil
 
     enum Kind: String, Codable, Hashable, Sendable {
         /// Sent through the AI proxy and rendered from the model.
