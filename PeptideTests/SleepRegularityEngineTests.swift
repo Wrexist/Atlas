@@ -89,15 +89,15 @@ final class DaylightEngineTests: XCTestCase {
     func test_index_wakeAtShiftingTimes_scoresBelowUnbrokenNights() throws {
         let unbroken = (1...8).map { night(day: $0) }
         // Awake for an hour, at 01:00 on even nights and 04:00 on odd ones.
-        let broken = (1...8).map { day -> SleepScoreEngine.Night in
-            var night = night(day: day)
+        let interrupted = (1...8).map { day -> SleepScoreEngine.Night in
+            var broken = night(day: day)
             let wake = dayZero.addingTimeInterval(Double(day) * 86_400 + (day.isMultiple(of: 2) ? 1 : 4) * 3600)
-            night.awakeSpans = [DateInterval(start: wake, duration: 3600)]
-            return night
+            broken.awakeSpans = [DateInterval(start: wake, duration: 3600)]
+            return broken
         }
 
         let unbrokenIndex = try XCTUnwrap(SleepRegularityEngine.index(nights: unbroken, calendar: utc))
-        let brokenIndex = try XCTUnwrap(SleepRegularityEngine.index(nights: broken, calendar: utc))
+        let brokenIndex = try XCTUnwrap(SleepRegularityEngine.index(nights: interrupted, calendar: utc))
 
         XCTAssertEqual(unbrokenIndex, 100)
         // Two hours of each 24 disagree: 200 × 22/24 − 100.
