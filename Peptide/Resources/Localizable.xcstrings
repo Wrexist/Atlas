@@ -141,6 +141,26 @@
         }
       }
     },
+    "%@ was higher than usual. One on its own is often just noise.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ var högre än vanligt. Ett enstaka värde är ofta bara brus."
+          }
+        }
+      }
+    },
+    "%@ was lower than usual. One on its own is often just noise.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ var lägre än vanligt. Ett enstaka värde är ofta bara brus."
+          }
+        }
+      }
+    },
     "%@ ± %@": {
       "localizations": {
         "sv": {
@@ -4855,6 +4875,16 @@
         }
       }
     },
+    "%lld vitals outside your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld värden utanför ditt normala"
+          }
+        }
+      }
+    },
     "%lld week streak": {
       "localizations": {
         "sv": {
@@ -6696,6 +6726,16 @@
         }
       }
     },
+    "All within your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt inom ditt normala"
+          }
+        }
+      }
+    },
     "Also on": {
       "localizations": {
         "sv": {
@@ -6846,6 +6886,16 @@
         }
       }
     },
+    "Apple Watch vitals against your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitalvärden från Apple Watch mot ditt normala"
+          }
+        }
+      }
+    },
     "Ask Atlas": {
       "localizations": {
         "sv": {
@@ -6892,6 +6942,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga vad som påverkar din biologiska ålder."
+          }
+        }
+      }
+    },
+    "Asks Apple Health for access to your overnight vitals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ber Apple Hälsa om åtkomst till dina vitalvärden från natten"
           }
         }
       }
@@ -7022,6 +7082,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa uppskattade maxlyft per pass, från set med upp till 12 reps. Den streckade linjen är där du började."
+          }
+        }
+      }
+    },
+    "Blood oxygen": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syremättnad"
           }
         }
       }
@@ -7277,6 +7347,36 @@
         }
       }
     },
+    "Breathing disturbances": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andningsstörningar"
+          }
+        }
+      }
+    },
+    "Breathing rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andningsfrekvens"
+          }
+        }
+      }
+    },
+    "breaths/min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "andetag/min"
+          }
+        }
+      }
+    },
     "Build workout": {
       "localizations": {
         "sv": {
@@ -7453,6 +7553,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kombinera med Ipamorelin vid samma injektionstillfälle"
+          }
+        }
+      }
+    },
+    "Compared with your last four weeks. Not a diagnosis: if a value stays outside your normal, talk to a doctor.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämfört med dina senaste fyra veckor. Ingen diagnos: om ett värde ligger kvar utanför ditt normala, prata med en läkare."
           }
         }
       }
@@ -7839,6 +7949,16 @@
         }
       }
     },
+    "Each night is compared with your own. %lld of %lld nights so far.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje natt jämförs med dina egna. %lld av %lld nätter hittills."
+          }
+        }
+      }
+    },
     "Eat a prep box": {
       "localizations": {
         "sv": {
@@ -8045,6 +8165,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kväll/före sänggåendet för att stödja melatoninreglering och dygnsrytm"
+          }
+        }
+      }
+    },
+    "Every vital Apple Watch measured sat inside its usual range.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla värden som Apple Watch mätte låg inom sitt vanliga spann."
           }
         }
       }
@@ -8591,6 +8721,16 @@
         }
       }
     },
+    "Learning your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig ditt normala"
+          }
+        }
+      }
+    },
     "Length": {
       "localizations": {
         "sv": {
@@ -8607,6 +8747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låt Atlas lära sig det här"
+          }
+        }
+      }
+    },
+    "Let Atlas read breathing rate, blood oxygen and the rest of your overnight vitals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt Atlas läsa andningsfrekvens, syremättnad och resten av dina vitalvärden från natten"
           }
         }
       }
@@ -8828,6 +8978,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flyttade påminnelser håller så här långt avstånd till jobbet."
+          }
+        }
+      }
+    },
+    "ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ms"
           }
         }
       }
@@ -9243,6 +9403,16 @@
         }
       }
     },
+    "One vital outside your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett värde utanför ditt normala"
+          }
+        }
+      }
+    },
     "Ones that land at work move to your break, or to before or after the shift": {
       "localizations": {
         "sv": {
@@ -9409,6 +9579,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per 100 ml"
+          }
+        }
+      }
+    },
+    "per hour": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per timme"
           }
         }
       }
@@ -9997,6 +10177,16 @@
         }
       }
     },
+    "Several at once can mean a cold coming on, alcohol, a hard late session or a short night. Go easier today if you feel off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flera samtidigt kan betyda en förkylning på gång, alkohol, ett hårt sent pass eller en kort natt. Ta det lugnare i dag om du känner dig sliten."
+          }
+        }
+      }
+    },
     "Shows on Today, Sunday and Monday. Allow notifications for a reminder.": {
       "localizations": {
         "sv": {
@@ -10023,6 +10213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tryck på en dag för ett extrapass, ett byte eller en ledig dag."
+          }
+        }
+      }
+    },
+    "The night before, against your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natten innan, mot ditt normala"
           }
         }
       }
@@ -11327,6 +11527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Antalet minimidagar minskar aldrig. En gång i månaden täcks en missad dag automatiskt för dina sviter."
+          }
+        }
+      }
+    },
+    "Your normal %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt normala %@"
           }
         }
       }
@@ -47801,26 +48011,6 @@
         }
       }
     },
-    "Let Atlas read cardio fitness and wrist temperature from Apple Health": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Låt Atlas läsa konditionsvärde och handledstemperatur från Apple Hälsa"
-          }
-        }
-      }
-    },
-    "Asks Apple Health for access to VO2 max and wrist temperature": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ber Apple Hälsa om åtkomst till VO2 max och handledstemperatur"
-          }
-        }
-      }
-    },
     "Opens an AI chat about today's biology": {
       "localizations": {
         "sv": {
@@ -56020,26 +56210,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Handledstemp."
-          }
-        }
-      }
-    },
-    "Last night vs your normal": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I natt mot ditt normala"
-          }
-        }
-      }
-    },
-    "Night before last vs your normal": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Förrförra natten mot ditt normala"
           }
         }
       }

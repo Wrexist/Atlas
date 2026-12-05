@@ -1,0 +1,320 @@
+import SwiftUI
+
+/// "Last night" on the Biology tab: Apple Watch's overnight vitals, each
+/// on a bar that shows the user's own normal range and where last night
+/// landed. One plain sentence on top says whether anything stood out, so
+/// a calm morning reads in a glance and a rough one says what moved.
+/// The parent shows it only once `load()` finds a night with a reading.
+struct NightlyVitalsSection: View {
+    let summary: NightlyVitalsEngine.Summary
+    var unit: MeasurementUnit = .metric
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            HomeSectionHeader(
+                title: "Last night",
+                subtitle: summary.isLastNight
+                    ? "Apple Watch vitals against your normal"
+                    : "The night before, against your normal"
+            )
+            GlassCard {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    verdict
+                    VStack(spacing: Spacing.lg) {
+                        ForEach(summary.vitals, id: \.metric) { vital in
+                            VitalRow(vital: vital, unit: unit)
+                        }
+                    }
+                    Text("Compared with your last four weeks. Not a diagnosis: if a value stays outside your normal, talk to a doctor.")
+                        .font(AppFont.scaled(11))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .biologyCardReveal()
+    }
+
+    // MARK: - Verdict
+
+    private var verdict: some View {
+        let outOfRange = summary.outOfRange
+        let calm = outOfRange.isEmpty
+        return HStack(alignment: .top, spacing: Spacing.md) {
+            Image(systemName: calm ? "checkmark.seal.fill" : "exclamationmark.circle.fill")
+                .font(AppFont.scaled(20, weight: .semibold))
+                .foregroundStyle(calm ? AppColor.success : AppColor.warning)
+                .symbolRenderingMode(.hierarchical)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(verdictTitle(outOfRange))
+                    .font(AppFont.scaled(20, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verdictDetail(outOfRange))
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func verdictTitle(_ outOfRange: [NightlyVitalsEngine.Vital]) -> LocalizedStringKey {
+        if summary.isCalibrating { return "Learning your normal" }
+        switch outOfRange.count {
+        case 0: return "All within your normal"
+        case 1: return "One vital outside your normal"
+        default: return "\(outOfRange.count) vitals outside your normal"
+        }
+    }
+
+    private func verdictDetail(_ outOfRange: [NightlyVitalsEngine.Vital]) -> LocalizedStringKey {
+        if summary.isCalibrating {
+            let nights = summary.vitals.map { vital -> Int in
+                if case .calibrating(let count) = vital.status { count } else { 0 }
+            }.max() ?? 0
+            return "Each night is compared with your own. \(nights) of \(NightlyVitalsEngine.minBaselineNights) nights so far."
+        }
+        guard let first = outOfRange.first else {
+            return "Every vital Apple Watch measured sat inside its usual range."
+        }
+        if outOfRange.count == 1 {
+            return first.status == .high
+                ? "\(first.metric.name) was higher than usual. One on its own is often just noise."
+                : "\(first.metric.name) was lower than usual. One on its own is often just noise."
+        }
+        return "Several at once can mean a cold coming on, alcohol, a hard late session or a short night. Go easier today if you feel off."
+    }
+
+    // MARK: - Demo
+
+    /// A calm night with breathing rate a touch high, for the screenshot demo.
+    static let demoSummary = NightlyVitalsEngine.Summary(
+        night: .now,
+        isLastNight: true,
+        vitals: [
+            .init(metric: .restingHeartRate, value: 52, range: 48...56, median: 52, status: .typical),
+            .init(metric: .hrv, value: 61, range: 46...74, median: 60, status: .typical),
+            .init(metric: .respiratoryRate, value: 15.9, range: 13.1...15.3, median: 14.2, status: .high),
+            .init(metric: .oxygenSaturation, value: 96, range: 94...99, median: 96.5, status: .typical),
+            .init(metric: .wristTemperature, value: 35.4, range: 34.7...35.7, median: 35.2, status: .typical),
+            .init(metric: .breathingDisturbances, value: 4.2, range: 0...7.6, median: 4.6, status: .typical),
+        ]
+    )
+
+    // MARK: - Loading
+
+    /// The newest night from Apple Health, or nil when no vital has a
+    /// reading from last night or the one before.
+    static func load(now: Date = .now) async -> NightlyVitalsEngine.Summary? {
+        let health = HealthKitService.shared
+        let days = NightlyVitalsEngine.readDays
+        let calendar = Calendar.current
+        async let segments = health.sleepSegments(nights: days)
+        async let hrv = health.hrvReadings(days: days)
+        async let breathing = health.respiratoryRateReadings(days: days)
+        async let oxygen = health.oxygenSaturationReadings(days: days)
+        async let temperature = health.sleepingWristTemperatures(days: days)
+        async let disturbances = health.breathingDisturbanceReadings(days: days)
+        async let restingHeartRate = health.dailyRestingHeartRate(days: days)
+
+        let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
+        let restingByDay = await restingHeartRate.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
+        let nightly: [NightlyVitalsEngine.Metric: [Date: Double]] = [
+            .restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
+            .hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
+            .respiratoryRate: NightlyVitalsEngine.duringSleep(await breathing, nights: nights, calendar: calendar),
+            .oxygenSaturation: NightlyVitalsEngine.duringSleep(await oxygen, nights: nights, calendar: calendar),
+            .wristTemperature: NightlyVitalsEngine.perWakeDay(await temperature, calendar: calendar),
+            .breathingDisturbances: NightlyVitalsEngine.perWakeDay(await disturbances, calendar: calendar),
+        ]
+        return NightlyVitalsEngine.summary(nightly: nightly, now: now, calendar: calendar)
+    }
+}
+
+// MARK: - Row
+
+/// One vital: its name and value on top, and under them a bar with the
+/// user's normal range as a soft band and last night as a dot.
+private struct VitalRow: View {
+    let vital: NightlyVitalsEngine.Vital
+    let unit: MeasurementUnit
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                Image(systemName: vital.metric.symbol)
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(vital.metric.name)
+                        .font(AppFont.scaled(16, weight: .medium))
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text(rangeText)
+                        .font(AppFont.scaled(13))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                Spacer(minLength: Spacing.sm)
+                Text(VitalFormat.value(vital, unit: unit))
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(vital.status.isOutOfRange ? AppColor.warning : AppColor.textPrimary)
+                    .monospacedDigit()
+            }
+            VitalRangeBar(vital: vital)
+                .frame(height: 10)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var rangeText: String {
+        switch vital.status {
+        case .calibrating:
+            String(localized: "Learning your normal")
+        case .typical, .high, .low:
+            vital.range.map { String(localized: "Your normal \(VitalFormat.range($0, of: vital, unit: unit))") } ?? ""
+        }
+    }
+}
+
+/// The track, the normal band and the dot. The band takes the middle
+/// half of the track so a value just outside it still has room to show.
+private struct VitalRangeBar: View {
+    let vital: NightlyVitalsEngine.Vital
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(AppColor.track)
+                    .frame(height: height * 0.5)
+                if let band = bandFraction {
+                    Capsule()
+                        .fill(AppColor.success.opacity(0.35))
+                        .frame(width: width * (band.upperBound - band.lowerBound), height: height * 0.5)
+                        .offset(x: width * band.lowerBound)
+                }
+                Circle()
+                    .fill(dotColor)
+                    .overlay(Circle().strokeBorder(AppColor.textPrimary.opacity(0.15), lineWidth: 1))
+                    .frame(width: height, height: height)
+                    .offset(x: (width - height) * dotFraction)
+            }
+            .frame(height: height)
+        }
+    }
+
+    private var dotColor: Color {
+        switch vital.status {
+        case .typical: AppColor.success
+        case .high, .low: AppColor.warning
+        case .calibrating: AppColor.textTertiary
+        }
+    }
+
+    /// The range shown is the normal band widened by its own half-width
+    /// on each side, so the band always fills the middle half.
+    private var domain: ClosedRange<Double>? {
+        guard let range = vital.range else { return nil }
+        let half = (range.upperBound - range.lowerBound) / 2
+        return (range.lowerBound - half)...(range.upperBound + half)
+    }
+
+    private var bandFraction: ClosedRange<Double>? {
+        guard let range = vital.range, let domain else { return nil }
+        return fraction(range.lowerBound, in: domain)...fraction(range.upperBound, in: domain)
+    }
+
+    private var dotFraction: Double {
+        guard let domain else { return 0.5 }
+        return fraction(vital.value, in: domain)
+    }
+
+    private func fraction(_ value: Double, in domain: ClosedRange<Double>) -> Double {
+        let span = domain.upperBound - domain.lowerBound
+        guard span > 0 else { return 0.5 }
+        return min(1, max(0, (value - domain.lowerBound) / span))
+    }
+}
+
+// MARK: - Formatting
+
+private enum VitalFormat {
+    static func value(_ vital: NightlyVitalsEngine.Vital, unit: MeasurementUnit) -> String {
+        switch vital.metric {
+        case .wristTemperature:
+            // Only the shift means anything; an absolute wrist reading
+            // differs from person to person.
+            guard let median = vital.median else { return temperature(vital.value, unit: unit) }
+            return signedDelta(vital.value - median, unit: unit)
+        default:
+            return number(vital.value, of: vital.metric) + " " + vital.metric.unitLabel
+        }
+    }
+
+    static func range(_ range: ClosedRange<Double>, of vital: NightlyVitalsEngine.Vital, unit: MeasurementUnit) -> String {
+        if vital.metric == .wristTemperature, let median = vital.median {
+            let half = NightlyVitalsEngine.displayDelta(range.upperBound - median, unit: unit)
+            return "±" + half.formatted(.number.precision(.fractionLength(1))) + (unit == .imperial ? " °F" : " °C")
+        }
+        let lower = max(0, range.lowerBound)
+        let upper = vital.metric == .oxygenSaturation ? min(100, range.upperBound) : range.upperBound
+        return number(lower, of: vital.metric) + "–" + number(upper, of: vital.metric) + " " + vital.metric.unitLabel
+    }
+
+    private static func number(_ value: Double, of metric: NightlyVitalsEngine.Metric) -> String {
+        let digits = metric == .respiratoryRate || metric == .breathingDisturbances ? 1 : 0
+        return value.formatted(.number.precision(.fractionLength(digits)))
+    }
+
+    private static func signedDelta(_ celsius: Double, unit: MeasurementUnit) -> String {
+        let delta = NightlyVitalsEngine.displayDelta(celsius, unit: unit)
+        return delta.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
+            + (unit == .imperial ? " °F" : " °C")
+    }
+
+    private static func temperature(_ celsius: Double, unit: MeasurementUnit) -> String {
+        let value = unit == .imperial ? celsius * 9 / 5 + 32 : celsius
+        return value.formatted(.number.precision(.fractionLength(1))) + (unit == .imperial ? " °F" : " °C")
+    }
+}
+
+extension NightlyVitalsEngine.Metric {
+    var name: String {
+        switch self {
+        case .restingHeartRate: String(localized: "Resting HR")
+        case .hrv: String(localized: "HRV")
+        case .respiratoryRate: String(localized: "Breathing rate")
+        case .oxygenSaturation: String(localized: "Blood oxygen")
+        case .wristTemperature: String(localized: "Wrist temp")
+        case .breathingDisturbances: String(localized: "Breathing disturbances")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .restingHeartRate: "heart.fill"
+        case .hrv: "waveform.path.ecg"
+        case .respiratoryRate: "lungs.fill"
+        case .oxygenSaturation: "drop.fill"
+        case .wristTemperature: "thermometer.medium"
+        case .breathingDisturbances: "wind"
+        }
+    }
+
+    var unitLabel: String {
+        switch self {
+        case .restingHeartRate: String(localized: "bpm")
+        case .hrv: String(localized: "ms")
+        case .respiratoryRate: String(localized: "breaths/min")
+        case .oxygenSaturation: "%"
+        case .wristTemperature: "°C"
+        case .breathingDisturbances: String(localized: "per hour")
+        }
+    }
+}
