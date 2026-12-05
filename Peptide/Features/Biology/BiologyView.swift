@@ -31,6 +31,7 @@ struct BiologyView: View {
     @State private var sleepInsights: SleepInsightsEngine.Insights?
     @State private var nightlyVitals: NightlyVitalsEngine.Summary?
     @State private var daylight: DaylightEngine.Summary?
+    @State private var heartFitness: HeartFitnessEngine.Summary?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -74,6 +75,11 @@ struct BiologyView: View {
 
                     if let nightlyVitals {
                         NightlyVitalsSection(summary: nightlyVitals, unit: dataStore.profile.bodyMetrics.unit)
+                            .transition(.opacity)
+                    }
+
+                    if let heartFitness {
+                        HeartFitnessSection(summary: heartFitness, sex: dataStore.profile.bodyMetrics.sex)
                             .transition(.opacity)
                     }
 
@@ -206,6 +212,10 @@ struct BiologyView: View {
             let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load()
             let vitals = isDemo ? NightlyVitalsSection.demoSummary : await NightlyVitalsSection.load()
             let light = isDemo ? SleepInsightsSection.demoDaylight : await SleepInsightsSection.loadDaylight()
+            let metrics = dataStore.profile.bodyMetrics
+            let heart = isDemo
+                ? HeartFitnessSection.demoSummary
+                : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -213,6 +223,7 @@ struct BiologyView: View {
                 sleepInsights = next
                 nightlyVitals = vitals
                 daylight = light
+                heartFitness = heart
             }
         }
     }

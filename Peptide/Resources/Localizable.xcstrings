@@ -282,6 +282,96 @@
         }
       }
     },
+    "7-day avg, %@ vs before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-dagarssnitt, %@ mot tidigare"
+          }
+        }
+      }
+    },
+    "7-day avg, steady": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-dagarssnitt, stabil"
+          }
+        }
+      }
+    },
+    "Apple Watch, last three months": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch, senaste tre månaderna"
+          }
+        }
+      }
+    },
+    "Drop in 1 min, last %lld workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fall på 1 min, senaste %lld passen"
+          }
+        }
+      }
+    },
+    "Drop in 1 min. Strong recovery": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fall på 1 min. Stark återhämtning"
+          }
+        }
+      }
+    },
+    "Heart and fitness": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hjärta och kondition"
+          }
+        }
+      }
+    },
+    "Recovery after workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtning efter pass"
+          }
+        }
+      }
+    },
+    "VO2 max": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VO2 max"
+          }
+        }
+      }
+    },
+    "Walking heart rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gångpuls"
+          }
+        }
+      }
+    },
     "Watermark: Atlas.": {
       "localizations": {
         "sv": {
