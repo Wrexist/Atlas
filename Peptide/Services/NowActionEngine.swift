@@ -18,7 +18,9 @@ enum NowActionEngine {
         case dose(name: String, entryID: UUID)
         /// Nil plans a workout instead.
         case workout(Routine?)
-        case protein(grams: Int)
+        /// `perMeal` splits what is left over two or more meals still
+        /// open today, so the gram count turns into a portion.
+        case protein(grams: Int, perMeal: Int? = nil)
         case water
         /// The evening's 30-second close: tomorrow's workout, box and bedtime.
         case closeDay
@@ -181,11 +183,13 @@ enum NowActionEngine {
         }
 
         let meals = TodayChecklistEngine.countableMeals.filter(input.countedMeals.contains)
+        var mealsLeft = 0
         for meal in meals where !input.loggedMeals.contains(meal) {
             let planned = meal == .breakfast
                 ? breakfastMinute
                 : input.mealMinutes[meal] ?? defaultMealMinute(meal)
             guard now < windowEnd(meal, planned: planned) else { continue }
+            mealsLeft += 1
             if meal == .lunch, now >= max(eatNowMinute, planned + windowGraceMinutes) {
                 add(.eatNow(box: input.box), planned: nil, dueFrom: 0, sortMinute: -1)
                 continue
@@ -218,7 +222,8 @@ enum NowActionEngine {
         }
 
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
-            add(.protein(grams: grams), planned: nil, dueFrom: proteinDueMinute, sortMinute: proteinDueMinute)
+            let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
+            add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: proteinDueMinute, sortMinute: proteinDueMinute)
         }
 
         if !input.waterDone, now >= afternoonStart {

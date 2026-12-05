@@ -166,6 +166,14 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertTrue(first.isDue)
     }
 
+    func test_proteinLeft_isSplitOverTheMealsStillOpen() {
+        let twoLeft = day(logged: [.breakfast], checkedIn: true, weighedIn: true, trainingDay: false, protein: 81)
+        let oneLeft = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, protein: 81)
+
+        XCTAssertTrue(kinds(twoLeft, at(12, 15)).contains(.protein(grams: 81, perMeal: 41)))
+        XCTAssertTrue(kinds(oneLeft, at(17)).contains(.protein(grams: 81)), "one meal left needs no split")
+    }
+
     func test_smallProteinGap_isLeftOut() {
         let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true, protein: 10)
         XCTAssertTrue(kinds(input, at(21)).isEmpty)
