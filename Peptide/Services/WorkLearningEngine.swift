@@ -102,13 +102,11 @@ enum WorkLearningEngine {
     /// How many a finding needs before it counts: nights for sleep,
     /// mornings, workouts, or days for a meal or weigh-in.
     static func needed(for key: String) -> Int {
-        switch key {
-        case ProgressKey.sleep: minimumNights
-        case ProgressKey.morning: minimumMornings
-        case ProgressKey.workBedtime, ProgressKey.offBedtime: minimumFreeNights
-        case ProgressKey.time(.workout, workday: true), ProgressKey.time(.workout, workday: false): minimumWorkouts
-        default: minimumMealDays
-        }
+        if key == ProgressKey.sleep { return minimumNights }
+        if key == ProgressKey.morning { return minimumMornings }
+        if [ProgressKey.workBedtime, ProgressKey.offBedtime].contains(key) { return minimumFreeNights }
+        let workouts = [true, false].map { ProgressKey.time(.workout, workday: $0) }
+        return workouts.contains(key) ? minimumWorkouts : minimumMealDays
     }
 
     /// Whether work takes up part of the day containing `date`: its own
