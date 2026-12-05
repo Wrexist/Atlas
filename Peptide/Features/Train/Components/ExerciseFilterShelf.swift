@@ -66,7 +66,7 @@ private struct MuscleGroupTile: View {
     let isSelected: Bool
     let action: () -> Void
 
-    private static let figureHeight = Spacing.xxxxl + Spacing.xs
+    private static let figureHeight = Spacing.xxxxl + Spacing.lg
     private static let minWidth = Spacing.xxxxl + Spacing.xxl
 
     var body: some View {

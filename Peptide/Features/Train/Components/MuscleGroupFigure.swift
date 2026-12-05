@@ -6,11 +6,19 @@ import SwiftUI
 /// generic SF Symbol. `nil` is the bare figure, for "All".
 struct MuscleGroupFigure: View {
     let group: MuscleGroup?
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The tint is multiplied onto the grey body, which darkens it; on a
+    /// dark surface the lighter accent keeps the lit region readable.
+    private var tint: Color {
+        colorScheme == .dark ? AppColor.accentLight : AppColor.accentPrimary
+    }
 
     var body: some View {
         MuscleMapView(
             highlights: Self.highlights(for: group),
             orientation: Self.showsBack(group) ? .back : .front,
+            primaryColor: tint,
             identifiesOnTap: false
         )
         .overlay {
@@ -20,7 +28,7 @@ struct MuscleGroupFigure: View {
                     Image(systemName: "heart.fill")
                         .resizable()
                         .scaledToFit()
-                        .foregroundStyle(AppColor.accentPrimary)
+                        .foregroundStyle(tint)
                         .frame(width: geo.size.width * 0.28)
                         .position(x: geo.size.width * 0.5, y: geo.size.height * 0.24)
                 }
