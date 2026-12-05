@@ -57,6 +57,47 @@ final class TrainOverviewSuggestionTests: XCTestCase {
         XCTAssertNil(TrainOverviewView.suggestedRoutine(from: [routine("Draft", empty: true)], history: []))
     }
 
+    // MARK: - The weekday's usual routine
+
+    /// `days` after Wednesday 2026-10-21 12:00 UTC; Monday the 26th is 5.
+    private func day(_ days: Int) -> Date { wednesday.addingTimeInterval(86_400 * Double(days)) }
+
+    func test_suggestedRoutine_legsOnTheLastThreeMondays_suggestsLegsOnMonday() {
+        let push = routine("Push"), pull = routine("Pull"), legs = routine("Legs")
+        let history = [-16, -9, -2].map { finished(day($0), routineID: legs.id) } + [finished(day(3), routineID: push.id)]
+
+        let monday = TrainOverviewView.suggestedRoutine(from: [push, pull, legs], history: history, on: day(5), calendar: calendar)
+        let tuesday = TrainOverviewView.suggestedRoutine(from: [push, pull, legs], history: history, on: day(6), calendar: calendar)
+
+        XCTAssertEqual(monday?.id, legs.id)
+        XCTAssertEqual(tuesday?.id, pull.id, "other weekdays keep the rotation")
+    }
+
+    func test_suggestedRoutine_usualRoutineTrainedYesterday_restsIt() {
+        let push = routine("Push"), legs = routine("Legs")
+        let history = [-16, -9, -2, 4].map { finished(day($0), routineID: legs.id) }
+
+        let monday = TrainOverviewView.suggestedRoutine(from: [push, legs], history: history, on: day(5), calendar: calendar)
+
+        XCTAssertEqual(monday?.id, push.id)
+    }
+
+    func test_usualRoutine_alreadyTrainedToday_isNotSuggestedAgain() {
+        let legs = UUID()
+        let history = [-16, -9, -2, 5].map { (start: day($0), routineID: legs) }
+
+        XCTAssertNil(UsualRoutineEngine.usualRoutine(on: day(5), ready: [legs], history: history, calendar: calendar))
+    }
+
+    func test_usualRoutine_needsThreeMondaysAndMostOfThem() {
+        let legs = UUID(), push = UUID()
+        let twice = [-9, -2].map { (start: day($0), routineID: legs) }
+        let split = [-37, -30, -23].map { (start: day($0), routineID: legs) } + [-16, -9, -2].map { (start: day($0), routineID: push) }
+
+        XCTAssertNil(UsualRoutineEngine.usualRoutine(on: day(5), ready: [legs, push], history: twice, calendar: calendar))
+        XCTAssertNil(UsualRoutineEngine.usualRoutine(on: day(5), ready: [legs, push], history: split, calendar: calendar))
+    }
+
     func test_todaysRoutine_plannedLastNight_winsOverTheRotation() {
         let push = routine("Push"), pull = routine("Pull"), legs = routine("Legs")
         let history = [finished(wednesday, routineID: push.id)]
