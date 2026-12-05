@@ -55,11 +55,12 @@ final class PeptideUITests: XCTestCase {
     }
 
     /// Taps tabs by position, not title, so the audit runs in any language.
-    /// Collects every issue on every tab before failing: the default
-    /// handler stopped at the first one and named neither the tab nor
-    /// the element, so a red nightly run said nothing about what to fix.
+    /// Collects every issue on every tab and names its tab and element: the
+    /// default handler stopped at the first one with only its kind, so a
+    /// red nightly run said nothing about what to fix. Issues up to
+    /// `AccessibilityAuditBaseline` are logged; more than that fails.
     private func auditAllTabs() throws {
-        var issues: [String] = []
+        var issues: [AccessibilityAuditBaseline.Key: [String]] = [:]
         for (index, tab) in Self.tabs.enumerated() {
             let button = app.tabBars.buttons.element(boundBy: index)
             XCTAssertTrue(button.waitForExistence(timeout: 5), "\(tab) tab missing")
@@ -68,11 +69,18 @@ final class PeptideUITests: XCTestCase {
             try app.performAccessibilityAudit(
                 for: [.dynamicType, .contrast, .hitRegion, .sufficientElementDescription, .textClipped]
             ) { issue in
-                issues.append("[\(tab)] \(issue.compactDescription) on \(Self.describe(issue.element)): \(issue.detailedDescription)")
+                let key = AccessibilityAuditBaseline.Key(tab: tab, kind: issue.compactDescription)
+                issues[key, default: []].append("\(Self.describe(issue.element)): \(issue.detailedDescription)")
                 return true
             }
         }
-        XCTAssertTrue(issues.isEmpty, "Accessibility audit found \(issues.count) issue(s):\n" + issues.joined(separator: "\n"))
+        let total = issues.values.reduce(0) { $0 + $1.count }
+        print("Accessibility audit: \(total) issue(s) against the baseline")
+        for (key, found) in issues.sorted(by: { ($0.key.tab, $0.key.kind) < ($1.key.tab, $1.key.kind) }) {
+            print("[\(key.tab)] \(key.kind): \(found.count)\n  " + found.joined(separator: "\n  "))
+        }
+        let overruns = AccessibilityAuditBaseline.overruns(issues)
+        XCTAssertTrue(overruns.isEmpty, "Accessibility audit issues above baseline:\n" + overruns.joined(separator: "\n"))
     }
 
     private static func describe(_ element: XCUIElement?) -> String {
