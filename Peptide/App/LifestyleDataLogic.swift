@@ -515,17 +515,29 @@ enum LifestyleDataLogic {
     /// The most recent entry for each distinct meal name, newest first.
     /// Names compare trimmed and case-insensitively so "Oatmeal" and
     /// "oatmeal " collapse into one row. Blank names are skipped — there's
-    /// nothing to recognise them by.
-    static func recentDistinctMeals(in history: [MealEntry], limit: Int = recentMealLimit) -> [MealEntry] {
+    /// nothing to recognise them by. With a `category`, foods ever logged
+    /// as that meal come first, so breakfast foods lead in the morning.
+    static func recentDistinctMeals(
+        in history: [MealEntry],
+        for category: MealCategory? = nil,
+        limit: Int = recentMealLimit
+    ) -> [MealEntry] {
         var seen: Set<String> = []
+        var inCategory: Set<String> = []
         var recent: [MealEntry] = []
         for entry in history.sorted(by: { $0.date > $1.date }) {
-            let key = entry.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            guard !key.isEmpty, seen.insert(key).inserted else { continue }
-            recent.append(entry)
-            if recent.count >= limit { break }
+            let key = mealKey(entry.name)
+            guard !key.isEmpty else { continue }
+            if entry.category == category { inCategory.insert(key) }
+            if seen.insert(key).inserted { recent.append(entry) }
         }
-        return recent
+        let first = recent.filter { inCategory.contains(mealKey($0.name)) }
+        let rest = recent.filter { !inCategory.contains(mealKey($0.name)) }
+        return Array((first + rest).prefix(limit))
+    }
+
+    private static func mealKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     /// `entry`'s calories and macros multiplied by a portion factor,
