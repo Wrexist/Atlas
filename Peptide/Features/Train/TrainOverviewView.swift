@@ -21,6 +21,8 @@ struct TrainOverviewView: View {
     @Binding var scrollPosition: ScrollPosition
     @Environment(DataStore.self) private var dataStore
     @Environment(\.scenePhase) private var scenePhase
+    /// Optional so the preview, which has none, still runs.
+    @Environment(AppState.self) private var appState: AppState?
     @State private var library = ExerciseLibrary.shared
     /// Finished sessions, newest first, capped like the History list:
     /// the recent row, calendar, period maps and regularity.
@@ -132,6 +134,13 @@ struct TrainOverviewView: View {
         // On the scroll view, not the start buttons: starting the workout
         // hides those buttons, and a sheet attached inside them would be
         // torn down mid-dismissal.
+        // Today's short-workout row asks for the builder; on appear too,
+        // since the tab may mount only now.
+        .onChange(of: appState?.pendingSessionBuilder ?? false, initial: true) { _, pending in
+            guard pending else { return }
+            appState?.pendingSessionBuilder = false
+            showsSessionBuilder = true
+        }
         .sheet(isPresented: $showsSessionBuilder, onDismiss: startBuiltWorkout) {
             SessionBuilderSheet { routine, linksRoutine in builtWorkout = (routine, linksRoutine) }
         }

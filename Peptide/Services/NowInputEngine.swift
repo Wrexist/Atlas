@@ -38,6 +38,8 @@ enum NowInputEngine {
         /// Minute of the day the user woke today, from Health; nil without
         /// a night ending today.
         var wakeMinute: Int?
+        /// Why today's workout should be short and light, if it should.
+        var lighterDay: LighterDayEngine.Reason?
     }
 
     /// The weigh-in and check-in come due this soon after waking.
@@ -81,6 +83,7 @@ enum NowInputEngine {
             workoutActive: sources.workoutActive,
             workoutMinute: minute(.workout),
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,
+            lighterDay: sources.lighterDay,
             proteinRemainingG: sources.proteinTargetG.map { max(0, $0 - sources.proteinEatenG) },
             waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
             openDoses: sources.openDoses,
@@ -135,7 +138,13 @@ enum NowInputEngine {
 
     /// When the user woke on `day`: the end of the night that ended on it.
     static func wake(on day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Date? {
-        nights.last { calendar.isDate($0.end, inSameDayAs: day) }?.end
+        night(endingOn: day, nights: nights, calendar: calendar)?.end
+    }
+
+    /// The night that ended on `day`: its end is the wake, its length
+    /// says whether it was a short one.
+    static func night(endingOn day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> SleepScoreEngine.Night? {
+        nights.last { calendar.isDate($0.end, inSameDayAs: day) }
     }
 
     /// The close whose bedtime row shows now: tonight's, or after

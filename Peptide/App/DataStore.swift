@@ -33,11 +33,15 @@ final class DataStore {
     @ObservationIgnored private var customPeptidesReadable = true
     /// When the work hours last learned from the user's logs.
     @ObservationIgnored private var lastWorkLearning: Date?
-    /// When the user woke today, from Health's sleep; the Now card's
-    /// morning follows a late wake. Moving it re-plans Today and the widget.
-    private(set) var todayWake: Date? {
+    /// The night that ended today, from Health's sleep: the Now card's
+    /// morning follows a late wake, and a short night lightens the
+    /// workout. Moving it re-plans Today and the widget.
+    private(set) var todayNight: SleepScoreEngine.Night? {
         didSet { revision &+= 1 }
     }
+
+    /// When the user woke today.
+    var todayWake: Date? { todayNight?.end }
 
     /// Observable counterpart to the private `cacheVersion`. Views key
     /// `.task(id:)` / `.onChange(of:)` off this to recompute a derived
@@ -3839,9 +3843,9 @@ final class DataStore {
         guard profile.healthConnected else { return }
         let calendar = Calendar.current
         let segments = await HealthKitService.shared.sleepSegments(nights: 1)
-        let wake = NowInputEngine.wake(on: now, nights: SleepScoreEngine.nights(from: segments, calendar: calendar), calendar: calendar)
-        guard wake != todayWake else { return }
-        todayWake = wake
+        let night = NowInputEngine.night(endingOn: now, nights: SleepScoreEngine.nights(from: segments, calendar: calendar), calendar: calendar)
+        guard night != todayNight else { return }
+        todayNight = night
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)
     }
 

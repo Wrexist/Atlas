@@ -1537,7 +1537,12 @@ struct HomeView: View {
             showCheckIn = true
         case .dose(_, let entryID):
             selectedEntry = dataStore.todayEntries.first { $0.id == entryID }
-        case .workout(let shown):
+        case .workout(_, _?):
+            // A lighter day opens the session builder, which offers the
+            // short length itself.
+            appState.pendingSessionBuilder = true
+            appState.selectedTab = .train
+        case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
             // "Plan today's workout", or a routine since deleted or
             // emptied, only opens Train.

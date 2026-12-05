@@ -101,6 +101,9 @@ final class AppState {
     /// Set by `peptidex://quick/<action>` links; `PeptideApp` performs it
     /// through `QuickActionRouter` and clears it.
     var pendingQuickAction: QuickAction?
+    /// Set by Today's short-workout row: the Train tab opens the
+    /// session builder and clears it.
+    var pendingSessionBuilder = false
     /// A glass the home-screen "Log water" shortcut logged; Today shows
     /// its confirmation with Undo and clears it.
     var pendingWaterToast: WaterGlassLog?

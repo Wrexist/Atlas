@@ -170,6 +170,26 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(result.contains(.workout(Self.pushA)))
     }
 
+    func test_lighterDay_plansAShortWorkoutInsteadOfTheRoutine() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        input.lighterDay = .shortSleep
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(nil, lighter: .shortSleep))
+    }
+
+    func test_lighterDay_keepsTheWorkoutsTime() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        input.lighterDay = .lateShift
+        let first = NowActionEngine.actions(input, minute: at(15))[0]
+        XCTAssertEqual(first.minute, at(17))
+        XCTAssertFalse(first.isDue)
+    }
+
+    func test_lighterDayOnRestDay_addsNoWorkout() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false)
+        input.lighterDay = .lowEnergy
+        XCTAssertFalse(kinds(input, at(17)).contains(.workout(nil, lighter: .lowEnergy)))
+    }
+
     // MARK: - Evening
 
     func test_dinnerBeforeProtein() {

@@ -810,7 +810,11 @@ struct SessionBuilderSheet: View {
     // MARK: - Actions
 
     private func load() async {
-        workFit = WorkFit.today(schedule: dataStore.profile.workSchedule?.planning(.training), options: Self.minuteOptions)
+        workFit = WorkFit.today(
+            schedule: dataStore.profile.workSchedule?.planning(.training),
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore),
+            options: Self.minuteOptions
+        )
         await library.load()
         await sessionService.refreshReadiness()
         history = dataStore.finishedWorkoutHistory()
@@ -920,20 +924,37 @@ struct SessionBuilderSheet: View {
         .environment(DataStore(seedSampleData: true))
 }
 
-/// How today's work shortens the session: the time left before the next
-/// shift, or a long shift already worked today.
+/// How today shortens the session: the time left before the next shift,
+/// a long shift already worked today, or a lighter day after a late
+/// shift, a short night or low energy.
 struct WorkFit {
     let minutes: Int
     let reason: Text
 
-    /// The longest of `options` that fits before work starts again, and at
-    /// most the second shortest after a long shift. Nil when work leaves the
-    /// usual length alone.
+    /// The shorter of what work leaves and a lighter day's length. Nil
+    /// when neither changes the usual length.
     static func today(
         schedule: WorkSchedule?,
+        lighterDay: LighterDayEngine.Reason?,
         options: [Int],
         now: Date = Date(),
         calendar: Calendar = .current
+    ) -> WorkFit? {
+        let workFit = work(schedule: schedule, options: options, now: now, calendar: calendar)
+        guard let lighterDay else { return workFit }
+        let light = options.sorted().first { $0 >= LighterDayEngine.sessionMinutes } ?? LighterDayEngine.sessionMinutes
+        if let workFit, workFit.minutes <= light { return workFit }
+        return WorkFit(minutes: light, reason: lighterDay.builderNote(minutes: light))
+    }
+
+    /// The longest of `options` that fits before work starts again, and at
+    /// most the second shortest after a long shift. Nil when work leaves the
+    /// usual length alone.
+    private static func work(
+        schedule: WorkSchedule?,
+        options: [Int],
+        now: Date,
+        calendar: Calendar
     ) -> WorkFit? {
         let blocks = WorkScheduleEngine.blocks(on: now, schedule: schedule, calendar: calendar)
         let minute = NowActionEngine.minuteOfDay(now, calendar: calendar)
@@ -950,5 +971,15 @@ struct WorkFit {
             return WorkFit(minutes: sorted[1], reason: Text("Long shift today, so this one is shorter. Keep the loads easy."))
         }
         return nil
+    }
+}
+
+private extension LighterDayEngine.Reason {
+    func builderNote(minutes: Int) -> Text {
+        switch self {
+        case .lateShift:  Text("Late shift yesterday, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .shortSleep: Text("Short night, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .lowEnergy:  Text("Low energy today, so this one is \(minutes) minutes. Keep the loads easy.")
+        }
     }
 }
