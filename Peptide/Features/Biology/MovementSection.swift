@@ -99,6 +99,9 @@ private struct WeekBars: View {
     let week: [MovementEngine.Day]
     let goal: Double
 
+    /// Slim bars, like the Activity app's: wide capsules read as blobs.
+    private static let barWidth: CGFloat = 12
+
     var body: some View {
         let ceiling = max(goal * 1.25, week.map(\.exerciseMinutes).max() ?? 0)
         VStack(spacing: Spacing.xs) {
@@ -109,7 +112,7 @@ private struct WeekBars: View {
                         ForEach(week, id: \.date) { day in
                             Capsule()
                                 .fill(day.metExerciseGoal ? AppColor.accentPrimary : AppColor.textTertiary.opacity(0.35))
-                                .frame(height: max(4, height * day.exerciseMinutes / ceiling))
+                                .frame(width: Self.barWidth, height: max(Self.barWidth, height * day.exerciseMinutes / ceiling))
                                 .frame(maxWidth: .infinity)
                         }
                     }
@@ -124,9 +127,10 @@ private struct WeekBars: View {
             }
             HStack(spacing: Spacing.sm) {
                 ForEach(week, id: \.date) { day in
+                    let isToday = day.date == week.last?.date
                     Text(day.date.formatted(.dateTime.weekday(.narrow)))
-                        .font(AppFont.scaled(11))
-                        .foregroundStyle(AppColor.textSecondary)
+                        .font(AppFont.scaled(11, weight: isToday ? .semibold : .regular))
+                        .foregroundStyle(isToday ? AppColor.textPrimary : AppColor.textSecondary)
                         .frame(maxWidth: .infinity)
                 }
             }
