@@ -15,6 +15,7 @@ enum ReadinessEngine {
         case hrvBelowBaseline
         case restingHeartRateAboveBaseline
         case shortSleep
+        case vitalsOutsideRange
         case hrvAboveBaseline
         case typical
         case noData
@@ -34,6 +35,9 @@ enum ReadinessEngine {
     static let highRHRRatio = 1.07
     static let shortSleepHours = 6.0
     static let restedSleepHours = 7.0
+    /// Overnight vitals outside their range at once that make a low day.
+    /// One alone is too often a warm bedroom.
+    static let strainSignalsForLow = 2
 
     /// The first deficit found decides the reason; HRV leads because it's
     /// the strongest of the three signals.
@@ -41,12 +45,15 @@ enum ReadinessEngine {
         let hrv = ratio(inputs.recentHRV, to: inputs.baselineHRV)
         let rhr = ratio(inputs.recentRHR, to: inputs.baselineRHR)
         let sleep = inputs.lastSleepHours.flatMap { $0 > 0 ? $0 : nil }
-        if hrv == nil, rhr == nil, sleep == nil { return .unknown }
+        if hrv == nil, rhr == nil, sleep == nil, inputs.strainSignals.isEmpty { return .unknown }
 
         if let hrv, hrv < lowHRVRatio { return Assessment(level: .low, reason: .hrvBelowBaseline) }
         if let rhr, rhr > highRHRRatio { return Assessment(level: .low, reason: .restingHeartRateAboveBaseline) }
         if let sleep, sleep < shortSleepHours { return Assessment(level: .low, reason: .shortSleep) }
-        if let hrv, hrv >= highHRVRatio, (sleep ?? restedSleepHours) >= restedSleepHours {
+        if inputs.strainSignals.count >= strainSignalsForLow {
+            return Assessment(level: .low, reason: .vitalsOutsideRange)
+        }
+        if let hrv, hrv >= highHRVRatio, (sleep ?? restedSleepHours) >= restedSleepHours, inputs.strainSignals.isEmpty {
             return Assessment(level: .ready, reason: .hrvAboveBaseline)
         }
         return Assessment(level: .normal, reason: .typical)

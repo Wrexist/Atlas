@@ -849,6 +849,22 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Today's Recovery sheet with an overnight vital outside its range.
+    func test_captureRecoveryStrain() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            XCTAssertTrue(ring.waitForExistence(timeout: 10))
+            ring.tap()
+            Thread.sleep(forTimeInterval: 1.0)
+            captureScrolled(prefix: "strain-\(appearance)", maxPages: 3)
+            app.terminate()
+        }
+    }
+
     func test_captureSymmetrySheets() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)

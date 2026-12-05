@@ -322,6 +322,9 @@ struct HeroMetricDetailSheet: View {
                 driverRow(.hrv, value: components.hrv)
                 driverRow(.sleep, value: components.sleep)
                 driverRow(.rhr, value: components.rhr)
+                if !components.strainSignals.isEmpty {
+                    strainRow(components.strainSignals)
+                }
                 if let tip = recoveryTip(for: components) {
                     tipCard(tip)
                 }
@@ -418,6 +421,38 @@ struct HeroMetricDetailSheet: View {
             .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Overnight vitals outside the user's range, and what they took off
+    /// the score. Not a button: Biology's Last night card is their home.
+    private func strainRow(_ signals: [NightlyVitalsEngine.Metric]) -> some View {
+        let penalty = min(RecoveryScoreEngine.maxStrainPenalty, RecoveryScoreEngine.strainPenaltyPerSignal * Double(signals.count))
+        return HStack(spacing: Spacing.md) {
+            Image(systemName: "lungs.fill")
+                .font(AppFont.scaled(16, weight: .semibold))
+                .foregroundStyle(AppColor.warning)
+                .frame(width: 40, height: 40)
+                .background { Circle().fill(AppColor.warning.opacity(0.18)) }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Overnight vitals")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("\(signals.map(\.name).formatted(.list(type: .and))) outside your range")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Spacing.sm)
+            Text("−\(Int((penalty * 100).rounded()))%")
+                .font(AppFont.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(AppColor.textSecondary)
+                .monospacedDigit()
+        }
+        .padding(Spacing.md)
+        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
         .accessibilityElement(children: .combine)
     }
 

@@ -59749,6 +59749,36 @@
           }
         }
       }
+    },
+    "Several of last night's vitals were outside your normal range.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flera av nattens värden låg utanför ditt normala spann."
+          }
+        }
+      }
+    },
+    "Overnight vitals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nattvärden"
+          }
+        }
+      }
+    },
+    "%@ outside your range": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ utanför ditt spann"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

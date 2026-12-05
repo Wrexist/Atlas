@@ -77,6 +77,13 @@ enum NightlyVitalsEngine {
         let vitals: [Vital]
 
         var outOfRange: [Vital] { vitals.filter(\.status.isOutOfRange) }
+        /// The out-of-range vitals Recovery doesn't already score (it
+        /// reads HRV and resting heart rate itself), and only for the night
+        /// that ended this morning: yesterday's night says nothing about today.
+        var strainSignals: [Metric] {
+            guard isLastNight else { return [] }
+            return outOfRange.map(\.metric).filter { $0 != .restingHeartRate && $0 != .hrv }
+        }
         var isCalibrating: Bool {
             !vitals.isEmpty && vitals.allSatisfy { if case .calibrating = $0.status { true } else { false } }
         }

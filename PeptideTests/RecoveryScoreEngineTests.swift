@@ -174,4 +174,26 @@ final class RecoveryScoreEngineTests: XCTestCase {
         ))
         XCTAssertEqual(result?.isPartialData, true)
     }
+
+    // MARK: - Overnight vitals
+
+    func test_score_oneVitalOutOfRange_takesFivePercentOff() {
+        let calm = RecoveryScoreEngine.score(inputs: .init(lastSleepHours: 8))
+        let strained = RecoveryScoreEngine.score(inputs: .init(lastSleepHours: 8, strainSignals: [.respiratoryRate]))
+        XCTAssertEqual(calm?.value, 100)
+        XCTAssertEqual(strained?.value, 95)
+        XCTAssertEqual(strained?.components.strainSignals, [.respiratoryRate])
+    }
+
+    func test_score_manyVitalsOutOfRange_capsThePenalty() {
+        let result = RecoveryScoreEngine.score(inputs: .init(
+            lastSleepHours: 8,
+            strainSignals: [.respiratoryRate, .wristTemperature, .oxygenSaturation, .breathingDisturbances]
+        ))
+        XCTAssertEqual(result?.value, 85)
+    }
+
+    func test_score_vitalsAloneWithoutOtherInputs_isNil() {
+        XCTAssertNil(RecoveryScoreEngine.score(inputs: .init(strainSignals: [.respiratoryRate])))
+    }
 }
