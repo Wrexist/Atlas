@@ -50,3 +50,12 @@ from its vitals card. The per-element lists are in the PR #518 job logs.
 4. **Small fixed rows.** The starter routine subtitle on Train
    (`StarterRoutineSuggestions`, 11 pt, `lineLimit(2)`) clips its muscle
    list; the water chips on Meals use `fixedSize()` inside a fixed-width chip.
+
+## Running the audit on a PR
+
+The `run-ui-tests` label runs the whole UI test target, ScreenshotTests
+included, and that no longer fits in the build-check job's 75-minute limit:
+the job is cancelled partway through ScreenshotTests. The audit tests run
+first, so read their result from the job log ("Accessibility audit: N
+issue(s)" and the `PeptideUITests.PeptideUITests` test cases), then remove
+the label so the PR's own checks can finish.
