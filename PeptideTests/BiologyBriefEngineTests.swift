@@ -235,4 +235,15 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(found.contains("not causation"))
         XCTAssertFalse(learning.contains("Recovery patterns"), "Too few nights to say anything")
     }
+
+    func test_brief_noClearPattern_namesOnlyTheComparedHabits() {
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .noClearPattern(baseline: 47, compared: [.lateMeal]))
+        )
+
+        XCTAssertTrue(brief.contains("none of these differed by 5% or more: after a last meal under 3 h before sleep."))
+        XCTAssertTrue(brief.contains("Other habits have too few nights to compare yet."))
+        XCTAssertFalse(brief.contains("hard training day"))
+    }
 }

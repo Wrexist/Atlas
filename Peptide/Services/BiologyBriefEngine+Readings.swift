@@ -154,8 +154,13 @@ extension BiologyBriefEngine {
                 "\(patternName(effect.factor)) \(signedPercent(effect.percent)) (\(signed(effect.deltaMs)) ms; \(effect.withNights) vs \(effect.withoutNights) nights)"
             }
             return prefix + " of \(Int(baseline.rounded())) ms: " + parts.joined(separator: "; ") + "."
-        case .noClearPattern(let baseline):
-            return prefix + " of \(Int(baseline.rounded())) ms: no habit differed by \(Int(RecoveryDriversEngine.meaningfulPercent))% or more."
+        case .noClearPattern(let baseline, let compared):
+            let names = compared.map(patternName).joined(separator: "; ")
+            var line = prefix + " of \(Int(baseline.rounded())) ms: none of these differed by \(Int(RecoveryDriversEngine.meaningfulPercent))% or more: \(names)."
+            if compared.count < RecoveryDriversEngine.Factor.allCases.count {
+                line += " Other habits have too few nights to compare yet."
+            }
+            return line
         case .learning:
             return nil
         }

@@ -60,7 +60,15 @@ final class RecoveryDriversEngineTests: XCTestCase {
         let data = split(with: 8, withHRV: 48, without: 12, withoutHRV: 50)
 
         XCTAssertEqual(result(hrv: data.hrv, exposures: [.lateMeal: data.exposure]),
-                       .noClearPattern(baseline: 50))
+                       .noClearPattern(baseline: 50, compared: [.lateMeal]))
+    }
+
+    func test_oneFactorComparedOneLearning_noClearPatternNamesOnlyTheCompared() {
+        let compared = split(with: 8, withHRV: 49, without: 12, withoutHRV: 50)
+        let learning = split(with: 3, withHRV: 30, without: 12, withoutHRV: 50)
+
+        XCTAssertEqual(result(hrv: compared.hrv, exposures: [.lateMeal: compared.exposure, .shortSleep: learning.exposure]),
+                       .noClearPattern(baseline: 50, compared: [.lateMeal]))
     }
 
     func test_lowerHRVWithFactor_isNegativeEffect() {

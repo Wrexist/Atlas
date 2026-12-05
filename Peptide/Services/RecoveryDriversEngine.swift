@@ -32,8 +32,10 @@ enum RecoveryDriversEngine {
     enum Result: Equatable, Sendable {
         /// Up to `maxEffects`, largest first.
         case patterns([Effect], baseline: Double)
-        /// Every factor with enough nights differed by less than `meaningfulPercent`.
-        case noClearPattern(baseline: Double)
+        /// Every factor with enough nights differed by less than
+        /// `meaningfulPercent`. `compared` lists those factors, in
+        /// `Factor.allCases` order; the rest are still learning.
+        case noClearPattern(baseline: Double, compared: [Factor])
         /// No factor has `minimumNights` on both sides yet; `nights` is the
         /// smaller side of the factor closest to it.
         case learning(nights: Int, needed: Int)
@@ -70,7 +72,7 @@ enum RecoveryDriversEngine {
         }
 
         var closest = 0
-        var compared = false
+        var compared: [Factor] = []
         var effects: [Effect] = []
         for factor in Factor.allCases {
             var withFactor: [Double] = []
@@ -84,7 +86,7 @@ enum RecoveryDriversEngine {
                 closest = max(closest, min(withFactor.count, withoutFactor.count))
                 continue
             }
-            compared = true
+            compared.append(factor)
             let delta = withMedian - withoutMedian
             let percent = delta / baseline * 100
             guard abs(percent) >= meaningfulPercent else { continue }
@@ -92,8 +94,8 @@ enum RecoveryDriversEngine {
                                   withNights: withFactor.count, withoutNights: withoutFactor.count))
         }
 
-        guard compared else { return .learning(nights: closest, needed: minimumNights) }
-        guard !effects.isEmpty else { return .noClearPattern(baseline: baseline) }
+        guard !compared.isEmpty else { return .learning(nights: closest, needed: minimumNights) }
+        guard !effects.isEmpty else { return .noClearPattern(baseline: baseline, compared: compared) }
         let top = effects.sorted { abs($0.percent) > abs($1.percent) }.prefix(maxEffects)
         return .patterns(Array(top), baseline: baseline)
     }
