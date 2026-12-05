@@ -7307,6 +7307,16 @@
         }
       }
     },
+    "br/min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "andetag/min"
+          }
+        }
+      }
+    },
     "Break": {
       "localizations": {
         "sv": {
@@ -7373,16 +7383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Andningsfrekvens"
-          }
-        }
-      }
-    },
-    "breaths/min": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "andetag/min"
           }
         }
       }
