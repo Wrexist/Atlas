@@ -1461,14 +1461,13 @@ final class ScreenshotTests: XCTestCase {
         // isHittable itself fails on an off-screen tile, so judge by frame.
         let row = app.scrollViews.containing(.button, identifier: "muscle-tile-chest").firstMatch
         let screen = app.windows.firstMatch.frame
-        for _ in 0..<6 {
-            if tile.frame.maxX > screen.maxX - 8 {
-                row.swipeLeft()
-            } else if tile.frame.minX < screen.minX + 8 {
-                row.swipeRight()
-            } else {
-                break
-            }
+        // A swipe flings the row past the tile, so drag it by exactly the
+        // distance that centres the tile, a screen-width at most per drag.
+        for _ in 0..<6 where tile.frame.minX < screen.minX + 8 || tile.frame.maxX > screen.maxX - 8 {
+            let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let reach = screen.width * 0.4
+            let end = start.withOffset(CGVector(dx: min(max(screen.midX - tile.frame.midX, -reach), reach), dy: 0))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
             Thread.sleep(forTimeInterval: 0.5)
         }
         tile.tap()
