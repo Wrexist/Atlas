@@ -2,7 +2,7 @@ import Foundation
 
 /// The rest of what the Biology tab shows from Apple Health, so Ask Atlas
 /// can answer "why was my recovery low?" with last night's vitals, sleep,
-/// heart and movement in hand rather than the Biological Age signals alone.
+/// heart, movement and training load in hand rather than the Biological Age signals alone.
 extension BiologyBriefEngine {
 
     struct Readings: Sendable {
@@ -11,6 +11,7 @@ extension BiologyBriefEngine {
         var daylight: DaylightEngine.Summary?
         var heart: HeartFitnessEngine.Summary?
         var movement: MovementEngine.Summary?
+        var trainingLoad: TrainingLoadEngine.Summary?
     }
 
     static func readingLines(_ readings: Readings, unit: MeasurementUnit) -> [String] {
@@ -30,6 +31,9 @@ extension BiologyBriefEngine {
         }
         if let movement = readings.movement {
             lines.append(movementLine(movement))
+        }
+        if let trainingLoad = readings.trainingLoad {
+            lines.append(trainingLoadLine(trainingLoad))
         }
         return lines
     }
@@ -93,6 +97,18 @@ extension BiologyBriefEngine {
         }
         if let today = movement.today {
             line += "; today \(Int(today.exerciseMinutes)) of \(Int(today.exerciseGoal)) exercise minutes, stood \(Int(today.standHours)) of \(Int(today.standGoal)) hours"
+        }
+        return line + "."
+    }
+
+    private static func trainingLoadLine(_ load: TrainingLoadEngine.Summary) -> String {
+        let weeks = load.weeks.map { String(Int($0.load.rounded())) }.joined(separator: ", ")
+        var line = "Training load (workout minutes × effort 1–10), weekly, oldest first, last is this week so far: \(weeks)"
+        if let usual = load.usual { line += "; usual week \(Int(usual.rounded()))" }
+        if load.noRatedEfforts {
+            line += "; no workout has an effort rating, so each counts as a moderate 5"
+        } else if load.estimatedEfforts > 0 {
+            line += "; workouts without an effort rating, counted at the user's average effort: \(load.estimatedEfforts)"
         }
         return line + "."
     }

@@ -23,6 +23,10 @@ final class HealthKitService {
     /// Today, the Watch push, workout readiness and Biology all ask for
     /// last night's vitals at launch; one read of 30 days of samples serves them.
     private var nightlyVitalsCache: (day: Date, loaded: Date, task: Task<NightlyVitalsEngine.Summary?, Never>)?
+    /// Effort scores of workouts that ended over a day ago, by workout:
+    /// Biology reads two months of workouts on every visit, and their
+    /// ratings rarely change once the day is over.
+    private var settledEfforts: [UUID: Double] = [:]
     /// Each observer query fires once as it starts, with nothing new.
     private var observingSince: Date?
     private static let initialFireSeconds: TimeInterval = 2
@@ -46,8 +50,9 @@ final class HealthKitService {
     /// steps (the home health summary and Biological Age), sleep,
     /// sleeping wrist temperature (the Biology sleep card), and breathing
     /// rate, blood oxygen and breathing disturbances (Biology's
-    /// last-night vitals), time in daylight (the sleep card's rhythm), and
-    /// heart rate recovery and walking heart rate (Heart and fitness).
+    /// last-night vitals), time in daylight (the sleep card's rhythm),
+    /// heart rate recovery and walking heart rate (Heart and fitness), and
+    /// workout effort, rated and estimated (Training load).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -66,6 +71,8 @@ final class HealthKitService {
             HKQuantityType(.heartRateRecoveryOneMinute),
             HKQuantityType(.walkingHeartRateAverage),
             HKObjectType.activitySummaryType(),
+            HKQuantityType(.workoutEffortScore),
+            HKQuantityType(.estimatedWorkoutEffortScore),
         ]
     }
 
@@ -917,6 +924,62 @@ final class HealthKitService {
         } catch {
             AppLog.healthKit.error("activity summaries failed: \(error.localizedDescription, privacy: .private)")
             return []
+        }
+    }
+
+    // MARK: - Training load
+
+    /// Every workout in Apple Health since `start`, Atlas's own included,
+    /// with its duration and effort: the user's rating, else the watch's
+    /// estimate.
+    func trainingLoadWorkouts(since start: Date) async -> [TrainingLoadEngine.Workout] {
+        guard isAvailable else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: Date()))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let workouts: [HKWorkout]
+        do {
+            workouts = try await descriptor.result(for: store)
+        } catch {
+            AppLog.healthKit.error("training load workouts failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+        let settledBefore = Date().addingTimeInterval(-86_400)
+        var loads: [TrainingLoadEngine.Workout] = []
+        for workout in workouts {
+            let effort = await effort(for: workout)
+            if let effort, workout.endDate < settledBefore { settledEfforts[workout.uuid] = effort }
+            loads.append(TrainingLoadEngine.Workout(start: workout.startDate, minutes: workout.duration / 60, effort: effort))
+        }
+        return loads
+    }
+
+    /// The user's own rating, else the watch's estimate.
+    private func effort(for workout: HKWorkout) async -> Double? {
+        if let settled = settledEfforts[workout.uuid] { return settled }
+        if let rated = await effortScore(.workoutEffortScore, for: workout) { return rated }
+        return await effortScore(.estimatedWorkoutEffortScore, for: workout)
+    }
+
+    /// The newest effort sample of `type` related to `workout`, on Apple's
+    /// 1–10 scale.
+    private func effortScore(_ type: HKQuantityTypeIdentifier, for workout: HKWorkout) async -> Double? {
+        let unit = HKUnit.appleEffortScore()
+        guard Self.canRead(type, in: unit) else { return nil }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(type),
+                predicate: HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
+            )],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1
+        )
+        do {
+            return try await descriptor.result(for: store).first?.quantity.doubleValue(for: unit)
+        } catch {
+            AppLog.healthKit.error("effort \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
+            return nil
         }
     }
 
