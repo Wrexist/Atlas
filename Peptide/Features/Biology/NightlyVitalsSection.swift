@@ -259,7 +259,8 @@ private enum VitalFormat {
 
     static func range(_ range: ClosedRange<Double>, of vital: NightlyVitalsEngine.Vital, unit: MeasurementUnit) -> String {
         if vital.metric == .wristTemperature, let median = vital.median {
-            let half = NightlyVitalsEngine.displayDelta(range.upperBound - median, unit: unit)
+            let rounded = NightlyVitalsEngine.roundedTemperatureDelta(range.upperBound - median)
+            let half = NightlyVitalsEngine.displayDelta(rounded, unit: unit)
             return "±" + half.formatted(.number.precision(.fractionLength(1))) + (unit == .imperial ? " °F" : " °C")
         }
         let lower = max(0, range.lowerBound)
@@ -272,7 +273,7 @@ private enum VitalFormat {
     }
 
     private static func signedDelta(_ celsius: Double, unit: MeasurementUnit) -> String {
-        let delta = NightlyVitalsEngine.displayDelta(celsius, unit: unit)
+        let delta = NightlyVitalsEngine.displayDelta(NightlyVitalsEngine.roundedTemperatureDelta(celsius), unit: unit)
         return delta.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
             + (unit == .imperial ? " °F" : " °C")
     }

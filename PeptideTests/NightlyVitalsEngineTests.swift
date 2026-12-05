@@ -80,6 +80,17 @@ final class NightlyVitalsEngineTests: XCTestCase {
         XCTAssertEqual(NightlyVitalsEngine.vital(.wristTemperature, value: 34.4, baseline: baseline).status, .low)
     }
 
+    func test_vital_wristTemperature_judgedOnTheShiftAsShown() throws {
+        let baseline = Array(repeating: 35.03, count: 7)
+
+        let edge = NightlyVitalsEngine.vital(.wristTemperature, value: 35.56, baseline: baseline)
+        XCTAssertEqual(edge.status, .typical, "+0.53 shows as +0.5 against ±0.5, so it sits inside")
+        XCTAssertEqual(NightlyVitalsEngine.vital(.wristTemperature, value: 35.6, baseline: baseline).status, .high,
+                       "+0.57 shows as +0.6 against ±0.5")
+        let range = try XCTUnwrap(edge.range)
+        XCTAssertEqual(NightlyVitalsEngine.roundedTemperatureDelta(range.upperBound - 35.03), 0.5, accuracy: 0.0001)
+    }
+
     func test_vital_lowBloodOxygen_isLowButHighIsTypical() {
         let baseline: [Double] = [96, 97, 96, 95, 96, 97, 96]
 

@@ -148,6 +148,9 @@ enum NightlyVitalsEngine {
         }
         let mad = Self.median(baseline.map { abs($0 - median) }) ?? 0
         let halfWidth = max(spreadMultiplier * mad * madScale, metric.minimumHalfWidth(median: median))
+        if metric == .wristTemperature {
+            return wristTemperature(value: value, median: median, halfWidth: halfWidth, nights: baseline.count)
+        }
         let range = outward((median - halfWidth)...(median + halfWidth), digits: metric.displayDigits)
         let shown = rounded(value, digits: metric.displayDigits)
         return Vital(
@@ -158,6 +161,29 @@ enum NightlyVitalsEngine {
             status: status(metric, value: shown, range: range),
             baselineNights: baseline.count
         )
+    }
+
+    /// Wrist temperature is shown as a shift from the median against a ±
+    /// half-width, so it is judged on those two numbers as shown: both
+    /// rounded to 0.1 °C. Fahrenheit is converted from the rounded
+    /// Celsius values, where 0.1 °C apart stays at least 0.1 °F apart, so
+    /// the verdict agrees with the figures in either unit.
+    private static func wristTemperature(value: Double, median: Double, halfWidth: Double, nights: Int) -> Vital {
+        let half = (halfWidth * 10).rounded(.up) / 10
+        let delta = roundedTemperatureDelta(value - median)
+        return Vital(
+            metric: .wristTemperature,
+            value: value,
+            range: (median - half)...(median + half),
+            median: median,
+            status: status(.wristTemperature, value: delta, range: -half...half),
+            baselineNights: nights
+        )
+    }
+
+    /// A wrist-temperature shift (°C) at the precision it is shown with.
+    static func roundedTemperatureDelta(_ celsius: Double) -> Double {
+        rounded(celsius, digits: 1)
     }
 
     /// Averages samples that fall inside a night's sleep, keyed by that
