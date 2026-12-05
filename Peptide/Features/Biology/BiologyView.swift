@@ -34,6 +34,7 @@ struct BiologyView: View {
     @State private var heartFitness: HeartFitnessEngine.Summary?
     @State private var movement: MovementEngine.Summary?
     @State private var trainingLoad: TrainingLoadEngine.Summary?
+    @State private var lateMeal: LateMealSleepEngine.Result?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -97,7 +98,7 @@ struct BiologyView: View {
                     )
 
                     if let sleepInsights {
-                        SleepInsightsSection(insights: sleepInsights, daylight: daylight)
+                        SleepInsightsSection(insights: sleepInsights, daylight: daylight, lateMeal: lateMeal)
                         .transition(.opacity)
                     }
 
@@ -230,6 +231,9 @@ struct BiologyView: View {
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
+            let mealNights = isDemo
+                ? LateMealSleepRow.demoResult
+                : await LateMealSleepRow.load(meals: dataStore.profile.mealHistory)
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -240,6 +244,7 @@ struct BiologyView: View {
                 heartFitness = heart
                 movement = moved
                 trainingLoad = load
+                lateMeal = mealNights
             }
         }
     }
@@ -543,7 +548,8 @@ struct BiologyView: View {
                         daylight: daylight,
                         heart: heartFitness,
                         movement: movement,
-                        trainingLoad: trainingLoad
+                        trainingLoad: trainingLoad,
+                        lateMeal: lateMeal
                     )
                 )
             )

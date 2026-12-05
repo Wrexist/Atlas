@@ -60389,6 +60389,96 @@
           }
         }
       }
+    },
+    "%lld late nights vs %lld other nights, last 4 weeks. A pattern, not proof.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sena kvällar mot %lld andra nätter, senaste 4 veckorna. Ett mönster, inte ett bevis."
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, you slept %@ less": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet sov du %@ kortare"
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, you slept %@ more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet sov du %@ längre"
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, your sleep efficiency was %lld points higher": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet var din sömneffektivitet %lld procentenheter högre"
+          }
+        }
+      }
+    },
+    "After eating within 3 h of bed, your sleep efficiency was %lld points lower": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du åt inom 3 h före sänggåendet var din sömneffektivitet %lld procentenheter lägre"
+          }
+        }
+      }
+    },
+    "Comparing late meals with your sleep: %lld of %lld late nights logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför sena måltider med din sömn: %lld av %lld sena kvällar loggade"
+          }
+        }
+      }
+    },
+    "Comparing late meals with your sleep: %lld of %lld other nights logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför sena måltider med din sömn: %lld av %lld andra kvällar loggade"
+          }
+        }
+      }
+    },
+    "Late meals and your sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sena måltider och din sömn"
+          }
+        }
+      }
+    },
+    "No clear difference between nights after late meals and other nights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen tydlig skillnad mellan nätter efter sena måltider och andra nätter."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
