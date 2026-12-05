@@ -185,15 +185,30 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case FastingStore.endFastAction:
+            let fastID = (response.notification.request.content.userInfo[FastingStore.fastIDKey] as? String)
+                .flatMap(UUID.init(uuidString:))
+            let tappedAt = Date()
+            Task { @MainActor in
+                defer { completionHandler() }
+                guard let fastID else { return }
+                // The Live Activity's End fast path: a fast ended or
+                // replaced since the alert fired is left alone.
+                PendingFastEndStore.enqueue(PendingFastEndStore.Pending(fastId: fastID, endedAt: tappedAt))
+                FastingActivityActionProcessor.drain()
+            }
+            return
+
         default:
             break
         }
 
-        // Deep-link routing for a plain tap on the notification body.
+        // Deep-link routing for a plain tap on the notification body, or
+        // an action that only opens what the notification is about.
         // Local-notification taps never pass through `onOpenURL`, so mirror
         // it: hand the embedded `deeplink` to the same router the widgets
         // and Live Activities use.
-        if action == UNNotificationDefaultActionIdentifier,
+        if Self.routesDeepLink(action),
            let deeplink = response.notification.request.content.userInfo["deeplink"] as? String,
            let url = URL(string: deeplink) {
             Task { @MainActor [appState] in
@@ -230,6 +245,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             // reminder delivered while Atlas is open keeps its actions.
             let workoutOnScreen = isRestEnd && appState.isActiveWorkoutVisible
             completionHandler(workoutOnScreen ? [] : [.banner, .list, .sound])
+        }
+    }
+
+    /// Whether `action` opens the notification's own `deeplink`: a tap on
+    /// the body, or an Open action whose screen the deeplink names.
+    nonisolated static func routesDeepLink(_ action: String) -> Bool {
+        switch action {
+        case UNNotificationDefaultActionIdentifier,
+             FridgeReminderScheduler.openFridgeAction,
+             WeeklySummaryNotificationScheduler.openSummaryAction:
+            true
+        default:
+            false
         }
     }
 

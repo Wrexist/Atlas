@@ -489,6 +489,12 @@ private struct LearnedFacts: View {
                 if let morning = learned.morningMinutes {
                     fact("sunrise.fill", Text("You leave about \(morning) min after waking on workdays."))
                 }
+                if let bedtime = learned.workBedtime {
+                    fact("moon.fill", Text("You fall asleep around \(WorkScheduleEngine.clock(bedtime)) before workdays."))
+                }
+                if let bedtime = learned.offBedtime {
+                    fact("moon.fill", Text("You fall asleep around \(WorkScheduleEngine.clock(bedtime)) before days off."))
+                }
                 ForEach(DailyReminderKind.allCases) { kind in
                     if let minute = learned.workdayTimes[kind.rawValue] {
                         fact(kind.systemImage, line(kind, clock: WorkScheduleEngine.clock(minute)))
@@ -515,6 +521,7 @@ private struct LearnedFacts: View {
 
     private func hasFindings(_ learned: WorkSchedule.Learned) -> Bool {
         learned.sleepMinutes != nil || learned.morningMinutes != nil || learned.hasTimes
+            || learned.workBedtime != nil || learned.offBedtime != nil
     }
 
     private func line(_ kind: DailyReminderKind, clock: String) -> Text {

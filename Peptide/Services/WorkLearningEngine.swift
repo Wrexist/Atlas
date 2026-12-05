@@ -46,11 +46,15 @@ enum WorkLearningEngine {
             times[DailyReminderKind.weighIn.rawValue] = firstOfDayTime(recentWeighIns.filter(onDay), calendar: calendar)
             return times
         }
+        let beforeWork = recent.filter { isWorkday($0.end, schedule: schedule, calendar: calendar) }
+        let beforeOff = recent.filter { !isWorkday($0.end, schedule: schedule, calendar: calendar) }
         return WorkSchedule.Learned(
             sleepMinutes: sleepNeed(schedule: schedule, nights: recent, calendar: calendar),
             morningMinutes: morning(schedule: schedule, nights: recent, calendar: calendar),
             workdayTimes: times(workday: true),
             dayOffTimes: times(workday: false),
+            workBedtime: bedtime(nights: beforeWork, calendar: calendar),
+            offBedtime: bedtime(nights: beforeOff, calendar: calendar),
             nights: recent.count,
             learnedAt: now
         )
@@ -75,6 +79,22 @@ enum WorkLearningEngine {
         else { return nil }
         return clamp(rounded(middle, to: 15), to: sleepRange)
     }
+
+    /// When sleep usually starts, on the evening's clock: 00:30 reads
+    /// as 1470. Sleep that starts in daytime, after a night shift, is no
+    /// bedtime and is left out.
+    static func bedtime(nights: [SleepScoreEngine.Night], calendar: Calendar) -> Int? {
+        let starts = nights.compactMap { night -> Int? in
+            let minute = minuteOfDay(night.start, calendar: calendar)
+            let evening = minute < 12 * 60 ? minute + 24 * 60 : minute
+            return bedtimeRange.contains(evening) ? evening : nil
+        }
+        guard starts.count >= minimumFreeNights, let middle = median(starts) else { return nil }
+        return rounded(middle, to: 15)
+    }
+
+    /// 19:00 to 05:00 on the evening's clock.
+    static let bedtimeRange = (19 * 60)...(29 * 60)
 
     /// Waking to leaving on workday mornings.
     static func morning(schedule: WorkSchedule, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Int? {

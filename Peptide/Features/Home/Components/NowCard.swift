@@ -178,6 +178,8 @@ extension NowActionEngine.Kind {
             String(localized: "Close the day", comment: "Today Now card — the evening's 30-second plan for tomorrow")
         case .bedtime:
             String(localized: "Time to wind down", comment: "Today Now card — tonight's bedtime is near")
+        case .deloadAhead:
+            String(localized: "Deload week next week", comment: "Train tab note the week before a planned deload")
         }
     }
 
@@ -203,6 +205,8 @@ extension NowActionEngine.Kind {
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
         case .bedtime:
             String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
+        case .deloadAhead(let week):
+            String(localized: "Week \(week) of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
         default:
             nil
         }
@@ -223,6 +227,7 @@ extension NowActionEngine.Kind {
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"
         case .bedtime:                  "bed.double.fill"
+        case .deloadAhead:              "leaf.fill"
         }
     }
 }

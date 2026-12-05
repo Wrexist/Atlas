@@ -1477,6 +1477,11 @@ struct HomeView: View {
         ) && WorkScheduleEngine.hasRoomToTrain(on: tomorrow, schedule: work?.planning(.training), calendar: calendar)
         let tomorrowShift = work?.shift(on: tomorrow, calendar: calendar)
         let sleepWork = work?.planning(.bedtime)
+        // What the user usually does before this kind of day, else the
+        // last pick: a full night before work only ever moves it earlier.
+        let usualBedtime = sleepWork.flatMap { work in
+            work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
+        } ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
         return CloseDaySheet(
             closedOn: now,
             routines: routines,
@@ -1486,13 +1491,14 @@ struct HomeView: View {
             defaultBedtime: WorkScheduleEngine.bedtime(
                 before: sleepWork == nil ? nil : tomorrowShift,
                 commute: work?.commuteMinutes ?? 0,
-                latest: EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+                latest: usualBedtime,
                 sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
                 morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
-            ) ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime,
+            ) ?? usualBedtime,
             tomorrowShift: tomorrowShift
         ) { close in
             close.save()
+            Task { await BedtimeReminderScheduler.reconcile(close: close) }
             // A rest day picked for tomorrow drops its workout reminder.
             Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
         }
@@ -1544,6 +1550,9 @@ struct HomeView: View {
             closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
         case .bedtime:
             acknowledgeBedtime()
+        case .deloadAhead:
+            // Train carries the same heads-up with the week card.
+            appState.selectedTab = .train
         }
     }
 

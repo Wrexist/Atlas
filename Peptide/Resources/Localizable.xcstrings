@@ -59579,6 +59579,76 @@
           }
         }
       }
+    },
+    "Bed at %@. Start winding down now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du lägger dig %@. Börja varva ner nu."
+          }
+        }
+      }
+    },
+    "Bedtime in 30 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags om 30 min"
+          }
+        }
+      }
+    },
+    "Open fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna kylskåpet"
+          }
+        }
+      }
+    },
+    "Open summary": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna sammanfattningen"
+          }
+        }
+      }
+    },
+    "Remind me 30 min before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig 30 min innan"
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before days off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före lediga dagar."
+          }
+        }
+      }
+    },
+    "You fall asleep around %@ before workdays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du somnar runt %@ före arbetsdagar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

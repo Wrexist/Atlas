@@ -25,6 +25,10 @@ enum NowActionEngine {
         /// Tonight's bedtime from the close; the minute is past midnight's
         /// 1440 when it's after midnight.
         case bedtime(minute: Int)
+        /// Next week is the training period's planned deload, the program
+        /// week given. Shown on this week's last training day, so the
+        /// lighter week doesn't first appear mid-workout on Monday.
+        case deloadAhead(week: Int)
 
         /// Breaks ties between actions at the same minute.
         fileprivate var rank: Int {
@@ -40,6 +44,7 @@ enum NowActionEngine {
             case .water:         8
             case .closeDay:      9
             case .bedtime:       10
+            case .deloadAhead:   11
             }
         }
     }
@@ -96,6 +101,9 @@ enum NowActionEngine {
         var needsClose = false
         /// Tonight's bedtime from the close, unless already tapped away.
         var bedtimeMinute: Int?
+        /// Next week's planned deload week, set only on this week's last
+        /// training day.
+        var deloadAheadWeek: Int?
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -202,6 +210,11 @@ enum NowActionEngine {
                 planned: input.workoutMinute,
                 dueFrom: input.workoutMinute - workoutLeadMinutes
             )
+        }
+
+        // A heads-up, never due: it waits behind the workout, trained or not.
+        if let week = input.deloadAheadWeek {
+            add(.deloadAhead(week: week), planned: nil, dueFrom: .max, sortMinute: input.workoutMinute)
         }
 
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {

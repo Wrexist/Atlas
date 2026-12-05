@@ -29,6 +29,21 @@ final class NotificationServiceTests: XCTestCase {
     func test_oneShotContent_withoutDeeplink_hasNoUserInfo() {
         let content = NotificationService.oneShotContent(title: "Rest's up", body: "", deeplink: nil)
         XCTAssertTrue(content.userInfo.isEmpty)
+        XCTAssertTrue(content.categoryIdentifier.isEmpty)
+    }
+
+    func test_oneShotContent_withCategoryAndInfo_carriesBothBesideDeeplink() {
+        let fastID = UUID().uuidString
+        let content = NotificationService.oneShotContent(
+            title: "Fast complete",
+            body: "",
+            deeplink: "peptidex://meals",
+            categoryIdentifier: FastingStore.reminderCategoryID,
+            userInfo: [FastingStore.fastIDKey: fastID]
+        )
+        XCTAssertEqual(content.categoryIdentifier, FastingStore.reminderCategoryID)
+        XCTAssertEqual(content.userInfo[FastingStore.fastIDKey] as? String, fastID)
+        XCTAssertEqual(content.userInfo["deeplink"] as? String, "peptidex://meals")
     }
 
     // MARK: - parseTime (tested via scheduleNotifications side-effects)

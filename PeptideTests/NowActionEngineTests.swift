@@ -315,6 +315,30 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertNil(late.minute)
     }
 
+    // MARK: - Planned deload
+
+    func test_deloadAhead_waitsRightBehindTheWorkout() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        input.deloadAheadWeek = 6
+        XCTAssertEqual(kinds(input, at(16)), [
+            .workout(Self.pushA), .deloadAhead(week: 6), .meal(.dinner, box: nil, beforeDose: false),
+        ])
+    }
+
+    func test_deloadAhead_afterTraining_staysAsNextWithoutATime() {
+        var input = doneDay
+        input.deloadAheadWeek = 6
+        let actions = NowActionEngine.actions(input, minute: at(21, 30))
+        XCTAssertEqual(actions.map(\.kind), [.deloadAhead(week: 6)])
+        XCTAssertFalse(actions[0].isDue)
+        XCTAssertNil(actions[0].minute)
+    }
+
+    func test_noDeloadAhead_noRow() {
+        let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        XCTAssertFalse(kinds(input, at(16)).contains(.deloadAhead(week: 6)))
+    }
+
     func test_plannedRoutine_isTheWorkoutShown() {
         let planned = NowActionEngine.Routine(id: UUID(), name: "Pull B", isPlanned: true)
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: planned)

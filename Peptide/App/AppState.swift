@@ -69,6 +69,10 @@ final class AppState {
     /// insight tap so the user lands one tap away from the trend
     /// chart inside the Biology surface.
     var pendingLabsOpen: Bool = false
+    /// When true, the Meals tab pushes the fridge on next appear and
+    /// clears the flag. Set by `peptidex://fridge`, the use-by
+    /// reminder's link.
+    var pendingFridgeOpen: Bool = false
     /// When set, the Home tab presents the matching `ProtocolEntry`'s
     /// dose-logging sheet automatically on next appear. Cleared the
     /// moment HomeView consumes it. Populated by the `peptidex://dose/<uuid>`
@@ -308,6 +312,11 @@ enum DeepLinkRouter {
             // Nutrition widget → the Meals tab's log-entry pickers.
             appState.dismissModalsForRouting()
             appState.openOnToday(.meals)
+        case "fridge":
+            // Fridge use-by reminder → the fridge, pushed on Meals.
+            appState.dismissModalsForRouting()
+            appState.openOnToday(.meals)
+            appState.afterRoutingDismissals { appState.pendingFridgeOpen = true }
         case "habits":
             // Habit reminders → the Habits tab, where the habit is ticked.
             appState.dismissModalsForRouting()

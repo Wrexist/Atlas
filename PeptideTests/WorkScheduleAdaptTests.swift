@@ -283,6 +283,58 @@ final class WorkScheduleAdaptTests: XCTestCase {
         XCTAssertEqual(learned.nights, 0)
     }
 
+    // MARK: - Bedtime
+
+    func test_learn_findsBedtimeBeforeWorkdaysAndDaysOffApart() {
+        let schedule = weekdays(shift(7, 16))
+        // Sunday to Thursday evenings lead into a workday; Friday and
+        // Saturday into the weekend, past midnight.
+        let beforeWork = (19...23).map { day in
+            SleepScoreEngine.Night(start: october(day - 1, 22, 40), end: october(day, 6), deep: 0, core: 7 * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+        let beforeOff = [17, 18, 24, 25].map { day in
+            SleepScoreEngine.Night(start: october(day, 0, 50), end: october(day, 9), deep: 0, core: 8 * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+        let daySleep = (10...12).map { day in
+            SleepScoreEngine.Night(start: october(day, 14), end: october(day, 18), deep: 0, core: 4 * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+
+        let learned = WorkLearningEngine.learn(
+            schedule: schedule, nights: beforeWork + beforeOff + daySleep, meals: [], workouts: [], now: october(26, 12), calendar: calendar
+        )
+
+        XCTAssertEqual(learned.workBedtime, minutes(22, 45))
+        XCTAssertEqual(learned.offBedtime, minutes(24, 45), "after midnight reads past 24:00 on the evening's clock")
+    }
+
+    func test_usualBedtime_isOnlyUsedWhileLearning() {
+        var schedule = weekdays(shift(7, 16))
+        schedule.learned = WorkSchedule.Learned(
+            sleepMinutes: nil, morningMinutes: nil, workdayTimes: [:], workBedtime: minutes(22, 30), offBedtime: minutes(24),
+            nights: 10, learnedAt: october(19)
+        )
+
+        XCTAssertEqual(schedule.usualBedtime(beforeWorkday: true), minutes(22, 30))
+        XCTAssertEqual(schedule.usualBedtime(beforeWorkday: false), minutes(24))
+        schedule.learns = false
+        XCTAssertNil(schedule.usualBedtime(beforeWorkday: true))
+    }
+
+    func test_bedtimeReminder_ringsHalfAnHourBefore_onTheRightNight() {
+        let close = EveningClose(closedOn: october(19), routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: minutes(24, 15))
+        let early = EveningClose(closedOn: october(19), routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: minutes(22))
+
+        XCTAssertEqual(BedtimeReminderScheduler.fireDate(for: close, now: october(19, 21), calendar: calendar), october(19, 23, 45))
+        XCTAssertEqual(BedtimeReminderScheduler.fireDate(for: early, now: october(19, 21), calendar: calendar), october(19, 21, 30))
+        XCTAssertNil(BedtimeReminderScheduler.fireDate(for: early, now: october(19, 21, 40), calendar: calendar))
+    }
+
+    func test_bedtimeReminder_afterMidnight_ringsTheNextMorningsClock() {
+        let close = EveningClose(closedOn: october(19), routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: minutes(24, 45))
+
+        XCTAssertEqual(BedtimeReminderScheduler.fireDate(for: close, now: october(19, 23), calendar: calendar), october(20, 0, 15))
+    }
+
     // MARK: - Saved schedules
 
     func test_scheduleSavedBeforeTheSettings_decodesWithDefaults() throws {

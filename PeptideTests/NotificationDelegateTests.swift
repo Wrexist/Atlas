@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import Peptide
 
 @MainActor
@@ -88,5 +89,35 @@ final class NotificationDelegateTests: XCTestCase {
         )
 
         XCTAssertTrue(due.isEmpty)
+    }
+
+    // MARK: - Open actions
+
+    func test_routesDeepLink_bodyTapAndOpenActions_route() {
+        XCTAssertTrue(NotificationDelegate.routesDeepLink(UNNotificationDefaultActionIdentifier))
+        XCTAssertTrue(NotificationDelegate.routesDeepLink(FridgeReminderScheduler.openFridgeAction))
+        XCTAssertTrue(NotificationDelegate.routesDeepLink(WeeklySummaryNotificationScheduler.openSummaryAction))
+    }
+
+    func test_routesDeepLink_dismissAndInPlaceActions_doNotRoute() {
+        XCTAssertFalse(NotificationDelegate.routesDeepLink(UNNotificationDismissActionIdentifier))
+        XCTAssertFalse(NotificationDelegate.routesDeepLink(FastingStore.endFastAction))
+        XCTAssertFalse(NotificationDelegate.routesDeepLink(DailyReminderScheduler.eatBoxAction))
+    }
+
+    // MARK: - Categories
+
+    func test_prepBoxCategory_offersEatAPrepBox() {
+        let category = DailyReminderScheduler.categories.first { $0.identifier == PrepBoxReminderScheduler.categoryID }
+        XCTAssertEqual(category?.actions.map(\.identifier), [DailyReminderScheduler.eatBoxAction])
+    }
+
+    func test_standaloneReminderCategories_eachOfferTheirAction() {
+        XCTAssertEqual(FridgeReminderScheduler.category.actions.map(\.identifier), [FridgeReminderScheduler.openFridgeAction])
+        XCTAssertEqual(FastingStore.reminderCategory.actions.map(\.identifier), [FastingStore.endFastAction])
+        XCTAssertEqual(
+            WeeklySummaryNotificationScheduler.category.actions.map(\.identifier),
+            [WeeklySummaryNotificationScheduler.openSummaryAction]
+        )
     }
 }
