@@ -2,7 +2,7 @@ import Foundation
 
 /// The rest of what the Biology tab shows from Apple Health, so Ask Atlas
 /// can answer "why was my recovery low?" with last night's vitals, sleep,
-/// heart, movement and training load in hand rather than the Biological Age signals alone.
+/// heart, movement, training load and late-meal nights in hand rather than the Biological Age signals alone.
 extension BiologyBriefEngine {
 
     struct Readings: Sendable {
@@ -12,6 +12,7 @@ extension BiologyBriefEngine {
         var heart: HeartFitnessEngine.Summary?
         var movement: MovementEngine.Summary?
         var trainingLoad: TrainingLoadEngine.Summary?
+        var lateMeal: LateMealSleepEngine.Result?
     }
 
     static func readingLines(_ readings: Readings, unit: MeasurementUnit) -> [String] {
@@ -34,6 +35,9 @@ extension BiologyBriefEngine {
         }
         if let trainingLoad = readings.trainingLoad {
             lines.append(trainingLoadLine(trainingLoad))
+        }
+        if let line = readings.lateMeal.flatMap(lateMealLine) {
+            lines.append(line)
         }
         return lines
     }
@@ -111,6 +115,30 @@ extension BiologyBriefEngine {
             line += "; workouts without an effort rating, counted at the user's average effort: \(load.estimatedEfforts)"
         }
         return line + "."
+    }
+
+    /// Nil while still learning: too few nights to say anything.
+    private static func lateMealLine(_ result: LateMealSleepEngine.Result) -> String? {
+        let prefix = "Late meals and sleep (a personal pattern, not causation), last \(LateMealSleepEngine.windowDays) days: nights whose last logged meal came under 3 h before sleep onset vs nights with an earlier last meal"
+        switch result {
+        case .found(let finding):
+            let late: String
+            let other: String
+            switch finding.metric {
+            case .efficiency:
+                late = "\(Int(finding.lateMedian.rounded()))%"
+                other = "\(Int(finding.otherMedian.rounded()))%"
+            case .asleep:
+                late = hoursAndMinutes(finding.lateMedian)
+                other = hoursAndMinutes(finding.otherMedian)
+            }
+            let metric = finding.metric == .efficiency ? "sleep efficiency" : "time asleep"
+            return prefix + ": median \(metric) \(late) after late meals vs \(other) otherwise (\(finding.lateNights) vs \(finding.otherNights) nights)."
+        case .noClearDifference(let lateNights, let otherNights):
+            return prefix + ": no clear difference in sleep efficiency or time asleep (\(lateNights) vs \(otherNights) nights)."
+        case .learning:
+            return nil
+        }
     }
 
     private static func daysBetween(_ start: Date, _ end: Date) -> Int {

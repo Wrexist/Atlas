@@ -166,4 +166,21 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("last is this week so far: 900, 420; usual week 880; workouts without an effort rating, counted at the user's average effort: 1"))
         XCTAssertFalse(brief.contains("Sleep:"), "No sleep summary was passed")
     }
+
+    func test_brief_lateMealFinding_carriesMediansAndCounts() {
+        let finding = LateMealSleepEngine.Finding(
+            metric: .asleep, lateMedian: 5.5 * 3600, otherMedian: 6 * 3600 + 10 * 60, lateNights: 6, otherNights: 14
+        )
+        let found = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric, readings: .init(lateMeal: .found(finding))
+        )
+        let learning = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(lateMeal: .learning(lateNights: 2, otherNights: 9))
+        )
+
+        XCTAssertTrue(found.contains("median time asleep 5 h 30 min after late meals vs 6 h 10 min otherwise (6 vs 14 nights)"))
+        XCTAssertTrue(found.contains("not causation"))
+        XCTAssertFalse(learning.contains("Late meals"), "Too few nights to say anything")
+    }
 }
