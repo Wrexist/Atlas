@@ -55,7 +55,11 @@ final class PeptideUITests: XCTestCase {
     }
 
     /// Taps tabs by position, not title, so the audit runs in any language.
+    /// Collects every issue on every tab before failing: the default
+    /// handler stopped at the first one and named neither the tab nor
+    /// the element, so a red nightly run said nothing about what to fix.
     private func auditAllTabs() throws {
+        var issues: [String] = []
         for (index, tab) in Self.tabs.enumerated() {
             let button = app.tabBars.buttons.element(boundBy: index)
             XCTAssertTrue(button.waitForExistence(timeout: 5), "\(tab) tab missing")
@@ -63,7 +67,16 @@ final class PeptideUITests: XCTestCase {
             app.dismissOverlaysIfNeeded()
             try app.performAccessibilityAudit(
                 for: [.dynamicType, .contrast, .hitRegion, .sufficientElementDescription, .textClipped]
-            )
+            ) { issue in
+                issues.append("[\(tab)] \(issue.compactDescription) on \(Self.describe(issue.element)): \(issue.detailedDescription)")
+                return true
+            }
         }
+        XCTAssertTrue(issues.isEmpty, "Accessibility audit found \(issues.count) issue(s):\n" + issues.joined(separator: "\n"))
+    }
+
+    private static func describe(_ element: XCUIElement?) -> String {
+        guard let element, element.exists else { return "no element" }
+        return "\(element.elementType.rawValue) '\(element.label)' id='\(element.identifier)' frame=\(element.frame)"
     }
 }
