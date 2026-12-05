@@ -97,11 +97,21 @@ extension Exercise {
     /// A user-made exercise lifted by `CustomExercise.asExercise()`.
     var isCustom: Bool { id.hasPrefix(CustomExercise.idPrefix) }
 
-    /// The name as a list shows it. The bundled dataset tags variants as
-    /// "Barbell Bench Press - Medium Grip", which wraps in a narrow row to a
-    /// second line reading "- Medium Grip"; the variant goes in brackets,
-    /// the dataset's other style. A user's own name is shown as typed.
+    /// The name as the app shows it, in the language the user picked for
+    /// exercise names (see `ExerciseNames`).
     var displayName: String {
+        displayName(in: ExerciseNames.language)
+    }
+
+    func displayName(in language: ExerciseNameLanguage) -> String {
+        ExerciseNames.translated(id: id, in: language) ?? englishDisplayName
+    }
+
+    /// The dataset name. Variants are tagged "Barbell Bench Press - Medium
+    /// Grip", which wraps in a narrow row to a second line reading "- Medium
+    /// Grip"; the variant goes in brackets, the dataset's other style. A
+    /// user's own name is shown as typed.
+    var englishDisplayName: String {
         guard !isCustom, let range = name.range(of: " - ") else { return name }
         return "\(name[..<range.lowerBound]) (\(name[range.upperBound...]))"
     }

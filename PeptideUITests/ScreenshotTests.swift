@@ -1411,6 +1411,45 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The exercise library's filters: body tiles, a picked region, the
+    /// equipment menu open and both filters applied — Swedish dark,
+    /// English light.
+    func test_captureExerciseFilters() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            app.buttons.matching(NSPredicate(format: "label IN %@", ["Exercises", "Övningar"])).firstMatch.tap()
+            XCTAssertTrue(app.buttons["muscle-tile-all"].waitForExistence(timeout: 10))
+            capture(named: "filters-\(variant.name)-01-all")
+
+            app.buttons["muscle-tile-core"].tap()
+            capture(named: "filters-\(variant.name)-02-core")
+
+            app.buttons["muscle-tile-legs"].tap()
+            app.buttons["exercise-equipment-menu"].tap()
+            capture(named: "filters-\(variant.name)-03-equipment-menu")
+            let barbell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Barbell", "Skivstång")).firstMatch
+            XCTAssertTrue(barbell.waitForExistence(timeout: 5))
+            barbell.tap()
+            capture(named: "filters-\(variant.name)-04-legs-barbell")
+
+            app.buttons["muscle-tile-back"].tap()
+            app.swipeUp()
+            capture(named: "filters-\(variant.name)-05-back-scrolled")
+            app.terminate()
+        }
+    }
+
     func test_captureMuscleActivation() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)

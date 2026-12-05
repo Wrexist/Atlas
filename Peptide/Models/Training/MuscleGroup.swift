@@ -31,19 +31,11 @@ enum MuscleGroup: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// SF Symbol picked to read at chip size. Falls back to a neutral
-    /// figure when no better symbol exists.
-    var symbolName: String {
+    /// The name a narrow filter tile has room for.
+    var shortName: String {
         switch self {
-        case .chest:          return "figure.mixed.cardio"
-        case .back:           return "figure.archery"
-        case .shoulders:      return "figure.arms.open"
-        case .arms:           return "dumbbell.fill"
-        case .legs:           return "figure.strengthtraining.functional"
-        case .glutes:         return "figure.cooldown"
-        case .core:           return "figure.core.training"
-        case .fullBody:       return "figure.strengthtraining.traditional"
-        case .cardioMobility: return "figure.flexibility"
+        case .cardioMobility: return String(localized: "muscleGroup.cardio.short", defaultValue: "Cardio")
+        default:              return displayName
         }
     }
 

@@ -59829,6 +59829,72 @@
           }
         }
       }
+    },
+    "All muscles": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla muskler"
+          }
+        }
+      }
+    },
+    "muscleGroup.cardio.short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cardio"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kondition"
+          }
+        }
+      }
+    },
+    "Swedish": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svenska"
+          }
+        }
+      }
+    },
+    "English": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelska"
+          }
+        }
+      }
+    },
+    "Exercise names": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Övningsnamn"
+          }
+        }
+      }
+    },
+    "Switches exercise names between Swedish and English": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Växlar övningsnamnen mellan svenska och engelska"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

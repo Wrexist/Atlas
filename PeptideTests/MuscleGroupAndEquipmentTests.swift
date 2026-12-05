@@ -3,6 +3,27 @@ import XCTest
 
 final class MuscleGroupAndEquipmentTests: XCTestCase {
 
+    // MARK: - MuscleGroupFigure
+
+    /// A tile draws one side of the body, so every lit muscle must be on it.
+    @MainActor
+    func test_figure_everyLitMuscle_isOnTheSideTheFigureShows() {
+        for group in MuscleGroup.allCases {
+            let showsBack = MuscleGroupFigure.showsBack(group)
+            for muscle in MuscleGroupFigure.muscles(for: group) {
+                XCTAssertEqual(muscle.isBack, showsBack, "\(group) lights \(muscle) on the wrong side")
+            }
+        }
+    }
+
+    @MainActor
+    func test_figure_everyMuscleGroupButCardio_lightsMuscles() {
+        for group in MuscleGroup.allCases where group != .cardioMobility {
+            XCTAssertFalse(MuscleGroupFigure.muscles(for: group).isEmpty, "\(group)")
+        }
+        XCTAssertTrue(MuscleGroupFigure.muscles(for: nil).isEmpty)
+    }
+
     // MARK: - MuscleGroup.fromRaw
 
     func test_muscleGroup_fromRaw_collapsesBackMuscles() {
