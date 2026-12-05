@@ -16,6 +16,9 @@ struct SessionBuilderSheet: View {
     @Environment(DataStore.self) private var dataStore
     @AppStorage("experienceLevel") private var storedExperience = "beginner"
     @AppStorage("sessionBuilder.minutes") private var minutes = 60
+    /// Today's work shortening the session, worked out in `load()`. A tap
+    /// on a length clears it.
+    @State private var workFit: WorkFit?
     @State private var library = ExerciseLibrary.shared
     @State private var sessionService = WorkoutSessionService.shared
     @State private var equipmentStore = EquipmentProfileStore.shared
@@ -207,8 +210,14 @@ struct SessionBuilderSheet: View {
             }
 
             section("Minutes") {
-                GlassSegmentedControl(options: Self.minuteOptions, selected: $minutes,
-                                      label: { LocalizedStringKey("\($0)") })
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    GlassSegmentedControl(options: Self.minuteOptions, selected: sessionMinutesBinding,
+                                          label: { LocalizedStringKey("\($0)") })
+                    if let workFit {
+                        note("briefcase", workFit.reason)
+                            .accessibilityIdentifier("builder-work-note")
+                    }
+                }
             }
 
             VStack(alignment: .leading, spacing: Spacing.lg) {
@@ -487,7 +496,7 @@ struct SessionBuilderSheet: View {
                 note("arrow.triangle.2.circlepath", Text("Swipe an exercise left to swap it for the next best."))
             }
             if !built.plan.added.isEmpty {
-                note("plus.circle", Text("Added \(added) to fill your \(minutes) minutes."))
+                note("plus.circle", Text("Added \(added) to fill your \(sessionMinutes) minutes."))
             }
             if isDeload {
                 // Says what starting will do: the rows above keep the routine's
@@ -801,6 +810,7 @@ struct SessionBuilderSheet: View {
     // MARK: - Actions
 
     private func load() async {
+        workFit = WorkFit.today(schedule: dataStore.profile.workSchedule?.planning(.training), options: Self.minuteOptions)
         await library.load()
         await sessionService.refreshReadiness()
         history = dataStore.finishedWorkoutHistory()
@@ -812,6 +822,22 @@ struct SessionBuilderSheet: View {
         states = SessionBuilderEngine.states(
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)
+        )
+    }
+
+    /// The length the session is built for: the saved one, unless today's
+    /// work leaves less.
+    private var sessionMinutes: Int {
+        workFit.map { min($0.minutes, minutes) } ?? minutes
+    }
+
+    private var sessionMinutesBinding: Binding<Int> {
+        Binding(
+            get: { sessionMinutes },
+            set: { picked in
+                minutes = picked
+                workFit = nil
+            }
         )
     }
 
@@ -853,7 +879,7 @@ struct SessionBuilderSheet: View {
         let request = SessionBuilderEngine.Request(
             focus: focus,
             companions: companions,
-            minutes: minutes,
+            minutes: sessionMinutes,
             experience: profileRequest.experience,
             equipment: equipmentStore.current,
             states: states,
@@ -892,4 +918,37 @@ struct SessionBuilderSheet: View {
 #Preview("Plan a workout") {
     SessionBuilderSheet { _, _ in }
         .environment(DataStore(seedSampleData: true))
+}
+
+/// How today's work shortens the session: the time left before the next
+/// shift, or a long shift already worked today.
+struct WorkFit {
+    let minutes: Int
+    let reason: Text
+
+    /// The longest of `options` that fits before work starts again, and at
+    /// most the second shortest after a long shift. Nil when work leaves the
+    /// usual length alone.
+    static func today(
+        schedule: WorkSchedule?,
+        options: [Int],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> WorkFit? {
+        let blocks = WorkScheduleEngine.blocks(on: now, schedule: schedule, calendar: calendar)
+        let minute = NowActionEngine.minuteOfDay(now, calendar: calendar)
+        let sorted = options.sorted()
+        if let room = WorkScheduleEngine.minutesBeforeWork(from: minute, blocks: blocks, buffer: schedule?.bufferMinutes ?? WorkScheduleEngine.bufferMinutes),
+           let start = blocks.map(\.start).filter({ $0 > minute }).min(),
+           let longest = sorted.last, room < longest {
+            let fits = sorted.last(where: { $0 <= room }) ?? sorted[0]
+            let clock = WorkScheduleEngine.clock(start, calendar: calendar)
+            return WorkFit(minutes: fits, reason: Text("You leave for work at \(clock), so this one is \(fits) minutes."))
+        }
+        let shiftStarted = blocks.contains { $0.start <= minute }
+        if shiftStarted, WorkScheduleEngine.isLongShift(on: now, schedule: schedule, calendar: calendar), sorted.count > 1 {
+            return WorkFit(minutes: sorted[1], reason: Text("Long shift today, so this one is shorter. Keep the loads easy."))
+        }
+        return nil
+    }
 }

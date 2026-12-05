@@ -431,7 +431,8 @@ final class NotificationService {
             now: Date(),
             calendar: calendar,
             occupied: doseReminderSlots,
-            anchors: DailyReminderScheduler.mergeAnchors(DailyReminderSettings.load(training: nil))
+            anchors: DailyReminderScheduler.mergeAnchors(DailyReminderSettings.load(training: nil)),
+            work: DataStore.current?.profile.workSchedule
         )
         for reminder in HabitReminderEngine.batched(planned) {
             let trigger = UNCalendarNotificationTrigger(

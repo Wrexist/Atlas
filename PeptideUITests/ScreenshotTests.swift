@@ -793,6 +793,62 @@ final class ScreenshotTests: XCTestCase {
     /// check-in, the Sleep detail, and Plan a workout before and after a
     /// muscle is picked. Each step skips rather than fails when its entry
     /// point isn't on screen, so one moved button can't sink the rest.
+    /// Settings → Work hours switched on, one weekday's shift editor, and
+    /// Today's work line once the week is saved.
+    func test_captureWorkHours() {
+        for appearance in ["dark", "light"] {
+            launch(appearance: appearance)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+
+            let profile = app.buttons["Open profile"].firstMatch
+            XCTAssertTrue(profile.waitForExistence(timeout: 10))
+            profile.tap()
+            let settings = app.buttons["Settings"].firstMatch
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            settings.tap()
+            let row = app.buttons["work-hours-row"].firstMatch
+            XCTAssertTrue(findByScrolling(row))
+            capture(named: "work-\(appearance)-01-settings-row")
+            row.tap()
+            XCTAssertTrue(app.navigationBars["Work hours"].waitForExistence(timeout: 5))
+            capture(named: "work-\(appearance)-02-off")
+
+            let toggle = app.switches["work-enabled"].firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            if (toggle.value as? String) != "1" {
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            }
+            Thread.sleep(forTimeInterval: 0.8)
+            captureScrolled(prefix: "work-\(appearance)-03-on", maxPages: 8)
+
+            scrollToTop()
+            let monday = app.buttons["work-weekday-monday"].firstMatch
+            if findByScrolling(monday) {
+                monday.tap()
+                XCTAssertTrue(app.buttons["shift-save"].firstMatch.waitForExistence(timeout: 5))
+                capture(named: "work-\(appearance)-04-shift-editor")
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.6)
+                capture(named: "work-\(appearance)-04b-shift-editor-full")
+                app.buttons["shift-save"].firstMatch.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+            }
+
+            // Demo data lives in memory only, so Today is reached by
+            // stepping back rather than by a relaunch.
+            for _ in 0..<3 where !app.buttons["work-day-row"].firstMatch.exists {
+                let back = app.navigationBars.buttons.element(boundBy: 0)
+                guard back.waitForExistence(timeout: 3) else { break }
+                back.tap()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            scrollToTop()
+            capture(named: "work-\(appearance)-05-today")
+            app.terminate()
+        }
+    }
+
     func test_captureSymmetrySheets() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)

@@ -17,7 +17,11 @@ struct CloseDaySheet: View {
     /// Fridge boxes still good tomorrow, soonest eat-by first.
     let boxes: [Option]
     let initial: EveningClose?
+    /// Tonight's bedtime when no close was made yet: a full night before
+    /// tomorrow's shift, else the last one picked.
     let defaultBedtime: Int
+    /// Tomorrow's work, which the workout, box and bedtime plan around.
+    let tomorrowShift: WorkSchedule.Shift?
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -28,8 +32,14 @@ struct CloseDaySheet: View {
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
-    /// 22:00 to 00:30, every half hour.
-    static let bedtimes = Array(stride(from: 22 * 60, through: 24 * 60 + 30, by: 30))
+    /// 21:00 to 00:30, every half hour: an early shift wants the early ones.
+    static let bedtimes = Array(stride(from: 21 * 60, through: 24 * 60 + 30, by: 30))
+
+    /// The usual choices plus the suggested and last-picked bedtimes, so
+    /// a very early shift's suggestion (before 21:00) is offered as is.
+    private var bedtimeOptions: [Int] {
+        Array(Set(Self.bedtimes + [defaultBedtime] + [initial?.bedtimeMinute].compactMap { $0 })).sorted()
+    }
 
     var body: some View {
         ScrollView {
@@ -69,6 +79,18 @@ struct CloseDaySheet: View {
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let tomorrowShift {
+                Label {
+                    Text("Work tomorrow \(WorkScheduleEngine.label(tomorrowShift))", comment: "Close-the-day sheet line naming tomorrow's shift, e.g. Work tomorrow 07:00–16:00")
+                } icon: {
+                    Image(systemName: "briefcase.fill")
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textPrimary)
+                .padding(.top, Spacing.xxs)
+                .accessibilityIdentifier("close-day-work")
+            }
         }
     }
 
@@ -114,7 +136,7 @@ struct CloseDaySheet: View {
     }
 
     private var bedtimeChips: some View {
-        ForEach(Self.bedtimes, id: \.self) { minute in
+        ForEach(bedtimeOptions, id: \.self) { minute in
             GlassChip(verbatim: Self.label(minute, on: closedOn), isSelected: bedtime == minute) {
                 bedtime = minute
             }

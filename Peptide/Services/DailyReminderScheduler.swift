@@ -50,7 +50,8 @@ enum DailyReminderScheduler {
         await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         let supplementReminders = SupplementEngine.reminderPlan(
-            profile.supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings)
+            profile.supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
+            work: profile.workSchedule
         )
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
             NotificationService.shared.trackDailyReminders([])
@@ -70,7 +71,8 @@ enum DailyReminderScheduler {
             settings: settings,
             trainingWeekdays: trainingWeekdays,
             now: Date(),
-            calendar: calendar
+            calendar: calendar,
+            work: profile.workSchedule
         ) { kind, day in
             isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,

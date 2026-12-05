@@ -31,6 +31,8 @@ final class DataStore {
     /// Saving then would replace the unread library with only what this
     /// session added.
     @ObservationIgnored private var customPeptidesReadable = true
+    /// When the work hours last learned from the user's logs.
+    @ObservationIgnored private var lastWorkLearning: Date?
 
     /// Observable counterpart to the private `cacheVersion`. Views key
     /// `.task(id:)` / `.onChange(of:)` off this to recompute a derived
@@ -1357,6 +1359,54 @@ final class DataStore {
         if let saved = profile.program, saved.isSame(as: plan) { return }
         profile.program = plan
         setGoalDate(ProgramDayEngine.lastDay(of: plan, calendar: .current))
+    }
+
+    /// The work hours, or a starter week to edit before the first save.
+    var workSchedule: WorkSchedule { profile.workSchedule ?? .starter() }
+
+    /// Saves the work hours, dropping single days already past, and
+    /// re-plans everything that steps around work: the daily, supplement
+    /// and habit reminders, and Today's plan.
+    func setWorkSchedule(_ schedule: WorkSchedule) {
+        var stamped = schedule.pruned(before: Date(), calendar: .current)
+        stamped.updatedAt = Date()
+        profile.workSchedule = stamped
+        save()
+        NotificationCenter.default.post(name: .workScheduleDidChange, object: nil)
+        Task {
+            await DailyReminderScheduler.reconcile(dataStore: self)
+            await rescheduleHabitReminders()
+        }
+    }
+
+    /// Learns the user's sleep need, morning and workday meal and
+    /// workout times from the last four weeks, at most twice a day unless
+    /// `force`d. Saves, and so re-plans, only when a finding changed.
+    func learnWorkHabits(force: Bool = false, now: Date = Date()) async {
+        guard workSchedule.isEnabled, workSchedule.learns else { return }
+        if !force, let last = lastWorkLearning, now.timeIntervalSince(last) < 12 * 3600 { return }
+        lastWorkLearning = now
+        let calendar = Calendar.current
+        let since = calendar.date(byAdding: .day, value: -WorkLearningEngine.windowDays, to: now) ?? now
+        let segments = await HealthKitService.shared.sleepSegments(nights: WorkLearningEngine.windowDays)
+        let learned = WorkLearningEngine.learn(
+            schedule: workSchedule,
+            nights: SleepScoreEngine.nights(from: segments, calendar: calendar),
+            meals: profile.mealHistory.filter { $0.date >= since }.map { (date: $0.date, category: $0.category) },
+            workouts: repo.loadWorkoutSessions(startedBetween: since..<now).filter { !$0.isActive }.map(\.startedAt),
+            now: now,
+            calendar: calendar
+        )
+        guard !learned.sameFindings(as: workSchedule.learned) else { return }
+        // Keeps `updatedAt`: a relearn must not win a sync over a hand
+        // edit made on another device.
+        var updated = workSchedule
+        updated.learned = learned
+        profile.workSchedule = updated
+        save()
+        NotificationCenter.default.post(name: .workScheduleDidChange, object: nil)
+        await DailyReminderScheduler.reconcile(dataStore: self)
+        await rescheduleHabitReminders()
     }
 
     /// Ticks day 1's waist off without touching the rest of the plan.

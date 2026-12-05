@@ -9,6 +9,24 @@ in place in case that changes. The release checklist is
 
 ## Current in-flight state
 
+### Work hours (branch `claude/project-thread-ynrgc7`)
+
+Settings → Work hours holds a usual week, single-day exceptions (an
+extra shift, a swap, a day off) for the next two weeks, and travel time
+each way. It rides the profile blob (`WorkSchedule`, newer `updatedAt`
+wins a sync). `WorkScheduleEngine` turns a day into busy blocks and
+moves anything that lands at work: weigh-in and breakfast before
+leaving, lunch, supplements and habits to the break (else the nearer
+end), dinner after, a workout to where a whole 60-minute session fits.
+A weekly repeating reminder is planned on the usual week's shape; a
+single day that differs becomes a one-shot through
+`ReminderTriggerEngine`'s `moved` closure. Doses never move. A day with
+no room for a session is a rest day on Today. The Now card's times, the
+evening close (tomorrow's shift, bedtime for a full night), the session
+builder (shorter before a shift or after a long one) and Weekly prep
+(workdays vs boxes) read the same engine. Today shows one quiet
+"Work 08:00–17:00" line on a workday.
+
 ### Drink water on meal entries (branch `claude/audit3-meals-diary`)
 
 A hydrating drink now carries its water credit on

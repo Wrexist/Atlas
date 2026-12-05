@@ -30,12 +30,16 @@ enum DailyReminderEngine {
     ///   - limit: kinds are kept whole, in `DailyReminderKind.allCases`
     ///     order, while they fit, else cut to their next occurrence (see
     ///     `ReminderTriggerEngine.capped`).
+    ///   - work: a reminder that would ring at work moves around it, by
+    ///     `WorkScheduleEngine.rule(for:)`; a weekday with no room for it
+    ///     goes quiet.
     static func plan(
         settings: DailyReminderSettings,
         trainingWeekdays: Set<Int>,
         now: Date,
         calendar: Calendar = .current,
         limit: Int = requestLimit,
+        work: WorkSchedule? = nil,
         isDone: (DailyReminderKind, Date) -> Bool
     ) -> [Planned] {
         var groups: [(owner: DailyReminderKind, triggers: [ReminderTriggerEngine.Trigger])] = []
@@ -43,13 +47,74 @@ enum DailyReminderEngine {
             let slot = settings.slot(kind)
             guard slot.isEnabled else { continue }
             let weekdays = kind == .workout && !trainingWeekdays.isEmpty ? Array(trainingWeekdays) : Array(1...7)
-            let slots = weekdays.map { ReminderTriggerEngine.Slot(weekday: $0, hour: slot.hour, minute: slot.minute) }
-            let triggers = ReminderTriggerEngine.triggers(for: slots, now: now, calendar: calendar) { isDone(kind, $0) }
+            let planned = slot.hour * 60 + slot.minute
+            let rule = WorkScheduleEngine.rule(for: kind)
+            let work = work?.planning(kind == .workout ? .training : .reminders)
+            let slots = workSlots(planned, rule: rule, weekdays: weekdays, work: work, kind: kind)
+            let triggers = ReminderTriggerEngine.triggers(
+                for: slots, now: now, calendar: calendar,
+                isSkipped: { isDone(kind, $0) },
+                moved: { WorkScheduleEngine.firing(planned, rule: rule, on: $0, schedule: work, calendar: calendar, kind: kind) }
+            ) + restoredTriggers(
+                planned, rule: rule, weekdays: weekdays, slots: slots, work: work, kind: kind,
+                now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
+            )
             groups.append((owner: kind, triggers: triggers))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map { Planned(kind: $0.owner, trigger: $0.trigger, id: identifier(kind: $0.owner, triggerKey: $0.trigger.key)) }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+    }
+
+    /// A reminder planned at `planned` on each of `weekdays`, moved
+    /// around each weekday's usual work. A weekday whose work leaves no
+    /// room for it gets no slot.
+    static func workSlots(
+        _ planned: Int,
+        rule: WorkScheduleEngine.Rule,
+        weekdays: [Int],
+        work: WorkSchedule?,
+        kind: DailyReminderKind? = nil
+    ) -> [ReminderTriggerEngine.Slot] {
+        weekdays.compactMap { weekday in
+            let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
+            let tuning = work?.tuning(kind) ?? WorkScheduleEngine.Tuning()
+            guard let minute = WorkScheduleEngine.minute(for: planned, rule: rule, blocks: blocks, tuning: tuning) else { return nil }
+            return ReminderTriggerEngine.Slot(weekday: weekday, hour: minute / 60, minute: minute % 60)
+        }
+    }
+
+    /// One-shots for weekdays the usual week leaves no room on (so they
+    /// have no slot) whose next occurrence a single day frees: a day off
+    /// on a usual workday gets its workout reminder back. Single days
+    /// further out than a week are planned by a later re-plan, which runs
+    /// every time Atlas comes to the foreground.
+    static func restoredTriggers(
+        _ planned: Int,
+        rule: WorkScheduleEngine.Rule,
+        weekdays: [Int],
+        slots: [ReminderTriggerEngine.Slot],
+        work: WorkSchedule?,
+        kind: DailyReminderKind? = nil,
+        now: Date,
+        calendar: Calendar,
+        isSkipped: (Date) -> Bool
+    ) -> [ReminderTriggerEngine.Trigger] {
+        guard let work, work.isEnabled else { return [] }
+        let slotted = Set(slots.map(\.weekday))
+        return weekdays.filter { !slotted.contains($0) }.compactMap { weekday in
+            let base = DateComponents(hour: planned / 60, minute: planned % 60, weekday: weekday)
+            guard let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: base, matchingPolicy: .nextTime),
+                  let fire = WorkScheduleEngine.firing(planned, rule: rule, on: day, schedule: work, calendar: calendar, kind: kind),
+                  fire > now, !isSkipped(fire)
+            else { return nil }
+            return ReminderTriggerEngine.Trigger(
+                key: "w\(weekday)",
+                components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+                repeats: false,
+                nextFireDate: fire
+            )
+        }
     }
 
     static func identifier(kind: DailyReminderKind, triggerKey: String) -> String {
