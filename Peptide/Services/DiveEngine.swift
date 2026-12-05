@@ -27,8 +27,6 @@ enum DiveEngine {
     static let surfaceMeters = 0.5
     /// Plenty for a phone-wide chart; the Watch samples about once a second.
     static let maxChartPoints = 120
-    /// Samples further apart than this are a gap in the data, not time underwater.
-    static let maxSampleGap: TimeInterval = 120
 
     /// Nil when nothing in the readings went below the surface.
     static func profile(depths: [Point], waterTemperatures: [Double]) -> Profile? {
@@ -44,12 +42,14 @@ enum DiveEngine {
         )
     }
 
-    /// Sums the spans between neighbouring readings that are both below the surface.
+    /// Sums the spans between neighbouring readings that are both below the
+    /// surface. A surface interval shows up as surface readings, so it drops
+    /// out. Readings aren't evenly spaced: the series can thin out while the
+    /// depth holds steady, so a long span between two deep readings still counts.
     static func timeUnderwater(_ sorted: [Point]) -> TimeInterval {
         zip(sorted, sorted.dropFirst()).reduce(0) { total, pair in
-            let gap = pair.1.date.timeIntervalSince(pair.0.date)
             let submerged = pair.0.meters >= surfaceMeters && pair.1.meters >= surfaceMeters
-            return submerged && gap <= maxSampleGap ? total + gap : total
+            return submerged ? total + pair.1.date.timeIntervalSince(pair.0.date) : total
         }
     }
 

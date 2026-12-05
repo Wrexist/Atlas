@@ -65,13 +65,13 @@ struct DiveProfileCard: View {
                 AxisGridLine().foregroundStyle(AppColor.textTertiary.opacity(0.3))
                 AxisValueLabel {
                     if let depth = value.as(Double.self) {
-                        Text(DiveEngine.depthLabel(-depth, unit: unit))
+                        Text(DiveEngine.depthLabel(abs(depth), unit: unit))
                     }
                 }
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            AxisMarks(values: .automatic(desiredCount: 3)) { _ in
                 AxisValueLabel(format: .dateTime.hour().minute())
             }
         }
