@@ -150,7 +150,9 @@ struct WeeklyBodySection: View {
         var calendar = Calendar(identifier: .iso8601)
         calendar.firstWeekday = 2
         guard let week = calendar.dateInterval(of: .weekOfYear, for: referenceDate) else { return [] }
-        let asOf = min(now, week.end)
+        // Just inside the week, so the load summary's current week is the
+        // recap week, not the one after it.
+        let asOf = min(now, week.end.addingTimeInterval(-1))
         let health = HealthKitService.shared
         let days = WeeklyBodyEngine.baselineDays + Int((now.timeIntervalSince(week.start) / 86_400).rounded(.up)) + 1
         let loadSince = TrainingLoadEngine.windowStart(now: asOf, calendar: calendar) ?? week.start
@@ -167,7 +169,8 @@ struct WeeklyBodySection: View {
             hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
             restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
             trainingLoad: TrainingLoadEngine.summary(workouts: await workouts, now: asOf, calendar: calendar),
-            recoveryPatterns: patterns
+            recoveryPatterns: patterns,
+            weekIsOver: now >= week.end
         )
         return WeeklyBodyEngine.facts(inputs, weekStart: week.start, calendar: calendar)
     }

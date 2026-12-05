@@ -44,7 +44,8 @@ final class WeeklyBodyEngineTests: XCTestCase {
         return series
     }
 
-    private func load(trend: TrainingLoadEngine.Trend, thisWeek: Double = 1_000, lastWeek: Double = 900) -> TrainingLoadEngine.Summary {
+    /// Usual week 950; `thisWeek` is the recap week.
+    private func load(trend: TrainingLoadEngine.Trend = .steady, thisWeek: Double = 1_000, lastWeek: Double = 900) -> TrainingLoadEngine.Summary {
         TrainingLoadEngine.Summary(
             weeks: [
                 .init(start: day(-7), load: lastWeek, minutes: 120, workouts: 3),
@@ -169,10 +170,30 @@ final class WeeklyBodyEngineTests: XCTestCase {
         XCTAssertEqual(training?.reference, 950)
     }
 
-    func test_trainingLoadLowerTrend_isDownWithTheJudgedWeeksLoad() {
-        let training = fact(.trainingLoad, in: .init(trainingLoad: load(trend: .lower, lastWeek: 500)))
+    func test_trainingLoadLightRecapWeekThatEnded_isDownWithItsOwnLoad() {
+        // The card's trend judges the week before; the recap judges its own week.
+        let training = fact(.trainingLoad, in: .init(trainingLoad: load(trend: .steady, thisWeek: 500, lastWeek: 1_000), weekIsOver: true))
         XCTAssertEqual(training?.direction, .down)
         XCTAssertEqual(training?.value, 500)
+    }
+
+    func test_trainingLoadLightWeekStillRunning_isSteady() {
+        let training = fact(.trainingLoad, in: .init(trainingLoad: load(thisWeek: 500)))
+        XCTAssertEqual(training?.direction, .steady)
+    }
+
+    func test_trainingLoadNormalRecapWeekAfterALightOne_isSteady() {
+        let training = fact(.trainingLoad, in: .init(trainingLoad: load(trend: .lower, thisWeek: 1_000, lastWeek: 400), weekIsOver: true))
+        XCTAssertEqual(training?.direction, .steady)
+        XCTAssertEqual(training?.value, 1_000)
+    }
+
+    func test_trainingLoadWithoutTheRecapWeek_isLeftOut() {
+        let summary = TrainingLoadEngine.Summary(
+            weeks: [.init(start: day(-7), load: 900, minutes: 120, workouts: 3)],
+            usual: 950, trend: .steady, estimatedEfforts: 0
+        )
+        XCTAssertNil(fact(.trainingLoad, in: .init(trainingLoad: summary)))
     }
 
     func test_recoveryPatternHigherHRV_isUp() {

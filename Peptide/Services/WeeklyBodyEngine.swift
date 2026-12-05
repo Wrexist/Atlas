@@ -38,8 +38,13 @@ enum WeeklyBodyEngine {
         var hrv: [Date: Double] = [:]
         /// Resting heart rate (bpm) per wake-up day.
         var restingHeartRate: [Date: Double] = [:]
+        /// Built as of the recap week, so its last week is that week and
+        /// its usual week comes from the weeks before.
         var trainingLoad: TrainingLoadEngine.Summary?
         var recoveryPatterns: RecoveryDriversEngine.Result?
+        /// The recap week has ended. A week still running can't yet be
+        /// called light, only heavy.
+        var weekIsOver = false
     }
 
     static let maxFacts = 4
@@ -67,7 +72,7 @@ enum WeeklyBodyEngine {
             sleepFact(inputs.nights, thisWeek: thisWeek, lastWeek: previousStart..<weekStart, calendar: calendar),
             vitalFact(.hrv, inputs.hrv, thisWeek: thisWeek, baseline: baseline),
             vitalFact(.restingHeartRate, inputs.restingHeartRate, thisWeek: thisWeek, baseline: baseline),
-            inputs.trainingLoad.flatMap(trainingLoadFact),
+            inputs.trainingLoad.flatMap { trainingLoadFact($0, weekStart: weekStart, weekIsOver: inputs.weekIsOver) },
             inputs.recoveryPatterns.flatMap(recoveryPatternFact),
         ].compactMap { $0 }
         if facts.count > maxFacts, let resting = facts.firstIndex(where: { $0.kind == .restingHeartRate }) {
@@ -116,21 +121,20 @@ enum WeeklyBodyEngine {
         return Fact(kind: kind, direction: change, value: value, reference: normal)
     }
 
-    /// The trend's own verdict: `.lower` judges the last full week, so
-    /// its load is the one quoted.
-    private static func trainingLoadFact(_ summary: TrainingLoadEngine.Summary) -> Fact? {
-        guard let usual = summary.usual, let thisWeek = summary.thisWeek else { return nil }
-        switch summary.trend {
-        case .higher:
-            return Fact(kind: .trainingLoad, direction: .up, value: thisWeek.load, reference: usual)
-        case .lower:
-            let judged = summary.weeks.dropLast().last ?? thisWeek
-            return Fact(kind: .trainingLoad, direction: .down, value: judged.load, reference: usual)
-        case .steady:
-            return Fact(kind: .trainingLoad, direction: .steady, value: thisWeek.load, reference: usual)
-        case .learning:
-            return nil
+    /// The recap week's own load against the usual week, with the
+    /// training load card's thresholds.
+    private static func trainingLoadFact(_ summary: TrainingLoadEngine.Summary, weekStart: Date, weekIsOver: Bool) -> Fact? {
+        guard summary.trend != .learning, let usual = summary.usual,
+              let week = summary.weeks.first(where: { $0.start == weekStart }) else { return nil }
+        let direction: Fact.Direction
+        if week.load > usual * TrainingLoadEngine.higherRatio {
+            direction = .up
+        } else if weekIsOver, week.load < usual * TrainingLoadEngine.lowerRatio {
+            direction = .down
+        } else {
+            direction = .steady
         }
+        return Fact(kind: .trainingLoad, direction: direction, value: week.load, reference: usual)
     }
 
     /// The largest pattern only; the engine already left out anything
