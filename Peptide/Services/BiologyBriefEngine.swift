@@ -5,8 +5,9 @@ import Foundation
 /// Signals are worded with the same presentation the drivers card uses,
 /// so the model reads what the user sees, in the user's language and units.
 /// The last two weeks of the health journal ride along, with each day's
-/// mood from the daily check-in, so the chat can connect how the user
-/// felt to what the signals did.
+/// mood from the daily check-in, or from Apple Health's State of Mind on
+/// days Atlas has none, so the chat can connect how the user felt to what
+/// the signals did.
 enum BiologyBriefEngine {
 
     static let journalDays = 14
@@ -18,6 +19,7 @@ enum BiologyBriefEngine {
         unit: MeasurementUnit,
         journal: [HealthJournalEntry] = [],
         outcomes: [OutcomeEntry] = [],
+        healthMoods: [HealthMood] = [],
         readings: Readings = .init(),
         now: Date = .now,
         calendar: Calendar = .current
@@ -38,9 +40,13 @@ enum BiologyBriefEngine {
         }
         lines += readingLines(readings, unit: unit)
         let recent = recentJournal(journal: journal, outcomes: outcomes, now: now, calendar: calendar)
-        if !recent.isEmpty {
-            lines.append("Health journal (mood 1–5 from the daily check-in; notes in the user's own words):")
-            lines += recent.map { journalLine($0, calendar: calendar) }
+            .map { (day: $0.day, line: journalLine($0, calendar: calendar)) }
+        let fromHealth = recentHealthDays(journal: journal, outcomes: outcomes, healthMoods: healthMoods, now: now, calendar: calendar)
+            .map { (day: $0.date, line: healthLine($0, calendar: calendar)) }
+        let days = (recent + fromHealth).sorted { $0.day < $1.day }
+        if !days.isEmpty {
+            lines.append("Health journal (mood 1–5 from the daily check-in, or from Apple Health's State of Mind where marked; notes in the user's own words):")
+            lines += days.map { $0.line }
         }
         return lines.joined(separator: "\n")
     }
@@ -57,6 +63,28 @@ enum BiologyBriefEngine {
         HealthJournalEntry.withCheckInMoods(journal, outcomes: outcomes, addingCheckInDays: true, calendar: calendar)
             .filter { now.timeIntervalSince($0.day) < Double(journalDays) * 86_400 }
             .sorted { $0.day < $1.day }
+    }
+
+    /// Days in the same window that only Apple Health's State of Mind
+    /// covers: a day with an Atlas entry or check-in keeps Atlas's mood.
+    static func recentHealthDays(
+        journal: [HealthJournalEntry],
+        outcomes: [OutcomeEntry],
+        healthMoods: [HealthMood],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [StateOfMindEngine.Day] {
+        let atlas = HealthJournalEntry.withCheckInMoods(journal, outcomes: outcomes, addingCheckInDays: true, calendar: calendar)
+        return StateOfMindEngine.healthFilledDays(atlas: atlas, health: healthMoods, calendar: calendar)
+            .filter { now.timeIntervalSince($0.date) < Double(journalDays) * 86_400 }
+    }
+
+    private static func healthLine(_ day: StateOfMindEngine.Day, calendar: Calendar) -> String {
+        var line = "- \(day.date.formatted(dayFormat(calendar))): mood \(day.mood.rawValue)/5 from Apple Health State of Mind"
+        if !day.labels.isEmpty {
+            line += " (" + day.labels.joined(separator: ", ") + ")"
+        }
+        return line
     }
 
     private static func journalLine(_ entry: HealthJournalEntry, calendar: Calendar) -> String {

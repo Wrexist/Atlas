@@ -51,8 +51,9 @@ final class HealthKitService {
     /// sleeping wrist temperature (the Biology sleep card), and breathing
     /// rate, blood oxygen and breathing disturbances (Biology's
     /// last-night vitals), time in daylight (the sleep card's rhythm),
-    /// heart rate recovery and walking heart rate (Heart and fitness), and
-    /// workout effort, rated and estimated (Training load).
+    /// heart rate recovery and walking heart rate (Heart and fitness),
+    /// workout effort, rated and estimated (Training load), and State of
+    /// Mind (moods logged in Health fill the journal's empty days).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -73,6 +74,7 @@ final class HealthKitService {
             HKObjectType.activitySummaryType(),
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
+            HKObjectType.stateOfMindType(),
         ]
     }
 
@@ -111,7 +113,8 @@ final class HealthKitService {
     /// through the day and would refresh everything for a daytime reading.
     /// Not steps: Today already ticks those, and a walk would refresh
     /// everything every few minutes. Workouts: rare, and a Watch-only
-    /// gym workout quiets today's workout reminder.
+    /// gym workout quiets today's workout reminder. State of Mind: rare,
+    /// and a mood logged on the Watch should reach the open journal.
     private var observedSampleTypes: [HKSampleType] {
         [
             HKWorkoutType.workoutType(),
@@ -120,6 +123,7 @@ final class HealthKitService {
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.appleSleepingWristTemperature),
             HKQuantityType(.appleSleepingBreathingDisturbances),
+            HKObjectType.stateOfMindType(),
         ]
     }
 
@@ -926,6 +930,67 @@ final class HealthKitService {
         } catch {
             AppLog.healthKit.error("activity summaries failed: \(error.localizedDescription, privacy: .private)")
             return []
+        }
+    }
+
+    // MARK: - State of Mind
+
+    /// Moods and feelings logged in Apple Health over the last `days`
+    /// days, today included, oldest first. Read only: Atlas never writes
+    /// State of Mind.
+    func statesOfMind(days: Int) async -> [HealthMood] {
+        guard isAvailable, days > 0 else { return [] }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        guard let start = calendar.date(byAdding: .day, value: -(days - 1), to: today) else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.stateOfMind(HKQuery.predicateForSamples(withStart: start, end: Date()))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store).map { sample in
+                HealthMood(
+                    date: sample.startDate,
+                    kind: sample.kind == .dailyMood ? .daily : .momentary,
+                    valence: sample.valence,
+                    labels: sample.labels.compactMap(Self.labelName)
+                )
+            }
+        } catch {
+            AppLog.healthKit.error("state of mind failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    /// The feelings people pick most often. Any other label is left out
+    /// rather than shown under Apple's raw name.
+    nonisolated private static func labelName(_ label: HKStateOfMind.Label) -> String? {
+        switch label {
+        case .angry: String(localized: "Angry")
+        case .annoyed: String(localized: "Annoyed")
+        case .anxious: String(localized: "Anxious")
+        case .calm: String(localized: "Calm")
+        case .confident: String(localized: "Confident")
+        case .content: String(localized: "Content")
+        case .disappointed: String(localized: "Disappointed")
+        case .drained: String(localized: "Drained")
+        case .excited: String(localized: "Excited")
+        case .frustrated: String(localized: "Frustrated")
+        case .grateful: String(localized: "Grateful")
+        case .happy: String(localized: "Happy")
+        case .hopeful: String(localized: "Hopeful")
+        case .irritated: String(localized: "Irritated")
+        case .joyful: String(localized: "Joyful")
+        case .lonely: String(localized: "Lonely")
+        case .overwhelmed: String(localized: "Overwhelmed")
+        case .peaceful: String(localized: "Peaceful")
+        case .proud: String(localized: "Proud")
+        case .relieved: String(localized: "Relieved")
+        case .sad: String(localized: "Sad")
+        case .satisfied: String(localized: "Satisfied")
+        case .stressed: String(localized: "Stressed")
+        case .worried: String(localized: "Worried")
+        default: nil
         }
     }
 
