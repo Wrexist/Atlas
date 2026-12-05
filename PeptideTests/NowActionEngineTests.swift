@@ -286,6 +286,16 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertTrue(kinds(oneLeft, at(17)).contains(.protein(grams: 81)), "one meal left needs no split")
     }
 
+    func test_usualSnackTime_bringsTheProteinRowForward() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false, protein: 62)
+        input.proteinMinute = at(15, 30)
+
+        let first = NowActionEngine.actions(input, minute: at(15, 30))[0]
+
+        XCTAssertEqual(first.kind, .protein(grams: 62))
+        XCTAssertTrue(first.isDue)
+    }
+
     func test_smallProteinGap_isLeftOut() {
         let input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trained: true, protein: 10)
         XCTAssertTrue(kinds(input, at(21)).isEmpty)

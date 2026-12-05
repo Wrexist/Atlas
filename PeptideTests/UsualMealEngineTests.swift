@@ -82,4 +82,17 @@ final class UsualMealEngineTests: XCTestCase {
         XCTAssertEqual(source?.day, calendar.startOfDay(for: october(18)))
         XCTAssertEqual(source?.isUsual, false)
     }
+
+    func test_snacksOnFiveAfternoons_setTheUsualSnackTime() {
+        let history = [15, 15, 16, 15, 16].enumerated().map { meal("Yoghurt", 12 + $0.offset, .snack, hour: $0.element) }
+            + [meal("Apple", 12, .snack, hour: 9), meal("Bar", 12, .snack, hour: 17)]
+
+        XCTAssertEqual(UsualMealEngine.usualSnackMinute(before: october(19), in: history, calendar: calendar), 15 * 60)
+    }
+
+    func test_fourAfternoons_isNoUsualSnackTimeYet() {
+        let history = (12...15).map { meal("Yoghurt", $0, .snack, hour: 15) }
+
+        XCTAssertNil(UsualMealEngine.usualSnackMinute(before: october(19), in: history, calendar: calendar))
+    }
 }

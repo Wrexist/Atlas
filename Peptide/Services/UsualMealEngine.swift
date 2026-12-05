@@ -73,4 +73,27 @@ enum UsualMealEngine {
     private static func newest(_ days: [(day: Date, signature: String)]) -> Date {
         days.map(\.day).max() ?? .distantPast
     }
+    /// Fewest afternoons with a snack before it counts as a habit.
+    static let snackMinimumDays = 5
+    /// Afternoon and evening: a morning snack isn't when the day's
+    /// protein is caught up.
+    static let snackHours = (14 * 60)..<(21 * 60)
+
+    /// When the user usually has an afternoon snack: the middle of each
+    /// day's first one in the last four weeks, to five minutes. Nil until
+    /// enough afternoons had one.
+    static func usualSnackMinute(before day: Date, in history: [MealEntry], calendar: Calendar) -> Int? {
+        let start = calendar.startOfDay(for: day)
+        guard let since = calendar.date(byAdding: .day, value: -windowDays, to: start) else { return nil }
+        let firsts = Dictionary(
+            grouping: history.compactMap { entry -> (day: Date, minute: Int)? in
+                guard entry.category == .snack, entry.date >= since, entry.date < start else { return nil }
+                let minute = NowActionEngine.minuteOfDay(entry.date, calendar: calendar)
+                return snackHours.contains(minute) ? (calendar.startOfDay(for: entry.date), minute) : nil
+            },
+            by: \.day
+        ).values.compactMap { $0.map(\.minute).min() }
+        guard firsts.count >= snackMinimumDays, let middle = WorkLearningEngine.median(firsts) else { return nil }
+        return Int((Double(middle) / 5).rounded()) * 5
+    }
 }
