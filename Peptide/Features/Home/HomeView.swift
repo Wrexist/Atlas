@@ -1530,9 +1530,11 @@ struct HomeView: View {
         case .meal(let category, let box, _):
             if box == nil { openMealScan(category) } else { eatPrepBox(as: category) }
         case .beforeLeaving(let box, _):
-            // The packed box is the day's lunch; with none, the scanner
-            // files the meal by the clock.
-            if box == nil { openMealScan(nil) } else { eatPrepBox(as: .lunch) }
+            // Packing isn't eating: the box is logged when lunch is.
+            if box == nil { openMealScan(nil) } else {
+                Haptics.success()
+                PackedBox.markPacked(on: Date())
+            }
         case .protein:
             openMealScan(nil)
         case .weighIn:

@@ -43,6 +43,7 @@ enum NowInputEngine {
         /// The shift that starts today, and the travel to it.
         var todayShift: WorkSchedule.Shift?
         var commuteMinutes = 0
+        var boxPacked = false
     }
 
     /// A shift this long or longer needs lunch brought from home.
@@ -95,6 +96,7 @@ enum NowInputEngine {
             openDoses: sources.openDoses,
             box: sources.box,
             longShiftLeaveMinute: longShiftLeaveMinute(sources.todayShift, commute: sources.commuteMinutes),
+            boxPacked: sources.boxPacked,
             needsClose: sources.tonight == nil,
             bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan),
             deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil

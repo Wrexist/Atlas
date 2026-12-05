@@ -45,7 +45,8 @@ enum NowInputReader {
             },
             lighterDay: lighterDay(dataStore: dataStore, now: now),
             todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
-            commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0
+            commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
+            boxPacked: PackedBox.isPacked(on: now)
         ))
     }
 

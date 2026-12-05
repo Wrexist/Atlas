@@ -117,6 +117,8 @@ enum NowActionEngine {
         /// When the user leaves for today's long shift; nil on a shorter
         /// one or a day off.
         var longShiftLeaveMinute: Int?
+        /// The box already went in the bag today.
+        var boxPacked = false
         /// Tonight's evening close isn't done yet.
         var needsClose = false
         /// Tonight's bedtime from the close, unless already tapped away.
@@ -218,11 +220,13 @@ enum NowActionEngine {
             add(.meal(meal, box: box, beforeDose: beforeDose), planned: planned, dueFrom: planned - leadMinutes)
         }
 
-        // Lunch at work comes from home: the box goes in the bag, or
-        // the user eats before going. Gone once lunch is logged.
-        if let leave = input.longShiftLeaveMinute, now < leave, !input.loggedMeals.contains(.lunch) {
-            let meal: MealCategory = leave < mealWindowEnd[.breakfast, default: 0] ? .breakfast : .lunch
-            if input.box != nil || !input.loggedMeals.contains(meal) {
+        // The meal at work comes from home: the box goes in the bag, or
+        // without one the user eats the meal of the leaving hour first.
+        // Gone once packed, or once that meal is logged.
+        if let leave = input.longShiftLeaveMinute, now < leave {
+            let meal = mealAt(leave)
+            let open = input.countedMeals.contains(meal) && !input.loggedMeals.contains(meal)
+            if input.box != nil ? !input.boxPacked : open {
                 let planned = leave - leadMinutes
                 add(.beforeLeaving(box: input.box, leaveMinute: leave), planned: planned, dueFrom: planned)
             }
@@ -289,6 +293,12 @@ enum NowActionEngine {
     static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// The meal whose window holds `minute`.
+    private static func mealAt(_ minute: Int) -> MealCategory {
+        if minute < mealWindowEnd[.breakfast, default: 0] { return .breakfast }
+        return minute < mealWindowEnd[.lunch, default: 0] ? .lunch : .dinner
     }
 
     static func windowEnd(_ meal: MealCategory, planned: Int) -> Int {
