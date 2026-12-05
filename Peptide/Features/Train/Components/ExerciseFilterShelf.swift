@@ -128,8 +128,13 @@ private struct EquipmentMenu: View {
             Picker(selection: $selection) {
                 Text("Any equipment").tag(EquipmentKind?.none)
                 ForEach(kinds) { kind in
-                    Text(verbatim: "\(kind.displayName)  \(counts[kind, default: 0].formatted())")
-                        .tag(Optional(kind))
+                    // Two texts: the menu shows the count as a muted subtitle
+                    // instead of run on after the name.
+                    VStack {
+                        Text(kind.displayName)
+                        Text(verbatim: counts[kind, default: 0].formatted())
+                    }
+                    .tag(Optional(kind))
                 }
             } label: {
                 EmptyView()
