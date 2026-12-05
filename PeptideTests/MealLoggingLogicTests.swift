@@ -86,6 +86,19 @@ final class MealLoggingLogicTests: XCTestCase {
         XCTAssertEqual(recent.last?.name, "Meal 4")
     }
 
+    func test_recentDistinctMeals_forBreakfast_putsBreakfastFoodsFirst() {
+        let base = date(2026, 9, 20, 8)
+        let oats = entry(name: "Oats", at: base, category: .breakfast)
+        let soup = entry(name: "Soup", at: base.addingTimeInterval(4 * 3_600))
+        let pasta = entry(name: "Pasta", at: base.addingTimeInterval(10 * 3_600), category: .dinner)
+        let oatsAsSnack = entry(name: "Oats", at: base.addingTimeInterval(11 * 3_600), category: .snack)
+
+        let recent = LifestyleDataLogic.recentDistinctMeals(in: [oats, soup, pasta, oatsAsSnack], for: .breakfast)
+
+        XCTAssertEqual(recent.map(\.name), ["Oats", "Pasta", "Soup"])
+        XCTAssertEqual(recent.first?.id, oatsAsSnack.id, "the newest log of a breakfast food is the one shown")
+    }
+
     func test_recentDistinctMeals_blankName_isSkipped() {
         let recent = LifestyleDataLogic.recentDistinctMeals(in: [entry(name: "  ", at: Date())])
         XCTAssertTrue(recent.isEmpty)

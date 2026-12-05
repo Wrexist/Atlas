@@ -654,7 +654,7 @@ struct FoodLibraryFlow: View {
                 inlineMessage(icon: "exclamationmark.triangle", text: searchError)
             }
 
-            let recentMeals = LifestyleDataLogic.recentDistinctMeals(in: profile.mealHistory)
+            let recentMeals = LifestyleDataLogic.recentDistinctMeals(in: profile.mealHistory, for: category)
             if !recentMeals.isEmpty {
                 sectionHeader("Recent meals")
                 ForEach(recentMeals) { meal in
