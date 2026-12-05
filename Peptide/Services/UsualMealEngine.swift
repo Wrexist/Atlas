@@ -85,15 +85,32 @@ enum UsualMealEngine {
     static func usualSnackMinute(before day: Date, in history: [MealEntry], calendar: Calendar) -> Int? {
         let start = calendar.startOfDay(for: day)
         guard let since = calendar.date(byAdding: .day, value: -windowDays, to: start) else { return nil }
-        let firsts = Dictionary(
-            grouping: history.compactMap { entry -> (day: Date, minute: Int)? in
-                guard entry.category == .snack, entry.date >= since, entry.date < start else { return nil }
-                let minute = NowActionEngine.minuteOfDay(entry.date, calendar: calendar)
-                return snackHours.contains(minute) ? (calendar.startOfDay(for: entry.date), minute) : nil
-            },
-            by: \.day
-        ).values.compactMap { $0.map(\.minute).min() }
+        let days = Dictionary(grouping: history.filter { $0.date >= since && $0.date < start }) {
+            calendar.startOfDay(for: $0.date)
+        }
+        let firsts = days.values.compactMap { entries in
+            snacks(in: entries)
+                .map { NowActionEngine.minuteOfDay($0.date, calendar: calendar) }
+                .filter { snackHours.contains($0) }
+                .min()
+        }
         guard firsts.count >= snackMinimumDays, let middle = WorkLearningEngine.median(firsts) else { return nil }
         return Int((Double(middle) / 5).rounded()) * 5
+    }
+
+    /// Entries this close to a meal's biggest one belong to that meal.
+    private static let sittingSeconds: TimeInterval = 45 * 60
+
+    /// One day's snacks: those filed as a snack, and those the clock filed
+    /// as lunch or dinner (14:00 is lunch, 16:00 dinner by default) away
+    /// from that meal's biggest sitting.
+    private static func snacks(in day: [MealEntry]) -> [MealEntry] {
+        let main = Dictionary(grouping: day.filter { $0.category == .lunch || $0.category == .dinner }, by: \.category)
+            .compactMapValues { $0.max { $0.calories < $1.calories }?.date }
+        return day.filter { entry in
+            if entry.category == .snack { return true }
+            guard let biggest = main[entry.category] else { return false }
+            return abs(entry.date.timeIntervalSince(biggest)) > sittingSeconds
+        }
     }
 }
