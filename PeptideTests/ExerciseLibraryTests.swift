@@ -176,7 +176,9 @@ final class ExerciseLibraryTests: XCTestCase {
 
         let results = library.filter(query: "aaa test")
         XCTAssertEqual(results.map(\.id), [custom.id])
-        let names = library.filter().map(\.name)
+        // Sorted by the name the list shows, so a renamed exercise (Air Bike
+        // shown as Bicycle Crunch) sits where its shown name belongs.
+        let names = library.filter().map { $0.displayName(in: .english) }
         XCTAssertEqual(names, names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
     }
 
