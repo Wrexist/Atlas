@@ -43,7 +43,8 @@ final class HealthKitService {
     /// steps (the home health summary and Biological Age), sleep,
     /// sleeping wrist temperature (the Biology sleep card), and breathing
     /// rate, blood oxygen and breathing disturbances (Biology's
-    /// last-night vitals), and time in daylight (the sleep card's rhythm).
+    /// last-night vitals), time in daylight (the sleep card's rhythm), and
+    /// heart rate recovery and walking heart rate (Heart and fitness).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -59,6 +60,8 @@ final class HealthKitService {
             HKQuantityType(.oxygenSaturation),
             HKQuantityType(.appleSleepingBreathingDisturbances),
             HKQuantityType(.timeInDaylight),
+            HKQuantityType(.heartRateRecoveryOneMinute),
+            HKQuantityType(.walkingHeartRateAverage),
         ]
     }
 
@@ -898,6 +901,28 @@ final class HealthKitService {
             type: .vo2Max,
             unit: HKUnit.literUnit(with: .milli)
                 .unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute())),
+            days: days,
+            options: .discreteAverage,
+            extract: { $0.averageQuantity() }
+        )
+    }
+
+    /// Heart rate drop one minute after a workout (bpm), per day that has one.
+    func dailyHeartRateRecovery(days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(
+            type: .heartRateRecoveryOneMinute,
+            unit: .count().unitDivided(by: .minute()),
+            days: days,
+            options: .discreteAverage,
+            extract: { $0.averageQuantity() }
+        )
+    }
+
+    /// Average heart rate while walking (bpm), per day that has one.
+    func dailyWalkingHeartRate(days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(
+            type: .walkingHeartRateAverage,
+            unit: .count().unitDivided(by: .minute()),
             days: days,
             options: .discreteAverage,
             extract: { $0.averageQuantity() }
