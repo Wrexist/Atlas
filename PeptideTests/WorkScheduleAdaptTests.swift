@@ -255,6 +255,7 @@ final class WorkScheduleAdaptTests: XCTestCase {
 
         XCTAssertEqual(learned.workdayTimes["lunch"], 700)
         XCTAssertTrue(learned.dayOffTimes.isEmpty)
+        XCTAssertTrue(learned.progress.isEmpty)
         XCTAssertNil(learned.morningMinutes)
     }
 
@@ -269,6 +270,55 @@ final class WorkScheduleAdaptTests: XCTestCase {
         XCTAssertNil(learned.sleepMinutes)
         XCTAssertNil(learned.morningMinutes)
         XCTAssertTrue(learned.workdayTimes.isEmpty)
+    }
+
+    // MARK: - Still learning
+
+    func test_learn_countsWhatItHasNotLearnedYet() {
+        let schedule = weekdays(shift(8, 17, breakAt: 12))
+        let meals = [19, 20].map { (date: october($0, 11, 40), category: MealCategory.lunch) }
+            + [(date: october(20, 12, 30), category: MealCategory.lunch)]
+            + (19...22).map { (date: october($0, 7), category: MealCategory.breakfast) }
+        // Friday and Saturday evenings, each before a day off.
+        let nights = [24, 25].map { night(waking: $0, 8, asleep: 500) }
+
+        let learned = WorkLearningEngine.learn(
+            schedule: schedule, nights: nights, meals: meals, workouts: [october(19, 17)], now: october(26, 12), calendar: calendar
+        )
+        typealias Key = WorkLearningEngine.ProgressKey
+
+        XCTAssertEqual(learned.progress[Key.time(.lunch, workday: true)], 2, "two lunches on one day count once")
+        XCTAssertEqual(learned.progress[Key.time(.workout, workday: true)], 1)
+        XCTAssertEqual(learned.progress[Key.sleep], 2)
+        XCTAssertEqual(learned.progress[Key.offBedtime], 2)
+        XCTAssertNotNil(learned.workdayTimes["breakfast"])
+        XCTAssertNil(learned.progress[Key.time(.breakfast, workday: true)], "a learned time isn't counted any more")
+        XCTAssertNil(learned.progress[Key.time(.lunch, workday: false)], "nothing seen, nothing to count")
+        XCTAssertNil(learned.progress[Key.morning])
+    }
+
+    func test_needed_matchesTheMinimumEachFindingWaitsFor() {
+        typealias Key = WorkLearningEngine.ProgressKey
+
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.sleep), WorkLearningEngine.minimumNights)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.morning), WorkLearningEngine.minimumMornings)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.workBedtime), WorkLearningEngine.minimumFreeNights)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.time(.workout, workday: false)), WorkLearningEngine.minimumWorkouts)
+        XCTAssertEqual(WorkLearningEngine.needed(for: Key.time(.lunch, workday: true)), WorkLearningEngine.minimumMealDays)
+    }
+
+    func test_onlyCountsChanging_keepsTheSameFindings() {
+        let before = WorkSchedule.Learned(
+            sleepMinutes: nil, morningMinutes: nil, workdayTimes: ["lunch": 700],
+            progress: ["sleep": 2], nights: 2, learnedAt: october(19)
+        )
+        var after = before
+        after.progress = ["sleep": 3]
+        after.nights = 3
+
+        XCTAssertTrue(after.sameFindings(as: before))
+        after.sleepMinutes = 480
+        XCTAssertFalse(after.sameFindings(as: before))
     }
 
     func test_learn_ignoresNightsOlderThanFourWeeks() {

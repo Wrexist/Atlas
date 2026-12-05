@@ -131,6 +131,26 @@
         }
       }
     },
+    "%@ on days off: %lld of %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ på lediga dagar: %lld av %lld dagar"
+          }
+        }
+      }
+    },
+    "%@ on workdays: %lld of %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ på arbetsdagar: %lld av %lld dagar"
+          }
+        }
+      }
+    },
     "%@ routines": {
       "localizations": {
         "sv": {
@@ -312,6 +332,26 @@
         }
       }
     },
+    "Bedtime before days off: %lld of %lld nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags före lediga dagar: %lld av %lld nätter"
+          }
+        }
+      }
+    },
+    "Bedtime before workdays: %lld of %lld nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läggdags före arbetsdagar: %lld av %lld nätter"
+          }
+        }
+      }
+    },
     "Drop in 1 min, last %lld workouts": {
       "localizations": {
         "sv": {
@@ -422,6 +462,46 @@
         }
       }
     },
+    "Sleep: %lld of %lld nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn: %lld av %lld nätter"
+          }
+        }
+      }
+    },
+    "Still learning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig fortfarande"
+          }
+        }
+      }
+    },
+    "Training on days off: %lld of %lld workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning på lediga dagar: %lld av %lld pass"
+          }
+        }
+      }
+    },
+    "Training on workdays: %lld of %lld workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning på arbetsdagar: %lld av %lld pass"
+          }
+        }
+      }
+    },
     "Underwater": {
       "localizations": {
         "sv": {
@@ -438,6 +518,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "VO2 max"
+          }
+        }
+      }
+    },
+    "Waking to leaving: %lld of %lld mornings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från vaken till att gå: %lld av %lld morgnar"
           }
         }
       }

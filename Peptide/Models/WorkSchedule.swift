@@ -80,6 +80,10 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         var workBedtime: Int?
         /// The same before a day off.
         var offBedtime: Int?
+        /// How many days, nights or workouts each finding not learned yet
+        /// has so far, by `WorkLearningEngine.ProgressKey`. Nothing it
+        /// has never seen.
+        var progress: [String: Int] = [:]
         var nights: Int
         var learnedAt: Date
 
@@ -90,6 +94,7 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             dayOffTimes: [String: Int] = [:],
             workBedtime: Int? = nil,
             offBedtime: Int? = nil,
+            progress: [String: Int] = [:],
             nights: Int,
             learnedAt: Date
         ) {
@@ -99,6 +104,7 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             self.dayOffTimes = dayOffTimes
             self.workBedtime = workBedtime
             self.offBedtime = offBedtime
+            self.progress = progress
             self.nights = nights
             self.learnedAt = learnedAt
         }
@@ -112,18 +118,20 @@ struct WorkSchedule: Codable, Equatable, Sendable {
             dayOffTimes = try c.decodeIfPresent([String: Int].self, forKey: .dayOffTimes) ?? [:]
             workBedtime = try c.decodeIfPresent(Int.self, forKey: .workBedtime)
             offBedtime = try c.decodeIfPresent(Int.self, forKey: .offBedtime)
+            progress = try c.decodeIfPresent([String: Int].self, forKey: .progress) ?? [:]
             nights = try c.decode(Int.self, forKey: .nights)
             learnedAt = try c.decode(Date.self, forKey: .learnedAt)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case sleepMinutes, morningMinutes, workdayTimes, dayOffTimes, workBedtime, offBedtime, nights, learnedAt
+            case sleepMinutes, morningMinutes, workdayTimes, dayOffTimes, workBedtime, offBedtime, progress, nights, learnedAt
         }
 
         /// Whether any time was found, on either kind of day.
         var hasTimes: Bool { !workdayTimes.isEmpty || !dayOffTimes.isEmpty }
 
-        /// Same findings, whenever and from however many nights.
+        /// Same findings, whenever, from however many nights and however
+        /// far the missing ones have come: only a finding re-plans.
         func sameFindings(as other: Learned?) -> Bool {
             guard let other else { return false }
             return sleepMinutes == other.sleepMinutes
