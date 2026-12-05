@@ -82,6 +82,13 @@ final class TrainOverviewSuggestionTests: XCTestCase {
         XCTAssertEqual(monday?.id, push.id)
     }
 
+    func test_usualRoutine_alreadyTrainedToday_isNotSuggestedAgain() {
+        let legs = UUID()
+        let history = [-16, -9, -2, 5].map { (start: day($0), routineID: legs) }
+
+        XCTAssertNil(UsualRoutineEngine.usualRoutine(on: day(5), ready: [legs], history: history, calendar: calendar))
+    }
+
     func test_usualRoutine_needsThreeMondaysAndMostOfThem() {
         let legs = UUID(), push = UUID()
         let twice = [-9, -2].map { (start: day($0), routineID: legs) }

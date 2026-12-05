@@ -22,7 +22,8 @@ enum UsualRoutineEngine {
     ) -> UUID? {
         let start = calendar.startOfDay(for: day)
         guard let since = calendar.date(byAdding: .day, value: -windowDays, to: start),
-              let restStart = calendar.date(byAdding: .day, value: -restDays, to: start)
+              let restStart = calendar.date(byAdding: .day, value: -restDays, to: start),
+              let dayEnd = calendar.date(byAdding: .day, value: 1, to: start)
         else { return nil }
         let weekday = calendar.component(.weekday, from: start)
         let recent = history.filter { $0.start >= since && $0.start < start && ready.contains($0.routineID) }
@@ -34,7 +35,9 @@ enum UsualRoutineEngine {
         let counts = Dictionary(sameWeekday.map { ($0, 1) }, uniquingKeysWith: +)
         guard let (routine, count) = counts.max(by: { $0.value < $1.value }),
               count >= minimumSessions, count * 2 > sameWeekday.count,
-              !recent.contains(where: { $0.routineID == routine && $0.start >= restStart })
+              // Today counts as rest too: a routine already done today
+              // isn't suggested again.
+              !history.contains(where: { $0.routineID == routine && $0.start >= restStart && $0.start < dayEnd })
         else { return nil }
         return routine
     }
