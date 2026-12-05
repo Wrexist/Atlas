@@ -15,6 +15,7 @@ struct CardioWorkoutDetailSheet: View {
     @State private var loggingSession: WorkoutSession?
     @State private var didLog = false
     @State private var dive: DiveEngine.Profile?
+    @State private var heartRate: [HeartRateZoneEngine.Sample] = []
 
     private struct Stat {
         let label: String
@@ -32,6 +33,14 @@ struct CardioWorkoutDetailSheet: View {
                 .map { Stat(label: String(localized: "Avg heart rate"), value: $0) },
         ]
         .compactMap { $0 }
+    }
+
+    private var age: Int? { dataStore.profile.bodyMetrics.age }
+
+    private var maxHeartRate: Int { HeartRateZoneEngine.estimatedMaxHeartRate(age: age) }
+
+    private var zones: HeartRateZoneEngine.Summary? {
+        HeartRateZoneEngine.summary(samples: heartRate, start: workout.start, end: workout.end, maxHeartRate: maxHeartRate)
     }
 
     var body: some View {
@@ -55,6 +64,9 @@ struct CardioWorkoutDetailSheet: View {
                     if let dive {
                         DiveProfileCard(profile: dive, unit: unit)
                     }
+                    if let zones {
+                        HeartRateZonesCard(summary: zones, maxHeartRate: maxHeartRate, isMaxFromAge: (age ?? 0) > 0)
+                    }
                     Text("The type only changes in Atlas. Edit or delete the workout itself in the Health app.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
@@ -74,6 +86,7 @@ struct CardioWorkoutDetailSheet: View {
             }
         }
         .task(id: workout.activity) { await loadDive() }
+        .task(id: workout.id) { await loadHeartRate() }
         .sheet(item: $loggingSession, onDismiss: { if didLog { dismiss() } }) { session in
             WorkoutSavedEditor(session: session, unit: unit, requiresSets: true) { edited in
                 try save(edited, startedAs: session)
@@ -95,6 +108,16 @@ struct CardioWorkoutDetailSheet: View {
         }
         #endif
         dive = await HealthKitService.shared.dive(from: workout.start, to: workout.end)
+    }
+
+    private func loadHeartRate() async {
+        #if DEBUG
+        if HealthWorkoutsFixture.isRequested {
+            heartRate = HealthWorkoutsFixture.heartRate(for: workout)
+            return
+        }
+        #endif
+        heartRate = await HealthKitService.shared.workoutHeartRate(from: workout.start, to: workout.end)
     }
 
     private var header: some View {

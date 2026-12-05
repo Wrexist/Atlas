@@ -60309,6 +60309,86 @@
           }
         }
       }
+    },
+    "%lld+ bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld+ slag/min"
+          }
+        }
+      }
+    },
+    "%lld–%lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld–%lld slag/min"
+          }
+        }
+      }
+    },
+    "Avg %lld bpm · max %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt %lld slag/min · max %lld slag/min"
+          }
+        }
+      }
+    },
+    "Heart rate zones": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulszoner"
+          }
+        }
+      }
+    },
+    "Z%lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z%lld"
+          }
+        }
+      }
+    },
+    "Zone %lld, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zon %lld, %@"
+          }
+        }
+      }
+    },
+    "Zones from a standard max of %lld bpm. Add your age in Profile for a personal estimate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonerna utgår från en standardmaxpuls på %lld slag/min. Lägg till din ålder i Profil för en personlig uppskattning."
+          }
+        }
+      }
+    },
+    "Zones from an estimated max of %lld bpm (208 − 0.7 × age)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonerna utgår från en uppskattad maxpuls på %lld slag/min (208 − 0,7 × ålder)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

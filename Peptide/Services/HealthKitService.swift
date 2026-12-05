@@ -1019,6 +1019,58 @@ final class HealthKitService {
         return points
     }
 
+    // MARK: - Workout heart rate
+
+    /// Heart-rate readings between a workout's start and end, oldest first.
+    /// The Watch writes workout heart rate as series samples (a reading
+    /// every few seconds), so each entry is read rather than one value per
+    /// sample.
+    func workoutHeartRate(from start: Date, to end: Date) async -> [HeartRateZoneEngine.Sample] {
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        guard isAvailable, start <= end, Self.canRead(.heartRate, in: unit) else { return [] }
+        let descriptor = HKQuantitySeriesSampleQueryDescriptor(
+            predicate: .quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            ),
+            options: .orderByQuantitySampleStartDate
+        )
+        var samples: [HeartRateZoneEngine.Sample] = []
+        do {
+            for try await entry in descriptor.results(for: store) where (start...end).contains(entry.dateInterval.start) {
+                samples.append(HeartRateZoneEngine.Sample(date: entry.dateInterval.start, bpm: entry.quantity.doubleValue(for: unit)))
+            }
+        } catch {
+            AppLog.healthKit.error("workout heart rate failed: \(error.localizedDescription, privacy: .private)")
+        }
+        samples += await singleHeartRateReadings(from: start, to: end, unit: unit, skipping: Set(samples.map(\.date)))
+        return samples.sorted { $0.date < $1.date }
+    }
+
+    /// Plain one-reading heart-rate samples in the window. A workout the
+    /// Watch hasn't condensed into series yet, or one another app wrote,
+    /// stores its readings this way, and the series query is not
+    /// documented to return them. Readings the series query already gave
+    /// (same start) are skipped so nothing counts twice.
+    private func singleHeartRateReadings(from start: Date, to end: Date, unit: HKUnit, skipping seen: Set<Date>) async -> [HeartRateZoneEngine.Sample] {
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            )],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store)
+                .filter { ($0 as? HKDiscreteQuantitySample)?.count ?? 1 <= 1 && !seen.contains($0.startDate) }
+                .filter { (start...end).contains($0.startDate) }
+                .map { HeartRateZoneEngine.Sample(date: $0.startDate, bpm: $0.quantity.doubleValue(for: unit)) }
+        } catch {
+            AppLog.healthKit.error("workout heart rate samples failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
     // MARK: - Heart Rate
 
     func averageRestingHeartRate(days: Int) async -> Double? {
