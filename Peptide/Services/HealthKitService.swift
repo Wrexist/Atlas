@@ -88,7 +88,10 @@ final class HealthKitService {
         biologyReadTypes.union(workoutReadTypes)
     }
 
-    /// The types Today, Biology and the Watch glance re-read on change.
+    /// The types Today, Biology and the Watch glance re-read on change,
+    /// plus the once-a-night vitals that can sync after the sleep itself.
+    /// Not breathing rate or blood oxygen: Apple Watch also measures them
+    /// through the day and would refresh everything for a daytime reading.
     /// Not steps: Today already ticks those, and a walk would refresh
     /// everything every few minutes.
     private var observedSampleTypes: [HKSampleType] {
@@ -96,6 +99,8 @@ final class HealthKitService {
             HKCategoryType(.sleepAnalysis),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKQuantityType(.restingHeartRate),
+            HKQuantityType(.appleSleepingWristTemperature),
+            HKQuantityType(.appleSleepingBreathingDisturbances),
         ]
     }
 

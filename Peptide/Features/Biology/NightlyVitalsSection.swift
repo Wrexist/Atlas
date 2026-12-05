@@ -9,6 +9,8 @@ struct NightlyVitalsSection: View {
     let summary: NightlyVitalsEngine.Summary
     var unit: MeasurementUnit = .metric
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
@@ -37,27 +39,38 @@ struct NightlyVitalsSection: View {
 
     // MARK: - Verdict
 
+    /// The body with its glows beside the one-line verdict; stacked at
+    /// accessibility sizes, where the text needs the full width.
     private var verdict: some View {
         let outOfRange = summary.outOfRange
-        let calm = outOfRange.isEmpty
-        return HStack(alignment: .top, spacing: Spacing.md) {
-            Image(systemName: calm ? "checkmark.seal.fill" : "exclamationmark.circle.fill")
+        let text = VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(verdictTitle(outOfRange))
                 .font(AppFont.scaled(20, weight: .semibold))
-                .foregroundStyle(calm ? AppColor.success : AppColor.warning)
-                .symbolRenderingMode(.hierarchical)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(verdictTitle(outOfRange))
-                    .font(AppFont.scaled(20, weight: .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(verdictDetail(outOfRange))
-                    .font(AppFont.scaled(13))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+                .foregroundStyle(AppColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verdictDetail(outOfRange))
+                .font(AppFont.scaled(13))
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    VitalsBodyFigure(summary: summary)
+                        .frame(height: 200)
+                        .frame(maxWidth: .infinity)
+                    text
+                }
+            } else {
+                HStack(alignment: .center, spacing: Spacing.lg) {
+                    VitalsBodyFigure(summary: summary)
+                        .frame(width: 112)
+                    text
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
     }
 
     private func verdictTitle(_ outOfRange: [NightlyVitalsEngine.Vital]) -> LocalizedStringKey {
@@ -311,7 +324,7 @@ extension NightlyVitalsEngine.Metric {
         switch self {
         case .restingHeartRate: String(localized: "bpm")
         case .hrv: String(localized: "ms")
-        case .respiratoryRate: String(localized: "breaths/min")
+        case .respiratoryRate: String(localized: "br/min")
         case .oxygenSaturation: "%"
         case .wristTemperature: "°C"
         case .breathingDisturbances: String(localized: "per hour")

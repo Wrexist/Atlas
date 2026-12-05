@@ -181,3 +181,22 @@ final class NightlyVitalsEngineTests: XCTestCase {
         XCTAssertEqual(NightlyVitalsEngine.displayDelta(-0.5, unit: .metric), -0.5, accuracy: 0.0001)
     }
 }
+
+final class VitalsRhythmTests: XCTestCase {
+
+    func test_beat_peaksEarlyThenRestsForMostOfTheCycle() {
+        XCTAssertGreaterThan(VitalsRhythm.beat(phase: 0.08), 0.99)
+        XCTAssertGreaterThan(VitalsRhythm.beat(phase: 0.24), 0.55)
+        XCTAssertLessThan(VitalsRhythm.beat(phase: 0.7), 0.01)
+    }
+
+    func test_beat_repeatsEveryCycle() {
+        XCTAssertEqual(VitalsRhythm.beat(phase: 3.08), VitalsRhythm.beat(phase: 0.08), accuracy: 1e-9)
+    }
+
+    func test_breath_restsAtCycleStartAndPeaksHalfway() {
+        XCTAssertEqual(VitalsRhythm.breath(phase: 0), 0, accuracy: 1e-9)
+        XCTAssertEqual(VitalsRhythm.breath(phase: 0.5), 1, accuracy: 1e-9)
+        XCTAssertEqual(VitalsRhythm.breath(phase: 2.25), 0.5, accuracy: 1e-9)
+    }
+}

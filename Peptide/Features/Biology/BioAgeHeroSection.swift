@@ -110,6 +110,9 @@ struct BioAgeHeroSection: View {
                 size: Self.dialSize
             )
             centreContent
+                // The number floats a few points over its dial as the
+                // phone tips, the depth Today's hero has.
+                .tiltParallax(depth: 4)
                 // The dial is a fixed 280pt; past AX2 the number and its
                 // unit outgrow its interior and overlap the arc.
                 // `AppFont.scaled` ignores this clamp, so the centre fonts
