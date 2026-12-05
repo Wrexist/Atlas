@@ -217,4 +217,33 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(found.contains("not causation"))
         XCTAssertFalse(learning.contains("Late meals"), "Too few nights to say anything")
     }
+
+    func test_brief_recoveryPatterns_carryPercentAndCountsButNotWhileLearning() {
+        let effect = RecoveryDriversEngine.Effect(
+            factor: .lateMeal, deltaMs: -4.6, percent: -9.8, withNights: 11, withoutNights: 30
+        )
+        let found = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .patterns([effect], baseline: 47))
+        )
+        let learning = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .learning(nights: 3, needed: 8))
+        )
+
+        XCTAssertTrue(found.contains("median HRV of 47 ms: after a last meal under 3 h before sleep −10% (−4.6 ms; 11 vs 30 nights)"))
+        XCTAssertTrue(found.contains("not causation"))
+        XCTAssertFalse(learning.contains("Recovery patterns"), "Too few nights to say anything")
+    }
+
+    func test_brief_noClearPattern_namesOnlyTheComparedHabits() {
+        let brief = BiologyBriefEngine.brief(
+            .init(state: .locked, chronologicalAge: 35), unit: .metric,
+            readings: .init(recoveryPatterns: .noClearPattern(baseline: 47, compared: [.lateMeal]))
+        )
+
+        XCTAssertTrue(brief.contains("none of these differed by 5% or more: after a last meal under 3 h before sleep."))
+        XCTAssertTrue(brief.contains("Other habits have too few nights to compare yet."))
+        XCTAssertFalse(brief.contains("hard training day"))
+    }
 }

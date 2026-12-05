@@ -35,6 +35,7 @@ struct BiologyView: View {
     @State private var movement: MovementEngine.Summary?
     @State private var trainingLoad: TrainingLoadEngine.Summary?
     @State private var lateMeal: LateMealSleepEngine.Result?
+    @State private var recoveryPatterns: RecoveryDriversEngine.Result?
     @State private var healthMoods: [HealthMood] = []
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
@@ -249,26 +250,31 @@ struct BiologyView: View {
             }
         }
         // Its own task so logging, editing or deleting a meal refreshes the
-        // comparison without re-reading every other Health summary.
-        .task(id: LateMealKey(reloadID: reloadID, healthConnected: dataStore.profile.healthConnected, meals: mealFingerprint)) {
-            let result = ScreenshotMode.shared.isEnabled
-                ? LateMealSleepRow.demoResult
-                : await LateMealSleepRow.load(meals: dataStore.profile.mealHistory)
+        // meal-based comparisons without re-reading every other Health summary.
+        .task(id: MealKey(reloadID: reloadID, healthConnected: dataStore.profile.healthConnected, meals: mealFingerprint)) {
+            let isDemo = ScreenshotMode.shared.isEnabled
+            let meals = dataStore.profile.mealHistory
+            let result = isDemo ? LateMealSleepRow.demoResult : await LateMealSleepRow.load(meals: meals)
+            let patterns = isDemo ? RecoveryPatternsSection.demoResult : await RecoveryPatternsSection.load(meals: meals)
             guard !Task.isCancelled else { return }
-            AppAnimation.with(AppAnimation.springSmooth) { lateMeal = result }
+            AppAnimation.with(AppAnimation.springSmooth) {
+                lateMeal = result
+                recoveryPatterns = patterns
+            }
         }
     }
 
-    private struct LateMealKey: Equatable {
+    private struct MealKey: Equatable {
         let reloadID: Int
         let healthConnected: Bool
         let meals: Int
     }
 
-    /// Changes whenever a meal in the comparison window is logged, edited
-    /// or deleted.
+    /// Changes whenever a meal in either comparison window is logged,
+    /// edited or deleted.
     private var mealFingerprint: Int {
-        let since = Date.now.addingTimeInterval(-Double(LateMealSleepEngine.windowDays + 1) * 86_400)
+        let days = max(LateMealSleepEngine.windowDays, RecoveryDriversEngine.windowNights)
+        let since = Date.now.addingTimeInterval(-Double(days + 1) * 86_400)
         var hasher = Hasher()
         for meal in dataStore.profile.mealHistory where meal.date >= since {
             hasher.combine(meal.date)
@@ -578,7 +584,8 @@ struct BiologyView: View {
                         heart: heartFitness,
                         movement: movement,
                         trainingLoad: trainingLoad,
-                        lateMeal: lateMeal
+                        lateMeal: lateMeal,
+                        recoveryPatterns: recoveryPatterns
                     )
                 )
             )
