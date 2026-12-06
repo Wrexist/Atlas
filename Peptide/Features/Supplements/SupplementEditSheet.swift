@@ -47,6 +47,13 @@ struct SupplementEditSheet: View {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The catalog entry the typed name is, or the one it was added from
+    /// while the name is unchanged.
+    private var catalogEntry: SupplementCatalogEntry? {
+        SupplementCatalog.entry(named: trimmedName)
+            ?? (trimmedName == supplement.name ? SupplementCatalog.entry(for: supplement) : nil)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -57,6 +64,9 @@ struct SupplementEditSheet: View {
                             .submitLabel(.done)
                         GlassTextField(placeholder: "Dose (optional)", text: $dose, icon: nil)
                             .submitLabel(.done)
+                    }
+                    if let entry = catalogEntry {
+                        infoLink(entry)
                     }
                     timeSection
                     if !isNew {
@@ -113,6 +123,40 @@ struct SupplementEditSheet: View {
                     .overlay { Circle().strokeBorder(AppColor.accentPrimary.opacity(0.5), lineWidth: 1.5) }
             }
             .accessibilityHidden(true)
+    }
+
+    // MARK: - Catalog
+
+    private func infoLink(_ entry: SupplementCatalogEntry) -> some View {
+        NavigationLink {
+            SupplementInfoView(entry: entry)
+        } label: {
+            HStack(spacing: Spacing.md) {
+                Image(systemName: entry.timing.symbol)
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.accentLight)
+                    .frame(width: Spacing.xxl)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(entry.timing.title)
+                        .font(AppFont.headline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("Dose, combinations and what to watch out for")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Time and reminder
@@ -245,6 +289,10 @@ struct SupplementEditSheet: View {
         updated.dose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.minuteOfDay = minuteOfDay
         updated.reminderEnabled = minuteOfDay != nil && reminderEnabled
+        updated.catalogID = catalogEntry?.id
+        if updated.symbol == Supplement.defaultSymbol, let entry = catalogEntry {
+            updated.symbol = entry.symbol
+        }
         Haptics.success()
         onSave(updated)
         dismiss()

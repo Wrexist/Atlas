@@ -71,6 +71,7 @@ struct MealsSupplementsCard: View {
         .minimumHitArea()
         .buttonStyle(ScalePressStyle())
         .accessibilityHint("Opens your supplement list")
+        .accessibilityIdentifier("supplementsManage")
     }
 
     private var rowDivider: some View {
