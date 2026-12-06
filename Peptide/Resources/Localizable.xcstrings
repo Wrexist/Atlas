@@ -61209,6 +61209,206 @@
           }
         }
       }
+    },
+    "Work & sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb och sömn"
+          }
+        }
+      }
+    },
+    "Add your shifts and bedtime": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg in skift och läggdags"
+          }
+        }
+      }
+    },
+    "%lld-week cycle, bed %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld veckors schema, läggdags %@"
+          }
+        }
+      }
+    },
+    "%lld workdays a week, bed %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jobbdagar i veckan, läggdags %@"
+          }
+        }
+      }
+    },
+    "Travel": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resa"
+          }
+        }
+      }
+    },
+    "Day off, sleep %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledig, sömn %@"
+          }
+        }
+      }
+    },
+    "Work %@, sleep %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb %1$@, sömn %2$@"
+          }
+        }
+      }
+    },
+    "Preview of a workday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhandsvisning av en jobbdag"
+          }
+        }
+      }
+    },
+    "When do you work?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jobbar du?"
+          }
+        }
+      }
+    },
+    "Which days?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilka dagar?"
+          }
+        }
+      }
+    },
+    "When do you sleep?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När sover du?"
+          }
+        }
+      }
+    },
+    "Weeks that differ, a rotation or a single day off: change them on the next screen.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckor som skiljer sig, rotation eller en enstaka ledig dag: ändra det på nästa sida."
+          }
+        }
+      }
+    },
+    "Usually in bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brukar lägga mig"
+          }
+        }
+      }
+    },
+    "Before a %@ shift, Atlas suggests bed at %@ for a full night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför ett skift som börjar %1$@ föreslår Atlas läggdags %2$@ för en hel natt."
+          }
+        }
+      }
+    },
+    "Add your work and sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg in jobb och sömn"
+          }
+        }
+      }
+    },
+    "Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tre snabba steg. Sedan flyttar Atlas påminnelser, pass och läggdags runt dina skift."
+          }
+        }
+      }
+    },
+    "Only this day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara denna dag"
+          }
+        }
+      }
+    },
+    "Every %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje %@"
+          }
+        }
+      }
+    },
+    "Every %@, week %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje %1$@, vecka %2$lld"
+          }
+        }
+      }
+    },
+    "Before an early shift Atlas suggests an earlier night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför ett tidigt skift föreslår Atlas en tidigare kväll."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

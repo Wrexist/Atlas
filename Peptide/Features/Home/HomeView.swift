@@ -1498,10 +1498,12 @@ struct HomeView: View {
         ) && WorkScheduleEngine.hasRoomToTrain(on: tomorrow, schedule: work?.planning(.training), calendar: calendar)
         let tomorrowShift = work?.shift(on: tomorrow, calendar: calendar)
         let sleepWork = work?.planning(.bedtime)
-        // What the user usually does before this kind of day, else the
-        // last pick: a full night before work only ever moves it earlier.
+        // The bedtime the user set, else what they usually do before this
+        // kind of day, else the last pick: a full night before work only
+        // ever moves it earlier.
         let usualBedtime = sleepWork.flatMap { work in
-            work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
+            work.bedtimeMinutes
+                ?? work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
         } ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
         return CloseDaySheet(
             closedOn: now,

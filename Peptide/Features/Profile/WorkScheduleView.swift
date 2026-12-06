@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// Settings → Work hours. The usual week (or a rotation of up to four
-/// weeks), the next two weeks' single days that differ, how the user's
-/// day around work runs, what Atlas plans around it, and what it learned
-/// from the user's sleep, meals and workouts. Every change saves at once,
-/// like the other settings.
+/// Settings → Work & sleep. A 24-hour ring of the picked day (its night,
+/// trips and shift) over a strip of the coming two weeks, the night the
+/// bedtime is planned on, the usual week (or a rotation of up to four
+/// weeks), how the user's day around work runs, what Atlas plans around
+/// it, and what it learned from the user's sleep, meals and workouts.
+/// Before work is set up, the page is one card that opens a three-step
+/// setup. Every change saves at once, like the other settings.
 struct WorkScheduleView: View {
     @Environment(DataStore.self) private var dataStore
     @State private var editing: Editing?
     /// The rotation week shown in the usual week, from 0.
     @State private var shownWeek: Int?
+    /// The day on the ring.
+    @State private var selectedDay = Calendar.current.startOfDay(for: Date())
+    @State private var showSetup = false
 
     /// Single days shown ahead, today included.
     static let daysAhead = 14
@@ -35,35 +40,29 @@ struct WorkScheduleView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.xl) {
-                GlassCard {
-                    SettingsToggleRow(
-                        icon: "briefcase.fill",
-                        title: "Plan around work",
-                        subtitle: "Reminders, workouts and bedtime step around your shifts",
-                        isOn: enabledBinding
-                    )
-                    .accessibilityIdentifier("work-enabled")
-                }
-
                 if schedule.isEnabled {
+                    dayCard
+                    section("Sleep") { sleepCard }
                     section("Usual week") { usualWeek }
-                    section("Next two weeks") { comingDays }
                     section("Your day") { yourDay }
                     section("What Atlas plans around work") { adapts }
                     section("Learned from you") {
                         if !suggestions.isEmpty { suggestionCard }
                         learning
                     }
+                } else {
+                    setupCard
+                        .transition(.contentAppear)
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.bottom, Spacing.xxxxl)
             .readableContentWidth()
-            .appAnimation(AppAnimation.quick, value: schedule.isEnabled)
+            .appAnimation(AppAnimation.settle, value: schedule.isEnabled)
             .appAnimation(AppAnimation.quick, value: schedule.rotationWeeks)
         }
         .pageBackground()
-        .navigationTitle("Work hours")
+        .navigationTitle("Work & sleep")
         .navigationBarTitleDisplayMode(.inline)
         .solidTopScrollEdge()
         .task { await dataStore.learnWorkHabits(force: true) }
@@ -76,6 +75,217 @@ struct WorkScheduleView: View {
             ) { choice, alsoOn in
                 apply(choice, to: editing.target, alsoOn: alsoOn)
             }
+        }
+        .sheet(isPresented: $showSetup) {
+            WorkSleepSetupSheet(schedule: schedule) { updated in
+                save { $0 = updated }
+                Task { await dataStore.learnWorkHabits(force: true) }
+            }
+        }
+    }
+
+    // MARK: - Setup
+
+    /// Before work is set up: what it does, a ring of a usual day, and
+    /// one button into the three steps.
+    private var setupCard: some View {
+        GlassCard {
+            VStack(spacing: Spacing.lg) {
+                DayRing(day: DayRingEngine.day(on: Self.nextWeekday(), schedule: Self.sampleSchedule(from: schedule), calendar: .current), now: nil) {
+                    Image(systemName: "briefcase.fill")
+                        .font(AppFont.title2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                .frame(maxWidth: 200)
+                .accessibilityHidden(true)
+                VStack(spacing: Spacing.xs) {
+                    Text("Add your work and sleep")
+                        .font(AppFont.title3)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.center)
+                PrimaryCTAButton(title: "Get started", icon: "arrow.right") { showSetup = true }
+                    .accessibilityIdentifier("work-setup-start")
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.sm)
+        }
+        .padding(.top, Spacing.md)
+    }
+
+    /// The usual week the setup ring shows before anything is saved.
+    private static func sampleSchedule(from schedule: WorkSchedule) -> WorkSchedule {
+        var sample = schedule
+        sample.isEnabled = true
+        return sample
+    }
+
+    /// The next Monday-to-Friday day, so the setup ring shows a shift.
+    private static func nextWeekday(from now: Date = Date(), calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: now)
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            .first { (2...6).contains(calendar.component(.weekday, from: $0)) } ?? today
+    }
+
+    // MARK: - The day
+
+    private var ringDay: DayRingEngine.Day {
+        DayRingEngine.day(on: selectedDay, schedule: schedule, calendar: .current)
+    }
+
+    private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
+
+    /// The picked day on the ring, the strip of coming days under it,
+    /// and the two ways to change it: every such weekday, or that date.
+    private var dayCard: some View {
+        GlassCard {
+            VStack(spacing: Spacing.lg) {
+                DayRing(day: ringDay, now: isToday ? Self.minuteNow() : nil) { ringCenter }
+                    .frame(maxWidth: 260)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: Self.dayTitle(selectedDay)))
+                    .accessibilityValue(Self.summary(ringDay))
+                    .accessibilityIdentifier("work-day-ring")
+                DayRingLegend(day: ringDay)
+                WorkWeekStrip(entries: stripEntries, selected: $selectedDay)
+                editButtons
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.top, Spacing.md)
+    }
+
+    private var ringCenter: some View {
+        VStack(spacing: Spacing.xxs) {
+            Text(verbatim: Self.dayTitle(selectedDay))
+                .font(AppFont.eyebrow)
+                .textCase(.uppercase)
+                .foregroundStyle(AppColor.textTertiary)
+            Group {
+                if let shift = ringDay.shift {
+                    Text(verbatim: WorkScheduleEngine.label(shift))
+                } else {
+                    Text("Day off", comment: "Work hours row: no shift that day")
+                }
+            }
+            .font(AppFont.title3)
+            .monospacedDigit()
+            .foregroundStyle(AppColor.textPrimary)
+            .contentTransition(.numericText())
+            if let pause = ringDay.shift?.pause {
+                Text("Break \(WorkScheduleEngine.clock(pause.lowerBound))", comment: "Today row detail: when the work break starts, e.g. Break 12:00")
+                    .font(AppFont.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            Label {
+                Text(verbatim: "\(WorkScheduleEngine.clock(ringDay.bedtime))–\(WorkScheduleEngine.clock(ringDay.wake))")
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            } icon: {
+                Image(systemName: "moon.fill")
+                    .foregroundStyle(AppColor.sleepCore)
+            }
+            .font(AppFont.caption2)
+            .foregroundStyle(AppColor.textSecondary)
+            .padding(.top, Spacing.xxs)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .appAnimation(AppAnimation.springSmooth, value: ringDay)
+    }
+
+    private var editButtons: some View {
+        let calendar = Calendar.current
+        let weekday = Weekday.allCases.first { $0.calendarWeekdayValue == calendar.component(.weekday, from: selectedDay) } ?? .monday
+        let week = schedule.rotationWeek(of: selectedDay, calendar: calendar)
+        let changed = schedule.hasSingleDayChange(selectedDay, calendar: calendar)
+        return HStack(spacing: Spacing.sm) {
+            GlassButton(title: everyLabel(weekday, week: week), icon: "repeat", style: .secondary, fillsRow: true) {
+                Haptics.selection()
+                editing = Editing(
+                    target: .weekday(weekday, week: week),
+                    title: Self.weekdayName(weekday),
+                    shift: schedule.patternShift(week: week, weekday: weekday.calendarWeekdayValue),
+                    isException: false
+                )
+            }
+            .accessibilityIdentifier("work-edit-weekday")
+            GlassButton(title: "Only this day", icon: "calendar", style: .secondary, fillsRow: true) {
+                Haptics.selection()
+                editing = Editing(
+                    target: .day(selectedDay),
+                    title: Self.dayName(selectedDay),
+                    shift: schedule.shift(on: selectedDay, calendar: calendar),
+                    isException: changed
+                )
+            }
+            .accessibilityIdentifier("work-edit-day")
+        }
+    }
+
+    private func everyLabel(_ day: Weekday, week: Int) -> LocalizedStringKey {
+        let name = Calendar.current.weekdaySymbols[day.calendarWeekdayValue - 1]
+        return schedule.rotationWeeks > 1 ? "Every \(name), week \(week + 1)" : "Every \(name)"
+    }
+
+    private var stripEntries: [WorkWeekStrip.Entry] {
+        Self.upcomingDays().map { date in
+            WorkWeekStrip.Entry(
+                date: date,
+                day: DayRingEngine.day(on: date, schedule: schedule, calendar: .current),
+                isChanged: schedule.hasSingleDayChange(date, calendar: .current)
+            )
+        }
+    }
+
+    private static func minuteNow(calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: Date())
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    private static func dayTitle(_ day: Date) -> String {
+        if Calendar.current.isDateInToday(day) {
+            return String(localized: "Today")
+        }
+        if Calendar.current.isDateInTomorrow(day) {
+            return String(localized: "Tomorrow")
+        }
+        return dayName(day)
+    }
+
+    static func summary(_ day: DayRingEngine.Day) -> Text {
+        let sleep = "\(WorkScheduleEngine.clock(day.bedtime))–\(WorkScheduleEngine.clock(day.wake))"
+        guard let shift = day.shift else { return Text("Day off, sleep \(sleep)") }
+        return Text("Work \(WorkScheduleEngine.label(shift)), sleep \(sleep)")
+    }
+
+    // MARK: - Sleep
+
+    /// The usual bedtime, the sleep the user needs and the time from
+    /// waking to leaving: what the night on the ring is drawn from.
+    private var sleepCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                ChoiceRow(
+                    icon: "moon.fill",
+                    title: "Usually in bed",
+                    caption: "Before an early shift Atlas suggests an earlier night.",
+                    choices: Array(Set(WorkSchedule.bedtimeChoices + [schedule.bedtime(beforeWorkday: false)])).sorted(),
+                    selected: schedule.bedtime(beforeWorkday: false),
+                    label: Self.clockLabel
+                ) { minute in save { $0.bedtimeMinutes = minute } }
+                .accessibilityIdentifier("work-bedtime")
+                Divider().overlay(AppColor.glassBorder)
+                learnableRow(.sleep)
+                Divider().overlay(AppColor.glassBorder)
+                learnableRow(.morning)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -162,26 +372,6 @@ struct WorkScheduleView: View {
         .padding(.top, Spacing.xs)
     }
 
-    // MARK: - Single days
-
-    private var comingDays: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text("Tap a day for an extra shift, a swap or a day off.")
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textTertiary)
-                ForEach(Self.upcomingDays(), id: \.self) { day in
-                    Divider().overlay(AppColor.glassBorder)
-                    let shift = schedule.shift(on: day, calendar: .current)
-                    let changed = schedule.hasSingleDayChange(day, calendar: .current)
-                    ShiftRow(title: Self.dayName(day), shift: shift, isException: changed) {
-                        editing = Editing(target: .day(day), title: Self.dayName(day), shift: shift, isException: changed)
-                    }
-                }
-            }
-        }
-    }
-
     // MARK: - Your day
 
     private var yourDay: some View {
@@ -204,10 +394,6 @@ struct WorkScheduleView: View {
                     selected: schedule.bufferMinutes,
                     label: Self.minutesOrNone
                 ) { minutes in save { $0.bufferMinutes = minutes } }
-                Divider().overlay(AppColor.glassBorder)
-                learnableRow(.morning)
-                Divider().overlay(AppColor.glassBorder)
-                learnableRow(.sleep)
                 Divider().overlay(AppColor.glassBorder)
                 ChoiceRow(
                     icon: "dumbbell.fill",
@@ -272,6 +458,14 @@ struct WorkScheduleView: View {
     private var adapts: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
+                SettingsToggleRow(
+                    icon: "briefcase.fill",
+                    title: "Plan around work",
+                    subtitle: "Reminders, workouts and bedtime step around your shifts",
+                    isOn: enabledBinding
+                )
+                .accessibilityIdentifier("work-enabled")
+                Divider().overlay(AppColor.glassBorder)
                 adaptRow(.reminders, icon: "bell.fill", title: "Reminders", subtitle: "Ones that land at work move to your break, or to before or after the shift")
                 Divider().overlay(AppColor.glassBorder)
                 adaptRow(.training, icon: "dumbbell.fill", title: "Workouts", subtitle: "Planned where a whole session fits, shorter before work or after a long shift")
@@ -412,6 +606,10 @@ struct WorkScheduleView: View {
 
     static func minutes(_ minutes: Int) -> LocalizedStringKey {
         "\(minutes) min"
+    }
+
+    static func clockLabel(_ minute: Int) -> LocalizedStringKey {
+        "\(WorkScheduleEngine.clock(minute))"
     }
 
     static func hours(_ minutes: Int) -> LocalizedStringKey {

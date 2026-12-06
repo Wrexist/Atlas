@@ -169,6 +169,10 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     var sleepMinutes: Int = WorkScheduleEngine.sleepMinutes
     /// Waking to leaving, by hand.
     var morningMinutes: Int = WorkScheduleEngine.morningMinutes
+    /// The usual bedtime, by hand, minutes after the evening's midnight
+    /// (past 1440 is after midnight). Nil until set: then the learned or
+    /// last-picked one is used.
+    var bedtimeMinutes: Int?
     var adapts: Set<Area> = Set(Area.allCases)
     var learns: Bool = true
     var pinned: Set<Learnable> = []
@@ -182,7 +186,7 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case isEnabled, weekly, extraShifts, daysOff, commuteMinutes, updatedAt
         case rotationWeeks, rotationStart, bufferMinutes, trainingMinutes
-        case sleepMinutes, morningMinutes, adapts, learns, pinned, learned
+        case sleepMinutes, morningMinutes, bedtimeMinutes, adapts, learns, pinned, learned
         case acceptedTimes, ignoredTimes
     }
 
@@ -310,6 +314,15 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         return beforeWorkday ? learned?.workBedtime : learned?.offBedtime
     }
 
+    /// The bedtime the night before a workday or a day off is drawn and
+    /// planned from: the user's own, else the learned one, else 23:00.
+    func bedtime(beforeWorkday: Bool) -> Int {
+        bedtimeMinutes ?? usualBedtime(beforeWorkday: beforeWorkday) ?? DayRingEngine.defaultBedtime
+    }
+
+    /// Bedtimes offered for the usual bedtime, 21:00 to 01:00.
+    static let bedtimeChoices = Array(stride(from: 21 * 60, through: 25 * 60, by: 30))
+
     /// How moves are tuned for a supplement or habit.
     func tuning() -> WorkScheduleEngine.Tuning {
         tuning(nil, planned: 0)
@@ -349,6 +362,7 @@ extension WorkSchedule {
         trainingMinutes = try c.decodeIfPresent(Int.self, forKey: .trainingMinutes) ?? WorkScheduleEngine.trainingMinutes
         sleepMinutes = try c.decodeIfPresent(Int.self, forKey: .sleepMinutes) ?? WorkScheduleEngine.sleepMinutes
         morningMinutes = try c.decodeIfPresent(Int.self, forKey: .morningMinutes) ?? WorkScheduleEngine.morningMinutes
+        bedtimeMinutes = try c.decodeIfPresent(Int.self, forKey: .bedtimeMinutes)
         adapts = try c.decodeIfPresent(Set<Area>.self, forKey: .adapts) ?? Set(Area.allCases)
         learns = try c.decodeIfPresent(Bool.self, forKey: .learns) ?? true
         pinned = try c.decodeIfPresent(Set<Learnable>.self, forKey: .pinned) ?? []
