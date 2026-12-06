@@ -191,9 +191,9 @@ struct TrainContainerView: View {
         // The title is drawn above the pills instead of by the bar. The
         // bar's large title collapses with a scroll view it finds below
         // the pills, whose resting offset already reads as scrolled, so it
-        // sat half cut under the bar. The title stays for the back button.
+        // sat half cut under the bar. The title stays for the back button;
+        // the bar shows it, through the principal item, only once folded.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Train")
