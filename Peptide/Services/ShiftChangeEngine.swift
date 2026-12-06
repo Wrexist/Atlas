@@ -6,8 +6,10 @@ import Foundation
 /// asks once whether the shifts changed. Quiet until the new year, so
 /// the holidays' days off don't count, and for two weeks after an answer.
 enum ShiftChangeEngine {
-    /// Days looked back over, today left out.
+    /// Scheduled workdays looked back over, today left out.
     static let lookBackDays = 3
+    /// How far back to search for them, past weekends and days off.
+    static let searchDays = 14
     /// Days that must not look like work before asking.
     static let minimumDays = 2
     /// An hour's grace after the time to leave.
@@ -19,8 +21,7 @@ enum ShiftChangeEngine {
 
     private static let askedKey = "atlas.shiftChangeAsked"
 
-    /// How many of the last days the schedule called workdays didn't
-    /// look like work.
+    /// How many of the last scheduled workdays didn't look like work.
     static func daysOffSchedule(
         schedule: WorkSchedule,
         nights: [SleepScoreEngine.Night],
@@ -28,22 +29,42 @@ enum ShiftChangeEngine {
         now: Date,
         calendar: Calendar
     ) -> Int {
-        let today = calendar.startOfDay(for: now)
-        return (1...lookBackDays).filter { back in
-            guard let day = calendar.date(byAdding: .day, value: -back, to: today),
-                  let shift = schedule.shift(on: day, calendar: calendar) else { return false }
+        recentWorkdays(schedule: schedule, now: now, calendar: calendar).filter { workday in
+            let (day, shift) = workday
             let leave = shift.start - schedule.commuteMinutes
             let wake = NowInputEngine.wake(on: day, nights: nights, calendar: calendar)
                 .map { NowActionEngine.minuteOfDay($0, calendar: calendar) }
             // A night shift starts after the day's sleep; only a leave
             // time the day's wake can pass counts.
             let sleptThrough = wake.map { leave >= 0 && $0 > leave + lateWakeMinutes } ?? false
-            let trainedAtWork = workouts.contains { start in
-                calendar.isDate(start, inSameDayAs: day)
-                    && (shift.start..<shift.endOnStartDay).contains(NowActionEngine.minuteOfDay(start, calendar: calendar))
-            }
+            let trainedAtWork = hours(of: shift, on: day, calendar: calendar).map { hours in
+                workouts.contains { hours.contains($0) }
+            } ?? false
             return sleptThrough || trainedAtWork
         }.count
+    }
+
+    /// The last scheduled workdays before today, newest first.
+    private static func recentWorkdays(
+        schedule: WorkSchedule,
+        now: Date,
+        calendar: Calendar
+    ) -> [(day: Date, shift: WorkSchedule.Shift)] {
+        let today = calendar.startOfDay(for: now)
+        let workdays = (1...searchDays).lazy.compactMap { back -> (day: Date, shift: WorkSchedule.Shift)? in
+            guard let day = calendar.date(byAdding: .day, value: -back, to: today),
+                  let shift = schedule.shift(on: day, calendar: calendar) else { return nil }
+            return (day, shift)
+        }
+        return Array(workdays.prefix(lookBackDays))
+    }
+
+    /// The shift's hours as dates, past midnight for an overnight shift.
+    private static func hours(of shift: WorkSchedule.Shift, on day: Date, calendar: Calendar) -> Range<Date>? {
+        guard let start = calendar.date(byAdding: .minute, value: shift.start, to: day),
+              let end = calendar.date(byAdding: .minute, value: shift.endOnStartDay, to: day),
+              start < end else { return nil }
+        return start..<end
     }
 
     /// Whether Today should ask now.

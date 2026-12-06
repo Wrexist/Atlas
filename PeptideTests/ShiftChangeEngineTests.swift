@@ -46,6 +46,27 @@ final class ShiftChangeEngineTests: XCTestCase {
         XCTAssertEqual(ShiftChangeEngine.daysOffSchedule(schedule: weekdays, nights: [], workouts: workouts, now: january(8, 12), calendar: calendar), 2)
     }
 
+    func test_afterAWeekend_looksBackToTheLastWorkdays() {
+        let nights = [woke(7, 10), woke(8, 9), woke(9, 6), woke(10, 6)]
+
+        XCTAssertEqual(ShiftChangeEngine.daysOffSchedule(schedule: weekdays, nights: nights, workouts: [], now: january(11, 12), calendar: calendar), 2)
+    }
+
+    func test_trainedAfterMidnightOnANightShift_counts() {
+        let night = WorkSchedule.Shift(start: 22 * 60, end: 6 * 60, breakStart: 2 * 60, breakMinutes: 30)
+        let nightShifts = WorkSchedule(
+            isEnabled: true,
+            weekly: Dictionary(uniqueKeysWithValues: (2...6).map { ($0, night) }),
+            extraShifts: [:],
+            daysOff: [],
+            commuteMinutes: 30,
+            updatedAt: january(1)
+        )
+        let workouts = [january(7, 3), january(8, 2)]
+
+        XCTAssertEqual(ShiftChangeEngine.daysOffSchedule(schedule: nightShifts, nights: [], workouts: workouts, now: january(8, 12), calendar: calendar), 2)
+    }
+
     func test_usualWorkdays_doNotAsk() {
         let nights = [woke(5, 6), woke(6, 6), woke(7, 6)]
         let workouts = [january(6, 17)]
