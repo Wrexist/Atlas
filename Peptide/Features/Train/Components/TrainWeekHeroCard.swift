@@ -31,9 +31,14 @@ struct TrainWeekSummary: Equatable {
 
 /// Train's lit hero: the week as seven day marks, with the count against
 /// the week's training-days goal, the same one Today's ring uses. Same
-/// accent body and lift as Today's hero, and the same tilt with the phone. An empty week
-/// sits on tinted paper instead: a saturated slab for nothing done yet
-/// shouts louder than the "Plan a workout" button under it.
+/// accent body and lift as Today's hero, and the same tilt with the phone.
+/// An empty week sits on a dark lit glass instead: a saturated slab for
+/// nothing done yet shouts louder than the start button under it, but a
+/// flat card made the tab's first screen read as a form.
+///
+/// The day marks are physical: a trained day is a raised, lit pill and an
+/// open day a slot cut into the card. They float a few points over the
+/// card as the phone tips, so the card reads as two layers.
 struct TrainWeekHeroCard: View {
     let summary: TrainWeekSummary
     /// The week's training-days goal, the same one Today's ring uses.
@@ -46,10 +51,9 @@ struct TrainWeekHeroCard: View {
     @State private var isOnScreen = true
     @State private var isShown = false
 
-    /// Tilts like Today's hero while on screen; an empty week stays flat
-    /// paper, and screenshots need still frames.
+    /// Tilts like Today's hero while on screen; screenshots need still frames.
     private var isLive: Bool {
-        !isEmptyWeek && isOnScreen && isShown && !reduceMotion && !ScreenshotMode.shared.isEnabled
+        isOnScreen && isShown && !reduceMotion && !ScreenshotMode.shared.isEnabled
     }
 
     private var trainedCount: Int { summary.trainedDays.count }
@@ -66,6 +70,7 @@ struct TrainWeekHeroCard: View {
                 .foregroundStyle(softInk)
             headline
             dayMarks
+                .tiltParallax(depth: 4)
                 .accessibilityHidden(true)
             footer
         }
@@ -73,7 +78,7 @@ struct TrainWeekHeroCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if isEmptyWeek {
-                Color.clear.glassSurface(cornerRadius: Spacing.sheetCornerRadius, tinted: true)
+                TrainQuietHeroSurface()
             } else {
                 TrainHeroSurface()
             }
@@ -117,20 +122,14 @@ struct TrainWeekHeroCard: View {
         }
     }
 
-    /// A filled pill for a day trained, an outline for one still open;
-    /// today's outline is brighter so the eye finds where the week stands.
+    /// A raised pill for a day trained, a slot for one still open; today's
+    /// slot has a lit rim so the eye finds where the week stands.
     private func dayColumn(_ day: Date) -> some View {
         let trained = summary.trainedDays.contains(day)
         let isToday = day == summary.today
         let symbol = calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day) - 1]
         return VStack(spacing: Spacing.sm) {
-            Capsule(style: .continuous)
-                .fill(ink.opacity(trained ? 1 : 0))
-                .overlay {
-                    Capsule(style: .continuous)
-                        .strokeBorder(ink.opacity(isToday ? 0.9 : 0.32), lineWidth: isToday ? 1.5 : 1)
-                        .opacity(trained ? 0 : 1)
-                }
+            DayMark(trained: trained, isToday: isToday, ink: ink, onAccent: !isEmptyWeek)
                 .frame(width: Spacing.md, height: markHeight)
             Text(symbol)
                 .font(AppFont.caption2.weight(isToday ? .bold : .regular))
@@ -212,5 +211,99 @@ private struct TrainHeroSurface: View {
                 fill, fill, deep,
             ]
         )
+    }
+}
+
+/// One day of the week as an object on the card: a raised pill lit from the
+/// top left when trained, a slot sunk into the card when not. Same light as
+/// the raised rings, so the tab's depth has one source.
+private struct DayMark: View {
+    let trained: Bool
+    let isToday: Bool
+    let ink: Color
+    /// On the accent body the slot is the deep accent, not the neutral track.
+    let onAccent: Bool
+
+    var body: some View {
+        let shape = Capsule(style: .continuous)
+        if trained {
+            shape
+                .fill(ink)
+                .overlay {
+                    shape.fill(LinearGradient(
+                        colors: [AppColor.ringSheen, .clear, AppColor.ringShade],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                }
+                .overlay(alignment: .top) {
+                    // The crest: a soft highlight down the pill's lit side.
+                    Capsule(style: .continuous)
+                        .fill(AppColor.ringCrest)
+                        .frame(width: Spacing.xxs)
+                        .padding(.vertical, Spacing.xs)
+                        .blur(radius: 0.5)
+                        .offset(x: -Spacing.xxs / 2)
+                }
+                .appShadow(AppShadow.ringRaise)
+        } else {
+            shape
+                .fill(RaisedRingFinish.groove(slotFill, strokeWidth: Spacing.md))
+                .overlay {
+                    if isToday {
+                        shape.strokeBorder(todayRim, lineWidth: 1.5)
+                    }
+                }
+                .shadow(color: isToday && !onAccent ? AppColor.accentPrimary.opacity(0.45) : .clear, radius: 6)
+        }
+    }
+
+    private var slotFill: Color {
+        onAccent ? AppColor.accentDeep.opacity(0.55) : AppColor.track
+    }
+
+    private var todayRim: Color {
+        onAccent ? ink.opacity(0.9) : AppColor.accentPrimary
+    }
+}
+
+/// The empty week's card: the page's dark glass with the accent's light
+/// falling on it from the top left, a gloss across the top and a lit rim.
+/// Depth from light rather than shadow, which barely shows on a near-black
+/// page.
+private struct TrainQuietHeroSurface: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Spacing.sheetCornerRadius, style: .continuous)
+        let light = colorScheme == .light
+        Color.clear
+            .glassSurface(cornerRadius: Spacing.sheetCornerRadius, tinted: true)
+            .overlay {
+                shape.fill(RadialGradient(
+                    colors: [AppColor.accentPrimary.opacity(light ? 0.12 : 0.22), .clear],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: 320
+                ))
+            }
+            .overlay {
+                shape.fill(LinearGradient(
+                    colors: [AppColor.ringCrest.opacity(light ? 0.6 : 0.3), .clear],
+                    startPoint: .top,
+                    endPoint: .center
+                ))
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [AppColor.accentPrimary.opacity(light ? 0.25 : 0.4), AppColor.glassBorder],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .appShadow(AppShadow.paperAmbient)
     }
 }

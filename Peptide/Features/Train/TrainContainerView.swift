@@ -154,6 +154,7 @@ struct TrainContainerView: View {
 
     private var trainRoot: some View {
         VStack(spacing: 0) {
+            pageTitle
             sectionPicker
             // Keyed on the section so the body moves with the pill
             // instead of swapping under it. A ZStack, so the outgoing and
@@ -174,7 +175,12 @@ struct TrainContainerView: View {
             .padding(.top, Spacing.sm)
         }
         .navigationTitle("Train")
-        .navigationBarTitleDisplayMode(.large)
+        // The title is drawn above the pills instead of by the bar. The
+        // bar's large title collapses with a scroll view it finds below
+        // the pills, whose resting offset already reads as scrolled, so it
+        // sat half cut under the bar. The title stays for the back button.
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .solidTopScrollEdge()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ProfileToolbarButton() }
@@ -285,6 +291,20 @@ struct TrainContainerView: View {
         }
         .buttonStyle(ScalePressStyle())
         .accessibilityHint("Opens your workout")
+    }
+
+    /// The tab's large title, set like the system's on the other tabs but
+    /// in the page itself, on the content's gutter.
+    private var pageTitle: some View {
+        Text("Train")
+            .font(AppFont.scaled(34, weight: .bold, relativeTo: .largeTitle))
+            .foregroundStyle(AppColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.bottom, Spacing.sm)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var sectionPicker: some View {
