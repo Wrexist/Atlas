@@ -43,6 +43,17 @@ final class DataStore {
     /// When the user woke today.
     var todayWake: Date? { todayNight?.end }
 
+    /// The last workdays didn't look like the work hours: Today asks once
+    /// whether the shifts changed.
+    private(set) var asksShiftChange = false
+
+    /// The user answered the shift question either way; it stays away
+    /// for two weeks.
+    func answerShiftChange() {
+        ShiftChangeEngine.markAsked()
+        asksShiftChange = false
+    }
+
     /// The day a gym workout recorded only in Health (the Watch Workout
     /// app, another app) was last seen on, so a day trained there keeps
     /// the workout reminder and Today's workout row quiet too.
@@ -1426,11 +1437,17 @@ final class DataStore {
             await HealthKitService.shared.externalWorkouts(days: WorkLearningEngine.windowDays),
             sessions: sessions
         ).filter { CardioWorkoutEngine.canLogExercises($0.activity) }
+        let nights = SleepScoreEngine.nights(from: segments, calendar: calendar)
+        let workouts = sessions.map(\.startedAt) + healthGym.map(\.start)
+        asksShiftChange = ShiftChangeEngine.shouldAsk(
+            schedule: workSchedule, nights: nights, workouts: workouts, now: now,
+            lastAsked: ShiftChangeEngine.lastAsked(), calendar: calendar
+        )
         let learned = WorkLearningEngine.learn(
             schedule: workSchedule,
-            nights: SleepScoreEngine.nights(from: segments, calendar: calendar),
+            nights: nights,
             meals: profile.mealHistory.filter { $0.date >= since }.map { (date: $0.date, category: $0.category) },
-            workouts: sessions.map(\.startedAt) + healthGym.map(\.start),
+            workouts: workouts,
             weighIns: profile.weightHistory.filter { $0.date >= since }.map(\.date),
             now: now,
             calendar: calendar
