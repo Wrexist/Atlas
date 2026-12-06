@@ -25,6 +25,7 @@ struct ControlsBundle: WidgetBundle {
     var body: some Widget {
         ScanMealControl()
         LogWaterControl()
+        LogUsualMealControl()
         StartWorkoutControl()
         LogWeightControl()
     }

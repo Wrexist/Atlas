@@ -24,6 +24,25 @@ struct LogWaterControl: ControlWidget {
     }
 }
 
+/// Logs the meal the user usually has at this time of day, the same one
+/// the meal reminder's "Log my usual" and Siri log.
+struct LogUsualMealControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.peptidesai.app.control.logUsualMeal") {
+            ControlWidgetButton(action: LogUsualMealControlIntent()) {
+                Label {
+                    Text("Log my usual")
+                } icon: {
+                    Image(systemName: "arrow.clockwise.circle.fill")
+                }
+                .controlWidgetActionHint("Log your usual meal")
+            }
+        }
+        .displayName("Log my usual meal")
+        .description("Logs the breakfast, lunch or dinner you usually have now, without opening Atlas.")
+    }
+}
+
 struct ScanMealControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         QuickActionControlConfiguration.make(.scanMeal, description: "Opens the meal scanner.")

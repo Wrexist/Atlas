@@ -346,6 +346,50 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         )
     }
 
+    /// What the "Log my usual" control did, since a control press shows
+    /// no result of its own.
+    static func reportUsualMeal(_ result: LogUsualMealIntent.Resolution) async {
+        switch result {
+        case .logged(let category, let names, let calories):
+            await postNotice(
+                id: "meal-repeat-done",
+                title: String(localized: "\(category.displayName) logged", comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."),
+                body: String(localized: "\(names) · \(calories) kcal", comment: "Notification body after 'Log my usual': the meals copied, then their total calories."),
+                deeplink: "peptidex://meals",
+                sound: nil
+            )
+        case .alreadyLogged(let category):
+            await postNotice(
+                id: "meal-repeat-empty",
+                title: String(localized: "\(category.displayName) is already logged today."),
+                body: "",
+                deeplink: "peptidex://meals",
+                sound: nil
+            )
+        case .noUsual(let category):
+            await postNotice(
+                id: "meal-repeat-empty",
+                title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),
+                body: String(localized: "There's no usual \(category.displayName.localizedLowercase) yet. Log it in Atlas a few times first."),
+                deeplink: QuickAction.scanMeal.url?.absoluteString
+            )
+        case .notMealTime:
+            await postNotice(
+                id: "meal-repeat-empty",
+                title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),
+                body: String(localized: "It isn't breakfast, lunch or dinner time right now."),
+                deeplink: nil
+            )
+        case .saveFailed:
+            await postNotice(
+                id: "meal-repeat-empty",
+                title: String(localized: "The meal couldn't be saved. Open Atlas and retry."),
+                body: "",
+                deeplink: "peptidex://meals"
+            )
+        }
+    }
+
     /// An immediate local notice reporting the outcome of an action taken
     /// from a notification, which otherwise completes without a trace.
     private static func postNotice(

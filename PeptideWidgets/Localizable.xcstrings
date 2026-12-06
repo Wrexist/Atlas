@@ -643,6 +643,26 @@
         }
       }
     },
+    "Log my usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga min vanliga"
+          }
+        }
+      }
+    },
+    "Log my usual meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga min vanliga måltid"
+          }
+        }
+      }
+    },
     "Log water": {
       "localizations": {
         "sv": {
@@ -663,6 +683,16 @@
         }
       }
     },
+    "Log your usual meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga din vanliga måltid"
+          }
+        }
+      }
+    },
     "Logged": {
       "localizations": {
         "sv": {
@@ -679,6 +709,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loggad: %@"
+          }
+        }
+      }
+    },
+    "Logs the breakfast, lunch or dinner you usually have now, without opening Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar frukosten, lunchen eller middagen du brukar äta nu, utan att öppna Atlas."
           }
         }
       }

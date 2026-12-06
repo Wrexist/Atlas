@@ -64,6 +64,25 @@ enum QuickActionRouter {
         dataStore.flushPendingSave()
     }
 
+    /// The notice and reminder re-plan after the last "Log my usual" tap,
+    /// kept so the control's intent can wait for them even when the launch
+    /// drain took the tap first.
+    private static var usualMealFollowUp: Task<Void, Never>?
+
+    /// Logs the control's queued "Log my usual" tap, and says what it did:
+    /// the control itself shows nothing after a press. Returns the
+    /// follow-up work for a caller that must not return before it ends.
+    @discardableResult
+    static func drainPendingUsualMeal(into dataStore: DataStore) -> Task<Void, Never>? {
+        guard let tappedAt = PendingUsualMealStore.drain() else { return usualMealFollowUp }
+        let result = LogUsualMealIntent.log(in: dataStore, at: tappedAt)
+        usualMealFollowUp = Task {
+            await NotificationDelegate.reportUsualMeal(result)
+            if case .logged = result { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+        }
+        return usualMealFollowUp
+    }
+
     /// Drains the water inbox the moment a tap is queued while the app
     /// process is alive. Caller retains the token for the process lifetime.
     static func observePendingWater() -> PendingDoseLogProcessor.ObservationToken {
@@ -120,6 +139,9 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingDoseLogStore.applyInProcess = { PendingDoseLogProcessor.drainAndReconcile() }
             PendingFastEndStore.applyInProcess = { FastingActivityActionProcessor.drain() }
             PendingWaterLogStore.applyInProcess = { QuickActionRouter.drainPendingWater(into: IntentDataStore.resolve()) }
+            PendingUsualMealStore.applyInProcess = {
+                _ = await QuickActionRouter.drainPendingUsualMeal(into: IntentDataStore.resolve())?.value
+            }
             registerDoseWindowCloseTask()
             registerDayRolloverTask()
             workoutActionToken = WorkoutActivityActionProcessor.startObserving()
@@ -130,6 +152,7 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             FastingActivityActionProcessor.drain()
             PendingDoseLogProcessor.drain(into: store)
             QuickActionRouter.drainPendingWater(into: store)
+            QuickActionRouter.drainPendingUsualMeal(into: store)
             store.reconcileDoseLiveActivities()
         }
         return true
