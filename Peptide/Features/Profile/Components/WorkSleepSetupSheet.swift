@@ -51,7 +51,6 @@ struct WorkSleepSetupSheet: View {
         .pinnedFooter(fadeHeight: Spacing.md) { footer }
         .onAppear(perform: pickInitial)
         .liquidGlassPresentation(detents: [.large])
-        .accessibilityIdentifier("work-setup")
     }
 
     // MARK: - Pieces
