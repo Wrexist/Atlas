@@ -32,6 +32,14 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
     /// The meal or moment it's taken with. While set, `minuteOfDay`
     /// follows that moment's time (see `SupplementPlanEngine`).
     var moment: SupplementMoment?
+    /// What one serving holds, read from the label by a scan. Lets the
+    /// day plan add up what several products give of the same thing.
+    var ingredients: [SupplementIngredient]?
+    /// Servings a day from the label's directions.
+    var servingsPerDay: Double?
+    /// The package barcode it was scanned from, so scanning it again
+    /// finds it.
+    var barcode: String?
 
     init(
         id: UUID = UUID(),
@@ -43,7 +51,10 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         takenDays: [String] = [],
         createdAt: Date = Date(),
         catalogID: String? = nil,
-        moment: SupplementMoment? = nil
+        moment: SupplementMoment? = nil,
+        ingredients: [SupplementIngredient]? = nil,
+        servingsPerDay: Double? = nil,
+        barcode: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -55,6 +66,9 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         self.createdAt = createdAt
         self.catalogID = catalogID
         self.moment = moment
+        self.ingredients = ingredients
+        self.servingsPerDay = servingsPerDay
+        self.barcode = barcode
     }
 
     static let defaultSymbol = "pills.fill"
@@ -75,4 +89,15 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         let when = [timeText(), moment?.phrase].compactMap { $0 }.joined(separator: " ")
         return [dose.isEmpty ? nil : dose, when.isEmpty ? nil : when].compactMap { $0 }.joined(separator: " · ")
     }
+}
+
+/// One active ingredient of a scanned product, per serving.
+struct SupplementIngredient: Codable, Hashable, Sendable {
+    /// As printed: "Magnesium (as bisglycinate)".
+    let name: String
+    /// The catalog entry it is, when one fits.
+    let catalogID: String?
+    let amount: Double?
+    /// g, mg, µg, IU, ml or CFU.
+    let unit: String?
 }

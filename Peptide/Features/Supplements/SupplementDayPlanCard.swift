@@ -46,6 +46,15 @@ struct SupplementDayPlanCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            ForEach(SupplementLabelEngine.excesses(supplements)) { excess in
+                noteRow(
+                    symbol: "exclamationmark.octagon.fill",
+                    tint: AppColor.warning,
+                    title: Text("\(nutrientName(excess.catalogID)): \(amountText(excess.total)) \(excess.unit) a day, above the \(amountText(excess.limit)) \(excess.unit) upper limit"),
+                    detail: String(localized: "From \(names(excess.sources)). Ask a doctor or pharmacist before taking this much.")
+                )
+            }
+
             ForEach(clashes) { clash in
                 noteRow(
                     symbol: "exclamationmark.triangle.fill",
@@ -123,6 +132,14 @@ struct SupplementDayPlanCard: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func nutrientName(_ catalogID: String) -> String {
+        SupplementCatalog.entry(id: catalogID)?.name.text(locale) ?? catalogID
+    }
+
+    private func amountText(_ amount: Double) -> String {
+        amount.formatted(.number.precision(.fractionLength(0)))
     }
 
     private func names(_ supplements: [Supplement]) -> String {
