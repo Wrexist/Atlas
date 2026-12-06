@@ -251,6 +251,8 @@ private struct DayMark: View {
                 .fill(RaisedRingFinish.groove(slotFill, strokeWidth: Spacing.md))
                 .overlay {
                     if isToday {
+                        // Today is the one lit point on an empty week.
+                        shape.fill(todayRim.opacity(0.22))
                         shape.strokeBorder(todayRim, lineWidth: 1.5)
                     }
                 }
@@ -305,6 +307,6 @@ private struct TrainQuietHeroSurface: View {
                 )
             }
             .appShadow(AppShadow.paperContact)
-            .appShadow(AppShadow.heroLift)
+            .appShadow(AppShadow.paperAmbient)
     }
 }

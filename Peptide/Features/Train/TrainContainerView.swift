@@ -170,6 +170,16 @@ struct TrainContainerView: View {
                     .id(section)
                     .transition(.sectionSwap(forward: sectionMovedForward))
             }
+            // Content fades out under the pills instead of being cut by
+            // a hard line where the scroll view starts.
+            .mask {
+                VStack(spacing: 0) {
+                    // A mask reads only alpha; the ink is any opaque colour.
+                    LinearGradient(colors: [.clear, AppColor.textPrimary], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Spacing.lg)
+                    Rectangle()
+                }
+            }
         }
         .pageBackground()
         .environment(\.trainTitleCollapse, { collapsed in
