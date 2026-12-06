@@ -133,9 +133,9 @@ struct WorkSleepSetupSheet: View {
 
     private var daysStep: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            FlowLayout(spacing: Spacing.chipSpacing) {
+            HStack(spacing: Spacing.xs) {
                 ForEach(Weekday.allCases) { day in
-                    GlassChip(verbatim: day.shortName, isSelected: days.contains(day)) {
+                    DayToggle(title: day.shortName, isOn: days.contains(day)) {
                         days.formSymmetricDifference([day])
                     }
                 }
@@ -299,5 +299,35 @@ struct WorkSleepSetupSheet: View {
         Haptics.success()
         onSave(updated)
         dismiss()
+    }
+}
+
+/// One weekday as a round toggle, seven to a row like the Clock app's
+/// repeat days: filled in the accent when worked.
+private struct DayToggle: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Text(verbatim: title)
+                .font(AppFont.chipText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(isOn ? AppColor.onAccent : AppColor.textSecondary)
+                .frame(maxWidth: .infinity)
+                .aspectRatio(1, contentMode: .fit)
+                .background {
+                    Circle().fill(isOn ? AppColor.accentFill : AppColor.track)
+                }
+                .appAnimation(AppAnimation.quick, value: isOn)
+        }
+        .buttonStyle(ScalePressStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("setup-day")
     }
 }

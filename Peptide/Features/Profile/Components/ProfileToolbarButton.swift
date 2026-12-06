@@ -41,6 +41,7 @@ struct ProfileToolbarButton: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.92))
         .accessibilityLabel("Open profile")
+        .accessibilityIdentifier("open-profile")
         .accessibilityShowsLargeContentViewer()
     }
 }

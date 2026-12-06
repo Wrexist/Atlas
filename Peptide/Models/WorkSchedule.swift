@@ -320,8 +320,8 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         bedtimeMinutes ?? usualBedtime(beforeWorkday: beforeWorkday) ?? DayRingEngine.defaultBedtime
     }
 
-    /// Bedtimes offered for the usual bedtime, 21:00 to 01:00.
-    static let bedtimeChoices = Array(stride(from: 21 * 60, through: 25 * 60, by: 30))
+    /// Bedtimes offered for the usual bedtime, 21:00 to 00:30.
+    static let bedtimeChoices = Array(stride(from: 21 * 60, through: 24 * 60 + 30, by: 30))
 
     /// How moves are tuned for a supplement or habit.
     func tuning() -> WorkScheduleEngine.Tuning {

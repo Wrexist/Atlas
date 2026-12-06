@@ -828,7 +828,7 @@ final class ScreenshotTests: XCTestCase {
             app.dismissOverlaysIfNeeded()
             let prefix = "work-\(run.name)"
 
-            let profile = app.buttons["Open profile"].firstMatch
+            let profile = app.buttons["open-profile"].firstMatch
             XCTAssertTrue(profile.waitForExistence(timeout: 10))
             profile.tap()
             let row = app.buttons["profile-work-sleep"].firstMatch
@@ -862,7 +862,7 @@ final class ScreenshotTests: XCTestCase {
             capture(named: "\(prefix)-06a-today")
             // The next workday in the strip, so the ring shows a shift
             // whatever day the run lands on.
-            let days = app.buttons.matching(identifier: "work-week-strip")
+            let days = app.buttons.matching(identifier: "work-strip-day")
             for index in 1..<max(1, min(days.count, 4)) {
                 days.element(boundBy: index).tap()
                 Thread.sleep(forTimeInterval: 1.0)

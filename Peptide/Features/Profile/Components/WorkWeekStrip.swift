@@ -28,7 +28,6 @@ struct WorkWeekStrip: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned)
-        .accessibilityIdentifier("work-week-strip")
     }
 }
 
@@ -67,6 +66,7 @@ private struct DayColumn: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide))))
         .accessibilityValue(WorkScheduleView.summary(entry.day))
+        .accessibilityIdentifier("work-strip-day")
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
