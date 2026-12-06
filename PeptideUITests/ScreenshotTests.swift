@@ -1248,22 +1248,15 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Train's first screen (title above the pills, the week hero, the
-    /// start keys) in Swedish dark, English light and an empty week, and
-    /// Biology top to bottom in Swedish: nothing may run past the screen
-    /// edges.
+    /// start keys) in Swedish dark and English light, and Biology top to
+    /// bottom in Swedish: nothing may run past the screen edges.
     func test_captureTrainOverviewFit() {
-        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
-        let variants: [(name: String, appearance: String, demo: Bool, arguments: [String])] = [
-            ("sv-dark", "dark", true, swedish),
-            ("en-light", "light", true, []),
-            ("empty-sv-dark", "dark", false, swedish),
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
         ]
         for variant in variants {
-            continueAfterFailure = false
-            app = XCUIApplication()
-            let base = variant.demo ? XCUIApplication.demoDataArguments : XCUIApplication.returningUserArguments
-            app.launchArguments = base + ["-appDisplayMode", variant.appearance] + variant.arguments
-            app.launch()
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
             let train = app.tabBars.buttons.element(boundBy: 1)

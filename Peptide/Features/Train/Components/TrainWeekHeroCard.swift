@@ -254,7 +254,7 @@ private struct DayMark: View {
                         shape.strokeBorder(todayRim, lineWidth: 1.5)
                     }
                 }
-                .shadow(color: isToday && !onAccent ? AppColor.accentPrimary.opacity(0.45) : .clear, radius: 6)
+                .shadow(color: isToday && !onAccent ? AppColor.accentPrimary.opacity(0.6) : .clear, radius: 8)
         }
     }
 
@@ -304,6 +304,7 @@ private struct TrainQuietHeroSurface: View {
                     lineWidth: 1
                 )
             }
-            .appShadow(AppShadow.paperAmbient)
+            .appShadow(AppShadow.paperContact)
+            .appShadow(AppShadow.heroLift)
     }
 }

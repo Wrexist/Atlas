@@ -33,6 +33,9 @@ struct TrainContainerView: View {
     @State private var restoredActiveWorkout = false
     @State private var isVisible = false
     @State private var showStaleNotice = false
+    /// The page's large title folds into the bar once a section scrolls,
+    /// so the header doesn't keep a quarter of the screen.
+    @State private var titleCollapsed = false
     @State private var staleNoticeMessage: LocalizedStringResource = ""
 
     enum Section: String, CaseIterable, Identifiable {
@@ -154,7 +157,10 @@ struct TrainContainerView: View {
 
     private var trainRoot: some View {
         VStack(spacing: 0) {
-            pageTitle
+            if !titleCollapsed {
+                pageTitle
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             sectionPicker
             // Keyed on the section so the body moves with the pill
             // instead of swapping under it. A ZStack, so the outgoing and
@@ -166,6 +172,13 @@ struct TrainContainerView: View {
             }
         }
         .pageBackground()
+        .environment(\.trainTitleCollapse, { collapsed in
+            guard collapsed != titleCollapsed else { return }
+            AppAnimation.with(AppAnimation.springSnappy) { titleCollapsed = collapsed }
+        })
+        .onChange(of: section) { _, _ in
+            AppAnimation.with(AppAnimation.springSnappy) { titleCollapsed = false }
+        }
         .overlay(alignment: .top) {
             SyncToast(
                 isShowing: $showStaleNotice,
@@ -181,8 +194,14 @@ struct TrainContainerView: View {
         // sat half cut under the bar. The title stays for the back button.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .solidTopScrollEdge()
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Train")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .opacity(titleCollapsed ? 1 : 0)
+                    .accessibilityHidden(!titleCollapsed)
+            }
             ToolbarItem(placement: .topBarTrailing) { ProfileToolbarButton() }
         }
     }
@@ -446,7 +465,38 @@ struct TrainContainerView: View {
     }
 }
 
+/// Reports to the Train header whether a section's scroll view has left
+/// its top, so the page title can fold into the bar. Collapses past a
+/// short scroll and opens again only back at the top, so a scroll that
+/// rests between the two doesn't flicker the title.
+private struct CollapsesTrainTitle: ViewModifier {
+    @Environment(\.trainTitleCollapse) private var collapse
+
+    func body(content: Content) -> some View {
+        content.onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            if offset > 24 {
+                collapse(true)
+            } else if offset <= 4 {
+                collapse(false)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Lets this Train section's scrolling fold the tab's page title.
+    func collapsesTrainTitle() -> some View {
+        modifier(CollapsesTrainTitle())
+    }
+}
+
 extension EnvironmentValues {
+    /// Set by `TrainContainerView`; a section's scroll view calls it
+    /// through `collapsesTrainTitle()`.
+    @Entry var trainTitleCollapse: (Bool) -> Void = { _ in }
+
     /// Re-presents the in-progress workout's full-screen cover. Set by
     /// `TrainContainerView`, which owns that cover, so a screen deeper in
     /// the Train stack can offer "Resume" without holding the flag.

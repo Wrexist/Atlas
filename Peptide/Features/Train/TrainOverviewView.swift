@@ -126,9 +126,12 @@ struct TrainOverviewView: View {
                     .scrollReveal()
             }
             .padding(.horizontal, Spacing.screenPadding)
+            // Room above the hero so its rim doesn't sit on the header's edge.
+            .padding(.top, Spacing.sm)
             .padding(.bottom, Spacing.xxxxl)
         }
         .scrollPosition($scrollPosition)
+        .collapsesTrainTitle()
         // Re-reads the store: the bump drops the cached history and
         // re-runs the `.task(id:)` below.
         .refreshable { dataStore.workoutHistoryDidChange() }
