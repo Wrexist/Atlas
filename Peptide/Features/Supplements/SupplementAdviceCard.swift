@@ -1,0 +1,115 @@
+import SwiftUI
+
+/// Suggestions drawn from the user's own last weeks — training, meals,
+/// sleep and daylight — each with the numbers behind it, plus the
+/// supplements on the list that are mostly not getting taken.
+struct SupplementAdviceCard: View {
+    let advice: [SupplementAdviceEngine.Advice]
+    let slipping: [SupplementAdviceEngine.Slipping]
+    let onAdd: (SupplementCatalogEntry) -> Void
+    let onDismiss: (String) -> Void
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
+            if !advice.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Suggested for you")
+                        .font(AppFont.headline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("From your training, meals, sleep and daylight over the last weeks.")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                ForEach(advice) { item in
+                    if let entry = SupplementCatalog.entry(id: item.catalogID) {
+                        adviceRow(item, entry: entry)
+                    }
+                }
+            }
+
+            ForEach(slipping) { item in
+                slippingRow(item)
+            }
+
+            if !advice.isEmpty {
+                Text("General information, not medical advice. Talk to a doctor or pharmacist if you take medicine, are pregnant or have a health condition.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+    }
+
+    private func adviceRow(_ item: SupplementAdviceEngine.Advice, entry: SupplementCatalogEntry) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            NavigationLink {
+                SupplementInfoView(entry: entry, onAdd: { onAdd(entry) })
+            } label: {
+                HStack(alignment: .center, spacing: Spacing.md) {
+                    Image(systemName: entry.symbol)
+                        .font(AppFont.scaled(16, weight: .semibold))
+                        .foregroundStyle(AppColor.accentLight)
+                        .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
+                        .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(entry.name.text(locale))
+                            .font(AppFont.headline)
+                            .foregroundStyle(AppColor.textPrimary)
+                        EvidenceMeter(evidence: entry.evidence)
+                    }
+                    Spacer(minLength: Spacing.sm)
+                    Image(systemName: "chevron.right")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+            .accessibilityElement(children: .combine)
+
+            Text(item.reason)
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: Spacing.sm) {
+                GlassButton(title: "Add", icon: "plus", style: .secondary, fillsRow: true) {
+                    Haptics.success()
+                    onAdd(entry)
+                }
+                GlassButton(title: "Not for me", style: .ghost, fillsRow: true) {
+                    Haptics.selection()
+                    onDismiss(item.catalogID)
+                }
+            }
+        }
+        .accessibilityIdentifier("supplementAdvice-\(item.catalogID)")
+    }
+
+    private func slippingRow(_ item: SupplementAdviceEngine.Slipping) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .font(AppFont.scaled(13, weight: .semibold))
+                .foregroundStyle(AppColor.accentLight)
+                .frame(width: Spacing.xxl)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("\(item.supplement.name): \(item.takenDays) of the last \(item.window) days")
+                    .font(AppFont.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Tie it to a meal you never skip and turn on its reminder, or remove it if you've stopped.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

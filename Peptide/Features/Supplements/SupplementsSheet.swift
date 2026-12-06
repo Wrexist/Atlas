@@ -10,6 +10,8 @@ struct SupplementsSheet: View {
     @Environment(\.locale) private var locale
     @State private var editing: EditTarget?
     @State private var isScanning = false
+    @State private var signals: SupplementAdviceEngine.Signals?
+    @State private var dismissed = SupplementAdviceCollector.dismissed()
     @State private var times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
 
     private struct EditTarget: Identifiable {
@@ -20,6 +22,13 @@ struct SupplementsSheet: View {
 
     private var supplements: [Supplement] {
         SupplementEngine.ordered(dataStore.profile.supplements)
+    }
+
+    private var currentAdvice: [SupplementAdviceEngine.Advice] {
+        guard let signals else { return [] }
+        return SupplementAdviceEngine.advice(
+            signals, supplements: supplements, dismissed: dismissed, now: Date(), calendar: .current
+        )
     }
 
     /// The popular catalog entries not already on the list, matched by
@@ -36,6 +45,22 @@ struct SupplementsSheet: View {
                     Text("One check a day, on Today or in Meals. Open one to see when and with what it works best.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
+
+                    let advice = currentAdvice
+                    let slipping = SupplementAdviceEngine.slipping(supplements, now: Date(), calendar: .current)
+                    if !advice.isEmpty || !slipping.isEmpty {
+                        SupplementAdviceCard(
+                            advice: advice,
+                            slipping: slipping,
+                            onAdd: add,
+                            onDismiss: { id in
+                                SupplementAdviceCollector.dismiss(id)
+                                AppAnimation.with(AppAnimation.springSnappy) {
+                                    dismissed = SupplementAdviceCollector.dismissed()
+                                }
+                            }
+                        )
+                    }
 
                     if !supplements.isEmpty {
                         SupplementDayPlanCard(supplements: supplements, times: times) { planned in
@@ -58,6 +83,9 @@ struct SupplementsSheet: View {
                 .appAnimation(AppAnimation.springSnappy, value: supplements)
             }
             .background(AppColor.background.ignoresSafeArea())
+            .task {
+                signals = await SupplementAdviceCollector.signals(dataStore: dataStore)
+            }
             .task {
                 times = SupplementPlanEngine.Times(
                     settings: .load(training: dataStore.profile.trainingPreferences)

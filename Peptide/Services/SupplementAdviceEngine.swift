@@ -1,0 +1,193 @@
+import Foundation
+
+/// Suggests supplements the user's own data points to, and only from the
+/// catalog's well-supported, low-risk end: creatine for regular strength
+/// training, vitamin D in the dark months, omega-3 when the log has little
+/// fish, protein powder when protein keeps falling short, fibre when the
+/// log is low in it, magnesium when sleep runs short. Every suggestion
+/// says which numbers it came from. It re-reads the last weeks each time,
+/// so it follows the user as they change, and a "Not for me" stays
+/// answered for months. Adaptogens and anything with real interactions
+/// are never pushed; the user can still find them in the catalog.
+enum SupplementAdviceEngine {
+
+    /// What the last weeks look like.
+    struct Signals: Equatable, Sendable {
+        /// Days in the last two weeks with at least one meal logged.
+        var loggedDays: Int = 0
+        var averageProteinG: Double?
+        var proteinTargetG: Double?
+        /// Fish meals a week in the log, once there's a week of it.
+        var fishMealsPerWeek: Double?
+        /// Average on days whose every food states its fibre.
+        var averageFiberG: Double?
+        var strengthSessionsLast28Days: Int = 0
+        var averageSleepHours: Double?
+        var averageDaylightMinutes: Double?
+        /// 1...12, for the Nordic dark season.
+        var month: Int
+    }
+
+    struct Advice: Identifiable, Equatable, Sendable {
+        let catalogID: String
+        /// Why, in the user's numbers.
+        let reason: String
+        /// Higher first.
+        let score: Int
+        var id: String { catalogID }
+    }
+
+    /// A supplement on the list that's mostly not getting taken.
+    struct Slipping: Identifiable, Equatable, Sendable {
+        let supplement: Supplement
+        let takenDays: Int
+        let window: Int
+        var id: UUID { supplement.id }
+    }
+
+    static let maxShown = 3
+    /// How long a "Not for me" holds before the same advice may return.
+    static let dismissalDays = 120
+
+    // MARK: - Advice
+
+    /// The strongest suggestions not already on the list and not turned
+    /// down within `dismissalDays`.
+    static func advice(
+        _ signals: Signals,
+        supplements: [Supplement],
+        dismissed: [String: Date],
+        now: Date,
+        calendar: Calendar
+    ) -> [Advice] {
+        let onList = Set(supplements.compactMap { SupplementCatalog.entry(for: $0)?.id })
+        let stillDismissed = Set(dismissed.compactMap { id, date -> String? in
+            let days = calendar.dateComponents([.day], from: date, to: now).day ?? 0
+            return days < dismissalDays ? id : nil
+        })
+        return candidates(signals)
+            .filter { !onList.contains($0.catalogID) && !stillDismissed.contains($0.catalogID) }
+            .sorted { ($0.score, $1.catalogID) > ($1.score, $0.catalogID) }
+            .prefix(maxShown)
+            .map { $0 }
+    }
+
+    static func candidates(_ signals: Signals) -> [Advice] {
+        var found: [Advice] = []
+
+        if signals.strengthSessionsLast28Days >= 6 {
+            found.append(Advice(
+                catalogID: "creatine",
+                reason: String(localized: "You've done \(signals.strengthSessionsLast28Days) strength sessions in 4 weeks. Creatine is the best-studied way to get more out of them."),
+                score: 90
+            ))
+        }
+
+        if isDarkSeason(signals.month) {
+            let reason: String
+            if let daylight = signals.averageDaylightMinutes, daylight < 30 {
+                reason = String(localized: "About \(Int(daylight.rounded())) minutes of daylight a day lately, and the Nordic sun is too low for vitamin D until April.")
+            } else {
+                reason = String(localized: "From October to April the Nordic sun is too low for your skin to make vitamin D.")
+            }
+            found.append(Advice(catalogID: "vitaminD", reason: reason, score: 85))
+        }
+
+        if let protein = signals.averageProteinG, let target = signals.proteinTargetG, target > 0,
+           signals.loggedDays >= 5, protein < target * 0.85 {
+            found.append(Advice(
+                catalogID: "whey",
+                reason: String(localized: "You've averaged \(Int(protein.rounded())) g protein a day against your \(Int(target.rounded())) g goal. A shake closes the gap; food works just as well."),
+                score: 75
+            ))
+        }
+
+        if let fish = signals.fishMealsPerWeek, fish < 1 {
+            found.append(Advice(
+                catalogID: "omega3",
+                reason: String(localized: "Your log has fish about \(fish.formatted(.number.precision(.fractionLength(0...1)))) times a week. Twice a week is the usual advice."),
+                score: 70
+            ))
+        }
+
+        if let fiber = signals.averageFiberG, fiber < 20 {
+            found.append(Advice(
+                catalogID: "psyllium",
+                reason: String(localized: "About \(Int(fiber.rounded())) g fibre a day in your log; 25–35 g is recommended. More vegetables and whole grains come first."),
+                score: 55
+            ))
+        }
+
+        if let sleep = signals.averageSleepHours, sleep < 6.5 {
+            found.append(Advice(
+                catalogID: "magnesium",
+                reason: String(localized: "You've slept \(sleep.formatted(.number.precision(.fractionLength(1)))) hours a night on average. Magnesium may help a little; regular sleep times matter more."),
+                score: 40
+            ))
+        }
+
+        return found
+    }
+
+    static func isDarkSeason(_ month: Int) -> Bool {
+        month >= 10 || month <= 4
+    }
+
+    // MARK: - Adherence
+
+    /// Supplements on the list for at least `window` days that were taken
+    /// on fewer than 40 % of them, worst first.
+    static func slipping(
+        _ supplements: [Supplement],
+        now: Date,
+        calendar: Calendar,
+        window: Int = 14
+    ) -> [Slipping] {
+        let today = calendar.startOfDay(for: now)
+        guard let start = calendar.date(byAdding: .day, value: -window, to: today) else { return [] }
+        return supplements.compactMap { supplement -> Slipping? in
+            guard calendar.startOfDay(for: supplement.createdAt) <= start else { return nil }
+            let taken = (1...window).filter { offset in
+                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return false }
+                return SupplementEngine.isTaken(supplement, on: day, calendar: calendar)
+            }.count
+            guard Double(taken) < Double(window) * 0.4 else { return nil }
+            return Slipping(supplement: supplement, takenDays: taken, window: window)
+        }
+        .sorted { $0.takenDays < $1.takenDays }
+    }
+
+    // MARK: - Reading the log
+
+    /// Words that mark a meal as fish or seafood, in English and Swedish.
+    static let fishWords = [
+        "fish", "fisk", "salmon", "lax", "mackerel", "makrill", "herring", "sill", "sardin", "tuna", "tonfisk",
+        "cod", "torsk", "trout", "öring", "röding", "shrimp", "räk", "prawn", "seafood", "skaldjur",
+        "pollock", "sej", "haddock", "kolja", "sushi",
+    ]
+
+    static func isFish(_ mealName: String) -> Bool {
+        let name = mealName.lowercased()
+        return fishWords.contains { name.contains($0) }
+    }
+
+    /// Diet signals from `days` of meal entries, oldest or newest first.
+    static func dietSignals(_ days: [[MealEntry]], into signals: inout Signals) {
+        let logged = days.filter { !$0.isEmpty }
+        signals.loggedDays = logged.count
+        guard !logged.isEmpty else { return }
+        signals.averageProteinG = Double(logged.map { $0.reduce(0) { $0 + $1.proteinG } }.reduce(0, +)) / Double(logged.count)
+        if logged.count >= 7 {
+            let fishMeals = logged.flatMap { $0 }.filter { isFish($0.name) }.count
+            signals.fishMealsPerWeek = Double(fishMeals) / Double(days.count) * 7
+        }
+        let fiberDays = logged.compactMap { meals -> Double? in
+            let values = meals.map(\.fiberG)
+            guard !values.contains(where: { $0 == nil }) else { return nil }
+            return values.compactMap { $0 }.reduce(0, +)
+        }
+        if fiberDays.count >= 5 {
+            signals.averageFiberG = fiberDays.reduce(0, +) / Double(fiberDays.count)
+        }
+    }
+}

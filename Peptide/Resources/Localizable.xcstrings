@@ -62254,6 +62254,126 @@
         }
       }
     },
+    "You've done %lld strength sessions in 4 weeks. Creatine is the best-studied way to get more out of them.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har kört %lld styrkepass på 4 veckor. Kreatin är det mest studerade sättet att få ut mer av dem."
+          }
+        }
+      }
+    },
+    "About %lld minutes of daylight a day lately, and the Nordic sun is too low for vitamin D until April.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %lld minuter dagsljus per dag på sistone, och den nordiska solen står för lågt för D-vitamin fram till april."
+          }
+        }
+      }
+    },
+    "From October to April the Nordic sun is too low for your skin to make vitamin D.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från oktober till april står den nordiska solen för lågt för att huden ska bilda D-vitamin."
+          }
+        }
+      }
+    },
+    "You've averaged %lld g protein a day against your %lld g goal. A shake closes the gap; food works just as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har i snitt fått %lld g protein per dag mot ditt mål på %lld g. En shake täpper till luckan, mat fungerar lika bra."
+          }
+        }
+      }
+    },
+    "Your log has fish about %@ times a week. Twice a week is the usual advice.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din logg har fisk ungefär %@ gånger i veckan. Två gånger i veckan är det vanliga rådet."
+          }
+        }
+      }
+    },
+    "About %lld g fibre a day in your log; 25–35 g is recommended. More vegetables and whole grains come first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %lld g fiber per dag i din logg, 25–35 g rekommenderas. Mer grönsaker och fullkorn kommer först."
+          }
+        }
+      }
+    },
+    "You've slept %@ hours a night on average. Magnesium may help a little; regular sleep times matter more.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har sovit %@ timmar per natt i snitt. Magnesium kan hjälpa lite, regelbundna sovtider betyder mer."
+          }
+        }
+      }
+    },
+    "Suggested for you": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förslag till dig"
+          }
+        }
+      }
+    },
+    "From your training, meals, sleep and daylight over the last weeks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utifrån din träning, dina måltider, din sömn och ditt dagsljus de senaste veckorna."
+          }
+        }
+      }
+    },
+    "Not for me": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte för mig"
+          }
+        }
+      }
+    },
+    "%@: %lld of the last %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld av de senaste %lld dagarna"
+          }
+        }
+      }
+    },
+    "Tie it to a meal you never skip and turn on its reminder, or remove it if you've stopped.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppla det till en måltid du aldrig hoppar över och slå på påminnelsen, eller ta bort det om du har slutat."
+          }
+        }
+      }
+    },
     "Changing the dose replaces the amounts read from the label.": {
       "localizations": {
         "sv": {
@@ -62269,7 +62389,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Atlas läser av mängden av varje ingrediens och du kontrollerar innan du sparar."
+            "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Atlas läser av hur mycket av varje ingrediens den innehåller, och du kontrollerar uppgifterna innan du sparar."
           }
         }
       }
