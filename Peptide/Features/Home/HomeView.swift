@@ -273,7 +273,8 @@ struct HomeView: View {
         var checklist = TodayChecklistEngine.state(
             profile: dataStore.profile,
             consumption: dataStore.consumption(for: day),
-            trainedToday: workoutSummary.count > 0,
+            // A gym workout only Health has counts too, on today.
+            trainedToday: workoutSummary.count > 0 || (isViewingToday && dataStore.trainedInHealth(on: day)),
             weekTrainedDays: shownDay.weekTrainedDays,
             steps: steps(on: day),
             // Last night's "Rest day" or "Train" is today's plan, for the
@@ -1506,7 +1507,13 @@ struct HomeView: View {
                 sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
                 morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
             ) ?? usualBedtime,
-            tomorrowShift: tomorrowShift
+            tomorrowShift: tomorrowShift,
+            tomorrowPlan: TomorrowPlanEngine.items(
+                reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
+                schedule: work,
+                on: tomorrow,
+                calendar: calendar
+            )
         ) { close in
             close.save()
             Task { await BedtimeReminderScheduler.reconcile(close: close) }
@@ -1949,6 +1956,9 @@ struct HomeView: View {
         let hrv = dataStore.profile.healthConnected
             ? await HealthKitService.shared.dailyHRV(days: 21)
             : []
+        let bodyFacts = dataStore.profile.healthConnected
+            ? await WeeklyBodySection.load(weekContaining: dayInWeek, meals: dataStore.profile.mealHistory)
+            : []
         guard let summary = try? await service.generate(
             profile: dataStore.profile,
             protocols: dataStore.protocols,
@@ -1956,6 +1966,7 @@ struct HomeView: View {
             workoutDates: dataStore.recentWorkoutDates(),
             hrvSeries: hrv,
             topInsightCategory: dataStore.topInsightCategory?.rawValue,
+            bodyFacts: bodyFacts,
             referenceDate: dayInWeek
         ) else { return }
         service.record(summary, in: &dataStore.profile)
@@ -2026,6 +2037,11 @@ struct HomeView: View {
             let hrv = dataStore.profile.healthConnected
                 ? await HealthKitService.shared.dailyHRV(days: 21)
                 : []
+            // Read at the same point, so "Your body this week" matches the
+            // week the recap describes.
+            let bodyFacts = dataStore.profile.healthConnected
+                ? await WeeklyBodySection.load(weekContaining: Date(), meals: dataStore.profile.mealHistory)
+                : []
             let summary = try await WeeklySummaryService.shared.generate(
                 profile: dataStore.profile,
                 protocols: dataStore.protocols,
@@ -2038,6 +2054,7 @@ struct HomeView: View {
                 // privacy contract says we never send. The proxy
                 // model has the numeric fields to infer the situation.
                 topInsightCategory: dataStore.topInsightCategory?.rawValue,
+                bodyFacts: bodyFacts,
                 forceRefresh: forceRefresh
             )
             WeeklySummaryService.shared.record(summary, in: &dataStore.profile)

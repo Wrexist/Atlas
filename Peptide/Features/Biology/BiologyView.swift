@@ -34,6 +34,9 @@ struct BiologyView: View {
     @State private var heartFitness: HeartFitnessEngine.Summary?
     @State private var movement: MovementEngine.Summary?
     @State private var trainingLoad: TrainingLoadEngine.Summary?
+    @State private var lateMeal: LateMealSleepEngine.Result?
+    @State private var recoveryPatterns: RecoveryDriversEngine.Result?
+    @State private var healthMoods: [HealthMood] = []
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -97,7 +100,7 @@ struct BiologyView: View {
                     )
 
                     if let sleepInsights {
-                        SleepInsightsSection(insights: sleepInsights, daylight: daylight)
+                        SleepInsightsSection(insights: sleepInsights, daylight: daylight, lateMeal: lateMeal)
                         .transition(.opacity)
                     }
 
@@ -111,7 +114,7 @@ struct BiologyView: View {
                             .transition(.opacity)
                     }
 
-                    HealthJournalCard(onReflect: openAskAtlas)
+                    HealthJournalCard(healthMoods: healthMoods, onReflect: openAskAtlas)
 
                     GlassEntryRow(
                         icon: "cross.vial.fill",
@@ -230,6 +233,9 @@ struct BiologyView: View {
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
+            let moods = isDemo
+                ? HealthJournalCard.demoHealthMoods
+                : await HealthKitService.shared.statesOfMind(days: StateOfMindEngine.windowDays)
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -240,8 +246,41 @@ struct BiologyView: View {
                 heartFitness = heart
                 movement = moved
                 trainingLoad = load
+                healthMoods = moods
             }
         }
+        // Its own task so logging, editing or deleting a meal refreshes the
+        // meal-based comparisons without re-reading every other Health summary.
+        .task(id: MealKey(reloadID: reloadID, healthConnected: dataStore.profile.healthConnected, meals: mealFingerprint)) {
+            let isDemo = ScreenshotMode.shared.isEnabled
+            let meals = dataStore.profile.mealHistory
+            let result = isDemo ? LateMealSleepRow.demoResult : await LateMealSleepRow.load(meals: meals)
+            let patterns = isDemo ? RecoveryPatternsSection.demoResult : await RecoveryPatternsSection.load(meals: meals)
+            guard !Task.isCancelled else { return }
+            AppAnimation.with(AppAnimation.springSmooth) {
+                lateMeal = result
+                recoveryPatterns = patterns
+            }
+        }
+    }
+
+    private struct MealKey: Equatable {
+        let reloadID: Int
+        let healthConnected: Bool
+        let meals: Int
+    }
+
+    /// Changes whenever a meal in either comparison window is logged,
+    /// edited or deleted.
+    private var mealFingerprint: Int {
+        let days = max(LateMealSleepEngine.windowDays, RecoveryDriversEngine.windowNights)
+        let since = Date.now.addingTimeInterval(-Double(days + 1) * 86_400)
+        var hasher = Hasher()
+        for meal in dataStore.profile.mealHistory where meal.date >= since {
+            hasher.combine(meal.date)
+            hasher.combine(meal.calories)
+        }
+        return hasher.finalize()
     }
 
     private struct SleepKey: Equatable {
@@ -266,10 +305,10 @@ struct BiologyView: View {
                 GlassEntryRow(
                     icon: "heart.text.square.fill",
                     title: "Allow new Health data",
-                    subtitle: Text("Let Atlas read your overnight vitals, time in daylight and workout effort"),
+                    subtitle: Text("Let Atlas read your overnight vitals, daylight, workout effort and moods"),
                     action: requestNewHealthTypes
                 )
-                .accessibilityHint("Asks Apple Health for access to your overnight vitals, daylight and workout effort")
+                .accessibilityHint("Asks Apple Health for access to your overnight vitals, daylight, workout effort and moods")
             }
         }
         .transition(.opacity.combined(with: .move(edge: .top)))
@@ -399,27 +438,14 @@ struct BiologyView: View {
     // MARK: - Biological Age resolution
 
     private func refreshState() async {
-        let profile = dataStore.profile
-        // The weight Today's targets use: a weigh-in from the last 30
-        // days, else the stored weight, never a months-old weigh-in.
-        let latestWeight = LifestyleDataLogic.currentBodyMetrics(profile).weightKg
-        let fresh = await BioAgeStateResolver.resolve(
-            chronologicalAge: profile.bodyMetrics.age,
-            sex: profile.bodyMetrics.sex,
-            bodyMassIndex: BiologicalAgeEngine.bodyMassIndex(
-                weightKg: latestWeight,
-                heightCm: profile.bodyMetrics.heightCm
-            ),
-            weightHistory: profile.weightHistory,
-            labHistory: profile.labHistory,
-            isPro: storeService.isProUser
-        )
+        let fresh = await dataStore.resolveBiologicalAge(isPro: storeService.isProUser)
         // A superseded run keeps going after cancellation; it must not
         // overwrite the newer run's result when its reads land last.
         guard !Task.isCancelled else { return }
         resolved = fresh
+        dataStore.publishBiologicalAge(fresh)
         // Not Pro-gated: the free sleep card reads wrist temperature too.
-        if profile.healthConnected {
+        if dataStore.profile.healthConnected {
             let unrequested = await HealthKitService.shared.hasUnrequestedReadTypes()
             guard !Task.isCancelled else { return }
             needsHealthUpgrade = unrequested
@@ -537,13 +563,16 @@ struct BiologyView: View {
                     unit: dataStore.profile.bodyMetrics.unit,
                     journal: HealthJournalStore.shared.entries,
                     outcomes: dataStore.profile.outcomeHistory,
+                    healthMoods: healthMoods,
                     readings: .init(
                         vitals: nightlyVitals,
                         sleep: sleepInsights,
                         daylight: daylight,
                         heart: heartFitness,
                         movement: movement,
-                        trainingLoad: trainingLoad
+                        trainingLoad: trainingLoad,
+                        lateMeal: lateMeal,
+                        recoveryPatterns: recoveryPatterns
                     )
                 )
             )

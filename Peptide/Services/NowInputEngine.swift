@@ -44,6 +44,8 @@ enum NowInputEngine {
         var todayShift: WorkSchedule.Shift?
         var commuteMinutes = 0
         var boxPacked = false
+        /// When the user usually has an afternoon snack; nil until learned.
+        var snackMinute: Int?
     }
 
     /// A shift this long or longer needs lunch brought from home.
@@ -92,6 +94,7 @@ enum NowInputEngine {
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,
             lighterDay: sources.lighterDay,
             proteinRemainingG: sources.proteinTargetG.map { max(0, $0 - sources.proteinEatenG) },
+            proteinMinute: sources.snackMinute ?? NowActionEngine.proteinDueMinute,
             waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
             openDoses: sources.openDoses,
             box: sources.box,

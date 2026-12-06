@@ -218,6 +218,10 @@ struct WatchData: Codable, Equatable, Sendable {
     /// The theme accent picked on the phone, for the Watch's emphasis
     /// colour. Nil from an older phone build, which reads as emerald.
     let accent: ThemeAccent?
+    /// Biological Age, once the phone has an estimate. Nil while it is
+    /// locked or still building, and from an older phone build; the Watch
+    /// hides the row and the complication reads empty.
+    let biologicalAge: WatchBiologicalAgeSnapshot?
 
     var compliance: Double {
         totalToday > 0 ? Double(completedToday) / Double(totalToday) : 0
@@ -249,7 +253,8 @@ struct WatchData: Codable, Equatable, Sendable {
         hapticsEnabled: Bool? = nil,
         trainingCatalog: WatchTrainingCatalog? = nil,
         syncedWorkoutIDs: [UUID]? = nil,
-        accent: ThemeAccent? = nil
+        accent: ThemeAccent? = nil,
+        biologicalAge: WatchBiologicalAgeSnapshot? = nil
     ) {
         self.todayEntries = todayEntries
         self.completedToday = completedToday
@@ -277,6 +282,7 @@ struct WatchData: Codable, Equatable, Sendable {
         self.trainingCatalog = trainingCatalog
         self.syncedWorkoutIDs = syncedWorkoutIDs
         self.accent = accent
+        self.biologicalAge = biologicalAge
     }
 
     init(from decoder: Decoder) throws {
@@ -307,6 +313,7 @@ struct WatchData: Codable, Equatable, Sendable {
         trainingCatalog = try c.decodeIfPresent(WatchTrainingCatalog.self, forKey: .trainingCatalog)
         syncedWorkoutIDs = try c.decodeIfPresent([UUID].self, forKey: .syncedWorkoutIDs)
         accent = try c.decodeIfPresent(ThemeAccent.self, forKey: .accent)
+        biologicalAge = try c.decodeIfPresent(WatchBiologicalAgeSnapshot.self, forKey: .biologicalAge)
     }
 
     /// The same snapshot with a new dose list — what an optimistic Watch
@@ -357,12 +364,14 @@ struct WatchData: Codable, Equatable, Sendable {
     }
 
     /// Whether moving from `previous` to this snapshot changes what the
-    /// complications are mostly glanced at for: the dose count, or a
-    /// workout starting or ending. Set edits mid-workout don't count.
+    /// complications are mostly glanced at for: the dose count, a workout
+    /// starting or ending, or a new Biological Age. Set edits mid-workout
+    /// don't count.
     func changesComplications(from previous: WatchData) -> Bool {
         completedToday != previous.completedToday
             || totalToday != previous.totalToday
             || workout?.sessionId != previous.workout?.sessionId
+            || biologicalAge != previous.biologicalAge
     }
 
     /// A workout whose last push is this old ended without its final
@@ -435,6 +444,7 @@ struct WatchData: Codable, Equatable, Sendable {
         case hapticsEnabled
         case trainingCatalog, syncedWorkoutIDs
         case accent
+        case biologicalAge
     }
 
     static let empty = WatchData(

@@ -109,6 +109,9 @@ enum NowActionEngine {
         var lighterDay: LighterDayEngine.Reason?
         /// Nil without a protein target.
         var proteinRemainingG: Int?
+        /// When the protein row comes due: the usual afternoon snack, else
+        /// the evening.
+        var proteinMinute = NowActionEngine.proteinDueMinute
         var waterDone = false
         /// Today's doses not yet taken.
         var openDoses: [Dose] = []
@@ -133,7 +136,8 @@ enum NowActionEngine {
     static let workoutLeadMinutes = 60
     /// Lunch still unlogged at this minute becomes "Eat something now".
     static let eatNowMinute = 14 * 60
-    /// The evening protein reminder is due from here.
+    /// The evening protein reminder is due from here, without a usual
+    /// snack time.
     static let proteinDueMinute = 20 * 60
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
@@ -259,7 +263,7 @@ enum NowActionEngine {
 
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
-            add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: proteinDueMinute, sortMinute: proteinDueMinute)
+            add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
         }
 
         if !input.waterDone, now >= afternoonStart {

@@ -6,6 +6,8 @@ import SwiftUI
 struct ExerciseImageView: View {
     let exercise: Exercise?
     var cornerRadius: CGFloat = Spacing.smallCornerRadius
+    /// Off where the row already names the kit in its own pill.
+    var showsEquipmentBadge = true
 
     var body: some View {
         Group {
@@ -25,7 +27,7 @@ struct ExerciseImageView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppColor.background)
         .overlay(alignment: .bottomTrailing) {
-            if let exercise {
+            if let exercise, showsEquipmentBadge {
                 GlyphImage(glyph: exercise.equipmentKind.glyph)
                     .foregroundStyle(AppColor.textSecondary)
                     .padding(3)

@@ -176,7 +176,9 @@ final class ExerciseLibraryTests: XCTestCase {
 
         let results = library.filter(query: "aaa test")
         XCTAssertEqual(results.map(\.id), [custom.id])
-        let names = library.filter().map(\.name)
+        // Sorted by the name the list shows, so a renamed exercise (Air Bike
+        // shown as Bicycle Crunch) sits where its shown name belongs.
+        let names = library.filter().map { $0.displayName(in: .english) }
         XCTAssertEqual(names, names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
     }
 
@@ -282,10 +284,63 @@ final class ExerciseLibraryTests: XCTestCase {
         for s in stretches { XCTAssertEqual(s.category, .stretching) }
     }
 
+    func test_equipmentCounts_matchFilterUnderSameSearchAndMuscle() {
+        let counts = library.equipmentCounts(query: "press", muscleGroup: .chest)
+        XCTAssertFalse(counts.isEmpty)
+        for kind in EquipmentKind.allCases {
+            let filtered = library.filter(query: "press", muscleGroup: .chest, equipment: kind).count
+            XCTAssertEqual(counts[kind, default: 0], filtered, kind.rawValue)
+        }
+    }
+
+    func test_equipmentCounts_noFilters_addUpToWholeCatalog() {
+        XCTAssertEqual(library.equipmentCounts().values.reduce(0, +), library.filter().count)
+    }
+
     // MARK: - Display name
 
-    func test_displayName_datasetVariant_movesIntoBrackets() {
-        XCTAssertEqual(library.displayName(for: "Barbell_Bench_Press_-_Medium_Grip"), "Barbell Bench Press (Medium Grip)")
+    func test_displayName_datasetVariant_movesIntoBrackets() throws {
+        let bench = try XCTUnwrap(library.lookup(id: "Barbell_Bench_Press_-_Medium_Grip"))
+        XCTAssertEqual(bench.displayName(in: .english), "Barbell Bench Press (Medium Grip)")
+    }
+
+    // MARK: - Swedish names
+
+    func test_swedishNames_coverEveryBundledExercise() {
+        let missing = library.bundled.filter { ExerciseNames.swedish[$0.id]?.isEmpty ?? true }.map(\.id)
+        XCTAssertTrue(missing.isEmpty, "Exercises without a Swedish name: \(missing.sorted())")
+        XCTAssertEqual(Set(ExerciseNames.swedish.keys), Set(library.bundled.map(\.id)),
+                       "exercise-names.sv.json lists ids the dataset doesn't have")
+    }
+
+    func test_displayName_swedish_namesWhatTheExerciseIs() throws {
+        let airBike = try XCTUnwrap(library.lookup(id: "Air_Bike"))
+        XCTAssertEqual(airBike.displayName(in: .swedish), "Cykelcrunch")
+        XCTAssertEqual(airBike.displayName(in: .english), "Bicycle Crunch")
+    }
+
+    func test_search_datasetNameStillFindsRenamedExercise() {
+        let ids = library.filter(query: "air bike").map(\.id)
+        XCTAssertTrue(ids.contains("Air_Bike"))
+    }
+
+    func test_displayName_customExercise_staysAsTypedInSwedish() {
+        let custom = CustomExercise(name: "Row - Kroc", primaryMuscles: ["lats"]).asExercise()
+        XCTAssertEqual(custom.displayName(in: .swedish), "Row - Kroc")
+    }
+
+    func test_filter_byQuery_findsBothSwedishAndEnglishNames() {
+        let swedish = library.filter(query: "bänkpress").map(\.id)
+        let english = library.filter(query: "bench press").map(\.id)
+        XCTAssertTrue(swedish.contains("Barbell_Bench_Press_-_Medium_Grip"))
+        XCTAssertTrue(english.contains("Barbell_Bench_Press_-_Medium_Grip"))
+    }
+
+    func test_nameLanguage_followsAppLanguageUntilPicked() {
+        XCTAssertEqual(ExerciseNames.language(stored: nil, appLanguage: "sv"), .swedish)
+        XCTAssertEqual(ExerciseNames.language(stored: nil, appLanguage: "en"), .english)
+        XCTAssertEqual(ExerciseNames.language(stored: "en", appLanguage: "sv"), .english)
+        XCTAssertEqual(ExerciseNames.language(stored: "sv", appLanguage: "en"), .swedish)
     }
 
     func test_displayName_everyBundledExercise_hasNoDashedSuffix() {

@@ -66,7 +66,7 @@ enum EquipmentKind: String, CaseIterable, Codable, Identifiable, Sendable {
         case .medicineBall: return .asset("equipment-medicineball")
         case .swissBall:    return .asset("equipment-swissball")
         case .foamRoller:   return .asset("equipment-foamroller")
-        case .bodyweight:   return .system("figure.core.training")
+        case .bodyweight:   return .system("figure.stand")
         case .other:        return .system("ellipsis.circle")
         }
     }

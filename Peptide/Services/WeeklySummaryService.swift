@@ -26,6 +26,9 @@ final class WeeklySummaryService {
     /// The recap uploads weekly totals and the HRV trend, so it honours
     /// the same AI data-sharing consent the Privacy screen revokes.
     private let isConsentGranted: () -> Bool
+    /// "Your body this week" goes to the proxy only under the Biology
+    /// summary consent, which already covers sending these readings.
+    private let isBodyConsentGranted: () -> Bool
 
     /// Maximum cached weekly summaries before older ones are
     /// trimmed. 26 weeks × ~500 bytes per summary = ~13 KB JSON,
@@ -36,12 +39,14 @@ final class WeeklySummaryService {
         session: URLSession = .shared,
         endpointOverride: URL? = nil,
         secretOverride: String? = nil,
-        isConsentGranted: @escaping () -> Bool = { AIDataConsent.isGranted }
+        isConsentGranted: @escaping () -> Bool = { AIDataConsent.isGranted },
+        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isBiologySummaryGranted }
     ) {
         self.session = session
         self.endpointOverride = endpointOverride
         self.secretOverride = secretOverride
         self.isConsentGranted = isConsentGranted
+        self.isBodyConsentGranted = isBodyConsentGranted
     }
 
     // MARK: - Gates
@@ -86,6 +91,7 @@ final class WeeklySummaryService {
         workoutDates: [Date] = [],
         hrvSeries: [(date: Date, value: Double)] = [],
         topInsightCategory: String? = nil,
+        bodyFacts: [WeeklyBodyEngine.Fact] = [],
         referenceDate: Date = Date(),
         forceRefresh: Bool = false
     ) async throws -> WeeklySummary {
@@ -93,7 +99,7 @@ final class WeeklySummaryService {
             throw GenerationError.disabled
         }
 
-        guard let aggregate = WeeklySummaryEngine.build(
+        guard var aggregate = WeeklySummaryEngine.build(
             profile: profile,
             protocols: protocols,
             entries: entries,
@@ -103,6 +109,9 @@ final class WeeklySummaryService {
             topInsightCategory: topInsightCategory
         ) else {
             throw GenerationError.insufficientData
+        }
+        if !bodyFacts.isEmpty, isBodyConsentGranted() {
+            aggregate.body = bodyFacts
         }
 
         // Cache hit — return without re-firing the API call unless the
@@ -117,7 +126,7 @@ final class WeeklySummaryService {
             return cached
         }
 
-        return await fetchOrFallback(aggregate: aggregate)
+        return await fetchOrFallback(aggregate: aggregate, bodyFacts: bodyFacts)
     }
 
     /// Inserts the summary into the profile's cache and trims to
@@ -188,7 +197,7 @@ final class WeeklySummaryService {
     }
 
     /// Deterministic hash of the user-editable inputs of an aggregate.
-    /// Deliberately excludes `biometrics` (HealthKit series arrive
+    /// Deliberately excludes `biometrics` and `body` (HealthKit series arrive
     /// passively and would re-fire the API on every new sample) and
     /// `topInsightCategory` (derived, churny) — the finding this guards
     /// against is edits to entries, workouts, meals, check-ins and labs.
@@ -233,11 +242,13 @@ final class WeeklySummaryService {
     /// produce a `WeeklySummary` with the same shape so the UI
     /// renders identically; only the `kind` field distinguishes.
     /// Without AI data-sharing consent nothing is sent; the offline
-    /// recap is built on device instead. Internal for tests.
-    func fetchOrFallback(aggregate: WeeklyAggregate) async -> WeeklySummary {
+    /// recap is built on device instead. `bodyFacts` are kept on the
+    /// summary either way, so the section shows even when the proxy
+    /// ignores them. Internal for tests.
+    func fetchOrFallback(aggregate: WeeklyAggregate, bodyFacts: [WeeklyBodyEngine.Fact] = []) async -> WeeklySummary {
         let fingerprint = Self.sourceFingerprint(of: aggregate)
         guard isConsentGranted() else {
-            return offlineSummary(for: aggregate, fingerprint: fingerprint)
+            return offlineSummary(for: aggregate, fingerprint: fingerprint, bodyFacts: bodyFacts)
         }
         do {
             let text = try await fetchAISummary(aggregate: aggregate)
@@ -247,7 +258,8 @@ final class WeeklySummaryService {
                 keyStats: keyStats(from: aggregate),
                 kind: .ai,
                 generatedAt: Date(),
-                sourceFingerprint: fingerprint
+                sourceFingerprint: fingerprint,
+                bodyFacts: bodyFacts.isEmpty ? nil : bodyFacts
             )
         } catch {
             // `.private` — `String(describing:)` on a URLError /
@@ -257,18 +269,23 @@ final class WeeklySummaryService {
             AppLog.persistence.error(
                 "Weekly summary fetch failed: \(String(describing: error), privacy: .private)"
             )
-            return offlineSummary(for: aggregate, fingerprint: fingerprint)
+            return offlineSummary(for: aggregate, fingerprint: fingerprint, bodyFacts: bodyFacts)
         }
     }
 
-    private func offlineSummary(for aggregate: WeeklyAggregate, fingerprint: String) -> WeeklySummary {
+    private func offlineSummary(
+        for aggregate: WeeklyAggregate,
+        fingerprint: String,
+        bodyFacts: [WeeklyBodyEngine.Fact]
+    ) -> WeeklySummary {
         WeeklySummary(
             weekStart: aggregate.weekStart,
             text: OfflineWeeklySummaryFormatter.summary(from: aggregate),
             keyStats: keyStats(from: aggregate),
             kind: .offline,
             generatedAt: Date(),
-            sourceFingerprint: fingerprint
+            sourceFingerprint: fingerprint,
+            bodyFacts: bodyFacts.isEmpty ? nil : bodyFacts
         )
     }
 

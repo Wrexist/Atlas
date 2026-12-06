@@ -82,4 +82,37 @@ final class UsualMealEngineTests: XCTestCase {
         XCTAssertEqual(source?.day, calendar.startOfDay(for: october(18)))
         XCTAssertEqual(source?.isUsual, false)
     }
+
+    func test_snacksOnFiveAfternoons_setTheUsualSnackTime() {
+        let history = [15, 15, 16, 15, 16].enumerated().map { meal("Yoghurt", 12 + $0.offset, .snack, hour: $0.element) }
+            + [meal("Apple", 12, .snack, hour: 9), meal("Bar", 12, .snack, hour: 17)]
+
+        XCTAssertEqual(UsualMealEngine.usualSnackMinute(before: october(19), in: history, calendar: calendar), 15 * 60)
+    }
+
+    func test_fourAfternoons_isNoUsualSnackTimeYet() {
+        let history = (12...15).map { meal("Yoghurt", $0, .snack, hour: 15) }
+
+        XCTAssertNil(UsualMealEngine.usualSnackMinute(before: october(19), in: history, calendar: calendar))
+    }
+
+    func test_snacksTheClockFiledAsLunchOrDinner_countToo() {
+        // Lunch at noon and dinner at 19:00 each day; the afternoon bite
+        // logged with the default category lands in lunch at 15 and in
+        // dinner at 16.
+        let history = (12...16).flatMap { day -> [MealEntry] in
+            let snack = day.isMultiple(of: 2)
+                ? MealEntry(date: october(day, 15), category: .lunch, name: "Yoghurt", calories: 150, proteinG: 15, carbsG: 10, fatG: 3, source: .manual)
+                : MealEntry(date: october(day, 16), category: .dinner, name: "Yoghurt", calories: 150, proteinG: 15, carbsG: 10, fatG: 3, source: .manual)
+            return [meal("Chicken and rice", day), meal("Salmon", day, .dinner, hour: 19), snack]
+        }
+
+        XCTAssertEqual(UsualMealEngine.usualSnackMinute(before: october(19), in: history, calendar: calendar), 15 * 60)
+    }
+
+    func test_aLateLunchAlone_isNotASnack() {
+        let history = (12...16).map { meal("Chicken and rice", $0, hour: 14) }
+
+        XCTAssertNil(UsualMealEngine.usualSnackMinute(before: october(19), in: history, calendar: calendar))
+    }
 }

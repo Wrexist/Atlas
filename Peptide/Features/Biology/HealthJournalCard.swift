@@ -4,8 +4,11 @@ import SwiftUI
 /// says why, and Ask Atlas can read the last two weeks next to the
 /// signals. Once today's check-in exists the mood is its mood, the same
 /// one Today asks for, so the question is answered once; before that the
-/// pick is kept in the journal. The notes stay on this device.
+/// pick is kept in the journal. The notes stay on this device. Moods
+/// logged in Apple Health (State of Mind) fill the days Atlas has no
+/// answer for, captioned "From Health"; they are never written back.
 struct HealthJournalCard: View {
+    var healthMoods: [HealthMood] = []
     var onReflect: () -> Void
 
     @Environment(DataStore.self) private var dataStore
@@ -21,17 +24,44 @@ struct HealthJournalCard: View {
         return HealthJournalEntry.withCheckInMoods(entries, outcomes: outcomes, addingCheckInDays: true).first
     }
 
+    /// Today's mood and where it came from: Atlas's when today has one,
+    /// else Health's.
+    private var todayMood: StateOfMindEngine.Day? {
+        let atlas = today.map { [$0] } ?? []
+        return StateOfMindEngine.days(atlas: atlas, health: healthMoods, calendar: .current)[Calendar.current.startOfDay(for: .now)]
+    }
+
+    /// Days only Health has a mood for, oldest first.
+    private var healthFilledDays: [StateOfMindEngine.Day] {
+        let atlas = HealthJournalEntry.withCheckInMoods(
+            store.entries,
+            outcomes: dataStore.profile.outcomeHistory,
+            addingCheckInDays: true
+        )
+        return StateOfMindEngine.healthFilledDays(atlas: atlas, health: healthMoods, calendar: .current)
+    }
+
+    /// The latest few of them before today, newest first.
+    private var earlierHealthDays: [StateOfMindEngine.Day] {
+        let earlier = healthFilledDays.filter { !Calendar.current.isDateInToday($0.date) }
+        return Array(earlier.suffix(Self.earlierHealthDayLimit).reversed())
+    }
+
+    private static let earlierHealthDayLimit = 3
+
     /// Days Ask Atlas can reflect on: the journal days its brief carries,
-    /// noted days and check-in days alike.
+    /// noted days, check-in days and days filled from Health alike.
     private var reflectableDayCount: Int {
-        BiologyBriefEngine.recentJournal(journal: store.entries, outcomes: dataStore.profile.outcomeHistory).count
+        let outcomes = dataStore.profile.outcomeHistory
+        return BiologyBriefEngine.recentJournal(journal: store.entries, outcomes: outcomes).count
+            + BiologyBriefEngine.recentHealthDays(journal: store.entries, outcomes: outcomes, healthMoods: healthMoods).count
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(alignment: .firstTextBaseline) {
                 HomeSectionHeader(title: "Journal", subtitle: "Anything worth noting today?")
-                if !store.entries.isEmpty {
+                if !store.entries.isEmpty || !healthFilledDays.isEmpty {
                     Button("See all") { showHistory = true }
                         .font(AppFont.subheadline)
                         .fontWeight(.semibold)
@@ -44,9 +74,21 @@ struct HealthJournalCard: View {
 
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
-                    moodPicker
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        moodPicker
+                        if todayMood?.source == .health {
+                            FromHealthCaption()
+                        }
+                    }
                     if let today {
                         noteRow(today)
+                    }
+                    if !earlierHealthDays.isEmpty {
+                        VStack(alignment: .leading, spacing: Spacing.sm) {
+                            ForEach(earlierHealthDays, id: \.date) { day in
+                                HealthMoodDayRow(day: day)
+                            }
+                        }
                     }
                     if reflectableDayCount >= 3 {
                         Button(action: onReflect) {
@@ -71,7 +113,7 @@ struct HealthJournalCard: View {
             }
         }
         .sheet(isPresented: $showHistory) {
-            HealthJournalHistorySheet()
+            HealthJournalHistorySheet(healthMoods: healthMoods)
                 .environment(dataStore)
                 .liquidGlassPresentation()
         }
@@ -80,7 +122,7 @@ struct HealthJournalCard: View {
     private var moodPicker: some View {
         HStack(spacing: Spacing.xs) {
             ForEach(HealthJournalEntry.Mood.allCases, id: \.self) { mood in
-                let selected = today?.mood == mood
+                let selected = todayMood?.mood == mood
                 Button {
                     Haptics.selection()
                     AppAnimation.with(AppAnimation.springSnappy) {
@@ -221,9 +263,54 @@ struct HealthJournalNoteSheet: View {
     }
 }
 
+/// "From Health" under a mood Atlas read from Apple Health's State of Mind.
+struct FromHealthCaption: View {
+    var body: some View {
+        Label("From Health", systemImage: "heart.text.square")
+            .font(AppFont.scaled(11, weight: .medium))
+            .foregroundStyle(AppColor.textTertiary)
+    }
+}
+
+/// One day whose mood came from Apple Health: the mood, the feelings
+/// logged with it, and where it came from.
+struct HealthMoodDayRow: View {
+    let day: StateOfMindEngine.Day
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.md) {
+            Image(systemName: day.mood.icon)
+                .font(AppFont.scaled(16, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(day.mood.tint)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(day.date.formatted(.dateTime.weekday(.abbreviated).day().month()))
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(moodLine)
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                FromHealthCaption()
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var moodLine: String {
+        ([day.mood.label] + day.labels).joined(separator: " · ")
+    }
+}
+
 /// Every journal day, newest first, with swipe to delete and Undo. Each
-/// day's mood is that day's check-in mood.
+/// day's mood is that day's check-in mood. Days only Apple Health has a
+/// mood for sit between them, captioned and not deletable: they live in
+/// Health, not in the journal.
 struct HealthJournalHistorySheet: View {
+    var healthMoods: [HealthMood] = []
+
     @Environment(\.dismiss) private var dismiss
     @Environment(DataStore.self) private var dataStore
     @State private var store = HealthJournalStore.shared
@@ -231,41 +318,54 @@ struct HealthJournalHistorySheet: View {
     @State private var isUndoShowing = false
     @State private var undoToastID = 0
 
+    private enum Row: Identifiable {
+        case journal(HealthJournalEntry)
+        case health(StateOfMindEngine.Day)
+
+        var id: String {
+            switch self {
+            case .journal(let entry): entry.id.uuidString
+            case .health(let day): "health-\(day.date.timeIntervalSinceReferenceDate)"
+            }
+        }
+
+        var day: Date {
+            switch self {
+            case .journal(let entry): entry.day
+            case .health(let day): day.date
+            }
+        }
+    }
+
+    /// Health fills only days with neither a journal entry nor a check-in,
+    /// so a check-in day without a note stays out of the list as before.
+    private var rows: [Row] {
+        let outcomes = dataStore.profile.outcomeHistory
+        let entries = HealthJournalEntry.withCheckInMoods(store.entries, outcomes: outcomes, addingCheckInDays: false)
+        let answered = HealthJournalEntry.withCheckInMoods(store.entries, outcomes: outcomes, addingCheckInDays: true)
+        let fromHealth = StateOfMindEngine.healthFilledDays(atlas: answered, health: healthMoods, calendar: .current)
+        return (entries.map(Row.journal) + fromHealth.map(Row.health)).sorted { $0.day > $1.day }
+    }
+
     var body: some View {
-        let entries = HealthJournalEntry.withCheckInMoods(
-            store.entries,
-            outcomes: dataStore.profile.outcomeHistory,
-            addingCheckInDays: false
-        )
+        let visible = rows
         return NavigationStack {
             List {
-                ForEach(entries) { entry in
-                    HStack(alignment: .top, spacing: Spacing.md) {
-                        Image(systemName: entry.mood.icon)
-                            .font(AppFont.scaled(16, weight: .semibold))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(entry.mood.tint)
-                            .frame(width: 28)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text(entry.day.formatted(.dateTime.weekday(.abbreviated).day().month()))
-                                .font(AppFont.scaled(16, weight: .semibold))
-                                .foregroundStyle(AppColor.textPrimary)
-                            Text(entry.mood.label)
-                                .font(AppFont.scaled(13))
-                                .foregroundStyle(AppColor.textSecondary)
-                            if !entry.note.isEmpty {
-                                Text(entry.note)
-                                    .font(AppFont.scaled(16))
-                                    .foregroundStyle(AppColor.textPrimary)
-                            }
-                        }
+                ForEach(visible) { row in
+                    switch row {
+                    case .journal(let entry):
+                        journalRow(entry)
+                    case .health(let day):
+                        HealthMoodDayRow(day: day)
+                            .listRowBackground(Color.clear)
+                            .deleteDisabled(true)
                     }
-                    .accessibilityElement(children: .combine)
-                    .listRowBackground(Color.clear)
                 }
                 .onDelete { offsets in
-                    delete(offsets.map { entries[$0].id })
+                    delete(offsets.compactMap { offset -> UUID? in
+                        if case .journal(let entry) = visible[offset] { return entry.id }
+                        return nil
+                    })
                 }
             }
             .scrollContentBackground(.hidden)
@@ -290,6 +390,32 @@ struct HealthJournalHistorySheet: View {
         }
     }
 
+    private func journalRow(_ entry: HealthJournalEntry) -> some View {
+        HStack(alignment: .top, spacing: Spacing.md) {
+            Image(systemName: entry.mood.icon)
+                .font(AppFont.scaled(16, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(entry.mood.tint)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(entry.day.formatted(.dateTime.weekday(.abbreviated).day().month()))
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(entry.mood.label)
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                if !entry.note.isEmpty {
+                    Text(entry.note)
+                        .font(AppFont.scaled(16))
+                        .foregroundStyle(AppColor.textPrimary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .listRowBackground(Color.clear)
+    }
+
     /// A swipe is easy to make by accident, and a journal day is the
     /// user's own words, so it comes back with one tap.
     private func delete(_ ids: [UUID]) {
@@ -304,5 +430,26 @@ struct HealthJournalHistorySheet: View {
     private func undoDelete() {
         deleted.forEach(store.reinsert)
         deleted = []
+    }
+}
+
+extension HealthJournalCard {
+    /// The screenshot simulator has no Watch moods. These fall on days
+    /// the demo's fortnight of check-ins doesn't reach, so the journal
+    /// shows them as filled from Health.
+    static var demoHealthMoods: [HealthMood] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        func at(_ dayOffset: Int, hour: Int) -> Date {
+            calendar.date(byAdding: DateComponents(day: dayOffset, hour: hour), to: today) ?? today
+        }
+        return [
+            HealthMood(date: at(-18, hour: 21), kind: .daily, valence: 0.7,
+                       labels: [String(localized: "Grateful"), String(localized: "Happy")]),
+            HealthMood(date: at(-17, hour: 12), kind: .momentary, valence: -0.35, labels: [String(localized: "Stressed")]),
+            HealthMood(date: at(-17, hour: 18), kind: .momentary, valence: -0.15, labels: [String(localized: "Drained")]),
+            HealthMood(date: at(-15, hour: 21), kind: .daily, valence: 0.45,
+                       labels: [String(localized: "Calm"), String(localized: "Content")]),
+        ]
     }
 }

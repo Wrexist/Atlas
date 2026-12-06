@@ -124,6 +124,13 @@ enum BioAgeStateResolver {
         )
     }
 
+    /// What the Watch shows: the estimate once there is one, nothing in
+    /// any other state.
+    static func watchSnapshot(for resolved: Resolved) -> WatchBiologicalAgeSnapshot? {
+        guard case .unlocked(let estimate) = resolved.state else { return nil }
+        return WatchBiologicalAgeSnapshot(value: estimate.biologicalAge, chronologicalAge: resolved.chronologicalAge)
+    }
+
     static func labDraws(_ history: [LabValue], panel: LabPanel) -> [BiologicalAgeEngine.DailyValue] {
         history.filter { $0.panel == panel }.map { .init(date: $0.date, value: $0.value) }
     }
