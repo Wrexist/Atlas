@@ -244,7 +244,7 @@ enum ScreenshotSeedData {
 
     // MARK: - Supplements
 
-    /// Three daily supplements, creatine already checked off today, so
+    /// Four daily supplements, creatine already checked off today, so
     /// Today's checklist and the Meals card show a list part-way done.
     private static func buildSupplements(referenceDate: Date) -> [Supplement] {
         let calendar = Calendar.current
@@ -253,12 +253,17 @@ enum ScreenshotSeedData {
             SupplementCatalog.entry(id: id)?.makeSupplement(locale: .current, createdAt: since)
                 ?? Supplement(name: id, createdAt: since)
         }
-        var creatine = make("creatine")
-        creatine.minuteOfDay = 8 * 60
+        let times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
+        let placed = { (id: String, moment: SupplementMoment) -> Supplement in
+            var supplement = make(id)
+            supplement.moment = moment
+            supplement.minuteOfDay = times.minute(of: moment)
+            return supplement
+        }
+        var creatine = placed("creatine", .breakfast)
         creatine.takenDays = [SupplementEngine.dayKey(for: referenceDate, calendar: calendar)]
-        var vitaminD = make("vitaminD")
-        vitaminD.minuteOfDay = 8 * 60
-        return [creatine, vitaminD, make("omega3")]
+        // Magnesium is left unplaced so the day plan offers its suggestion.
+        return [creatine, placed("vitaminD", .lunch), placed("omega3", .lunch), make("magnesium")]
     }
 
     // MARK: - Weight

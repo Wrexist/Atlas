@@ -3022,6 +3022,20 @@ final class DataStore {
         rescheduleSupplementReminders()
     }
 
+    /// Saves several edited supplements in one pass, as when the day
+    /// plan moves them all at once.
+    func saveSupplements(_ supplements: [Supplement]) {
+        for supplement in supplements {
+            if let index = profile.supplements.firstIndex(where: { $0.id == supplement.id }) {
+                profile.supplements[index] = supplement
+            } else {
+                profile.supplements.append(supplement)
+            }
+        }
+        save()
+        rescheduleSupplementReminders()
+    }
+
     func deleteSupplement(id: UUID) {
         profile.supplements.removeAll { $0.id == id }
         save()

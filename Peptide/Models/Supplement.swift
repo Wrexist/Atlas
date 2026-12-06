@@ -29,6 +29,9 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
     /// The `SupplementCatalog` entry it was added from. Nil for one typed
     /// by hand or added before the catalog; those match by name instead.
     var catalogID: String?
+    /// The meal or moment it's taken with. While set, `minuteOfDay`
+    /// follows that moment's time (see `SupplementPlanEngine`).
+    var moment: SupplementMoment?
 
     init(
         id: UUID = UUID(),
@@ -39,7 +42,8 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         reminderEnabled: Bool = false,
         takenDays: [String] = [],
         createdAt: Date = Date(),
-        catalogID: String? = nil
+        catalogID: String? = nil,
+        moment: SupplementMoment? = nil
     ) {
         self.id = id
         self.name = name
@@ -50,6 +54,7 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         self.takenDays = takenDays
         self.createdAt = createdAt
         self.catalogID = catalogID
+        self.moment = moment
     }
 
     static let defaultSymbol = "pills.fill"
@@ -65,8 +70,9 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// "5 g · 08:00", whichever parts are set.
+    /// "5 g · 12:30 with lunch", whichever parts are set.
     var detailText: String {
-        [dose.isEmpty ? nil : dose, timeText()].compactMap { $0 }.joined(separator: " · ")
+        let when = [timeText(), moment?.phrase].compactMap { $0 }.joined(separator: " ")
+        return [dose.isEmpty ? nil : dose, when.isEmpty ? nil : when].compactMap { $0 }.joined(separator: " · ")
     }
 }

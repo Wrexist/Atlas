@@ -49,8 +49,12 @@ enum DailyReminderScheduler {
         let calendar = Calendar.current
         await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
+        // A supplement taken "with lunch" rings at today's lunch time.
+        let supplements = SupplementPlanEngine.resolvingTimes(
+            profile.supplements, times: SupplementPlanEngine.Times(settings: settings)
+        )
         let supplementReminders = SupplementEngine.reminderPlan(
-            profile.supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
+            supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
             work: profile.workSchedule
         )
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
@@ -342,7 +346,15 @@ enum DailyReminderScheduler {
                 ? String(localized: "Time for today's supplement.", comment: "Supplement reminder body without a dose")
                 : String(localized: "Time for today's dose: \(supplement.dose)", comment: "Supplement reminder body. The value is the dose, e.g. 5 g.")
         } else {
-            content.title = String(localized: "Supplements", comment: "Title of a reminder for several supplements due at the same time")
+            let moments = Set(supplements.map(\.moment))
+            if moments.count == 1, let moment = moments.first ?? nil {
+                content.title = String(
+                    localized: "Supplements \(moment.phrase)",
+                    comment: "Title of a reminder for several supplements taken together. The value is e.g. 'with lunch'."
+                )
+            } else {
+                content.title = String(localized: "Supplements", comment: "Title of a reminder for several supplements due at the same time")
+            }
             content.body = supplements
                 .map { $0.dose.isEmpty ? $0.name : "\($0.name) \($0.dose)" }
                 .joined(separator: ", ")
