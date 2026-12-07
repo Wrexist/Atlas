@@ -62963,6 +62963,106 @@
           }
         }
       }
+    },
+    "You usually skip the %@ weigh-in reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vägningen %@ brukar du hoppa över."
+          }
+        }
+      }
+    },
+    "You usually skip the %@ breakfast reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frukosten %@ brukar du hoppa över."
+          }
+        }
+      }
+    },
+    "You usually skip the %@ lunch reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunchen %@ brukar du hoppa över."
+          }
+        }
+      }
+    },
+    "You usually skip the %@ dinner reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middagen %@ brukar du hoppa över."
+          }
+        }
+      }
+    },
+    "You usually skip the %@ training reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningen %@ brukar du hoppa över."
+          }
+        }
+      }
+    },
+    "You usually do it around %@. Move it there?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra det runt %@. Flytta dit?"
+          }
+        }
+      }
+    },
+    "Turn it off, or keep it as it is?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng av den, eller behåll den som den är?"
+          }
+        }
+      }
+    },
+    "Move": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytta"
+          }
+        }
+      }
+    },
+    "Turn off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng av"
+          }
+        }
+      }
+    },
+    "Keep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

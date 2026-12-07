@@ -478,6 +478,11 @@ struct HomeView: View {
                 }
                 .transition(.opacity)
             }
+            if dayOffset == 0, let ignored = IgnoredReminderStore.shared.suggestion {
+                IgnoredReminderRow(suggestion: ignored)
+                    .id(ignored.id)
+                    .transition(.opacity)
+            }
             TodayDayRow(offset: $dayOffset)
             if let pastDayTitle {
                 PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
