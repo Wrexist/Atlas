@@ -67,6 +67,7 @@ private struct RingKnobs: View {
 
     @State private var held: Handle?
     @State private var heldMinute = 0
+    @State private var moved = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -94,18 +95,21 @@ private struct RingKnobs: View {
             .onChanged { value in
                 let minute = DayRingDragEngine.minute(turns: Self.turns(at: value.location, middle: middle), step: handle.step)
                 if held != handle {
+                    // Picked up where it sits, so a touch alone changes nothing.
                     held = handle
-                    heldMinute = minute
+                    heldMinute = handles[handle] ?? minute
+                    moved = false
                     Haptics.selection()
-                    onDrag(handle, minute, false)
-                } else if minute != heldMinute {
+                }
+                if minute != heldMinute {
                     heldMinute = minute
+                    moved = true
                     Haptics.selection()
                     onDrag(handle, minute, false)
                 }
             }
             .onEnded { _ in
-                onDrag(handle, heldMinute, true)
+                if moved { onDrag(handle, heldMinute, true) }
                 held = nil
             }
     }
