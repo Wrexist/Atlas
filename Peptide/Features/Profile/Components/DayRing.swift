@@ -132,11 +132,12 @@ private struct RingKnob: View {
 
     var body: some View {
         Image(systemName: icon)
-            .font(AppFont.scaled(11, weight: .bold))
-            .foregroundStyle(tint)
-            .frame(width: 28, height: 28)
-            .background(Circle().fill(AppColor.surfaceElevated))
-            .overlay(Circle().strokeBorder(tint, lineWidth: 2))
+            .font(AppFont.scaled(13, weight: .bold))
+            .foregroundStyle(AppColor.onAccent)
+            .frame(width: 32, height: 32)
+            .background(Circle().fill(tint))
+            .overlay(Circle().strokeBorder(AppColor.onAccent.opacity(0.9), lineWidth: 2))
+            .appShadow(AppShadow.ringRaise)
             .scaleEffect(isHeld ? 1.2 : 1)
             .appAnimation(AppAnimation.quick, value: isHeld)
             .minimumHitArea()
@@ -146,8 +147,8 @@ private struct RingKnob: View {
         switch handle {
         case .bedtime:   "moon.fill"
         case .wake:      "alarm.fill"
-        case .workStart: "play.fill"
-        case .workEnd:   "stop.fill"
+        case .workStart: "briefcase.fill"
+        case .workEnd:   "house.fill"
         }
     }
 
@@ -231,12 +232,12 @@ private struct NowMark: View {
             let radius = min(proxy.size.width, proxy.size.height) / 2
             Capsule()
                 .fill(AppColor.textPrimary)
-                .frame(width: 3, height: length)
+                .frame(width: 2, height: length)
                 .overlay(alignment: .top) {
                     Circle()
                         .fill(AppColor.textPrimary)
-                        .frame(width: 9, height: 9)
-                        .offset(y: -4.5)
+                        .frame(width: 7, height: 7)
+                        .offset(y: -3.5)
                 }
                 .offset(y: -radius)
                 .rotationEffect(.radians(turns * 2 * .pi))

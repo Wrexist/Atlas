@@ -76,7 +76,7 @@ struct WorkSleepSetupSheet: View {
             centerLine(sleepLeads ? sleep : work, icon: sleepLeads ? "moon.fill" : nil, leads: true)
             centerLine(sleepLeads ? work : sleep, icon: sleepLeads ? "briefcase.fill" : "moon.fill", leads: false)
         }
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.55)
         .lineLimit(1)
     }
 
