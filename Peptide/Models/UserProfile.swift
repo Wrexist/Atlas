@@ -654,6 +654,9 @@ struct UserProfile: Codable, Sendable {
     /// Diet, pregnancy and interacting medicines, for personal supplement
     /// advice. Nil until the user first fills them in.
     var healthFacts: HealthFacts?
+    /// The pause turned on for sickness, travel or time off, and the days
+    /// earlier pauses covered. Nil until the first pause.
+    var routinePause: RoutinePause?
 
     init(
         name: String,
@@ -709,7 +712,8 @@ struct UserProfile: Codable, Sendable {
         program: ProgramPlan? = nil,
         dietPhase: DietPhase? = nil,
         workSchedule: WorkSchedule? = nil,
-        healthFacts: HealthFacts? = nil
+        healthFacts: HealthFacts? = nil,
+        routinePause: RoutinePause? = nil
     ) {
         self.name = name
         self.goals = goals
@@ -765,6 +769,7 @@ struct UserProfile: Codable, Sendable {
         self.dietPhase = dietPhase
         self.workSchedule = workSchedule
         self.healthFacts = healthFacts
+        self.routinePause = routinePause
     }
 
     init(from decoder: Decoder) throws {
@@ -830,6 +835,7 @@ struct UserProfile: Codable, Sendable {
         dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
         workSchedule = try? container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
         healthFacts = try? container.decodeIfPresent(HealthFacts.self, forKey: .healthFacts)
+        routinePause = try? container.decodeIfPresent(RoutinePause.self, forKey: .routinePause)
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {

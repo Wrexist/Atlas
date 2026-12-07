@@ -254,7 +254,10 @@ struct HabitsView: View {
     private func rebuildRows() {
         let entries = dataStore.profile.habitEntries
         let next = habits.map { habit in
-            let summary = HabitsService.summary(for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays)
+            let summary = HabitsService.summary(
+                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays,
+                pausedDayKeys: dataStore.pausedDayKeys
+            )
             let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
             let days = HabitsService.heatmap(
                 for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays, dayCount: 182

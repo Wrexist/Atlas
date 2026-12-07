@@ -132,7 +132,8 @@ struct SupplementsSheet: View {
     private func card(_ supplement: Supplement) -> some View {
         let now = Date()
         let streak = SupplementEngine.streak(
-            supplement, now: now, frozenDayKeys: dataStore.profile.streakFreezeDays, calendar: .current
+            supplement, now: now, frozenDayKeys: dataStore.profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys, calendar: .current
         )
         let week = SupplementEngine.week(supplement, now: now, calendar: .current)
         let takenThisWeek = week.filter(\.isTaken).count

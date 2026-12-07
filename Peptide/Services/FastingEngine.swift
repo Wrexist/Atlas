@@ -179,11 +179,12 @@ enum FastingEngine {
     /// yet having one doesn't break the run — the fast may still be in
     /// progress — so counting starts from yesterday in that case. A day
     /// in `frozenDayKeys` (a used streak freeze) bridges a gap the way it
-    /// does for meal and habit streaks.
+    /// does for meal and habit streaks; a paused day is passed over.
     static func currentStreak(
         _ fasts: [FastSession],
         asOf now: Date,
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar
     ) -> Int {
         let days = completionDays(fasts, calendar: calendar)
@@ -193,7 +194,7 @@ enum FastingEngine {
             day = yesterday
         }
         return StreakFreezeService.bridgedRun(
-            endingAt: day, isDone: days.contains, frozenDayKeys: frozenDayKeys, calendar: calendar
+            endingAt: day, isDone: days.contains, frozenDayKeys: frozenDayKeys, pausedDayKeys: pausedDayKeys, calendar: calendar
         )
     }
 
@@ -204,6 +205,7 @@ enum FastingEngine {
     static func bestStreak(
         _ fasts: [FastSession],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar
     ) -> Int {
         let days = completionDays(fasts, calendar: calendar).sorted()
@@ -211,7 +213,9 @@ enum FastingEngine {
         var run = 0
         var previous: Date?
         for day in days {
-            if let previous, let gap = bridgedGap(from: previous, to: day, frozenDayKeys: frozenDayKeys, calendar: calendar) {
+            if let previous, let gap = bridgedGap(
+                from: previous, to: day, frozenDayKeys: frozenDayKeys, pausedDayKeys: pausedDayKeys, calendar: calendar
+            ) {
                 run += gap + 1
             } else {
                 run = 1
@@ -222,21 +226,27 @@ enum FastingEngine {
         return best
     }
 
-    /// The days strictly between two done days when every one of them is
-    /// frozen (0 for neighbours), or nil when a missed day breaks the run.
+    /// The frozen days strictly between two done days when every one of
+    /// them is frozen or paused (0 for neighbours; a paused day is passed
+    /// over uncounted), or nil when a missed day breaks the run.
     private static func bridgedGap(
         from earlier: Date,
         to later: Date,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         calendar: Calendar
     ) -> Int? {
         var gap = 0
         var cursor = earlier
         while let next = calendar.date(byAdding: .day, value: 1, to: cursor).map({ calendar.startOfDay(for: $0) }) {
             if calendar.isDate(next, inSameDayAs: later) { return gap }
-            guard next < later,
-                  frozenDayKeys.contains(StreakFreezeService.dayKey(for: next, calendar: calendar)) else { return nil }
-            gap += 1
+            guard next < later else { return nil }
+            let key = StreakFreezeService.dayKey(for: next, calendar: calendar)
+            if frozenDayKeys.contains(key) {
+                gap += 1
+            } else if !pausedDayKeys.contains(key) {
+                return nil
+            }
             cursor = next
         }
         return nil

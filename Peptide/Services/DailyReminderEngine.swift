@@ -33,6 +33,8 @@ enum DailyReminderEngine {
     ///   - work: a reminder that would ring at work moves around it, by
     ///     `WorkScheduleEngine.rule(for:)`; a weekday with no room for it
     ///     goes quiet.
+    ///   - heldUntil: the end of a running pause. Nothing rings before it
+    ///     (see `PauseEngine.deferring`).
     static func plan(
         settings: DailyReminderSettings,
         trainingWeekdays: Set<Int>,
@@ -40,6 +42,7 @@ enum DailyReminderEngine {
         calendar: Calendar = .current,
         limit: Int = requestLimit,
         work: WorkSchedule? = nil,
+        heldUntil: Date? = nil,
         isDone: (DailyReminderKind, Date) -> Bool
     ) -> [Planned] {
         var groups: [(owner: DailyReminderKind, triggers: [ReminderTriggerEngine.Trigger])] = []
@@ -59,7 +62,7 @@ enum DailyReminderEngine {
                 planned, rule: rule, weekdays: weekdays, slots: slots, work: work, kind: kind,
                 now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
             )
-            groups.append((owner: kind, triggers: triggers))
+            groups.append((owner: kind, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar)))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map { Planned(kind: $0.owner, trigger: $0.trigger, id: identifier(kind: $0.owner, triggerKey: $0.trigger.key)) }

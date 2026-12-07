@@ -70,7 +70,7 @@ struct MinimumDaySheet: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             Group {
                 if summary.metThisWeek > 0 {
-                    Text("\(summary.shownThisWeek) of \(MinimumDay.weeklyGoal) days this week")
+                    Text("\(summary.shownThisWeek) of \(summary.weeklyGoal) days this week")
                 } else {
                     Text(Self.emptyWeekHeadline(summary.status))
                 }

@@ -62963,6 +62963,176 @@
           }
         }
       }
+    },
+    "The pause is over": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausen är slut"
+          }
+        }
+      }
+    },
+    "Your reminders are on again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna är på igen."
+          }
+        }
+      }
+    },
+    "Sick, away or off? Reminders rest, and paused days count neither for nor against your minimum day or streaks. Dose reminders keep ringing.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk, bortrest eller ledig? Påminnelserna vilar, och pausade dagar räknas varken för eller emot din minimidag eller dina sviter. Dospåminnelserna fortsätter."
+          }
+        }
+      }
+    },
+    "Why": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför"
+          }
+        }
+      }
+    },
+    "Pause length": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausens längd"
+          }
+        }
+      }
+    },
+    "For": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I"
+          }
+        }
+      }
+    },
+    "Until I turn it back on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tills jag slår på igen"
+          }
+        }
+      }
+    },
+    "Reminders come back %@ by themselves.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna kommer tillbaka av sig själva %@."
+          }
+        }
+      }
+    },
+    "Paused until %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausad till %@"
+          }
+        }
+      }
+    },
+    "Reminders come back by themselves that morning. Dose reminders keep ringing.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna kommer tillbaka av sig själva den morgonen. Dospåminnelserna fortsätter."
+          }
+        }
+      }
+    },
+    "End pause": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta pausen"
+          }
+        }
+      }
+    },
+    "Pause reminders": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa påminnelser"
+          }
+        }
+      }
+    },
+    "Sick": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk"
+          }
+        }
+      }
+    },
+    "Time off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledigt"
+          }
+        }
+      }
+    },
+    "Turns your reminders back on now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slår på påminnelserna igen nu"
+          }
+        }
+      }
+    },
+    "Sick, travelling or off: reminders rest, doses keep ringing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk, på resa eller ledig: påminnelserna vilar, doserna fortsätter"
+          }
+        }
+      }
+    },
+    "Sick or away tomorrow? Pause reminders": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk eller borta i morgon? Pausa påminnelser"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

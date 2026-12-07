@@ -2043,6 +2043,7 @@ final class DataStore {
     private struct MealStreakCache {
         let history: [MealEntry]
         let freezeDays: Set<String>
+        let pausedDays: Set<String>
         let day: Date
         let current: Int
         let best: Int
@@ -2057,13 +2058,14 @@ final class DataStore {
     private var mealStreaks: (current: Int, best: Int) {
         let day = Calendar.current.startOfDay(for: Date())
         if let cached = mealStreakCache, cached.day == day,
-           cached.history == profile.mealHistory, cached.freezeDays == profile.streakFreezeDays {
+           cached.history == profile.mealHistory, cached.freezeDays == profile.streakFreezeDays,
+           cached.pausedDays == pausedDayKeys {
             return (cached.current, cached.best)
         }
         let current = LifestyleDataLogic.mealLoggingStreak(in: profile)
         let best = LifestyleDataLogic.bestMealLoggingStreak(in: profile)
         mealStreakCache = MealStreakCache(history: profile.mealHistory, freezeDays: profile.streakFreezeDays,
-                                          day: day, current: current, best: best)
+                                          pausedDays: pausedDayKeys, day: day, current: current, best: best)
         return (current, best)
     }
 
@@ -2188,6 +2190,8 @@ final class DataStore {
         let fasts = fasts ?? FastingStore.shared.sessions
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return }
         let key = StreakFreezeService.dayKey(for: yesterday, calendar: calendar)
+        // A paused yesterday is neutral already; the month's freeze stays.
+        guard !pausedDayKeys.contains(key) else { return }
         if profile.streakFreezeDays.contains(key) {
             var without = profile
             without.streakFreezeDays.remove(key)
@@ -2221,11 +2225,12 @@ final class DataStore {
         if mealsForgiven >= Self.minimumSavedRun, mealsForgiven > LifestyleDataLogic.mealLoggingStreak(in: base, asOf: now) {
             return true
         }
-        if freezeSaves({ SupplementEngine.streak($0, now: now, frozenDayKeys: $1, calendar: calendar) },
+        let paused = pausedDayKeys
+        if freezeSaves({ SupplementEngine.streak($0, now: now, frozenDayKeys: $1, pausedDayKeys: paused, calendar: calendar) },
                        items: base.supplements, base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
         }
-        if freezeSaves({ FastingEngine.currentStreak($0, asOf: now, frozenDayKeys: $1, calendar: calendar) },
+        if freezeSaves({ FastingEngine.currentStreak($0, asOf: now, frozenDayKeys: $1, pausedDayKeys: paused, calendar: calendar) },
                        items: [fasts], base: base.streakFreezeDays, forgiven: forgiven.streakFreezeDays) {
             return true
         }
@@ -2233,6 +2238,7 @@ final class DataStore {
             habits: base.habits.filter { !$0.archived },
             entries: base.habitEntries,
             frozenDayKeys: base.streakFreezeDays,
+            pausedDayKeys: paused,
             on: now,
             calendar: calendar
         ).isEmpty
@@ -2255,6 +2261,53 @@ final class DataStore {
             let saved = streak(item, forgiven)
             return saved >= Self.minimumSavedRun && saved > streak(item, base)
         }
+    }
+
+    // MARK: - Pause
+
+    /// Every day a pause covered: neutral for the minimum day and streaks.
+    var pausedDayKeys: Set<String> { profile.routinePause?.dayKeys ?? [] }
+
+    /// The pause running now, if any.
+    var activePause: RoutinePause? {
+        PauseEngine.isActive(profile.routinePause, now: Date()) ? profile.routinePause : nil
+    }
+
+    /// Pauses the routine reminders from now for `days` days (at most
+    /// 14). Dose reminders keep ringing.
+    func startPause(_ reason: RoutinePause.Reason, days: Int, now: Date = Date()) {
+        profile.routinePause = PauseEngine.start(reason, days: days, now: now, previous: profile.routinePause, calendar: .current)
+        pauseChanged()
+    }
+
+    /// Ends the running pause now: the reminders ring again from here.
+    func endPause(now: Date = Date()) {
+        guard let pause = profile.routinePause, PauseEngine.isActive(pause, now: now) else { return }
+        profile.routinePause = PauseEngine.end(pause, now: now, calendar: .current)
+        pauseChanged()
+    }
+
+    private func pauseChanged() {
+        // The streaks read the paused days; profile edits don't bump the
+        // cache version on their own.
+        cacheVersion &+= 1
+        save()
+        NotificationCenter.default.post(name: .routinePauseDidChange, object: nil)
+        Task {
+            await PauseNoticeScheduler.reconcile(pause: profile.routinePause)
+            await replanPausedReminders()
+        }
+    }
+
+    /// Re-plans every reminder a pause holds. Doses are left alone, and so
+    /// is the "pause is over" notice, which the refresh after the pause
+    /// must not take away before it rings.
+    func replanPausedReminders() async {
+        await DailyReminderScheduler.reconcile(dataStore: self)
+        await rescheduleHabitReminders()
+        await FridgeStore.shared.reconcileReminders()
+        await WeeklyPrepStore.shared.reconcileReminders()
+        await WeeklySummaryNotificationScheduler.reconcile(dataStore: self, isPro: StoreService.shared.isProUser)
     }
 
     // MARK: - Minimum day
@@ -2285,6 +2338,7 @@ final class DataStore {
             metToday: MinimumDayEngine.isMet(minimumDayInput(for: now, steps: todaySteps), parts: minimumDay.parts),
             now: now,
             programStart: profile.program?.start(in: .current),
+            pausedDayKeys: pausedDayKeys,
             calendar: .current
         )
     }
@@ -3102,7 +3156,9 @@ final class DataStore {
     /// Weekly habits count weeks, so they stay out of this day count.
     var bestHabitStreak: Int {
         activeHabits.filter { !$0.schedule.countsStreakInWeeks }.reduce(0) { best, habit in
-            max(best, HabitsService.summary(for: habit, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays).bestStreak)
+            max(best, HabitsService.summary(
+                for: habit, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays, pausedDayKeys: pausedDayKeys
+            ).bestStreak)
         }
     }
 
@@ -3744,7 +3800,9 @@ final class DataStore {
         // Due as Today and the Habits tab judge it: a times-per-week habit
         // whose week is already met drops out instead of showing as open.
         let summaries = Dictionary(activeHabits.map {
-            ($0.id, HabitsService.summary(for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays))
+            ($0.id, HabitsService.summary(
+                for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays, pausedDayKeys: pausedDayKeys
+            ))
         }, uniquingKeysWith: { first, _ in first })
         let dueHabits = activeHabits.filter { summaries[$0.id]?.isDueToday == true }
         // The Watch has two habit rings, so every non-training category
@@ -3945,7 +4003,14 @@ final class DataStore {
     func handleDayRollover(now: Date = Date()) -> [Task<Void, Never>] {
         handleAppActivation(now: now)
         updateWatchData()
-        return reconcileDoseLiveActivities()
+        return reconcileDoseLiveActivities() + replanIfPauseJustEnded(now: now)
+    }
+
+    /// A pause that ended at midnight held the reminders as one-shots; the
+    /// refresh after it brings their repeats back before Atlas is opened.
+    private func replanIfPauseJustEnded(now: Date) -> [Task<Void, Never>] {
+        guard PauseEngine.justEnded(profile.routinePause, now: now) else { return [] }
+        return [Task { await replanPausedReminders() }]
     }
 
     /// Write access can be withdrawn in Settings at any time; a toggle

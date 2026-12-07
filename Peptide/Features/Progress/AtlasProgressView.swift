@@ -60,6 +60,7 @@ struct AtlasProgressView: View {
         let entries = dataStore.profile.habitEntries
         let habits = dataStore.activeHabits
         let frozen = dataStore.profile.streakFreezeDays
+        let paused = dataStore.pausedDayKeys
         let previousEnd = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
         let next = Derived(
             history: dataStore.profile.momentumHistory.sorted { $0.date < $1.date },
@@ -67,7 +68,7 @@ struct AtlasProgressView: View {
             // habits count weeks; this tile counts days.
             habitCurrentStreak: habits
                 .filter { !$0.schedule.countsStreakInWeeks }
-                .map { HabitsService.summary(for: $0, entries: entries, frozenDayKeys: frozen).currentStreak }
+                .map { HabitsService.summary(for: $0, entries: entries, frozenDayKeys: frozen, pausedDayKeys: paused).currentStreak }
                 .max() ?? 0,
             // Today isn't over, so its unfinished habits aren't missed yet;
             // the previous window has no such day.
