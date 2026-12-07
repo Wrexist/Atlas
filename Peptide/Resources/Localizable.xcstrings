@@ -241,6 +241,26 @@
         }
       }
     },
+    "%@ %@, %@ since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, %3$@ sedan dag 1"
+          }
+        }
+      }
+    },
+    "%@ %@, %@ since first measurement": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, %3$@ sedan första mätningen"
+          }
+        }
+      }
+    },
     "%@%@ since your first workout": {
       "localizations": {
         "sv": {
@@ -17319,6 +17339,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Dots are your readings, the last one each day. The line is a straight fit through them and stops at the last reading.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prickarna är dina mätningar, den senaste varje dag. Linjen är en rak anpassning genom dem och slutar vid den senaste mätningen."
           }
         }
       }

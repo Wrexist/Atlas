@@ -30,6 +30,8 @@ struct BiomarkerListSection: View {
     /// shimmering placeholder instead of a column of em-dashes that reads
     /// as "no data". Later refreshes keep the previous values on screen.
     @State private var isLoading = true
+    /// Waist and body fat as curves, for the visible ones with enough days.
+    @State private var curves: [BodyCurveEngine.Curve] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
@@ -66,6 +68,10 @@ struct BiomarkerListSection: View {
                     awaitingWearableTiles(split.awaitingWearable)
                         .transition(.opacity)
                 }
+                if !curves.isEmpty {
+                    BodyCurveRows(curves: curves, unit: dataStore.profile.bodyMetrics.unit)
+                        .transition(.opacity)
+                }
             }
         }
         // Keyed on every input the snapshots read, compared by value: a
@@ -76,6 +82,7 @@ struct BiomarkerListSection: View {
             weightHistory: dataStore.profile.weightHistory,
             latestLab: latestLab,
             unit: dataStore.profile.bodyMetrics.unit,
+            program: dataStore.profile.program,
             reloadID: reloadID
         )) {
             await refresh()
@@ -229,6 +236,7 @@ struct BiomarkerListSection: View {
         let weightHistory: [WeightEntry]
         let latestLab: LabValue?
         let unit: MeasurementUnit
+        let program: ProgramPlan?
         let reloadID: Int
     }
 
@@ -253,11 +261,30 @@ struct BiomarkerListSection: View {
             latestLab: latestLab,
             unit: dataStore.profile.bodyMetrics.unit
         )
+        let freshCurves = await loadCurves()
         // A superseded refresh must not overwrite a newer row list.
         guard !Task.isCancelled else { return }
         AppAnimation.with(AppAnimation.fadeIn) {
             snapshots = fresh
+            curves = freshCurves
             isLoading = false
         }
+    }
+
+    private func loadCurves() async -> [BodyCurveEngine.Curve] {
+        var loaded: [BodyCurveEngine.Curve] = []
+        for biomarker in BodyCurveEngine.biomarkers where visibleBiomarkers.contains(biomarker) {
+            let readings = await HealthKitService.shared.bodyCurveReadings(biomarker)
+            if let curve = BodyCurveEngine.curve(
+                for: biomarker,
+                readings: readings,
+                unit: dataStore.profile.bodyMetrics.unit,
+                plan: dataStore.profile.program,
+                calendar: .current
+            ) {
+                loaded.append(curve)
+            }
+        }
+        return loaded
     }
 }
