@@ -6,6 +6,7 @@ import SwiftUI
 struct SupplementEditSheet: View {
     let supplement: Supplement
     let isNew: Bool
+    let times: SupplementPlanEngine.Times
     let onSave: (Supplement) -> Void
     let onDelete: (UUID) -> Void
 
@@ -15,6 +16,7 @@ struct SupplementEditSheet: View {
     @State private var name: String
     @State private var dose: String
     @State private var minuteOfDay: Int?
+    @State private var moment: SupplementMoment?
     @State private var reminderEnabled: Bool
     @State private var showingDeleteConfirm = false
     @State private var notificationsDenied = false
@@ -24,23 +26,27 @@ struct SupplementEditSheet: View {
     init(
         supplement: Supplement,
         isNew: Bool,
+        times: SupplementPlanEngine.Times,
         onSave: @escaping (Supplement) -> Void,
         onDelete: @escaping (UUID) -> Void
     ) {
         self.supplement = supplement
         self.isNew = isNew
+        self.times = times
         self.onSave = onSave
         self.onDelete = onDelete
         _name = State(initialValue: supplement.name)
         _dose = State(initialValue: supplement.dose)
         _minuteOfDay = State(initialValue: supplement.minuteOfDay)
+        _moment = State(initialValue: supplement.moment)
         _reminderEnabled = State(initialValue: supplement.reminderEnabled)
     }
 
     /// Cancel and swipe-down ask before throwing away typed edits.
     private var hasChanges: Bool {
         name != supplement.name || dose != supplement.dose
-            || minuteOfDay != supplement.minuteOfDay || reminderEnabled != supplement.reminderEnabled
+            || minuteOfDay != supplement.minuteOfDay || moment != supplement.moment
+            || reminderEnabled != supplement.reminderEnabled
     }
 
     private var trimmedName: String {
@@ -161,19 +167,20 @@ struct SupplementEditSheet: View {
 
     // MARK: - Time and reminder
 
-    /// Three parts of the day rather than a clock; tapping the selected
-    /// one again makes it "any time".
+    /// The moments of the day rather than a clock, laid out in a grid;
+    /// the one the catalog recommends is marked. Tapping the selected one
+    /// again makes it "any time".
     private var timeSection: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Time of day")
+            Text("When do you take it?")
                 .font(AppFont.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColor.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: Spacing.sm) {
-                ForEach(HabitReminderSlot.allCases) { slot in
-                    timeChip(slot)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.sm), count: 3), spacing: Spacing.sm) {
+                ForEach(SupplementMoment.allCases) { option in
+                    momentChip(option)
                 }
             }
 
@@ -184,7 +191,7 @@ struct SupplementEditSheet: View {
                     notificationsDeniedRow
                 }
             } else {
-                Text("Pick a time of day to get a reminder.")
+                Text("Pick when you take it to get a reminder.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
             }
@@ -192,22 +199,34 @@ struct SupplementEditSheet: View {
         .appAnimation(AppAnimation.springSnappy, value: minuteOfDay)
     }
 
-    private func timeChip(_ slot: HabitReminderSlot) -> some View {
-        let isSelected = minuteOfDay == slot.hour * 60
+    /// The catalog's best moment for the name as typed.
+    private var bestMoment: SupplementMoment? {
+        catalogEntry.flatMap { SupplementPlanEngine.moments(for: $0.timing).first }
+    }
+
+    private func momentChip(_ option: SupplementMoment) -> some View {
+        let isSelected = moment == option
+        let isBest = bestMoment == option
         return Button {
             Haptics.selection()
             AppAnimation.with(AppAnimation.springSnappy) {
-                minuteOfDay = isSelected ? nil : slot.hour * 60
+                moment = isSelected ? nil : option
+                minuteOfDay = isSelected ? nil : times.minute(of: option)
             }
         } label: {
             VStack(spacing: Spacing.xs) {
-                Image(systemName: slot.icon)
+                Image(systemName: option.symbol)
                     .font(AppFont.scaled(16, weight: .medium))
                     .accessibilityHidden(true)
-                Text(slot.title)
+                Text(option.title)
                     .font(AppFont.chipText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+                Text(isBest ? String(localized: "Best") : (Supplement(name: "", minuteOfDay: times.minute(of: option)).timeText() ?? ""))
+                    .font(AppFont.badgeSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(isBest ? AppColor.accentInkOnWash : AppColor.textTertiary)
             }
             .foregroundStyle(isSelected ? AppColor.accentInkOnWash : AppColor.textSecondary)
             .frame(maxWidth: .infinity)
@@ -222,6 +241,7 @@ struct SupplementEditSheet: View {
         }
         .buttonStyle(ScalePressStyle())
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityHint(isBest ? Text("Recommended for this supplement") : Text(""))
     }
 
     private func reminderToggle(minuteOfDay: Int) -> some View {
@@ -288,6 +308,7 @@ struct SupplementEditSheet: View {
         updated.name = trimmedName
         updated.dose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.minuteOfDay = minuteOfDay
+        updated.moment = moment
         updated.reminderEnabled = minuteOfDay != nil && reminderEnabled
         updated.catalogID = catalogEntry?.id
         if updated.symbol == Supplement.defaultSymbol, let entry = catalogEntry {

@@ -88,8 +88,8 @@
       {
         "id": "omega3",
         "why": {
-          "en": "Both are fat-soluble and go well with the same fatty meal.",
-          "sv": "Båda är fettlösliga och passar till samma feta måltid."
+          "en": "Both absorb best with a meal that has fat.",
+          "sv": "Båda tas bäst upp med en måltid som innehåller fett."
         }
       },
       {
@@ -153,8 +153,8 @@
       {
         "id": "vitaminD",
         "why": {
-          "en": "Both are fat-soluble and go well with the same fatty meal.",
-          "sv": "Båda är fettlösliga och passar till samma feta måltid."
+          "en": "Both absorb best with a meal that has fat.",
+          "sv": "Båda tas bäst upp med en måltid som innehåller fett."
         }
       }
     ],
