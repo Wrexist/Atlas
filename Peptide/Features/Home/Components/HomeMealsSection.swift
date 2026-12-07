@@ -111,10 +111,14 @@ struct HomeMealsSection: View {
             )
             .sectionAppear(index: 1)
 
-            VStack(spacing: Spacing.sm) {
+            // One row: the page's single call to action, with the rarely
+            // used targets editor as a quiet square beside it rather than
+            // a floating link of its own.
+            HStack(spacing: Spacing.sm) {
                 logFoodMenu
                 editTargetsButton
             }
+            .fixedSize(horizontal: false, vertical: true)
             .sectionAppear(index: 2)
 
             if let table = latestTable(in: dayEntries) {
@@ -453,17 +457,21 @@ struct HomeMealsSection: View {
     }
 
     /// Targets are edited from here only; the empty-targets prompt
-    /// stands in for it until there are targets to edit.
+    /// stands in for it until there are targets to edit. As tall as Log
+    /// food and square, so the two read as one control row.
     @ViewBuilder
     private var editTargetsButton: some View {
         if dataStore.profile.nutritionTargets != nil {
             Button { showTargetsEditor = true } label: {
-                Label("Edit targets", systemImage: "slider.horizontal.3")
-                    .font(AppFont.footnote.weight(.semibold))
-                    .foregroundStyle(AppColor.accentPrimary)
-                    .minimumHitArea()
+                Image(systemName: "slider.horizontal.3")
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .frame(minWidth: Spacing.minimumHitTarget + Spacing.sm, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .glassControl(.rect(cornerRadius: Spacing.cardCornerRadius))
             }
             .buttonStyle(ScalePressStyle())
+            .accessibilityLabel(Text("Edit targets"))
         }
     }
 

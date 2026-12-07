@@ -27830,16 +27830,6 @@
         }
       }
     },
-    "Meals · %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Måltider · %@"
-          }
-        }
-      }
-    },
     "Measurement": {
       "localizations": {
         "sv": {
@@ -62006,6 +61996,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rekommenderas för det här tillskottet"
+          }
+        }
+      }
+    },
+    "%@ pcs · %@": {
+      "comment": "Diary row: how many pieces were eaten and their weight, e.g. 3 pcs · 180 g",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ st · %@"
+          }
+        }
+      }
+    },
+    "%@ servings · %@": {
+      "comment": "Diary row: how many servings were eaten and their weight, e.g. 2 servings · 700 g",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ portioner · %@"
+          }
+        }
+      }
+    },
+    "1 pc": {
+      "comment": "One piece of a scanned food when the scan named no piece, e.g. one of three sausages",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 st"
+          }
+        }
+      }
+    },
+    "Diary": {
+      "comment": "Heading of the Meals tab's card listing what was eaten on the chosen day",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagbok"
           }
         }
       }

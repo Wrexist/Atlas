@@ -190,6 +190,9 @@ final class MealScannerService: Sendable {
         /// Set when the values came from a food database rather than the
         /// model's estimate.
         var verifiedBy: VerifiedFoodSource? = nil
+        /// Set when `grams` is several identical pieces, such as three
+        /// sausages, so one serving is one piece and the count is kept.
+        var pieces: ScanPieces? = nil
 
         enum CodingKeys: String, CodingKey {
             case name, grams, calories, confidence
@@ -892,9 +895,13 @@ final class MealScannerService: Sendable {
             let micros: Micros?
             let confidence: Double
             let price: FoodPriceEstimate?
+            /// Absent from proxies that predate piece counts.
+            let pieces: Int?
+            let pieceLabel: String?
 
             enum CodingKeys: String, CodingKey {
-                case name, brand, grams, confidence, price
+                case name, brand, grams, confidence, price, pieces
+                case pieceLabel = "piece_label"
                 case portionLabel = "portion_label"
                 case portionOptions = "portion_options"
                 case per100g = "per_100g"
@@ -1016,7 +1023,8 @@ final class MealScannerService: Sendable {
             per100g: per100g,
             portionOptions: Array(options),
             price: wire.price.flatMap { $0.isPlausible ? $0 : nil },
-            question: question.flatMap { scanQuestion(from: $0, micros: micros) }
+            question: question.flatMap { scanQuestion(from: $0, micros: micros) },
+            pieces: ScanPieces(count: wire.pieces, label: wire.pieceLabel)
         )
     }
 

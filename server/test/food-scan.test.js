@@ -35,7 +35,7 @@ const RESULT = {
   title: 'Spaghetti Bolognese',
   summary: 'A plate of spaghetti with meat sauce.',
   items: [{
-    name: 'Spaghetti', brand: null, portion_label: '1 plate', grams: 250,
+    name: 'Spaghetti', brand: null, portion_label: '1 plate', grams: 250, pieces: 1, piece_label: '',
     portion_options: [{ label: 'Half plate', grams: 125 }],
     per_100g: { calories: 158, protein_g: 5.8, carbs_g: 31, fat_g: 0.9, fiber_g: 1.8, sugars_g: 0.6 },
     confidence: 0.9,
@@ -228,6 +228,14 @@ test('test_schema_itemMicronutrients_areNullableWithLabelUnits', () => {
   const option = FOOD_SCAN_SCHEMA.properties.questions.items.properties.options.items;
   assert.ok(!('micros_per_100g' in option.properties), 'answers keep the item\'s micronutrients');
   assert.match(buildFoodScanRequest(photoBody).system, /micros_per_100g .* in mg .* in µg/);
+});
+
+test('test_schema_itemPieces_countIdenticalPiecesWithOnePieceLabel', () => {
+  const item = FOOD_SCAN_SCHEMA.properties.items.items;
+  assert.ok(item.required.includes('pieces') && item.required.includes('piece_label'));
+  assert.deepEqual(item.properties.pieces, { type: 'integer' });
+  assert.deepEqual(item.properties.piece_label, { type: 'string' }, 'empty, not null, keeps the union count low');
+  assert.match(buildFoodScanRequest(photoBody).system, /pieces is how many identical whole pieces/);
 });
 
 test('test_resultWithMicronutrients_passesThroughUnchanged', () => {

@@ -1257,6 +1257,35 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The Meals page top and its diary (amounts with piece counts, one
+    /// picture tile, plain macro read-outs, the streak row) in Swedish
+    /// dark, English light and the largest accessibility size.
+    func test_captureMealsDiary() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meals-diary-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meals-diary-\(variant.name)-02-diary")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meals-diary-\(variant.name)-03-streak")
+            app.terminate()
+        }
+    }
+
     /// The Meals water row in Swedish, in light mode, and at the largest
     /// accessibility size: no quick-add label may be cut.
     func test_captureMealsWaterRow() {
