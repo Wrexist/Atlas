@@ -20,6 +20,7 @@ real Anthropic API is reached one hop away.
 | `POST /api/food-scan`        | Smart scan: photo, barcode product or typed food → items, per-100g nutrition, portion options, price (structured output) | MealScannerService |
 | `POST /api/lab-scan`         | Blood-test report photos (1–4 JPEG pages) → transcribed markers, units, reference ranges, draw date (structured output) | LabScanService |
 | `POST /api/fridge-scan`      | One photo of a fridge, shelf or shopping haul → groceries with count, place, shelf life, recipe key, box and per-100 g macros (structured output; spends a free weekly scan) | FridgeScanService |
+| `POST /api/supplement-scan`  | One photo of a supplement label → product, serving and each active ingredient's amount tied to the app's supplement catalog (structured output) | SupplementScanService |
 | `POST /api/ai-research`      | Multi-turn research chat           | AIResearchService     |
 | `POST /api/weekly-summary`   | AI weekly recap (structured aggregate, no caching; English or Swedish by the body `locale`, `Accept-Language` fallback for older builds) | WeeklySummaryService  |
 | `GET/POST /api/attest-register` | App Attest key registration     | AppAttestService      |
@@ -39,7 +40,7 @@ needed; the payload carries app/OS version, device model and call stacks
 only — no user identifier, no health data. Per-IP limit `CRASH_REPORT_RPM`
 (default 10), 256 KB body cap.
 
-meal-scan, food-scan, lab-scan, fridge-scan, ai-research and
+meal-scan, food-scan, lab-scan, fridge-scan, supplement-scan, ai-research and
 weekly-summary share `_lib/anthropic-proxy.js` —
 auth, App Attest gate, per-principal limits, body sanitisation, model
 allowlist, and the forward to `api.anthropic.com/v1/messages` live
@@ -72,6 +73,8 @@ server-side from a small app payload.
        `/api/lab-scan`. Defaults `claude-opus-5-5` / `low`.
      - `FRIDGE_SCAN_MODEL` / `FRIDGE_SCAN_EFFORT` — the same pair for
        `/api/fridge-scan`. Defaults `claude-opus-5-5` / `low`.
+     - `SUPPLEMENT_SCAN_MODEL` / `SUPPLEMENT_SCAN_EFFORT` — the same pair
+       for `/api/supplement-scan`. Defaults `claude-opus-5-5` / `low`.
      - `RATE_LIMIT_RPM` — per-principal request cap per minute per
        route. Default 20 (`WEEKLY_RPM`, default 6, for weekly-summary).
      - `DEVICE_DAILY_QUOTA` — per-principal cost units per UTC day.
@@ -209,12 +212,12 @@ endpoint.
   `system` are taken from the client; everything else is stripped so a
   compromised client can't smuggle alternate prompts or `tools`.
   `thinking` is set server-side per route, never forwarded. food-scan,
-  lab-scan and fridge-scan build the whole request server-side.
+  lab-scan, fridge-scan and supplement-scan build the whole request server-side.
 - **Model allowlist**: anything outside `ALLOWED_MODELS` is rewritten
   to the first allowed model — caps your spend per call.
 - **`max_tokens` hard cap** per route: ai-research 800 (the default),
   meal-scan 1 200, food-scan 6 000 (thinking + JSON), lab-scan and
-  fridge-scan 8 000, weekly-summary 500.
+  fridge-scan 8 000, supplement-scan 6 000, weekly-summary 500.
 - **`messages` length cap** at 40 (covers the multi-turn chat
   history without giving an attacker unbounded prompts).
 - **Body-size cap** at 4.4 MB, under the 4.5 MB request payload limit

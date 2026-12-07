@@ -9,6 +9,7 @@ struct SupplementsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State private var editing: EditTarget?
+    @State private var isScanning = false
     @State private var times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
 
     private struct EditTarget: Identifiable {
@@ -68,6 +69,11 @@ struct SupplementsSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .sheet(isPresented: $isScanning) {
+                SupplementScanSheet()
+                    .environment(dataStore)
+                    .liquidGlassPresentation()
             }
             .sheet(item: $editing) { target in
                 SupplementEditSheet(
@@ -189,6 +195,11 @@ struct SupplementsSheet: View {
                     chip(entry.name.text(locale), symbol: entry.symbol) { add(entry) }
                         .accessibilityHint(Text("Adds \(entry.name.text(locale)) with \(entry.amount.text(locale))"))
                 }
+                chip(String(localized: "Scan"), symbol: "barcode.viewfinder") {
+                    isScanning = true
+                }
+                .accessibilityHint(Text("Scan the barcode or photograph the label"))
+                .accessibilityIdentifier("supplementScan")
                 chip(String(localized: "Custom"), symbol: "plus") {
                     editing = EditTarget(supplement: Supplement(name: ""), isNew: true)
                 }

@@ -62043,6 +62043,236 @@
           }
         }
       }
+    },
+    "Scan a supplement": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna ett tillskott"
+          }
+        }
+      }
+    },
+    "Scan the barcode or photograph the label": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna streckkoden eller fotografera etiketten"
+          }
+        }
+      }
+    },
+    "Photograph the label": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotografera etiketten"
+          }
+        }
+      }
+    },
+    "Choose a photo": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en bild"
+          }
+        }
+      }
+    },
+    "Reading the label": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser etiketten"
+          }
+        }
+      }
+    },
+    "The barcode doesn't say the dose. Photograph the label to read it, or add it and type the dose yourself.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streckkoden säger inte dosen. Fotografera etiketten för att läsa den, eller lägg till och skriv dosen själv."
+          }
+        }
+      }
+    },
+    "This product is already on your list.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här produkten finns redan på din lista."
+          }
+        }
+      }
+    },
+    "Per serving": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per portion"
+          }
+        }
+      }
+    },
+    "Couldn't tell which supplement that barcode is. Photograph the label instead.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte avgöra vilket tillskott streckkoden är. Fotografera etiketten i stället."
+          }
+        }
+      }
+    },
+    "Turn on Camera access for Atlas in Settings to photograph a label. You can still pick a photo.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på kameraåtkomst för Atlas i Inställningar för att fotografera en etikett. Du kan fortfarande välja en bild."
+          }
+        }
+      }
+    },
+    "That doesn't look like a supplement label. Photograph the side with the ingredients and amounts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det ser inte ut som en tillskottsetikett. Fotografera sidan med ingredienser och mängder."
+          }
+        }
+      }
+    },
+    "Couldn't read any ingredients. Try a sharper photo of the supplement facts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte läsa några ingredienser. Prova en skarpare bild av näringstabellen."
+          }
+        }
+      }
+    },
+    "That photo is too large to upload. Try again a little further away.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilden är för stor att ladda upp. Försök igen lite längre ifrån."
+          }
+        }
+      }
+    },
+    "Couldn't read the label. Try again, or add the supplement by name.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte läsa etiketten. Försök igen, eller lägg till tillskottet med namn."
+          }
+        }
+      }
+    },
+    "The scanner couldn't read this label. Try a different photo.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skannern kunde inte läsa etiketten. Prova en annan bild."
+          }
+        }
+      }
+    },
+    "Label scanning isn't available on this server yet. Add the supplement by name for now.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etikettskanning finns inte på servern än. Lägg till tillskottet med namn så länge."
+          }
+        }
+      }
+    },
+    "Label scanning is temporarily unavailable. Try again later, or add the supplement by name.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etikettskanning är tillfälligt otillgänglig. Försök igen senare, eller lägg till tillskottet med namn."
+          }
+        }
+      }
+    },
+    "You're offline — label scanning needs an internet connection. Reconnect and try again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du är offline. Etikettskanning behöver internet. Anslut och försök igen."
+          }
+        }
+      }
+    },
+    " × %lld a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " × %lld per dag"
+          }
+        }
+      }
+    },
+    "%@: %@ %@ a day, above the %@ %@ upper limit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@ %@ per dag, över den övre gränsen %@ %@"
+          }
+        }
+      }
+    },
+    "From %@. Ask a doctor or pharmacist before taking this much.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från %@. Fråga läkare eller apotek innan du tar så mycket."
+          }
+        }
+      }
+    },
+    "Changing the dose replaces the amounts read from the label.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar du dosen ersätts mängderna som lästes från etiketten."
+          }
+        }
+      }
+    },
+    "Scan the barcode to find the product, or photograph the label: Atlas reads the amount of each ingredient, and you check it before saving.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Atlas läser av mängden av varje ingrediens och du kontrollerar innan du sparar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
