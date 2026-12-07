@@ -13,6 +13,7 @@ import UIKit
 /// tick has waits folded away under "At home already".
 struct ShoppingListView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var store = ShoppingListStore.shared
     @State private var pantry = PantryStore.shared
     @State private var prep = WeeklyPrepStore.shared
@@ -63,11 +64,15 @@ struct ShoppingListView: View {
         }
         .navigationTitle("Shopping list")
         .navigationBarTitleDisplayMode(.inline)
+        // In the store the add field and Finish sit where the thumb is;
+        // the tab bar under them is only a mis-tap away from leaving.
+        .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 ShareLink(item: ShoppingListEngine.plainText(layout)) {
                     Image(systemName: "square.and.arrow.up")
                         .font(AppFont.scaled(16, weight: .semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
                 .disabled(layout.toBuy.isEmpty)
                 .accessibilityLabel("Share list")
@@ -222,7 +227,11 @@ struct ShoppingListView: View {
     // MARK: - Bottom bar
 
     private func bottomBar(_ layout: ShoppingListEngine.Layout) -> some View {
-        HStack(spacing: Spacing.sm) {
+        let stacks = typeSize.isAccessibilitySize
+        let barLayout = stacks
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return barLayout {
             GlassTextField(
                 placeholder: "Add, e.g. 2 dl cream",
                 text: $newItem,
@@ -243,7 +252,7 @@ struct ShoppingListView: View {
                 .accessibilityLabel("Add to list")
                 .transition(.scale.combined(with: .opacity))
             } else if !layout.inBasket.isEmpty {
-                GlassButton(title: "Finish", icon: "checkmark", style: .primary, action: finishTrip)
+                GlassButton(title: "Finish", icon: "checkmark", style: .primary, isFullWidth: stacks, action: finishTrip)
                     .accessibilityHint(Text("Empties the basket. What's still to buy stays."))
                     .transition(.scale.combined(with: .opacity))
             }
@@ -380,9 +389,13 @@ struct ShoppingListView: View {
 /// basket, and what's left in words.
 private struct ShoppingTripHeader: View {
     let layout: ShoppingListEngine.Layout
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Spacing.lg) {
+        let headerLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.md))
+            : AnyLayout(HStackLayout(spacing: Spacing.lg))
+        headerLayout {
             MetricRing(
                 progress: layout.progress,
                 diameter: 64,
@@ -438,11 +451,16 @@ private struct ShoppingItemRow: View {
 
     private static let minHeight: CGFloat = 60
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var isChecked: Bool { style == .inBasket }
 
     var body: some View {
+        // At accessibility sizes the amount moves under the name, so the
+        // name keeps the row's width instead of breaking mid-word.
+        let stacks = typeSize.isAccessibilitySize
         Button(action: onToggle) {
-            HStack(spacing: Spacing.md) {
+            HStack(alignment: stacks ? .top : .center, spacing: Spacing.md) {
                 Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
                     .font(AppFont.scaled(24, weight: .regular))
                     .foregroundStyle(isChecked ? AppColor.success : AppColor.textTertiary)
@@ -459,17 +477,12 @@ private struct ShoppingItemRow: View {
                         Text(sources.joined(separator: " · "))
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textTertiary)
-                            .lineLimit(1)
+                            .lineLimit(stacks ? 2 : 1)
                     }
+                    if stacks { quantity }
                 }
                 Spacer(minLength: Spacing.sm)
-                if !row.quantity.isEmpty {
-                    Text(row.quantityText)
-                        .font(AppFont.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(isChecked ? AppColor.textTertiary : AppColor.textSecondary)
-                        .multilineTextAlignment(.trailing)
-                }
+                if !stacks { quantity }
             }
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
@@ -482,6 +495,16 @@ private struct ShoppingItemRow: View {
         .accessibilityLabel(Text(verbatim: row.quantity.isEmpty ? row.name : "\(row.name), \(row.quantityText)"))
         .accessibilityAddTraits(isChecked ? [.isButton, .isSelected] : .isButton)
         .accessibilityHint(isChecked ? Text("Puts it back on the list") : Text("Puts it in the basket"))
+    }
+
+    @ViewBuilder private var quantity: some View {
+        if !row.quantity.isEmpty {
+            Text(row.quantityText)
+                .font(AppFont.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(isChecked ? AppColor.textTertiary : AppColor.textSecondary)
+                .multilineTextAlignment(.trailing)
+        }
     }
 }
 

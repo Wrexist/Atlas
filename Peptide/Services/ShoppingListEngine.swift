@@ -43,15 +43,15 @@ enum ShoppingListEngine {
         var icon: String {
             switch self {
             case .produce:            "carrot.fill"
-            case .bakery:             "birthday.cake.fill"
-            case .meat:               "flame.fill"
+            case .bakery:             "oven.fill"
+            case .meat:               "frying.pan.fill"
             case .fish:               "fish.fill"
             case .dairy:              "drop.fill"
             case .chilled:            "refrigerator.fill"
             case .dryGoods:           "takeoutbag.and.cup.and.straw.fill"
             case .cansAndSpices:      "cylinder.fill"
             case .breakfastAndBaking: "sunrise.fill"
-            case .snacks:             "leaf.fill"
+            case .snacks:             "popcorn.fill"
             case .drinks:             "waterbottle.fill"
             case .health:             "pills.fill"
             case .household:          "sparkles"
