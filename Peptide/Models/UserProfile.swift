@@ -651,6 +651,9 @@ struct UserProfile: Codable, Sendable {
     /// When the user works. Nil until they first open the work hours
     /// screen; nothing moves around work until it is switched on.
     var workSchedule: WorkSchedule?
+    /// Diet, pregnancy and interacting medicines, for personal supplement
+    /// advice. Nil until the user first fills them in.
+    var healthFacts: HealthFacts?
 
     init(
         name: String,
@@ -705,7 +708,8 @@ struct UserProfile: Codable, Sendable {
         minimumDay: MinimumDay? = nil,
         program: ProgramPlan? = nil,
         dietPhase: DietPhase? = nil,
-        workSchedule: WorkSchedule? = nil
+        workSchedule: WorkSchedule? = nil,
+        healthFacts: HealthFacts? = nil
     ) {
         self.name = name
         self.goals = goals
@@ -760,6 +764,7 @@ struct UserProfile: Codable, Sendable {
         self.program = program
         self.dietPhase = dietPhase
         self.workSchedule = workSchedule
+        self.healthFacts = healthFacts
     }
 
     init(from decoder: Decoder) throws {
@@ -824,6 +829,7 @@ struct UserProfile: Codable, Sendable {
         program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
         dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
         workSchedule = try? container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
+        healthFacts = try? container.decodeIfPresent(HealthFacts.self, forKey: .healthFacts)
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {

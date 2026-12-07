@@ -62403,6 +62403,456 @@
           }
         }
       }
+    },
+    "About you": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om dig"
+          }
+        }
+      }
+    },
+    "Antidepressants": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antidepressiva"
+          }
+        }
+      }
+    },
+    "Atlas uses this to flag supplements that don't suit you and to suggest ones that do. Skip anything you'd rather not say.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas använder det här för att markera tillskott som inte passar dig och föreslå sådana som gör det. Hoppa över det du inte vill svara på."
+          }
+        }
+      }
+    },
+    "Autoimmune disease": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoimmun sjukdom"
+          }
+        }
+      }
+    },
+    "Blood pressure medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blodtrycksmedicin"
+          }
+        }
+      }
+    },
+    "Blood thinners": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blodförtunnande"
+          }
+        }
+      }
+    },
+    "Breastfeeding": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ammar"
+          }
+        }
+      }
+    },
+    "Diabetes medicine, such as metformin": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diabetesmedicin, till exempel metformin"
+          }
+        }
+      }
+    },
+    "Diet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kost"
+          }
+        }
+      }
+    },
+    "Diet, pregnancy and medicines, for advice that fits you": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kost, graviditet och mediciner, för råd som passar dig"
+          }
+        }
+      }
+    },
+    "Eat everything": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Äter allt"
+          }
+        }
+      }
+    },
+    "Folic acid is advised from a month before pregnancy until week 12. It lowers the risk of neural tube defects.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folsyra rekommenderas från en månad före graviditet till vecka 12. Det minskar risken för ryggmärgsbråck hos fostret."
+          }
+        }
+      }
+    },
+    "Haemochromatosis or iron overload": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hemokromatos eller järninlagring"
+          }
+        }
+      }
+    },
+    "Kidney disease": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Njursjukdom"
+          }
+        }
+      }
+    },
+    "Liver disease": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leversjukdom"
+          }
+        }
+      }
+    },
+    "Medicines and conditions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mediciner och sjukdomar"
+          }
+        }
+      }
+    },
+    "Metformin and stomach acid medicine can lower B12 over time. A blood test shows whether you need it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metformin och magsyrahämmare kan sänka B12 med tiden. Ett blodprov visar om du behöver det."
+          }
+        }
+      }
+    },
+    "Not for you": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passar inte dig"
+          }
+        }
+      }
+    },
+    "Nothing that changes the advice": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget som ändrar råden"
+          }
+        }
+      }
+    },
+    "Pregnant": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravid"
+          }
+        }
+      }
+    },
+    "Pregnant or breastfeeding": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravid eller ammar"
+          }
+        }
+      }
+    },
+    "Sleeping pills or sedatives": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnmedel eller lugnande"
+          }
+        }
+      }
+    },
+    "Stomach acid medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magsyrahämmare"
+          }
+        }
+      }
+    },
+    "Thyroid medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sköldkörtelmedicin"
+          }
+        }
+      }
+    },
+    "Trying": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försöker"
+          }
+        }
+      }
+    },
+    "Vegan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vegan"
+          }
+        }
+      }
+    },
+    "Vegetarian": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vegetarian"
+          }
+        }
+      }
+    },
+    "You eat vegan. B12 comes almost only from animal foods, so a supplement or fortified foods are needed.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du äter veganskt. B12 finns nästan bara i animaliska livsmedel, så du behöver ett tillskott eller berikade livsmedel."
+          }
+        }
+      }
+    },
+    "You eat vegetarian. Dairy and eggs give some B12, but many vegetarians still run low.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du äter vegetariskt. Mejeriprodukter och ägg ger en del B12, men många vegetarianer får ändå för lite."
+          }
+        }
+      }
+    },
+    "an autoimmune disease": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autoimmun sjukdom"
+          }
+        }
+      }
+    },
+    "antidepressants": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "antidepressiva"
+          }
+        }
+      }
+    },
+    "blood pressure medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodtrycksmedicin"
+          }
+        }
+      }
+    },
+    "blood thinners": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "blodförtunnande"
+          }
+        }
+      }
+    },
+    "diabetes medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diabetesmedicin"
+          }
+        }
+      }
+    },
+    "haemochromatosis or iron overload": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hemokromatos eller järninlagring"
+          }
+        }
+      }
+    },
+    "kidney disease": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "njursjukdom"
+          }
+        }
+      }
+    },
+    "liver disease": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "leversjukdom"
+          }
+        }
+      }
+    },
+    "pregnancy or breastfeeding": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "graviditet eller amning"
+          }
+        }
+      }
+    },
+    "sleeping pills or sedatives": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sömnmedel eller lugnande medel"
+          }
+        }
+      }
+    },
+    "stomach acid medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "magsyrahämmare"
+          }
+        }
+      }
+    },
+    "thyroid medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sköldkörtelmedicin"
+          }
+        }
+      }
+    },
+    "Not advised with %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avråds vid %@."
+          }
+        }
+      }
+    },
+    "Ask a doctor or pharmacist first: you've noted %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga läkare eller apotek först: du har angett %@."
+          }
+        }
+      }
+    },
+    "%lld medicines or conditions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mediciner eller sjukdomar"
+          }
+        }
+      }
+    },
+    "Stays on your devices and in your iCloud. It is never sent to Atlas's AI.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stannar på dina enheter och i din iCloud. Det skickas aldrig till Atlas AI."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

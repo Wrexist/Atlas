@@ -10,6 +10,7 @@ struct SupplementsSheet: View {
     @Environment(\.locale) private var locale
     @State private var editing: EditTarget?
     @State private var isScanning = false
+    @State private var isEditingFacts = false
     @State private var signals: SupplementAdviceEngine.Signals?
     @State private var dismissed = SupplementAdviceCollector.dismissed()
     @State private var times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
@@ -27,7 +28,8 @@ struct SupplementsSheet: View {
     private var currentAdvice: [SupplementAdviceEngine.Advice] {
         guard let signals else { return [] }
         return SupplementAdviceEngine.advice(
-            signals, supplements: supplements, dismissed: dismissed, now: Date(), calendar: .current
+            signals, facts: dataStore.profile.healthFacts, supplements: supplements,
+            dismissed: dismissed, now: Date(), calendar: .current
         )
     }
 
@@ -75,6 +77,7 @@ struct SupplementsSheet: View {
                     }
 
                     addSection
+                    healthFactsRow
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.top, Spacing.lg)
@@ -97,6 +100,11 @@ struct SupplementsSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .sheet(isPresented: $isEditingFacts) {
+                HealthFactsSheet(facts: dataStore.profile.healthFacts)
+                    .environment(dataStore)
+                    .liquidGlassPresentation()
             }
             .sheet(isPresented: $isScanning) {
                 SupplementScanSheet()
@@ -152,6 +160,14 @@ struct SupplementsSheet: View {
                             Label(entry.timing.title, systemImage: entry.timing.symbol)
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textSecondary)
+                            if let warning = SupplementSafetyEngine.warnings(
+                                for: entry, facts: dataStore.profile.healthFacts
+                            ).first {
+                                Label(warning.text, systemImage: "exclamationmark.triangle.fill")
+                                    .font(AppFont.caption2)
+                                    .foregroundStyle(AppColor.warning)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
 
@@ -183,8 +199,62 @@ struct SupplementsSheet: View {
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(supplement.name))
-        .accessibilityValue(Text("Days in a row: \(streak). Taken \(takenThisWeek) of the last 7 days."))
+        .accessibilityValue(
+            Text("Days in a row: \(streak). Taken \(takenThisWeek) of the last 7 days.")
+                + Text(verbatim: warningText(for: supplement))
+        )
         .accessibilityHint(Text("Opens the supplement's settings"))
+    }
+
+    private func warningText(for supplement: Supplement) -> String {
+        guard let entry = SupplementCatalog.entry(for: supplement) else { return "" }
+        return SupplementSafetyEngine.warnings(for: entry, facts: dataStore.profile.healthFacts).first.map { " " + $0.text } ?? ""
+    }
+
+    // MARK: - About you
+
+    private var healthFactsSummary: String {
+        guard let facts = dataStore.profile.healthFacts, !facts.isEmpty else {
+            return String(localized: "Diet, pregnancy and medicines, for advice that fits you")
+        }
+        var parts: [String] = []
+        if let diet = facts.diet, diet != .omnivore { parts.append(diet.title) }
+        if let pregnancy = facts.pregnancy, pregnancy != .no { parts.append(pregnancy.title) }
+        if !facts.flags.isEmpty { parts.append(String(localized: "\(facts.flags.count) medicines or conditions")) }
+        return parts.isEmpty ? String(localized: "Nothing that changes the advice") : parts.formatted(.list(type: .and))
+    }
+
+    private var healthFactsRow: some View {
+        Button {
+            Haptics.impact(.light)
+            isEditingFacts = true
+        } label: {
+            HStack(spacing: Spacing.md) {
+                Image(systemName: "person.text.rectangle")
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.accentLight)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("About you")
+                        .font(AppFont.headline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text(healthFactsSummary)
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("supplementHealthFacts")
     }
 
     /// Seven quiet dots, oldest first, with today ringed.
