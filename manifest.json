@@ -1,0 +1,80 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "4C5442A5-C7CC-494B-B104-44687BB3FADB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-en-light-04-ashwagandha_0_EB6AD563-2900-42F2-ACB3-BB04C846CAFC.png",
+        "timestamp" : 1796666614.555
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "3BA1D4B5-A4E3-4AD9-9E5D-9C76EA5BAF70.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-en-light-03-catalog_0_73EEFCB0-07AB-4B0C-8DC2-0EE10D908D36.png",
+        "timestamp" : 1796666611.833
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5253EEDD-0885-43FD-9466-FD61518AF92D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-en-light-02-list_0_4A9CDE97-529C-4DD0-A86B-3DF780A8D56A.png",
+        "timestamp" : 1796666603.287
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "646C9E8F-D53F-432C-8DD2-18C92C73FFFC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-en-light-01-about-you_0_F5DE898F-DCF2-4EE7-8076-9D64187FDAB9.png",
+        "timestamp" : 1796666600.528
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "FDF967B8-6C93-402D-B2BA-C7792B9596DE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-sv-dark-04-ashwagandha_0_3D947D29-EC04-461F-B164-35955B1AB418.png",
+        "timestamp" : 1796666550.354
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "7AF06712-D7D4-4BFC-8158-0796BBEFB9E0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-sv-dark-03-catalog_0_400CEFBB-64FC-49FA-872C-A4049F9A5268.png",
+        "timestamp" : 1796666547.895
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BBED5460-5662-4B7B-93A2-2B220D9651F6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-sv-dark-02-list_0_9CBC1B01-9089-44E5-8987-6DA73744106D.png",
+        "timestamp" : 1796666536.031
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E94DAA02-8BD9-4256-871F-619F8D5293FC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "healthfacts-sv-dark-01-about-you_0_D043A7CB-33F5-4D97-9EBE-623314DFCC4A.png",
+        "timestamp" : 1796666531.753
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureSupplementHealthFacts()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureSupplementHealthFacts"
+  }
+]
