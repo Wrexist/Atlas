@@ -1,0 +1,89 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BF9D2EF0-5B36-4360-BF5B-FD0617125125.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-xxxl-dark-03-streak_0_A6E81EA0-2235-4BCE-9A0C-2D662F4143FF.png",
+        "timestamp" : 1796623959.511
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BF4DE31C-9DF7-420C-8293-4A9E82939730.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-xxxl-dark-02-diary_0_DD7C722C-AAD0-40BB-B417-2FF9DE06E6F6.png",
+        "timestamp" : 1796623954.222
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "AE40661C-9C9C-4206-97AA-BBE2C65D8B37.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-xxxl-dark-01-top_0_84FD1370-2A1D-4FD5-AF20-C1918ADC1DCE.png",
+        "timestamp" : 1796623949.071
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "AA2036F7-78EB-423C-9F3F-C03874B58392.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-en-light-03-streak_0_532D0313-B1E6-4B4A-924B-B745C857C529.png",
+        "timestamp" : 1796623921.343
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "758AC273-1B26-49D1-A23E-2DF89A1113F4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-en-light-02-diary_0_1B93D3C5-4835-4EE3-A9AC-27CF44D944BA.png",
+        "timestamp" : 1796623915.925
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "12BFD558-C7BA-416B-9D12-305B29DA1229.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-en-light-01-top_0_204C9783-966B-4938-AEAB-4C6B3A52181B.png",
+        "timestamp" : 1796623910.389
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "934BA8CD-DE94-43C4-B26A-6598CBB660EC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-sv-dark-03-streak_0_6178B2AB-88F9-44DB-BE60-C63193BBAE3A.png",
+        "timestamp" : 1796623881.503
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BC60C81E-AB20-4DB4-BE71-A9C9FD400598.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-sv-dark-02-diary_0_41A19097-315E-4707-9B56-D3712E9D5A79.png",
+        "timestamp" : 1796623876.119
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5BE98FB8-506E-4013-8AD3-5D08B888CBBC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "meals-diary-sv-dark-01-top_0_DDF3F80E-E6A8-47A0-ACE9-07BAD25FB4C1.png",
+        "timestamp" : 1796623870.76
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureMealsDiary()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureMealsDiary"
+  }
+]
