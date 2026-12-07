@@ -10,9 +10,6 @@ import SwiftUI
 struct HomeMealsSection: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(AppState.self) private var appState
-    /// Passed to the Log food label, which sits in a Menu: the audit found
-    /// it the one label on the tab that ignored a text-size change.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var showMealScan = false
     @State private var showBarcodeScan = false
@@ -449,10 +446,10 @@ struct HomeMealsSection: View {
         } label: {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "plus")
-                    .font(AppFont.scaled(16, weight: .bold, in: dynamicTypeSize))
+                    .font(AppFont.scaled(16, weight: .bold))
                     .accessibilityHidden(true)
                 Text("Log food")
-                    .font(AppFont.scaled(16, weight: .bold, in: dynamicTypeSize))
+                    .font(AppFont.scaled(16, weight: .bold))
             }
             .primaryCTAChrome(shape: .rounded)
         }

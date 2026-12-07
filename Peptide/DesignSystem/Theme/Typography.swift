@@ -131,7 +131,7 @@ enum AppFont {
         relativeTo textStyle: UIFont.TextStyle = .body,
         in dynamicTypeSize: DynamicTypeSize? = nil
     ) -> CGFloat {
-        let category = dynamicTypeSize.map(UIContentSizeCategory.init) ?? TextSizeObserver.shared.category
+        let category = dynamicTypeSize.map { UIContentSizeCategory($0) } ?? TextSizeObserver.shared.category
         return UIFontMetrics(forTextStyle: textStyle).scaledValue(
             for: value,
             compatibleWith: UITraitCollection(preferredContentSizeCategory: category)
