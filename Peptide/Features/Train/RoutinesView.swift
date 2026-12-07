@@ -209,6 +209,7 @@ struct RoutinesView: View {
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.xxxl)
         }
+        .collapsesTrainTitle()
     }
 
     // MARK: - Actions

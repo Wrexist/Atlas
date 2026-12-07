@@ -176,7 +176,7 @@ struct TrainContainerView: View {
                 VStack(spacing: 0) {
                     // A mask reads only alpha; the ink is any opaque colour.
                     LinearGradient(colors: [.clear, AppColor.textPrimary], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Spacing.lg)
+                        .frame(height: Spacing.xxl)
                     Rectangle()
                 }
             }
