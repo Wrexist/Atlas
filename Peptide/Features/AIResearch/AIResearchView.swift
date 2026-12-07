@@ -484,6 +484,16 @@ private struct TurnBubble: View {
     var isStreaming = false
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            message
+            if turn.role == .assistant && !isStreaming {
+                ShoppingMentionsButton(answer: turn.content)
+                    .padding(.leading, 24 + Spacing.sm)
+            }
+        }
+    }
+
+    private var message: some View {
         HStack(alignment: .top) {
             if turn.role == .assistant {
                 IconTile("sparkles", size: 24, silhouette: .circle)
@@ -547,6 +557,58 @@ private struct TurnBubble: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .tint(AppColor.accentLight)
                 .textSelection(.enabled)
+        }
+    }
+}
+
+/// Under an answer that names foods: puts them on the shopping list,
+/// after checking what's already on it. Absent when no food is named.
+private struct ShoppingMentionsButton: View {
+    let answer: String
+
+    @Environment(\.locale) private var locale
+    @State private var mentions: [FoodMentionEngine.Mention] = []
+    @State private var showsSheet = false
+    @State private var isAdded = false
+
+    var body: some View {
+        Group {
+            if !mentions.isEmpty {
+                Button {
+                    showsSheet = true
+                } label: {
+                    Label {
+                        if isAdded {
+                            Text("On your shopping list")
+                        } else if mentions.count == 1 {
+                            Text("Add 1 food to shopping list")
+                        } else {
+                            Text("Add \(mentions.count) foods to shopping list")
+                        }
+                    } icon: {
+                        Image(systemName: isAdded ? "checkmark.circle.fill" : "cart.fill.badge.plus")
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .font(AppFont.chipText)
+                    .foregroundStyle(isAdded ? AppColor.success : AppColor.accentLight)
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.vertical, Spacing.sm)
+                    .glassControl(.capsule)
+                    .minimumHitArea()
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+                .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
+            }
+        }
+        .task(id: answer) {
+            let found = FoodMentionEngine.mentions(in: answer, locale: locale)
+            AppAnimation.with(AppAnimation.fadeIn) { mentions = found }
+        }
+        .sheet(isPresented: $showsSheet) {
+            AddToShoppingSheet(mentions: mentions) {
+                AppAnimation.with(AppAnimation.springSnappy) { isAdded = true }
+            }
+            .liquidGlassPresentation(detents: [.medium, .large])
         }
     }
 }

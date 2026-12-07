@@ -450,6 +450,66 @@
         }
       }
     },
+    "Add %lld foods to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg %lld varor i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add %lld items": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till %lld varor"
+          }
+        }
+      }
+    },
+    "Add %lld missing to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg %lld saknade varor i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add 1 food to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg 1 vara i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add 1 item": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till 1 vara"
+          }
+        }
+      }
+    },
+    "Add 1 missing to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg 1 saknad vara i inköpslistan"
+          }
+        }
+      }
+    },
     "Add to list": {
       "localizations": {
         "sv": {
@@ -506,6 +566,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allt i korgen"
+          }
+        }
+      }
+    },
+    "Already on your list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Står redan på listan"
           }
         }
       }
@@ -726,6 +796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "För 1 dag"
+          }
+        }
+      }
+    },
+    "From this answer. Already on your list or at home is left unticked.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från svaret. Det som redan står på listan eller finns hemma är inte förvalt."
           }
         }
       }
@@ -966,6 +1046,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nötter & snacks"
+          }
+        }
+      }
+    },
+    "On your shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På inköpslistan"
           }
         }
       }
