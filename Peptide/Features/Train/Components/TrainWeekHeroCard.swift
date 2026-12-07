@@ -59,7 +59,9 @@ struct TrainWeekHeroCard: View {
     private var trainedCount: Int { summary.trainedDays.count }
     private var isEmptyWeek: Bool { summary.workoutCount == 0 }
     private var ink: Color { isEmptyWeek ? AppColor.textPrimary : AppColor.onAccent }
-    private var softInk: Color { isEmptyWeek ? AppColor.textSecondary : AppColor.onAccent.opacity(0.78) }
+    // 0.9, not lower: at 0.78 the 11 pt "This week" eyebrow on the lit
+    // card fell just short of the audit's contrast bar.
+    private var softInk: Color { isEmptyWeek ? AppColor.textSecondary : AppColor.onAccent.opacity(0.9) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
