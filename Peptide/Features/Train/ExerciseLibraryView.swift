@@ -144,6 +144,7 @@ struct ExerciseLibraryView: View {
             .appAnimation(AppAnimation.springSnappy, value: results.map(\.id))
         }
         .scrollPosition(id: $browsing.visibleExerciseID, anchor: .top)
+        .collapsesTrainTitle()
         .scrollDismissesKeyboard(.interactively)
     }
 

@@ -139,13 +139,22 @@ private struct LoadBars: View {
                 ForEach(Array(weeks.enumerated()), id: \.element.start) { index, week in
                     let current = isCurrent(week)
                     // Every other week, counted back from this one, so the labels never touch.
-                    Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
-                        .font(AppFont.scaled(11, weight: current ? .semibold : .regular))
-                        .foregroundStyle(current ? AppColor.textPrimary : AppColor.textSecondary)
-                        .lineLimit(1)
-                        .fixedSize()
+                    // The label hangs in an overlay: a label is wider than its bar's
+                    // column, and as content it would push the whole page past the
+                    // screen edges.
+                    Text(verbatim: "0")
+                        .font(AppFont.scaled(11))
+                        .hidden()
                         .frame(maxWidth: .infinity)
-                        .opacity((weeks.count - 1 - index).isMultiple(of: 2) ? 1 : 0)
+                        .overlay {
+                            if (weeks.count - 1 - index).isMultiple(of: 2) {
+                                Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
+                                    .font(AppFont.scaled(11, weight: current ? .semibold : .regular))
+                                    .foregroundStyle(current ? AppColor.textPrimary : AppColor.textSecondary)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                        }
                 }
             }
         }
