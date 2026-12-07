@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The settings a training-first user reaches for most — display units,
-/// the daily step goal, the rest timer's fallback length and
-/// auto-progression. The plates and bars the plate calculator loads are set
+/// the daily step goal, the rest timer's fallback length,
+/// auto-progression and the weekly sets-per-muscle line. The plates and bars the plate calculator loads are set
 /// once per gym, so they sit one tap in under "Gym equipment".
 /// `SettingsView` titles the card.
 struct TrainingSettingsSection: View {
@@ -33,6 +33,15 @@ struct TrainingSettingsSection: View {
                     title: "Auto-progression",
                     subtitle: "Suggest the weight and reps to beat",
                     isOn: autoProgressionBinding
+                )
+
+                Divider().overlay(AppColor.glassBorder)
+
+                SettingsToggleRow(
+                    icon: "chart.bar.fill",
+                    title: "Weekly sets per muscle",
+                    subtitle: "Compare this week's sets with a growth target",
+                    isOn: weeklySetTargetsBinding
                 )
 
                 Divider().overlay(AppColor.glassBorder)
@@ -73,6 +82,17 @@ struct TrainingSettingsSection: View {
             set: { enabled in
                 var updated = preferences
                 updated.autoProgression = enabled
+                dataStore.updateTrainingPreferences(updated)
+            }
+        )
+    }
+
+    private var weeklySetTargetsBinding: Binding<Bool> {
+        Binding(
+            get: { preferences.showsWeeklySetTargets },
+            set: { enabled in
+                var updated = preferences
+                updated.weeklySetTargetsEnabled = enabled
                 dataStore.updateTrainingPreferences(updated)
             }
         )
