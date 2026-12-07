@@ -24,7 +24,7 @@ struct WorkSleepSetupSheet: View {
         ScrollView {
             VStack(spacing: Spacing.xl) {
                 progress
-                DayRing(day: preview, now: nil) { ringCenter }
+                DayRing(day: preview, now: nil, handles: ringHandles, onDrag: drag) { ringCenter }
                     .frame(maxWidth: 220)
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
@@ -267,6 +267,29 @@ struct WorkSleepSetupSheet: View {
     }
 
     private var ringSummary: Text { WorkScheduleView.summary(preview) }
+
+    /// The knobs for what this step sets: the shift's ends, then the night.
+    private var ringHandles: [DayRingDragEngine.Handle: Int] {
+        DayRingDragEngine.handles(in: preview).filter { handle, _ in
+            switch step {
+            case .shift: !handle.isSleep
+            case .days:  false
+            case .sleep: handle.isSleep
+            }
+        }
+    }
+
+    private func drag(_ handle: DayRingDragEngine.Handle, to minute: Int, isFinal: Bool) {
+        switch handle {
+        case .bedtime:
+            bedtime = DayRingDragEngine.bedtime(at: minute)
+        case .wake:
+            sleep = DayRingDragEngine.sleep(wakingAt: minute, bedtime: DayRingEngine.wrap(bedtime))
+            pickedSleep = true
+        case .workStart, .workEnd:
+            shift = DayRingDragEngine.moving(finalShift, handle, to: minute)
+        }
+    }
 
     /// The shift with its break inside it: a preset's own, else the
     /// middle of the shift.

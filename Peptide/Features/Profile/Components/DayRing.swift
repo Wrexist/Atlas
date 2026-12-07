@@ -4,10 +4,17 @@ import SwiftUI
 /// a sleep schedule: the night in violet, the shift in the accent with
 /// its break left open, the trips either side in a lighter accent. The
 /// arcs draw in on appear and glide to the next day when the day changes.
+/// With `onDrag`, knobs at the ends of the night and the shift can be
+/// dragged around the dial; the ring reports each snapped minute and the
+/// last one when the finger lifts.
 struct DayRing<Center: View>: View {
+    typealias Handle = DayRingDragEngine.Handle
+
     let day: DayRingEngine.Day
     /// The minute of the clock to mark as now; nil on another day.
     var now: Int?
+    var handles: [Handle: Int] = [:]
+    var onDrag: ((Handle, Int, _ isFinal: Bool) -> Void)?
     @ViewBuilder let center: () -> Center
 
     @State private var drawn = false
@@ -33,6 +40,10 @@ struct DayRing<Center: View>: View {
             }
             center()
                 .padding(Self.lineWidth + Spacing.xxl)
+            if let onDrag, drawn {
+                RingKnobs(handles: handles, inset: Self.lineWidth / 2, onDrag: onDrag)
+                    .transition(.opacity)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         .appAnimation(AppAnimation.springSmooth, value: day)
@@ -41,6 +52,103 @@ struct DayRing<Center: View>: View {
 
     static func turns(_ minutes: Int) -> Double {
         Double(minutes) / Double(DayRingEngine.dayMinutes)
+    }
+}
+
+/// The draggable ends of the night and the shift. A knob follows the
+/// finger in snapped steps with a tick of haptics on each, and grows
+/// while it is held so it reads as picked up.
+private struct RingKnobs: View {
+    typealias Handle = DayRingDragEngine.Handle
+
+    let handles: [Handle: Int]
+    let inset: CGFloat
+    let onDrag: (Handle, Int, Bool) -> Void
+
+    @State private var held: Handle?
+    @State private var heldMinute = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = min(proxy.size.width, proxy.size.height)
+            let middle = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            let radius = size / 2 - inset
+            ZStack {
+                ForEach(Handle.allCases.filter { handles[$0] != nil }, id: \.self) { handle in
+                    let minute = held == handle ? heldMinute : handles[handle] ?? 0
+                    RingKnob(handle: handle, isHeld: held == handle)
+                        .position(Self.point(minute, middle: middle, radius: radius))
+                        .gesture(drag(handle, middle: middle))
+                        .appAnimation(AppAnimation.springSnappy, value: minute)
+                }
+            }
+            .coordinateSpace(.named(Self.space))
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static let space = "day-ring-knobs"
+
+    private func drag(_ handle: Handle, middle: CGPoint) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .onChanged { value in
+                let minute = DayRingDragEngine.minute(turns: Self.turns(at: value.location, middle: middle), step: handle.step)
+                if held != handle {
+                    held = handle
+                    heldMinute = minute
+                    Haptics.selection()
+                    onDrag(handle, minute, false)
+                } else if minute != heldMinute {
+                    heldMinute = minute
+                    Haptics.selection()
+                    onDrag(handle, minute, false)
+                }
+            }
+            .onEnded { _ in
+                onDrag(handle, heldMinute, true)
+                held = nil
+            }
+    }
+
+    /// Turns clockwise from the top of the dial to `point`.
+    private static func turns(at point: CGPoint, middle: CGPoint) -> Double {
+        let angle = atan2(Double(point.x - middle.x), Double(middle.y - point.y))
+        return angle / (2 * .pi)
+    }
+
+    private static func point(_ minute: Int, middle: CGPoint, radius: CGFloat) -> CGPoint {
+        let angle = Double(minute) / Double(DayRingEngine.dayMinutes) * 2 * .pi
+        return CGPoint(x: middle.x + radius * CGFloat(sin(angle)), y: middle.y - radius * CGFloat(cos(angle)))
+    }
+}
+
+private struct RingKnob: View {
+    let handle: DayRingDragEngine.Handle
+    let isHeld: Bool
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(AppFont.scaled(11, weight: .bold))
+            .foregroundStyle(tint)
+            .frame(width: 28, height: 28)
+            .background(Circle().fill(AppColor.surfaceElevated))
+            .overlay(Circle().strokeBorder(tint, lineWidth: 2))
+            .scaleEffect(isHeld ? 1.2 : 1)
+            .appAnimation(AppAnimation.quick, value: isHeld)
+            .minimumHitArea()
+    }
+
+    private var icon: String {
+        switch handle {
+        case .bedtime:   "moon.fill"
+        case .wake:      "alarm.fill"
+        case .workStart: "play.fill"
+        case .workEnd:   "stop.fill"
+        }
+    }
+
+    private var tint: Color {
+        handle.isSleep ? DayRingEngine.Kind.sleep.color : DayRingEngine.Kind.work.color
     }
 }
 
