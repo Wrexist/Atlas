@@ -1869,7 +1869,10 @@ struct HomeView: View {
             nextDoseAbbreviation: next?.peptide.abbreviation,
             nextDoseTimeDisplay: nextTimeDisplay,
             hourOfDay: Calendar.current.component(.hour, from: Date()),
-            memberDays: memberDays
+            memberDays: memberDays,
+            // The same training day and lighter day the Now card plans from.
+            isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
     }
 

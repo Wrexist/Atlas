@@ -77,6 +77,12 @@ enum CoachingMessageEngine {
         /// — the welcome message then defaults to the legacy
         /// !hasProtocols path.
         let memberDays: Int?
+        /// Today has no workout planned: the evening close picked rest, work
+        /// leaves no room, or it isn't a training weekday. The recovery lines
+        /// then talk about resting, never about pushing.
+        let isRestDay: Bool
+        /// Why today's workout is short and light, as the Now card says.
+        let lighterDay: LighterDayEngine.Reason?
 
         init(
             hasProtocols: Bool,
@@ -88,7 +94,9 @@ enum CoachingMessageEngine {
             nextDoseAbbreviation: String? = nil,
             nextDoseTimeDisplay: String? = nil,
             hourOfDay: Int = 12,
-            memberDays: Int? = nil
+            memberDays: Int? = nil,
+            isRestDay: Bool = false,
+            lighterDay: LighterDayEngine.Reason? = nil
         ) {
             self.hasProtocols = hasProtocols
             self.healthConnected = healthConnected
@@ -100,6 +108,8 @@ enum CoachingMessageEngine {
             self.nextDoseTimeDisplay = nextDoseTimeDisplay
             self.hourOfDay = hourOfDay
             self.memberDays = memberDays
+            self.isRestDay = isRestDay
+            self.lighterDay = lighterDay
         }
     }
 
@@ -125,13 +135,13 @@ enum CoachingMessageEngine {
             return connectHealthMessage(context: context)
         }
         if let recovery = context.recoveryScore, recovery >= strongRecoveryFloor {
-            return strongRecoveryMessage()
+            return strongRecoveryMessage(context: context)
         }
         if let recovery = context.recoveryScore, recovery <= weakRecoveryCeiling {
             return weakRecoveryMessage(context: context, recovery: recovery)
         }
         if let sleep = context.sleepHours, sleep < shortSleepCeiling, sleep > 0 {
-            return shortSleepMessage(sleepHours: sleep)
+            return shortSleepMessage(sleepHours: sleep, isRestDay: context.isRestDay)
         }
         if context.hourOfDay >= lateInDayHour, context.pendingDoseCount > 0 {
             return catchUpMessage(pending: context.pendingDoseCount)
@@ -179,15 +189,32 @@ enum CoachingMessageEngine {
 
     /// The Recovery ring above already shows the score and the doses
     /// card the next dose time, so this says only what to do with it.
-    private static func strongRecoveryMessage() -> CoachingMessage {
+    /// Never "push" on a day the Now card plans rest or a short session.
+    private static func strongRecoveryMessage(context: Context) -> CoachingMessage {
         CoachingMessage(
             icon: "bolt.heart.fill",
             eyebrow: String(localized: "COACHING"),
             title: String(localized: "Recovery is high"),
-            body: String(localized: "Good day to push and stay consistent."),
+            body: strongRecoveryBody(context: context),
             tone: .positive,
             kind: .strongRecovery
         )
+    }
+
+    private static func strongRecoveryBody(context: Context) -> String {
+        if context.isRestDay {
+            return String(localized: "Rest day today. A walk keeps it high.")
+        }
+        switch context.lighterDay {
+        case .lateShift:
+            return String(localized: "Your shift ran late, so keep today's session short and easy.")
+        case .lowEnergy:
+            return String(localized: "Energy is low, so keep today's session short and easy.")
+        case .shortSleep, .lowRecovery:
+            return String(localized: "Keep today's session short and easy, as planned.")
+        case nil:
+            return String(localized: "Good day to push and stay consistent.")
+        }
     }
 
     private static func weakRecoveryMessage(context: Context, recovery: Int) -> CoachingMessage {
@@ -195,19 +222,23 @@ enum CoachingMessageEngine {
             icon: "moon.zzz.fill",
             eyebrow: String(localized: "COACHING"),
             title: String(localized: "Lower recovery — \(recovery)%"),
-            body: String(localized: "Consider an easier day. Hydrate and prioritize sleep."),
+            body: context.isRestDay
+                ? String(localized: "Good day to rest. Hydrate and prioritize sleep.")
+                : String(localized: "Consider an easier day. Hydrate and prioritize sleep."),
             tone: .cautionary,
             kind: .weakRecovery
         )
     }
 
-    private static func shortSleepMessage(sleepHours: Double) -> CoachingMessage {
+    private static func shortSleepMessage(sleepHours: Double, isRestDay: Bool) -> CoachingMessage {
         let display = sleepHours.formatted(.number.precision(.fractionLength(1)))
         return CoachingMessage(
             icon: "bed.double.fill",
             eyebrow: String(localized: "COACHING"),
             title: String(localized: "Short sleep — \(display) h"),
-            body: String(localized: "Cap intensity today. A long nap or an earlier wind-down will pay back tomorrow."),
+            body: isRestDay
+                ? String(localized: "Rest day today. A long nap or an earlier wind-down will pay back tomorrow.")
+                : String(localized: "Cap intensity today. A long nap or an earlier wind-down will pay back tomorrow."),
             tone: .cautionary,
             kind: .shortSleep
         )
@@ -254,7 +285,12 @@ enum CoachingMessageEngine {
                 : String(localized: "No pending doses right now — enjoy the gap.")
         }
         if context.recoveryScore != nil {
-            return String(localized: "Recovery is steady — a normal training day.")
+            if context.isRestDay {
+                return String(localized: "Recovery is steady — enjoy the rest day.")
+            }
+            return context.lighterDay == nil
+                ? String(localized: "Recovery is steady — a normal training day.")
+                : String(localized: "Recovery is steady — keep today's session short and easy.")
         }
         return String(localized: "Log a workout, a meal, or a habit to keep the day moving.")
     }

@@ -191,4 +191,46 @@ final class CoachingMessageEngineTests: XCTestCase {
         XCTAssertEqual(msg.kind, .connectHealth)
         XCTAssertEqual(msg.action, .connectHealth)
     }
+
+    // MARK: - Rest and lighter days
+
+    func test_pick_strongRecoveryOnRestDay_doesNotSayPush() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: false, healthConnected: true, recoveryScore: 88, isRestDay: true
+        ))
+        XCTAssertEqual(msg.kind, .strongRecovery)
+        XCTAssertFalse(msg.body?.contains("push") ?? false, msg.body ?? "")
+        XCTAssertTrue(msg.body?.contains("Rest day") ?? false, msg.body ?? "")
+    }
+
+    func test_pick_strongRecoveryOnLighterDay_keepsTheSessionShort() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: false, healthConnected: true, recoveryScore: 88, lighterDay: .lateShift
+        ))
+        XCTAssertFalse(msg.body?.contains("push") ?? false, msg.body ?? "")
+        XCTAssertTrue(msg.body?.contains("short") ?? false, msg.body ?? "")
+    }
+
+    func test_pick_strongRecoveryOnUsualTrainingDay_stillSaysPush() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: false, healthConnected: true, recoveryScore: 88
+        ))
+        XCTAssertTrue(msg.body?.contains("push") ?? false, msg.body ?? "")
+    }
+
+    func test_pick_weakRecoveryOnRestDay_saysRest() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: false, healthConnected: true, recoveryScore: 30, isRestDay: true
+        ))
+        XCTAssertEqual(msg.kind, .weakRecovery)
+        XCTAssertFalse(msg.body?.contains("easier day") ?? false, msg.body ?? "")
+    }
+
+    func test_pick_steadyRecoveryOnRestDay_doesNotCallItATrainingDay() {
+        let msg = CoachingMessageEngine.pick(context: .init(
+            hasProtocols: false, healthConnected: true, recoveryScore: 60, isRestDay: true
+        ))
+        XCTAssertEqual(msg.kind, .onTrack)
+        XCTAssertFalse(msg.body?.contains("training day") ?? false, msg.body ?? "")
+    }
 }
