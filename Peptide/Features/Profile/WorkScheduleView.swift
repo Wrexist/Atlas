@@ -43,7 +43,7 @@ struct WorkScheduleView: View {
                 if schedule.isEnabled {
                     dayCard
                     section("Sleep") { sleepCard }
-                    section("Usual week") { usualWeek }
+                    section("Repeats") { usualWeek }
                     section("Your day") { yourDay }
                     section("What Atlas plans around work") { adapts }
                     section("Learned from you") {
@@ -203,7 +203,7 @@ struct WorkScheduleView: View {
             Haptics.selection()
             editing = Editing(
                 target: .weekday(weekday, week: week),
-                title: Self.weekdayName(weekday),
+                title: everyTitle(weekday, week: week),
                 shift: schedule.patternShift(week: week, weekday: weekday.calendarWeekdayValue),
                 isException: false
             )
@@ -212,7 +212,7 @@ struct WorkScheduleView: View {
             Haptics.selection()
             editing = Editing(
                 target: .day(selectedDay),
-                title: Self.dayName(selectedDay),
+                title: String(localized: "Only \(Self.dayName(selectedDay))"),
                 shift: schedule.shift(on: selectedDay, calendar: calendar),
                 isException: changed
             )
@@ -232,6 +232,11 @@ struct WorkScheduleView: View {
                     .accessibilityIdentifier("work-edit-day")
             }
         }
+    }
+
+    private func everyTitle(_ day: Weekday, week: Int) -> String {
+        let name = Calendar.current.weekdaySymbols[day.calendarWeekdayValue - 1]
+        return schedule.rotationWeeks > 1 ? String(localized: "Every \(name), week \(week + 1)") : String(localized: "Every \(name)")
     }
 
     private func everyLabel(_ day: Weekday, week: Int) -> LocalizedStringKey {
@@ -339,14 +344,6 @@ struct WorkScheduleView: View {
                 }
                 .accessibilityIdentifier("work-rotation")
                 if schedule.rotationWeeks > 1 { rotationWeekPicker }
-                ForEach(Weekday.allCases) { day in
-                    Divider().overlay(AppColor.glassBorder)
-                    let shift = schedule.patternShift(week: week, weekday: day.calendarWeekdayValue)
-                    ShiftRow(title: Self.weekdayName(day), shift: shift, isException: false) {
-                        editing = Editing(target: .weekday(day, week: week), title: Self.weekdayName(day), shift: shift, isException: false)
-                    }
-                    .accessibilityIdentifier("work-weekday-\(day.rawValue)")
-                }
             }
         }
     }
@@ -517,7 +514,7 @@ struct WorkScheduleView: View {
                 .accessibilityIdentifier("work-learns")
                 if schedule.learns {
                     Divider().overlay(AppColor.glassBorder)
-                    LearnedFacts(learned: schedule.learned)
+                    LearnedFacts(learned: schedule.learned, asked: Set(suggestions.map(\.id)))
                         .padding(.leading, settingsIconColumnWidth + Spacing.md)
                 }
             }
@@ -629,59 +626,8 @@ struct WorkScheduleView: View {
         return (0..<daysAhead).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
     }
 
-    static func weekdayName(_ day: Weekday, calendar: Calendar = .current) -> String {
-        calendar.standaloneWeekdaySymbols[day.calendarWeekdayValue - 1].localizedCapitalized
-    }
-
     static func dayName(_ day: Date) -> String {
         day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-    }
-}
-
-/// A day and its shift, or "Day off", with a chevron into the editor. A
-/// single day that differs from the usual week says so.
-private struct ShiftRow: View {
-    let title: String
-    let shift: WorkSchedule.Shift?
-    let isException: Bool
-    let onTap: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.selection()
-            onTap()
-        } label: {
-            HStack(spacing: Spacing.md) {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(verbatim: title)
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textPrimary)
-                    if isException {
-                        Text("Changed from the usual week")
-                            .font(AppFont.caption2)
-                            .foregroundStyle(AppColor.accentPrimary)
-                    }
-                }
-                Spacer(minLength: Spacing.sm)
-                Text(detail)
-                    .font(AppFont.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(shift == nil ? AppColor.textTertiary : AppColor.textSecondary)
-                Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: Spacing.minimumHitTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var detail: String {
-        guard let shift else { return String(localized: "Day off", comment: "Work hours row: no shift that day") }
-        return WorkScheduleEngine.label(shift)
     }
 }
 
@@ -793,6 +739,9 @@ private struct SuggestionRow: View {
 /// it hasn't yet.
 private struct LearnedFacts: View {
     let learned: WorkSchedule.Learned?
+    /// Times already offered as a suggestion above; saying them twice
+    /// reads as noise.
+    let asked: Set<String>
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -810,10 +759,10 @@ private struct LearnedFacts: View {
                     fact("moon.fill", Text("You fall asleep around \(WorkScheduleEngine.clock(bedtime)) before days off."))
                 }
                 ForEach(DailyReminderKind.allCases) { kind in
-                    if let minute = learned.workdayTimes[kind.rawValue] {
+                    if let minute = learned.workdayTimes[kind.rawValue], !asked.contains(LearnedTimeEngine.key(kind, workday: true)) {
                         fact(kind.systemImage, line(kind, clock: WorkScheduleEngine.clock(minute)))
                     }
-                    if let minute = learned.dayOffTimes[kind.rawValue] {
+                    if let minute = learned.dayOffTimes[kind.rawValue], !asked.contains(LearnedTimeEngine.key(kind, workday: false)) {
                         fact(kind.systemImage, dayOffLine(kind, clock: WorkScheduleEngine.clock(minute)))
                     }
                 }

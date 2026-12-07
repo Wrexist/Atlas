@@ -56,7 +56,7 @@ private struct DayColumn: View {
                     .font(AppFont.caption2)
                     .foregroundStyle(isSelected ? AppColor.textPrimary : AppColor.textTertiary)
                 DayBar(day: entry.day)
-                    .frame(width: 10, height: 64)
+                    .frame(width: 14, height: 72)
                 Text(verbatim: entry.date.formatted(.dateTime.day()))
                     .font(AppFont.chipText)
                     .monospacedDigit()

@@ -81,7 +81,7 @@ struct ShiftEditorSheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickInitial)
-        .liquidGlassPresentation(detents: [.medium, .large])
+        .liquidGlassPresentation(detents: [.large])
     }
 
     /// Common shifts, one tap to fill the times and break.

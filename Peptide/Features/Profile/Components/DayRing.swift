@@ -120,6 +120,12 @@ private struct NowMark: View {
             Capsule()
                 .fill(AppColor.textPrimary)
                 .frame(width: 3, height: length)
+                .overlay(alignment: .top) {
+                    Circle()
+                        .fill(AppColor.textPrimary)
+                        .frame(width: 9, height: 9)
+                        .offset(y: -4.5)
+                }
                 .offset(y: -radius)
                 .rotationEffect(.radians(turns * 2 * .pi))
                 .frame(width: proxy.size.width, height: proxy.size.height)

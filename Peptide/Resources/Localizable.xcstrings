@@ -9156,7 +9156,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lär av dig"
+            "value": "Lär av mina vanor"
           }
         }
       }
@@ -61466,6 +61466,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inför ett skift som börjar %1$@ flyttar Atlas läggdags till %2$@ så att du ändå får en hel natt."
+          }
+        }
+      }
+    },
+    "Only %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara %@"
+          }
+        }
+      }
+    },
+    "Repeats": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upprepas"
           }
         }
       }
