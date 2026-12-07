@@ -1,0 +1,134 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "966C58A4-156F-4C5D-B142-72A17EB2AC9F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-xxxl-430_0_4441150E-8C37-4056-9FCE-49A8CEB00A1C.png",
+        "timestamp" : 1796629719.494
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5583CBEA-39A6-4986-A3BC-0F4668A4DA29.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-430_0_A84521C5-FF38-4A80-B4F0-3451CC7D9A8C.png",
+        "timestamp" : 1796629719.394
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DC604FFD-8FA6-4633-954E-3CC14FAC21EB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-xxxl-393_0_EFEF8B17-7A03-4B37-A6D3-42E50DDAB698.png",
+        "timestamp" : 1796629719.346
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D3A1A9E1-030F-43A7-8485-F00E57D91DFE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-393_0_B37FCA85-DC7A-4127-B7D9-2195918DC13D.png",
+        "timestamp" : 1796629719.136
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "601F26C4-1130-4B6B-AF7D-404073FE6A3A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-xxxl-375_0_3E31C6D7-1CFC-40F7-97B6-84B7978D5783.png",
+        "timestamp" : 1796629719.045
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "39F437B8-A392-4AF9-8AA1-EB7219DF647F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-375_0_05176F39-7AE7-4B93-A21F-B645AA752168.png",
+        "timestamp" : 1796629718.91
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5A882C56-8E16-4F8E-B5B7-ED8CC7243211.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-xxxl-320_0_1327AAA1-E39A-4506-AE4F-2DEABAB6DE95.png",
+        "timestamp" : 1796629718.875
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5CF37052-7CD5-4DEC-942A-BA0C2E042042.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-metrics-320_0_239FD9F2-14DF-439E-A69B-84990CB65032.png",
+        "timestamp" : 1796629718.716
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "7F6FF461-740B-4716-8F89-BBBAC566D140.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-08-share_0_25E8E0AB-6087-4D40-804C-899458D11315.png",
+        "timestamp" : 1796629718.678
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DEFAFB5A-5FD4-4D76-BFFA-92C80E42F1B0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-06-missing_0_440E46F0-2678-41DB-8B13-2024224E2EFE.png",
+        "timestamp" : 1796629718.102
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "621A8034-336C-4D65-8CDB-813FB7452C34.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-06-manual_0_5016A052-5A7F-4C3F-BB16-6109478F1EA8.png",
+        "timestamp" : 1796629718.066
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "85096D4B-8C17-447F-8C5A-FFAF6AB207B7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-06-short_0_57BB4494-2128-4F85-9C6D-E0EB976A1364.png",
+        "timestamp" : 1796629717.921
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "075BEC19-BCFB-4148-BC2C-D2D215220B63.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-05-save-error_0_3C873906-86ED-43E7-9F04-B44ADE685C61.png",
+        "timestamp" : 1796629716.836
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "7A6D4B3F-3CE5-45AA-90FC-C50EF4824B4F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "completion-04-saving_0_B5DD4761-16ED-4330-8595-E62B22635576.png",
+        "timestamp" : 1796629716.633
+      }
+    ],
+    "testIdentifier" : "WorkoutRecapTests/test_snapshotProductionStatesAndShare()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideTrainingTests/WorkoutRecapTests/test_snapshotProductionStatesAndShare"
+  }
+]
