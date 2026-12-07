@@ -6,6 +6,7 @@ import SwiftUI
 struct SupplementAdviceCard: View {
     let advice: [SupplementAdviceEngine.Advice]
     let slipping: [SupplementAdviceEngine.Slipping]
+    let facts: HealthFacts?
     let onAdd: (SupplementCatalogEntry) -> Void
     let onDismiss: (String) -> Void
 
@@ -79,6 +80,21 @@ struct SupplementAdviceCard: View {
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // Only "ask first" rules can reach here; "avoid" ones are never suggested.
+            ForEach(SupplementSafetyEngine.warnings(for: entry, facts: facts)) { warning in
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(AppFont.caption)
+                        .foregroundStyle(AppColor.warning)
+                        .accessibilityHidden(true)
+                    Text(warning.text)
+                        .font(AppFont.caption)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
 
             HStack(spacing: Spacing.sm) {
                 GlassButton(title: "Add", icon: "plus", style: .primary, fillsRow: true) {

@@ -54,6 +54,7 @@ struct SupplementsSheet: View {
                         SupplementAdviceCard(
                             advice: advice,
                             slipping: slipping,
+                            facts: dataStore.profile.healthFacts,
                             onAdd: add,
                             onDismiss: { id in
                                 SupplementAdviceCollector.dismiss(id)
