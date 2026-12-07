@@ -321,10 +321,12 @@ final class ShoppingListStoreTests: XCTestCase {
     func test_deleteAll_leavesNothingForTheNextLaunch() {
         let (store, defaults) = makeStore()
         store.addTyped("mjölk")
+        defaults.set(["mjolk"], forKey: "com.peptidesai.app.grocery-list.checked.v1")
 
         store.deleteAll()
 
         XCTAssertTrue(store.entries.isEmpty)
         XCTAssertTrue(ShoppingListStore(defaults: defaults).entries.isEmpty)
+        XCTAssertNil(defaults.object(forKey: "com.peptidesai.app.grocery-list.checked.v1"))
     }
 }

@@ -10,6 +10,11 @@ final class ShoppingListStore {
     static let shared = ShoppingListStore()
 
     private static let storageKey = "shoppingList.entries.v1"
+    /// Ticks the old grocery checklist kept before this list replaced it.
+    private static let legacyKeys = [
+        "com.peptidesai.app.grocery-list.checked.v1",
+        "com.peptidesai.app.grocery-list.cleared.v1",
+    ]
     @ObservationIgnored private let defaults: UserDefaults
 
     private(set) var entries: [ShoppingEntry]
@@ -132,6 +137,7 @@ final class ShoppingListStore {
     func deleteAll() {
         entries = []
         defaults.removeObject(forKey: Self.storageKey)
+        Self.legacyKeys.forEach(defaults.removeObject(forKey:))
     }
 
     private func save(_ new: [ShoppingEntry]) {

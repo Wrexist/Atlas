@@ -309,6 +309,12 @@ struct ShoppingListView: View {
         prep.setBought([key], bought)
     }
 
+    /// Prep ingredients taken off the list count as covered for the week,
+    /// otherwise the next prep sync would put them straight back.
+    private static func openPrepKeys(_ entries: [ShoppingEntry]) -> Set<String> {
+        Set(entries.filter { $0.isFromPrep && !$0.isChecked }.compactMap(\.pantryKey))
+    }
+
     private func buyAnyway(_ row: ShoppingListEngine.Row) {
         AppAnimation.with(AppAnimation.springSnappy) {
             store.buyAnyway(row.entryIDs)
@@ -321,6 +327,7 @@ struct ShoppingListView: View {
         AppAnimation.with(AppAnimation.springSnappy) {
             store.remove(row.entryIDs)
         }
+        prep.setBought(Self.openPrepKeys(removed), true)
         Haptics.selection()
         showToast("\(row.name) removed", undo: .removed(removed))
     }
