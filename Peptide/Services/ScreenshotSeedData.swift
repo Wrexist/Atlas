@@ -249,12 +249,16 @@ enum ScreenshotSeedData {
     private static func buildSupplements(referenceDate: Date) -> [Supplement] {
         let calendar = Calendar.current
         let since = calendar.date(byAdding: .month, value: -2, to: referenceDate) ?? referenceDate
-        var creatine = SupplementPreset.creatine.makeSupplement(createdAt: since)
+        let make = { (id: String) -> Supplement in
+            SupplementCatalog.entry(id: id)?.makeSupplement(locale: .current, createdAt: since)
+                ?? Supplement(name: id, createdAt: since)
+        }
+        var creatine = make("creatine")
         creatine.minuteOfDay = 8 * 60
         creatine.takenDays = [SupplementEngine.dayKey(for: referenceDate, calendar: calendar)]
-        var vitaminD = SupplementPreset.vitaminD.makeSupplement(createdAt: since)
+        var vitaminD = make("vitaminD")
         vitaminD.minuteOfDay = 8 * 60
-        return [creatine, vitaminD, SupplementPreset.omega3.makeSupplement(createdAt: since)]
+        return [creatine, vitaminD, make("omega3")]
     }
 
     // MARK: - Weight
