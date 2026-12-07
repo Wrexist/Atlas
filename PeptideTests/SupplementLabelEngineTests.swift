@@ -128,4 +128,41 @@ final class SupplementLabelEngineTests: XCTestCase {
                     Supplement(name: "Zinc", dose: "15 mg", catalogID: "zinc")]
         XCTAssertTrue(SupplementLabelEngine.excesses(list).isEmpty)
     }
+
+    // MARK: - Food
+
+    private func day(calciumMg: Double?) -> [MealEntry] {
+        let food = MealFoodComponent(
+            id: "milk", name: "Milk", grams: 100, servingGrams: nil, servingLabel: nil,
+            per100g: ScannedProduct.Nutriments(
+                calories: 60, proteinG: 3, carbsG: 5, fatG: 3, fiberG: nil, sugarsG: nil,
+                micros: Micronutrients(calciumMg: calciumMg)
+            ),
+            sourceID: nil
+        )
+        return [MealEntry(date: Date(), category: .breakfast, name: "Milk", calories: 60, proteinG: 3, carbsG: 5, fatG: 3,
+                          source: .custom, components: [food])]
+    }
+
+    func test_foodIntake_averagesDaysThatStateIt() {
+        let days = [day(calciumMg: 1000), day(calciumMg: 1400), day(calciumMg: 1200), day(calciumMg: nil)]
+        XCTAssertEqual(SupplementLabelEngine.foodIntake(days)["calcium"], 1200)
+    }
+
+    func test_foodIntake_tooFewDays_countsNothing() {
+        XCTAssertNil(SupplementLabelEngine.foodIntake([day(calciumMg: 2000), day(calciumMg: 2000)])["calcium"])
+    }
+
+    func test_excesses_foodPushesCalciumOverTheLimit() {
+        let calcium = Supplement(name: "Calcium", dose: "1000 mg", catalogID: "calcium")
+        XCTAssertTrue(SupplementLabelEngine.excesses([calcium]).isEmpty)
+        let excess = SupplementLabelEngine.excesses([calcium], food: ["calcium": 1600]).first
+        XCTAssertEqual(excess?.total, 2600)
+        XCTAssertEqual(excess?.fromFood, 1600)
+    }
+
+    func test_excesses_foodDoesNotCountTowardSupplementOnlyLimits() {
+        let magnesium = Supplement(name: "Magnesium", dose: "300 mg", catalogID: "magnesium")
+        XCTAssertTrue(SupplementLabelEngine.excesses([magnesium], food: ["magnesium": 400]).isEmpty)
+    }
 }
