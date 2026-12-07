@@ -100,6 +100,23 @@ struct ProfileView: View {
                     )
                     .scrollReveal()
 
+                    // Work and sleep shape reminders, workouts and
+                    // bedtime, so they sit on the profile, not only in
+                    // Settings.
+                    NavigationLink {
+                        WorkScheduleView()
+                    } label: {
+                        GlassEntryRowLabel(
+                            icon: "moon.zzz.fill",
+                            title: "Work & sleep",
+                            subtitle: WorkScheduleEntryRow.subtitle(dataStore.workSchedule),
+                            surface: .card
+                        )
+                    }
+                    .buttonStyle(.cardPress)
+                    .accessibilityIdentifier("profile-work-sleep")
+                    .scrollReveal()
+
                     // Protocol tools are secondary: one quiet row closes
                     // the page and the tools sit a tap in. Reachable,
                     // never promoted.
@@ -134,6 +151,7 @@ struct ProfileView: View {
                     Button("Done") { dismiss() }
                         .fontWeight(.semibold)
                         .foregroundStyle(AppColor.accentPrimary)
+                        .accessibilityIdentifier("profile-done")
                 }
             }
             .task { await authService.validateCredential() }

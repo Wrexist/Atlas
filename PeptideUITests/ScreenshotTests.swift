@@ -813,58 +813,83 @@ final class ScreenshotTests: XCTestCase {
     /// check-in, the Sleep detail, and Plan a workout before and after a
     /// muscle is picked. Each step skips rather than fails when its entry
     /// point isn't on screen, so one moved button can't sink the rest.
-    /// Settings → Work hours switched on, one weekday's shift editor, and
+    /// Profile → Work & sleep: the setup card, its three steps, the page
+    /// switched on, one weekday's shift editor, and
     /// Today's work line once the week is saved.
     func test_captureWorkHours() {
-        for appearance in ["dark", "light"] {
-            launch(appearance: appearance)
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("dark", "dark", []),
+            ("light", "light", []),
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
+            let prefix = "work-\(run.name)"
 
-            let profile = app.buttons["Open profile"].firstMatch
+            let profile = app.buttons["open-profile"].firstMatch
             XCTAssertTrue(profile.waitForExistence(timeout: 10))
             profile.tap()
-            let settings = app.buttons["Settings"].firstMatch
-            XCTAssertTrue(settings.waitForExistence(timeout: 5))
-            settings.tap()
-            let row = app.buttons["work-hours-row"].firstMatch
+            let row = app.buttons["profile-work-sleep"].firstMatch
             XCTAssertTrue(findByScrolling(row))
-            capture(named: "work-\(appearance)-01-settings-row")
+            capture(named: "\(prefix)-01-profile-row")
             row.tap()
-            XCTAssertTrue(app.navigationBars["Work hours"].waitForExistence(timeout: 5))
-            capture(named: "work-\(appearance)-02-off")
 
-            let toggle = app.switches["work-enabled"].firstMatch
-            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-            if (toggle.value as? String) != "1" {
-                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-            }
+            let start = app.buttons["work-setup-start"].firstMatch
+            XCTAssertTrue(start.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.4)
+            capture(named: "\(prefix)-02-setup")
+            start.tap()
+
+            let next = app.buttons["setup-next"].firstMatch
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.4)
+            capture(named: "\(prefix)-03-step-shift")
+            let presets = app.buttons.matching(identifier: "setup-presets")
+            if presets.count > 1 { presets.element(boundBy: 1).tap() }
+            next.tap()
             Thread.sleep(forTimeInterval: 0.8)
-            captureScrolled(prefix: "work-\(appearance)-03-on", maxPages: 8)
+            capture(named: "\(prefix)-04-step-days")
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "\(prefix)-05-step-sleep")
+            next.tap()
+
+            let ring = app.descendants(matching: .any)["work-day-ring"].firstMatch
+            XCTAssertTrue(ring.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.6)
+            capture(named: "\(prefix)-06a-today")
+            // The next workday in the strip, so the ring shows a shift
+            // whatever day the run lands on.
+            let days = app.buttons.matching(identifier: "work-strip-day")
+            for index in 1..<max(1, min(days.count, 4)) {
+                days.element(boundBy: index).tap()
+                Thread.sleep(forTimeInterval: 1.0)
+                let summary = ring.value as? String ?? ""
+                if !summary.hasPrefix("Day off"), !summary.hasPrefix("Ledig") { break }
+            }
+            captureScrolled(prefix: "\(prefix)-06-on", maxPages: 6)
 
             scrollToTop()
-            let monday = app.buttons["work-weekday-monday"].firstMatch
-            if findByScrolling(monday) {
-                monday.tap()
+            let edit = app.buttons["work-edit-weekday"].firstMatch
+            if findByScrolling(edit) {
+                edit.tap()
                 XCTAssertTrue(app.buttons["shift-save"].firstMatch.waitForExistence(timeout: 5))
-                capture(named: "work-\(appearance)-04-shift-editor")
-                app.swipeUp()
-                Thread.sleep(forTimeInterval: 0.6)
-                capture(named: "work-\(appearance)-04b-shift-editor-full")
+                capture(named: "\(prefix)-07-shift-editor")
                 app.buttons["shift-save"].firstMatch.tap()
                 Thread.sleep(forTimeInterval: 0.8)
             }
 
             // Demo data lives in memory only, so Today is reached by
             // stepping back rather than by a relaunch.
-            for _ in 0..<3 where !app.buttons["work-day-row"].firstMatch.exists {
-                let back = app.navigationBars.buttons.element(boundBy: 0)
-                guard back.waitForExistence(timeout: 3) else { break }
-                back.tap()
-                Thread.sleep(forTimeInterval: 0.6)
-            }
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            if back.waitForExistence(timeout: 3) { back.tap() }
+            let done = app.buttons["profile-done"].firstMatch
+            if done.waitForExistence(timeout: 3) { done.tap() }
+            Thread.sleep(forTimeInterval: 0.8)
             scrollToTop()
-            capture(named: "work-\(appearance)-05-today")
+            capture(named: "\(prefix)-08-today")
             app.terminate()
         }
     }
@@ -1272,6 +1297,48 @@ final class ScreenshotTests: XCTestCase {
             let chip = app.buttons["waterQuickAdd"].firstMatch
             XCTAssertTrue(findByScrolling(chip), "Water quick-add not found on Meals")
             capture(named: "water-row-\(variant.name)")
+            app.terminate()
+        }
+    }
+
+    /// Supplements: the list with timing hints, the catalog, and one
+    /// entry's dose, timing, combinations and cautions.
+    func test_captureSupplementCatalog() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let manage = app.buttons["supplementsManage"].firstMatch
+            XCTAssertTrue(findByScrolling(manage), "Supplements Manage not found on Meals")
+            manage.tap()
+            capture(named: "supplements-\(variant.name)-01-list")
+            let browse = app.buttons["supplementCatalogLink"].firstMatch
+            XCTAssertTrue(findByScrolling(browse), "Catalog link not found")
+            browse.tap()
+            capture(named: "supplements-\(variant.name)-02-catalog")
+            let ashwagandha = app.buttons["supplementCatalogRow-ashwagandha"].firstMatch
+            XCTAssertTrue(findByScrolling(ashwagandha), "Ashwagandha not found in the catalog")
+            ashwagandha.tap()
+            capture(named: "supplements-\(variant.name)-03-ashwagandha")
+            app.swipeUp()
+            capture(named: "supplements-\(variant.name)-04-ashwagandha-cautions")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.tap()
+            search.typeText(variant.name.hasPrefix("sv") ? "Järn" : "Iron")
+            let iron = app.buttons["supplementCatalogRow-iron"].firstMatch
+            XCTAssertTrue(iron.waitForExistence(timeout: 5), "Iron not found in the catalog")
+            iron.tap()
+            capture(named: "supplements-\(variant.name)-05-iron")
             app.terminate()
         }
     }

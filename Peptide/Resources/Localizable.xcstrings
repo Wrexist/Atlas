@@ -457,7 +457,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sent pass i går: %lld min, lättare"
+            "value": "Sent skift i går: %lld min, lättare"
           }
         }
       }
@@ -7101,7 +7101,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ett pass planeras bara där så här mycket tid är ledig."
+            "value": "Ett träningspass planeras bara där så här mycket tid är ledig."
           }
         }
       }
@@ -7471,7 +7471,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läggtiden före ett pass planeras så att du får så här mycket."
+            "value": "Läggtiden före ett skift planeras så att du får så här mycket."
           }
         }
       }
@@ -7972,7 +7972,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagsavslutet föreslår en läggtid som ger en hel natt före ett tidigt pass"
+            "value": "Dagsavslutet föreslår en läggtid som ger en hel natt före ett tidigt skift"
           }
         }
       }
@@ -8133,7 +8133,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Räknas som upptagen före och efter varje pass."
+            "value": "Räknas som upptagen före och efter varje skift."
           }
         }
       }
@@ -8756,7 +8756,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Från att du vaknar tills du går till jobbet."
+            "value": "Räknas in när Atlas föreslår läggdags före ett skift."
           }
         }
       }
@@ -9156,7 +9156,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lär av dig"
+            "value": "Lär av mina vanor"
           }
         }
       }
@@ -9908,7 +9908,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "De som hamnar på jobbet flyttas till rasten, eller till före eller efter passet"
+            "value": "De som hamnar på jobbet flyttas till rasten, eller till före eller efter skiftet"
           }
         }
       }
@@ -10168,7 +10168,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planera påminnelser och träning runt dina pass"
+            "value": "Planera påminnelser och träning runt dina skift"
           }
         }
       }
@@ -10188,7 +10188,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planeras där ett helt pass får plats, kortare före jobbet eller efter ett långt pass"
+            "value": "Planeras där ett helt träningspass får plats, kortare före jobbet eller efter ett långt skift"
           }
         }
       }
@@ -10378,7 +10378,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Påminnelser, träning och läggdags anpassas efter dina pass"
+            "value": "Påminnelser, träning och läggdags anpassas efter dina skift"
           }
         }
       }
@@ -10511,7 +10511,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tid för ett pass"
+            "value": "Tid för träning"
           }
         }
       }
@@ -10772,7 +10772,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck på en dag för ett extrapass, ett byte eller en ledig dag."
+            "value": "Tryck på en dag för ett extraskift, ett byte eller en ledig dag."
           }
         }
       }
@@ -61196,6 +61196,636 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj på kroppskartan"
+          }
+        }
+      }
+    },
+    "Work & sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb och sömn"
+          }
+        }
+      }
+    },
+    "Add your shifts and bedtime": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg in skift och läggdags"
+          }
+        }
+      }
+    },
+    "%lld-week cycle, bed %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld veckors schema, läggdags %@"
+          }
+        }
+      }
+    },
+    "%lld workdays a week, bed %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jobbdagar i veckan, läggdags %@"
+          }
+        }
+      }
+    },
+    "Travel": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resa"
+          }
+        }
+      }
+    },
+    "Day off, sleep %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledig, sömn %@"
+          }
+        }
+      }
+    },
+    "Work %@, sleep %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jobb %1$@, sömn %2$@"
+          }
+        }
+      }
+    },
+    "Preview of a workday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhandsvisning av en jobbdag"
+          }
+        }
+      }
+    },
+    "When do you work?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När jobbar du?"
+          }
+        }
+      }
+    },
+    "Which days?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilka dagar?"
+          }
+        }
+      }
+    },
+    "When do you sleep?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När sover du?"
+          }
+        }
+      }
+    },
+    "Weeks that differ, a rotation or a single day off: change them on the next screen.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckor som skiljer sig, rotation eller en enstaka ledig dag: ändra det på nästa sida."
+          }
+        }
+      }
+    },
+    "Usually in bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brukar lägga mig"
+          }
+        }
+      }
+    },
+    "Before a %@ shift, Atlas suggests bed at %@ for a full night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför ett skift som börjar %1$@ föreslår Atlas läggdags %2$@ för en hel natt."
+          }
+        }
+      }
+    },
+    "Add your work and sleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg in jobb och sömn"
+          }
+        }
+      }
+    },
+    "Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tre snabba steg. Sedan flyttar Atlas påminnelser, pass och läggdags runt dina skift."
+          }
+        }
+      }
+    },
+    "Only this day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara denna dag"
+          }
+        }
+      }
+    },
+    "Every %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje %@"
+          }
+        }
+      }
+    },
+    "Every %@, week %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje %1$@, vecka %2$lld"
+          }
+        }
+      }
+    },
+    "Before an early shift Atlas suggests an earlier night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför ett tidigt skift föreslår Atlas en tidigare kväll."
+          }
+        }
+      }
+    },
+    "This replaces your %lld-week rotation with one week.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här ersätter ditt schema på %lld veckor med en vecka."
+          }
+        }
+      }
+    },
+    "Change only this day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra bara denna dag"
+          }
+        }
+      }
+    },
+    "Change every %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra varje %@"
+          }
+        }
+      }
+    },
+    "Change every %@, week %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra varje %1$@, vecka %2$lld"
+          }
+        }
+      }
+    },
+    "Weeks that differ, a rotation or a single day off: change them on the Work & sleep page after this.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckor som skiljer sig, rotation eller en enstaka ledig dag: ändra det på sidan Jobb och sömn efteråt."
+          }
+        }
+      }
+    },
+    "Before a %@ shift, Atlas moves bed to %@ so you still get a full night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför ett skift som börjar %1$@ flyttar Atlas läggdags till %2$@ så att du ändå får en hel natt."
+          }
+        }
+      }
+    },
+    "Only %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara %@"
+          }
+        }
+      }
+    },
+    "Repeats": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upprepas"
+          }
+        }
+      }
+    },
+    "Strength": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styrka"
+          }
+        }
+      }
+    },
+    "Muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskler"
+          }
+        }
+      }
+    },
+    "Endurance": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uthållighet"
+          }
+        }
+      }
+    },
+    "Stress": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        }
+      }
+    },
+    "Immunity": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immunförsvar"
+          }
+        }
+      }
+    },
+    "Bones": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skelett"
+          }
+        }
+      }
+    },
+    "Joints": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leder"
+          }
+        }
+      }
+    },
+    "Gut": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mage"
+          }
+        }
+      }
+    },
+    "Fill gaps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyll luckor"
+          }
+        }
+      }
+    },
+    "Strong evidence": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starkt stöd"
+          }
+        }
+      }
+    },
+    "Moderate evidence": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måttligt stöd"
+          }
+        }
+      }
+    },
+    "Limited evidence": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begränsat stöd"
+          }
+        }
+      }
+    },
+    "On an empty stomach": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På fastande mage"
+          }
+        }
+      }
+    },
+    "With a meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till en måltid"
+          }
+        }
+      }
+    },
+    "With a meal that has fat": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till en måltid med fett"
+          }
+        }
+      }
+    },
+    "In the morning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På morgonen"
+          }
+        }
+      }
+    },
+    "In the evening": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På kvällen"
+          }
+        }
+      }
+    },
+    "Before training": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före träning"
+          }
+        }
+      }
+    },
+    "Goes well with": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passar bra med"
+          }
+        }
+      }
+    },
+    "Keep apart from": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll isär från"
+          }
+        }
+      }
+    },
+    "On your list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På din lista"
+          }
+        }
+      }
+    },
+    "Add to my supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till i mina tillskott"
+          }
+        }
+      }
+    },
+    "Usual dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanlig dos"
+          }
+        }
+      }
+    },
+    "%lld h apart": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h emellan"
+          }
+        }
+      }
+    },
+    "Good to know": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bra att veta"
+          }
+        }
+      }
+    },
+    "Read the source: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs källan: %@"
+          }
+        }
+      }
+    },
+    "General information, not medical advice. Talk to a doctor or pharmacist if you take medicine, are pregnant or have a health condition.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allmän information, inte medicinsk rådgivning. Prata med läkare eller apotek om du tar läkemedel, är gravid eller har en sjukdom."
+          }
+        }
+      }
+    },
+    "No match": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen träff"
+          }
+        }
+      }
+    },
+    "Try another name, or add it as your own from the list.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova ett annat namn, eller lägg till det som eget från listan."
+          }
+        }
+      }
+    },
+    "All supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla tillskott"
+          }
+        }
+      }
+    },
+    "Search supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök tillskott"
+          }
+        }
+      }
+    },
+    "One check a day, on Today or in Meals. Open one to see when and with what it works best.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bock om dagen, på Idag eller i Måltider. Öppna ett för att se när och med vad det fungerar bäst."
+          }
+        }
+      }
+    },
+    "Browse all %lld supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bläddra bland alla %lld tillskott"
+          }
+        }
+      }
+    },
+    "Evidence, dose, timing and what to combine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidens, dos, tidpunkt och vad som passar ihop"
+          }
+        }
+      }
+    },
+    "Dose, combinations and what to watch out for": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos, kombinationer och vad du ska se upp med"
           }
         }
       }

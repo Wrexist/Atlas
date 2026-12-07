@@ -26,6 +26,9 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
     /// ascending order. Sorted so the encoded blob is stable byte for byte.
     var takenDays: [String]
     let createdAt: Date
+    /// The `SupplementCatalog` entry it was added from. Nil for one typed
+    /// by hand or added before the catalog; those match by name instead.
+    var catalogID: String?
 
     init(
         id: UUID = UUID(),
@@ -35,7 +38,8 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         minuteOfDay: Int? = nil,
         reminderEnabled: Bool = false,
         takenDays: [String] = [],
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        catalogID: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -45,6 +49,7 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         self.reminderEnabled = reminderEnabled
         self.takenDays = takenDays
         self.createdAt = createdAt
+        self.catalogID = catalogID
     }
 
     static let defaultSymbol = "pills.fill"
@@ -63,57 +68,5 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
     /// "5 g · 08:00", whichever parts are set.
     var detailText: String {
         [dose.isEmpty ? nil : dose, timeText()].compactMap { $0 }.joined(separator: " · ")
-    }
-}
-
-/// The common supplements offered as one-tap presets, with a typical
-/// daily dose filled in. Named in the user's language when added; the
-/// stored supplement keeps that text, so a preset is only a starting point.
-enum SupplementPreset: String, CaseIterable, Identifiable, Sendable {
-    case creatine, vitaminD, omega3, magnesium, zinc, vitaminC, multivitamin, iron
-
-    var id: String { rawValue }
-
-    var name: String {
-        switch self {
-        case .creatine:     String(localized: "Creatine", comment: "Supplement preset")
-        case .vitaminD:     String(localized: "Vitamin D", comment: "Supplement preset")
-        case .omega3:       String(localized: "Omega-3", comment: "Supplement preset")
-        case .magnesium:    String(localized: "Magnesium", comment: "Supplement preset")
-        case .zinc:         String(localized: "Zinc", comment: "Supplement preset")
-        case .vitaminC:     String(localized: "Vitamin C", comment: "Supplement preset")
-        case .multivitamin: String(localized: "Multivitamin", comment: "Supplement preset")
-        case .iron:         String(localized: "Iron", comment: "Supplement preset")
-        }
-    }
-
-    var dose: String {
-        switch self {
-        case .creatine:     "5 g"
-        case .vitaminD:     String(localized: "2,000 IU", comment: "Vitamin D preset dose — international units")
-        case .omega3:       "1 g"
-        case .magnesium:    "300 mg"
-        case .zinc:         "15 mg"
-        case .vitaminC:     "500 mg"
-        case .multivitamin: String(localized: "1 tablet", comment: "Multivitamin preset dose")
-        case .iron:         "14 mg"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .creatine:     "bolt.fill"
-        case .vitaminD:     "sun.max.fill"
-        case .omega3:       "fish.fill"
-        case .magnesium:    "moon.zzz.fill"
-        case .zinc:         "shield.fill"
-        case .vitaminC:     "leaf.fill"
-        case .multivitamin: "pills.fill"
-        case .iron:         "drop.fill"
-        }
-    }
-
-    func makeSupplement(createdAt: Date = Date()) -> Supplement {
-        Supplement(name: name, dose: dose, symbol: symbol, createdAt: createdAt)
     }
 }

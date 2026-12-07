@@ -1,0 +1,1911 @@
+[
+  {
+    "id": "creatine",
+    "name": {
+      "en": "Creatine",
+      "sv": "Kreatin"
+    },
+    "aliases": [
+      "creatine monohydrate",
+      "kreatinmonohydrat",
+      "creapure"
+    ],
+    "symbol": "bolt.fill",
+    "goals": [
+      "strength",
+      "muscle"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "3–5 g a day",
+      "sv": "3–5 g per dag"
+    },
+    "amount": {
+      "en": "5 g",
+      "sv": "5 g"
+    },
+    "timing": "anyTime",
+    "benefit": {
+      "en": "More strength and muscle from the same training. One of the best-studied supplements there is.",
+      "sv": "Mer styrka och muskler av samma träning. Ett av de mest studerade tillskotten som finns."
+    },
+    "timingNote": {
+      "en": "Timing barely matters. Taking it every day does. With a meal is easiest to remember.",
+      "sv": "Tidpunkten spelar nästan ingen roll, att ta det varje dag gör det. Till en måltid är lättast att komma ihåg."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Talk to a doctor first if you have kidney disease.",
+        "sv": "Prata med läkare först om du har en njursjukdom."
+      },
+      {
+        "en": "Body weight often rises 1–2 kg from water stored in muscle. That's expected.",
+        "sv": "Vikten ökar ofta 1–2 kg av vatten som lagras i musklerna. Det är väntat."
+      }
+    ],
+    "source": "https://examine.com/supplements/creatine/"
+  },
+  {
+    "id": "vitaminD",
+    "name": {
+      "en": "Vitamin D",
+      "sv": "D-vitamin"
+    },
+    "aliases": [
+      "vitamin d3",
+      "d3",
+      "cholecalciferol",
+      "d-vitamin",
+      "kolekalciferol"
+    ],
+    "symbol": "sun.max.fill",
+    "goals": [
+      "immunity",
+      "bones",
+      "baseline"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "10–50 µg (400–2,000 IU) a day",
+      "sv": "10–50 µg (400–2 000 IE) per dag"
+    },
+    "amount": {
+      "en": "25 µg (1,000 IU)",
+      "sv": "25 µg (1 000 IE)"
+    },
+    "timing": "withFatMeal",
+    "benefit": {
+      "en": "Keeps bones and muscles working. In the Nordics the sun is too weak to make vitamin D from October to April.",
+      "sv": "Håller skelett och muskler i form. I Norden räcker solen inte för att bilda D-vitamin från oktober till april."
+    },
+    "timingNote": {
+      "en": "Fat-soluble, so take it with the meal that has the most fat in it.",
+      "sv": "Fettlösligt, så ta det till den måltid som innehåller mest fett."
+    },
+    "pairsWith": [
+      {
+        "id": "omega3",
+        "why": {
+          "en": "Both are fat-soluble and go well with the same fatty meal.",
+          "sv": "Båda är fettlösliga och passar till samma feta måltid."
+        }
+      },
+      {
+        "id": "vitaminK2",
+        "why": {
+          "en": "Often taken together for bones. The evidence for the pair is limited.",
+          "sv": "Tas ofta ihop för skelettet. Belägget för kombinationen är begränsat."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Don't go above 100 µg (4,000 IU) a day without a doctor.",
+        "sv": "Gå inte över 100 µg (4 000 IE) per dag utan läkare."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/VitaminD-HealthProfessional/"
+  },
+  {
+    "id": "omega3",
+    "name": {
+      "en": "Omega-3",
+      "sv": "Omega-3"
+    },
+    "aliases": [
+      "fish oil",
+      "fiskolja",
+      "epa",
+      "dha",
+      "krill oil",
+      "krillolja",
+      "algae oil",
+      "algolja"
+    ],
+    "symbol": "fish.fill",
+    "goals": [
+      "heart",
+      "joints",
+      "baseline"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "250 mg–2 g EPA + DHA a day",
+      "sv": "250 mg–2 g EPA + DHA per dag"
+    },
+    "amount": {
+      "en": "1 g",
+      "sv": "1 g"
+    },
+    "timing": "withFatMeal",
+    "benefit": {
+      "en": "Supports heart health and lowers triglycerides. Mostly useful if you eat fatty fish less than twice a week.",
+      "sv": "Stöder hjärtat och sänker blodfetter. Mest värt om du äter fet fisk mindre än två gånger i veckan."
+    },
+    "timingNote": {
+      "en": "With a meal that has fat in it: better absorbed and fewer fishy burps.",
+      "sv": "Till en måltid med fett: tas upp bättre och ger färre fiskrapningar."
+    },
+    "pairsWith": [
+      {
+        "id": "vitaminD",
+        "why": {
+          "en": "Both are fat-soluble and go well with the same fatty meal.",
+          "sv": "Båda är fettlösliga och passar till samma feta måltid."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Ask a doctor first if you take blood thinners.",
+        "sv": "Fråga läkare först om du tar blodförtunnande."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Omega3FattyAcids-HealthProfessional/"
+  },
+  {
+    "id": "magnesium",
+    "name": {
+      "en": "Magnesium",
+      "sv": "Magnesium"
+    },
+    "aliases": [
+      "magnesium glycinate",
+      "magnesiumglycinat",
+      "magnesium citrate",
+      "magnesiumcitrat",
+      "magnesium bisglycinate",
+      "magnesiumbisglycinat"
+    ],
+    "symbol": "moon.zzz.fill",
+    "goals": [
+      "sleep",
+      "recovery",
+      "baseline"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "200–350 mg a day",
+      "sv": "200–350 mg per dag"
+    },
+    "amount": {
+      "en": "300 mg",
+      "sv": "300 mg"
+    },
+    "timing": "evening",
+    "benefit": {
+      "en": "Fills a gap if your diet is low in nuts, seeds and whole grains. It may help sleep, though that evidence is limited.",
+      "sv": "Fyller en lucka om du äter lite nötter, frön och fullkorn. Kan hjälpa sömnen, men det belägget är begränsat."
+    },
+    "timingNote": {
+      "en": "Evening suits most people. Glycinate is gentlest on the stomach.",
+      "sv": "Kvällen passar de flesta. Glycinat är snällast mot magen."
+    },
+    "pairsWith": [
+      {
+        "id": "glycine",
+        "why": {
+          "en": "Both are taken before bed for calm and sleep.",
+          "sv": "Båda tas före sänggåendet för lugn och sömn."
+        }
+      }
+    ],
+    "separateFrom": [
+      {
+        "id": "iron",
+        "hours": 2,
+        "why": {
+          "en": "Magnesium can lower how much iron you absorb.",
+          "sv": "Magnesium kan minska hur mycket järn du tar upp."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "More than 350 mg a day from supplements can upset the stomach.",
+        "sv": "Mer än 350 mg per dag från tillskott kan ge orolig mage."
+      },
+      {
+        "en": "Keep 2 hours from thyroid medicine and some antibiotics.",
+        "sv": "Håll 2 timmar från sköldkörtelmedicin och vissa antibiotika."
+      },
+      {
+        "en": "Talk to a doctor first if you have kidney disease.",
+        "sv": "Prata med läkare först om du har en njursjukdom."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional/"
+  },
+  {
+    "id": "zinc",
+    "name": {
+      "en": "Zinc",
+      "sv": "Zink"
+    },
+    "aliases": [
+      "zinc picolinate",
+      "zinkpikolinat",
+      "zinc gluconate",
+      "zinkglukonat"
+    ],
+    "symbol": "shield.fill",
+    "goals": [
+      "immunity",
+      "baseline"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "8–15 mg a day",
+      "sv": "8–15 mg per dag"
+    },
+    "amount": {
+      "en": "15 mg",
+      "sv": "15 mg"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Needed for immunity and wound healing. Worth it mainly if you eat little meat, seafood or dairy.",
+      "sv": "Behövs för immunförsvar och sårläkning. Mest värt om du äter lite kött, skaldjur eller mejeri."
+    },
+    "timingNote": {
+      "en": "With food: on an empty stomach it often causes nausea.",
+      "sv": "Till mat: på fastande mage ger det ofta illamående."
+    },
+    "pairsWith": [],
+    "separateFrom": [
+      {
+        "id": "iron",
+        "hours": 2,
+        "why": {
+          "en": "Zinc and iron compete to be absorbed.",
+          "sv": "Zink och järn konkurrerar om upptaget."
+        }
+      },
+      {
+        "id": "calcium",
+        "hours": 2,
+        "why": {
+          "en": "Calcium can lower zinc absorption.",
+          "sv": "Kalcium kan minska upptaget av zink."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "Over 40 mg a day for a long time can cause copper deficiency.",
+        "sv": "Över 40 mg per dag under lång tid kan ge kopparbrist."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Zinc-HealthProfessional/"
+  },
+  {
+    "id": "iron",
+    "name": {
+      "en": "Iron",
+      "sv": "Järn"
+    },
+    "aliases": [
+      "ferrous sulfate",
+      "järnsulfat",
+      "ferrous bisglycinate",
+      "järnbisglycinat",
+      "iron bisglycinate"
+    ],
+    "symbol": "drop.fill",
+    "goals": [
+      "energy"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "Elemental iron, in the amount your doctor sets from a blood test",
+      "sv": "Elementärt järn, i den mängd läkaren bestämmer efter ett blodprov"
+    },
+    "amount": {
+      "en": "",
+      "sv": ""
+    },
+    "timing": "emptyStomach",
+    "benefit": {
+      "en": "Corrects iron deficiency, which can cause tiredness. Only helps if your iron really is low.",
+      "sv": "Rättar till järnbrist, som kan ge trötthet. Gör bara nytta om järnvärdet faktiskt är lågt."
+    },
+    "timingNote": {
+      "en": "Take with vitamin C. Wait an hour before coffee, tea or dairy. Take it with a little food if it upsets your stomach. Taking it every other day may improve absorption.",
+      "sv": "Ta med C-vitamin. Vänta en timme med kaffe, te och mjölkprodukter. Ta det med lite mat om magen inte klarar det. Varannan dag kan ge bättre upptag än varje dag."
+    },
+    "pairsWith": [
+      {
+        "id": "vitaminC",
+        "why": {
+          "en": "Vitamin C raises how much iron you absorb.",
+          "sv": "C-vitamin ökar hur mycket järn du tar upp."
+        }
+      }
+    ],
+    "separateFrom": [
+      {
+        "id": "calcium",
+        "hours": 2,
+        "why": {
+          "en": "Calcium lowers iron absorption.",
+          "sv": "Kalcium minskar upptaget av järn."
+        }
+      },
+      {
+        "id": "zinc",
+        "hours": 2,
+        "why": {
+          "en": "Zinc and iron compete to be absorbed.",
+          "sv": "Zink och järn konkurrerar om upptaget."
+        }
+      },
+      {
+        "id": "magnesium",
+        "hours": 2,
+        "why": {
+          "en": "Magnesium can lower how much iron you absorb.",
+          "sv": "Magnesium kan minska hur mycket järn du tar upp."
+        }
+      },
+      {
+        "id": "multivitamin",
+        "hours": 2,
+        "why": {
+          "en": "Most multivitamins contain calcium and zinc.",
+          "sv": "De flesta multivitaminer innehåller kalcium och zink."
+        }
+      },
+      {
+        "id": "caffeine",
+        "hours": 1,
+        "why": {
+          "en": "Coffee and tea lower iron absorption.",
+          "sv": "Kaffe och te minskar upptaget av järn."
+        }
+      },
+      {
+        "id": "psyllium",
+        "hours": 2,
+        "why": {
+          "en": "Fibre can bind iron in the gut.",
+          "sv": "Fibrer kan binda järn i tarmen."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "Don't take iron without a blood test showing you need it. Too much is harmful.",
+        "sv": "Ta inte järn utan att ett blodprov visar att du behöver det. För mycket är skadligt."
+      },
+      {
+        "en": "Never with hemochromatosis or other iron overload.",
+        "sv": "Aldrig vid hemokromatos eller annan järninlagring."
+      },
+      {
+        "en": "Keep 4 hours from thyroid medicine.",
+        "sv": "Håll 4 timmar från sköldkörtelmedicin."
+      },
+      {
+        "en": "Store out of reach of children.",
+        "sv": "Förvara oåtkomligt för barn."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Iron-HealthProfessional/"
+  },
+  {
+    "id": "vitaminC",
+    "name": {
+      "en": "Vitamin C",
+      "sv": "C-vitamin"
+    },
+    "aliases": [
+      "ascorbic acid",
+      "askorbinsyra",
+      "c-vitamin"
+    ],
+    "symbol": "leaf.fill",
+    "goals": [
+      "immunity",
+      "baseline"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "100–500 mg a day",
+      "sv": "100–500 mg per dag"
+    },
+    "amount": {
+      "en": "250 mg",
+      "sv": "250 mg"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Supports immunity and helps you absorb iron from plant foods. Most people get enough from fruit and vegetables.",
+      "sv": "Stöder immunförsvaret och hjälper dig ta upp järn från växtmat. De flesta får nog från frukt och grönt."
+    },
+    "timingNote": {
+      "en": "With a meal. Take it together with iron if you use both.",
+      "sv": "Till en måltid. Ta det ihop med järn om du tar båda."
+    },
+    "pairsWith": [
+      {
+        "id": "iron",
+        "why": {
+          "en": "Vitamin C raises how much iron you absorb.",
+          "sv": "C-vitamin ökar hur mycket järn du tar upp."
+        }
+      },
+      {
+        "id": "collagen",
+        "why": {
+          "en": "Your body needs vitamin C to build collagen.",
+          "sv": "Kroppen behöver C-vitamin för att bygga kollagen."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Over 1 g a day can upset the stomach. Ask a doctor if you've had kidney stones.",
+        "sv": "Över 1 g per dag kan ge orolig mage. Fråga läkare om du haft njursten."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/VitaminC-HealthProfessional/"
+  },
+  {
+    "id": "vitaminB12",
+    "name": {
+      "en": "Vitamin B12",
+      "sv": "B12-vitamin"
+    },
+    "aliases": [
+      "b12",
+      "cobalamin",
+      "kobalamin",
+      "methylcobalamin",
+      "metylkobalamin",
+      "cyanocobalamin"
+    ],
+    "symbol": "bolt.heart.fill",
+    "goals": [
+      "energy",
+      "baseline"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "25–250 µg a day",
+      "sv": "25–250 µg per dag"
+    },
+    "amount": {
+      "en": "100 µg",
+      "sv": "100 µg"
+    },
+    "timing": "morning",
+    "benefit": {
+      "en": "Needed for blood and nerves. A must on a vegan diet, and useful for people over 50 or on metformin or stomach-acid medicine.",
+      "sv": "Behövs för blod och nerver. Ett måste vid vegansk kost. Bra även över 50 eller om du tar metformin eller magsyrahämmare."
+    },
+    "timingNote": {
+      "en": "Any time. Morning is easy to remember.",
+      "sv": "När som helst. Morgonen är lätt att komma ihåg."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [],
+    "source": "https://ods.od.nih.gov/factsheets/VitaminB12-HealthProfessional/"
+  },
+  {
+    "id": "folate",
+    "name": {
+      "en": "Folate",
+      "sv": "Folsyra"
+    },
+    "aliases": [
+      "folic acid",
+      "folat",
+      "methylfolate",
+      "metylfolat",
+      "b9"
+    ],
+    "symbol": "leaf.circle.fill",
+    "goals": [
+      "baseline"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "400 µg a day",
+      "sv": "400 µg per dag"
+    },
+    "amount": {
+      "en": "400 µg",
+      "sv": "400 µg"
+    },
+    "timing": "anyTime",
+    "benefit": {
+      "en": "Recommended for anyone who could become pregnant. It lowers the risk of neural tube defects.",
+      "sv": "Rekommenderas till alla som kan bli gravida. Minskar risken för ryggmärgsbråck hos fostret."
+    },
+    "timingNote": {
+      "en": "Any time of day.",
+      "sv": "När som helst på dagen."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "High doses can hide a B12 deficiency.",
+        "sv": "Höga doser kan dölja B12-brist."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Folate-HealthProfessional/"
+  },
+  {
+    "id": "calcium",
+    "name": {
+      "en": "Calcium",
+      "sv": "Kalcium"
+    },
+    "aliases": [
+      "calcium carbonate",
+      "kalciumkarbonat",
+      "calcium citrate",
+      "kalciumcitrat"
+    ],
+    "symbol": "pills.circle.fill",
+    "goals": [
+      "bones"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "500 mg at a time, only if your diet is low",
+      "sv": "500 mg åt gången, bara om kosten ger för lite"
+    },
+    "amount": {
+      "en": "500 mg",
+      "sv": "500 mg"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "For bones if you eat little dairy. Food first: two to three servings of dairy usually covers it.",
+      "sv": "För skelettet om du äter lite mejeri. Mat först: två till tre portioner mejeri brukar räcka."
+    },
+    "timingNote": {
+      "en": "With a meal, no more than 500 mg at a time. Dinner keeps it away from iron.",
+      "sv": "Till en måltid, högst 500 mg åt gången. Middagen håller det borta från järn."
+    },
+    "pairsWith": [
+      {
+        "id": "vitaminD",
+        "why": {
+          "en": "Vitamin D helps you absorb calcium.",
+          "sv": "D-vitamin hjälper dig ta upp kalcium."
+        }
+      }
+    ],
+    "separateFrom": [
+      {
+        "id": "iron",
+        "hours": 2,
+        "why": {
+          "en": "Calcium lowers iron absorption.",
+          "sv": "Kalcium minskar upptaget av järn."
+        }
+      },
+      {
+        "id": "zinc",
+        "hours": 2,
+        "why": {
+          "en": "Calcium can lower zinc absorption.",
+          "sv": "Kalcium kan minska upptaget av zink."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "Keep 4 hours from thyroid medicine.",
+        "sv": "Håll 4 timmar från sköldkörtelmedicin."
+      },
+      {
+        "en": "Ask a doctor first if you've had kidney stones.",
+        "sv": "Fråga läkare först om du haft njursten."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Calcium-HealthProfessional/"
+  },
+  {
+    "id": "vitaminK2",
+    "name": {
+      "en": "Vitamin K2",
+      "sv": "K2-vitamin"
+    },
+    "aliases": [
+      "k2",
+      "mk-7",
+      "menaquinone",
+      "menakinon",
+      "k2-vitamin"
+    ],
+    "symbol": "figure.walk",
+    "goals": [
+      "bones"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "90–200 µg a day",
+      "sv": "90–200 µg per dag"
+    },
+    "amount": {
+      "en": "100 µg",
+      "sv": "100 µg"
+    },
+    "timing": "withFatMeal",
+    "benefit": {
+      "en": "Plays a part in bone metabolism. Whether a supplement helps healthy people is not clear yet.",
+      "sv": "Har en roll i skelettets omsättning. Om tillskott hjälper friska är inte klarlagt än."
+    },
+    "timingNote": {
+      "en": "Fat-soluble: with a meal that has fat, often together with vitamin D.",
+      "sv": "Fettlösligt: till en måltid med fett, ofta ihop med D-vitamin."
+    },
+    "pairsWith": [
+      {
+        "id": "vitaminD",
+        "why": {
+          "en": "Often taken together for bones. The evidence for the pair is limited.",
+          "sv": "Tas ofta ihop för skelettet. Belägget för kombinationen är begränsat."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Don't take it if you use warfarin (Waran) without your doctor.",
+        "sv": "Ta det inte om du använder warfarin (Waran) utan din läkare."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/VitaminK-HealthProfessional/"
+  },
+  {
+    "id": "multivitamin",
+    "name": {
+      "en": "Multivitamin",
+      "sv": "Multivitamin"
+    },
+    "aliases": [
+      "multi",
+      "multivitamin and mineral",
+      "multivitamin-mineral"
+    ],
+    "symbol": "pills.fill",
+    "goals": [
+      "baseline"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "1 tablet a day",
+      "sv": "1 tablett per dag"
+    },
+    "amount": {
+      "en": "1 tablet",
+      "sv": "1 tablett"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "A safety net for a narrow diet. It doesn't add much if you already eat varied food.",
+      "sv": "Ett skyddsnät vid ensidig kost. Tillför inte mycket om du redan äter varierat."
+    },
+    "timingNote": {
+      "en": "With breakfast or lunch: the fat-soluble vitamins need food.",
+      "sv": "Till frukost eller lunch: de fettlösliga vitaminerna behöver mat."
+    },
+    "pairsWith": [],
+    "separateFrom": [
+      {
+        "id": "iron",
+        "hours": 2,
+        "why": {
+          "en": "Most multivitamins contain calcium and zinc.",
+          "sv": "De flesta multivitaminer innehåller kalcium och zink."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "Count what it already contains before adding single vitamins on top.",
+        "sv": "Räkna med det den redan innehåller innan du lägger till enskilda vitaminer."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/MVMS-HealthProfessional/"
+  },
+  {
+    "id": "iodine",
+    "name": {
+      "en": "Iodine",
+      "sv": "Jod"
+    },
+    "aliases": [
+      "potassium iodide",
+      "kaliumjodid",
+      "kelp",
+      "tång"
+    ],
+    "symbol": "water.waves",
+    "goals": [
+      "baseline"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "150 µg a day",
+      "sv": "150 µg per dag"
+    },
+    "amount": {
+      "en": "150 µg",
+      "sv": "150 µg"
+    },
+    "timing": "anyTime",
+    "benefit": {
+      "en": "Needed for the thyroid. Mainly for vegans and people who don't use iodised salt or eat fish and dairy.",
+      "sv": "Behövs för sköldkörteln. Främst för veganer och den som inte använder jodberikat salt eller äter fisk och mejeri."
+    },
+    "timingNote": {
+      "en": "Any time of day.",
+      "sv": "När som helst på dagen."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Talk to a doctor first if you have thyroid disease.",
+        "sv": "Prata med läkare först om du har en sköldkörtelsjukdom."
+      },
+      {
+        "en": "Kelp products can contain far more than the label suggests.",
+        "sv": "Tångprodukter kan innehålla mycket mer än etiketten antyder."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Iodine-HealthProfessional/"
+  },
+  {
+    "id": "choline",
+    "name": {
+      "en": "Choline",
+      "sv": "Kolin"
+    },
+    "aliases": [
+      "choline bitartrate",
+      "kolinbitartrat",
+      "alpha-gpc",
+      "citicoline",
+      "citikolin"
+    ],
+    "symbol": "brain",
+    "goals": [
+      "baseline",
+      "focus"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "250–500 mg a day",
+      "sv": "250–500 mg per dag"
+    },
+    "amount": {
+      "en": "250 mg",
+      "sv": "250 mg"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Needed for the liver and nerves. Eggs and meat are the main sources, so it may be worth it if you eat neither.",
+      "sv": "Behövs för lever och nerver. Ägg och kött är de stora källorna, så det kan vara värt om du inte äter något av dem."
+    },
+    "timingNote": {
+      "en": "With a meal.",
+      "sv": "Till en måltid."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "High doses can cause a fishy body odour.",
+        "sv": "Höga doser kan ge fiskaktig kroppslukt."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Choline-HealthProfessional/"
+  },
+  {
+    "id": "selenium",
+    "name": {
+      "en": "Selenium",
+      "sv": "Selen"
+    },
+    "aliases": [
+      "selenomethionine",
+      "selenometionin"
+    ],
+    "symbol": "atom",
+    "goals": [
+      "baseline",
+      "immunity"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "50–100 µg a day",
+      "sv": "50–100 µg per dag"
+    },
+    "amount": {
+      "en": "50 µg",
+      "sv": "50 µg"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Needed for the thyroid and immunity. Nordic soils are low in it, but most people still get enough from fish, eggs and meat.",
+      "sv": "Behövs för sköldkörtel och immunförsvar. Nordisk jord är fattig på selen, men de flesta får ändå nog från fisk, ägg och kött."
+    },
+    "timingNote": {
+      "en": "With a meal.",
+      "sv": "Till en måltid."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "The safe upper limit is close to the dose. Don't combine it with a multivitamin that already has selenium.",
+        "sv": "Den säkra övre gränsen ligger nära dosen. Kombinera inte med en multivitamin som redan har selen."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Selenium-HealthProfessional/"
+  },
+  {
+    "id": "caffeine",
+    "name": {
+      "en": "Caffeine",
+      "sv": "Koffein"
+    },
+    "aliases": [
+      "pre-workout",
+      "preworkout",
+      "pwo",
+      "caffeine tablet",
+      "koffeintablett"
+    ],
+    "symbol": "cup.and.saucer.fill",
+    "goals": [
+      "strength",
+      "endurance",
+      "focus"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "About 3 mg per kg body weight before training",
+      "sv": "Cirka 3 mg per kg kroppsvikt före träning"
+    },
+    "amount": {
+      "en": "200 mg",
+      "sv": "200 mg"
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "Improves strength, endurance and focus during training.",
+      "sv": "Förbättrar styrka, uthållighet och fokus under träningen."
+    },
+    "timingNote": {
+      "en": "30–60 minutes before training. Stop at least 8 hours before bed or it can cost you sleep.",
+      "sv": "30–60 minuter före träning. Sluta minst 8 timmar före läggdags, annars kan det kosta sömn."
+    },
+    "pairsWith": [
+      {
+        "id": "theanine",
+        "why": {
+          "en": "L-theanine takes the edge off caffeine while keeping the focus.",
+          "sv": "L-teanin tar udden av koffeinet men behåller fokuset."
+        }
+      }
+    ],
+    "separateFrom": [
+      {
+        "id": "iron",
+        "hours": 1,
+        "why": {
+          "en": "Coffee and tea lower iron absorption.",
+          "sv": "Kaffe och te minskar upptaget av järn."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "No more than 400 mg a day in total, coffee included.",
+        "sv": "Högst 400 mg per dag totalt, kaffe inräknat."
+      },
+      {
+        "en": "Ask a doctor first if you have heart problems, high blood pressure or are pregnant.",
+        "sv": "Fråga läkare först om du har hjärtproblem, högt blodtryck eller är gravid."
+      }
+    ],
+    "source": "https://examine.com/supplements/caffeine/"
+  },
+  {
+    "id": "betaAlanine",
+    "name": {
+      "en": "Beta-alanine",
+      "sv": "Beta-alanin"
+    },
+    "aliases": [
+      "beta alanine",
+      "betaalanin",
+      "carnosyn"
+    ],
+    "symbol": "flame.fill",
+    "goals": [
+      "endurance",
+      "strength"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "3–6 g a day, split into smaller doses",
+      "sv": "3–6 g per dag, uppdelat i mindre doser"
+    },
+    "amount": {
+      "en": "3.2 g",
+      "sv": "3,2 g"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Helps hard efforts of 1–4 minutes, like high-rep sets and intervals. Works after a few weeks of daily use.",
+      "sv": "Hjälper vid hårda insatser på 1–4 minuter, som set med många reps och intervaller. Verkar efter några veckors daglig användning."
+    },
+    "timingNote": {
+      "en": "Timing doesn't matter. Split it over meals to avoid the harmless tingling.",
+      "sv": "Tidpunkten spelar ingen roll. Dela upp den över måltiderna för att slippa det ofarliga stickandet."
+    },
+    "pairsWith": [
+      {
+        "id": "creatine",
+        "why": {
+          "en": "They work in different ways and are often taken together.",
+          "sv": "De verkar på olika sätt och tas ofta tillsammans."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Tingling skin is common and harmless.",
+        "sv": "Stickningar i huden är vanligt och ofarligt."
+      }
+    ],
+    "source": "https://examine.com/supplements/beta-alanine/"
+  },
+  {
+    "id": "whey",
+    "name": {
+      "en": "Protein powder",
+      "sv": "Proteinpulver"
+    },
+    "aliases": [
+      "whey",
+      "vassle",
+      "vassleprotein",
+      "whey protein",
+      "casein",
+      "kasein",
+      "pea protein",
+      "ärtprotein",
+      "protein shake",
+      "proteinshake"
+    ],
+    "symbol": "takeoutbag.and.cup.and.straw.fill",
+    "goals": [
+      "muscle",
+      "recovery"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "20–40 g when food falls short",
+      "sv": "20–40 g när maten inte räcker"
+    },
+    "amount": {
+      "en": "30 g",
+      "sv": "30 g"
+    },
+    "timing": "anyTime",
+    "benefit": {
+      "en": "An easy way to reach your protein goal. No better than the same protein from food.",
+      "sv": "Ett enkelt sätt att nå ditt proteinmål. Inte bättre än samma protein från mat."
+    },
+    "timingNote": {
+      "en": "Whenever it fills a gap: after training, as a snack, or casein before bed.",
+      "sv": "När det fyller en lucka: efter träning, som mellanmål eller kasein före sänggåendet."
+    },
+    "pairsWith": [
+      {
+        "id": "creatine",
+        "why": {
+          "en": "Easy to mix into the same shake.",
+          "sv": "Lätt att blanda i samma shake."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Choose a plant protein if you're allergic to milk protein.",
+        "sv": "Välj växtprotein om du är allergisk mot mjölkprotein."
+      }
+    ],
+    "source": "https://examine.com/supplements/whey-protein/"
+  },
+  {
+    "id": "electrolytes",
+    "name": {
+      "en": "Electrolytes",
+      "sv": "Elektrolyter"
+    },
+    "aliases": [
+      "salt tablets",
+      "salttabletter",
+      "sports drink",
+      "sportdryck",
+      "oral rehydration",
+      "vätskeersättning"
+    ],
+    "symbol": "drop.triangle.fill",
+    "goals": [
+      "endurance"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "300–600 mg sodium per hour of sweaty training",
+      "sv": "300–600 mg natrium per timmes svettig träning"
+    },
+    "amount": {
+      "en": "1 serving",
+      "sv": "1 portion"
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "Replaces the salt you sweat out during long or hot sessions. Not needed for a normal gym session.",
+      "sv": "Ersätter saltet du svettas ut vid långa eller varma pass. Behövs inte för ett vanligt gympass."
+    },
+    "timingNote": {
+      "en": "Before and during training that lasts over an hour or is very sweaty.",
+      "sv": "Före och under träning som varar över en timme eller är mycket svettig."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Ask a doctor first if you have high blood pressure or heart or kidney disease.",
+        "sv": "Fråga läkare först om du har högt blodtryck eller hjärt- eller njursjukdom."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/"
+  },
+  {
+    "id": "citrulline",
+    "name": {
+      "en": "Citrulline",
+      "sv": "Citrullin"
+    },
+    "aliases": [
+      "l-citrulline",
+      "l-citrullin",
+      "citrulline malate",
+      "citrullinmalat"
+    ],
+    "symbol": "arrow.up.heart.fill",
+    "goals": [
+      "strength",
+      "endurance"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "6–8 g citrulline malate",
+      "sv": "6–8 g citrullinmalat"
+    },
+    "amount": {
+      "en": "6 g",
+      "sv": "6 g"
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "May give a few more reps and less soreness. The effect is small and the studies disagree.",
+      "sv": "Kan ge några fler reps och mindre träningsvärk. Effekten är liten och studierna går isär."
+    },
+    "timingNote": {
+      "en": "About an hour before training.",
+      "sv": "Cirka en timme före träning."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Ask a doctor first if you take blood pressure medicine or nitrates.",
+        "sv": "Fråga läkare först om du tar blodtrycksmedicin eller nitrater."
+      }
+    ],
+    "source": "https://examine.com/supplements/citrulline/"
+  },
+  {
+    "id": "nitrate",
+    "name": {
+      "en": "Beetroot juice",
+      "sv": "Rödbetsjuice"
+    },
+    "aliases": [
+      "nitrate",
+      "nitrat",
+      "beet",
+      "rödbeta",
+      "beetroot",
+      "beet juice"
+    ],
+    "symbol": "figure.run",
+    "goals": [
+      "endurance"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "6–13 mmol nitrate (about 400–800 mg)",
+      "sv": "6–13 mmol nitrat (cirka 400–800 mg)"
+    },
+    "amount": {
+      "en": "70 ml shot",
+      "sv": "70 ml shot"
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "Lets muscles use oxygen more efficiently, which helps endurance. Bigger effect in recreational than elite athletes.",
+      "sv": "Låter musklerna använda syret effektivare, vilket hjälper uthålligheten. Större effekt hos motionärer än elit."
+    },
+    "timingNote": {
+      "en": "2–3 hours before training.",
+      "sv": "2–3 timmar före träning."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Antibacterial mouthwash blocks the effect.",
+        "sv": "Antibakteriellt munvatten blockerar effekten."
+      },
+      {
+        "en": "Red urine afterwards is harmless.",
+        "sv": "Röd urin efteråt är ofarligt."
+      }
+    ],
+    "source": "https://examine.com/supplements/nitrate/"
+  },
+  {
+    "id": "sodiumBicarbonate",
+    "name": {
+      "en": "Sodium bicarbonate",
+      "sv": "Bikarbonat"
+    },
+    "aliases": [
+      "bicarbonate",
+      "baking soda",
+      "natriumbikarbonat",
+      "bikarbonat"
+    ],
+    "symbol": "stopwatch.fill",
+    "goals": [
+      "endurance"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "0.2–0.3 g per kg body weight",
+      "sv": "0,2–0,3 g per kg kroppsvikt"
+    },
+    "amount": {
+      "en": "",
+      "sv": ""
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "Buffers acid during all-out efforts of 1–7 minutes, like rowing or 400–1,500 m races.",
+      "sv": "Buffrar syra vid maxinsatser på 1–7 minuter, som rodd eller lopp på 400–1 500 m."
+    },
+    "timingNote": {
+      "en": "1–3 hours before, with a small carb meal to spare your stomach.",
+      "sv": "1–3 timmar före, med en liten kolhydratmåltid för magens skull."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Stomach upset and diarrhoea are common. Try it on a training day, never first on race day.",
+        "sv": "Orolig mage och diarré är vanligt. Testa en träningsdag, aldrig först på tävlingsdagen."
+      },
+      {
+        "en": "High in sodium. Ask a doctor if you have high blood pressure.",
+        "sv": "Mycket natrium. Fråga läkare om du har högt blodtryck."
+      }
+    ],
+    "source": "https://examine.com/supplements/sodium-bicarbonate/"
+  },
+  {
+    "id": "collagen",
+    "name": {
+      "en": "Collagen",
+      "sv": "Kollagen"
+    },
+    "aliases": [
+      "collagen peptides",
+      "kollagenpeptider",
+      "gelatin"
+    ],
+    "symbol": "figure.flexibility",
+    "goals": [
+      "joints",
+      "recovery"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "10–15 g",
+      "sv": "10–15 g"
+    },
+    "amount": {
+      "en": "15 g",
+      "sv": "15 g"
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "May support tendons and joints when combined with loading exercise. Early but promising evidence.",
+      "sv": "Kan stödja senor och leder i kombination med belastande träning. Tidigt men lovande underlag."
+    },
+    "timingNote": {
+      "en": "30–60 minutes before training, together with vitamin C.",
+      "sv": "30–60 minuter före träning, ihop med C-vitamin."
+    },
+    "pairsWith": [
+      {
+        "id": "vitaminC",
+        "why": {
+          "en": "Your body needs vitamin C to build collagen.",
+          "sv": "Kroppen behöver C-vitamin för att bygga kollagen."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "It doesn't count as complete protein toward your protein goal.",
+        "sv": "Räknas inte som fullvärdigt protein mot ditt proteinmål."
+      }
+    ],
+    "source": "https://examine.com/supplements/collagen-peptides/"
+  },
+  {
+    "id": "hmb",
+    "name": {
+      "en": "HMB",
+      "sv": "HMB"
+    },
+    "aliases": [
+      "beta-hydroxy beta-methylbutyrate",
+      "hydroxymethylbutyrate"
+    ],
+    "symbol": "figure.strengthtraining.traditional",
+    "goals": [
+      "muscle"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "3 g a day",
+      "sv": "3 g per dag"
+    },
+    "amount": {
+      "en": "3 g",
+      "sv": "3 g"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "May help beginners and older adults keep muscle. Trained lifters see little effect.",
+      "sv": "Kan hjälpa nybörjare och äldre att behålla muskler. Vana lyftare ser liten effekt."
+    },
+    "timingNote": {
+      "en": "Split over meals.",
+      "sv": "Uppdelat över måltiderna."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [],
+    "source": "https://examine.com/supplements/hmb/"
+  },
+  {
+    "id": "ashwagandha",
+    "name": {
+      "en": "Ashwagandha",
+      "sv": "Ashwagandha"
+    },
+    "aliases": [
+      "withania somnifera",
+      "ksm-66",
+      "sensoril",
+      "indian ginseng",
+      "indisk ginseng"
+    ],
+    "symbol": "leaf.arrow.triangle.circlepath",
+    "goals": [
+      "stress",
+      "sleep"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "300–600 mg root extract a day",
+      "sv": "300–600 mg rotextrakt per dag"
+    },
+    "amount": {
+      "en": "600 mg",
+      "sv": "600 mg"
+    },
+    "timing": "evening",
+    "benefit": {
+      "en": "Can lower stress and improve sleep somewhat. Studies run 8–12 weeks, so long-term safety is not known.",
+      "sv": "Kan minska stress och förbättra sömnen något. Studierna löper 8–12 veckor, så säkerheten på lång sikt är okänd."
+    },
+    "timingNote": {
+      "en": "With food. Consider a break after 8–12 weeks.",
+      "sv": "Till mat. Överväg ett uppehåll efter 8–12 veckor."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Don't use when pregnant or breastfeeding.",
+        "sv": "Använd inte vid graviditet eller amning."
+      },
+      {
+        "en": "Can change thyroid hormone levels. Avoid with thyroid disease or thyroid medicine.",
+        "sv": "Kan påverka sköldkörtelhormonerna. Undvik vid sköldkörtelsjukdom eller sköldkörtelmedicin."
+      },
+      {
+        "en": "Rare liver injury has been reported. Stop if your skin or eyes turn yellow or your urine darkens.",
+        "sv": "Sällsynta leverskador har rapporterats. Sluta om hud eller ögon gulnar eller urinen mörknar."
+      },
+      {
+        "en": "Avoid with autoimmune disease, sedatives or sleeping pills.",
+        "sv": "Undvik vid autoimmun sjukdom, lugnande medel eller sömnmedel."
+      },
+      {
+        "en": "Denmark banned it in 2023 and several EU food agencies advise against it.",
+        "sv": "Danmark förbjöd det 2023 och flera livsmedelsmyndigheter i EU avråder."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Ashwagandha-HealthProfessional/"
+  },
+  {
+    "id": "rhodiola",
+    "name": {
+      "en": "Rhodiola",
+      "sv": "Rosenrot"
+    },
+    "aliases": [
+      "rhodiola rosea",
+      "rosenrot",
+      "golden root",
+      "arctic root"
+    ],
+    "symbol": "sunrise.fill",
+    "goals": [
+      "stress",
+      "energy"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "200–600 mg extract a day",
+      "sv": "200–600 mg extrakt per dag"
+    },
+    "amount": {
+      "en": "200 mg",
+      "sv": "200 mg"
+    },
+    "timing": "morning",
+    "benefit": {
+      "en": "May ease fatigue from stress. The studies are small.",
+      "sv": "Kan lindra stressrelaterad trötthet. Studierna är små."
+    },
+    "timingNote": {
+      "en": "Morning, before breakfast. It can feel activating late in the day.",
+      "sv": "Morgonen, före frukost. Kan kännas uppiggande sent på dagen."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Avoid when pregnant or breastfeeding.",
+        "sv": "Undvik vid graviditet eller amning."
+      },
+      {
+        "en": "Ask a doctor first if you take antidepressants.",
+        "sv": "Fråga läkare först om du tar antidepressiva."
+      }
+    ],
+    "source": "https://examine.com/supplements/rhodiola-rosea/"
+  },
+  {
+    "id": "theanine",
+    "name": {
+      "en": "L-theanine",
+      "sv": "L-teanin"
+    },
+    "aliases": [
+      "theanine",
+      "teanin",
+      "suntheanine"
+    ],
+    "symbol": "brain.head.profile",
+    "goals": [
+      "focus",
+      "stress"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "100–200 mg",
+      "sv": "100–200 mg"
+    },
+    "amount": {
+      "en": "200 mg",
+      "sv": "200 mg"
+    },
+    "timing": "anyTime",
+    "benefit": {
+      "en": "Calm focus. Best known for smoothing out caffeine.",
+      "sv": "Lugnt fokus. Mest känt för att jämna ut koffein."
+    },
+    "timingNote": {
+      "en": "With your coffee or pre-workout for focus, or in the evening to wind down.",
+      "sv": "Med kaffet eller pre-workouten för fokus, eller på kvällen för att varva ner."
+    },
+    "pairsWith": [
+      {
+        "id": "caffeine",
+        "why": {
+          "en": "L-theanine takes the edge off caffeine while keeping the focus.",
+          "sv": "L-teanin tar udden av koffeinet men behåller fokuset."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [],
+    "source": "https://examine.com/supplements/theanine/"
+  },
+  {
+    "id": "glycine",
+    "name": {
+      "en": "Glycine",
+      "sv": "Glycin"
+    },
+    "aliases": [
+      "l-glycine",
+      "glycin"
+    ],
+    "symbol": "bed.double.fill",
+    "goals": [
+      "sleep"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "3 g",
+      "sv": "3 g"
+    },
+    "amount": {
+      "en": "3 g",
+      "sv": "3 g"
+    },
+    "timing": "bedtime",
+    "benefit": {
+      "en": "May help you fall asleep and feel more rested. Small studies.",
+      "sv": "Kan hjälpa dig somna och känna dig mer utvilad. Små studier."
+    },
+    "timingNote": {
+      "en": "30–60 minutes before bed.",
+      "sv": "30–60 minuter före sänggåendet."
+    },
+    "pairsWith": [
+      {
+        "id": "magnesium",
+        "why": {
+          "en": "Both are taken before bed for calm and sleep.",
+          "sv": "Båda tas före sänggåendet för lugn och sömn."
+        }
+      }
+    ],
+    "separateFrom": [],
+    "cautions": [],
+    "source": "https://examine.com/supplements/glycine/"
+  },
+  {
+    "id": "tartCherry",
+    "name": {
+      "en": "Tart cherry",
+      "sv": "Surkörsbär"
+    },
+    "aliases": [
+      "montmorency cherry",
+      "cherry juice",
+      "körsbärsjuice",
+      "tart cherry juice"
+    ],
+    "symbol": "moon.stars.fill",
+    "goals": [
+      "recovery",
+      "sleep"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "30 ml concentrate or 480 mg extract",
+      "sv": "30 ml koncentrat eller 480 mg extrakt"
+    },
+    "amount": {
+      "en": "30 ml",
+      "sv": "30 ml"
+    },
+    "timing": "evening",
+    "benefit": {
+      "en": "May ease soreness after hard sessions and help sleep a little.",
+      "sv": "Kan minska träningsvärk efter hårda pass och hjälpa sömnen lite."
+    },
+    "timingNote": {
+      "en": "Evening, or twice a day around hard training.",
+      "sv": "På kvällen, eller två gånger om dagen kring hård träning."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "The juice is high in sugar.",
+        "sv": "Juicen innehåller mycket socker."
+      }
+    ],
+    "source": "https://examine.com/supplements/tart-cherry/"
+  },
+  {
+    "id": "curcumin",
+    "name": {
+      "en": "Curcumin",
+      "sv": "Kurkumin"
+    },
+    "aliases": [
+      "turmeric",
+      "gurkmeja",
+      "curcuma",
+      "kurkuma"
+    ],
+    "symbol": "circle.hexagongrid.fill",
+    "goals": [
+      "joints",
+      "recovery"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "500–1,000 mg extract a day",
+      "sv": "500–1 000 mg extrakt per dag"
+    },
+    "amount": {
+      "en": "500 mg",
+      "sv": "500 mg"
+    },
+    "timing": "withFatMeal",
+    "benefit": {
+      "en": "May ease joint pain and soreness. Poorly absorbed unless the product is made for it.",
+      "sv": "Kan lindra ledvärk och träningsvärk. Tas dåligt upp om inte produkten är gjord för det."
+    },
+    "timingNote": {
+      "en": "With a meal that has fat. Black pepper (piperine) raises absorption.",
+      "sv": "Till en måltid med fett. Svartpeppar (piperin) ökar upptaget."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Ask a doctor first if you take blood thinners or have gallstones.",
+        "sv": "Fråga läkare först om du tar blodförtunnande eller har gallsten."
+      },
+      {
+        "en": "Rare liver injury has been reported, mostly with high-absorption products.",
+        "sv": "Sällsynta leverskador har rapporterats, mest med produkter som tas upp extra bra."
+      }
+    ],
+    "source": "https://examine.com/supplements/curcumin/"
+  },
+  {
+    "id": "psyllium",
+    "name": {
+      "en": "Psyllium husk",
+      "sv": "Loppfrö"
+    },
+    "aliases": [
+      "psyllium",
+      "fiber",
+      "fibre",
+      "fibrer",
+      "loppfröskal",
+      "ispaghula",
+      "vi-siblin",
+      "inolaxol"
+    ],
+    "symbol": "carrot.fill",
+    "goals": [
+      "gut",
+      "heart"
+    ],
+    "evidence": "strong",
+    "dose": {
+      "en": "5–10 g a day with plenty of water",
+      "sv": "5–10 g per dag med mycket vatten"
+    },
+    "amount": {
+      "en": "5 g",
+      "sv": "5 g"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Fibre that helps your stomach and lowers LDL cholesterol. Useful if you eat under 25 g fibre a day.",
+      "sv": "Fiber som hjälper magen och sänker LDL-kolesterolet. Bra om du äter under 25 g fiber per dag."
+    },
+    "timingNote": {
+      "en": "With a meal and a big glass of water. Start low and build up.",
+      "sv": "Till en måltid och ett stort glas vatten. Börja lågt och öka."
+    },
+    "pairsWith": [],
+    "separateFrom": [
+      {
+        "id": "iron",
+        "hours": 2,
+        "why": {
+          "en": "Fibre can bind iron in the gut.",
+          "sv": "Fibrer kan binda järn i tarmen."
+        }
+      }
+    ],
+    "cautions": [
+      {
+        "en": "Keep 2 hours from medicines: it can slow their uptake.",
+        "sv": "Håll 2 timmar från läkemedel: det kan bromsa upptaget."
+      }
+    ],
+    "source": "https://examine.com/supplements/psyllium/"
+  },
+  {
+    "id": "probiotics",
+    "name": {
+      "en": "Probiotics",
+      "sv": "Probiotika"
+    },
+    "aliases": [
+      "probiotic",
+      "mjölksyrabakterier",
+      "lactobacillus",
+      "bifidobacterium",
+      "probi"
+    ],
+    "symbol": "bubbles.and.sparkles.fill",
+    "goals": [
+      "gut"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "As stated on the product",
+      "sv": "Enligt förpackningen"
+    },
+    "amount": {
+      "en": "1 capsule",
+      "sv": "1 kapsel"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Some strains help during and after antibiotics. The effect depends on the strain, so there's no general benefit.",
+      "sv": "Vissa stammar hjälper under och efter antibiotika. Effekten beror på stammen, så det finns ingen generell nytta."
+    },
+    "timingNote": {
+      "en": "With a meal.",
+      "sv": "Till en måltid."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Ask a doctor first if your immune system is weakened.",
+        "sv": "Fråga läkare först om ditt immunförsvar är nedsatt."
+      }
+    ],
+    "source": "https://ods.od.nih.gov/factsheets/Probiotics-HealthProfessional/"
+  },
+  {
+    "id": "coq10",
+    "name": {
+      "en": "CoQ10",
+      "sv": "Q10"
+    },
+    "aliases": [
+      "coenzyme q10",
+      "koenzym q10",
+      "ubiquinol",
+      "ubiquinone",
+      "q10"
+    ],
+    "symbol": "heart.fill",
+    "goals": [
+      "heart",
+      "energy"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "100–200 mg a day",
+      "sv": "100–200 mg per dag"
+    },
+    "amount": {
+      "en": "100 mg",
+      "sv": "100 mg"
+    },
+    "timing": "withFatMeal",
+    "benefit": {
+      "en": "Sometimes used against muscle aches from statins. Little effect in healthy people.",
+      "sv": "Används ibland mot muskelvärk av statiner. Liten effekt hos friska."
+    },
+    "timingNote": {
+      "en": "With a meal that has fat.",
+      "sv": "Till en måltid med fett."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Can weaken warfarin (Waran). Ask your doctor first.",
+        "sv": "Kan försvaga warfarin (Waran). Fråga din läkare först."
+      }
+    ],
+    "source": "https://examine.com/supplements/coenzyme-q10/"
+  },
+  {
+    "id": "saffron",
+    "name": {
+      "en": "Saffron",
+      "sv": "Saffran"
+    },
+    "aliases": [
+      "affron",
+      "saffron extract",
+      "saffransextrakt"
+    ],
+    "symbol": "sparkles",
+    "goals": [
+      "stress"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "30 mg extract a day",
+      "sv": "30 mg extrakt per dag"
+    },
+    "amount": {
+      "en": "30 mg",
+      "sv": "30 mg"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Small trials show better mood and less anxiety. Not a replacement for treatment.",
+      "sv": "Små studier visar bättre humör och mindre oro. Ersätter inte behandling."
+    },
+    "timingNote": {
+      "en": "With a meal.",
+      "sv": "Till en måltid."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Avoid when pregnant.",
+        "sv": "Undvik vid graviditet."
+      },
+      {
+        "en": "Ask a doctor first if you take antidepressants.",
+        "sv": "Fråga läkare först om du tar antidepressiva."
+      }
+    ],
+    "source": "https://examine.com/supplements/saffron/"
+  },
+  {
+    "id": "taurine",
+    "name": {
+      "en": "Taurine",
+      "sv": "Taurin"
+    },
+    "aliases": [
+      "l-taurine",
+      "taurin"
+    ],
+    "symbol": "waveform.path.ecg",
+    "goals": [
+      "endurance"
+    ],
+    "evidence": "limited",
+    "dose": {
+      "en": "1–3 g",
+      "sv": "1–3 g"
+    },
+    "amount": {
+      "en": "2 g",
+      "sv": "2 g"
+    },
+    "timing": "preWorkout",
+    "benefit": {
+      "en": "May help endurance a little. The evidence is thin.",
+      "sv": "Kan hjälpa uthålligheten lite. Underlaget är tunt."
+    },
+    "timingNote": {
+      "en": "1–2 hours before training.",
+      "sv": "1–2 timmar före träning."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [],
+    "source": "https://examine.com/supplements/taurine/"
+  },
+  {
+    "id": "ginger",
+    "name": {
+      "en": "Ginger",
+      "sv": "Ingefära"
+    },
+    "aliases": [
+      "ginger extract",
+      "ingefärsextrakt",
+      "ginger shot",
+      "ingefärsshot"
+    ],
+    "symbol": "leaf.fill",
+    "goals": [
+      "gut"
+    ],
+    "evidence": "moderate",
+    "dose": {
+      "en": "1–1.5 g a day",
+      "sv": "1–1,5 g per dag"
+    },
+    "amount": {
+      "en": "1 g",
+      "sv": "1 g"
+    },
+    "timing": "withMeal",
+    "benefit": {
+      "en": "Eases nausea. May also take the edge off muscle soreness.",
+      "sv": "Lindrar illamående. Kan också minska träningsvärk något."
+    },
+    "timingNote": {
+      "en": "With a meal.",
+      "sv": "Till en måltid."
+    },
+    "pairsWith": [],
+    "separateFrom": [],
+    "cautions": [
+      {
+        "en": "Ask a doctor first if you take blood thinners.",
+        "sv": "Fråga läkare först om du tar blodförtunnande."
+      }
+    ],
+    "source": "https://examine.com/supplements/ginger/"
+  }
+]
