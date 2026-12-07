@@ -34,14 +34,16 @@ struct HealthFactsSheet: View {
                     }
 
                     section("Pregnant or breastfeeding") {
-                        GlassSegmentedControl(
-                            options: HealthFacts.Pregnancy.allCases,
-                            selected: Binding(
-                                get: { facts.pregnancy ?? .no },
-                                set: { choice in change { $0.pregnancy = choice } }
-                            ),
-                            label: { LocalizedStringKey($0.title) }
-                        )
+                        VStack(spacing: 0) {
+                            ForEach(HealthFacts.Pregnancy.allCases) { choice in
+                                pregnancyRow(choice)
+                                if choice != HealthFacts.Pregnancy.allCases.last {
+                                    Divider().overlay(AppColor.glassBorder)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, Spacing.lg)
+                        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
                     }
 
                     section("Medicines and conditions") {
@@ -77,6 +79,34 @@ struct HealthFactsSheet: View {
                 }
             }
         }
+    }
+
+    /// One answer per row: "Trying to conceive" and "Breastfeeding" don't
+    /// fit a four-way segmented control without shrinking.
+    private func pregnancyRow(_ choice: HealthFacts.Pregnancy) -> some View {
+        let isSelected = (facts.pregnancy ?? .no) == choice
+        return Button {
+            change { $0.pregnancy = choice }
+        } label: {
+            HStack {
+                Text(choice.title)
+                    .font(AppFont.body)
+                    .foregroundStyle(AppColor.textPrimary)
+                Spacer(minLength: Spacing.sm)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(AppFont.scaled(16, weight: .semibold))
+                        .foregroundStyle(AppColor.accentPrimary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .padding(.vertical, Spacing.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("healthFactsPregnancy-\(choice.rawValue)")
     }
 
     private func flagRow(_ flag: HealthFacts.Flag) -> some View {

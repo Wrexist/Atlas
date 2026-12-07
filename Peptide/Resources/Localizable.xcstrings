@@ -62624,16 +62624,6 @@
         }
       }
     },
-    "Trying": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Försöker"
-          }
-        }
-      }
-    },
     "Vegan": {
       "localizations": {
         "sv": {
@@ -62816,10 +62806,40 @@
     },
     "%lld medicines or conditions": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld medicine or condition"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld medicines or conditions"
+                }
+              }
+            }
+          }
+        },
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mediciner eller sjukdomar"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld medicin eller sjukdom"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mediciner eller sjukdomar"
+                }
+              }
+            }
           }
         }
       }
@@ -62850,6 +62870,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utifrån träning, kost, sömn och dagsljus på sistone."
+          }
+        }
+      }
+    },
+    "Trying to conceive": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Försöker bli gravid"
           }
         }
       }

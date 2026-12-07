@@ -28,7 +28,7 @@ struct HealthFacts: Codable, Equatable, Sendable {
         var title: String {
             switch self {
             case .no:            String(localized: "No", comment: "Pregnancy choice")
-            case .planning:      String(localized: "Trying", comment: "Pregnancy choice: trying to conceive")
+            case .planning:      String(localized: "Trying to conceive", comment: "Pregnancy choice")
             case .pregnant:      String(localized: "Pregnant", comment: "Pregnancy choice")
             case .breastfeeding: String(localized: "Breastfeeding", comment: "Pregnancy choice")
             }
