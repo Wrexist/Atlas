@@ -27,7 +27,10 @@ struct HomeStickyHeader: View {
             // without a hard pop-in.
             .offset(y: (1 - progress) * 6)
             .opacity(progress)
-            .accessibilityHidden(progress < 0.5)
+            // Only a fully shown title is an element: mid-fade it was
+            // half-transparent ink, which failed contrast, and the large
+            // greeting it duplicates is still on screen.
+            .accessibilityHidden(progress < 1)
             .accessibilityAddTraits(.isHeader)
     }
 
