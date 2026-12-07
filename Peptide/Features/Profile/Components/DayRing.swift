@@ -19,7 +19,7 @@ struct DayRing<Center: View>: View {
             Circle()
                 .stroke(AppColor.track, lineWidth: Self.lineWidth)
                 .padding(Self.lineWidth / 2)
-            ForEach(day.arcs.filter { $0.kind != .pause }) { arc in
+            ForEach(day.arcs) { arc in
                 RingArc(start: Self.turns(arc.start), length: drawn ? Self.turns(arc.length) : 0)
                     .stroke(arc.kind.color, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .butt))
                     .padding(Self.lineWidth / 2)
@@ -28,7 +28,7 @@ struct DayRing<Center: View>: View {
             HourMarks()
                 .padding(Self.lineWidth + Spacing.sm)
             if let now {
-                NowDot(turns: Self.turns(now))
+                NowMark(turns: Self.turns(now), length: Self.lineWidth + Spacing.xs)
                     .padding(Self.lineWidth / 2)
             }
             center()
@@ -108,19 +108,21 @@ private struct HourMarks: View {
     }
 }
 
-/// Where the clock is now, on the ring itself.
-private struct NowDot: View {
+/// Where the clock is now: a short hand across the ring, like a watch
+/// face's, so it reads as a time and not as a handle.
+private struct NowMark: View {
     let turns: Double
+    let length: CGFloat
 
     var body: some View {
         GeometryReader { proxy in
             let radius = min(proxy.size.width, proxy.size.height) / 2
-            let angle = turns * 2 * .pi - .pi / 2
-            Circle()
+            Capsule()
                 .fill(AppColor.textPrimary)
-                .frame(width: 10, height: 10)
-                .overlay { Circle().stroke(AppColor.background, lineWidth: 2) }
-                .position(x: proxy.size.width / 2 + radius * CGFloat(cos(angle)), y: proxy.size.height / 2 + radius * CGFloat(sin(angle)))
+                .frame(width: 3, height: length)
+                .offset(y: -radius)
+                .rotationEffect(.radians(turns * 2 * .pi))
+                .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .accessibilityHidden(true)
     }
@@ -135,14 +137,7 @@ struct DayRingLegend: View {
             item(.sleep, "Sleep")
             if day.arcs.contains(where: { $0.kind.isWork }) { item(.work, "Work") }
             if day.arcs.contains(where: { $0.kind.isCommute }) { item(.commuteIn, "Travel") }
-            if day.arc(.pause) != nil {
-                HStack(spacing: Spacing.xs) {
-                    Circle()
-                        .strokeBorder(AppColor.textTertiary, lineWidth: 1.5)
-                        .frame(width: 8, height: 8)
-                    Text("Break")
-                }
-            }
+            if day.arc(.pause) != nil { item(.pause, "Break") }
         }
         .font(AppFont.footnote)
         .foregroundStyle(AppColor.textSecondary)
@@ -165,7 +160,7 @@ extension DayRingEngine.Kind {
         case .sleep: AppColor.sleepCore
         case .nightShift, .work, .workAfterBreak: AppColor.accentPrimary
         case .nightCommute, .commuteIn, .commuteOut: AppColor.accentPrimary.opacity(0.4)
-        case .pause: .clear
+        case .pause: AppColor.textTertiary.opacity(0.55)
         }
     }
 }

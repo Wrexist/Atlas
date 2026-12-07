@@ -29,9 +29,10 @@ struct WorkDayRow: View {
                 }
                 Spacer(minLength: Spacing.xs)
                 if hasTimeToCheck {
-                    Text("New time to check")
-                        .font(AppFont.caption2)
+                    Label("New time to check", systemImage: "sparkles")
+                        .font(AppFont.footnote.weight(.semibold))
                         .foregroundStyle(AppColor.accentPrimary)
+                        .fixedSize()
                 }
                 Image(systemName: "chevron.right")
                     .font(AppFont.scaled(11, weight: .semibold))

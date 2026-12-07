@@ -37,10 +37,22 @@ private struct DayColumn: View {
     let isSelected: Bool
     let onTap: () -> Void
 
+    /// Today keeps the accent on its date wherever the selection is.
+    private var dayInk: Color {
+        if Calendar.current.isDateInToday(entry.date) { return AppColor.accentPrimary }
+        return isSelected ? AppColor.textPrimary : AppColor.textSecondary
+    }
+
+    /// The same short weekday names as the rest of the app.
+    static func weekdayName(_ date: Date) -> String {
+        let value = Calendar.current.component(.weekday, from: date)
+        return Weekday.allCases.first { $0.calendarWeekdayValue == value }?.shortName ?? ""
+    }
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: Spacing.xs) {
-                Text(verbatim: entry.date.formatted(.dateTime.weekday(.abbreviated)).localizedCapitalized)
+                Text(verbatim: Self.weekdayName(entry.date))
                     .font(AppFont.caption2)
                     .foregroundStyle(isSelected ? AppColor.textPrimary : AppColor.textTertiary)
                 DayBar(day: entry.day)
@@ -48,7 +60,7 @@ private struct DayColumn: View {
                 Text(verbatim: entry.date.formatted(.dateTime.day()))
                     .font(AppFont.chipText)
                     .monospacedDigit()
-                    .foregroundStyle(isSelected ? AppColor.textPrimary : AppColor.textSecondary)
+                    .foregroundStyle(dayInk)
                 Circle()
                     .fill(entry.isChanged ? AppColor.accentPrimary : .clear)
                     .frame(width: 4, height: 4)

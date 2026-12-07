@@ -98,7 +98,7 @@ struct WorkScheduleView: View {
                 }
                 .frame(maxWidth: 200)
                 .accessibilityHidden(true)
-                VStack(spacing: Spacing.xs) {
+                VStack(spacing: Spacing.sm) {
                     Text("Add your work and sleep")
                         .font(AppFont.title3)
                         .foregroundStyle(AppColor.textPrimary)
@@ -685,7 +685,9 @@ private struct ShiftRow: View {
     }
 }
 
-/// An icon, a title, a line on what it does, and a row of chips.
+/// An icon, a title, a line on what it does, and the picked value as a
+/// menu at the end of the row: one line per setting instead of a wall of
+/// chips.
 private struct ChoiceRow: View {
     let icon: String
     let title: LocalizedStringKey
@@ -696,33 +698,51 @@ private struct ChoiceRow: View {
     let onPick: (Int) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                Image(systemName: icon)
-                    .font(AppFont.scaled(13))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .frame(width: settingsIconColumnWidth)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(title)
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text(caption)
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        HStack(alignment: .center, spacing: Spacing.md) {
+            Image(systemName: icon)
+                .font(AppFont.scaled(13))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: settingsIconColumnWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title)
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(caption)
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            FlowLayout(spacing: Spacing.chipSpacing) {
-                ForEach(choices, id: \.self) { value in
-                    GlassChip(label(value), isSelected: selected == value) {
-                        Haptics.selection()
-                        onPick(value)
+            Spacer(minLength: Spacing.sm)
+            Menu {
+                Picker(selection: Binding(get: { selected }, set: { value in
+                    Haptics.selection()
+                    onPick(value)
+                })) {
+                    ForEach(choices, id: \.self) { value in
+                        Text(label(value)).tag(value)
                     }
+                } label: {
+                    Text(title)
                 }
+            } label: {
+                HStack(spacing: Spacing.xs) {
+                    Text(label(selected))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.textPrimary)
+                .padding(.horizontal, Spacing.md)
+                .frame(minHeight: Spacing.minimumHitTarget)
+                .glassControl(.capsule)
             }
-            .padding(.leading, settingsIconColumnWidth + Spacing.md)
+            .appAnimation(AppAnimation.springSnappy, value: selected)
         }
+        .frame(minHeight: Spacing.minimumHitTarget)
     }
 }
 
