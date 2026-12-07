@@ -44,9 +44,9 @@ struct ShiftEditorSheet: View {
                     presets
                     GlassCard {
                         VStack(alignment: .leading, spacing: Spacing.md) {
-                            timeRow("Starts", icon: "sunrise.fill", minute: $shift.start)
+                            timeRow("Starts", icon: "play.circle.fill", minute: $shift.start)
                             Divider().overlay(AppColor.glassBorder)
-                            timeRow("Ends", icon: "sunset.fill", minute: $shift.end)
+                            timeRow("Ends", icon: "stop.circle.fill", minute: $shift.end)
                             if shift.isOvernight {
                                 Text("Ends the next morning.")
                                     .font(AppFont.caption2)
@@ -81,7 +81,7 @@ struct ShiftEditorSheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickInitial)
-        .liquidGlassPresentation(detents: [.medium, .large])
+        .liquidGlassPresentation(detents: [.large])
     }
 
     /// Common shifts, one tap to fill the times and break.
