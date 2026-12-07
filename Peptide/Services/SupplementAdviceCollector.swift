@@ -26,8 +26,9 @@ enum SupplementAdviceCollector {
 
         let health = HealthKitService.shared
         signals.averageSleepHours = await health.averageSleepHours(days: windowDays)
+        // One extra day, so the window still spans windowDays once today is left out.
         signals.averageDaylightMinutes = HealthKitService.averageOfCompletedDays(
-            await health.dailyDaylightMinutes(days: windowDays), startOfToday: today
+            await health.dailyDaylightMinutes(days: windowDays + 1), startOfToday: today
         )
         return signals
     }
