@@ -126,10 +126,20 @@ struct BiomarkerTile: View {
         .foregroundStyle(AppColor.textSecondary)
     }
 
+    /// Never capped: a part longer than the card is wide (Swedish, large
+    /// text) wraps to a third line instead of being cut off.
     private func footerLine(_ text: String) -> some View {
-        // Small cards pair up: both footers keep two lines so the two
-        // trend lines above them sit on one level.
-        Text(text).lineLimit(2, reservesSpace: size == .small)
+        // Small cards pair up: both footers keep at least two lines so the
+        // two trend lines above them sit on one level.
+        ZStack(alignment: .topLeading) {
+            if size == .small {
+                Text(verbatim: " \n ")
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// An empty card names the next step, not the missing data: "No
