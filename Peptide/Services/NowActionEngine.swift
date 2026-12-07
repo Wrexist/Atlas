@@ -111,6 +111,9 @@ enum NowActionEngine {
         var nextRoutine: Routine?
         /// Why today's workout should be short and light; nil for a usual day.
         var lighterDay: LighterDayEngine.Reason?
+        /// Until which minute today the open fast runs toward its target;
+        /// meals before it and the protein row wait. Nil without a fast.
+        var fastUntilMinute: Int?
         /// Nil without a protein target.
         var proteinRemainingG: Int?
         /// When the protein row comes due: the usual afternoon snack, else
@@ -221,6 +224,8 @@ enum NowActionEngine {
                 ? breakfastMinute
                 : input.mealMinutes[meal] ?? defaultMealMinute(meal)
             guard now < windowEnd(meal, planned: planned) else { continue }
+            // A fast the user is running isn't broken by a nudge to eat.
+            if let until = input.fastUntilMinute, planned < until { continue }
             mealsLeft += 1
             if meal == .lunch, now >= max(eatNowMinute, planned + windowGraceMinutes) {
                 add(.eatNow(box: input.box), planned: nil, dueFrom: 0, sortMinute: -1)
@@ -275,7 +280,8 @@ enum NowActionEngine {
             add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: .max)
         }
 
-        if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
+        if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart,
+           now >= input.fastUntilMinute ?? 0 {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
             add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
         }
