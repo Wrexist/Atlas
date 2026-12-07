@@ -62229,6 +62229,16 @@
           }
         }
       }
+    },
+    "Changing the dose replaces the amounts read from the label.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar du dosen ersätts mängderna som lästes från etiketten."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

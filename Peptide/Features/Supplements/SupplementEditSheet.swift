@@ -60,6 +60,10 @@ struct SupplementEditSheet: View {
             ?? (trimmedName == supplement.name ? SupplementCatalog.entry(for: supplement) : nil)
     }
 
+    private var hasScannedAmounts: Bool {
+        !(supplement.ingredients ?? []).isEmpty
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -70,6 +74,12 @@ struct SupplementEditSheet: View {
                             .submitLabel(.done)
                         GlassTextField(placeholder: "Dose (optional)", text: $dose, icon: nil)
                             .submitLabel(.done)
+                        if hasScannedAmounts {
+                            Text("Changing the dose replaces the amounts read from the label.")
+                                .font(AppFont.caption2)
+                                .foregroundStyle(AppColor.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     if let entry = catalogEntry {
                         infoLink(entry)
@@ -307,6 +317,10 @@ struct SupplementEditSheet: View {
         var updated = supplement
         updated.name = trimmedName
         updated.dose = dose.trimmingCharacters(in: .whitespacesAndNewlines)
+        if updated.dose != supplement.dose {
+            updated.ingredients = nil
+            updated.servingsPerDay = nil
+        }
         updated.minuteOfDay = minuteOfDay
         updated.moment = moment
         updated.reminderEnabled = minuteOfDay != nil && reminderEnabled
