@@ -89,4 +89,26 @@ enum MicronutrientEngine {
     static func dailyIntakes(_ entries: [MealEntry]) -> [Intake] {
         Nutrient.allCases.map { intake(of: $0, in: entries) }
     }
+
+    /// Fewest complete days before a weekly average says anything.
+    static let minCompleteDays = 3
+    /// Average below this share of the reference reads as a gap.
+    static let lowShare = 0.7
+
+    /// Nutrients the user is short of across `days` (one array of meals
+    /// per day). Only days where every food states the nutrient count, so
+    /// foods without micronutrient data never read as a deficit. Sodium is
+    /// a ceiling, never a gap.
+    static func weeklyGaps(_ days: [[MealEntry]]) -> Set<Nutrient> {
+        Set(Nutrient.allCases.filter { nutrient in
+            guard !nutrient.isLimit else { return false }
+            let totals = days.compactMap { meals -> Double? in
+                let intake = intake(of: nutrient, in: meals)
+                return intake.missing == 0 ? intake.total : nil
+            }
+            guard totals.count >= minCompleteDays else { return false }
+            let average = totals.reduce(0, +) / Double(totals.count)
+            return average < nutrient.dailyReference * lowShare
+        })
+    }
 }

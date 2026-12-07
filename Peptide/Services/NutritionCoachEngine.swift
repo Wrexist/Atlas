@@ -20,12 +20,18 @@ enum NutritionCoachEngine {
         /// Last minus first weigh-in within `weightWindowDays`.
         let weightChangeKg: Double?
         let weightSpanDays: Int?
+        /// The adaptive targets' own estimate: maintenance calories and the
+        /// smoothed weight trend, so the coach and the rings agree.
+        var expenditure: AdaptiveTDEEEngine.Estimate?
+        /// The planned phase (lose, maintain, gain) and its weekly rate.
+        var phase: DietPhase?
     }
 
     static let weightWindowDays = 14
 
     static func summary(
         of profile: UserProfile,
+        expenditure: AdaptiveTDEEEngine.Estimate? = nil,
         days: Int = 7,
         now: Date = Date(),
         calendar: Calendar = .current
@@ -69,7 +75,9 @@ enum NutritionCoachEngine {
             averageFatG: average(\.fatG),
             proteinDaysHit: proteinDaysHit,
             weightChangeKg: weightTrend?.change,
-            weightSpanDays: weightTrend?.span
+            weightSpanDays: weightTrend?.span,
+            expenditure: expenditure,
+            phase: profile.dietPhase
         )
     }
 
@@ -94,12 +102,33 @@ enum NutritionCoachEngine {
         if let targets = summary.targets, summary.loggedDays > 0 {
             lines.append("Protein target (\(targets.proteinG) g) reached on \(summary.proteinDaysHit) of \(summary.loggedDays) logged days.")
         }
-        if let change = summary.weightChangeKg, let span = summary.weightSpanDays {
-            lines.append("Weight trend: \(formattedWeightChange(change, unit: unit)) over \(span) days.")
+        if let phase = summary.phase {
+            lines.append(phaseLine(phase))
+        }
+        if let estimate = summary.expenditure {
+            lines.append(estimate.source == .adaptive
+                ? "Estimated maintenance: \(estimate.kcal) kcal a day, measured from \(estimate.intakeDays) logged days and the weight trend. The targets above follow it."
+                : "Estimated maintenance: \(estimate.kcal) kcal a day, from the body-stats formula (not enough logs yet to measure it).")
+        }
+        if let perWeek = summary.expenditure?.weightChangeKgPerWeek {
+            // The same smoothed, outlier-clamped trend the adaptive targets use;
+            // two raw weigh-ins swing with water and would contradict them.
+            lines.append("Weight trend: \(formattedWeightChange(perWeek, unit: unit)) a week (smoothed over \(AdaptiveTDEEEngine.windowDays) days).")
+        } else if let change = summary.weightChangeKg, let span = summary.weightSpanDays {
+            lines.append("Weight trend: \(formattedWeightChange(change, unit: unit)) over \(span) days (first to last weigh-in, unsmoothed).")
         } else {
             lines.append("Weight trend: not enough weigh-ins in the last \(weightWindowDays) days.")
         }
         return lines.joined(separator: "\n")
+    }
+
+    private static func phaseLine(_ phase: DietPhase) -> String {
+        let rate = (phase.weeklyFraction * 100).formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX")))
+        switch phase.direction {
+        case .lose:     return "Plan: lose weight at \(rate)% of body weight a week."
+        case .gain:     return "Plan: gain weight at \(rate)% of body weight a week."
+        case .maintain: return "Plan: maintain weight."
+        }
     }
 
     static func formattedWeightChange(_ kg: Double, unit: MeasurementUnit) -> String {

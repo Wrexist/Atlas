@@ -76,7 +76,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("Daily targets: 2000 kcal, protein 150 g"))
         XCTAssertTrue(brief.contains("Days with food logged: 3 of 7."))
         XCTAssertTrue(brief.contains("Protein target (150 g) reached on 2 of 3 logged days."))
-        XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days."))
+        XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days"))
         XCTAssertFalse(brief.contains("Meal"), "Meal names never leave the device")
     }
 
@@ -87,6 +87,34 @@ final class NutritionCoachEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("Daily targets: not set."))
         XCTAssertTrue(brief.contains("no meals logged"))
         XCTAssertTrue(brief.contains("not enough weigh-ins"))
+    }
+
+    func test_brief_withAdaptiveEstimate_usesItsSmoothedTrend() {
+        var summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
+        summary.expenditure = AdaptiveTDEEEngine.Estimate(
+            kcal: 2450, source: .adaptive, intakeDays: 24, weightChangeKgPerWeek: -0.3
+        )
+        let brief = NutritionCoachEngine.brief(summary, unit: .metric)
+        XCTAssertTrue(brief.contains("Estimated maintenance: 2450 kcal"), brief)
+        XCTAssertTrue(brief.contains("Weight trend: -0.3 kg a week"), brief)
+        XCTAssertFalse(brief.contains("over 10 days"), "The raw weigh-in change would contradict the smoothed trend")
+    }
+
+    func test_brief_withFormulaEstimate_keepsRawTrendAndSaysItsAFormula() {
+        var summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
+        summary.expenditure = AdaptiveTDEEEngine.Estimate(
+            kcal: 2300, source: .formula, intakeDays: 0, weightChangeKgPerWeek: nil
+        )
+        let brief = NutritionCoachEngine.brief(summary, unit: .metric)
+        XCTAssertTrue(brief.contains("formula"), brief)
+        XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days"), brief)
+    }
+
+    func test_brief_statesThePlannedPhase() {
+        var summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
+        summary.phase = DietPhase(direction: .lose, weeklyBasisPoints: 50, updatedAt: now)
+        let brief = NutritionCoachEngine.brief(summary, unit: .metric)
+        XCTAssertTrue(brief.contains("Plan: lose weight at 0.5% of body weight a week."), brief)
     }
 
     func test_formattedWeightChange_convertsForImperial() {

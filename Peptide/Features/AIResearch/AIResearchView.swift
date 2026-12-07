@@ -229,7 +229,7 @@ struct AIResearchView: View {
     private var emptyStateMessage: LocalizedStringKey {
         switch brief?.topic {
         case .nutrition:
-            "The coach sees your targets, average intake, protein days and weight trend from the last 7 days — not your individual meals."
+            "The coach sees your targets and plan, average intake and protein days from the last 7 days, and your weight trend and estimated maintenance — not your individual meals."
         case .biology:
             "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
         case nil:

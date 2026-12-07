@@ -11859,12 +11859,12 @@
         }
       }
     },
-    "The coach sees your targets, average intake, protein days and weight trend from the last 7 days — not your individual meals.": {
+    "The coach sees your targets and plan, average intake and protein days from the last 7 days, and your weight trend and estimated maintenance — not your individual meals.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coachen ser dina mål, ditt genomsnittliga intag, proteindagar och vikttrend från de senaste 7 dagarna, inte dina enskilda måltider."
+            "value": "Coachen ser dina mål och din plan, ditt genomsnittliga intag och proteindagar från de senaste 7 dagarna, samt din vikttrend och beräknade underhållsnivå, inte dina enskilda måltider."
           }
         }
       }

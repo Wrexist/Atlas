@@ -233,7 +233,7 @@ struct MealsContainerView: View {
     private var coachBrief: AIResearchService.Brief {
         let profile = dataStore.profile
         let text = NutritionCoachEngine.brief(
-            NutritionCoachEngine.summary(of: profile),
+            NutritionCoachEngine.summary(of: profile, expenditure: dataStore.expenditureEstimate()),
             unit: profile.bodyMetrics.unit
         )
         return AIResearchService.Brief(topic: .nutrition, text: text)

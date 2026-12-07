@@ -66,15 +66,25 @@ enum RecipeLibraryEngine {
     enum Micro: String, CaseIterable, Sendable {
         case potassium, iron, calcium, vitaminD, vitaminB12
 
-        /// Nordic Nutrition Recommendations 2023 adult reference intake.
-        var dailyReference: Double {
+        /// The Meals card's nutrient, so a recipe's "rich in" and the
+        /// day's card measure against one reference table.
+        var nutrient: MicronutrientEngine.Nutrient {
             switch self {
-            case .potassium:  3500
-            case .iron:       15
-            case .calcium:    950
-            case .vitaminD:   10
-            case .vitaminB12: 4
+            case .potassium:  .potassium
+            case .iron:       .iron
+            case .calcium:    .calcium
+            case .vitaminD:   .vitaminD
+            case .vitaminB12: .vitaminB12
             }
+        }
+
+        var dailyReference: Double { nutrient.dailyReference }
+
+        /// The recipe micronutrient for a gap on the Meals card; nil for
+        /// sodium, which no recipe should add.
+        init?(_ nutrient: MicronutrientEngine.Nutrient) {
+            guard let micro = Self.allCases.first(where: { $0.nutrient == nutrient }) else { return nil }
+            self = micro
         }
 
         func amount(in micros: LibraryRecipe.Micros) -> Double {
