@@ -98,6 +98,14 @@ final class SupplementPlanEngineTests: XCTestCase {
         XCTAssertEqual(clashes.first?.hours, 2)
     }
 
+    func test_clashes_countAcrossMidnight() {
+        let nightShift = SupplementPlanEngine.Times(breakfast: 30, lunch: 12 * 60, dinner: 23 * 60 + 30, workout: 17 * 60)
+        let clashes = SupplementPlanEngine.clashes(
+            [supplement("iron", moment: .fasted), supplement("calcium", moment: .dinner)], times: nightShift
+        )
+        XCTAssertEqual(clashes.count, 1)
+    }
+
     func test_clashes_ironFastedAndCalciumWithDinner_isNone() {
         let clashes = SupplementPlanEngine.clashes(
             [supplement("iron", moment: .fasted), supplement("calcium", moment: .dinner)], times: times

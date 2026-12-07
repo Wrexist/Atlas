@@ -49,10 +49,10 @@ enum DailyReminderScheduler {
         let calendar = Calendar.current
         await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
-        // A supplement taken "with lunch" rings at today's lunch time.
-        let supplements = SupplementPlanEngine.resolvingTimes(
-            profile.supplements, times: SupplementPlanEngine.Times(settings: settings)
-        )
+        // A supplement taken "with lunch" rings at today's lunch time, and
+        // the saved time follows so the list and Today show and sort by it.
+        dataStore.storeResolvedSupplementTimes(SupplementPlanEngine.Times(settings: settings))
+        let supplements = dataStore.profile.supplements
         let supplementReminders = SupplementEngine.reminderPlan(
             supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
             work: profile.workSchedule

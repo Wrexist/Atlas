@@ -112,7 +112,7 @@ enum SupplementPlanEngine {
             let fits = { (moment: SupplementMoment) -> Bool in
                 placed.allSatisfy { other in
                     guard let hours = separationHours(item.entry, other.entry) else { return true }
-                    return abs(times.minute(of: moment) - times.minute(of: other.moment)) >= hours * 60
+                    return LearnedTimeEngine.distance(times.minute(of: moment), times.minute(of: other.moment)) >= hours * 60
                 }
             }
             let partnerMoments = placed.filter { pairs(item.entry, $0.entry) }.map(\.moment)
@@ -191,7 +191,7 @@ enum SupplementPlanEngine {
                 guard let secondMinute = minute(of: second, times: times),
                       let secondEntry = SupplementCatalog.entry(for: second),
                       let rule = separation(firstEntry, secondEntry),
-                      abs(firstMinute - secondMinute) < rule.hours * 60
+                      LearnedTimeEngine.distance(firstMinute, secondMinute) < rule.hours * 60
                 else { continue }
                 clashes.append(Clash(first: first, second: second, hours: rule.hours, why: rule.why))
             }
