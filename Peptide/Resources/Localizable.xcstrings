@@ -61849,6 +61849,166 @@
           }
         }
       }
+    },
+    "on an empty stomach": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "på fastande mage"
+          }
+        }
+      }
+    },
+    "with breakfast": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "till frukost"
+          }
+        }
+      }
+    },
+    "with lunch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "till lunch"
+          }
+        }
+      }
+    },
+    "before training": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "före träning"
+          }
+        }
+      }
+    },
+    "with dinner": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "till middag"
+          }
+        }
+      }
+    },
+    "before bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "före sänggåendet"
+          }
+        }
+      }
+    },
+    "Supplements %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillskott %@"
+          }
+        }
+      }
+    },
+    "Place them on your day: what to take fasted, with which meal and before bed.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placera dem på dagen: vad du tar fastande, till vilken måltid och före sänggåendet."
+          }
+        }
+      }
+    },
+    "Not placed yet: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ännu utan tid: %@"
+          }
+        }
+      }
+    },
+    "Keep %@ and %@ %lld h apart": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta %@ och %@ med %lld h mellanrum"
+          }
+        }
+      }
+    },
+    "%@ and %@ go well together": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ och %@ passar bra ihop"
+          }
+        }
+      }
+    },
+    "Use the suggested times": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd de föreslagna tiderna"
+          }
+        }
+      }
+    },
+    "Moves each supplement to the moment that suits it, apart from those that shouldn't be taken together": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttar varje tillskott till den tid som passar det, och håller isär dem som inte ska tas samtidigt"
+          }
+        }
+      }
+    },
+    "When do you take it?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När tar du det?"
+          }
+        }
+      }
+    },
+    "Pick when you take it to get a reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj när du tar det för att få en påminnelse."
+          }
+        }
+      }
+    },
+    "Recommended for this supplement": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rekommenderas för det här tillskottet"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

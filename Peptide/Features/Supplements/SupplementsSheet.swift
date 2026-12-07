@@ -9,6 +9,7 @@ struct SupplementsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State private var editing: EditTarget?
+    @State private var times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
 
     private struct EditTarget: Identifiable {
         let supplement: Supplement
@@ -36,6 +37,9 @@ struct SupplementsSheet: View {
                         .foregroundStyle(AppColor.textSecondary)
 
                     if !supplements.isEmpty {
+                        SupplementDayPlanCard(supplements: supplements, times: times) { planned in
+                            AppAnimation.with(AppAnimation.springSnappy) { dataStore.saveSupplements(planned) }
+                        }
                         VStack(spacing: Spacing.md) {
                             ForEach(supplements) { supplement in
                                 card(supplement)
@@ -53,6 +57,11 @@ struct SupplementsSheet: View {
                 .appAnimation(AppAnimation.springSnappy, value: supplements)
             }
             .background(AppColor.background.ignoresSafeArea())
+            .task {
+                times = SupplementPlanEngine.Times(
+                    settings: .load(training: dataStore.profile.trainingPreferences)
+                )
+            }
             .navigationTitle("Supplements")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -64,6 +73,7 @@ struct SupplementsSheet: View {
                 SupplementEditSheet(
                     supplement: target.supplement,
                     isNew: target.isNew,
+                    times: times,
                     onSave: { dataStore.saveSupplement($0) },
                     onDelete: { id in
                         AppAnimation.with(AppAnimation.springSnappy) { dataStore.deleteSupplement(id: id) }
