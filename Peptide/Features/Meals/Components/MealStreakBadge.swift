@@ -14,6 +14,8 @@ struct MealStreakBadge: View {
     let bestStreak: Int
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The diary's food-picture size, so the two columns line up.
+    @ScaledMetric(relativeTo: .body) private var tileSize: CGFloat = 44
     @State private var pulseTrigger: Int = 0
 
     /// Streak lengths that warrant the bigger celebration — first
@@ -38,16 +40,15 @@ struct MealStreakBadge: View {
     }
 
     private var content: some View {
-        HStack(spacing: Spacing.sm) {
+        HStack(spacing: Spacing.md) {
             flameIcon
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
                 headlineRow
                 subtitleRow
             }
+            Spacer(minLength: 0)
         }
-        .padding(.leading, Spacing.md)
-        .padding(.trailing, Spacing.lg)
-        .padding(.vertical, Spacing.sm)
+        .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .ignore)
@@ -58,6 +59,8 @@ struct MealStreakBadge: View {
         }
     }
 
+    /// The flame set in a tile like the rest of the page's icons, so it
+    /// lines up with the food pictures above instead of floating loose.
     private var flameIcon: some View {
         MilestoneArtwork(
             symbol: "flame.fill",
@@ -67,6 +70,11 @@ struct MealStreakBadge: View {
             trigger: pulseTrigger,
             playsOnArrival: false
         )
+        .frame(width: tileSize, height: tileSize)
+        .background {
+            RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+                .fill(LinearGradient(colors: [AppColor.tileTop, AppColor.tileBottom], startPoint: .top, endPoint: .bottom))
+        }
     }
 
     @ViewBuilder
@@ -79,8 +87,8 @@ struct MealStreakBadge: View {
                     .foregroundStyle(AppColor.textPrimary)
                     .contentTransition(.numericText())
                 Text("day streak")
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.textSecondary)
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
             }
         } else {
             Text("Streak paused")

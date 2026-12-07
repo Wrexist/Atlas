@@ -14,7 +14,7 @@ import SwiftUI
 struct TodaysMealsCard: View {
     let entries: [MealEntry]
     /// Name of the day being shown when it isn't today ("Yesterday",
-    /// "Mon, Sep 21"); nil keeps the "Today's meals" heading.
+    /// "Mon, Sep 21"); nil heads the card "Today".
     var dayTitle: String? = nil
     let onEdit: (MealEntry) -> Void
     let onLogAgain: (MealEntry) -> Void
@@ -60,7 +60,9 @@ struct TodaysMealsCard: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(dayTitle.map { String(localized: "Meals · \($0)") } ?? String(localized: "Today's meals"))
+            // The day alone: the page is already titled Meals, so
+            // "Meals · Yesterday" said it twice.
+            Text(dayTitle ?? String(localized: "Today"))
                 .font(AppFont.sectionTitle)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -322,21 +324,11 @@ struct MealEntryRow: View {
                             .foregroundStyle(AppColor.textPrimary)
                             .fixedSize()
                     }
-                    HStack(spacing: Spacing.xs) {
-                        // The section header names the meal, so the row
-                        // keeps only how and when it was logged.
-                        Image(systemName: entry.source.icon)
-                            .font(AppFont.caption2)
-                            .foregroundStyle(AppColor.textSecondary)
-                        Text(entry.date, format: .dateTime.hour().minute())
-                            .font(AppFont.scaled(11))
-                            .monospacedDigit()
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
-                    // At large Dynamic Type sizes three chips overflow one
-                    // line; stack them rather than truncating the grams.
+                    metaLine
+                    // At large Dynamic Type sizes three read-outs overflow
+                    // one line; stack them rather than truncating the grams.
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Spacing.xs) { macroChips }
+                        HStack(spacing: Spacing.md) { macroChips }
                         VStack(alignment: .leading, spacing: Spacing.xs) { macroChips }
                     }
                 }
@@ -374,18 +366,46 @@ struct MealEntryRow: View {
         .accessibilityAction(named: Text("Delete"), onDelete)
     }
 
+    /// How much and when, after how it was logged: "3 pcs · 180 g · 12:19".
+    /// The section header names the meal.
+    private var metaLine: some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: entry.source.icon)
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textTertiary)
+            if let portion = MealPortionEngine.portion(of: entry) {
+                Text(MealPortionEngine.text(for: portion))
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textSecondary)
+                Text(verbatim: "·")
+                    .font(AppFont.scaled(11))
+                    .foregroundStyle(AppColor.textTertiary)
+            }
+            Text(entry.date, format: .dateTime.hour().minute())
+                .font(AppFont.scaled(11))
+                .monospacedDigit()
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .lineLimit(1)
+    }
+
+    /// Plain read-outs, not pills: three tinted capsules per row made a
+    /// long day a wall of colour. The glyph alone carries the macro's hue.
     @ViewBuilder
     private var macroChips: some View {
-        MacroChip.protein(entry.proteinG)
-        MacroChip.carbs(entry.carbsG)
-        MacroChip.fat(entry.fatG)
+        MacroChip.protein(entry.proteinG, style: .plain)
+        MacroChip.carbs(entry.carbsG, style: .plain)
+        MacroChip.fat(entry.fatG, style: .plain)
     }
 
     private static func accessibilityLabel(for entry: MealEntry) -> String {
         let time = entry.date.formatted(date: .omitted, time: .shortened)
-        return String(
+        let base = String(
             localized: "\(entry.name), \(entry.category.displayName) at \(time), \(entry.calories) kilocalories, \(entry.proteinG) grams protein, \(entry.carbsG) grams carbohydrate, \(entry.fatG) grams fat",
             comment: "VoiceOver readout for one meal entry in Today's meals list."
         )
+        guard let portion = MealPortionEngine.portion(of: entry) else { return base }
+        return "\(MealPortionEngine.text(for: portion)), \(base)"
     }
 }

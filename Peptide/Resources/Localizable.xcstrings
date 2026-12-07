@@ -27830,16 +27830,6 @@
         }
       }
     },
-    "Meals · %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Måltider · %@"
-          }
-        }
-      }
-    },
     "Measurement": {
       "localizations": {
         "sv": {
@@ -61206,6 +61196,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj på kroppskartan"
+          }
+        }
+      }
+    },
+    "%@ pcs · %@": {
+      "comment": "Diary row: how many pieces were eaten and their weight, e.g. 3 pcs · 180 g",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ st · %@"
           }
         }
       }
