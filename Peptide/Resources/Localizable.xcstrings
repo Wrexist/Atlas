@@ -61830,6 +61830,16 @@
         }
       }
     },
+    "Drag the ring to change times.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dra i ringen för att ändra tider."
+          }
+        }
+      }
+    },
     "%@ pcs · %@": {
       "comment": "Diary row: how many pieces were eaten and their weight, e.g. 3 pcs · 180 g",
       "localizations": {

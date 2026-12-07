@@ -40,7 +40,7 @@ permissions:
 jobs:
   screenshots:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check publish branch
         # Checked before the capture as well as in the publish job, so a
