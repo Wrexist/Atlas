@@ -61925,7 +61925,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inte placerade än: %@"
+            "value": "Ännu utan tid: %@"
           }
         }
       }
