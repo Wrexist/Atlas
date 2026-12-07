@@ -38,8 +38,3 @@ struct RoutinePause: Codable, Equatable, Sendable {
         try container.encode(updatedAt, forKey: .updatedAt)
     }
 }
-
-extension Notification.Name {
-    /// Posted after a pause is started or ended. Today shows it.
-    static let routinePauseDidChange = Notification.Name("atlas.routinePauseDidChange")
-}

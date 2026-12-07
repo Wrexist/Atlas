@@ -93,7 +93,7 @@ final class PauseEngineTests: XCTestCase {
         XCTAssertNil(PauseEngine.heldUntil(.daily, pause: pause(), now: date(10, hour: 0)))
     }
 
-    func test_deferring_everyDayRepeat_becomesOneShotPerWeekdayAfterPause() {
+    func test_deferring_everyDayRepeat_becomesOneShotOnFirstDayBack() {
         let everyday = ReminderTriggerEngine.Trigger(
             key: "everyday",
             components: DateComponents(hour: 12, minute: 30),
@@ -101,11 +101,29 @@ final class PauseEngineTests: XCTestCase {
             nextFireDate: date(8, hour: 12, minute: 30)
         )
         let deferred = PauseEngine.deferring([everyday], until: date(10, hour: 0), calendar: calendar)
-        XCTAssertEqual(deferred.count, 7)
-        XCTAssertTrue(deferred.allSatisfy { !$0.repeats && $0.nextFireDate >= date(10, hour: 0) })
+        // One in, one out: a pause never takes pending slots from doses.
+        XCTAssertEqual(deferred.count, 1)
+        XCTAssertEqual(deferred.first?.key, "everyday")
+        XCTAssertEqual(deferred.first?.repeats, false)
         XCTAssertEqual(deferred.first?.nextFireDate, date(10, hour: 12, minute: 30))
-        XCTAssertEqual(deferred.last?.nextFireDate, date(16, hour: 12, minute: 30))
-        XCTAssertEqual(Set(deferred.map(\.key)).count, 7)
+    }
+
+    func test_deferring_weekdayRepeats_neverAddTriggers() {
+        let week = (1...7).map { weekday in
+            ReminderTriggerEngine.Trigger(
+                key: "w\(weekday)",
+                components: DateComponents(hour: 7, minute: 0, weekday: weekday),
+                repeats: true,
+                nextFireDate: calendar.nextDate(
+                    after: date(7, hour: 20), matching: DateComponents(hour: 7, minute: 0, weekday: weekday),
+                    matchingPolicy: .nextTime
+                )!
+            )
+        }
+        let deferred = PauseEngine.deferring(week, until: date(21, hour: 0), calendar: calendar)
+        XCTAssertEqual(deferred.count, week.count)
+        XCTAssertTrue(deferred.allSatisfy { !$0.repeats && $0.nextFireDate >= date(21, hour: 0) })
+        XCTAssertEqual(Set(deferred.map(\.key)), Set(week.map(\.key)))
     }
 
     func test_deferring_repeatNextRingingAfterPause_staysRepeating() {
@@ -158,6 +176,15 @@ final class PauseEngineTests: XCTestCase {
         )
         XCTAssertEqual(summary.weeklyGoal, 2)
         XCTAssertEqual(summary.weekProgress, 1)
+    }
+
+    func test_minimumDay_pausedDayMetAnyway_countsAsMetNotAsDayOff() {
+        let summary = MinimumDayEngine.summary(
+            metDayKeys: [key(7), key(8)], metToday: false, now: date(9),
+            pausedDayKeys: [key(8), key(9)], calendar: calendar
+        )
+        XCTAssertEqual(summary.metThisWeek, 2)
+        XCTAssertEqual(summary.weeklyGoal, MinimumDay.weeklyGoal - 1)
     }
 
     func test_minimumDay_weekFullyPaused_goalIsNeverBelowOne() {

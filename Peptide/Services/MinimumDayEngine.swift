@@ -131,17 +131,20 @@ enum MinimumDayEngine {
         var keys = metDayKeys
         if metToday { keys.insert(todayKey) }
         let thisWeek = metDays(inWeekOf: now, metDayKeys: keys, calendar: calendar)
+        // A paused day that was met anyway counts as met, not also as a
+        // day off the goal.
+        let neutral = pausedDayKeys.subtracting(keys)
         return Summary(
             metThisWeek: thisWeek,
             total: keys.count,
             status: status(
                 keys: keys, metToday: metToday, thisWeek: thisWeek, now: now,
-                pausedDayKeys: pausedDayKeys, calendar: calendar
+                pausedDayKeys: neutral, calendar: calendar
             ),
             sinceStart: programStart.map {
                 SinceStart(count: metDays(onOrAfter: $0, metDayKeys: keys, calendar: calendar), start: $0)
             },
-            weeklyGoal: weeklyGoal(pausedDays: pausedDays(inWeekOf: now, pausedDayKeys: pausedDayKeys, calendar: calendar))
+            weeklyGoal: weeklyGoal(pausedDays: pausedDays(inWeekOf: now, pausedDayKeys: neutral, calendar: calendar))
         )
     }
 

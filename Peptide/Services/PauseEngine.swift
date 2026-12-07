@@ -8,17 +8,18 @@ import Foundation
 /// left pending rings on every match from now on, so it can't simply
 /// wait out the pause, and removing it would leave the reminder off
 /// until the next launch. So during a pause no repeat whose next ring
-/// falls inside it is kept. Each of its weekday slots becomes a dated
-/// one-shot at that slot's first ring on or after `resumeAt`, and a
-/// repeat whose next ring is already after the pause stays as it is.
-/// Every non-dose reminder therefore rings on its own through the first
-/// seven days after the pause. A one-shot weekday that has fired stays
-/// quiet until the next re-plan, the same limit `ReminderTriggerEngine`
-/// already has for a skipped day, so two more things bring the repeats
-/// back: a one-shot "the pause is over" notice on the first day back
-/// (it fires by itself, and a tap opens Atlas, which re-plans
-/// everything), and the after-midnight background refresh, which
-/// re-plans once the pause has ended.
+/// falls inside it is kept: it becomes one dated one-shot at its first
+/// ring on or after `resumeAt`, and a repeat whose next ring is already
+/// after the pause stays as it is. One trigger in, at most one out, so a
+/// pause never needs more of iOS's 64 pending slots than the plan
+/// without it: an every-day repeat fanned out into seven weekdays would
+/// crowd the dose reminders, which get whatever the others leave. A
+/// one-shot that has fired stays quiet until the next re-plan, the same
+/// limit `ReminderTriggerEngine` already has for a skipped day, so two
+/// more things bring the repeats back: a one-shot "the pause is over"
+/// notice on the first day back (it fires by itself, and a tap opens
+/// Atlas, which re-plans everything), and the after-midnight background
+/// refresh, which re-plans once the pause has ended.
 enum PauseEngine {
     static let maxDays = 14
     static let defaultDays = 3
@@ -106,11 +107,11 @@ enum PauseEngine {
     }
 
     /// `triggers` with nothing ringing before `resumeAt` (see the type's
-    /// note). A trigger whose next ring is on or after it is kept as is; a
-    /// repeat that would ring sooner becomes one dated one-shot per
-    /// weekday it covers, at that weekday's first ring on or after
-    /// `resumeAt`; an earlier one-shot moves to its weekday's first ring
-    /// after the pause. Keys stay one per weekday, soonest first.
+    /// note). A trigger whose next ring is on or after it is kept as is;
+    /// one that would ring sooner becomes a dated one-shot at its first
+    /// ring on or after `resumeAt`: an every-day repeat on the first day
+    /// back, a weekday one on that weekday. Never more triggers than came
+    /// in; soonest first.
     static func deferring(
         _ triggers: [ReminderTriggerEngine.Trigger],
         until resumeAt: Date?,
@@ -118,7 +119,7 @@ enum PauseEngine {
     ) -> [ReminderTriggerEngine.Trigger] {
         guard let resumeAt else { return triggers }
         var byKey: [String: ReminderTriggerEngine.Trigger] = [:]
-        for trigger in triggers.flatMap({ deferred($0, until: resumeAt, calendar: calendar) }) {
+        for trigger in triggers.compactMap({ deferred($0, until: resumeAt, calendar: calendar) }) {
             if let existing = byKey[trigger.key], existing.nextFireDate <= trigger.nextFireDate { continue }
             byKey[trigger.key] = trigger
         }
@@ -129,29 +130,25 @@ enum PauseEngine {
         _ trigger: ReminderTriggerEngine.Trigger,
         until resumeAt: Date,
         calendar: Calendar
-    ) -> [ReminderTriggerEngine.Trigger] {
-        guard trigger.nextFireDate < resumeAt else { return [trigger] }
+    ) -> ReminderTriggerEngine.Trigger? {
+        guard trigger.nextFireDate < resumeAt else { return trigger }
         let hour = trigger.components.hour ?? calendar.component(.hour, from: trigger.nextFireDate)
         let minute = trigger.components.minute ?? calendar.component(.minute, from: trigger.nextFireDate)
-        let weekdays: [Int]
-        if trigger.repeats {
-            weekdays = trigger.components.weekday.map { [$0] } ?? Array(1...7)
-        } else {
-            weekdays = [calendar.component(.weekday, from: trigger.nextFireDate)]
-        }
-        return weekdays.compactMap { weekday in
-            let match = DateComponents(hour: hour, minute: minute, weekday: weekday)
-            // A second back, so a ring exactly at `resumeAt` counts.
-            guard let first = calendar.nextDate(
-                after: resumeAt.addingTimeInterval(-1), matching: match, matchingPolicy: .nextTime
-            ) else { return nil }
-            return ReminderTriggerEngine.Trigger(
-                key: trigger.repeats && trigger.components.weekday == nil ? "w\(weekday)" : trigger.key,
-                components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: first),
-                repeats: false,
-                nextFireDate: first
-            )
-        }
+        // An every-day repeat has no weekday: its first ring after the pause.
+        let weekday: Int? = trigger.repeats
+            ? trigger.components.weekday
+            : calendar.component(.weekday, from: trigger.nextFireDate)
+        let match = DateComponents(hour: hour, minute: minute, weekday: weekday)
+        // A second back, so a ring exactly at `resumeAt` counts.
+        guard let first = calendar.nextDate(
+            after: resumeAt.addingTimeInterval(-1), matching: match, matchingPolicy: .nextTime
+        ) else { return nil }
+        return ReminderTriggerEngine.Trigger(
+            key: trigger.key,
+            components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: first),
+            repeats: false,
+            nextFireDate: first
+        )
     }
 
     /// When the "pause is over" notice rings: `noticeHour` on the first

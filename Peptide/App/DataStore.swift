@@ -2292,7 +2292,6 @@ final class DataStore {
         // cache version on their own.
         cacheVersion &+= 1
         save()
-        NotificationCenter.default.post(name: .routinePauseDidChange, object: nil)
         Task {
             await PauseNoticeScheduler.reconcile(pause: profile.routinePause)
             await replanPausedReminders()
