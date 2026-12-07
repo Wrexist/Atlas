@@ -881,6 +881,14 @@ final class ScreenshotTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.8)
             }
 
+            // Drag the end of the 7:00–16:00 shift round to 18:00.
+            scrollToTop()
+            if ring.waitForExistence(timeout: 3) {
+                ringPoint(ring, minute: 16 * 60).press(forDuration: 0.3, thenDragTo: ringPoint(ring, minute: 18 * 60))
+                Thread.sleep(forTimeInterval: 1.0)
+                capture(named: "\(prefix)-06b-dragged")
+            }
+
             // Demo data lives in memory only, so Today is reached by
             // stepping back rather than by a relaunch.
             let back = app.navigationBars.buttons.element(boundBy: 0)
@@ -1729,6 +1737,16 @@ final class ScreenshotTests: XCTestCase {
         let center = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: points)),
                      withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// Where `minute` sits on the work-and-sleep ring's track: the ring
+    /// is 22 pt thick, its knobs ride the middle of it.
+    private func ringPoint(_ ring: XCUIElement, minute: Int) -> XCUICoordinate {
+        let size = ring.frame.width
+        let radius = Double(size) / 2 - 11
+        let angle = Double(minute) / 1440 * 2 * .pi
+        return ring.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: radius * sin(angle), dy: -radius * cos(angle)))
     }
 
     private func scrollToTop() {

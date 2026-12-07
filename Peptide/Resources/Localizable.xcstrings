@@ -61839,6 +61839,16 @@
           }
         }
       }
+    },
+    "Drag the ring to change times.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dra i ringen för att ändra tider."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

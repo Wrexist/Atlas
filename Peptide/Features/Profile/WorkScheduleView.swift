@@ -15,6 +15,14 @@ struct WorkScheduleView: View {
     /// The day on the ring.
     @State private var selectedDay = Calendar.current.startOfDay(for: Date())
     @State private var showSetup = false
+    /// A ring knob being dragged and where it is; the ring draws the day
+    /// as if it were saved, and it is saved when the finger lifts.
+    @State private var dragging: RingDrag?
+
+    private struct RingDrag: Equatable {
+        let handle: DayRingDragEngine.Handle
+        let minute: Int
+    }
 
     /// Single days shown ahead, today included.
     static let daysAhead = 14
@@ -134,7 +142,51 @@ struct WorkScheduleView: View {
     // MARK: - The day
 
     private var ringDay: DayRingEngine.Day {
+        let shown = dragging.map { dragged(schedule, $0) } ?? schedule
+        return DayRingEngine.day(on: selectedDay, schedule: shown, calendar: .current)
+    }
+
+    private var savedDay: DayRingEngine.Day {
         DayRingEngine.day(on: selectedDay, schedule: schedule, calendar: .current)
+    }
+
+    /// `schedule` with a knob moved: the night's ends change the usual
+    /// bedtime and the sleep need; the shift's ends change that day, or
+    /// every such weekday when the day keeps to the usual week.
+    private func dragged(_ schedule: WorkSchedule, _ drag: RingDrag) -> WorkSchedule {
+        var updated = schedule
+        switch drag.handle {
+        case .bedtime:
+            updated.bedtimeMinutes = DayRingDragEngine.bedtime(at: drag.minute)
+        case .wake:
+            updated.sleepMinutes = DayRingDragEngine.sleep(wakingAt: drag.minute, bedtime: DayRingEngine.wrap(savedDay.bedtime))
+            updated.pinned.insert(.sleep)
+        case .workStart, .workEnd:
+            guard let shift = schedule.shift(on: selectedDay, calendar: .current) else { return schedule }
+            let moved = DayRingDragEngine.moving(shift, drag.handle, to: drag.minute)
+            updated = Self.applied(.work(moved), to: dragTarget, alsoOn: [], in: schedule)
+        }
+        return updated
+    }
+
+    /// What dragging the shift changes: the date when it already differs
+    /// from the usual week, else every such weekday.
+    private var dragTarget: Editing.Target {
+        let calendar = Calendar.current
+        if schedule.hasSingleDayChange(selectedDay, calendar: calendar) { return .day(selectedDay) }
+        let weekday = Weekday.allCases.first { $0.calendarWeekdayValue == calendar.component(.weekday, from: selectedDay) } ?? .monday
+        return .weekday(weekday, week: schedule.rotationWeek(of: selectedDay, calendar: calendar))
+    }
+
+    private func drag(_ handle: DayRingDragEngine.Handle, to minute: Int, isFinal: Bool) {
+        let drag = RingDrag(handle: handle, minute: minute)
+        guard isFinal else {
+            dragging = drag
+            return
+        }
+        let updated = dragged(schedule, drag)
+        dragging = nil
+        if updated != schedule { dataStore.setWorkSchedule(updated) }
     }
 
     private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
@@ -144,13 +196,21 @@ struct WorkScheduleView: View {
     private var dayCard: some View {
         GlassCard {
             VStack(spacing: Spacing.lg) {
-                DayRing(day: ringDay, now: isToday ? Self.minuteNow() : nil) { ringCenter }
+                DayRing(
+                    day: ringDay,
+                    now: isToday ? Self.minuteNow() : nil,
+                    handles: DayRingDragEngine.handles(in: dragging == nil ? ringDay : savedDay),
+                    onDrag: drag
+                ) { ringCenter }
                     .frame(maxWidth: 260)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: Self.dayTitle(selectedDay)))
                     .accessibilityValue(Self.summary(ringDay))
                     .accessibilityIdentifier("work-day-ring")
                 DayRingLegend(day: ringDay)
+                Text("Drag the ring to change times.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
                 WorkWeekStrip(entries: stripEntries, selected: $selectedDay)
                 editButtons
             }
@@ -159,9 +219,18 @@ struct WorkScheduleView: View {
         .padding(.top, Spacing.md)
     }
 
+    /// The day's name, or while the shift is dragged, which days it changes.
+    private var eyebrow: String {
+        guard let dragging, !dragging.handle.isSleep else { return Self.dayTitle(selectedDay) }
+        switch dragTarget {
+        case .weekday(let day, let week): return everyTitle(day, week: week)
+        case .day(let date): return String(localized: "Only \(Self.dayName(date))")
+        }
+    }
+
     private var ringCenter: some View {
         VStack(spacing: Spacing.xxs) {
-            Text(verbatim: Self.dayTitle(selectedDay))
+            Text(verbatim: eyebrow)
                 .font(AppFont.eyebrow)
                 .textCase(.uppercase)
                 .foregroundStyle(AppColor.textTertiary)
@@ -563,32 +632,36 @@ struct WorkScheduleView: View {
     // MARK: - Saving
 
     private func apply(_ choice: ShiftEditorSheet.Choice, to target: Editing.Target, alsoOn: Set<Weekday>) {
-        save { updated in
-            switch target {
-            case .weekday(let day, let week):
-                let shift: WorkSchedule.Shift?
-                switch choice {
-                case .work(let worked): shift = worked
-                case .off, .usual:      shift = nil
-                }
-                for weekday in alsoOn.union([day]) {
-                    updated.weekly[WorkSchedule.key(week: week, weekday: weekday.calendarWeekdayValue)] = shift
-                }
-            case .day(let date):
-                let key = DayKey.dashed(date, calendar: .current)
-                updated.extraShifts[key] = nil
-                updated.daysOff.remove(key)
-                let usual = updated.shift(on: date, calendar: .current)
-                switch choice {
-                case .work(let shift) where shift != usual:
-                    updated.extraShifts[key] = shift
-                case .off where usual != nil:
-                    updated.daysOff.insert(key)
-                case .work, .off, .usual:
-                    break
-                }
+        save { $0 = Self.applied(choice, to: target, alsoOn: alsoOn, in: $0) }
+    }
+
+    private static func applied(_ choice: ShiftEditorSheet.Choice, to target: Editing.Target, alsoOn: Set<Weekday>, in schedule: WorkSchedule) -> WorkSchedule {
+        var updated = schedule
+        switch target {
+        case .weekday(let day, let week):
+            let shift: WorkSchedule.Shift?
+            switch choice {
+            case .work(let worked): shift = worked
+            case .off, .usual:      shift = nil
+            }
+            for weekday in alsoOn.union([day]) {
+                updated.weekly[WorkSchedule.key(week: week, weekday: weekday.calendarWeekdayValue)] = shift
+            }
+        case .day(let date):
+            let key = DayKey.dashed(date, calendar: .current)
+            updated.extraShifts[key] = nil
+            updated.daysOff.remove(key)
+            let usual = updated.shift(on: date, calendar: .current)
+            switch choice {
+            case .work(let shift) where shift != usual:
+                updated.extraShifts[key] = shift
+            case .off where usual != nil:
+                updated.daysOff.insert(key)
+            case .work, .off, .usual:
+                break
             }
         }
+        return updated
     }
 
     // MARK: - Words
