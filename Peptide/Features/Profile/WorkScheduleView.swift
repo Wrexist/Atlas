@@ -176,12 +176,6 @@ struct WorkScheduleView: View {
             .monospacedDigit()
             .foregroundStyle(AppColor.textPrimary)
             .contentTransition(.numericText())
-            if let pause = ringDay.shift?.pause {
-                Text("Break \(WorkScheduleEngine.clock(pause.lowerBound))", comment: "Today row detail: when the work break starts, e.g. Break 12:00")
-                    .font(AppFont.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(AppColor.textSecondary)
-            }
             Label {
                 Text(verbatim: "\(WorkScheduleEngine.clock(ringDay.bedtime))–\(WorkScheduleEngine.clock(ringDay.wake))")
                     .monospacedDigit()
@@ -215,7 +209,7 @@ struct WorkScheduleView: View {
                 )
             }
             .accessibilityIdentifier("work-edit-weekday")
-            GlassButton(title: "Only this day", icon: "calendar", style: .secondary, fillsRow: true) {
+            GlassButton(title: "Change only this day", icon: "calendar", style: .secondary, fillsRow: true) {
                 Haptics.selection()
                 editing = Editing(
                     target: .day(selectedDay),
@@ -230,7 +224,7 @@ struct WorkScheduleView: View {
 
     private func everyLabel(_ day: Weekday, week: Int) -> LocalizedStringKey {
         let name = Calendar.current.weekdaySymbols[day.calendarWeekdayValue - 1]
-        return schedule.rotationWeeks > 1 ? "Every \(name), week \(week + 1)" : "Every \(name)"
+        return schedule.rotationWeeks > 1 ? "Change every \(name), week \(week + 1)" : "Change every \(name)"
     }
 
     private var stripEntries: [WorkWeekStrip.Entry] {

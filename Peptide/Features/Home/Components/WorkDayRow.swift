@@ -19,14 +19,13 @@ struct WorkDayRow: View {
                     .font(AppFont.scaled(13, weight: .semibold))
                     .foregroundStyle(AppColor.textSecondary)
                     .accessibilityHidden(true)
-                Text("Work \(WorkScheduleEngine.label(shift))", comment: "Today row on a workday, e.g. Work 08:00–17:00")
-                    .font(AppFont.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColor.textPrimary)
-                if let pause = shift.pause {
-                    Text("Break \(WorkScheduleEngine.clock(pause.lowerBound))", comment: "Today row detail: when the work break starts, e.g. Break 12:00")
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textSecondary)
+                // The break drops before the shift's times ever wrap.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.xs) {
+                        hours
+                        breakTime
+                    }
+                    hours
                 }
                 Spacer(minLength: Spacing.xs)
                 if hasTimeToCheck {
@@ -39,13 +38,31 @@ struct WorkDayRow: View {
                     .foregroundStyle(AppColor.textTertiary)
                     .accessibilityHidden(true)
             }
-            .lineLimit(2)
+            .lineLimit(1)
             .contentShape(Rectangle())
             .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("work-day-row")
+    }
+
+    private var hours: some View {
+        Text("Work \(WorkScheduleEngine.label(shift))", comment: "Today row on a workday, e.g. Work 08:00–17:00")
+            .font(AppFont.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(AppColor.textPrimary)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private var breakTime: some View {
+        if let pause = shift.pause {
+            Text("Break \(WorkScheduleEngine.clock(pause.lowerBound))", comment: "Today row detail: when the work break starts, e.g. Break 12:00")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize()
+        }
     }
 }
 

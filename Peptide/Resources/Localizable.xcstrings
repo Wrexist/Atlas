@@ -61419,6 +61419,56 @@
           }
         }
       }
+    },
+    "Change only this day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra bara denna dag"
+          }
+        }
+      }
+    },
+    "Change every %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra varje %@"
+          }
+        }
+      }
+    },
+    "Change every %@, week %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra varje %1$@, vecka %2$lld"
+          }
+        }
+      }
+    },
+    "Weeks that differ, a rotation or a single day off: change them on the Work & sleep page after this.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckor som skiljer sig, rotation eller en enstaka ledig dag: ändra det på sidan Jobb och sömn efteråt."
+          }
+        }
+      }
+    },
+    "Before a %@ shift, Atlas moves bed to %@ so you still get a full night.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför ett skift som börjar %1$@ flyttar Atlas läggdags till %2$@ så att du ändå får en hel natt."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

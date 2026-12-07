@@ -117,9 +117,9 @@ struct WorkSleepSetupSheet: View {
             .accessibilityIdentifier("setup-presets")
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    timeRow("Starts", icon: "sunrise.fill", minute: $shift.start)
+                    timeRow("Starts", icon: "arrow.right.circle.fill", minute: $shift.start)
                     Divider().overlay(AppColor.glassBorder)
-                    timeRow("Ends", icon: "sunset.fill", minute: $shift.end)
+                    timeRow("Ends", icon: "flag.checkered", minute: $shift.end)
                     if shift.isOvernight {
                         Text("Ends the next morning.")
                             .font(AppFont.caption2)
@@ -152,7 +152,7 @@ struct WorkSleepSetupSheet: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Weeks that differ, a rotation or a single day off: change them on the next screen.")
+            Text("Weeks that differ, a rotation or a single day off: change them on the Work & sleep page after this.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -189,7 +189,7 @@ struct WorkSleepSetupSheet: View {
             }
             if preview.bedtime != DayRingEngine.wrap(bedtime) {
                 Label {
-                    Text("Before a \(WorkScheduleEngine.clock(shift.start)) shift, Atlas suggests bed at \(WorkScheduleEngine.clock(preview.bedtime)) for a full night.")
+                    Text("Before a \(WorkScheduleEngine.clock(shift.start)) shift, Atlas moves bed to \(WorkScheduleEngine.clock(preview.bedtime)) so you still get a full night.")
                 } icon: {
                     Image(systemName: "sparkles")
                         .foregroundStyle(AppColor.accentPrimary)
@@ -210,12 +210,18 @@ struct WorkSleepSetupSheet: View {
             }
             .disabled(step == .days && days.isEmpty)
             .accessibilityIdentifier("setup-next")
-            if step != .shift {
-                Button("Back") { move(to: Step(rawValue: step.rawValue - 1) ?? .shift) }
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .frame(minHeight: Spacing.minimumHitTarget)
+            // Cancel on the first step and Back after it share one slot,
+            // so the main button never moves between steps.
+            Group {
+                if step == .shift {
+                    Button("Cancel") { dismiss() }
+                } else {
+                    Button("Back") { move(to: Step(rawValue: step.rawValue - 1) ?? .shift) }
+                }
             }
+            .font(AppFont.subheadline)
+            .foregroundStyle(AppColor.textSecondary)
+            .frame(minHeight: Spacing.minimumHitTarget)
         }
         .padding(.horizontal, Spacing.screenPadding)
         .padding(.top, Spacing.lg)

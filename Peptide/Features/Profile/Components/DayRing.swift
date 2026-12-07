@@ -32,7 +32,7 @@ struct DayRing<Center: View>: View {
                     .padding(Self.lineWidth / 2)
             }
             center()
-                .padding(Self.lineWidth + Spacing.xxxl)
+                .padding(Self.lineWidth + Spacing.xxl)
         }
         .aspectRatio(1, contentMode: .fit)
         .appAnimation(AppAnimation.springSmooth, value: day)
@@ -74,10 +74,9 @@ private struct RingArc: Shape {
     }
 }
 
-/// Hour ticks inside the dial, and a glyph at midnight, six, noon and
-/// eighteen so the clock reads without numbers in any language.
+/// Hour ticks inside the dial, a moon at midnight and a sun at noon, so
+/// the clock reads without numbers in any language.
 private struct HourMarks: View {
-    private static let glyphs = ["moon.fill", "sunrise.fill", "sun.max.fill", "sunset.fill"]
 
     var body: some View {
         GeometryReader { proxy in
@@ -85,7 +84,7 @@ private struct HourMarks: View {
             let radius = size / 2
             ZStack {
                 ForEach(0..<24, id: \.self) { hour in
-                    if hour % 6 != 0 {
+                    if hour % 12 != 0 {
                         Capsule()
                             .fill(AppColor.textTertiary.opacity(hour % 3 == 0 ? 0.6 : 0.3))
                             .frame(width: 1.5, height: hour % 3 == 0 ? 6 : 4)
@@ -93,26 +92,19 @@ private struct HourMarks: View {
                             .rotationEffect(.degrees(Double(hour) * 15))
                     }
                 }
-                ForEach(0..<4, id: \.self) { quarter in
-                    Image(systemName: Self.glyphs[quarter])
-                        .font(AppFont.scaled(11, weight: .semibold))
-                        .foregroundStyle(AppColor.textTertiary)
-                        .offset(Self.offset(quarter: quarter, radius: radius - 6))
-                }
+                Image(systemName: "moon.fill")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .offset(y: -radius + 8)
+                Image(systemName: "sun.max.fill")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .offset(y: radius - 8)
             }
             .frame(width: size, height: size)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityHidden(true)
-    }
-
-    private static func offset(quarter: Int, radius: CGFloat) -> CGSize {
-        switch quarter {
-        case 0: CGSize(width: 0, height: -radius)
-        case 1: CGSize(width: radius, height: 0)
-        case 2: CGSize(width: 0, height: radius)
-        default: CGSize(width: -radius, height: 0)
-        }
     }
 }
 
@@ -152,7 +144,7 @@ struct DayRingLegend: View {
                 }
             }
         }
-        .font(AppFont.caption2)
+        .font(AppFont.footnote)
         .foregroundStyle(AppColor.textSecondary)
         .accessibilityHidden(true)
     }

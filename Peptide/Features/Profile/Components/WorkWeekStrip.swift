@@ -23,6 +23,7 @@ struct WorkWeekStrip: View {
                         Haptics.selection()
                         AppAnimation.with(AppAnimation.springSmooth) { selected = entry.date }
                     }
+                    .containerRelativeFrame(.horizontal, count: 7, spacing: Spacing.xs)
                 }
             }
             .scrollTargetLayout()
@@ -52,12 +53,16 @@ private struct DayColumn: View {
                     .fill(entry.isChanged ? AppColor.accentPrimary : .clear)
                     .frame(width: 4, height: 4)
             }
-            .frame(width: 40)
+            .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.sm)
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
                         .fill(AppColor.track)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
+                                .strokeBorder(AppColor.accentPrimary, lineWidth: 1.5)
+                        }
                 }
             }
             .contentShape(Rectangle())

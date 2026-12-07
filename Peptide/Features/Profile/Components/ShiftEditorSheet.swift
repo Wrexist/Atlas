@@ -44,9 +44,9 @@ struct ShiftEditorSheet: View {
                     presets
                     GlassCard {
                         VStack(alignment: .leading, spacing: Spacing.md) {
-                            timeRow("Starts", icon: "sunrise.fill", minute: $shift.start)
+                            timeRow("Starts", icon: "arrow.right.circle.fill", minute: $shift.start)
                             Divider().overlay(AppColor.glassBorder)
-                            timeRow("Ends", icon: "sunset.fill", minute: $shift.end)
+                            timeRow("Ends", icon: "flag.checkered", minute: $shift.end)
                             if shift.isOvernight {
                                 Text("Ends the next morning.")
                                     .font(AppFont.caption2)
