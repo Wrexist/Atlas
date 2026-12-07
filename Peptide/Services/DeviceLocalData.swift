@@ -23,6 +23,7 @@ enum DeviceLocalData {
         EveningClose.eraseAll()
         BedtimeReminderScheduler.cancel()
         ShiftChangeEngine.eraseAll()
+        IgnoredReminderStore.shared.deleteAll()
         PackedBox.eraseAll()
         BackupSnapshotService.deleteAll()
         RestorePointService.deleteAll()
