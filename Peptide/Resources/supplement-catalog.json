@@ -77,8 +77,8 @@
     },
     "timing": "withFatMeal",
     "benefit": {
-      "en": "Keeps bones and muscles working. Most people in the Nordics run low from October to April.",
-      "sv": "Håller skelett och muskler i form. De flesta i Norden får för lite från oktober till april."
+      "en": "Keeps bones and muscles working. In the Nordics the sun is too weak to make vitamin D from October to April.",
+      "sv": "Håller skelett och muskler i form. I Norden räcker solen inte för att bilda D-vitamin från oktober till april."
     },
     "timingNote": {
       "en": "Fat-soluble, so take it with the meal that has the most fat in it.",
@@ -321,8 +321,8 @@
     ],
     "evidence": "strong",
     "dose": {
-      "en": "Only what a blood test calls for, often 14–60 mg",
-      "sv": "Bara det ett blodprov visar behov av, ofta 14–60 mg"
+      "en": "Elemental iron, in the amount your doctor sets from a blood test",
+      "sv": "Elementärt järn, i den mängd läkaren bestämmer efter ett blodprov"
     },
     "amount": {
       "en": "",
@@ -330,12 +330,12 @@
     },
     "timing": "emptyStomach",
     "benefit": {
-      "en": "Fixes tiredness from low iron. Only helps if your iron really is low.",
-      "sv": "Hjälper mot trötthet av järnbrist. Hjälper bara om järnet faktiskt är lågt."
+      "en": "Can ease tiredness caused by low iron. Only helps if your iron really is low.",
+      "sv": "Kan minska trötthet som beror på järnbrist. Gör bara nytta om järnet faktiskt är lågt."
     },
     "timingNote": {
-      "en": "Best on an empty stomach with vitamin C. Keep coffee, tea and dairy an hour away. Take it with a little food if it upsets your stomach. Every other day can be absorbed better than daily.",
-      "sv": "Bäst på fastande mage med C-vitamin. Håll kaffe, te och mejeri en timme bort. Ta det med lite mat om magen inte klarar det. Varannan dag kan tas upp bättre än varje dag."
+      "en": "Best on an empty stomach with vitamin C. Wait an hour before coffee, tea or dairy. Take it with a little food if it upsets your stomach. Taking it every other day may improve absorption.",
+      "sv": "Bäst på fastande mage med C-vitamin. Vänta en timme med kaffe, te och mjölkprodukter. Ta det med lite mat om magen inte klarar det. Varannan dag kan ge bättre upptag än varje dag."
     },
     "pairsWith": [
       {
@@ -400,6 +400,10 @@
       {
         "en": "Don't take iron without a blood test showing you need it. Too much is harmful.",
         "sv": "Ta inte järn utan att ett blodprov visar att du behöver det. För mycket är skadligt."
+      },
+      {
+        "en": "Never with hemochromatosis or other iron overload.",
+        "sv": "Aldrig vid hemokromatos eller annan järninlagring."
       },
       {
         "en": "Keep 4 hours from thyroid medicine.",
@@ -570,7 +574,7 @@
       "calcium citrate",
       "kalciumcitrat"
     ],
-    "symbol": "figure.stand",
+    "symbol": "pills.circle.fill",
     "goals": [
       "bones"
     ],

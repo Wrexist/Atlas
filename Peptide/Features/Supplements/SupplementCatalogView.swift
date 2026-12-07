@@ -105,16 +105,15 @@ struct SupplementCatalogView: View {
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
                         if isOnList {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(AppFont.scaled(13, weight: .semibold))
-                                .foregroundStyle(AppColor.accentPrimary)
-                                .accessibilityLabel(Text("On your list"))
+                            Text("On your list")
+                                .font(AppFont.chipText)
+                                .foregroundStyle(AppColor.accentInkOnWash)
                         }
                     }
                     Text(entry.benefit.text(locale))
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(2)
+                        .lineLimit(3)
                         .multilineTextAlignment(.leading)
                     EvidenceMeter(evidence: entry.evidence)
                 }

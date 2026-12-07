@@ -71,6 +71,9 @@ struct SupplementInfoView: View {
                     onAdd()
                 }
                 .disabled(isOnList)
+                .padding(.horizontal, Spacing.screenPadding)
+                .padding(.top, Spacing.xl)
+                .padding(.bottom, Spacing.sm)
             }
         }
     }
@@ -154,7 +157,7 @@ struct SupplementInfoView: View {
         return HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
             Image(systemName: other?.symbol ?? symbol)
                 .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(AppColor.accentLight)
                 .frame(width: Spacing.xxl)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -241,12 +244,17 @@ struct EvidenceMeter: View {
     var body: some View {
         HStack(spacing: Spacing.xs) {
             ForEach(0..<3, id: \.self) { index in
-                Circle()
-                    .fill(index < evidence.dots ? AppColor.accentPrimary : AppColor.surfaceSecondary)
-                    .frame(width: 6, height: 6)
+                Group {
+                    if index < evidence.dots {
+                        Circle().fill(AppColor.accentPrimary)
+                    } else {
+                        Circle().strokeBorder(AppColor.textTertiary, lineWidth: 1)
+                    }
+                }
+                .frame(width: 6, height: 6)
             }
             Text(evidence.title)
-                .font(AppFont.chipText)
+                .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
         }
         .accessibilityElement(children: .ignore)

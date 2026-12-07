@@ -57,7 +57,7 @@ extension SupplementCatalogEntry.Timing {
 
     var symbol: String {
         switch self {
-        case .emptyStomach: "sunrise"
+        case .emptyStomach: "hourglass"
         case .withMeal:     "fork.knife"
         case .withFatMeal:  "fork.knife"
         case .morning:      "sun.horizon"
