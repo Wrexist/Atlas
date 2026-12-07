@@ -62904,32 +62904,32 @@
         }
       }
     },
-    "Your vitamin D was %lld ng/mL (%lld nmol/L) in %@. Under 20 ng/mL is low.": {
+    "Your vitamin D was %@ ng/mL (%lld nmol/L) in %@. Under 20 ng/mL is low.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt D-vitamin var %1$lld ng/ml (%2$lld nmol/l) i %3$@. Under 20 ng/ml är lågt."
+            "value": "Ditt D-vitamin var %1$@ ng/ml (%2$lld nmol/l) i %3$@. Under 20 ng/ml är lågt."
           }
         }
       }
     },
-    "Your vitamin D was %lld ng/mL (%lld nmol/L) in %@, on the low side of normal.": {
+    "Your vitamin D was %@ ng/mL (%lld nmol/L) in %@, on the low side of normal.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt D-vitamin var %1$lld ng/ml (%2$lld nmol/l) i %3$@, i den lägre delen av det normala."
+            "value": "Ditt D-vitamin var %1$@ ng/ml (%2$lld nmol/l) i %3$@, i den lägre delen av det normala."
           }
         }
       }
     },
-    "Your ferritin was %lld ng/mL in %@. Under 30 usually means low iron stores. Ask your doctor whether iron suits you.": {
+    "Your ferritin was %@ ng/mL in %@. Under 30 usually means low iron stores. Ask your doctor whether iron suits you.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt ferritin var %1$lld ng/ml i %2$@. Under 30 betyder oftast låga järndepåer. Fråga din läkare om järn passar dig."
+            "value": "Ditt ferritin var %1$@ ng/ml i %2$@. Under 30 betyder oftast låga järndepåer. Fråga din läkare om järn passar dig."
           }
         }
       }

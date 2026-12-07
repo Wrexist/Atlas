@@ -172,6 +172,20 @@ final class SupplementAdviceEngineTests: XCTestCase {
         XCTAssertFalse(advice(signals).contains("vitaminD"))
     }
 
+    func test_borderlineVitaminDTest_suggestsItOnlyInTheDarkSeason() {
+        var winter = SupplementAdviceEngine.Signals(month: 12)
+        winter.latestVitaminD = .init(value: 25, date: date(11, 1))
+        XCTAssertTrue(advice(winter).contains("vitaminD"))
+        var summer = SupplementAdviceEngine.Signals(month: 7)
+        summer.latestVitaminD = .init(value: 25, date: date(6, 1))
+        XCTAssertFalse(advice(summer).contains("vitaminD"))
+    }
+
+    func test_labText_keepsTheDecimalBelowACutoff() {
+        XCTAssertEqual(SupplementAdviceEngine.labText(19.6), 19.6.formatted(.number.precision(.fractionLength(0...1))))
+        XCTAssertEqual(SupplementAdviceEngine.labText(42), 42.formatted(.number.precision(.fractionLength(0...1))))
+    }
+
     func test_lowFerritin_suggestsIron_unlessIronOverload() {
         var signals = SupplementAdviceEngine.Signals(month: 6)
         signals.latestFerritin = .init(value: 18, date: date(5, 1))

@@ -120,7 +120,7 @@ enum SupplementAdviceEngine {
         if let ferritin = signals.latestFerritin, ferritin.value < 30 {
             found.append(Advice(
                 catalogID: "iron",
-                reason: String(localized: "Your ferritin was \(Int(ferritin.value.rounded())) ng/mL in \(ferritin.date.formatted(.dateTime.month(.wide).year())). Under 30 usually means low iron stores. Ask your doctor whether iron suits you."),
+                reason: String(localized: "Your ferritin was \(labText(ferritin.value)) ng/mL in \(ferritin.date.formatted(.dateTime.month(.wide).year())). Under 30 usually means low iron stores. Ask your doctor whether iron suits you."),
                 score: 90
             ))
         }
@@ -167,7 +167,7 @@ enum SupplementAdviceEngine {
     /// one, the Nordic dark season does.
     static func vitaminDAdvice(_ signals: Signals) -> Advice? {
         if let test = signals.latestVitaminD {
-            let ngPerML = Int(test.value.rounded())
+            let ngPerML = labText(test.value)
             let nmolPerL = Int((test.value * 2.496).rounded())
             let month = test.date.formatted(.dateTime.month(.wide).year())
             if test.value < 20 {
@@ -177,11 +177,12 @@ enum SupplementAdviceEngine {
                     score: 98
                 )
             }
-            if test.value < 30 {
+            // Borderline is worth acting on only while the sun can't help.
+            if test.value < 30 && isDarkSeason(signals.month) {
                 return Advice(
                     catalogID: "vitaminD",
                     reason: String(localized: "Your vitamin D was \(ngPerML) ng/mL (\(nmolPerL) nmol/L) in \(month), on the low side of normal."),
-                    score: isDarkSeason(signals.month) ? 88 : 60
+                    score: 88
                 )
             }
             return nil
@@ -194,6 +195,12 @@ enum SupplementAdviceEngine {
             reason = String(localized: "From October to April the Nordic sun is too low for your skin to make vitamin D.")
         }
         return Advice(catalogID: "vitaminD", reason: reason, score: 85)
+    }
+
+    /// A lab value as measured: one decimal kept, so 19.6 never reads as
+    /// 20 next to "under 20 is low".
+    static func labText(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)))
     }
 
     /// Suggestions that follow from the health facts alone.
