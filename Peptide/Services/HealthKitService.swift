@@ -759,6 +759,22 @@ final class HealthKitService {
         await dailyAverage(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
     }
 
+    /// Every waist or body-fat reading ever saved, in cm / %, for the
+    /// Biology curve. Other biomarkers read as empty.
+    func bodyCurveReadings(_ biomarker: Biomarker) async -> [BodyCurveEngine.Reading] {
+        let end = Date()
+        switch biomarker {
+        case .waist:
+            return await readings(type: .waistCircumference, unit: .meterUnit(with: .centi), from: .distantPast, to: end)
+                .map { BodyCurveEngine.Reading(date: $0.date, value: $0.value) }
+        case .bodyFat:
+            return await readings(type: .bodyFatPercentage, unit: .percent(), from: .distantPast, to: end)
+                .map { BodyCurveEngine.Reading(date: $0.date, value: $0.value * 100) }
+        default:
+            return []
+        }
+    }
+
     func dailyBodyTemperature(days: Int) async -> [(date: Date, value: Double)] {
         await dailyAverage(type: .bodyTemperature, unit: .degreeCelsius(), days: days)
     }
