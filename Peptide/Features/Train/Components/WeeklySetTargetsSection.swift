@@ -59,10 +59,18 @@ struct WeeklySetTargetsSection: View {
         .accessibilityIdentifier("train-weekly-set-targets")
     }
 
+    private var overCount: Int {
+        rows.filter { $0.status == .over }.count
+    }
+
     private var summaryText: Text {
-        underCount > 0
-            ? Text("Under target: \(underCount) of \(rows.count)")
-            : Text("All at target")
+        if underCount > 0 {
+            return Text("Under target: \(underCount) of \(rows.count)")
+        }
+        if overCount > 0 {
+            return Text("Over target: \(overCount) of \(rows.count)")
+        }
+        return Text("All at target")
     }
 }
 

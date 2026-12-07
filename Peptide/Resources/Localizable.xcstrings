@@ -63019,7 +63019,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alla når målet"
+            "value": "Alla inom målet"
           }
         }
       }
@@ -63070,6 +63070,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %lld set, mål %lld till %lld, %@"
+          }
+        }
+      }
+    },
+    "Over target: %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över målet: %lld av %lld"
           }
         }
       }
