@@ -10,6 +10,9 @@ enum BodyCurveEngine {
     static let minimumDays = 3
     /// The body measurements Health keeps that change with body shape.
     static let biomarkers: [Biomarker] = [.waist, .bodyFat]
+    /// How far back the curve reads, so a smart scale's years of daily
+    /// body-fat samples aren't fetched on every refresh.
+    static let lookbackDays = 365
 
     struct Reading: Equatable, Sendable {
         let date: Date
@@ -66,6 +69,16 @@ enum BodyCurveEngine {
             baselineValue: biomarker.displayValue((dayOneReading ?? first).value, for: unit),
             dayOne: start.flatMap { $0 >= calendar.startOfDay(for: first.date) && $0 <= last.date ? $0 : nil }
         )
+    }
+
+    /// The earliest reading the curve needs: a year back, or day 1's
+    /// window when the training period started before that.
+    static func readingsStart(plan: ProgramPlan?, now: Date, calendar: Calendar) -> Date {
+        let yearBack = calendar.date(byAdding: .day, value: -lookbackDays, to: calendar.startOfDay(for: now)) ?? now
+        guard let plan,
+              let dayOneWindow = calendar.date(byAdding: .day, value: -ProgramDayEngine.dayOneLeadDays, to: plan.start(in: calendar))
+        else { return yearBack }
+        return min(yearBack, dayOneWindow)
     }
 
     /// Several readings on one day keep the day's last, so a retake

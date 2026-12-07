@@ -159,6 +159,23 @@ final class BodyCurveEngineTests: XCTestCase {
         XCTAssertEqual(result.points.count, 3)
     }
 
+    // MARK: - Read window
+
+    func test_readingsStart_withoutPlan_isAYearBack() {
+        let start = BodyCurveEngine.readingsStart(plan: nil, now: date(2027, 6, 1, hour: 15), calendar: calendar)
+        XCTAssertEqual(start, date(2026, 6, 1, hour: 0))
+    }
+
+    func test_readingsStart_withRecentPlan_isAYearBack() {
+        let start = BodyCurveEngine.readingsStart(plan: plan(startingOn: 10), now: date(2027, 6, 1), calendar: calendar)
+        XCTAssertEqual(start, date(2026, 6, 1, hour: 0))
+    }
+
+    func test_readingsStart_withOldPlan_reachesTheEveningBeforeDayOne() {
+        let start = BodyCurveEngine.readingsStart(plan: plan(startingOn: 10), now: date(2028, 6, 1), calendar: calendar)
+        XCTAssertEqual(start, date(2027, 1, 9, hour: 0))
+    }
+
     func test_trendLine_withOnePoint_isEmpty() {
         XCTAssertTrue(BodyCurveEngine.trendLine([BodyCurveEngine.Point(date: date(2027, 1, 1), value: 90)]).isEmpty)
     }

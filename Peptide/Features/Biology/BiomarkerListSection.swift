@@ -273,8 +273,9 @@ struct BiomarkerListSection: View {
 
     private func loadCurves() async -> [BodyCurveEngine.Curve] {
         var loaded: [BodyCurveEngine.Curve] = []
+        let start = BodyCurveEngine.readingsStart(plan: dataStore.profile.program, now: Date(), calendar: .current)
         for biomarker in BodyCurveEngine.biomarkers where visibleBiomarkers.contains(biomarker) {
-            let readings = await HealthKitService.shared.bodyCurveReadings(biomarker)
+            let readings = await HealthKitService.shared.bodyCurveReadings(biomarker, since: start)
             if let curve = BodyCurveEngine.curve(
                 for: biomarker,
                 readings: readings,
