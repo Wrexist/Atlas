@@ -60,13 +60,20 @@ enum SupplementRhythmEngine {
         return ((reference + median) % day + day) % day
     }
 
+    /// Moments the catalog allows for the supplement; every moment for
+    /// one the catalog doesn't know. Check-off habits never override
+    /// timing guidance such as "before training".
+    static func allowedMoments(_ supplement: Supplement) -> [SupplementMoment] {
+        SupplementCatalog.entry(for: supplement).map { SupplementPlanEngine.moments(for: $0.timing) } ?? SupplementMoment.allCases
+    }
+
     /// What to move the reminder to, or nil when it already fits.
     static func suggestion(for supplement: Supplement, times: SupplementPlanEngine.Times) -> Suggestion? {
         guard supplement.reminderEnabled, let usual = usualMinute(supplement) else { return nil }
         if let current = supplement.moment {
             let currentGap = LearnedTimeEngine.distance(usual, times.minute(of: current))
             guard currentGap >= moveMinutes,
-                  let best = SupplementMoment.allCases.min(by: {
+                  let best = allowedMoments(supplement).min(by: {
                       LearnedTimeEngine.distance(usual, times.minute(of: $0)) < LearnedTimeEngine.distance(usual, times.minute(of: $1))
                   }),
                   best != current,

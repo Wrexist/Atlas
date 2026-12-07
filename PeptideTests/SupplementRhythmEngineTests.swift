@@ -42,6 +42,14 @@ final class SupplementRhythmEngineTests: XCTestCase {
         XCTAssertNil(SupplementRhythmEngine.suggestion(for: item, times: times))
     }
 
+    func test_catalogTiming_limitsWhereAReminderCanMove() {
+        let caffeine = Supplement(
+            name: "Caffeine", minuteOfDay: 8 * 60, reminderEnabled: true, catalogID: "caffeine",
+            moment: .preWorkout, takenMinutes: [1140, 1145, 1150, 1135, 1140]
+        )
+        XCTAssertNil(SupplementRhythmEngine.suggestion(for: caffeine, times: times))
+    }
+
     func test_mealReminder_movesToTheMealItIsTakenWith() {
         let item = supplement(minutes: [745, 750, 760, 755, 770], moment: .breakfast)
         let suggestion = SupplementRhythmEngine.suggestion(for: item, times: times)
