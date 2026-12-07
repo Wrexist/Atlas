@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// The settings a training-first user reaches for most — display units,
-/// the daily step goal, the rest timer's fallback length,
-/// auto-progression and the weekly sets-per-muscle line. The plates and bars the plate calculator loads are set
-/// once per gym, so they sit one tap in under "Gym equipment".
+/// the daily step goal, the rest timer's fallback length, auto-progression
+/// and the weekly sets-per-muscle line. The plates and bars the plate
+/// calculator loads are set once per gym, so they sit one tap in under
+/// "Gym equipment".
 /// `SettingsView` titles the card.
 struct TrainingSettingsSection: View {
     @Environment(DataStore.self) private var dataStore
