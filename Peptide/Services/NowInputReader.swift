@@ -57,7 +57,7 @@ enum NowInputReader {
                 snoozedOn: MilestoneReviewRecord.snoozedOn(),
                 calendar: .current
             ),
-            fastUntilMinute: FastingEngine.fastingUntilMinute(FastingStore.shared.active, now: now, calendar: .current)
+            fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current)
         ))
     }
 

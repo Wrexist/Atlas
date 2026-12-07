@@ -169,20 +169,15 @@ final class DailyReminderSchedulerTests: XCTestCase {
     // MARK: - Fasting
 
     func test_isInsideFast_mealReminderDuringOpenFast_isSkipped() {
-        let settings = DailyReminderSettings(slots: [
-            .breakfast: .init(isEnabled: true, hour: 8, minute: 0),
-            .lunch: .init(isEnabled: true, hour: 12, minute: 30),
-        ])
         let fast = FastSession(startedAt: sunday(20), targetHours: 16, plan: .sixteen)
-        XCTAssertTrue(DailyReminderScheduler.isInsideFast(.breakfast, day: monday(0), fast: fast, settings: settings, calendar: calendar))
-        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.lunch, day: monday(0), fast: fast, settings: settings, calendar: calendar))
+        XCTAssertTrue(DailyReminderScheduler.isInsideFast(.breakfast, at: monday(8), fast: fast))
+        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.lunch, at: monday(13), fast: fast))
     }
 
     func test_isInsideFast_endedFastOrNonMeal_isNotSkipped() {
-        let settings = DailyReminderSettings(slots: [.breakfast: .init(isEnabled: true, hour: 8, minute: 0)])
         var fast = FastSession(startedAt: sunday(20), targetHours: 16, plan: .sixteen)
-        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.weighIn, day: monday(0), fast: fast, settings: settings, calendar: calendar))
+        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.weighIn, at: monday(8), fast: fast))
         fast.endedAt = monday(7)
-        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.breakfast, day: monday(0), fast: fast, settings: settings, calendar: calendar))
+        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.breakfast, at: monday(8), fast: fast))
     }
 }

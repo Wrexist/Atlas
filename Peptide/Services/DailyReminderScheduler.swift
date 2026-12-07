@@ -88,7 +88,7 @@ enum DailyReminderScheduler {
             work: profile.workSchedule,
             heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date())
         ) { kind, day in
-            isInsideFast(kind, day: day, fast: fast, settings: settings, calendar: calendar) || isAlreadyDone(
+            isInsideFast(kind, at: day, fast: fast) || isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
                 isPlannedRestDay: EveningClose.plan(for: day, calendar: calendar)?.isRestDay == true,
                 calendar: calendar
@@ -192,20 +192,11 @@ enum DailyReminderScheduler {
         )
     }
 
-    /// Whether a meal reminder on `day` would fire inside the open fast,
-    /// before its target: asking for a meal then would only break it.
-    /// Read at the reminder's saved time; a fast ended early reschedules.
-    static func isInsideFast(
-        _ kind: DailyReminderKind,
-        day: Date,
-        fast: FastSession?,
-        settings: DailyReminderSettings,
-        calendar: Calendar
-    ) -> Bool {
-        guard kind.mealCategory != nil else { return false }
-        let slot = settings.slot(kind)
-        guard let fireDate = calendar.date(bySettingHour: slot.hour, minute: slot.minute, second: 0, of: day) else { return false }
-        return FastingEngine.isFasting(fast, at: fireDate)
+    /// Whether a meal reminder ringing at `date` would fire inside the
+    /// open fast, before its target: asking for a meal then would only
+    /// break it. A fast started or ended reschedules.
+    static func isInsideFast(_ kind: DailyReminderKind, at date: Date, fast: FastSession?) -> Bool {
+        kind.mealCategory != nil && FastingEngine.isFasting(fast, at: date)
     }
 
     /// Whether `kind` is already logged on the day containing `day`, so

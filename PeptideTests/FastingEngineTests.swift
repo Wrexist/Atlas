@@ -297,6 +297,33 @@ final class FastingEngineTests: XCTestCase {
         let ended = fast(start: date(2026, 10, 20, 20), hours: 16)
         XCTAssertNil(FastingEngine.firstMealBreaking(ended, meals: [meal(at: date(2026, 10, 21, 8))], now: date(2026, 10, 21, 13)))
     }
+    // MARK: - Meals during a fast
+
+    func test_fastingWindowToday_overnightFast_runsFromMidnightToTarget() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        XCTAssertEqual(FastingEngine.fastingWindowToday(open, now: date(2026, 10, 21, 9), calendar: stockholm), 0..<(12 * 60))
+    }
+
+    func test_fastingWindowToday_startedToday_runsFromItsStartToMidnight() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        XCTAssertEqual(FastingEngine.fastingWindowToday(open, now: date(2026, 10, 20, 21), calendar: stockholm), (20 * 60)..<(24 * 60))
+    }
+
+    func test_fastingWindowToday_targetReachedEndedOrNoFast_isNil() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        XCTAssertNil(FastingEngine.fastingWindowToday(open, now: date(2026, 10, 21, 13), calendar: stockholm))
+        XCTAssertNil(FastingEngine.fastingWindowToday(nil, now: date(2026, 10, 21, 9), calendar: stockholm))
+        let ended = fast(start: date(2026, 10, 20, 20), hours: 10)
+        XCTAssertNil(FastingEngine.fastingWindowToday(ended, now: date(2026, 10, 21, 9), calendar: stockholm))
+    }
+
+    func test_isFasting_onlyBetweenStartAndTarget() {
+        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
+        XCTAssertTrue(FastingEngine.isFasting(open, at: date(2026, 10, 21, 8)))
+        XCTAssertFalse(FastingEngine.isFasting(open, at: date(2026, 10, 21, 12, 30)))
+        XCTAssertFalse(FastingEngine.isFasting(open, at: date(2026, 10, 20, 19)))
+    }
+
 }
 
 /// Store-level round trip against the in-memory SwiftData container.
@@ -483,33 +510,5 @@ final class FastingStoreTests: XCTestCase {
         store.updateEnded(id: id, startedAt: start, endedAt: start.addingTimeInterval(30 * 3600))
 
         XCTAssertEqual(store.sessions.first { $0.id == id }?.endedAt, nextStart)
-    }
-
-    // MARK: - Meals during a fast
-
-    func test_fastingUntilMinute_targetLaterToday_isThatMinute() {
-        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
-        let now = date(2026, 10, 21, 9)
-        XCTAssertEqual(FastingEngine.fastingUntilMinute(open, now: now, calendar: stockholm), 12 * 60)
-    }
-
-    func test_fastingUntilMinute_targetTomorrow_coversTheRestOfToday() {
-        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
-        XCTAssertEqual(FastingEngine.fastingUntilMinute(open, now: date(2026, 10, 20, 21), calendar: stockholm), 24 * 60)
-    }
-
-    func test_fastingUntilMinute_targetReachedOrNoFast_isNil() {
-        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
-        XCTAssertNil(FastingEngine.fastingUntilMinute(open, now: date(2026, 10, 21, 13), calendar: stockholm))
-        XCTAssertNil(FastingEngine.fastingUntilMinute(nil, now: date(2026, 10, 21, 9), calendar: stockholm))
-        let ended = fast(start: date(2026, 10, 20, 20), hours: 10)
-        XCTAssertNil(FastingEngine.fastingUntilMinute(ended, now: date(2026, 10, 21, 9), calendar: stockholm))
-    }
-
-    func test_isFasting_onlyBetweenStartAndTarget() {
-        let open = fast(start: date(2026, 10, 20, 20), hours: nil)
-        XCTAssertTrue(FastingEngine.isFasting(open, at: date(2026, 10, 21, 8)))
-        XCTAssertFalse(FastingEngine.isFasting(open, at: date(2026, 10, 21, 12, 30)))
-        XCTAssertFalse(FastingEngine.isFasting(open, at: date(2026, 10, 20, 19)))
     }
 }

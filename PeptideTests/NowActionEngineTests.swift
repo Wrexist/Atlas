@@ -194,20 +194,26 @@ final class NowActionEngineTests: XCTestCase {
 
     func test_fast_holdsMealsBeforeItsTarget() {
         var input = day(checkedIn: true, weighedIn: true)
-        input.fastUntilMinute = at(12)
+        input.fastWindow = 0..<at(12)
         let result = kinds(input, at(8))
         XCTAssertFalse(result.contains(.meal(.breakfast, box: nil, beforeDose: false)))
     }
 
     func test_fast_keepsMealsAfterItsTarget() {
         var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
-        input.fastUntilMinute = at(12)
+        input.fastWindow = 0..<at(12)
         XCTAssertTrue(kinds(input, at(12, 15)).contains(.meal(.lunch, box: nil, beforeDose: false)))
+    }
+
+    func test_fastStartedThisEvening_keepsTheMorningsMeals() {
+        var input = day(checkedIn: true, weighedIn: true)
+        input.fastWindow = at(20)..<(24 * 60)
+        XCTAssertTrue(kinds(input, at(8)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
     }
 
     func test_fastAllDay_holdsTheProteinRow() {
         var input = day(logged: [.breakfast, .lunch, .dinner], checkedIn: true, weighedIn: true, trainingDay: false, protein: 60)
-        input.fastUntilMinute = 24 * 60
+        input.fastWindow = 0..<(24 * 60)
         XCTAssertFalse(kinds(input, at(20, 30)).contains { if case .protein = $0 { return true } else { return false } })
     }
 
