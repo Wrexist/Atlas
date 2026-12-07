@@ -542,6 +542,26 @@
         }
       }
     },
+    "Max reminders per day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max påminnelser per dag"
+          }
+        }
+      }
+    },
+    "Medication never counts. Supplements and habits past the limit ring with the nearest reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen kommer med närmaste påminnelse."
+          }
+        }
+      }
+    },
     "New time to check": {
       "localizations": {
         "sv": {

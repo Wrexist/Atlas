@@ -103,7 +103,8 @@ Independent of the cap setting. The planned ceiling is 60, leaving 4 of
 iOS's 64 for snoozes and timers added between passes. Sources rank
 dose > external one-shots > daily kinds > supplements > habits:
 
-- Doses may use `60 - external one-shots`: medication gets slots first.
+- Doses may use `64 - external one-shots`: medication gets slots first,
+  and a dose-only user keeps all 64 as today.
 - Every other source gets `min(its share, 60 - everything ranked above
   it)`, counted from what iOS actually has pending. A source short of
   room keeps whole reminders in priority order and falls back to the

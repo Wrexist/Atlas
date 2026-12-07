@@ -130,14 +130,16 @@ enum SupplementEngine {
     /// close to a meal or weigh-in reminder in `anchors`, ring together
     /// (see `ReminderMergeEngine`). Soonest first; moments are kept whole,
     /// in the order their first supplement is given, while they fit in
-    /// `limit`.
+    /// `limit`. Past the daily cap in `budget`, a moment rings with the
+    /// nearest one that day (see `ReminderBudgetEngine`).
     static func reminderPlan(
         _ supplements: [Supplement],
         now: Date,
         calendar: Calendar,
         anchors: [ReminderMergeEngine.Anchor] = [],
         limit: Int = reminderLimit,
-        work: WorkSchedule? = nil
+        work: WorkSchedule? = nil,
+        budget: ReminderBudgetEngine.Plan = .off
     ) -> [PlannedReminder] {
         let timed = supplements.filter { $0.reminderEnabled && $0.minuteOfDay != nil }
         let placements = ReminderMergeEngine.placements(for: timed.compactMap(\.minuteOfDay), anchors: anchors)
@@ -167,7 +169,9 @@ enum SupplementEngine {
                 group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), slots: slots, work: work,
                 now: now, calendar: calendar, isSkipped: isSkipped
             )
-            return (owner: group, triggers: triggers)
+            // Past the daily cap it rings with the nearest moment instead.
+            let budgeted = ReminderBudgetEngine.applied(triggers, priority: .supplement, plan: budget, now: now, calendar: calendar)
+            return (owner: group, triggers: budgeted)
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map {

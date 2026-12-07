@@ -36,6 +36,10 @@ struct DailyRemindersSection: View {
                     }
                 }
 
+                Divider().overlay(AppColor.glassBorder)
+
+                DailyCapRow(cap: dailyCap)
+
                 // Every notification switch lives in this one card; protocol
                 // reminders only mean something to someone running one.
                 if !dataStore.activeProtocols.isEmpty {
@@ -111,6 +115,21 @@ struct DailyRemindersSection: View {
         preferences.daysPerWeek = toggled.daysPerWeek
         dataStore.updateTrainingPreferences(preferences)
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    /// Re-plans supplements and habits, the reminders the cap moves.
+    private var dailyCap: Binding<Int?> {
+        Binding(
+            get: { settings.dailyCap },
+            set: { cap in
+                settings.dailyCap = cap
+                settings.save()
+                Task { @MainActor in
+                    await DailyReminderScheduler.reconcile(dataStore: dataStore)
+                    await dataStore.rescheduleHabitReminders()
+                }
+            }
+        )
     }
 
     private func binding(for kind: DailyReminderKind) -> Binding<DailyReminderSettings.Slot> {
@@ -199,6 +218,44 @@ private struct DailyReminderRow: View {
                 slot.minute = parts.minute ?? slot.minute
             }
         )
+    }
+}
+
+/// The shared daily cap (see `ReminderBudgetEngine`): off, or how many
+/// moments a day may ring. Medication is never counted.
+private struct DailyCapRow: View {
+    @Binding var cap: Int?
+
+    var body: some View {
+        HStack(spacing: Spacing.md) {
+            Image(systemName: "bell.badge")
+                .font(AppFont.scaled(13))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: settingsIconColumnWidth)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Max reminders per day")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Medication never counts. Supplements and habits past the limit ring with the nearest reminder.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: Spacing.sm)
+
+            Picker("Max reminders per day", selection: $cap) {
+                Text("Off").tag(Int?.none)
+                ForEach(ReminderBudgetEngine.capChoices, id: \.self) { choice in
+                    Text(verbatim: "\(choice)").tag(Int?.some(choice))
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(AppColor.accentPrimary)
+        }
     }
 }
 
