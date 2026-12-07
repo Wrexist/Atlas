@@ -1529,12 +1529,12 @@
     },
     "timing": "evening",
     "benefit": {
-      "en": "Can lower stress and improve sleep somewhat. Studies run 8 to 12 weeks, so long-term safety is not known.",
-      "sv": "Kan minska stress och förbättra sömnen något. Studierna löper 8 till 12 veckor, så säkerheten på lång sikt är okänd."
+      "en": "Can lower stress and improve sleep somewhat. Studies ran 8 to 12 weeks, so long-term safety is not known.",
+      "sv": "Kan minska stress och förbättra sömnen något. Studierna varade 8 till 12 veckor, så säkerheten på lång sikt är okänd."
     },
     "timingNote": {
-      "en": "With food. Consider a break after 8 to 12 weeks.",
-      "sv": "Till mat. Överväg ett uppehåll efter 8 till 12 veckor."
+      "en": "With food. Consider a break after 8 to 12 weeks.",
+      "sv": "Till mat. Överväg ett uppehåll efter 8 till 12 veckor."
     },
     "pairsWith": [],
     "separateFrom": [],

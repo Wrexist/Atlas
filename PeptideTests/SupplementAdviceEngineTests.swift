@@ -79,7 +79,7 @@ final class SupplementAdviceEngineTests: XCTestCase {
         XCTAssertEqual(advice(signals), ["creatine", "vitaminD", "whey"])
     }
 
-    func test_neverSuggestsAdaptogensOrIron() {
+    func test_withoutBloodTest_neverSuggestsAdaptogensOrIron() {
         var signals = SupplementAdviceEngine.Signals(month: 12)
         signals.averageSleepHours = 4
         signals.strengthSessionsLast28Days = 20
@@ -155,5 +155,54 @@ final class SupplementAdviceEngineTests: XCTestCase {
         let facts = HealthFacts(flags: [.kidneyDisease], updatedAt: date(12, 1))
         XCTAssertFalse(advice(signals, facts: facts).contains("creatine"))
         XCTAssertTrue(advice(signals).contains("creatine"))
+    }
+
+    // MARK: - Blood tests
+
+    func test_lowVitaminDTest_suggestsItFirstEvenInSummer() {
+        var signals = SupplementAdviceEngine.Signals(month: 7)
+        signals.strengthSessionsLast28Days = 12
+        signals.latestVitaminD = .init(value: 15, date: date(6, 1))
+        XCTAssertEqual(advice(signals).first, "vitaminD")
+    }
+
+    func test_adequateVitaminDTest_dropsTheDarkSeasonSuggestion() {
+        var signals = SupplementAdviceEngine.Signals(month: 12)
+        signals.latestVitaminD = .init(value: 42, date: date(11, 1))
+        XCTAssertFalse(advice(signals).contains("vitaminD"))
+    }
+
+    func test_borderlineVitaminDTest_suggestsItOnlyInTheDarkSeason() {
+        var winter = SupplementAdviceEngine.Signals(month: 12)
+        winter.latestVitaminD = .init(value: 25, date: date(11, 1))
+        XCTAssertTrue(advice(winter).contains("vitaminD"))
+        var summer = SupplementAdviceEngine.Signals(month: 7)
+        summer.latestVitaminD = .init(value: 25, date: date(6, 1))
+        XCTAssertFalse(advice(summer).contains("vitaminD"))
+    }
+
+    func test_labText_keepsTheDecimalBelowACutoff() {
+        XCTAssertEqual(SupplementAdviceEngine.labText(19.6), 19.6.formatted(.number.precision(.fractionLength(0...1))))
+        XCTAssertEqual(SupplementAdviceEngine.labText(42), 42.formatted(.number.precision(.fractionLength(0...1))))
+    }
+
+    func test_lowFerritin_suggestsIron_unlessIronOverload() {
+        var signals = SupplementAdviceEngine.Signals(month: 6)
+        signals.latestFerritin = .init(value: 18, date: date(5, 1))
+        XCTAssertTrue(advice(signals).contains("iron"))
+        let overload = HealthFacts(flags: [.ironOverload], updatedAt: date(5, 1))
+        XCTAssertFalse(advice(signals, facts: overload).contains("iron"))
+    }
+
+    func test_latest_ignoresResultsOlderThanAYear() {
+        let labs = [
+            LabValue(date: date(1, 1).addingTimeInterval(-400 * 86_400), panel: .ferritin, value: 10),
+            LabValue(date: date(3, 1), panel: .ferritin, value: 80),
+            LabValue(date: date(2, 1), panel: .ferritin, value: 20),
+        ]
+        let reading = SupplementAdviceEngine.latest(.ferritin, in: labs, now: date(12, 6), calendar: calendar)
+        XCTAssertEqual(reading?.value, 80)
+        let stale = [labs[0]]
+        XCTAssertNil(SupplementAdviceEngine.latest(.ferritin, in: stale, now: date(12, 6), calendar: calendar))
     }
 }

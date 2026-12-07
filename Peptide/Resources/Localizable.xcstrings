@@ -62854,6 +62854,86 @@
         }
       }
     },
+    "Add a result": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till ett provsvar"
+          }
+        }
+      }
+    },
+    "Blood tests": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blodprov"
+          }
+        }
+      }
+    },
+    "Not added": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte tillagt"
+          }
+        }
+      }
+    },
+    "Results from the last year steer the vitamin D and iron advice.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provsvar från det senaste året styr råden om D-vitamin och järn."
+          }
+        }
+      }
+    },
+    "%@ ng/mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ng/ml"
+          }
+        }
+      }
+    },
+    "Your vitamin D was %@ ng/mL (%lld nmol/L) in %@. Under 20 ng/mL is low.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt D-vitamin var %1$@ ng/ml (%2$lld nmol/l) i %3$@. Under 20 ng/ml är lågt."
+          }
+        }
+      }
+    },
+    "Your vitamin D was %@ ng/mL (%lld nmol/L) in %@, on the low side of normal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt D-vitamin var %1$@ ng/ml (%2$lld nmol/l) i %3$@, i den lägre delen av det normala."
+          }
+        }
+      }
+    },
+    "Your ferritin was %@ ng/mL in %@. Under 30 usually means low iron stores. Ask your doctor whether iron suits you.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt ferritin var %1$@ ng/ml i %2$@. Under 30 betyder oftast låga järndepåer. Fråga din läkare om järn passar dig."
+          }
+        }
+      }
+    },
     "You've averaged %lld g protein a day against your goal of %lld g. A shake adds about 25 g; food works just as well.": {
       "localizations": {
         "sv": {
