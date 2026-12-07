@@ -62354,26 +62354,6 @@
         }
       }
     },
-    "%@: %lld of the last %lld days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: %lld av de senaste %lld dagarna"
-          }
-        }
-      }
-    },
-    "Tie it to a meal you never skip and turn on its reminder, or remove it if you've stopped.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koppla det till en måltid du aldrig hoppar över och slå på påminnelsen, eller ta bort det om du har slutat."
-          }
-        }
-      }
-    },
     "Changing the dose replaces the amounts read from the label.": {
       "localizations": {
         "sv": {
@@ -62390,6 +62370,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Atlas läser av hur mycket av varje ingrediens den innehåller, och du kontrollerar uppgifterna innan du sparar."
+          }
+        }
+      }
+    },
+    "Rarely checked off lately": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sällan avbockade på sistone"
+          }
+        }
+      }
+    },
+    "%lld of %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld dagar"
+          }
+        }
+      }
+    },
+    "Tie each to a meal you never skip and turn on its reminder, or remove the ones you've stopped.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppla vart och ett till en måltid du aldrig hoppar över och slå på påminnelsen, eller ta bort de du har slutat med."
           }
         }
       }

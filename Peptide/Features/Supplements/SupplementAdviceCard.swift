@@ -29,8 +29,8 @@ struct SupplementAdviceCard: View {
                 }
             }
 
-            ForEach(slipping) { item in
-                slippingRow(item)
+            if !slipping.isEmpty {
+                slippingSection
             }
 
             if !advice.isEmpty {
@@ -92,24 +92,38 @@ struct SupplementAdviceCard: View {
         .accessibilityIdentifier("supplementAdvice-\(item.catalogID)")
     }
 
-    private func slippingRow(_ item: SupplementAdviceEngine.Slipping) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(AppColor.accentLight)
-                .frame(width: Spacing.xxl)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text("\(item.supplement.name): \(item.takenDays) of the last \(item.window) days")
+    /// One heading and one hint for every supplement that is mostly not
+    /// getting checked off, so four of them don't repeat the same advice.
+    private var slippingSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Label {
+                Text("Rarely checked off lately")
                     .font(AppFont.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Tie it to a meal you never skip and turn on its reminder, or remove it if you've stopped.")
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
+            } icon: {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.accentLight)
             }
-            .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                ForEach(slipping) { item in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: item.supplement.name)
+                            .foregroundStyle(AppColor.textPrimary)
+                        Spacer(minLength: Spacing.sm)
+                        Text("\(item.takenDays) of \(item.window) days")
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                    .font(AppFont.subheadline)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Text("Tie each to a meal you never skip and turn on its reminder, or remove the ones you've stopped.")
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
     }
 }
