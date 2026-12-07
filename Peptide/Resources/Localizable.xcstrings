@@ -62030,16 +62030,6 @@
         }
       }
     },
-    "Scan the barcode to find the product, or photograph the label so Atlas reads the dose of every ingredient.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skanna streckkoden för att hitta produkten, eller fotografera etiketten så läser Atlas dosen för varje ingrediens."
-          }
-        }
-      }
-    },
     "Photograph the label": {
       "localizations": {
         "sv": {
@@ -62236,6 +62226,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ändrar du dosen ersätts mängderna som lästes från etiketten."
+          }
+        }
+      }
+    },
+    "Scan the barcode to find the product, or photograph the label: Atlas reads the amount of each ingredient, and you check it before saving.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Atlas läser av mängden av varje ingrediens och du kontrollerar innan du sparar."
           }
         }
       }

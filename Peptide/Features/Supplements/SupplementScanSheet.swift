@@ -24,6 +24,7 @@ struct SupplementScanSheet: View {
     @State private var isShowingLibrary = false
     @State private var libraryItem: PhotosPickerItem?
     @State private var cameraDenied = false
+    @State private var detent: PresentationDetent = .medium
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,10 @@ struct SupplementScanSheet: View {
             .background(AppColor.background.ignoresSafeArea())
             .navigationTitle("Scan a supplement")
             .navigationBarTitleDisplayMode(.inline)
+            .presentationDetents([.medium, .large], selection: $detent)
+            .onChange(of: phase) { _, newPhase in
+                if newPhase != .choose { detent = .large }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -102,7 +107,7 @@ struct SupplementScanSheet: View {
 
     private var chooser: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text("Scan the barcode to find the product, or photograph the label so Atlas reads the dose of every ingredient.")
+            Text("Scan the barcode to find the product, or photograph the label: Atlas reads the amount of each ingredient, and you check it before saving.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -116,7 +121,7 @@ struct SupplementScanSheet: View {
     private var photoButtons: some View {
         VStack(spacing: Spacing.sm) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                GlassButton(title: "Photograph the label", icon: "camera.fill", style: .secondary, isFullWidth: true) {
+                GlassButton(title: "Photograph the label", icon: "camera.fill", style: .primary, isFullWidth: true) {
                     Task { await openCamera() }
                 }
             }

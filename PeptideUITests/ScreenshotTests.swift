@@ -1301,6 +1301,7 @@ final class ScreenshotTests: XCTestCase {
             capture(named: "supplements-\(variant.name)-01-list")
             let scan = app.buttons["supplementScan"].firstMatch
             XCTAssertTrue(findByScrolling(scan), "Scan button not found")
+            capture(named: "supplements-\(variant.name)-01b-scan-chip")
             scan.tap()
             capture(named: "supplements-\(variant.name)-01c-scan")
             app.buttons["supplementScanCancel"].firstMatch.tap()
