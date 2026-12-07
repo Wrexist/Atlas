@@ -823,8 +823,10 @@ struct SessionBuilderSheet: View {
         // The deload the started workout will apply: none once the user
         // has chosen normal suggestions this week.
         isDeload = sessionService.upcomingDeload() != nil
+        // "Adapt to recovery" off leaves the muscles' windows alone too.
+        let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
-                                                 readiness: sessionService.readiness.level)
+                                                 readiness: adapts ? sessionService.readiness.level : nil)
         states = SessionBuilderEngine.states(
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)

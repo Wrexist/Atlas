@@ -135,9 +135,12 @@ final class WorkoutSessionService {
         // The restored workout's sets already carry this adjustment, so it is
         // set directly rather than through a reseed.
         readiness = ReadinessEngine.retained(fresh: .unknown, last: lastReadiness, now: Date(), calendar: .current)
-        // The shift, sleep and check-in parts need DataStore, not ready yet;
-        // the deferred refresh below adds them.
-        lighterDay = LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, energy: nil, readiness: readiness)
+        // DataStore isn't ready yet, so the lighter day can't be read. A
+        // restored workout keeps the one its sets were lowered for; the next
+        // readiness refresh (Today, or the restore below) reads it properly.
+        lighterDay = activeSession?.adjustment == .lowRecovery
+            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, energy: nil, readiness: readiness) ?? .lowRecovery
+            : nil
         // A background relaunch on a locked device couldn't read Health.
         NotificationCenter.default.addObserver(
             forName: UIApplication.protectedDataDidBecomeAvailableNotification,
@@ -1053,7 +1056,11 @@ final class WorkoutSessionService {
         }
         // Health refuses reads while the device is locked; the
         // protected-data observer re-runs this once it unlocks.
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        // The shift and check-in parts still re-read meanwhile.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            setReadiness(readiness)
+            return
+        }
         let fresh = await Self.todaysReadiness()
         let now = Date()
         if fresh.reason != .noData {
@@ -1063,9 +1070,11 @@ final class WorkoutSessionService {
     }
 
     /// Re-reads the lighter day too: the check-in's energy or last night's
-    /// sleep may have changed even when readiness didn't.
+    /// sleep may have changed even when readiness didn't. A workout reads
+    /// the day it started on, so one running past midnight keeps its loads.
     private func setReadiness(_ assessment: ReadinessEngine.Assessment) {
-        let lighter = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: assessment) }
+        let day = activeSession?.startedAt ?? Date()
+        let lighter = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: assessment, now: day) }
         guard assessment != readiness || lighter != lighterDay else { return }
         let before = activeAdjustment
         readiness = assessment
