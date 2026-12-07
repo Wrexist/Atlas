@@ -61409,6 +61409,16 @@
           }
         }
       }
+    },
+    "This replaces your %lld-week rotation with one week.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här ersätter ditt schema på %lld veckor med en vecka."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

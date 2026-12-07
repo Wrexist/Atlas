@@ -141,6 +141,17 @@ struct WorkSleepSetupSheet: View {
                 }
             }
             .accessibilityIdentifier("setup-days")
+            if schedule.rotationWeeks > 1 {
+                Label {
+                    Text("This replaces your \(schedule.rotationWeeks)-week rotation with one week.")
+                } icon: {
+                    Image(systemName: "exclamationmark.circle")
+                        .foregroundStyle(AppColor.accentPrimary)
+                }
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             Text("Weeks that differ, a rotation or a single day off: change them on the next screen.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
@@ -285,11 +296,14 @@ struct WorkSleepSetupSheet: View {
     private func finish() {
         var updated = schedule
         updated.isEnabled = true
+        // The setup picks one plain week; a rotation saved before is
+        // replaced, as the days step says.
         let picked = finalShift
-        for week in 0..<updated.rotationWeeks {
-            for day in Weekday.allCases {
-                updated.weekly[WorkSchedule.key(week: week, weekday: day.calendarWeekdayValue)] = days.contains(day) ? picked : nil
-            }
+        updated.rotationWeeks = 1
+        updated.rotationStart = nil
+        updated.weekly = [:]
+        for day in Weekday.allCases where days.contains(day) {
+            updated.weekly[day.calendarWeekdayValue] = picked
         }
         updated.bedtimeMinutes = bedtime
         if pickedSleep {
