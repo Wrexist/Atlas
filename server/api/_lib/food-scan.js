@@ -127,7 +127,7 @@ export const FOOD_SCAN_SCHEMA = {
         type: 'object',
         additionalProperties: false,
         required: [
-          'name', 'brand', 'portion_label', 'grams', 'portion_options',
+          'name', 'brand', 'portion_label', 'grams', 'pieces', 'piece_label', 'portion_options',
           'per_100g', 'micros_per_100g', 'confidence', 'price',
         ],
         properties: {
@@ -135,6 +135,8 @@ export const FOOD_SCAN_SCHEMA = {
           brand: nullable({ type: 'string' }),
           portion_label: { type: 'string' },
           grams: { type: 'number' },
+          pieces: { type: 'integer' },
+          piece_label: { type: 'string' },
           portion_options: { type: 'array', items: PORTION },
           per_100g: NUTRIENTS,
           micros_per_100g: nullable(MICRONUTRIENTS),
@@ -170,6 +172,8 @@ micros_per_100g gives sodium, potassium, iron and calcium in mg and vitamin D an
 
 grams is the amount shown or described. Estimate it from visual references: plate diameter (~26 cm dinner plate), cutlery, hands, packaging, can and bottle sizes. portion_label names that amount the way a person would ("1 bowl", "2 slices", "1 can (330 ml)").
 
+pieces is how many identical whole pieces grams covers when the food is counted in pieces: 3 for three sausages, 2 for two slices of bread, 6 for six meatballs. Use 1 when the food is not counted in pieces (a bowl of soup, a glass of milk, a plate of pasta) or is a single piece. piece_label names ONE piece the way a person would ("1 sausage", "1 slice"); an empty string when pieces is 1.
+
 portion_options are 2–4 alternative amounts that suit THIS food, so the user can correct the portion with one tap: pieces for countable food ("1 slice", "2 slices"), sizes for drinks ("small glass 200 ml", "pint 500 ml"), fractions for dishes ("half the plate", "the whole plate"), and the whole package for packaged food. Give grams for each.
 
 price is what this amount typically costs where the user lives, in the given currency: store price for groceries and packaged food, restaurant price when the photo is clearly a restaurant or takeaway dish, homemade ingredient cost for home cooking. Give an honest low–high range, or null when you cannot reasonably tell.
@@ -180,7 +184,7 @@ tips are at most two short, specific, useful notes — a hidden calorie source (
 
 questions are at most three one-tap questions about a detail the photo cannot show that changes an item's calories by roughly 15 % or more: cooking fat ("Fried in oil?"), sauce or dressing, milk type in a coffee, sugar in a drink, skin on or off. Each targets one item by item_index, at most one question per item. Give 2–3 short answer labels. The first option must repeat exactly the grams and per_100g you gave that item; every other option carries the complete grams and per_100g the item would have with that answer. Don't repeat a question as a tip. Empty for product lookups and when no detail would move the numbers much.
 
-summary is one short sentence in the user's language describing what you found. title is the dish name for a meal, the product name for a package. Write title, summary, item names, portion_label, every portion_options label, the package serving label, tips, questions and every question's answer labels in the user's language (the language part of the user locale), even when the package or menu is in another language.
+summary is one short sentence in the user's language describing what you found. title is the dish name for a meal, the product name for a package. Write title, summary, item names, portion_label, piece_label, every portion_options label, the package serving label, tips, questions and every question's answer labels in the user's language (the language part of the user locale), even when the package or menu is in another language.
 
 Never use emoji in any text field.
 

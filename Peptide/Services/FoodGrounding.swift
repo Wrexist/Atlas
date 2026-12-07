@@ -111,7 +111,8 @@ enum FoodGrounding {
             per100g: per100g,
             portionOptions: item.portionOptions,
             price: item.price ?? fallbackPrice,
-            verifiedBy: source
+            verifiedBy: source,
+            pieces: item.pieces
         )
     }
 

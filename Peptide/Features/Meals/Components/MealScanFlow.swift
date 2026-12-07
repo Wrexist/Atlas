@@ -1370,6 +1370,8 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     var scanIsDrink: Bool?
     /// A replacement product's own drink flag.
     var replacementIsDrink: Bool?
+    /// The scanner saw several identical pieces; one serving is one piece.
+    var pieces: ScanPieces?
 
     var isDrink: Bool? { replacementSourceID == nil ? scanIsDrink : replacementIsDrink }
 
@@ -1431,7 +1433,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     /// portion described a different food.
     var oneServingGrams: Double {
         if let servingGrams, servingGrams > 0 { return servingGrams }
-        return replacementSourceID == nil ? aiGrams : Self.unstatedReplacementServingGrams
+        return replacementSourceID == nil ? aiServingGrams : Self.unstatedReplacementServingGrams
     }
 
     private static let unstatedReplacementServingGrams: Double = 100
@@ -1448,8 +1450,17 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
 
     /// One serving: the scanner's depicted portion, or the replacement
     /// food's own serving once the user has swapped the food.
-    var servingGrams: Double? { replacementSourceID == nil ? aiGrams : replacementServingGrams }
-    var servingLabel: String? { replacementSourceID == nil ? quantityLabel.nilIfEmpty : replacementServingLabel }
+    var servingGrams: Double? { replacementSourceID == nil ? aiServingGrams : replacementServingGrams }
+    var servingLabel: String? {
+        guard replacementSourceID == nil else { return replacementServingLabel }
+        // "3 sausages" names all the pieces, not one serving of them.
+        if let pieces { return pieces.label }
+        return quantityLabel.nilIfEmpty
+    }
+
+    /// One serving of the scanned food: a piece when the scanner counted
+    /// pieces, else everything it saw.
+    private var aiServingGrams: Double { aiGrams / Double(pieces?.count ?? 1) }
 
     var component: MealFoodComponent {
         MealFoodComponent(id: id.uuidString, name: loggedName, grams: grams,
@@ -1476,6 +1487,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         aiName = item.name
         question = item.question
         verifiedBy = item.verifiedBy
+        pieces = item.pieces
         per100g = SmartFoodLogic.per100g(of: item)
         originalPer100g = per100g
     }

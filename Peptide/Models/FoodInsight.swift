@@ -34,6 +34,25 @@ enum FoodKind: String, Codable, Hashable, Sendable {
 /// A one-tap amount the scanner suggested for one specific food —
 /// "2 slices", "pint 500 ml", "whole pack 400 g" — so correcting a
 /// portion is a tap rather than arithmetic.
+/// A scanned amount made of identical pieces: three sausages are three
+/// pieces of "1 sausage". One piece is a serving, so the review steps one
+/// sausage at a time and the diary can say how many were eaten.
+struct ScanPieces: Codable, Hashable, Sendable {
+    let count: Int
+    /// One piece as a person says it ("1 sausage"); nil when the scan
+    /// didn't name it.
+    let label: String?
+
+    /// Only a real count of two or more, up to a plateful of small things.
+    init?(count: Int?, label: String?) {
+        guard let count, (2...50).contains(count) else { return nil }
+        self.count = count
+        // A label that counts more than one piece would multiply the count.
+        let label = label?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        self.label = label.flatMap { (MealPortionEngine.leadingCount(in: $0) ?? 1) == 1 ? $0 : nil }
+    }
+}
+
 struct FoodPortionOption: Codable, Hashable, Sendable, Identifiable {
     let label: String
     let grams: Double
