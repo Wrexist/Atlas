@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings' drill-in to the work hours, laid out like the other entry
+/// Settings' drill-in to work and sleep, laid out like the other entry
 /// rows, its subtitle saying whether Atlas plans around work.
 struct WorkScheduleEntryRow: View {
     @Environment(DataStore.self) private var dataStore
@@ -18,10 +18,10 @@ struct WorkScheduleEntryRow: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text("Work hours")
+                        Text("Work & sleep")
                             .font(AppFont.subheadline)
                             .foregroundStyle(AppColor.textPrimary)
-                        Text(subtitle)
+                        Self.subtitle(dataStore.workSchedule)
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -42,10 +42,11 @@ struct WorkScheduleEntryRow: View {
         }
     }
 
-    private var subtitle: LocalizedStringKey {
-        let schedule = dataStore.workSchedule
-        guard schedule.isEnabled else { return "Plan reminders and workouts around your shifts" }
-        if schedule.rotationWeeks > 1 { return "\(schedule.rotationWeeks)-week cycle" }
-        return "\((1...7).filter { schedule.weekly[$0] != nil }.count) workdays a week"
+    /// "5 workdays a week, bed 23:00", or what setting it up does.
+    static func subtitle(_ schedule: WorkSchedule) -> Text {
+        guard schedule.isEnabled else { return Text("Add your shifts and bedtime") }
+        let bed = WorkScheduleEngine.clock(schedule.bedtime(beforeWorkday: false))
+        if schedule.rotationWeeks > 1 { return Text("\(schedule.rotationWeeks)-week cycle, bed \(bed)") }
+        return Text("\((1...7).filter { schedule.weekly[$0] != nil }.count) workdays a week, bed \(bed)")
     }
 }
