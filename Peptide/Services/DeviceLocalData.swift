@@ -14,7 +14,7 @@ enum DeviceLocalData {
         HealthJournalStore.shared.deleteAll()
         WeeklyPrepStore.shared.deleteAll()
         PantryStore.shared.deleteAll()
-        GroceryChecklistStore.shared.deleteAll()
+        ShoppingListStore.shared.deleteAll()
         FridgeStore.shared.deleteAll()
         TableMomentStore.shared.deleteAll()
         EquipmentProfileStore.shared.deleteAll()

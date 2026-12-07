@@ -2,7 +2,7 @@ import Foundation
 
 /// The stores that never sync, carried in an Atlas backup so the backup
 /// file is their portable copy: the health journal, fridge and pantry,
-/// weekly prep, shopping-list ticks, equipment profiles, table moments
+/// weekly prep, the shopping list, equipment profiles, table moments
 /// and the daily reminder switches and times. Apple Health workout-type picks ride the synced profile instead.
 ///
 /// Photos stay out — fridge cut-outs and table stickers are files, not
@@ -22,8 +22,7 @@ struct DeviceLocalBackup: Codable, Sendable {
     var prepPlans: [PrepWeek]?
     var prepBoxes: [PrepBoxBatch]?
     var prepEatenBoxes: [UUID: PrepBoxBatch]?
-    var groceryChecked: [String]?
-    var groceryCleared: [String]?
+    var shoppingList: [ShoppingEntry]?
     var trainingLocation: TrainingLocation?
     var equipmentProfiles: [TrainingLocation: EquipmentProfile]?
     var tableMoments: [TableMoment]?
@@ -34,7 +33,6 @@ struct DeviceLocalBackup: Codable, Sendable {
     static func current() -> DeviceLocalBackup {
         let fridge = FridgeStore.shared
         let prep = WeeklyPrepStore.shared
-        let grocery = GroceryChecklistStore.shared
         let equipment = EquipmentProfileStore.shared
         return DeviceLocalBackup(
             healthJournal: HealthJournalStore.shared.entries,
@@ -44,8 +42,7 @@ struct DeviceLocalBackup: Codable, Sendable {
             prepPlans: prep.plans,
             prepBoxes: prep.boxes,
             prepEatenBoxes: prep.eatenBoxes,
-            groceryChecked: grocery.checked.sorted(),
-            groceryCleared: grocery.cleared.sorted(),
+            shoppingList: ShoppingListStore.shared.entries,
             trainingLocation: equipment.location,
             equipmentProfiles: equipment.profiles,
             tableMoments: TableMomentStore.shared.moments,
@@ -79,12 +76,9 @@ struct DeviceLocalBackup: Codable, Sendable {
                 eatenBoxes: Self.merged(prep.eatenBoxes, prepEatenBoxes ?? [:], replacing: replacing)
             )
         }
-        if groceryChecked != nil || groceryCleared != nil {
-            let grocery = GroceryChecklistStore.shared
-            grocery.restore(
-                checked: Self.merged(grocery.checked, Set(groceryChecked ?? []), replacing: replacing),
-                cleared: Self.merged(grocery.cleared, Set(groceryCleared ?? []), replacing: replacing)
-            )
+        if let shoppingList {
+            let shopping = ShoppingListStore.shared
+            shopping.restore(Self.merged(shopping.entries, shoppingList, replacing: replacing, by: \.id))
         }
         if trainingLocation != nil || equipmentProfiles != nil {
             let equipment = EquipmentProfileStore.shared
@@ -145,8 +139,7 @@ extension DeviceLocalBackup {
         prepPlans = try? c.decodeIfPresent([PrepWeek].self, forKey: .prepPlans)
         prepBoxes = try? c.decodeIfPresent([PrepBoxBatch].self, forKey: .prepBoxes)
         prepEatenBoxes = try? c.decodeIfPresent([UUID: PrepBoxBatch].self, forKey: .prepEatenBoxes)
-        groceryChecked = try? c.decodeIfPresent([String].self, forKey: .groceryChecked)
-        groceryCleared = try? c.decodeIfPresent([String].self, forKey: .groceryCleared)
+        shoppingList = try? c.decodeIfPresent([ShoppingEntry].self, forKey: .shoppingList)
         trainingLocation = try? c.decodeIfPresent(TrainingLocation.self, forKey: .trainingLocation)
         equipmentProfiles = try? c.decodeIfPresent([TrainingLocation: EquipmentProfile].self, forKey: .equipmentProfiles)
         tableMoments = try? c.decodeIfPresent([TableMoment].self, forKey: .tableMoments)

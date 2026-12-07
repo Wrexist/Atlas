@@ -1286,6 +1286,44 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The shopping list mid-trip from `--shopping-list-fixture`: its tile
+    /// on Meals, the aisles in store order, then the basket and "At home
+    /// already" at the bottom, in Swedish dark, English light and at the
+    /// largest accessibility size.
+    func test_captureShoppingList() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--shopping-list-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let tile = app.buttons["shopping-list-tile"].firstMatch
+            XCTAssertTrue(findByScrolling(tile), "Shopping list tile not found")
+            let midline = app.windows.firstMatch.frame.midY
+            drag(by: midline - tile.frame.midY)
+            capture(named: "shopping-\(variant.name)-00-tile")
+            tile.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["shopping-list"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "shopping-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "shopping-\(variant.name)-02-middle")
+            app.swipeUp()
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "shopping-\(variant.name)-03-basket")
+            app.terminate()
+        }
+    }
+
     /// The Meals water row in Swedish, in light mode, and at the largest
     /// accessibility size: no quick-add label may be cut.
     func test_captureMealsWaterRow() {

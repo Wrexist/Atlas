@@ -109,125 +109,59 @@ struct PrepDishCard: View {
 
 // MARK: - Shopping list
 
-/// Both dishes' ingredients for the whole week, by store section. Tap to
-/// tick off; what is already at home sits at the bottom of its section.
-struct PrepShoppingCard: View {
-    let items: [WeeklyPrepEngine.ShoppingItem]
-    let bought: Set<String>
-    /// At home because the fridge holds them, so "not at home" can't apply.
-    let inFridge: Set<String>
-    let toggleBought: (WeeklyPrepEngine.ShoppingItem) -> Void
-    let toggleAtHome: (WeeklyPrepEngine.ShoppingItem) -> Void
-
-    @Environment(\.locale) private var locale
-
-    private var toBuy: [WeeklyPrepEngine.ShoppingItem] {
-        items.filter { !$0.isAtHome && !bought.contains($0.pantryKey) }
-    }
+/// The week's ingredients live on the one shopping list in Meals, sorted
+/// by aisle with everything else to buy. This card says how many are left
+/// and opens it.
+struct PrepShoppingLinkCard: View {
+    /// This week's prep ingredients still to buy.
+    let toBuy: Int
+    /// This week's prep ingredients in the basket or at home.
+    let covered: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            CardTitle(
-                title: "Shopping list",
-                subtitle: toBuy.isEmpty ? Text("All bought") : Text("\(toBuy.count) left to buy"),
-                isDone: toBuy.isEmpty
-            )
-            ForEach(WeeklyPrepEngine.grouped(items)) { group in
-                VStack(alignment: .leading, spacing: 0) {
-                    Label(group.section.title, systemImage: group.section.icon)
-                        .font(AppFont.eyebrow)
-                        .textCase(.uppercase)
-                        .foregroundStyle(AppColor.accentLight)
-                        .padding(.bottom, Spacing.xs)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(Array(group.items.enumerated()), id: \.element.id) { index, item in
-                        if index > 0 {
-                            Divider().overlay(AppColor.glassBorder)
-                        }
-                        let isInFridge = inFridge.contains(item.pantryKey)
-                        ShoppingRow(
-                            name: item.displayName(locale: locale),
-                            grams: RecipeLibraryEngine.displayGrams(item.grams),
-                            isAtHome: item.isAtHome,
-                            isBought: bought.contains(item.pantryKey),
-                            toggle: { item.isAtHome ? toggleAtHome(item) : toggleBought(item) }
-                        )
-                        .disabled(isInFridge)
-                        .contextMenu {
-                            if isInFridge {
-                                Label("In your fridge", systemImage: "refrigerator.fill")
-                            } else {
-                                Button {
-                                    toggleAtHome(item)
-                                } label: {
-                                    if item.isAtHome {
-                                        Label("Not at home", systemImage: "house.slash")
-                                    } else {
-                                        Label("I have this at home", systemImage: "house")
-                                    }
-                                }
-                            }
+        NavigationLink {
+            ShoppingListView()
+        } label: {
+            HStack(spacing: Spacing.md) {
+                IconTile("cart.fill", size: 40)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Shopping list")
+                        .font(AppFont.headline)
+                        .foregroundStyle(AppColor.textPrimary)
+                    Group {
+                        if toBuy == 0 {
+                            Text("Everything for this week's boxes is bought or at home")
+                        } else {
+                            Text("\(toBuy) to buy for this week's boxes, sorted by aisle")
                         }
                     }
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            Text("Hold an item to mark it as at home.")
-                .font(AppFont.caption2)
-                .foregroundStyle(AppColor.textTertiary)
-        }
-        .padding(Spacing.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-    }
-}
-
-private struct ShoppingRow: View {
-    let name: String
-    let grams: Int
-    let isAtHome: Bool
-    let isBought: Bool
-    let toggle: () -> Void
-
-    private var isDone: Bool { isAtHome || isBought }
-
-    var body: some View {
-        Button(action: toggle) {
-            HStack(spacing: Spacing.md) {
-                Image(systemName: isAtHome ? "house.fill" : (isBought ? "checkmark.circle.fill" : "circle"))
-                    .font(AppFont.scaled(20, weight: .semibold))
-                    .foregroundStyle(isDone ? AppColor.success : AppColor.textTertiary)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                Text(name)
-                    .strikethrough(isBought, color: AppColor.textTertiary)
-                    .font(AppFont.body)
-                    .foregroundStyle(isDone ? AppColor.textSecondary : AppColor.textPrimary)
-                    .multilineTextAlignment(.leading)
                 Spacer(minLength: Spacing.sm)
-                if isAtHome {
-                    Text("At home")
-                        .font(AppFont.caption2.weight(.semibold))
-                        .foregroundStyle(AppColor.success)
-                        .fixedSize()
-                } else {
-                    Text("\(grams) g")
-                        .font(AppFont.subheadline)
-                        .monospacedDigit()
-                        .fixedSize()
-                        .contentTransition(.numericText())
-                        .foregroundStyle(AppColor.textSecondary)
+                if covered + toBuy > 0 {
+                    MetricRing(
+                        progress: Double(covered) / Double(covered + toBuy),
+                        diameter: 32,
+                        strokeWidth: 4,
+                        gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
+                        raised: true
+                    ) { EmptyView() }
+                    .accessibilityHidden(true)
                 }
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
             }
-            .padding(.vertical, Spacing.sm)
-            .frame(minHeight: Spacing.minimumHitTarget)
-            .contentShape(Rectangle())
+            .padding(Spacing.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+            .contentShape(.rect)
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(name), \(grams) g"))
-        .accessibilityValue(isAtHome ? Text("At home") : (isBought ? Text("Bought") : Text("To buy")))
-        .accessibilityAddTraits(isDone ? .isSelected : [])
+        .accessibilityElement(children: .combine)
     }
 }
 
