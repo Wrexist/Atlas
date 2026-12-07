@@ -330,12 +330,12 @@
     },
     "timing": "emptyStomach",
     "benefit": {
-      "en": "Can ease tiredness caused by low iron. Only helps if your iron really is low.",
-      "sv": "Kan minska trötthet som beror på järnbrist. Gör bara nytta om järnet faktiskt är lågt."
+      "en": "Corrects iron deficiency, which can cause tiredness. Only helps if your iron really is low.",
+      "sv": "Rättar till järnbrist, som kan ge trötthet. Gör bara nytta om järnvärdet faktiskt är lågt."
     },
     "timingNote": {
-      "en": "Best on an empty stomach with vitamin C. Wait an hour before coffee, tea or dairy. Take it with a little food if it upsets your stomach. Taking it every other day may improve absorption.",
-      "sv": "Bäst på fastande mage med C-vitamin. Vänta en timme med kaffe, te och mjölkprodukter. Ta det med lite mat om magen inte klarar det. Varannan dag kan ge bättre upptag än varje dag."
+      "en": "Take with vitamin C. Wait an hour before coffee, tea or dairy. Take it with a little food if it upsets your stomach. Taking it every other day may improve absorption.",
+      "sv": "Ta med C-vitamin. Vänta en timme med kaffe, te och mjölkprodukter. Ta det med lite mat om magen inte klarar det. Varannan dag kan ge bättre upptag än varje dag."
     },
     "pairsWith": [
       {
@@ -506,7 +506,7 @@
     "timing": "morning",
     "benefit": {
       "en": "Needed for blood and nerves. A must on a vegan diet, and useful for people over 50 or on metformin or stomach-acid medicine.",
-      "sv": "Behövs för blod och nerver. Ett måste vid vegansk kost, och bra efter 50 eller vid metformin eller magsyrahämmare."
+      "sv": "Behövs för blod och nerver. Ett måste vid vegansk kost. Bra även över 50 eller om du tar metformin eller magsyrahämmare."
     },
     "timingNote": {
       "en": "Any time. Morning is easy to remember.",
@@ -1367,8 +1367,8 @@
       "sv": "Kan minska stress och förbättra sömnen något. Studierna löper 8–12 veckor, så säkerheten på lång sikt är okänd."
     },
     "timingNote": {
-      "en": "Evening, with food. Consider a break after 8–12 weeks.",
-      "sv": "Kvällen, till mat. Överväg ett uppehåll efter 8–12 veckor."
+      "en": "With food. Consider a break after 8–12 weeks.",
+      "sv": "Till mat. Överväg ett uppehåll efter 8–12 veckor."
     },
     "pairsWith": [],
     "separateFrom": [],
