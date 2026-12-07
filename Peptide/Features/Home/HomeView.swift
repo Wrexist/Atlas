@@ -836,6 +836,8 @@ struct HomeView: View {
             // Posted on the main actor once Health samples land.
             .onReceive(NotificationCenter.default.publisher(for: .healthSamplesDidChange)) { _ in
                 refreshForCurrentTime()
+                // New HRV or overnight vitals can change today's lighter day.
+                Task { await WorkoutSessionService.shared.refreshReadiness() }
             }
             // The coaching copy reads recovery + sleep off the hero snapshot,
             // so it has to re-pick when that lands (it arrives async, after
