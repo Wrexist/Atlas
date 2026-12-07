@@ -84,7 +84,7 @@ private struct HourMarks: View {
             let radius = size / 2
             ZStack {
                 ForEach(0..<24, id: \.self) { hour in
-                    if hour % 12 != 0 {
+                    if hour % 6 != 0 {
                         Capsule()
                             .fill(AppColor.textTertiary.opacity(hour % 3 == 0 ? 0.6 : 0.3))
                             .frame(width: 1.5, height: hour % 3 == 0 ? 6 : 4)

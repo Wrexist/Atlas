@@ -198,27 +198,39 @@ struct WorkScheduleView: View {
         let weekday = Weekday.allCases.first { $0.calendarWeekdayValue == calendar.component(.weekday, from: selectedDay) } ?? .monday
         let week = schedule.rotationWeek(of: selectedDay, calendar: calendar)
         let changed = schedule.hasSingleDayChange(selectedDay, calendar: calendar)
-        return HStack(spacing: Spacing.sm) {
-            GlassButton(title: everyLabel(weekday, week: week), icon: "repeat", style: .secondary, fillsRow: true) {
-                Haptics.selection()
-                editing = Editing(
-                    target: .weekday(weekday, week: week),
-                    title: Self.weekdayName(weekday),
-                    shift: schedule.patternShift(week: week, weekday: weekday.calendarWeekdayValue),
-                    isException: false
-                )
+        let every = everyLabel(weekday, week: week)
+        let editWeekday = {
+            Haptics.selection()
+            editing = Editing(
+                target: .weekday(weekday, week: week),
+                title: Self.weekdayName(weekday),
+                shift: schedule.patternShift(week: week, weekday: weekday.calendarWeekdayValue),
+                isException: false
+            )
+        }
+        let editDay = {
+            Haptics.selection()
+            editing = Editing(
+                target: .day(selectedDay),
+                title: Self.dayName(selectedDay),
+                shift: schedule.shift(on: selectedDay, calendar: calendar),
+                isException: changed
+            )
+        }
+        // Side by side while both titles fit whole, else stacked.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.sm) {
+                GlassButton(title: every, icon: "repeat", style: .secondary, action: editWeekday)
+                    .accessibilityIdentifier("work-edit-weekday")
+                GlassButton(title: "Change only this day", icon: "calendar", style: .secondary, action: editDay)
+                    .accessibilityIdentifier("work-edit-day")
             }
-            .accessibilityIdentifier("work-edit-weekday")
-            GlassButton(title: "Change only this day", icon: "calendar", style: .secondary, fillsRow: true) {
-                Haptics.selection()
-                editing = Editing(
-                    target: .day(selectedDay),
-                    title: Self.dayName(selectedDay),
-                    shift: schedule.shift(on: selectedDay, calendar: calendar),
-                    isException: changed
-                )
+            VStack(spacing: Spacing.sm) {
+                GlassButton(title: every, icon: "repeat", style: .secondary, isFullWidth: true, action: editWeekday)
+                    .accessibilityIdentifier("work-edit-weekday")
+                GlassButton(title: "Change only this day", icon: "calendar", style: .secondary, isFullWidth: true, action: editDay)
+                    .accessibilityIdentifier("work-edit-day")
             }
-            .accessibilityIdentifier("work-edit-day")
         }
     }
 
