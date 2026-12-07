@@ -700,6 +700,16 @@
         }
       }
     },
+    "Empty the basket": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töm korgen"
+          }
+        }
+      }
+    },
     "Everything for this week's boxes is bought or at home": {
       "localizations": {
         "sv": {
@@ -866,6 +876,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det är inte dags för frukost, lunch eller middag just nu."
+          }
+        }
+      }
+    },
+    "Just empty the basket": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töm bara korgen"
           }
         }
       }
@@ -1070,6 +1090,26 @@
         }
       }
     },
+    "Put %lld away": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in %lld"
+          }
+        }
+      }
+    },
+    "Put what you bought away, and the fridge, recipes and your next list know it's home.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in det du köpt, så vet kylskåpet, recepten och nästa lista att det finns hemma."
+          }
+        }
+      }
+    },
     "Puts it in the basket": {
       "localizations": {
         "sv": {
@@ -1106,6 +1146,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Handlingen klar"
+          }
+        }
+      }
+    },
+    "Shopping done, %lld put away": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handlingen klar, %lld inställda"
           }
         }
       }
