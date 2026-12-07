@@ -15,6 +15,9 @@ enum ReminderMergeEngine {
         let minute: Int
         /// The thread the joining reminder stacks under.
         let thread: String
+        /// The reminder it is, so a joining reminder can ring wherever
+        /// that one moves on a day.
+        var kind: DailyReminderKind?
     }
 
     /// Where a reminder planned at `minute` rings.

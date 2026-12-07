@@ -7,28 +7,36 @@ import Foundation
 /// with them.
 enum SupplementPlanEngine {
 
+    /// How long before the user's bedtime the bedtime moment is, the
+    /// same lead as the wind-down reminder (`BedtimeReminderScheduler`).
+    static let bedtimeLeadMinutes = 30
+
     /// The clock time of each moment, as minutes after midnight.
     struct Times: Equatable, Sendable {
         let breakfast: Int
         let lunch: Int
         let dinner: Int
         let workout: Int
+        /// The user's bedtime that evening, minutes after its midnight
+        /// (past 1440 is after midnight). Nil when not known.
+        let bedtime: Int?
 
-        init(breakfast: Int, lunch: Int, dinner: Int, workout: Int) {
+        init(breakfast: Int, lunch: Int, dinner: Int, workout: Int, bedtime: Int? = nil) {
             self.breakfast = breakfast
             self.lunch = lunch
             self.dinner = dinner
             self.workout = workout
+            self.bedtime = bedtime
         }
 
-        init(settings: DailyReminderSettings) {
+        init(settings: DailyReminderSettings, bedtime: Int? = nil) {
             let minute = { (kind: DailyReminderKind) -> Int in
                 let slot = settings.slot(kind)
                 return slot.hour * 60 + slot.minute
             }
             self.init(
                 breakfast: minute(.breakfast), lunch: minute(.lunch),
-                dinner: minute(.dinner), workout: minute(.workout)
+                dinner: minute(.dinner), workout: minute(.workout), bedtime: bedtime
             )
         }
 
@@ -39,9 +47,45 @@ enum SupplementPlanEngine {
             case .lunch:      lunch
             case .preWorkout: max(workout - 45, 0)
             case .dinner:     dinner
-            case .bedtime:    min(max(dinner + 180, 21 * 60), 22 * 60 + 30)
+            case .bedtime:    bedtime.map { (($0 - SupplementPlanEngine.bedtimeLeadMinutes) % 1440 + 1440) % 1440 }
+                ?? min(max(dinner + 180, 21 * 60), 22 * 60 + 30)
             }
         }
+
+        /// The moments on one day: each meal and the workout where its
+        /// own reminder rings that day (see
+        /// `DailyReminderEngine.firedMinute`), and bedtime from that
+        /// evening's, so a supplement taken with lunch rings with the
+        /// lunch reminder. `blocks` gives the day's work for a schedule;
+        /// `beforeWorkday` whether the next day is one.
+        func firing(
+            work: WorkSchedule?,
+            beforeWorkday: Bool,
+            blocks: (WorkSchedule?) -> [WorkScheduleEngine.Block]
+        ) -> Times {
+            Times(
+                breakfast: DailyReminderEngine.firedMinute(.breakfast, planned: breakfast, work: work, blocks: blocks) ?? breakfast,
+                lunch: DailyReminderEngine.firedMinute(.lunch, planned: lunch, work: work, blocks: blocks) ?? lunch,
+                dinner: DailyReminderEngine.firedMinute(.dinner, planned: dinner, work: work, blocks: blocks) ?? dinner,
+                workout: DailyReminderEngine.firedMinute(.workout, planned: workout, work: work, blocks: blocks) ?? workout,
+                bedtime: SupplementPlanEngine.bedtime(work: work, beforeWorkday: beforeWorkday) ?? bedtime
+            )
+        }
+    }
+
+    /// The bedtime the evening before a workday or a day off: the
+    /// user's own, else the learned one, as the evening close picks it.
+    /// Nil when neither is known or bedtime doesn't follow work.
+    static func bedtime(work: WorkSchedule?, beforeWorkday: Bool) -> Int? {
+        guard let sleep = work?.planning(.bedtime) else { return nil }
+        return sleep.bedtimeMinutes ?? sleep.usualBedtime(beforeWorkday: beforeWorkday)
+    }
+
+    /// Tonight's bedtime, the evening of `now`.
+    static func bedtime(work: WorkSchedule?, tonight now: Date, calendar: Calendar) -> Int? {
+        guard let sleep = work?.planning(.bedtime) else { return nil }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        return bedtime(work: sleep, beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: sleep, calendar: calendar))
     }
 
     struct Clash: Identifiable, Equatable, Sendable {

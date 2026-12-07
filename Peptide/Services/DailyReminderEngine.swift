@@ -84,6 +84,22 @@ enum DailyReminderEngine {
         }
     }
 
+    /// Where `kind`'s reminder set at `planned` rings on one day, moved
+    /// around that day's work as `plan` moves it; nil when the day has no
+    /// room. `blocks` gives the day's work for the schedule it plans on.
+    static func firedMinute(
+        _ kind: DailyReminderKind,
+        planned: Int,
+        work: WorkSchedule?,
+        blocks: (WorkSchedule?) -> [WorkScheduleEngine.Block]
+    ) -> Int? {
+        let work = work?.planning(kind == .workout ? .training : .reminders)
+        return WorkScheduleEngine.minute(
+            for: planned, rule: WorkScheduleEngine.rule(for: kind), blocks: blocks(work),
+            tuning: work?.tuning(kind, planned: planned) ?? WorkScheduleEngine.Tuning()
+        )
+    }
+
     /// One-shots for weekdays the usual week leaves no room on (so they
     /// have no slot) whose next occurrence a single day frees: a day off
     /// on a usual workday gets its workout reminder back. Single days

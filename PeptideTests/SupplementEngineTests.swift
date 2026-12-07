@@ -246,6 +246,34 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(planned.first?.joined, lunch)
     }
 
+    private func lunchFast(from start: Date) -> FastSession {
+        FastSession(startedAt: start, targetHours: 16, plan: .sixteen)
+    }
+
+    func test_reminderPlan_lunchSupplementDuringAFast_skipsToday() {
+        let withLunch = Supplement(name: "Iron", minuteOfDay: 12 * 60 + 30, reminderEnabled: true, moment: .lunch)
+        let planned = SupplementEngine.reminderPlan(
+            [withLunch], now: october(28, 8), calendar: calendar, fast: lunchFast(from: october(28, 6))
+        )
+        XCTAssertEqual(planned.map(\.fireDate).min(), october(29, 12, 30))
+    }
+
+    func test_reminderPlan_lunchSupplementAfterTheFastsGoal_ringsToday() {
+        let withLunch = Supplement(name: "Iron", minuteOfDay: 12 * 60 + 30, reminderEnabled: true, moment: .lunch)
+        let planned = SupplementEngine.reminderPlan(
+            [withLunch], now: october(28, 8), calendar: calendar, fast: lunchFast(from: october(27, 18))
+        )
+        XCTAssertEqual(planned.first?.fireDate, october(28, 12, 30))
+    }
+
+    func test_reminderPlan_fixedTimeSupplementDuringAFast_stillRings() {
+        let planned = SupplementEngine.reminderPlan(
+            [supplement(minuteOfDay: 12 * 60 + 30, reminder: true)], now: october(28, 8), calendar: calendar,
+            fast: lunchFast(from: october(28, 6))
+        )
+        XCTAssertEqual(planned.first?.fireDate, october(28, 12, 30))
+    }
+
     func test_reminderPlan_sameTimeOnlyOneTaken_stillRemindsToday() {
         let taken = supplement(taken: [28], minuteOfDay: 20 * 60, reminder: true)
         let open = supplement(minuteOfDay: 20 * 60, reminder: true)
