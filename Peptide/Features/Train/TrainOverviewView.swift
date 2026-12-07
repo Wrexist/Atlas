@@ -21,6 +21,7 @@ struct TrainOverviewView: View {
     @Binding var scrollPosition: ScrollPosition
     @Environment(DataStore.self) private var dataStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Optional so the preview, which has none, still runs.
     @Environment(AppState.self) private var appState: AppState?
     @State private var library = ExerciseLibrary.shared
@@ -125,9 +126,12 @@ struct TrainOverviewView: View {
                     .scrollReveal()
             }
             .padding(.horizontal, Spacing.screenPadding)
+            // Room above the hero so its rim doesn't sit on the header's edge.
+            .padding(.top, Spacing.sm)
             .padding(.bottom, Spacing.xxxxl)
         }
         .scrollPosition($scrollPosition)
+        .collapsesTrainTitle()
         // Re-reads the store: the bump drops the cached history and
         // re-runs the `.task(id:)` below.
         .refreshable { dataStore.workoutHistoryDidChange() }
@@ -267,10 +271,12 @@ struct TrainOverviewView: View {
                 let showsEmpty = !sessions.isEmpty
                 let showsPlan = nextRoutine != nil
                 if showsEmpty || showsPlan {
-                    // Side by side only while both titles fit on one line each.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Spacing.xl) { otherStarts(showsEmpty: showsEmpty, showsPlan: showsPlan) }
+                    // Equal glass keys side by side; stacked at accessibility
+                    // sizes, where a title needs the full width.
+                    if dynamicTypeSize.isAccessibilitySize {
                         VStack(spacing: Spacing.sm) { otherStarts(showsEmpty: showsEmpty, showsPlan: showsPlan) }
+                    } else {
+                        HStack(spacing: Spacing.sm) { otherStarts(showsEmpty: showsEmpty, showsPlan: showsPlan) }
                     }
                 }
             }
@@ -291,18 +297,19 @@ struct TrainOverviewView: View {
         sessionService.startWorkout(routine: built.routine, linksRoutine: built.linksRoutine)
     }
 
-    /// Quiet starts under the painted one: accent text with no fill, so
-    /// they read as alternatives rather than rivals to the primary.
+    /// Quiet starts under the painted one: neutral glass keys sharing the
+    /// row, so they read as alternatives rather than rivals to the primary
+    /// and don't stack into a column of loose blue links.
     @ViewBuilder
     private func otherStarts(showsEmpty: Bool, showsPlan: Bool) -> some View {
         if showsEmpty {
-            GlassButton(title: "Empty workout", icon: "play.circle", style: .ghost) {
+            GlassButton(title: "Empty workout", icon: "play.circle", style: .secondary, fillsRow: true) {
                 Haptics.impact(.medium)
                 sessionService.startWorkout()
             }
         }
         if showsPlan {
-            GlassButton(title: "Plan a workout", icon: "wand.and.stars", style: .ghost) {
+            GlassButton(title: "Plan a workout", icon: "wand.and.stars", style: .secondary, fillsRow: true) {
                 Haptics.impact(.medium)
                 showsSessionBuilder = true
             }

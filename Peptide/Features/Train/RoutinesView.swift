@@ -138,6 +138,7 @@ struct RoutinesView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 0)
+            .collapsesTrainTitle()
         }
         .padding(.top, Spacing.xs)
     }
@@ -208,6 +209,7 @@ struct RoutinesView: View {
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.xxxl)
         }
+        .collapsesTrainTitle()
     }
 
     // MARK: - Actions
