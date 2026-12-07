@@ -31,6 +31,7 @@ enum ProfileMergeEngine {
         merged.program = mergeProgram(primary.program, other.program)
         merged.dietPhase = newerDietPhase(primary.dietPhase, other.dietPhase)
         merged.workSchedule = newerWorkSchedule(primary.workSchedule, other.workSchedule)
+        merged.healthFacts = newerHealthFacts(primary.healthFacts, other.healthFacts)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -277,6 +278,16 @@ enum ProfileMergeEngine {
             )
         }
 
+        /// The health facts carry their own timestamp: the newer set wins.
+        static var healthFacts: BlobField {
+            BlobField(
+                changed: { $0.healthFacts != $1.healthFacts },
+                rebase: { merged, _, remote in
+                    merged.healthFacts = ProfileMergeEngine.newerHealthFacts(merged.healthFacts, remote.healthFacts)
+                }
+            )
+        }
+
         /// A set of ids (favourites): this device's adds and removals since
         /// `baseline` replayed onto `remote`, so two devices hearting
         /// different things both keep theirs.
@@ -334,6 +345,12 @@ enum ProfileMergeEngine {
         return theirs.updatedAt > mine.updatedAt ? theirs : mine
     }
 
+    /// The facts changed last, from whichever device; a tie keeps `mine`.
+    static func newerHealthFacts(_ mine: HealthFacts?, _ theirs: HealthFacts?) -> HealthFacts? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        return theirs.updatedAt > mine.updatedAt ? theirs : mine
+    }
+
     /// The schedule changed last, from whichever device; a tie keeps `mine`.
     static func newerWorkSchedule(_ mine: WorkSchedule?, _ theirs: WorkSchedule?) -> WorkSchedule? {
         guard let mine, let theirs else { return mine ?? theirs }
@@ -384,7 +401,7 @@ enum ProfileMergeEngine {
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
-            .minimumDay, .program, .dietPhase, .workSchedule,
+            .minimumDay, .program, .dietPhase, .workSchedule, .healthFacts,
         ]
     }
 

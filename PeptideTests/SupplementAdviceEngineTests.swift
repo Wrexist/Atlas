@@ -13,9 +13,16 @@ final class SupplementAdviceEngineTests: XCTestCase {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? Date()
     }
 
-    private func advice(_ signals: SupplementAdviceEngine.Signals, list: [Supplement] = [], dismissed: [String: Date] = [:]) -> [String] {
-        SupplementAdviceEngine.advice(signals, supplements: list, dismissed: dismissed, now: date(12, 6), calendar: calendar)
-            .map(\.catalogID)
+    private func advice(
+        _ signals: SupplementAdviceEngine.Signals,
+        facts: HealthFacts? = nil,
+        list: [Supplement] = [],
+        dismissed: [String: Date] = [:]
+    ) -> [String] {
+        SupplementAdviceEngine.advice(
+            signals, facts: facts, supplements: list, dismissed: dismissed, now: date(12, 6), calendar: calendar
+        )
+        .map(\.catalogID)
     }
 
     private func meal(_ name: String, protein: Int = 30) -> MealEntry {
@@ -118,5 +125,35 @@ final class SupplementAdviceEngineTests: XCTestCase {
     func test_slipping_newSupplement_isNotJudgedYet() {
         let zinc = Supplement(name: "Zinc", createdAt: date(12, 1))
         XCTAssertTrue(SupplementAdviceEngine.slipping([zinc], now: date(12, 6), calendar: calendar).isEmpty)
+    }
+
+    // MARK: - Health facts
+
+    func test_vegan_suggestsB12First_andNoWhey() {
+        var signals = SupplementAdviceEngine.Signals(month: 6)
+        signals.loggedDays = 10
+        signals.averageProteinG = 60
+        signals.proteinTargetG = 140
+        let ids = advice(signals, facts: HealthFacts(diet: .vegan, updatedAt: date(12, 1)))
+        XCTAssertEqual(ids.first, "vitaminB12")
+        XCTAssertFalse(ids.contains("whey"))
+    }
+
+    func test_metforminOnMixedDiet_suggestsB12() {
+        let facts = HealthFacts(diet: .omnivore, flags: [.diabetesMedicine], updatedAt: date(12, 1))
+        XCTAssertTrue(advice(SupplementAdviceEngine.Signals(month: 6), facts: facts).contains("vitaminB12"))
+    }
+
+    func test_tryingToConceive_suggestsFolate() {
+        let facts = HealthFacts(pregnancy: .planning, updatedAt: date(12, 1))
+        XCTAssertTrue(advice(SupplementAdviceEngine.Signals(month: 6), facts: facts).contains("folate"))
+    }
+
+    func test_kidneyDisease_dropsCreatine() {
+        var signals = SupplementAdviceEngine.Signals(month: 6)
+        signals.strengthSessionsLast28Days = 12
+        let facts = HealthFacts(flags: [.kidneyDisease], updatedAt: date(12, 1))
+        XCTAssertFalse(advice(signals, facts: facts).contains("creatine"))
+        XCTAssertTrue(advice(signals).contains("creatine"))
     }
 }

@@ -37,6 +37,10 @@ struct SupplementInfoView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 header
+                let personal = SupplementSafetyEngine.warnings(for: entry, facts: dataStore.profile.healthFacts)
+                if !personal.isEmpty {
+                    personalWarnings(personal)
+                }
                 factsCard
                 if !entry.pairsWith.isEmpty {
                     relationSection(
@@ -183,6 +187,34 @@ struct SupplementInfoView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - For you
+
+    private func personalWarnings(_ warnings: [SupplementSafetyEngine.Warning]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            Text("For you")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+            ForEach(warnings) { warning in
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                    Image(systemName: warning.level == .avoid ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(AppColor.warning)
+                        .frame(width: Spacing.xxl)
+                        .accessibilityHidden(true)
+                    Text(warning.text)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("supplementPersonalWarnings")
     }
 
     // MARK: - Cautions and source

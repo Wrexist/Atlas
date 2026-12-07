@@ -89,6 +89,7 @@ struct SupplementCatalogView: View {
 
     private func row(_ entry: SupplementCatalogEntry) -> some View {
         let isOnList = onListIDs.contains(entry.id)
+        let isAvoided = SupplementSafetyEngine.isAdvisedAgainst(entry, facts: dataStore.profile.healthFacts)
         return NavigationLink {
             SupplementInfoView(entry: entry, onAdd: { onAdd(entry) })
         } label: {
@@ -108,6 +109,10 @@ struct SupplementCatalogView: View {
                             Text("On your list")
                                 .font(AppFont.chipText)
                                 .foregroundStyle(AppColor.accentInkOnWash)
+                        } else if isAvoided {
+                            Text("Not for you")
+                                .font(AppFont.chipText)
+                                .foregroundStyle(AppColor.warning)
                         }
                     }
                     Text(entry.benefit.text(locale))

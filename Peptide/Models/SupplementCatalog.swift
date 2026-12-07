@@ -43,6 +43,16 @@ struct SupplementCatalogEntry: Codable, Identifiable, Hashable, Sendable {
         let why: CatalogText
     }
 
+    /// A medicine, condition or pregnancy that makes this one a poor idea
+    /// (`avoid`) or worth checking with a doctor or pharmacist (`ask`).
+    struct Rule: Codable, Hashable, Sendable {
+        enum Level: String, Codable, Sendable {
+            case avoid, ask
+        }
+        let flag: HealthFacts.Flag
+        let level: Level
+    }
+
     let id: String
     let name: CatalogText
     let aliases: [String]
@@ -60,6 +70,8 @@ struct SupplementCatalogEntry: Codable, Identifiable, Hashable, Sendable {
     let pairsWith: [Pairing]
     let separateFrom: [Separation]
     let cautions: [CatalogText]
+    /// Matched against the user's health facts for personal warnings.
+    let rules: [Rule]
     let source: URL
 
     func makeSupplement(locale: Locale, createdAt: Date = Date()) -> Supplement {

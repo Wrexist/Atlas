@@ -3045,6 +3045,12 @@ final class DataStore {
         save()
     }
 
+    /// Saves the facts that personalise supplement advice and warnings.
+    func saveHealthFacts(_ facts: HealthFacts) {
+        profile.healthFacts = facts
+        save()
+    }
+
     func deleteSupplement(id: UUID) {
         profile.supplements.removeAll { $0.id == id }
         save()

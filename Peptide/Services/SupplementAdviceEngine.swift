@@ -4,7 +4,9 @@ import Foundation
 /// catalog's well-supported, low-risk end: creatine for regular strength
 /// training, vitamin D in the dark months, omega-3 when the log has little
 /// fish, protein powder when protein keeps falling short, fibre when the
-/// log is low in it, magnesium when sleep runs short. Every suggestion
+/// log is low in it, magnesium when sleep runs short, B12 for a plant-based
+/// diet or medicines that lower it, folic acid around pregnancy, and
+/// nothing the user's health facts advise against. Every suggestion
 /// says which numbers it came from. It re-reads the last weeks each time,
 /// so it follows the user as they change, and a "Not for me" stays
 /// answered for months. Adaptogens and anything with real interactions
@@ -55,6 +57,7 @@ enum SupplementAdviceEngine {
     /// down within `dismissalDays`.
     static func advice(
         _ signals: Signals,
+        facts: HealthFacts? = nil,
         supplements: [Supplement],
         dismissed: [String: Date],
         now: Date,
@@ -65,15 +68,20 @@ enum SupplementAdviceEngine {
             let days = calendar.dateComponents([.day], from: date, to: now).day ?? 0
             return days < dismissalDays ? id : nil
         })
-        return candidates(signals)
+        return candidates(signals, facts: facts)
             .filter { !onList.contains($0.catalogID) && !stillDismissed.contains($0.catalogID) }
+            .filter { advice in
+                SupplementCatalog.entry(id: advice.catalogID).map {
+                    !SupplementSafetyEngine.isAdvisedAgainst($0, facts: facts)
+                } ?? true
+            }
             .sorted { ($0.score, $1.catalogID) > ($1.score, $0.catalogID) }
             .prefix(maxShown)
             .map { $0 }
     }
 
-    static func candidates(_ signals: Signals) -> [Advice] {
-        var found: [Advice] = []
+    static func candidates(_ signals: Signals, facts: HealthFacts? = nil) -> [Advice] {
+        var found = factCandidates(facts)
 
         if signals.strengthSessionsLast28Days >= 6 {
             found.append(Advice(
@@ -93,11 +101,12 @@ enum SupplementAdviceEngine {
             found.append(Advice(catalogID: "vitaminD", reason: reason, score: 85))
         }
 
-        if let protein = signals.averageProteinG, let target = signals.proteinTargetG, target > 0,
+        if facts?.diet != .vegan,
+           let protein = signals.averageProteinG, let target = signals.proteinTargetG, target > 0,
            signals.loggedDays >= 5, protein < target * 0.85 {
             found.append(Advice(
                 catalogID: "whey",
-                reason: String(localized: "You've averaged \(Int(protein.rounded())) g protein a day against your daily goal of \(Int(target.rounded())) g. A shake adds about 25 g; food works just as well."),
+                reason: String(localized: "You've averaged \(Int(protein.rounded())) g protein a day against your goal of \(Int(target.rounded())) g. A shake adds about 25 g; food works just as well."),
                 score: 75
             ))
         }
@@ -123,6 +132,45 @@ enum SupplementAdviceEngine {
                 catalogID: "magnesium",
                 reason: String(localized: "You've slept \(sleep.formatted(.number.precision(.fractionLength(1)))) hours a night on average. Magnesium may help a little; regular sleep times matter more."),
                 score: 40
+            ))
+        }
+
+        return found
+    }
+
+    /// Suggestions that follow from the health facts alone.
+    static func factCandidates(_ facts: HealthFacts?) -> [Advice] {
+        guard let facts else { return [] }
+        var found: [Advice] = []
+
+        switch facts.diet {
+        case .vegan:
+            found.append(Advice(
+                catalogID: "vitaminB12",
+                reason: String(localized: "You eat vegan. B12 comes almost only from animal foods, so a supplement or fortified foods are needed."),
+                score: 95
+            ))
+        case .vegetarian:
+            found.append(Advice(
+                catalogID: "vitaminB12",
+                reason: String(localized: "You eat vegetarian. Dairy and eggs give some B12, but many vegetarians still run low."),
+                score: 65
+            ))
+        case .omnivore, nil:
+            if facts.flags.contains(.diabetesMedicine) || facts.flags.contains(.acidReducer) {
+                found.append(Advice(
+                    catalogID: "vitaminB12",
+                    reason: String(localized: "Metformin and stomach acid medicine can lower B12 over time. A blood test shows whether you need it."),
+                    score: 60
+                ))
+            }
+        }
+
+        if facts.pregnancy == .planning || facts.pregnancy == .pregnant {
+            found.append(Advice(
+                catalogID: "folate",
+                reason: String(localized: "Folic acid is advised from a month before pregnancy until week 12. It lowers the risk of neural tube defects."),
+                score: 95
             ))
         }
 

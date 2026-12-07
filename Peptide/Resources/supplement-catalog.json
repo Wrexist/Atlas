@@ -45,6 +45,16 @@
         "sv": "Vikten ökar ofta 1–2 kg av vatten som lagras i musklerna. Det är väntat."
       }
     ],
+    "rules": [
+      {
+        "flag": "kidneyDisease",
+        "level": "avoid"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/creatine/"
   },
   {
@@ -107,6 +117,12 @@
         "sv": "Gå inte över 100 µg (4 000 IE) per dag utan läkare."
       }
     ],
+    "rules": [
+      {
+        "flag": "kidneyDisease",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/VitaminD-HealthProfessional/"
   },
   {
@@ -163,6 +179,12 @@
       {
         "en": "Ask a doctor first if you take blood thinners.",
         "sv": "Fråga läkare först om du tar blodförtunnande."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "bloodThinner",
+        "level": "ask"
       }
     ],
     "source": "https://ods.od.nih.gov/factsheets/Omega3FattyAcids-HealthProfessional/"
@@ -238,6 +260,16 @@
         "sv": "Prata med läkare först om du har en njursjukdom."
       }
     ],
+    "rules": [
+      {
+        "flag": "kidneyDisease",
+        "level": "ask"
+      },
+      {
+        "flag": "thyroidMedicine",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional/"
   },
   {
@@ -300,6 +332,7 @@
         "sv": "Över 40 mg per dag under lång tid kan ge kopparbrist."
       }
     ],
+    "rules": [],
     "source": "https://ods.od.nih.gov/factsheets/Zinc-HealthProfessional/"
   },
   {
@@ -414,6 +447,20 @@
         "sv": "Förvara oåtkomligt för barn."
       }
     ],
+    "rules": [
+      {
+        "flag": "ironOverload",
+        "level": "avoid"
+      },
+      {
+        "flag": "thyroidMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "acidReducer",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/Iron-HealthProfessional/"
   },
   {
@@ -473,6 +520,16 @@
         "sv": "Över 1 g per dag kan ge orolig mage. Fråga läkare om du haft njursten."
       }
     ],
+    "rules": [
+      {
+        "flag": "ironOverload",
+        "level": "ask"
+      },
+      {
+        "flag": "kidneyDisease",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/VitaminC-HealthProfessional/"
   },
   {
@@ -515,6 +572,7 @@
     "pairsWith": [],
     "separateFrom": [],
     "cautions": [],
+    "rules": [],
     "source": "https://ods.od.nih.gov/factsheets/VitaminB12-HealthProfessional/"
   },
   {
@@ -560,6 +618,7 @@
         "sv": "Höga doser kan dölja B12-brist."
       }
     ],
+    "rules": [],
     "source": "https://ods.od.nih.gov/factsheets/Folate-HealthProfessional/"
   },
   {
@@ -633,6 +692,16 @@
         "sv": "Fråga läkare först om du haft njursten."
       }
     ],
+    "rules": [
+      {
+        "flag": "thyroidMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "kidneyDisease",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/Calcium-HealthProfessional/"
   },
   {
@@ -684,6 +753,12 @@
       {
         "en": "Don't take it if you use warfarin (Waran) without your doctor.",
         "sv": "Ta det inte om du använder warfarin (Waran) utan din läkare."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "bloodThinner",
+        "level": "avoid"
       }
     ],
     "source": "https://ods.od.nih.gov/factsheets/VitaminK-HealthProfessional/"
@@ -738,6 +813,12 @@
         "sv": "Räkna med det den redan innehåller innan du lägger till enskilda vitaminer."
       }
     ],
+    "rules": [
+      {
+        "flag": "ironOverload",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/MVMS-HealthProfessional/"
   },
   {
@@ -786,6 +867,16 @@
         "sv": "Tångprodukter kan innehålla mycket mer än etiketten antyder."
       }
     ],
+    "rules": [
+      {
+        "flag": "thyroidMedicine",
+        "level": "avoid"
+      },
+      {
+        "flag": "autoimmune",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/Iodine-HealthProfessional/"
   },
   {
@@ -832,6 +923,7 @@
         "sv": "Höga doser kan ge fiskaktig kroppslukt."
       }
     ],
+    "rules": [],
     "source": "https://ods.od.nih.gov/factsheets/Choline-HealthProfessional/"
   },
   {
@@ -875,6 +967,7 @@
         "sv": "Den säkra övre gränsen ligger nära dosen. Kombinera inte med en multivitamin som redan har selen."
       }
     ],
+    "rules": [],
     "source": "https://ods.od.nih.gov/factsheets/Selenium-HealthProfessional/"
   },
   {
@@ -943,6 +1036,16 @@
         "sv": "Fråga läkare först om du har hjärtproblem, högt blodtryck eller är gravid."
       }
     ],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/caffeine/"
   },
   {
@@ -993,6 +1096,12 @@
       {
         "en": "Tingling skin is common and harmless.",
         "sv": "Stickningar i huden är vanligt och ofarligt."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/beta-alanine/"
@@ -1054,6 +1163,12 @@
         "sv": "Välj växtprotein om du är allergisk mot mjölkprotein."
       }
     ],
+    "rules": [
+      {
+        "flag": "kidneyDisease",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/whey-protein/"
   },
   {
@@ -1100,6 +1215,16 @@
         "sv": "Fråga läkare först om du har högt blodtryck eller hjärt- eller njursjukdom."
       }
     ],
+    "rules": [
+      {
+        "flag": "kidneyDisease",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      }
+    ],
     "source": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/"
   },
   {
@@ -1143,6 +1268,16 @@
       {
         "en": "Ask a doctor first if you take blood pressure medicine or nitrates.",
         "sv": "Fråga läkare först om du tar blodtrycksmedicin eller nitrater."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/citrulline/"
@@ -1195,6 +1330,16 @@
         "sv": "Röd urin efteråt är ofarligt."
       }
     ],
+    "rules": [
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/nitrate/"
   },
   {
@@ -1241,6 +1386,20 @@
       {
         "en": "High in sodium. Ask a doctor if you have high blood pressure.",
         "sv": "Mycket natrium. Fråga läkare om du har högt blodtryck."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "kidneyDisease",
+        "level": "avoid"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/sodium-bicarbonate/"
@@ -1295,6 +1454,7 @@
         "sv": "Räknas inte som fullvärdigt protein mot ditt proteinmål."
       }
     ],
+    "rules": [],
     "source": "https://examine.com/supplements/collagen-peptides/"
   },
   {
@@ -1332,6 +1492,12 @@
     "pairsWith": [],
     "separateFrom": [],
     "cautions": [],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/hmb/"
   },
   {
@@ -1363,12 +1529,12 @@
     },
     "timing": "evening",
     "benefit": {
-      "en": "Can lower stress and improve sleep somewhat. Studies run 8–12 weeks, so long-term safety is not known.",
-      "sv": "Kan minska stress och förbättra sömnen något. Studierna löper 8–12 veckor, så säkerheten på lång sikt är okänd."
+      "en": "Can lower stress and improve sleep somewhat. Studies run 8 to 12 weeks, so long-term safety is not known.",
+      "sv": "Kan minska stress och förbättra sömnen något. Studierna löper 8 till 12 veckor, så säkerheten på lång sikt är okänd."
     },
     "timingNote": {
-      "en": "With food. Consider a break after 8–12 weeks.",
-      "sv": "Till mat. Överväg ett uppehåll efter 8–12 veckor."
+      "en": "With food. Consider a break after 8 to 12 weeks.",
+      "sv": "Till mat. Överväg ett uppehåll efter 8 till 12 veckor."
     },
     "pairsWith": [],
     "separateFrom": [],
@@ -1392,6 +1558,36 @@
       {
         "en": "Denmark banned it in 2023 and several EU food agencies advise against it.",
         "sv": "Danmark förbjöd det 2023 och flera livsmedelsmyndigheter i EU avråder."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "avoid"
+      },
+      {
+        "flag": "thyroidMedicine",
+        "level": "avoid"
+      },
+      {
+        "flag": "autoimmune",
+        "level": "avoid"
+      },
+      {
+        "flag": "sedative",
+        "level": "avoid"
+      },
+      {
+        "flag": "liverDisease",
+        "level": "avoid"
+      },
+      {
+        "flag": "diabetesMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
       }
     ],
     "source": "https://ods.od.nih.gov/factsheets/Ashwagandha-HealthProfessional/"
@@ -1443,6 +1639,28 @@
         "sv": "Fråga läkare först om du tar antidepressiva."
       }
     ],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "avoid"
+      },
+      {
+        "flag": "antidepressant",
+        "level": "ask"
+      },
+      {
+        "flag": "diabetesMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "autoimmune",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/rhodiola-rosea/"
   },
   {
@@ -1490,6 +1708,20 @@
     ],
     "separateFrom": [],
     "cautions": [],
+    "rules": [
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "sedative",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/theanine/"
   },
   {
@@ -1535,6 +1767,16 @@
     ],
     "separateFrom": [],
     "cautions": [],
+    "rules": [
+      {
+        "flag": "sedative",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/glycine/"
   },
   {
@@ -1578,6 +1820,12 @@
       {
         "en": "The juice is high in sugar.",
         "sv": "Juicen innehåller mycket socker."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/tart-cherry/"
@@ -1627,6 +1875,24 @@
       {
         "en": "Rare liver injury has been reported, mostly with high-absorption products.",
         "sv": "Sällsynta leverskador har rapporterats, mest med produkter som tas upp extra bra."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "bloodThinner",
+        "level": "ask"
+      },
+      {
+        "flag": "liverDisease",
+        "level": "avoid"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      },
+      {
+        "flag": "diabetesMedicine",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/curcumin/"
@@ -1687,6 +1953,16 @@
         "sv": "Håll 2 timmar från läkemedel: det kan bromsa upptaget."
       }
     ],
+    "rules": [
+      {
+        "flag": "diabetesMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "thyroidMedicine",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/psyllium/"
   },
   {
@@ -1732,6 +2008,7 @@
         "sv": "Fråga läkare först om ditt immunförsvar är nedsatt."
       }
     ],
+    "rules": [],
     "source": "https://ods.od.nih.gov/factsheets/Probiotics-HealthProfessional/"
   },
   {
@@ -1776,6 +2053,20 @@
       {
         "en": "Can weaken warfarin (Waran). Ask your doctor first.",
         "sv": "Kan försvaga warfarin (Waran). Fråga din läkare först."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "bloodThinner",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/coenzyme-q10/"
@@ -1825,6 +2116,24 @@
         "sv": "Fråga läkare först om du tar antidepressiva."
       }
     ],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "avoid"
+      },
+      {
+        "flag": "antidepressant",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodThinner",
+        "level": "ask"
+      },
+      {
+        "flag": "bloodPressureMedicine",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/saffron/"
   },
   {
@@ -1862,6 +2171,12 @@
     "pairsWith": [],
     "separateFrom": [],
     "cautions": [],
+    "rules": [
+      {
+        "flag": "pregnancy",
+        "level": "ask"
+      }
+    ],
     "source": "https://examine.com/supplements/taurine/"
   },
   {
@@ -1904,6 +2219,16 @@
       {
         "en": "Ask a doctor first if you take blood thinners.",
         "sv": "Fråga läkare först om du tar blodförtunnande."
+      }
+    ],
+    "rules": [
+      {
+        "flag": "bloodThinner",
+        "level": "ask"
+      },
+      {
+        "flag": "pregnancy",
+        "level": "ask"
       }
     ],
     "source": "https://examine.com/supplements/ginger/"

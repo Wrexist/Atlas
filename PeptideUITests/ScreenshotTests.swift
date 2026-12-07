@@ -1386,6 +1386,45 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// About you: diet, pregnancy and medicines, then the personal
+    /// warning they put on ashwagandha and the catalog's "Not for you" tag.
+    func test_captureSupplementHealthFacts() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let manage = app.buttons["supplementsManage"].firstMatch
+            XCTAssertTrue(findByScrolling(manage), "Supplements Manage not found on Meals")
+            manage.tap()
+            let about = app.buttons["supplementHealthFacts"].firstMatch
+            XCTAssertTrue(findByScrolling(about), "About you not found")
+            about.tap()
+            let thyroid = app.switches["healthFactsFlag-thyroidMedicine"].firstMatch
+            XCTAssertTrue(thyroid.waitForExistence(timeout: 5), "Thyroid toggle not found")
+            thyroid.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            capture(named: "healthfacts-\(variant.name)-01-about-you")
+            app.buttons["healthFactsDone"].firstMatch.tap()
+            capture(named: "healthfacts-\(variant.name)-02-list")
+            let browse = app.buttons["supplementCatalogLink"].firstMatch
+            XCTAssertTrue(findByScrolling(browse), "Catalog link not found")
+            browse.tap()
+            let ashwagandha = app.buttons["supplementCatalogRow-ashwagandha"].firstMatch
+            XCTAssertTrue(findByScrolling(ashwagandha), "Ashwagandha not found in the catalog")
+            capture(named: "healthfacts-\(variant.name)-03-catalog")
+            ashwagandha.tap()
+            capture(named: "healthfacts-\(variant.name)-04-ashwagandha")
+            app.terminate()
+        }
+    }
+
     /// Water on Today (checklist glass, toast with the filling body and
     /// repeated Undo) and on Meals (minus and equal-width quick-adds).
     func test_captureWaterFill() {
