@@ -96,6 +96,7 @@ final class NutritionCoachEngineTests: XCTestCase {
         )
         let brief = NutritionCoachEngine.brief(summary, unit: .metric)
         XCTAssertTrue(brief.contains("Estimated maintenance: 2450 kcal"), brief)
+        XCTAssertFalse(brief.contains("follow it"), "Adaptive targets are off, so nothing follows the estimate")
         XCTAssertTrue(brief.contains("Weight trend: -0.3 kg a week"), brief)
         XCTAssertFalse(brief.contains("over 10 days"), "The raw weigh-in change would contradict the smoothed trend")
     }
@@ -108,6 +109,15 @@ final class NutritionCoachEngineTests: XCTestCase {
         let brief = NutritionCoachEngine.brief(summary, unit: .metric)
         XCTAssertTrue(brief.contains("formula"), brief)
         XCTAssertTrue(brief.contains("Weight trend: -1.0 kg over 10 days"), brief)
+    }
+
+    func test_brief_tinyWeeklyRate_readsAsStable() {
+        var summary = NutritionCoachEngine.summary(of: loggedProfile, now: now, calendar: calendar)
+        summary.expenditure = AdaptiveTDEEEngine.Estimate(kcal: 2450, source: .adaptive, intakeDays: 24, weightChangeKgPerWeek: -0.02)
+        summary.targetsFollowEstimate = true
+        let brief = NutritionCoachEngine.brief(summary, unit: .metric)
+        XCTAssertTrue(brief.contains("Weight trend: stable"), brief)
+        XCTAssertTrue(brief.contains("The targets above follow it."), brief)
     }
 
     func test_brief_statesThePlannedPhase() {

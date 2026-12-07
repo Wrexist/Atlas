@@ -25,6 +25,8 @@ enum NutritionCoachEngine {
         var expenditure: AdaptiveTDEEEngine.Estimate?
         /// The planned phase (lose, maintain, gain) and its weekly rate.
         var phase: DietPhase?
+        /// Whether the saved targets move with the estimate.
+        var targetsFollowEstimate = false
     }
 
     static let weightWindowDays = 14
@@ -32,6 +34,7 @@ enum NutritionCoachEngine {
     static func summary(
         of profile: UserProfile,
         expenditure: AdaptiveTDEEEngine.Estimate? = nil,
+        targetsFollowEstimate: Bool = false,
         days: Int = 7,
         now: Date = Date(),
         calendar: Calendar = .current
@@ -77,7 +80,8 @@ enum NutritionCoachEngine {
             weightChangeKg: weightTrend?.change,
             weightSpanDays: weightTrend?.span,
             expenditure: expenditure,
-            phase: profile.dietPhase
+            phase: profile.dietPhase,
+            targetsFollowEstimate: targetsFollowEstimate
         )
     }
 
@@ -107,13 +111,15 @@ enum NutritionCoachEngine {
         }
         if let estimate = summary.expenditure {
             lines.append(estimate.source == .adaptive
-                ? "Estimated maintenance: \(estimate.kcal) kcal a day, measured from \(estimate.intakeDays) logged days and the weight trend. The targets above follow it."
+                ? "Estimated maintenance: \(estimate.kcal) kcal a day, measured from \(estimate.intakeDays) logged days and the weight trend."
+                    + (summary.targetsFollowEstimate ? " The targets above follow it." : "")
                 : "Estimated maintenance: \(estimate.kcal) kcal a day, from the body-stats formula (not enough logs yet to measure it).")
         }
         if let perWeek = summary.expenditure?.weightChangeKgPerWeek {
             // The same smoothed, outlier-clamped trend the adaptive targets use;
             // two raw weigh-ins swing with water and would contradict them.
-            lines.append("Weight trend: \(formattedWeightChange(perWeek, unit: unit)) a week (smoothed over \(AdaptiveTDEEEngine.windowDays) days).")
+            let rate = abs(unit.weightForDisplay(perWeek)) < 0.05 ? "stable" : formattedWeightChange(perWeek, unit: unit) + " a week"
+            lines.append("Weight trend: \(rate) (smoothed over \(AdaptiveTDEEEngine.windowDays) days).")
         } else if let change = summary.weightChangeKg, let span = summary.weightSpanDays {
             lines.append("Weight trend: \(formattedWeightChange(change, unit: unit)) over \(span) days (first to last weigh-in, unsmoothed).")
         } else {

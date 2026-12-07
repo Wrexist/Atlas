@@ -262,8 +262,8 @@ struct RecipeLibraryView: View {
 
 // MARK: - Ranking
 
-    /// Micronutrients the last 7 full days ran short of, as the Meals
-    /// card measures them; recipes rich in one rank higher.
+    /// Micronutrients the last 7 full days ran short of, against the Meals
+    /// card's references; recipes rich in one rank higher.
     private func weeklyMicroGaps(now: Date, calendar: Calendar) -> Set<MicronutrientEngine.Nutrient> {
         let today = calendar.startOfDay(for: now)
         let days = (1...7).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
