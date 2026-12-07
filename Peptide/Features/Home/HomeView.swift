@@ -1164,8 +1164,13 @@ struct HomeView: View {
         }
     }
 
+    /// The check-in sheet hangs off the screen (`showCheckIn`), not the
+    /// card: saving collapses the card, which would tear down a sheet
+    /// the card hosted mid-dismiss.
     private var wellnessSection: some View {
-        collapsible(.wellness) { HomeWellnessSection() }
+        collapsible(.wellness) {
+            DailyCheckInCard(todayEntry: dataStore.outcome(), onTap: { showCheckIn = true })
+        }
             .id(TodaySection.wellness)
             .scrollReveal()
     }
