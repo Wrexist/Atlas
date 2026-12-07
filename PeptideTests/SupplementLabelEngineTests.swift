@@ -161,6 +161,10 @@ final class SupplementLabelEngineTests: XCTestCase {
         XCTAssertEqual(excess?.fromFood, 1600)
     }
 
+    func test_excesses_foodAloneNeverWarns() {
+        XCTAssertTrue(SupplementLabelEngine.excesses([], food: ["calcium": 3000, "vitaminD": 150]).isEmpty)
+    }
+
     func test_excesses_foodDoesNotCountTowardSupplementOnlyLimits() {
         let magnesium = Supplement(name: "Magnesium", dose: "300 mg", catalogID: "magnesium")
         XCTAssertTrue(SupplementLabelEngine.excesses([magnesium], food: ["magnesium": 400]).isEmpty)

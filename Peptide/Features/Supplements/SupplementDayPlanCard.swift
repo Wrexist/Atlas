@@ -148,7 +148,7 @@ struct SupplementDayPlanCard: View {
         guard excess.fromFood > 0 else {
             return String(localized: "From \(names(excess.sources)). Ask a doctor or pharmacist before taking this much.")
         }
-        return String(localized: "From \(names(excess.sources)) and about \(amountText(excess.fromFood)) \(excess.unit) a day from your food. Ask a doctor or pharmacist before taking this much.")
+        return String(localized: "From \(names(excess.sources)), plus about \(amountText(excess.fromFood)) \(excess.unit) a day from your food. Ask a doctor or pharmacist before taking this much.")
     }
 
     private func names(_ supplements: [Supplement]) -> String {

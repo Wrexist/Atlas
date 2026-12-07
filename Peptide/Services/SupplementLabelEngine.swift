@@ -187,8 +187,9 @@ enum SupplementLabelEngine {
         }
     }
 
-    /// Adult tolerable upper intake levels from supplements, in the unit
-    /// the total is counted in (NIH ODS; EFSA where it is the lower).
+    /// Adult tolerable upper intake levels, in the unit the total is
+    /// counted in (NIH ODS; EFSA where it is the lower). Food adds to the
+    /// total only for `totalIntakeNutrients`.
     static let upperLimits: [String: (limit: Double, unit: String)] = [
         "vitaminD": (100, "µg"),
         "zinc": (40, "mg"),
