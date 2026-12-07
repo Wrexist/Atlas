@@ -3,7 +3,11 @@ import SwiftUI
 /// Cards below the fold ease in as they scroll into view and settle back
 /// as they leave, tied to the scroll position rather than a timer. Unlike
 /// `sectionAppear`, nothing plays off-screen. Under Reduce Motion the
-/// card only fades.
+/// card only fades as it leaves at the top.
+///
+/// Only the top edge fades. A card resting half-visible at the bottom of
+/// the screen is one the user is about to read, and dimming it to 35 %
+/// failed contrast on every tab of the accessibility audit.
 private struct ScrollReveal: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -11,7 +15,7 @@ private struct ScrollReveal: ViewModifier {
         let moves = !reduceMotion
         return content.scrollTransition { card, phase in
             card
-                .opacity(phase.isIdentity ? 1 : 0.35)
+                .opacity(phase == .topLeading ? 0.35 : 1)
                 .scaleEffect(moves && !phase.isIdentity ? 0.98 : 1)
                 .offset(y: moves ? phase.value * 12 : 0)
         }
