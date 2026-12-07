@@ -62963,6 +62963,146 @@
           }
         }
       }
+    },
+    "Day %lld: see how it went (1 min)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag %lld: se hur det gått (1 min)"
+          }
+        }
+      }
+    },
+    "A short look back and two questions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kort tillbakablick och två frågor"
+          }
+        }
+      }
+    },
+    "Minimum days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimidagar"
+          }
+        }
+      }
+    },
+    "Weight since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vikt sedan dag 1"
+          }
+        }
+      }
+    },
+    "Protein on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein på mål"
+          }
+        }
+      }
+    },
+    "Lifts since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyft sedan dag 1"
+          }
+        }
+      }
+    },
+    "What do you want to keep?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad ska du behålla?"
+          }
+        }
+      }
+    },
+    "What's chafing?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad skaver?"
+          }
+        }
+      }
+    },
+    "Saved with your shake notes on this phone.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparas med dina skakanteckningar på den här telefonen."
+          }
+        }
+      }
+    },
+    "Shake notes: %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skakanteckningar: %lld"
+          }
+        }
+      }
+    },
+    "Day %lld review": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genomgång dag %lld"
+          }
+        }
+      }
+    },
+    "Most days held. Keep the same pace.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De flesta dagarna höll. Håll samma takt."
+          }
+        }
+      }
+    },
+    "About half the days held. That's enough to build on.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär hälften av dagarna höll. Det räcker att bygga på."
+          }
+        }
+      }
+    },
+    "Fewer days than planned. Restart from the minimum, not from zero.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färre dagar än tänkt. Börja om från minimum, inte från noll."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

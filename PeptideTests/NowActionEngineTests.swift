@@ -469,6 +469,30 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(16)).contains(.deloadAhead(week: 6)))
     }
 
+    // MARK: - Milestone review
+
+    func test_milestone_dueFromTheWeighInMinute_behindWeighInAndCheckIn() {
+        var input = day()
+        input.milestoneDay = 28
+        XCTAssertFalse(kinds(input, at(7, 15)).contains(.milestone(day: 28)))
+        XCTAssertEqual(kinds(input, at(7, 30)), [
+            .weighIn(beforeBreakfast: true), .checkIn, .milestone(day: 28),
+        ])
+    }
+
+    func test_milestone_onADoneDay_isDueWithoutATime() {
+        var input = doneDay
+        input.milestoneDay = 28
+        let actions = NowActionEngine.actions(input, minute: at(15))
+        XCTAssertEqual(actions.map(\.kind), [.milestone(day: 28)])
+        XCTAssertTrue(actions[0].isDue)
+        XCTAssertNil(actions[0].minute)
+    }
+
+    func test_noMilestone_noRow() {
+        XCTAssertTrue(kinds(doneDay, at(15)).isEmpty)
+    }
+
     func test_plannedRoutine_isTheWorkoutShown() {
         let planned = NowActionEngine.Routine(id: UUID(), name: "Pull B", isPlanned: true)
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: planned)
