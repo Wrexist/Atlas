@@ -47,19 +47,48 @@ final class MealPortionEngineTests: XCTestCase {
     func test_portion_legacyPhotoOfThreeSausages_showsThreePieces() throws {
         let entry = entry(food(grams: 180, servingGrams: 180, servingLabel: "3 korvar"))
         let portion = try XCTUnwrap(MealPortionEngine.portion(of: entry))
-        XCTAssertEqual(portion.pieces, 3)
+        XCTAssertEqual(portion.count, 3)
+        XCTAssertEqual(portion.unit, .pieces)
         XCTAssertEqual(portion.grams, 180)
     }
 
-    func test_portion_barcodeTwoServings_showsTwoPieces() {
+    func test_portion_barcodeTwoCans_showsTwoServingsNotPieces() {
         let entry = entry(food(grams: 660, servingGrams: 330, servingLabel: "1 can (330 ml)", isDrink: true))
-        XCTAssertEqual(MealPortionEngine.portion(of: entry)?.pieces, 2)
+        XCTAssertEqual(MealPortionEngine.portion(of: entry)?.count, 2)
+        XCTAssertEqual(MealPortionEngine.portion(of: entry)?.unit, .servings)
         XCTAssertEqual(MealPortionEngine.portion(of: entry)?.isDrink, true)
+    }
+
+    func test_portion_twoBowls_areServings() {
+        let portion = MealPortionEngine.portion(of: entry(food(grams: 700, servingGrams: 350, servingLabel: "1 skål")))
+        XCTAssertEqual(portion?.count, 2)
+        XCTAssertEqual(portion?.unit, .servings)
+    }
+
+    func test_portion_threeSlices_arePieces() {
+        let portion = MealPortionEngine.portion(of: entry(food(grams: 90, servingGrams: 30, servingLabel: "1 slice")))
+        XCTAssertEqual(portion?.count, 3)
+        XCTAssertEqual(portion?.unit, .pieces)
+    }
+
+    func test_namesPieces_foodWordsYes_containersNo() {
+        XCTAssertTrue(MealPortionEngine.namesPieces("3 korvar"))
+        XCTAssertTrue(MealPortionEngine.namesPieces("1 st"))
+        XCTAssertFalse(MealPortionEngine.namesPieces("1 bowl"))
+        XCTAssertFalse(MealPortionEngine.namesPieces("1 burk (33 cl)"))
+        XCTAssertFalse(MealPortionEngine.namesPieces("150 g"))
+    }
+
+    func test_piecesInServing_packageServingKeepsItsShareOfPieces() throws {
+        let six = try XCTUnwrap(ScanPieces(count: 6, label: "1 cookie"))
+        XCTAssertEqual(SmartFoodLogic.piecesInServing(six, serving: 60, of: 180)?.count, 2)
+        XCTAssertNil(SmartFoodLogic.piecesInServing(six, serving: 30, of: 180), "one piece is no count")
+        XCTAssertNil(SmartFoodLogic.piecesInServing(six, serving: 50, of: 180), "not a whole number of pieces")
     }
 
     func test_portion_oneServing_showsAmountOnly() {
         let entry = entry(food(grams: 150, servingGrams: 150, servingLabel: "1 portion (150 g)"))
-        XCTAssertNil(MealPortionEngine.portion(of: entry)?.pieces)
+        XCTAssertNil(MealPortionEngine.portion(of: entry)?.count)
         XCTAssertEqual(MealPortionEngine.portion(of: entry)?.grams, 150)
     }
 
@@ -76,9 +105,9 @@ final class MealPortionEngineTests: XCTestCase {
 
     func test_text_piecesAndGrams() {
         let grams = String(localized: "\(180) g")
-        XCTAssertEqual(MealPortionEngine.text(for: .init(pieces: 3, grams: 180, isDrink: false)),
+        XCTAssertEqual(MealPortionEngine.text(for: .init(count: 3, grams: 180, isDrink: false)),
                        String(localized: "\("3") pcs · \(grams)"))
-        XCTAssertEqual(MealPortionEngine.text(for: .init(pieces: nil, grams: 330, isDrink: true)),
+        XCTAssertEqual(MealPortionEngine.text(for: .init(count: nil, grams: 330, isDrink: true)),
                        String(localized: "\(330) mL"))
     }
 
@@ -106,7 +135,7 @@ final class MealPortionEngineTests: XCTestCase {
         XCTAssertEqual(item.servings, 3, accuracy: 0.001)
         XCTAssertEqual(item.component.servingGrams ?? 0, 60, accuracy: 0.001)
         XCTAssertEqual(item.component.servingLabel, "1 korv")
-        XCTAssertEqual(MealPortionEngine.portion(of: entry(item.component))?.pieces, 3)
+        XCTAssertEqual(MealPortionEngine.portion(of: entry(item.component))?.count, 3)
     }
 
     func test_scannedWithoutPieces_keepsWholeAmountAsOneServing() {

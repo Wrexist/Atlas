@@ -1454,7 +1454,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     var servingLabel: String? {
         guard replacementSourceID == nil else { return replacementServingLabel }
         // "3 sausages" names all the pieces, not one serving of them.
-        if let pieces { return pieces.label }
+        if let pieces { return pieces.label ?? String(localized: "1 pc", comment: "One piece of a scanned food when the scan named no piece, e.g. one of three sausages") }
         return quantityLabel.nilIfEmpty
     }
 

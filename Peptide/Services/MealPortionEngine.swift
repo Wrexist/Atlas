@@ -10,9 +10,17 @@ import Foundation
 /// "3 sausages"; the label's leading count recovers those.
 enum MealPortionEngine {
     struct Portion: Equatable {
-        /// Pieces eaten, to the nearest half; nil when the food isn't
-        /// counted in pieces or the count is one.
-        let pieces: Double?
+        enum Unit: Equatable {
+            /// Food pieces: sausages, slices, cookies.
+            case pieces
+            /// Servings of a container or unnamed amount: bowls, cans,
+            /// "1 serving", a label serving with no words.
+            case servings
+        }
+
+        /// How many, to the nearest half; nil when it is one.
+        let count: Double?
+        var unit: Unit = .pieces
         let grams: Double
         let isDrink: Bool
     }
@@ -22,8 +30,20 @@ enum MealPortionEngine {
     static func portion(of entry: MealEntry) -> Portion? {
         guard let components = entry.components, components.count == 1, let food = components.first,
               food.grams.isFinite, food.grams > 0 else { return nil }
-        let count = pieces(grams: food.grams, servingGrams: food.servingGrams, servingLabel: food.servingLabel)
-        return Portion(pieces: count.flatMap { $0 > 1 ? $0 : nil }, grams: food.grams, isDrink: food.isDrink == true)
+        let unit: Portion.Unit = food.servingLabel.map(namesPieces) == true ? .pieces : .servings
+        let count = pieces(grams: food.grams, servingGrams: food.servingGrams,
+                           servingLabel: unit == .pieces ? food.servingLabel : nil)
+        return Portion(count: count.flatMap { $0 > 1 ? $0 : nil }, unit: unit,
+                       grams: food.grams, isDrink: food.isDrink == true)
+    }
+
+    /// Whether a serving label counts food pieces ("3 korvar", "1 slice")
+    /// rather than a container or a plain serving ("1 bowl", "1 burk
+    /// (33 cl)", "1 portion"), which two of are "2 servings", not "2 pcs".
+    static func namesPieces(_ label: String) -> Bool {
+        guard leadingCount(in: label) != nil else { return false }
+        let words = label.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        return !words.contains(where: containerWords.contains)
     }
 
     /// Whole pieces `grams` holds, to the nearest half: servings eaten
@@ -60,14 +80,31 @@ enum MealPortionEngine {
         let amountText = portion.isDrink
             ? String(localized: "\(amount) mL", comment: "Diary row: a drink's amount in millilitres")
             : String(localized: "\(amount) g", comment: "Diary row: a food's amount in grams")
-        guard let pieces = portion.pieces else { return amountText }
-        let count = pieces.formatted(.number.precision(.fractionLength(0...1)))
-        return String(localized: "\(count) pcs · \(amountText)",
-                      comment: "Diary row: how many pieces were eaten and their weight, e.g. 3 pcs · 180 g")
+        guard let value = portion.count else { return amountText }
+        let count = value.formatted(.number.precision(.fractionLength(0...1)))
+        switch portion.unit {
+        case .pieces:
+            return String(localized: "\(count) pcs · \(amountText)",
+                          comment: "Diary row: how many pieces were eaten and their weight, e.g. 3 pcs · 180 g")
+        case .servings:
+            return String(localized: "\(count) servings · \(amountText)",
+                          comment: "Diary row: how many servings were eaten and their weight, e.g. 2 servings · 700 g")
+        }
     }
 
     /// Past this a "number" in a label is a weight, not a count.
     private static let maxPieces = 50
+
+    /// Serving words that hold food rather than being it, in English and
+    /// Swedish, singular and plural.
+    private static let containerWords: Set<String> = [
+        "bowl", "bowls", "plate", "plates", "serving", "servings", "portion", "portions", "glass", "glasses",
+        "cup", "cups", "mug", "mugs", "can", "cans", "bottle", "bottles", "pot", "pots", "jar", "jars",
+        "pack", "packs", "package", "packages", "bag", "bags", "box", "boxes", "carton", "cartons", "tub", "tubs",
+        "skål", "skålar", "tallrik", "tallrikar", "portioner", "glas", "kopp", "koppar", "mugg", "muggar",
+        "burk", "burkar", "flaska", "flaskor", "påse", "påsar", "förpackning", "förpackningar", "paket",
+        "låda", "lådor", "bägare", "dl", "liter",
+    ]
 
     /// Words after a number that make it an amount rather than pieces.
     private static let amountUnits: Set<String> = [

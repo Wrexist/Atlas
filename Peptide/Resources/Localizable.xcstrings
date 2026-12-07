@@ -61210,6 +61210,28 @@
           }
         }
       }
+    },
+    "%@ servings · %@": {
+      "comment": "Diary row: how many servings were eaten and their weight, e.g. 2 servings · 700 g",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ portioner · %@"
+          }
+        }
+      }
+    },
+    "1 pc": {
+      "comment": "One piece of a scanned food when the scan named no piece, e.g. one of three sausages",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 st"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
