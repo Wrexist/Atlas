@@ -7,6 +7,7 @@ struct HealthFactsSheet: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @State private var facts: HealthFacts
+    @State private var isShowingLabs = false
 
     init(facts: HealthFacts?) {
         _facts = State(initialValue: facts ?? HealthFacts(updatedAt: Date()))
@@ -59,6 +60,24 @@ struct HealthFactsSheet: View {
                         .glassSurface(cornerRadius: Spacing.controlCornerRadius)
                     }
 
+                    section("Blood tests") {
+                        VStack(alignment: .leading, spacing: Spacing.md) {
+                            labRow(.vitaminD)
+                            Divider().overlay(AppColor.glassBorder)
+                            labRow(.ferritin)
+                            Text("Results from the last year steer the vitamin D and iron advice.")
+                                .font(AppFont.caption2)
+                                .foregroundStyle(AppColor.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            GlassButton(title: "Add a result", icon: "plus", style: .secondary, isFullWidth: true) {
+                                isShowingLabs = true
+                            }
+                            .accessibilityIdentifier("healthFactsAddLab")
+                        }
+                        .padding(Spacing.lg)
+                        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+                    }
+
                     Label("Stays on your devices and in your iCloud. It is never sent to Atlas's AI.", systemImage: "lock.fill")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
@@ -70,6 +89,11 @@ struct HealthFactsSheet: View {
                 .readableContentWidth()
             }
             .background(AppColor.background.ignoresSafeArea())
+            .sheet(isPresented: $isShowingLabs) {
+                LabsView(presentedModally: true)
+                    .environment(dataStore)
+                    .liquidGlassPresentation()
+            }
             .navigationTitle("About you")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -107,6 +131,34 @@ struct HealthFactsSheet: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("healthFactsPregnancy-\(choice.rawValue)")
+    }
+
+    private func labRow(_ panel: LabPanel) -> some View {
+        let reading = SupplementAdviceEngine.latest(
+            panel, in: dataStore.profile.labHistory, now: Date(), calendar: .current
+        )
+        return HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+            Text(panel.displayName)
+                .font(AppFont.body)
+                .foregroundStyle(AppColor.textPrimary)
+            Spacer(minLength: Spacing.sm)
+            if let reading {
+                VStack(alignment: .trailing, spacing: Spacing.xxs) {
+                    Text("\(reading.value.formatted(.number.precision(.fractionLength(0...1)))) ng/mL")
+                        .font(AppFont.headline)
+                        .monospacedDigit()
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text(reading.date.formatted(.dateTime.day().month(.abbreviated).year()))
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                }
+            } else {
+                Text("Not added")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textTertiary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func flagRow(_ flag: HealthFacts.Flag) -> some View {

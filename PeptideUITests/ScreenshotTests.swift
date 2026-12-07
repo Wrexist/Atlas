@@ -1411,6 +1411,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(thyroid.waitForExistence(timeout: 5), "Thyroid toggle not found")
             thyroid.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
             capture(named: "healthfacts-\(variant.name)-01-about-you")
+            app.swipeUp()
+            capture(named: "healthfacts-\(variant.name)-01b-blood-tests")
             app.buttons["healthFactsDone"].firstMatch.tap()
             capture(named: "healthfacts-\(variant.name)-02-list")
             let browse = app.buttons["supplementCatalogLink"].firstMatch

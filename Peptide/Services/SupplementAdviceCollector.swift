@@ -17,6 +17,9 @@ enum SupplementAdviceCollector {
         }
         SupplementAdviceEngine.dietSignals(days, into: &signals)
         signals.proteinTargetG = dataStore.profile.nutritionTargets.map { Double($0.proteinG) }
+        let labs = dataStore.profile.labHistory
+        signals.latestVitaminD = SupplementAdviceEngine.latest(.vitaminD, in: labs, now: now, calendar: calendar)
+        signals.latestFerritin = SupplementAdviceEngine.latest(.ferritin, in: labs, now: now, calendar: calendar)
 
         if let since = calendar.date(byAdding: .day, value: -28, to: today) {
             signals.strengthSessionsLast28Days = dataStore.finishedWorkoutHistory()

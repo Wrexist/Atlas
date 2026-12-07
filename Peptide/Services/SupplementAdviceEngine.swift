@@ -5,7 +5,8 @@ import Foundation
 /// training, vitamin D in the dark months, omega-3 when the log has little
 /// fish, protein powder when protein keeps falling short, fibre when the
 /// log is low in it, magnesium when sleep runs short, B12 for a plant-based
-/// diet or medicines that lower it, folic acid around pregnancy, and
+/// diet or medicines that lower it, folic acid around pregnancy, vitamin
+/// D and iron from the user's own blood results, and
 /// nothing the user's health facts advise against. Every suggestion
 /// says which numbers it came from. It re-reads the last weeks each time,
 /// so it follows the user as they change, and a "Not for me" stays
@@ -28,6 +29,27 @@ enum SupplementAdviceEngine {
         var averageDaylightMinutes: Double?
         /// 1...12, for the Nordic dark season.
         var month: Int
+        /// The newest blood results from the last year, in the lab
+        /// panel's canonical ng/mL.
+        var latestVitaminD: LabReading?
+        var latestFerritin: LabReading?
+    }
+
+    struct LabReading: Equatable, Sendable {
+        let value: Double
+        let date: Date
+    }
+
+    /// Lab results older than this no longer steer the advice.
+    static let labMaxAgeDays = 365
+
+    /// The newest `panel` result taken within `labMaxAgeDays` of `now`.
+    static func latest(_ panel: LabPanel, in labs: [LabValue], now: Date, calendar: Calendar) -> LabReading? {
+        guard let cutoff = calendar.date(byAdding: .day, value: -labMaxAgeDays, to: now) else { return nil }
+        return labs
+            .filter { $0.panel == panel && $0.date >= cutoff && $0.date <= now }
+            .max { $0.date < $1.date }
+            .map { LabReading(value: $0.value, date: $0.date) }
     }
 
     struct Advice: Identifiable, Equatable, Sendable {
@@ -91,14 +113,16 @@ enum SupplementAdviceEngine {
             ))
         }
 
-        if isDarkSeason(signals.month) {
-            let reason: String
-            if let daylight = signals.averageDaylightMinutes, daylight < 30 {
-                reason = String(localized: "About \(Int(daylight.rounded())) minutes of daylight a day lately, and the Nordic sun is too low for vitamin D until April.")
-            } else {
-                reason = String(localized: "From October to April the Nordic sun is too low for your skin to make vitamin D.")
-            }
-            found.append(Advice(catalogID: "vitaminD", reason: reason, score: 85))
+        if let vitaminD = vitaminDAdvice(signals) {
+            found.append(vitaminD)
+        }
+
+        if let ferritin = signals.latestFerritin, ferritin.value < 30 {
+            found.append(Advice(
+                catalogID: "iron",
+                reason: String(localized: "Your ferritin was \(Int(ferritin.value.rounded())) ng/mL in \(ferritin.date.formatted(.dateTime.month(.wide).year())). Under 30 usually means low iron stores. Ask your doctor whether iron suits you."),
+                score: 90
+            ))
         }
 
         if facts?.diet != .vegan,
@@ -136,6 +160,40 @@ enum SupplementAdviceEngine {
         }
 
         return found
+    }
+
+    /// A blood result decides when there is one from the last year:
+    /// under 20 ng/mL is low, 20–30 borderline, above 30 enough. Without
+    /// one, the Nordic dark season does.
+    static func vitaminDAdvice(_ signals: Signals) -> Advice? {
+        if let test = signals.latestVitaminD {
+            let ngPerML = Int(test.value.rounded())
+            let nmolPerL = Int((test.value * 2.496).rounded())
+            let month = test.date.formatted(.dateTime.month(.wide).year())
+            if test.value < 20 {
+                return Advice(
+                    catalogID: "vitaminD",
+                    reason: String(localized: "Your vitamin D was \(ngPerML) ng/mL (\(nmolPerL) nmol/L) in \(month). Under 20 ng/mL is low."),
+                    score: 98
+                )
+            }
+            if test.value < 30 {
+                return Advice(
+                    catalogID: "vitaminD",
+                    reason: String(localized: "Your vitamin D was \(ngPerML) ng/mL (\(nmolPerL) nmol/L) in \(month), on the low side of normal."),
+                    score: isDarkSeason(signals.month) ? 88 : 60
+                )
+            }
+            return nil
+        }
+        guard isDarkSeason(signals.month) else { return nil }
+        let reason: String
+        if let daylight = signals.averageDaylightMinutes, daylight < 30 {
+            reason = String(localized: "About \(Int(daylight.rounded())) minutes of daylight a day lately, and the Nordic sun is too low for vitamin D until April.")
+        } else {
+            reason = String(localized: "From October to April the Nordic sun is too low for your skin to make vitamin D.")
+        }
+        return Advice(catalogID: "vitaminD", reason: reason, score: 85)
     }
 
     /// Suggestions that follow from the health facts alone.
