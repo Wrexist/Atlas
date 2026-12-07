@@ -319,6 +319,8 @@ struct WorkSleepSetupSheet: View {
 /// One weekday as a round toggle, seven to a row like the Clock app's
 /// repeat days: filled in the accent when worked.
 private struct DayToggle: View {
+    static let size: CGFloat = 40
+
     let title: String
     let isOn: Bool
     let action: () -> Void
@@ -333,11 +335,12 @@ private struct DayToggle: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(isOn ? AppColor.onAccent : AppColor.textSecondary)
-                .frame(maxWidth: .infinity)
-                .aspectRatio(1, contentMode: .fit)
+                .frame(width: Self.size, height: Self.size)
                 .background {
                     Circle().fill(isOn ? AppColor.accentFill : AppColor.track)
                 }
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .contentShape(Rectangle())
                 .appAnimation(AppAnimation.quick, value: isOn)
         }
         .buttonStyle(ScalePressStyle())
