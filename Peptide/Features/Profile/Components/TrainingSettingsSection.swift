@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The settings a training-first user reaches for most — display units,
-/// the daily step goal, the rest timer's fallback length and
-/// auto-progression. The plates and bars the plate calculator loads are set
+/// the daily step goal, the rest timer's fallback length, adapting to
+/// recovery and auto-progression. The plates and bars the plate calculator loads are set
 /// once per gym, so they sit one tap in under "Gym equipment".
 /// `SettingsView` titles the card.
 struct TrainingSettingsSection: View {
@@ -25,6 +25,15 @@ struct TrainingSettingsSection: View {
                 Divider().overlay(AppColor.glassBorder)
 
                 RestTimerRow(selection: restTimerBinding)
+
+                Divider().overlay(AppColor.glassBorder)
+
+                SettingsToggleRow(
+                    icon: "battery.50percent",
+                    title: "Adapt to recovery",
+                    subtitle: "Shorter, lighter workouts after a short night, a late shift or low recovery",
+                    isOn: adaptToRecoveryBinding
+                )
 
                 Divider().overlay(AppColor.glassBorder)
 
@@ -62,6 +71,17 @@ struct TrainingSettingsSection: View {
             set: { goal in
                 var updated = preferences
                 updated.dailyStepGoal = StepGoalEngine.clamped(goal)
+                dataStore.updateTrainingPreferences(updated)
+            }
+        )
+    }
+
+    private var adaptToRecoveryBinding: Binding<Bool> {
+        Binding(
+            get: { preferences.adaptsToRecovery },
+            set: { enabled in
+                var updated = preferences
+                updated.adaptToRecoveryEnabled = enabled
                 dataStore.updateTrainingPreferences(updated)
             }
         )

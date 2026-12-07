@@ -46,6 +46,12 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// set auto-bump the recommended working weight on the next
     /// occurrence of the exercise.
     var autoProgression: Bool
+    /// Whether a short night, a late shift, low recovery in Health or a
+    /// low-energy check-in shortens the suggested workout and lowers its
+    /// loads. Nil until switched (reads as on), so older profiles decode
+    /// unchanged.
+    var adaptToRecoveryEnabled: Bool?
+    var adaptsToRecovery: Bool { adaptToRecoveryEnabled ?? true }
     /// Equipment categories the user has access to. Filters the
     /// exercise library and the program recommendation engine.
     /// Defaults to `[.bodyweight]` — sensible floor that still lets

@@ -41,6 +41,7 @@ final class TrainingPreferencesLoadingTests: XCTestCase {
         XCTAssertEqual(prefs.plates(for: .imperial), PlateCalculatorEngine.poundPlates)
         XCTAssertEqual(prefs.barWeight(.trapBar, unit: .imperial), 55)
         XCTAssertEqual(prefs.equipmentAccess, [.barbell, .smith])
+        XCTAssertTrue(prefs.adaptsToRecovery)
     }
 
     func test_loadingSettings_roundTripThroughCodable() throws {
