@@ -7,6 +7,7 @@ import SwiftUI
 struct SupplementsSheet: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @State private var editing: EditTarget?
 
     private struct EditTarget: Identifiable {
@@ -19,18 +20,18 @@ struct SupplementsSheet: View {
         SupplementEngine.ordered(dataStore.profile.supplements)
     }
 
-    /// Presets not already on the list, matched by name so a renamed
-    /// preset frees its chip again.
-    private var availablePresets: [SupplementPreset] {
-        let names = Set(supplements.map { $0.name.lowercased() })
-        return SupplementPreset.allCases.filter { !names.contains($0.name.lowercased()) }
+    /// The popular catalog entries not already on the list, matched by
+    /// catalog id or name so a renamed one frees its chip again.
+    private var availablePopular: [SupplementCatalogEntry] {
+        let onList = Set(supplements.compactMap { SupplementCatalog.entry(for: $0)?.id })
+        return SupplementCatalog.popular.filter { !onList.contains($0.id) }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
-                    Text("One check a day, on Today or in Meals. No cycles, no protocol.")
+                    Text("One check a day, on Today or in Meals. Open one to see when and with what it works best.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
 
@@ -103,6 +104,11 @@ struct SupplementsSheet: View {
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textTertiary)
                         }
+                        if let entry = SupplementCatalog.entry(for: supplement) {
+                            Label(entry.timing.title, systemImage: entry.timing.symbol)
+                                .font(AppFont.caption2)
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
                     }
 
                     Spacer(minLength: Spacing.sm)
@@ -169,15 +175,46 @@ struct SupplementsSheet: View {
                 .foregroundStyle(AppColor.textSecondary)
 
             FlowLayout(spacing: Spacing.sm) {
-                ForEach(availablePresets) { preset in
-                    chip(preset.name, symbol: preset.symbol) { add(preset) }
-                        .accessibilityHint(Text("Adds \(preset.name) with \(preset.dose)"))
+                ForEach(availablePopular) { entry in
+                    chip(entry.name.text(locale), symbol: entry.symbol) { add(entry) }
+                        .accessibilityHint(Text("Adds \(entry.name.text(locale)) with \(entry.amount.text(locale))"))
                 }
                 chip(String(localized: "Custom"), symbol: "plus") {
                     editing = EditTarget(supplement: Supplement(name: ""), isNew: true)
                 }
                 .accessibilityHint(Text("Name your own supplement"))
             }
+
+            NavigationLink {
+                SupplementCatalogView(onAdd: add)
+            } label: {
+                HStack(spacing: Spacing.md) {
+                    Image(systemName: "books.vertical")
+                        .font(AppFont.scaled(16, weight: .semibold))
+                        .foregroundStyle(AppColor.accentLight)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text("Browse all \(SupplementCatalog.all.count) supplements")
+                            .font(AppFont.headline)
+                            .foregroundStyle(AppColor.textPrimary)
+                        Text("Evidence, dose, timing and what to combine")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                    Spacer(minLength: Spacing.sm)
+                    Image(systemName: "chevron.right")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+            }
+            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("supplementCatalogLink")
+            .padding(.top, Spacing.sm)
         }
     }
 
@@ -193,11 +230,11 @@ struct SupplementsSheet: View {
         .buttonStyle(ScalePressStyle())
     }
 
-    /// A preset goes straight onto the list with its usual dose.
-    private func add(_ preset: SupplementPreset) {
+    /// A catalog entry goes straight onto the list with its usual amount.
+    private func add(_ entry: SupplementCatalogEntry) {
         Haptics.success()
         AppAnimation.with(AppAnimation.springSnappy) {
-            dataStore.saveSupplement(preset.makeSupplement())
+            dataStore.saveSupplement(entry.makeSupplement(locale: locale))
         }
     }
 }

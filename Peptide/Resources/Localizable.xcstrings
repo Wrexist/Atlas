@@ -61489,6 +61489,356 @@
           }
         }
       }
+    },
+    "Strength": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styrka"
+          }
+        }
+      }
+    },
+    "Muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskler"
+          }
+        }
+      }
+    },
+    "Endurance": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uthållighet"
+          }
+        }
+      }
+    },
+    "Stress": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        }
+      }
+    },
+    "Immunity": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immunförsvar"
+          }
+        }
+      }
+    },
+    "Bones": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skelett"
+          }
+        }
+      }
+    },
+    "Joints": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leder"
+          }
+        }
+      }
+    },
+    "Gut": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mage"
+          }
+        }
+      }
+    },
+    "Fill gaps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyll luckor"
+          }
+        }
+      }
+    },
+    "Strong evidence": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starkt stöd"
+          }
+        }
+      }
+    },
+    "Moderate evidence": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måttligt stöd"
+          }
+        }
+      }
+    },
+    "Limited evidence": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begränsat stöd"
+          }
+        }
+      }
+    },
+    "On an empty stomach": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På fastande mage"
+          }
+        }
+      }
+    },
+    "With a meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till en måltid"
+          }
+        }
+      }
+    },
+    "With a meal that has fat": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till en måltid med fett"
+          }
+        }
+      }
+    },
+    "In the morning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På morgonen"
+          }
+        }
+      }
+    },
+    "In the evening": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På kvällen"
+          }
+        }
+      }
+    },
+    "Before training": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före träning"
+          }
+        }
+      }
+    },
+    "Goes well with": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passar bra med"
+          }
+        }
+      }
+    },
+    "Keep apart from": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll isär från"
+          }
+        }
+      }
+    },
+    "On your list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På din lista"
+          }
+        }
+      }
+    },
+    "Add to my supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till i mina tillskott"
+          }
+        }
+      }
+    },
+    "Usual dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanlig dos"
+          }
+        }
+      }
+    },
+    "%lld h apart": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h emellan"
+          }
+        }
+      }
+    },
+    "Good to know": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bra att veta"
+          }
+        }
+      }
+    },
+    "Read the source: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs källan: %@"
+          }
+        }
+      }
+    },
+    "General information, not medical advice. Talk to a doctor or pharmacist if you take medicine, are pregnant or have a health condition.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allmän information, inte medicinsk rådgivning. Prata med läkare eller apotek om du tar läkemedel, är gravid eller har en sjukdom."
+          }
+        }
+      }
+    },
+    "No match": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen träff"
+          }
+        }
+      }
+    },
+    "Try another name, or add it as your own from the list.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova ett annat namn, eller lägg till det som eget från listan."
+          }
+        }
+      }
+    },
+    "All supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla tillskott"
+          }
+        }
+      }
+    },
+    "Search supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök tillskott"
+          }
+        }
+      }
+    },
+    "One check a day, on Today or in Meals. Open one to see when and with what it works best.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bock om dagen, på Idag eller i Måltider. Öppna ett för att se när och med vad det fungerar bäst."
+          }
+        }
+      }
+    },
+    "Browse all %lld supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bläddra bland alla %lld tillskott"
+          }
+        }
+      }
+    },
+    "Evidence, dose, timing and what to combine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidens, dos, tidpunkt och vad som passar ihop"
+          }
+        }
+      }
+    },
+    "Dose, combinations and what to watch out for": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos, kombinationer och vad du ska se upp med"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

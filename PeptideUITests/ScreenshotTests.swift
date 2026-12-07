@@ -1272,6 +1272,48 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Supplements: the list with timing hints, the catalog, and one
+    /// entry's dose, timing, combinations and cautions.
+    func test_captureSupplementCatalog() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let manage = app.buttons["supplementsManage"].firstMatch
+            XCTAssertTrue(findByScrolling(manage), "Supplements Manage not found on Meals")
+            manage.tap()
+            capture(named: "supplements-\(variant.name)-01-list")
+            let browse = app.buttons["supplementCatalogLink"].firstMatch
+            XCTAssertTrue(findByScrolling(browse), "Catalog link not found")
+            browse.tap()
+            capture(named: "supplements-\(variant.name)-02-catalog")
+            let ashwagandha = app.buttons["supplementCatalogRow-ashwagandha"].firstMatch
+            XCTAssertTrue(findByScrolling(ashwagandha), "Ashwagandha not found in the catalog")
+            ashwagandha.tap()
+            capture(named: "supplements-\(variant.name)-03-ashwagandha")
+            app.swipeUp()
+            capture(named: "supplements-\(variant.name)-04-ashwagandha-cautions")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.tap()
+            search.typeText(variant.name.hasPrefix("sv") ? "Järn" : "Iron")
+            let iron = app.buttons["supplementCatalogRow-iron"].firstMatch
+            XCTAssertTrue(iron.waitForExistence(timeout: 5), "Iron not found in the catalog")
+            iron.tap()
+            capture(named: "supplements-\(variant.name)-05-iron")
+            app.terminate()
+        }
+    }
+
     /// Train's first screen (title above the pills, the week hero, the
     /// start keys) in Swedish dark and English light, and Biology top to
     /// bottom in Swedish: nothing may run past the screen edges.
