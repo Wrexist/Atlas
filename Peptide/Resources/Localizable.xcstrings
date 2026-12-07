@@ -62963,6 +62963,16 @@
           }
         }
       }
+    },
+    "From %@, plus about %@ %@ a day from your food. Ask a doctor or pharmacist before taking this much.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från %1$@, plus ungefär %2$@ %3$@ per dag från din mat. Fråga läkare eller apotek innan du tar så mycket."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
