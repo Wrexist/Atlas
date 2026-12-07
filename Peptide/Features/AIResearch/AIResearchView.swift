@@ -231,7 +231,7 @@ struct AIResearchView: View {
         case .nutrition:
             "The coach sees your targets, average intake, protein days and weight trend from the last 7 days — not your individual meals."
         case .biology:
-            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
+            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
         case nil:
             "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Atlas's compound library before answering."
         }

@@ -572,11 +572,31 @@ struct BiologyView: View {
                         movement: movement,
                         trainingLoad: trainingLoad,
                         lateMeal: lateMeal,
-                        recoveryPatterns: recoveryPatterns
+                        recoveryPatterns: recoveryPatterns,
+                        today: todayReading
                     )
                 )
             )
         }
+    }
+
+    /// The day the rest of the app plans: training or rest, a lighter
+    /// day, the shift, and the food and supplements so far.
+    private var todayReading: BiologyBriefEngine.Today {
+        let profile = dataStore.profile
+        let now = Date()
+        let eaten = dataStore.consumption(for: now)
+        return BiologyBriefEngine.Today(
+            isTrainingDay: NowInputReader.todayChecklist(dataStore: dataStore, now: now).isTrainingDay,
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore, now: now),
+            readiness: WorkoutSessionService.shared.readiness,
+            shift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
+            caloriesEaten: eaten.caloriesKcal,
+            calorieTarget: profile.nutritionTargets?.calories,
+            proteinEatenG: eaten.proteinG,
+            proteinTargetG: profile.nutritionTargets?.proteinG,
+            supplements: profile.supplements.map(\.name)
+        )
     }
 
     // MARK: - Paywall
