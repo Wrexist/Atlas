@@ -62969,7 +62969,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vägningen %@ brukar du hoppa över."
+            "value": "Vägningspåminnelsen kl. %@ brukar du låta passera."
           }
         }
       }
@@ -62979,7 +62979,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frukosten %@ brukar du hoppa över."
+            "value": "Frukostpåminnelsen kl. %@ brukar du låta passera."
           }
         }
       }
@@ -62989,7 +62989,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lunchen %@ brukar du hoppa över."
+            "value": "Lunchpåminnelsen kl. %@ brukar du låta passera."
           }
         }
       }
@@ -62999,7 +62999,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Middagen %@ brukar du hoppa över."
+            "value": "Middagspåminnelsen kl. %@ brukar du låta passera."
           }
         }
       }
@@ -63009,7 +63009,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Träningen %@ brukar du hoppa över."
+            "value": "Träningspåminnelsen kl. %@ brukar du låta passera."
           }
         }
       }
@@ -63019,7 +63019,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du brukar göra det runt %@. Flytta dit?"
+            "value": "Du brukar göra det runt %@. Flytta den dit?"
           }
         }
       }
