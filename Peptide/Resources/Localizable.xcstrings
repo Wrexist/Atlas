@@ -63044,26 +63044,6 @@
         }
       }
     },
-    "Saved with your shake notes on this phone.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sparas med dina skakanteckningar på den här telefonen."
-          }
-        }
-      }
-    },
-    "Shake notes: %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skakanteckningar: %lld"
-          }
-        }
-      }
-    },
     "Day %lld review": {
       "localizations": {
         "sv": {
@@ -63100,6 +63080,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Färre dagar än tänkt. Börja om från minimum, inte från noll."
+          }
+        }
+      }
+    },
+    "Saved with your notes on this phone.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparas med dina anteckningar på den här telefonen."
           }
         }
       }

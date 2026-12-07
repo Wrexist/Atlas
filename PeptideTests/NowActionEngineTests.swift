@@ -489,6 +489,15 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertNil(actions[0].minute)
     }
 
+    func test_milestone_waitsBehindADueDose() {
+        let dose = NowActionEngine.Dose(name: "Elvanse", entryID: UUID(), minute: at(14))
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trained: true, doses: [dose])
+        input.milestoneDay = 28
+        XCTAssertEqual(kinds(input, at(14)).prefix(2), [
+            .dose(name: "Elvanse", entryID: dose.entryID), .milestone(day: 28),
+        ])
+    }
+
     func test_noMilestone_noRow() {
         XCTAssertTrue(kinds(doneDay, at(15)).isEmpty)
     }

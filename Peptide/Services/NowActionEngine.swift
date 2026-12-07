@@ -268,10 +268,11 @@ enum NowActionEngine {
             add(.deloadAhead(week: week), planned: nil, dueFrom: .max, sortMinute: input.workoutMinute)
         }
 
-        // A minute's look back, due once the morning starts and waiting
-        // behind the weigh-in and check-in.
+        // A minute's look back, due once the morning starts. It waits
+        // behind everything else that is due, so it never holds the row
+        // over a meal, a dose or the workout.
         if let day = input.milestoneDay, now >= input.weighInMinute {
-            add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: input.weighInMinute)
+            add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: .max)
         }
 
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The training period's milestone look-back, opened from the Now card's
 /// "Day 28: see how it went": the four weeks in a few numbers, one honest
-/// line, then two short questions saved with the shake notes. Done marks
+/// line, then two short questions saved with the field notes. Done marks
 /// it so it never comes back; Not now hides it for today.
 struct MilestoneReviewSheet: View {
     /// The program day reviewed. Identifiable so Today can present it
@@ -124,7 +124,7 @@ struct MilestoneReviewSheet: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             answerField("What do you want to keep?", text: $keep)
             answerField("What's chafing?", text: $chafing)
-            Text("Saved with your shake notes on this phone.")
+            Text("Saved with your notes on this phone.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
         }
@@ -146,7 +146,7 @@ struct MilestoneReviewSheet: View {
 
     private var shakeNotes: some View {
         HStack(spacing: Spacing.md) {
-            Text("Shake notes: \(noteCount)")
+            Text("Saved notes: \(noteCount)")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
             Spacer(minLength: Spacing.sm)
