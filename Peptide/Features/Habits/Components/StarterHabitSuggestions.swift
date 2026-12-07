@@ -52,7 +52,7 @@ struct StarterHabitSuggestions: View {
                 .font(AppFont.eyebrow)
                 .textCase(.uppercase)
                 .tracking(1.2)
-                .foregroundStyle(AppColor.textTertiary)
+                .foregroundStyle(AppColor.textSecondary)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.chipSpacing) {
@@ -109,7 +109,7 @@ struct StarterHabitList: View {
                 .font(AppFont.eyebrow)
                 .textCase(.uppercase)
                 .tracking(1.2)
-                .foregroundStyle(AppColor.textTertiary)
+                .foregroundStyle(AppColor.textSecondary)
 
             VStack(spacing: 0) {
                 ForEach(Array(templates.enumerated()), id: \.element.id) { index, template in
