@@ -264,7 +264,7 @@ final class BiologyBriefEngineTests: XCTestCase {
             "Workout readiness from HRV, resting heart rate, sleep and vitals: low (HRV below baseline).",
             "Work today: shift 07:00–16:00.",
             "Eaten so far today: 900 of 2400 kcal, protein 60 of 160 g.",
-            "Daily supplements: Creatine, Vitamin D.",
+            "Supplements on the user's list: Creatine, Vitamin D.",
         ])
     }
 

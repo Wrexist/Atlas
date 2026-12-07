@@ -75,7 +75,8 @@ extension BiologyBriefEngine {
             lines.append("Workout readiness from HRV, resting heart rate, sleep and vitals: \(today.readiness.level.rawValue) (\(readinessReason(today.readiness.reason))).")
         }
         if let shift = today.shift {
-            lines.append("Work today: shift \(clock(shift.start))–\(clock(shift.end)).")
+            let overnight = shift.end <= shift.start ? " (ends the next morning)" : ""
+            lines.append("Work today: shift \(clock(shift.start))–\(clock(shift.end))\(overnight).")
         }
         if let target = today.calorieTarget {
             var food = "Eaten so far today: \(today.caloriesEaten) of \(target) kcal"
@@ -85,7 +86,7 @@ extension BiologyBriefEngine {
             lines.append(food + ".")
         }
         if !today.supplements.isEmpty {
-            lines.append("Daily supplements: \(today.supplements.joined(separator: ", ")).")
+            lines.append("Supplements on the user's list: \(today.supplements.joined(separator: ", ")).")
         }
         return lines
     }
