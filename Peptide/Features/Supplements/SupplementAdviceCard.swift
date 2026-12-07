@@ -18,9 +18,10 @@ struct SupplementAdviceCard: View {
                     Text("Suggested for you")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("From your training, meals, sleep and daylight over the last weeks.")
+                    Text("From your training, meals, sleep and daylight over the last few weeks.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(advice) { item in
                     if let entry = SupplementCatalog.entry(id: item.catalogID) {
@@ -30,6 +31,9 @@ struct SupplementAdviceCard: View {
             }
 
             if !slipping.isEmpty {
+                if !advice.isEmpty {
+                    Divider().overlay(AppColor.glassBorder)
+                }
                 slippingSection
             }
 
@@ -79,14 +83,22 @@ struct SupplementAdviceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: Spacing.sm) {
-                GlassButton(title: "Add", icon: "plus", style: .secondary, fillsRow: true) {
+                GlassButton(title: "Add", icon: "plus", style: .primary, fillsRow: true) {
                     Haptics.success()
                     onAdd(entry)
                 }
-                GlassButton(title: "Not for me", style: .ghost, fillsRow: true) {
+                Button {
                     Haptics.selection()
                     onDismiss(item.catalogID)
+                } label: {
+                    Text("Not for me")
+                        .font(AppFont.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.97))
             }
         }
         .accessibilityIdentifier("supplementAdvice-\(item.catalogID)")

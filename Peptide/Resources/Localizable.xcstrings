@@ -62284,16 +62284,6 @@
         }
       }
     },
-    "You've averaged %lld g protein a day against your %lld g goal. A shake closes the gap; food works just as well.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du har i snitt fått %lld g protein per dag mot ditt mål på %lld g. En shake täpper till luckan, mat fungerar lika bra."
-          }
-        }
-      }
-    },
     "Your log has fish about %@ times a week. Twice a week is the usual advice.": {
       "localizations": {
         "sv": {
@@ -62330,16 +62320,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Förslag till dig"
-          }
-        }
-      }
-    },
-    "From your training, meals, sleep and daylight over the last weeks.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utifrån din träning, dina måltider, din sömn och ditt dagsljus de senaste veckorna."
           }
         }
       }
@@ -62400,6 +62380,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Koppla vart och ett till en måltid du aldrig hoppar över och slå på påminnelsen, eller ta bort de du har slutat med."
+          }
+        }
+      }
+    },
+    "You've averaged %lld g protein a day against your daily goal of %lld g. A shake adds about 25 g; food works just as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har i snitt fått i dig %1$lld g protein per dag, mot ditt dagliga mål på %2$lld g. En shake ger runt 25 g. Mat fungerar lika bra."
+          }
+        }
+      }
+    },
+    "From your training, meals, sleep and daylight over the last few weeks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utifrån träning, kost, sömn och dagsljus de senaste veckorna."
           }
         }
       }
