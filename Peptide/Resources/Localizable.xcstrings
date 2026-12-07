@@ -557,7 +557,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen kommer med närmaste påminnelse."
+            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
           }
         }
       }
