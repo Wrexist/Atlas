@@ -338,9 +338,11 @@ struct MacroSummaryRow: View {
                     .contentTransition(.numericText(value: Double(shown)))
                     .animation(AppAnimation.motionAware(AppAnimation.springSnappy, reduceMotion: reduceMotion), value: value)
                     .animation(revealAnimation(index: index), value: isRevealed)
+                // Secondary, not tertiary: at 11 pt on the tinted card
+                // tertiary failed the audit's contrast check.
                 Text(target)
                     .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
+                    .foregroundStyle(AppColor.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
