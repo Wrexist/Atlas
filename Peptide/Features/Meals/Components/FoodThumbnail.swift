@@ -124,10 +124,10 @@ struct FoodArtwork: Equatable {
     ]
 }
 
-/// A food's picture at a fixed size: the product cut out of its photo and
-/// set straight on the card, as large as the frame allows; the whole photo
-/// on a white card when Vision found no clean edge; the plate of the library recipe it was logged from,
-/// else its `FoodArtwork`.
+/// A food's picture at a fixed size, always on the same neutral tile so a
+/// list of foods reads as one set: the product cut out of its photo; the
+/// whole photo on a white card when Vision found no clean edge; the plate
+/// of the library recipe it was logged from, else its `FoodArtwork`.
 ///
 /// A diary entry only remembers its barcode, so `barcode` looks the
 /// packshot up in the scan cache when no `imageURL` is given.
@@ -153,10 +153,11 @@ struct FoodThumbnail: View {
                 cutout(photo.image)
             } else {
                 tile
-                    .clipShape(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
             }
         }
         .frame(width: size, height: size)
+        .background { face }
+        .clipShape(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
         .appAnimation(AppAnimation.fadeIn, value: photo?.isCutout)
         .task(id: [imageURL?.absoluteString, barcode]) {
             guard let url = await resolvedURL() else {
@@ -185,21 +186,19 @@ struct FoodThumbnail: View {
         } else if let recipe = RecipeLibraryEngine.recipe(named: name) {
             RecipeCutout(recipe: recipe)
                 .padding(size * 0.06)
-                .background { tint(RecipeImage.artwork(for: recipe).tint) }
         } else {
             artwork
         }
     }
 
-    /// The product alone, filling the frame on its longest side. No tile:
-    /// the pack itself is the picture, and a contact shadow keeps a dark
-    /// pack readable on the dark card and a white one on the light card.
+    /// The product alone on the tile, as large as the frame allows; a
+    /// contact shadow keeps a dark pack readable on the dark tile.
     private func cutout(_ image: UIImage) -> some View {
         Image(uiImage: image)
             .resizable()
             .accessibilityIgnoresInvertColors()
             .scaledToFit()
-            .padding(size * 0.02)
+            .padding(size * 0.08)
             .appShadow(AppShadow.tileContact)
             .appShadow(AppShadow.tileDrop)
             .transition(.opacity)
@@ -223,15 +222,12 @@ struct FoodThumbnail: View {
         return FoodArtworkImage(artwork: art)
             .padding(size * 0.1)
             .frame(width: size, height: size)
-            .background { tint(art.tint) }
     }
 
-    private func tint(_ color: Color) -> some View {
-        LinearGradient(
-            colors: [color.opacity(0.28), color.opacity(0.12)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+    /// The `IconTile` face: one quiet key for every food, rather than a
+    /// colour per food that turned a diary into a patchwork.
+    private var face: some View {
+        LinearGradient(colors: [AppColor.tileTop, AppColor.tileBottom], startPoint: .top, endPoint: .bottom)
     }
 }
 

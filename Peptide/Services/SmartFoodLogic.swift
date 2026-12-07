@@ -72,8 +72,20 @@ enum SmartFoodLogic {
             portionOptions: (item.portionOptions ?? []) + [wholePack],
             price: item.price?.scaled(by: serving / item.grams),
             question: item.question,
-            verifiedBy: item.verifiedBy
+            verifiedBy: item.verifiedBy,
+            pieces: item.pieces.flatMap { piecesInServing($0, serving: serving, of: item.grams) }
         )
+    }
+
+    /// The pieces one label serving holds when the scan counted the whole
+    /// amount in pieces: 6 cookies in 180 g are 2 in a 60 g serving. Nil
+    /// when the serving isn't a whole number of pieces.
+    static func piecesInServing(_ pieces: ScanPieces, serving: Double, of grams: Double) -> ScanPieces? {
+        guard grams > 0 else { return nil }
+        let exact = Double(pieces.count) * serving / grams
+        let whole = exact.rounded()
+        guard abs(exact - whole) <= whole * 0.03 else { return nil }
+        return ScanPieces(count: Int(whole), label: pieces.label)
     }
 
     /// A database product with the gaps the scanner could fill: many

@@ -330,13 +330,17 @@ enum ScreenshotSeedData {
             let carbs: Int
             let fat: Int
             let hour: Int
+            /// How much was logged, for the diary's amount read-out.
+            var portion: (grams: Double, servingGrams: Double, label: String, source: MealSource)? = nil
         }
 
         let specs: [MealSpec] = [
             // Today
             MealSpec(dayOffset: 0, category: .breakfast, name: "Oats + whey + berries", cal: 540, protein: 42, carbs: 68, fat: 14, hour: 7),
-            MealSpec(dayOffset: 0, category: .lunch,     name: "Chicken rice bowl",     cal: 720, protein: 52, carbs: 78, fat: 18, hour: 13),
-            MealSpec(dayOffset: 0, category: .snack,     name: "Greek yogurt + honey",  cal: 360, protein: 30, carbs: 16, fat: 24, hour: 16),
+            MealSpec(dayOffset: 0, category: .lunch,     name: "Chicken rice bowl",     cal: 720, protein: 52, carbs: 78, fat: 18, hour: 13,
+                     portion: (450, 450, "1 bowl", .photo)),
+            MealSpec(dayOffset: 0, category: .snack,     name: "Greek yogurt + honey",  cal: 360, protein: 30, carbs: 16, fat: 24, hour: 16,
+                     portion: (300, 150, "1 pot", .openFoodFacts)),
             // Yesterday
             MealSpec(dayOffset: 1, category: .breakfast, name: "Eggs + sourdough",      cal: 480, protein: 32, carbs: 36, fat: 22, hour: 8),
             MealSpec(dayOffset: 1, category: .lunch,     name: "Steak salad",           cal: 620, protein: 48, carbs: 22, fat: 38, hour: 13),
@@ -367,7 +371,18 @@ enum ScreenshotSeedData {
                 proteinG: spec.protein,
                 carbsG: spec.carbs,
                 fatG: spec.fat,
-                source: .manual
+                source: spec.portion?.source ?? .manual,
+                components: spec.portion.map { portion in
+                    let per100 = 100 / portion.grams
+                    return [MealFoodComponent(
+                        id: spec.name, name: spec.name, grams: portion.grams,
+                        servingGrams: portion.servingGrams, servingLabel: portion.label,
+                        per100g: .init(calories: Double(spec.cal) * per100, proteinG: Double(spec.protein) * per100,
+                                       carbsG: Double(spec.carbs) * per100, fatG: Double(spec.fat) * per100,
+                                       fiberG: nil, sugarsG: nil),
+                        sourceID: nil
+                    )]
+                }
             )
         }
     }
