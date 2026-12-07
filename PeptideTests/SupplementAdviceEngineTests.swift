@@ -1,0 +1,122 @@
+import XCTest
+@testable import Peptide
+
+final class SupplementAdviceEngineTests: XCTestCase {
+
+    private var calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current
+        return c
+    }()
+
+    private func date(_ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? Date()
+    }
+
+    private func advice(_ signals: SupplementAdviceEngine.Signals, list: [Supplement] = [], dismissed: [String: Date] = [:]) -> [String] {
+        SupplementAdviceEngine.advice(signals, supplements: list, dismissed: dismissed, now: date(12, 6), calendar: calendar)
+            .map(\.catalogID)
+    }
+
+    private func meal(_ name: String, protein: Int = 30) -> MealEntry {
+        MealEntry(date: date(12, 1), category: .lunch, name: name, calories: 500, proteinG: protein, carbsG: 50, fatG: 15, source: .custom)
+    }
+
+    // MARK: - Advice
+
+    func test_regularStrengthTraining_suggestsCreatineFirst() {
+        var signals = SupplementAdviceEngine.Signals(month: 12)
+        signals.strengthSessionsLast28Days = 10
+        XCTAssertEqual(advice(signals).first, "creatine")
+    }
+
+    func test_fewStrengthSessions_doesNotSuggestCreatine() {
+        var signals = SupplementAdviceEngine.Signals(month: 6)
+        signals.strengthSessionsLast28Days = 3
+        XCTAssertFalse(advice(signals).contains("creatine"))
+    }
+
+    func test_darkSeason_suggestsVitaminD_summerDoesNot() {
+        XCTAssertTrue(advice(SupplementAdviceEngine.Signals(month: 1)).contains("vitaminD"))
+        XCTAssertFalse(advice(SupplementAdviceEngine.Signals(month: 7)).contains("vitaminD"))
+    }
+
+    func test_alreadyOnTheListByName_isNotSuggested() {
+        let list = [Supplement(name: "D-vitamin")]
+        XCTAssertFalse(advice(SupplementAdviceEngine.Signals(month: 12), list: list).contains("vitaminD"))
+    }
+
+    func test_recentDismissal_hidesIt_oldDismissalDoesNot() {
+        let signals = SupplementAdviceEngine.Signals(month: 12)
+        XCTAssertFalse(advice(signals, dismissed: ["vitaminD": date(11, 1)]).contains("vitaminD"))
+        XCTAssertTrue(advice(signals, dismissed: ["vitaminD": date(1, 2)]).contains("vitaminD"))
+    }
+
+    func test_lowProteinAgainstTarget_suggestsProteinPowder() {
+        var signals = SupplementAdviceEngine.Signals(month: 6)
+        signals.loggedDays = 10
+        signals.averageProteinG = 90
+        signals.proteinTargetG = 160
+        XCTAssertTrue(advice(signals).contains("whey"))
+    }
+
+    func test_atMostThreeSuggestions() {
+        var signals = SupplementAdviceEngine.Signals(month: 12)
+        signals.strengthSessionsLast28Days = 12
+        signals.loggedDays = 10
+        signals.averageProteinG = 60
+        signals.proteinTargetG = 150
+        signals.fishMealsPerWeek = 0
+        signals.averageFiberG = 10
+        signals.averageSleepHours = 5.5
+        XCTAssertEqual(advice(signals), ["creatine", "vitaminD", "whey"])
+    }
+
+    func test_neverSuggestsAdaptogensOrIron() {
+        var signals = SupplementAdviceEngine.Signals(month: 12)
+        signals.averageSleepHours = 4
+        signals.strengthSessionsLast28Days = 20
+        let ids = SupplementAdviceEngine.candidates(signals).map(\.catalogID)
+        XCTAssertFalse(ids.contains("ashwagandha"))
+        XCTAssertFalse(ids.contains("iron"))
+    }
+
+    // MARK: - Diet signals
+
+    func test_dietSignals_countFishMealsPerWeek() {
+        var signals = SupplementAdviceEngine.Signals(month: 12)
+        let days: [[MealEntry]] = (0..<14).map { index in
+            index == 0 ? [meal("Ugnsbakad lax med potatis")] : [meal("Kycklinggryta")]
+        }
+        SupplementAdviceEngine.dietSignals(days, into: &signals)
+        XCTAssertEqual(signals.loggedDays, 14)
+        XCTAssertEqual(signals.fishMealsPerWeek ?? -1, 0.5, accuracy: 0.001)
+        XCTAssertEqual(signals.averageProteinG ?? 0, 30, accuracy: 0.001)
+    }
+
+    func test_dietSignals_underAWeekOfLogs_leavesFishUnknown() {
+        var signals = SupplementAdviceEngine.Signals(month: 12)
+        SupplementAdviceEngine.dietSignals([[meal("Pasta")], [meal("Pasta")], [], []], into: &signals)
+        XCTAssertNil(signals.fishMealsPerWeek)
+    }
+
+    func test_isFish_matchesSwedishAndEnglish() {
+        XCTAssertTrue(SupplementAdviceEngine.isFish("Räksmörgås"))
+        XCTAssertTrue(SupplementAdviceEngine.isFish("Salmon bowl"))
+        XCTAssertFalse(SupplementAdviceEngine.isFish("Kycklingsallad"))
+    }
+
+    // MARK: - Adherence
+
+    func test_slipping_rarelyTakenOldSupplement_isFlagged() {
+        let taken = [date(12, 1), date(12, 3)].map { SupplementEngine.dayKey(for: $0, calendar: calendar) }
+        let zinc = Supplement(name: "Zinc", takenDays: taken, createdAt: date(10, 1))
+        let slipping = SupplementAdviceEngine.slipping([zinc], now: date(12, 6), calendar: calendar)
+        XCTAssertEqual(slipping.first?.takenDays, 2)
+    }
+
+    func test_slipping_newSupplement_isNotJudgedYet() {
+        let zinc = Supplement(name: "Zinc", createdAt: date(12, 1))
+        XCTAssertTrue(SupplementAdviceEngine.slipping([zinc], now: date(12, 6), calendar: calendar).isEmpty)
+    }
+}
