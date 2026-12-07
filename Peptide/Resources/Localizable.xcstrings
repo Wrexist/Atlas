@@ -61232,6 +61232,17 @@
           }
         }
       }
+    },
+    "Diary": {
+      "comment": "Heading of the Meals tab's card listing what was eaten on the chosen day",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagbok"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
