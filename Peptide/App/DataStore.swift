@@ -3061,7 +3061,15 @@ final class DataStore {
     /// drops that day's reminder; un-checking brings it back.
     func toggleSupplement(id: UUID, on date: Date = Date()) {
         guard let index = profile.supplements.firstIndex(where: { $0.id == id }) else { return }
-        profile.supplements[index] = SupplementEngine.toggled(profile.supplements[index], on: date, calendar: .current)
+        var supplement = SupplementEngine.toggled(profile.supplements[index], on: date, calendar: .current)
+        let now = Date()
+        if Calendar.current.isDate(date, inSameDayAs: now) {
+            let isTaken = supplement.takenDays.contains(SupplementEngine.dayKey(for: now, calendar: .current))
+            supplement = isTaken
+                ? SupplementRhythmEngine.recording(supplement, at: now, calendar: .current)
+                : SupplementRhythmEngine.droppingToday(supplement, on: now, calendar: .current)
+        }
+        profile.supplements[index] = supplement
         save()
         rescheduleSupplementReminders()
     }

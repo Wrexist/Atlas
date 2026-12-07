@@ -262,6 +262,10 @@ enum ScreenshotSeedData {
         }
         var creatine = placed("creatine", .breakfast)
         creatine.takenDays = [SupplementEngine.dayKey(for: referenceDate, calendar: calendar)]
+        // Planned for breakfast but checked off around lunch, so the
+        // rhythm card offers to move its reminder.
+        creatine.reminderEnabled = true
+        creatine.takenMinutes = [755, 760, 745, 770, 750, 765]
         // Magnesium is left unplaced so the day plan offers its suggestion.
         return [creatine, placed("vitaminD", .lunch), placed("omega3", .lunch), make("magnesium")]
     }

@@ -62973,6 +62973,66 @@
           }
         }
       }
+    },
+    "From when you've checked them off lately.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utifrån när du har bockat av dem på sistone."
+          }
+        }
+      }
+    },
+    "Keep my time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll min tid"
+          }
+        }
+      }
+    },
+    "Move reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytta påminnelsen"
+          }
+        }
+      }
+    },
+    "Your rhythm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din rytm"
+          }
+        }
+      }
+    },
+    "You usually take %@ around %@. Remind you %@ instead?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar ta %1$@ runt %2$@. Vill du bli påmind %3$@ i stället?"
+          }
+        }
+      }
+    },
+    "You usually take %@ around %@. Move its reminder there?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar ta %1$@ runt %2$@. Flytta påminnelsen dit?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

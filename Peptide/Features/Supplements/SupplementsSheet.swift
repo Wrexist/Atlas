@@ -15,6 +15,7 @@ struct SupplementsSheet: View {
     @State private var dismissed = SupplementAdviceCollector.dismissed()
     @State private var times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
     @State private var foodIntake: [String: Double] = [:]
+    @State private var keptTimes = SupplementAdviceCollector.keptTimes()
 
     private struct EditTarget: Identifiable {
         let supplement: Supplement
@@ -61,6 +62,26 @@ struct SupplementsSheet: View {
                                 SupplementAdviceCollector.dismiss(id)
                                 AppAnimation.with(AppAnimation.springSnappy) {
                                     dismissed = SupplementAdviceCollector.dismissed()
+                                }
+                            }
+                        )
+                    }
+
+                    let rhythm = SupplementRhythmEngine.suggestions(
+                        supplements, times: times, kept: keptTimes, now: Date(), calendar: .current
+                    )
+                    if !rhythm.isEmpty {
+                        SupplementRhythmCard(
+                            suggestions: rhythm,
+                            onMove: { suggestion in
+                                AppAnimation.with(AppAnimation.springSnappy) {
+                                    dataStore.saveSupplement(SupplementRhythmEngine.applying(suggestion, times: times))
+                                }
+                            },
+                            onKeep: { suggestion in
+                                SupplementAdviceCollector.keepTime(suggestion.supplement.id)
+                                AppAnimation.with(AppAnimation.springSnappy) {
+                                    keptTimes = SupplementAdviceCollector.keptTimes()
                                 }
                             }
                         )
