@@ -457,7 +457,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sent pass i går: %lld min, lättare"
+            "value": "Sent skift i går: %lld min, lättare"
           }
         }
       }
@@ -7101,7 +7101,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ett pass planeras bara där så här mycket tid är ledig."
+            "value": "Ett träningspass planeras bara där så här mycket tid är ledig."
           }
         }
       }
@@ -7471,7 +7471,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läggtiden före ett pass planeras så att du får så här mycket."
+            "value": "Läggtiden före ett skift planeras så att du får så här mycket."
           }
         }
       }
@@ -7972,7 +7972,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagsavslutet föreslår en läggtid som ger en hel natt före ett tidigt pass"
+            "value": "Dagsavslutet föreslår en läggtid som ger en hel natt före ett tidigt skift"
           }
         }
       }
@@ -8133,7 +8133,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Räknas som upptagen före och efter varje pass."
+            "value": "Räknas som upptagen före och efter varje skift."
           }
         }
       }
@@ -9908,7 +9908,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "De som hamnar på jobbet flyttas till rasten, eller till före eller efter passet"
+            "value": "De som hamnar på jobbet flyttas till rasten, eller till före eller efter skiftet"
           }
         }
       }
@@ -10168,7 +10168,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planera påminnelser och träning runt dina pass"
+            "value": "Planera påminnelser och träning runt dina skift"
           }
         }
       }
@@ -10188,7 +10188,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planeras där ett helt pass får plats, kortare före jobbet eller efter ett långt pass"
+            "value": "Planeras där ett helt träningspass får plats, kortare före jobbet eller efter ett långt skift"
           }
         }
       }
@@ -10378,7 +10378,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Påminnelser, träning och läggdags anpassas efter dina pass"
+            "value": "Påminnelser, träning och läggdags anpassas efter dina skift"
           }
         }
       }
@@ -10511,7 +10511,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tid för ett pass"
+            "value": "Tid för träning"
           }
         }
       }
@@ -10772,7 +10772,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck på en dag för ett extrapass, ett byte eller en ledig dag."
+            "value": "Tryck på en dag för ett extraskift, ett byte eller en ledig dag."
           }
         }
       }

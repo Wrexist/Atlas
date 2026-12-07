@@ -67,25 +67,30 @@ struct WorkSleepSetupSheet: View {
         .accessibilityLabel(Text("Step \(step.rawValue + 1) of \(Step.allCases.count)"))
     }
 
+    /// The line the current step edits leads; the other sits under it.
     private var ringCenter: some View {
-        VStack(spacing: Spacing.xxs) {
-            Text(verbatim: WorkScheduleEngine.label(shift))
-                .font(AppFont.headline)
-                .monospacedDigit()
-                .foregroundStyle(AppColor.textPrimary)
-                .contentTransition(.numericText())
-            Label {
-                Text(verbatim: "\(WorkScheduleEngine.clock(preview.bedtime))–\(WorkScheduleEngine.clock(preview.wake))")
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            } icon: {
-                Image(systemName: "moon.fill")
-            }
-            .font(AppFont.caption2)
-            .foregroundStyle(AppColor.textSecondary)
+        let work = WorkScheduleEngine.label(shift)
+        let sleep = "\(WorkScheduleEngine.clock(preview.bedtime))–\(WorkScheduleEngine.clock(preview.wake))"
+        let sleepLeads = step == .sleep
+        return VStack(spacing: Spacing.xxs) {
+            centerLine(sleepLeads ? sleep : work, icon: sleepLeads ? "moon.fill" : nil, leads: true)
+            centerLine(sleepLeads ? work : sleep, icon: sleepLeads ? "briefcase.fill" : "moon.fill", leads: false)
         }
         .minimumScaleFactor(0.7)
         .lineLimit(1)
+    }
+
+    private func centerLine(_ text: String, icon: String?, leads: Bool) -> some View {
+        Label {
+            Text(verbatim: text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        } icon: {
+            if let icon { Image(systemName: icon) }
+        }
+        .labelStyle(.titleAndIcon)
+        .font(leads ? AppFont.headline : AppFont.caption2)
+        .foregroundStyle(leads ? AppColor.textPrimary : AppColor.textSecondary)
     }
 
     private var title: LocalizedStringKey {

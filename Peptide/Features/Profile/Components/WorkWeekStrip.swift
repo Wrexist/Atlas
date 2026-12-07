@@ -73,7 +73,7 @@ private struct DayColumn: View {
                         .fill(AppColor.track)
                         .overlay {
                             RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                                .strokeBorder(AppColor.accentPrimary, lineWidth: 1.5)
+                                .strokeBorder(AppColor.textSecondary, lineWidth: 1)
                         }
                 }
             }
