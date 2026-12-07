@@ -62384,26 +62384,6 @@
         }
       }
     },
-    "You've averaged %lld g protein a day against your daily goal of %lld g. A shake adds about 25 g; food works just as well.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du har i snitt fått i dig %1$lld g protein per dag, mot ditt dagliga mål på %2$lld g. En shake ger runt 25 g. Mat fungerar lika bra."
-          }
-        }
-      }
-    },
-    "From your training, meals, sleep and daylight over the last few weeks.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utifrån träning, kost, sömn och dagsljus de senaste veckorna."
-          }
-        }
-      }
-    },
     "About you": {
       "localizations": {
         "sv": {
@@ -62850,6 +62830,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stannar på dina enheter och i din iCloud. Det skickas aldrig till Atlas AI."
+          }
+        }
+      }
+    },
+    "You've averaged %lld g protein a day against your goal of %lld g. A shake adds about 25 g; food works just as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har i snitt fått i dig %1$lld g protein per dag, mot ditt mål på %2$lld g. En shake ger runt 25 g. Mat fungerar lika bra."
+          }
+        }
+      }
+    },
+    "From your training, meals, sleep and daylight lately.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utifrån träning, kost, sömn och dagsljus på sistone."
           }
         }
       }

@@ -18,7 +18,7 @@ struct SupplementAdviceCard: View {
                     Text("Suggested for you")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("From your training, meals, sleep and daylight over the last few weeks.")
+                    Text("From your training, meals, sleep and daylight lately.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -28,6 +28,10 @@ struct SupplementAdviceCard: View {
                         adviceRow(item, entry: entry)
                     }
                 }
+                Text("General information, not medical advice. Talk to a doctor or pharmacist if you take medicine, are pregnant or have a health condition.")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if !slipping.isEmpty {
@@ -37,12 +41,6 @@ struct SupplementAdviceCard: View {
                 slippingSection
             }
 
-            if !advice.isEmpty {
-                Text("General information, not medical advice. Talk to a doctor or pharmacist if you take medicine, are pregnant or have a health condition.")
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .padding(Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)

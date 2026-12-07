@@ -106,7 +106,7 @@ enum SupplementAdviceEngine {
            signals.loggedDays >= 5, protein < target * 0.85 {
             found.append(Advice(
                 catalogID: "whey",
-                reason: String(localized: "You've averaged \(Int(protein.rounded())) g protein a day against your daily goal of \(Int(target.rounded())) g. A shake adds about 25 g; food works just as well."),
+                reason: String(localized: "You've averaged \(Int(protein.rounded())) g protein a day against your goal of \(Int(target.rounded())) g. A shake adds about 25 g; food works just as well."),
                 score: 75
             ))
         }
