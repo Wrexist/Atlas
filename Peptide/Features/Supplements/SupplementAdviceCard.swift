@@ -85,11 +85,11 @@ struct SupplementAdviceCard: View {
             ForEach(SupplementSafetyEngine.warnings(for: entry, facts: facts)) { warning in
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(AppFont.caption)
+                        .font(AppFont.footnote)
                         .foregroundStyle(AppColor.warning)
                         .accessibilityHidden(true)
                     Text(warning.text)
-                        .font(AppFont.caption)
+                        .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
