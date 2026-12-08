@@ -57,7 +57,8 @@ enum NowInputReader {
                 done: MilestoneReviewRecord.done(),
                 snoozedOn: MilestoneReviewRecord.snoozedOn(),
                 calendar: .current
-            )
+            ),
+            fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current)
         ))
     }
 
@@ -106,14 +107,15 @@ enum NowInputReader {
     }
 
     /// What the input reads from stores that don't bump the DataStore
-    /// revision: the fridge's boxes, the startable routines and today's
-    /// readiness from Health. A change
+    /// revision: the fridge's boxes, the startable routines, today's
+    /// readiness from Health and the open fast. A change
     /// re-plans the card and the widget.
     struct SourcesKey: Equatable {
         let boxes: [PrepBoxBatch]
         let routines: [UUID: String]
         let readiness: ReadinessEngine.Assessment
         let useFirst: String?
+        let fast: FastSession?
     }
 
     static var sourcesKey: SourcesKey {
@@ -124,7 +126,8 @@ enum NowInputReader {
                 uniquingKeysWith: { first, _ in first }
             ),
             readiness: WorkoutSessionService.shared.readiness,
-            useFirst: FridgeStore.shared.useFirstName(now: .now)
+            useFirst: FridgeStore.shared.useFirstName(now: .now),
+            fast: FastingStore.shared.active
         )
     }
 

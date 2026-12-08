@@ -115,6 +115,28 @@ enum FastingEngine {
 
     // MARK: - One fast
 
+    /// The minutes of `now`'s day the open fast still runs toward its
+    /// target, so meals inside them aren't asked for: from its start (or
+    /// midnight) to its target (or the end of the day). Nil without an
+    /// open fast or once the target is reached.
+    static func fastingWindowToday(_ fast: FastSession?, now: Date, calendar: Calendar) -> Range<Int>? {
+        guard let fast, fast.isActive, fast.targetEnd > now else { return nil }
+        func minute(_ date: Date) -> Int {
+            let parts = calendar.dateComponents([.hour, .minute], from: date)
+            return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        }
+        let start = calendar.isDate(fast.startedAt, inSameDayAs: now) ? minute(fast.startedAt) : 0
+        let end = calendar.isDate(fast.targetEnd, inSameDayAs: now) ? minute(fast.targetEnd) : 24 * 60
+        return start < end ? start..<end : nil
+    }
+
+    /// Whether a meal at `date` falls inside the open fast, before its
+    /// target: its reminder would ask the user to break the fast.
+    static func isFasting(_ fast: FastSession?, at date: Date) -> Bool {
+        guard let fast, fast.isActive else { return false }
+        return date >= fast.startedAt && date < fast.targetEnd
+    }
+
     /// Seconds fasted so far — or in total, once the fast has ended.
     static func elapsed(_ fast: FastSession, at now: Date) -> TimeInterval {
         max(0, (fast.endedAt ?? now).timeIntervalSince(fast.startedAt))

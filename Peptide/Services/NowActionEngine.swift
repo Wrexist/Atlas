@@ -113,6 +113,9 @@ enum NowActionEngine {
         var nextRoutine: Routine?
         /// Why today's workout should be short and light; nil for a usual day.
         var lighterDay: LighterDayEngine.Reason?
+        /// The minutes today the open fast runs toward its target; meals
+        /// inside them and the protein row wait. Nil without a fast.
+        var fastWindow: Range<Int>?
         /// Nil without a protein target.
         var proteinRemainingG: Int?
         /// When the protein row comes due: the usual afternoon snack, else
@@ -202,6 +205,7 @@ enum NowActionEngine {
         let breakfastOpen = input.countedMeals.contains(.breakfast)
             && !input.loggedMeals.contains(.breakfast)
             && now < windowEnd(.breakfast, planned: breakfastMinute)
+            && input.fastWindow?.contains(breakfastMinute) != true
 
         if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
             let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
@@ -225,6 +229,8 @@ enum NowActionEngine {
                 ? breakfastMinute
                 : input.mealMinutes[meal] ?? defaultMealMinute(meal)
             guard now < windowEnd(meal, planned: planned) else { continue }
+            // A fast the user is running isn't broken by a nudge to eat.
+            if input.fastWindow?.contains(planned) == true { continue }
             mealsLeft += 1
             if meal == .lunch, now >= max(eatNowMinute, planned + windowGraceMinutes) {
                 add(.eatNow(box: input.box), planned: nil, dueFrom: 0, sortMinute: -1)
@@ -283,7 +289,8 @@ enum NowActionEngine {
             add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: .max)
         }
 
-        if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
+        if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart,
+           input.fastWindow?.contains(now) != true {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
             add(.protein(grams: grams, perMeal: perMeal), planned: nil, dueFrom: input.proteinMinute, sortMinute: input.proteinMinute)
         }
