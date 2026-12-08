@@ -22,8 +22,14 @@ final class IgnoredReminderStore {
     }
 
     /// The plan `DailyReminderScheduler` just handed to iOS; empty when it
-    /// planned nothing.
-    func replanned(_ planned: [DailyReminderEngine.Planned], settings: DailyReminderSettings, dataStore: DataStore, now: Date = Date()) {
+    /// planned nothing. `isAuthorised` false means nothing could ring.
+    func replanned(
+        _ planned: [DailyReminderEngine.Planned],
+        settings: DailyReminderSettings,
+        dataStore: DataStore,
+        isAuthorised: Bool,
+        now: Date = Date()
+    ) {
         let calendar = Calendar.current
         let plan = planned.map { reminder -> IgnoredReminderEngine.Planned in
             let slot = settings.slot(reminder.kind)
@@ -34,7 +40,10 @@ final class IgnoredReminderStore {
                 planned: slot.hour * 60 + slot.minute
             )
         }
-        log = IgnoredReminderEngine.replanned(log, plan: plan, now: now, calendar: calendar)
+        let work = dataStore.workSchedule
+        log = isAuthorised && work.isEnabled && work.learns
+            ? IgnoredReminderEngine.replanned(log, plan: plan, now: now, calendar: calendar)
+            : IgnoredReminderEngine.replannedUnheard(log, plan: plan, now: now, calendar: calendar)
         persist()
         refresh(settings: settings, dataStore: dataStore, now: now)
     }

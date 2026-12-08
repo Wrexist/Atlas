@@ -87,7 +87,18 @@ final class IgnoredReminderEngineTests: XCTestCase {
     }
 
     func test_ringsOlderThanTheWindow_noSuggestion() {
-        XCTAssertNil(suggestion(log(days: 1...7), logs: [], now: date(20, 6)))
+        XCTAssertNil(suggestion(log(days: 1...7), logs: [], now: date(31, 6, month: 12)))
+    }
+
+    func test_weeklyWorkoutIgnoredSevenWeeks_suggests() {
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: 7 * $0, to: date(1, 17)) }
+        let weekly = IgnoredReminderEngine.Log(rings: days.map { .init(kind: .workout, date: $0, planned: 17 * 60) })
+        let now = calendar.date(byAdding: .day, value: 1, to: days[6]) ?? Date()
+        let slot = DailyReminderSettings.Slot(isEnabled: true, hour: 17, minute: 0)
+        XCTAssertEqual(
+            IgnoredReminderEngine.suggestion(for: .workout, slot: slot, log: weekly, logs: [], now: now, calendar: calendar)?.kind,
+            .workout
+        )
     }
 
     // MARK: - Moving
@@ -180,10 +191,18 @@ final class IgnoredReminderEngineTests: XCTestCase {
         XCTAssertEqual(later.rings.map { calendar.component(.hour, from: $0.date) }, [7, 7, 7])
     }
 
-    func test_replanned_dropsRingsOlderThanTwoWeeks() {
+    func test_replanned_dropsRingsOlderThanTheWindow() {
         let old = log(days: 1...3)
-        let later = IgnoredReminderEngine.replanned(old, plan: [], now: date(17, 6), calendar: calendar)
+        let later = IgnoredReminderEngine.replanned(old, plan: [], now: date(29, 6, month: 12), calendar: calendar)
         XCTAssertEqual(later.rings.map(\.date), [date(3, 7)])
+    }
+
+    func test_replannedUnheard_dropsDueRingsWithoutCounting() {
+        let plan = [IgnoredReminderEngine.Planned(kind: .weighIn, date: date(1, 7), step: 1, planned: 420)]
+        let first = IgnoredReminderEngine.replanned(.init(), plan: plan, now: date(1, 6), calendar: calendar)
+        let unheard = IgnoredReminderEngine.replannedUnheard(first, plan: plan, now: date(8, 6), calendar: calendar)
+        let later = IgnoredReminderEngine.replanned(unheard, plan: [], now: date(9, 6), calendar: calendar)
+        XCTAssertTrue(later.rings.isEmpty)
     }
 
     // MARK: - Doses never take part

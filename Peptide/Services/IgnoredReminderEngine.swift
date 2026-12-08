@@ -7,8 +7,9 @@ import Foundation
 /// of it. It only suggests: nothing moves or goes quiet until the user
 /// picks it. Doses never take part; only `DailyReminderKind`s do.
 enum IgnoredReminderEngine {
-    /// How long rings and opens are kept.
-    static let windowDays = 14
+    /// How long rings and opens are kept: long enough for a weekly
+    /// workout reminder to ring `recentRings` times.
+    static let windowDays = 56
     /// The rings one suggestion is judged on.
     static let recentRings = 7
     /// Of those, how many must have gone unanswered.
@@ -71,6 +72,15 @@ enum IgnoredReminderEngine {
         for ring in log.pending.flatMap({ rings(of: $0, through: now, calendar: calendar) }) where !next.rings.contains(ring) {
             next.rings.append(ring)
         }
+        next.pending = plan.filter { $0.date > now }
+        return pruned(next, now: now, calendar: calendar)
+    }
+
+    /// The plan just handed to iOS while nothing is to be learned from
+    /// it: learning is off or notifications are denied. What the last
+    /// plan had due is dropped, not counted as rung.
+    static func replannedUnheard(_ log: Log, plan: [Planned], now: Date, calendar: Calendar) -> Log {
+        var next = log
         next.pending = plan.filter { $0.date > now }
         return pruned(next, now: now, calendar: calendar)
     }
