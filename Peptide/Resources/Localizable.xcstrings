@@ -412,6 +412,26 @@
         }
       }
     },
+    "Energy is low, so keep today's session short and easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energin är låg, så håll dagens pass kort och lätt."
+          }
+        }
+      }
+    },
+    "Good day to rest. Hydrate and prioritize sleep.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bra dag att vila. Drick vatten och prioritera sömn."
+          }
+        }
+      }
+    },
     "Heart and fitness": {
       "localizations": {
         "sv": {
@@ -438,6 +458,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Behåll %@"
+          }
+        }
+      }
+    },
+    "Keep today's session short and easy, as planned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll dagens pass kort och lätt, som planerat."
           }
         }
       }
@@ -588,6 +618,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtning efter pass"
+          }
+        }
+      }
+    },
+    "Recovery is steady — enjoy the rest day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningen är stabil – njut av vilodagen."
+          }
+        }
+      }
+    },
+    "Recovery is steady — keep today's session short and easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningen är stabil – håll dagens pass kort och lätt."
+          }
+        }
+      }
+    },
+    "Rest day today. A long nap or an earlier wind-down will pay back tomorrow.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilodag idag. En lång tupplur eller att varva ner tidigare lönar sig i morgon."
+          }
+        }
+      }
+    },
+    "Rest day today. A walk keeps it high.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilodag idag. En promenad håller den hög."
           }
         }
       }
@@ -12157,6 +12227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din plan"
+          }
+        }
+      }
+    },
+    "Your shift ran late, so keep today's session short and easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skiftet slutade sent, så håll dagens pass kort och lätt."
           }
         }
       }
