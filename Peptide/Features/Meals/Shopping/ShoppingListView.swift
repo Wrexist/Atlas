@@ -147,15 +147,15 @@ struct ShoppingListView: View {
             } label: {
                 HStack(spacing: Spacing.sm) {
                     CardEyebrow(title: Text("At home already"), icon: "house.fill", tint: AppColor.textSecondary)
+                    Image(systemName: "chevron.down")
+                        .font(AppFont.scaled(13, weight: .semibold))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .rotationEffect(.degrees(showsAtHome ? 180 : 0))
                     Spacer(minLength: Spacing.sm)
                     Text("\(rows.count)")
                         .font(AppFont.chipText)
                         .monospacedDigit()
                         .foregroundStyle(AppColor.textTertiary)
-                    Image(systemName: "chevron.down")
-                        .font(AppFont.scaled(13, weight: .semibold))
-                        .foregroundStyle(AppColor.textTertiary)
-                        .rotationEffect(.degrees(showsAtHome ? 180 : 0))
                 }
                 .frame(minHeight: Spacing.minimumHitTarget)
                 .contentShape(.rect)
@@ -405,10 +405,11 @@ private struct ShoppingTripHeader: View {
                 raised: true
             ) {
                 Image(systemName: layout.toBuy.isEmpty && !layout.inBasket.isEmpty ? "checkmark" : "cart.fill")
-                    .font(AppFont.scaled(20, weight: .semibold))
+                    // The ring is a fixed 64 pt, so its glyph stops growing
+                    // where it would spill over the stroke.
+                    .font(AppFont.scaled(20, weight: .semibold, in: min(typeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.accentLight)
                     .contentTransition(.symbolEffect(.replace))
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .tiltParallax(depth: 3)
             .accessibilityHidden(true)
@@ -483,14 +484,8 @@ private struct ShoppingItemRow: View {
         // name keeps the row's width instead of breaking mid-word.
         let stacks = typeSize.isAccessibilitySize
         Button(action: onToggle) {
-            HStack(alignment: stacks ? .top : .center, spacing: Spacing.md) {
-                Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
-                    .font(AppFont.scaled(24, weight: .regular))
-                    .foregroundStyle(isChecked ? AppColor.success : AppColor.textTertiary)
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, value: isChecked)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .accessibilityHidden(true)
+            HStack(spacing: Spacing.md) {
+                if !stacks { check }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.name)
                         .font(AppFont.body.weight(isChecked ? .regular : .medium))
@@ -503,7 +498,12 @@ private struct ShoppingItemRow: View {
                             .foregroundStyle(AppColor.textTertiary)
                             .lineLimit(stacks ? 2 : 1)
                     }
-                    if stacks { quantity }
+                    if stacks {
+                        HStack(spacing: Spacing.sm) {
+                            check
+                            quantity
+                        }
+                    }
                 }
                 Spacer(minLength: Spacing.sm)
                 if !stacks { quantity }
@@ -519,6 +519,15 @@ private struct ShoppingItemRow: View {
         .accessibilityLabel(Text(verbatim: row.quantity.isEmpty ? row.name : "\(row.name), \(row.quantityText)"))
         .accessibilityAddTraits(isChecked ? [.isButton, .isSelected] : .isButton)
         .accessibilityHint(isChecked ? Text("Puts it back on the list") : Text("Puts it in the basket"))
+    }
+
+    private var check: some View {
+        Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
+            .font(AppFont.scaled(24, weight: .regular, in: min(typeSize, .accessibility1)))
+            .foregroundStyle(isChecked ? AppColor.success : AppColor.textTertiary)
+            .contentTransition(.symbolEffect(.replace))
+            .symbolEffect(.bounce, value: isChecked)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var quantity: some View {

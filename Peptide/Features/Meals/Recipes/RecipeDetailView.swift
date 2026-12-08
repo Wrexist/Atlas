@@ -12,6 +12,8 @@ struct RecipeDetailView: View {
     @Environment(\.locale) private var locale
     @State private var pantry = PantryStore.shared
     @State private var servings: Int
+    /// Servings whose missing ingredients went on the shopping list.
+    @State private var addedServings: Int?
     /// The serving just logged, which the footer's Undo takes back.
     @State private var loggedEntry: MealEntry?
     @State private var isLoggedToastShowing = false
@@ -353,9 +355,51 @@ struct RecipeDetailView: View {
             Text("Tap what you have at home.")
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textTertiary)
+            addMissingButton
         }
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+    }
+
+    /// Ingredients not at home, for the servings being cooked.
+    private var missing: [LibraryRecipe.Ingredient] {
+        recipe.ingredients.filter { !pantry.has($0.pantryKey) }
+    }
+
+    /// Puts what's missing on the shopping list at the servings shown;
+    /// reads as done until the servings change.
+    @ViewBuilder
+    private var addMissingButton: some View {
+        let toAdd = missing
+        if addedServings == servings {
+            Label("On your shopping list", systemImage: "checkmark.circle.fill")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.success)
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        } else if !toAdd.isEmpty {
+            GlassButton(
+                title: toAdd.count == 1 ? "Add 1 missing to shopping list" : "Add \(toAdd.count) missing to shopping list",
+                icon: "cart.fill.badge.plus",
+                style: .secondary,
+                isFullWidth: true
+            ) {
+                addMissing(toAdd)
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private func addMissing(_ missing: [LibraryRecipe.Ingredient]) {
+        let items = missing.map {
+            (name: $0.displayName(locale: locale),
+             quantity: ShoppingQuantity(grams: RecipeLibraryEngine.grams($0, servings: servings)))
+        }
+        AppAnimation.with(AppAnimation.springSnappy) {
+            ShoppingListStore.shared.add(items, origin: .recipe(id: recipe.id))
+            addedServings = servings
+        }
+        Haptics.success()
     }
 
     private func toggle(_ ingredient: LibraryRecipe.Ingredient) {

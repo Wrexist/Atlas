@@ -91,12 +91,32 @@
         }
       }
     },
+    "%@ dl": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dl"
+          }
+        }
+      }
+    },
     "%@ e1RM": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ e1RM"
+          }
+        }
+      }
+    },
+    "%@ in the basket": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ i korgen"
           }
         }
       }
@@ -157,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ på arbetsdagar: %lld av %lld dagar"
+          }
+        }
+      }
+    },
+    "%@ removed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ borttagen"
           }
         }
       }
@@ -332,6 +362,54 @@
         }
       }
     },
+    "%lld pcs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld st"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pc"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pcs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld to buy for this week's boxes, sorted by aisle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld att köpa till veckans matlådor, sorterat efter avdelning"
+          }
+        }
+      }
+    },
+    "%lld to buy, in store order": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld att köpa, i butikens ordning"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -348,6 +426,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "7-dagarssnitt, stabil"
+          }
+        }
+      }
+    },
+    "Add %lld foods to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg %lld varor i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add %lld items": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till %lld varor"
+          }
+        }
+      }
+    },
+    "Add %lld missing to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg %lld saknade varor i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add 1 food to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg 1 vara i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add 1 item": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till 1 vara"
+          }
+        }
+      }
+    },
+    "Add 1 missing to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg 1 saknad vara i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add to list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till på listan"
+          }
+        }
+      }
+    },
+    "Add to shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg i inköpslistan"
+          }
+        }
+      }
+    },
+    "Add, e.g. 2 dl cream": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till, t.ex. 2 dl grädde"
+          }
+        }
+      }
+    },
+    "Added for %lld days, sorted by aisle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillagt för %lld dagar, sorterat efter avdelning"
+          }
+        }
+      }
+    },
+    "Added for 1 day, sorted by aisle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillagt för 1 dag, sorterat efter avdelning"
+          }
+        }
+      }
+    },
+    "All in the basket": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt i korgen"
+          }
+        }
+      }
+    },
+    "Already on your list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Står redan på listan"
           }
         }
       }
@@ -372,6 +580,16 @@
         }
       }
     },
+    "At home already": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finns hemma"
+          }
+        }
+      }
+    },
     "Bedtime before days off: %lld of %lld nights": {
       "localizations": {
         "sv": {
@@ -388,6 +606,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läggdags före arbetsdagar: %lld av %lld nätter"
+          }
+        }
+      }
+    },
+    "Bread": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bröd"
+          }
+        }
+      }
+    },
+    "Breakfast & baking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frukost & bakning"
+          }
+        }
+      }
+    },
+    "Buy %@ anyway": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köp %@ ändå"
+          }
+        }
+      }
+    },
+    "Buy anyway": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Köp ändå"
+          }
+        }
+      }
+    },
+    "Chilled": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kylt & färdigmat"
+          }
+        }
+      }
+    },
+    "Dairy, cheese & eggs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejeri, ost & ägg"
           }
         }
       }
@@ -412,12 +690,172 @@
         }
       }
     },
+    "Empties the basket. What's still to buy stays.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tömmer korgen. Det som är kvar att köpa ligger kvar."
+          }
+        }
+      }
+    },
+    "Everything for this week's boxes is bought or at home": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt till veckans matlådor är köpt eller finns hemma"
+          }
+        }
+      }
+    },
+    "Everything this plan needs, for the days you pick": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt planen behöver, för de dagar du väljer"
+          }
+        }
+      }
+    },
+    "Everything to buy, in the order the store is laid out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt att köpa, i den ordning butiken är uppbyggd"
+          }
+        }
+      }
+    },
+    "Fills from Weekly prep, recipes and Ask Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fylls från Matlådor, recept och Fråga Atlas"
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar"
+          }
+        }
+      }
+    },
+    "Fish & seafood": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fisk & skaldjur"
+          }
+        }
+      }
+    },
+    "For %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För %lld dagar"
+          }
+        }
+      }
+    },
+    "For 1 day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För 1 dag"
+          }
+        }
+      }
+    },
+    "From this answer. Already on your list or at home is left unticked.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från svaret. Det som redan står på listan eller finns hemma är inte förvalt."
+          }
+        }
+      }
+    },
+    "Frozen food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frysvaror"
+          }
+        }
+      }
+    },
+    "Health & supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hälsa & kosttillskott"
+          }
+        }
+      }
+    },
     "Heart and fitness": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Hjärta och kondition"
+          }
+        }
+      }
+    },
+    "Household": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hushåll"
+          }
+        }
+      }
+    },
+    "In store order: fruit and veg first, frozen last.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I butikens ordning: frukt och grönt först, frysvaror sist."
+          }
+        }
+      }
+    },
+    "In the basket": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I korgen"
+          }
+        }
+      }
+    },
+    "In your fridge or ticked as at home": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I kylskåpet eller markerat som hemma"
           }
         }
       }
@@ -542,12 +980,82 @@
         }
       }
     },
+    "Meat & deli": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kött & chark"
+          }
+        }
+      }
+    },
     "New time to check": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ny tid att se över"
+          }
+        }
+      }
+    },
+    "Nothing left to buy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget kvar att köpa"
+          }
+        }
+      }
+    },
+    "Nothing to buy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget att köpa"
+          }
+        }
+      }
+    },
+    "Nuts & snacks": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nötter & snacks"
+          }
+        }
+      }
+    },
+    "On your shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På inköpslistan"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna"
+          }
+        }
+      }
+    },
+    "Pasta, rice & pulses": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasta, ris & baljväxter"
           }
         }
       }
@@ -562,12 +1070,42 @@
         }
       }
     },
+    "Puts it in the basket": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger den i korgen"
+          }
+        }
+      }
+    },
     "Recovery after workouts": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtning efter pass"
+          }
+        }
+      }
+    },
+    "Remove from list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort från listan"
+          }
+        }
+      }
+    },
+    "Shopping done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handlingen klar"
           }
         }
       }
@@ -588,6 +1126,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Shown": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas"
           }
         }
       }
@@ -622,6 +1170,16 @@
         }
       }
     },
+    "Tins, sauces & spices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konserver, såser & kryddor"
+          }
+        }
+      }
+    },
     "Training on days off: %lld of %lld workouts": {
       "localizations": {
         "sv": {
@@ -638,6 +1196,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Träning på arbetsdagar: %lld av %lld pass"
+          }
+        }
+      }
+    },
+    "Type below, or fill the list from Weekly prep, a recipe, Plan my day or Ask Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv nedan, eller fyll listan från Matlådor, ett recept, Planera min dag eller Fråga Atlas."
           }
         }
       }
@@ -62964,574 +63532,6 @@
         }
       }
     },
-    "Check-in done": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incheckning klar"
-          }
-        }
-      }
-    },
-    "Training done": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Träning klar"
-          }
-        }
-      }
-    },
-    "Checklist done": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checklistan klar"
-          }
-        }
-      }
-    },
-    "Habits done": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vanor klara"
-          }
-        }
-      }
-    },
-    "Energy %lld, mood %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energi %lld, humör %lld"
-          }
-        }
-      }
-    },
-    "%@. Show.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@. Visa."
-          }
-        }
-      }
-    },
-    "Shows the whole section again for today.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visar hela delen igen i dag."
-          }
-        }
-      }
-    },
-    "Shrink finished sections on Today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Krymp klara delar på Idag"
-          }
-        }
-      }
-    },
-    "A finished section shows as one line. Tap it to see all of it again.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En klar del visas som en rad. Tryck på den för att se allt igen."
-          }
-        }
-      }
-    },
-    "%@ dl": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ dl"
-          }
-        }
-      }
-    },
-    "%@ in the basket": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ i korgen"
-          }
-        }
-      }
-    },
-    "%@ removed": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ borttagen"
-          }
-        }
-      }
-    },
-    "%lld pcs": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld st"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld pc"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld pcs"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld to buy for this week's boxes, sorted by aisle": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld att köpa till veckans matlådor, sorterat efter avdelning"
-          }
-        }
-      }
-    },
-    "%lld to buy, in store order": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld att köpa, i butikens ordning"
-          }
-        }
-      }
-    },
-    "Add to list": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg till på listan"
-          }
-        }
-      }
-    },
-    "Add to shopping list": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg i inköpslistan"
-          }
-        }
-      }
-    },
-    "Add, e.g. 2 dl cream": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg till, t.ex. 2 dl grädde"
-          }
-        }
-      }
-    },
-    "Added for %lld days, sorted by aisle": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tillagt för %lld dagar, sorterat efter avdelning"
-          }
-        }
-      }
-    },
-    "Added for 1 day, sorted by aisle": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tillagt för 1 dag, sorterat efter avdelning"
-          }
-        }
-      }
-    },
-    "All in the basket": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt i korgen"
-          }
-        }
-      }
-    },
-    "At home already": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finns hemma"
-          }
-        }
-      }
-    },
-    "Bread": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bröd"
-          }
-        }
-      }
-    },
-    "Breakfast & baking": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frukost & bakning"
-          }
-        }
-      }
-    },
-    "Buy %@ anyway": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köp %@ ändå"
-          }
-        }
-      }
-    },
-    "Buy anyway": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Köp ändå"
-          }
-        }
-      }
-    },
-    "Chilled": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kylt & färdigmat"
-          }
-        }
-      }
-    },
-    "Dairy, cheese & eggs": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mejeri, ost & ägg"
-          }
-        }
-      }
-    },
-    "Empties the basket. What's still to buy stays.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tömmer korgen. Det som är kvar att köpa ligger kvar."
-          }
-        }
-      }
-    },
-    "Everything for this week's boxes is bought or at home": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt till veckans matlådor är köpt eller finns hemma"
-          }
-        }
-      }
-    },
-    "Everything this plan needs, for the days you pick": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt planen behöver, för de dagar du väljer"
-          }
-        }
-      }
-    },
-    "Everything to buy, in the order the store is laid out": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt att köpa, i den ordning butiken är uppbyggd"
-          }
-        }
-      }
-    },
-    "Fills from Weekly prep, recipes and Ask Atlas": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fylls från Matlådor, recept och Fråga Atlas"
-          }
-        }
-      }
-    },
-    "Finish": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klar"
-          }
-        }
-      }
-    },
-    "Fish & seafood": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fisk & skaldjur"
-          }
-        }
-      }
-    },
-    "For %lld days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "För %lld dagar"
-          }
-        }
-      }
-    },
-    "For 1 day": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "För 1 dag"
-          }
-        }
-      }
-    },
-    "Frozen food": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frysvaror"
-          }
-        }
-      }
-    },
-    "Health & supplements": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hälsa & kosttillskott"
-          }
-        }
-      }
-    },
-    "Household": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hushåll"
-          }
-        }
-      }
-    },
-    "In store order: fruit and veg first, frozen last.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I butikens ordning: frukt och grönt först, frysvaror sist."
-          }
-        }
-      }
-    },
-    "In the basket": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I korgen"
-          }
-        }
-      }
-    },
-    "In your fridge or ticked as at home": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I kylskåpet eller markerat som hemma"
-          }
-        }
-      }
-    },
-    "Meat & deli": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kött & chark"
-          }
-        }
-      }
-    },
-    "Nothing left to buy": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inget kvar att köpa"
-          }
-        }
-      }
-    },
-    "Nothing to buy": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inget att köpa"
-          }
-        }
-      }
-    },
-    "Nuts & snacks": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nötter & snacks"
-          }
-        }
-      }
-    },
-    "Open": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna"
-          }
-        }
-      }
-    },
-    "Pasta, rice & pulses": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasta, ris & baljväxter"
-          }
-        }
-      }
-    },
-    "Puts it in the basket": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägger den i korgen"
-          }
-        }
-      }
-    },
-    "Remove from list": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta bort från listan"
-          }
-        }
-      }
-    },
-    "Shopping done": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handlingen klar"
-          }
-        }
-      }
-    },
-    "Shown": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visas"
-          }
-        }
-      }
-    },
-    "Tins, sauces & spices": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konserver, såser & kryddor"
-          }
-        }
-      }
-    },
-    "Type below, or fill the list from Weekly prep, a recipe, Plan my day or Ask Atlas.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skriv nedan, eller fyll listan från Matlådor, ett recept, Planera min dag eller Fråga Atlas."
-          }
-        }
-      }
-    },
     "Day %lld: see how it went (1 min)": {
       "localizations": {
         "sv": {
@@ -63818,6 +63818,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Över målet: %lld av %lld"
+          }
+        }
+      }
+    },
+    "Check-in done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incheckning klar"
+          }
+        }
+      }
+    },
+    "Training done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning klar"
+          }
+        }
+      }
+    },
+    "Checklist done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklistan klar"
+          }
+        }
+      }
+    },
+    "Habits done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanor klara"
+          }
+        }
+      }
+    },
+    "Energy %lld, mood %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld, humör %lld"
+          }
+        }
+      }
+    },
+    "%@. Show.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Visa."
+          }
+        }
+      }
+    },
+    "Shows the whole section again for today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar hela delen igen i dag."
+          }
+        }
+      }
+    },
+    "Shrink finished sections on Today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krymp klara delar på Idag"
+          }
+        }
+      }
+    },
+    "A finished section shows as one line. Tap it to see all of it again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En klar del visas som en rad. Tryck på den för att se allt igen."
           }
         }
       }
