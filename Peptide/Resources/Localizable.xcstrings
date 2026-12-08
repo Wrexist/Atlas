@@ -271,26 +271,6 @@
         }
       }
     },
-    "%@ %@, %@ since day 1": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@, %3$@ sedan dag 1"
-          }
-        }
-      }
-    },
-    "%@ %@, %@ since first measurement": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@, %3$@ sedan första mätningen"
-          }
-        }
-      }
-    },
     "%@%@ since your first workout": {
       "localizations": {
         "sv": {
@@ -17817,16 +17797,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Dots are your readings, the last one each day. The line is a straight fit through them and stops at the last reading.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prickarna är dina mätningar, den senaste varje dag. Linjen är en rak anpassning genom dem och slutar vid den senaste mätningen."
           }
         }
       }
@@ -63468,6 +63438,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Försöker bli gravid"
+          }
+        }
+      }
+    },
+    "Day %lld: see how it went (1 min)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag %lld: se hur det gått (1 min)"
+          }
+        }
+      }
+    },
+    "A short look back and two questions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kort tillbakablick och två frågor"
+          }
+        }
+      }
+    },
+    "Minimum days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimidagar"
+          }
+        }
+      }
+    },
+    "Weight since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vikt sedan dag 1"
+          }
+        }
+      }
+    },
+    "Protein on target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein på mål"
+          }
+        }
+      }
+    },
+    "Lifts since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyft sedan dag 1"
+          }
+        }
+      }
+    },
+    "What do you want to keep?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad ska du behålla?"
+          }
+        }
+      }
+    },
+    "What's chafing?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad skaver?"
+          }
+        }
+      }
+    },
+    "Day %lld review": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genomgång dag %lld"
+          }
+        }
+      }
+    },
+    "Most days held. Keep the same pace.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De flesta dagarna höll. Håll samma takt."
+          }
+        }
+      }
+    },
+    "About half the days held. That's enough to build on.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär hälften av dagarna höll. Det räcker att bygga på."
+          }
+        }
+      }
+    },
+    "Fewer days than planned. Restart from the minimum, not from zero.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färre dagar än tänkt. Börja om från minimum, inte från noll."
+          }
+        }
+      }
+    },
+    "Saved with your notes on this phone.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparas med dina anteckningar på den här telefonen."
+          }
+        }
+      }
+    },
+    "%@ %@, %@ since day 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, %3$@ sedan dag 1"
+          }
+        }
+      }
+    },
+    "%@ %@, %@ since first measurement": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, %3$@ sedan första mätningen"
+          }
+        }
+      }
+    },
+    "Dots are your readings, the last one each day. The line is a straight fit through them and stops at the last reading.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prickarna är dina mätningar, den senaste varje dag. Linjen är en rak anpassning genom dem och slutar vid den senaste mätningen."
           }
         }
       }

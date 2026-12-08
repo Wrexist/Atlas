@@ -24,6 +24,7 @@ enum DeviceLocalData {
         BedtimeReminderScheduler.cancel()
         ShiftChangeEngine.eraseAll()
         PackedBox.eraseAll()
+        MilestoneReviewRecord.eraseAll()
         BackupSnapshotService.deleteAll()
         RestorePointService.deleteAll()
         FieldNoteStore.shared.deleteAll()
