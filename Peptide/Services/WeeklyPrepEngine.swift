@@ -175,31 +175,11 @@ enum WeeklyPrepEngine {
 
     // MARK: - Shopping list
 
-    /// Store sections in the order a shop is usually walked.
-    enum ShoppingSection: Int, CaseIterable, Identifiable, Sendable {
+    /// Where an ingredient is kept in the shop, which sets how long the
+    /// fridge expects it to keep (`FridgeEngine.defaultShelfDays`). The
+    /// shopping list files by the finer `ShoppingListEngine.Aisle`.
+    enum ShoppingSection: Int, CaseIterable, Sendable {
         case produce, meatAndFish, dairy, frozen, pantry
-
-        var id: Int { rawValue }
-
-        var title: String {
-            switch self {
-            case .produce:     String(localized: "Fruit & veg", comment: "Shopping list section")
-            case .meatAndFish: String(localized: "Meat & fish", comment: "Shopping list section")
-            case .dairy:       String(localized: "Dairy & chilled", comment: "Shopping list section")
-            case .frozen:      String(localized: "Frozen", comment: "Shopping list section")
-            case .pantry:      String(localized: "Pantry", comment: "Shopping list section: dry goods, tins and spices")
-            }
-        }
-
-        var icon: String {
-            switch self {
-            case .produce:     "carrot.fill"
-            case .meatAndFish: "fish.fill"
-            case .dairy:       "drop.fill"
-            case .frozen:      "snowflake"
-            case .pantry:      "cabinet.fill"
-            }
-        }
     }
 
     private static let sectionKeys: [ShoppingSection: Set<String>] = [
@@ -234,8 +214,6 @@ enum WeeklyPrepEngine {
         let nameSV: String
         /// The whole week's amount.
         let grams: Double
-        let section: ShoppingSection
-        let isAtHome: Bool
 
         var id: String { pantryKey }
 
@@ -244,20 +222,10 @@ enum WeeklyPrepEngine {
         }
     }
 
-    struct ShoppingGroup: Hashable, Identifiable, Sendable {
-        let section: ShoppingSection
-        let items: [ShoppingItem]
-        var id: Int { section.id }
-    }
-
     /// Every ingredient of the week once: grams summed across the dishes at
-    /// their servings, merged on the pantry key and marked when it is
-    /// already at home. In recipe order, the week's first dish first.
-    static func shoppingList(
-        for dishes: [PrepDish],
-        recipes: [String: LibraryRecipe],
-        pantry: Set<String>
-    ) -> [ShoppingItem] {
+    /// their servings and merged on the pantry key. In recipe order, the
+    /// week's first dish first.
+    static func shoppingList(for dishes: [PrepDish], recipes: [String: LibraryRecipe]) -> [ShoppingItem] {
         var order: [String] = []
         var first: [String: LibraryRecipe.Ingredient] = [:]
         var grams: [String: Double] = [:]
@@ -278,22 +246,7 @@ enum WeeklyPrepEngine {
                 pantryKey: key,
                 name: ingredient.name,
                 nameSV: ingredient.nameSV,
-                grams: grams[key] ?? 0,
-                section: section(for: key),
-                isAtHome: pantry.contains(key)
-            )
-        }
-    }
-
-    /// The list by store section; within a section what is still to buy
-    /// comes before what is at home.
-    static func grouped(_ items: [ShoppingItem]) -> [ShoppingGroup] {
-        ShoppingSection.allCases.compactMap { section -> ShoppingGroup? in
-            let inSection = items.filter { $0.section == section }
-            guard !inSection.isEmpty else { return nil }
-            return ShoppingGroup(
-                section: section,
-                items: inSection.filter { !$0.isAtHome } + inSection.filter(\.isAtHome)
+                grams: grams[key] ?? 0
             )
         }
     }
