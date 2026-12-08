@@ -324,6 +324,10 @@ struct SupplementEditSheet: View {
         updated.minuteOfDay = minuteOfDay
         updated.moment = moment
         updated.reminderEnabled = minuteOfDay != nil && reminderEnabled
+        if updated.minuteOfDay != supplement.minuteOfDay || updated.moment != supplement.moment {
+            // A time the user just picked starts the learning over.
+            updated.takenMinutes = []
+        }
         updated.catalogID = catalogEntry?.id
         if updated.symbol == Supplement.defaultSymbol, let entry = catalogEntry {
             updated.symbol = entry.symbol

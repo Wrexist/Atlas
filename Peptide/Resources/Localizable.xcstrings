@@ -63822,6 +63822,66 @@
         }
       }
     },
+    "From when you've checked them off lately.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utifrån när du har bockat av dem på sistone."
+          }
+        }
+      }
+    },
+    "Keep my time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll min tid"
+          }
+        }
+      }
+    },
+    "Move reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytta påminnelsen"
+          }
+        }
+      }
+    },
+    "Your rhythm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din rytm"
+          }
+        }
+      }
+    },
+    "You usually take %@ around %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar ta %1$@ runt %2$@."
+          }
+        }
+      }
+    },
+    "Reminder: %@ to %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelse: %1$@ till %2$@"
+          }
+        }
+      }
+    },
     "Check-in done": {
       "localizations": {
         "sv": {
