@@ -49,7 +49,14 @@ enum NowInputReader {
             todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
             commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
             boxPacked: PackedBox.isPacked(on: now),
-            snackMinute: UsualMealEngine.usualSnackMinute(before: now, in: dataStore.profile.mealHistory, calendar: .current)
+            snackMinute: UsualMealEngine.usualSnackMinute(before: now, in: dataStore.profile.mealHistory, calendar: .current),
+            milestoneDay: MilestoneReviewEngine.due(
+                plan: profile.program,
+                now: now,
+                done: MilestoneReviewRecord.done(),
+                snoozedOn: MilestoneReviewRecord.snoozedOn(),
+                calendar: .current
+            )
         ))
     }
 

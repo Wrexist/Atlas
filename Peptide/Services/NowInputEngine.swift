@@ -46,6 +46,8 @@ enum NowInputEngine {
         var boxPacked = false
         /// When the user usually has an afternoon snack; nil until learned.
         var snackMinute: Int?
+        /// The milestone review open today, if one is.
+        var milestoneDay: Int?
     }
 
     /// A shift this long or longer needs lunch brought from home.
@@ -102,7 +104,8 @@ enum NowInputEngine {
             boxPacked: sources.boxPacked,
             needsClose: sources.tonight == nil,
             bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan),
-            deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil
+            deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil,
+            milestoneDay: sources.milestoneDay
         )
     }
 

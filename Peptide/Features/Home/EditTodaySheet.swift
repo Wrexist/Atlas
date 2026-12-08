@@ -16,6 +16,7 @@ struct EditTodaySheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editMode: EditMode = .active
+    @AppStorage(TodayDoneEngine.enabledKey) private var shrinksDoneSections = true
 
     var body: some View {
         NavigationStack {
@@ -34,6 +35,17 @@ struct EditTodaySheet: View {
                         .foregroundStyle(AppColor.textSecondary)
                 } footer: {
                     Text("Drag to reorder. Switch a section off to hide it from Today.")
+                        .font(AppFont.scaled(11))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+
+                Section {
+                    Toggle("Shrink finished sections on Today", isOn: $shrinksDoneSections)
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .tint(AppColor.accentPrimary)
+                } footer: {
+                    Text("A finished section shows as one line. Tap it to see all of it again.")
                         .font(AppFont.scaled(11))
                         .foregroundStyle(AppColor.textSecondary)
                 }

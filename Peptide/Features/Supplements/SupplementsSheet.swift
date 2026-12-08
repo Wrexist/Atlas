@@ -14,6 +14,8 @@ struct SupplementsSheet: View {
     @State private var signals: SupplementAdviceEngine.Signals?
     @State private var dismissed = SupplementAdviceCollector.dismissed()
     @State private var times = SupplementPlanEngine.Times(settings: .defaults(training: nil))
+    @State private var foodIntake: [String: Double] = [:]
+    @State private var keptTimes = SupplementAdviceCollector.keptTimes()
 
     private struct EditTarget: Identifiable {
         let supplement: Supplement
@@ -65,8 +67,28 @@ struct SupplementsSheet: View {
                         )
                     }
 
+                    let rhythm = SupplementRhythmEngine.suggestions(
+                        supplements, times: times, kept: keptTimes, now: Date(), calendar: .current
+                    )
+                    if !rhythm.isEmpty {
+                        SupplementRhythmCard(
+                            suggestions: rhythm,
+                            onMove: { suggestion in
+                                AppAnimation.with(AppAnimation.springSnappy) {
+                                    dataStore.saveSupplement(SupplementRhythmEngine.applying(suggestion, times: times))
+                                }
+                            },
+                            onKeep: { suggestion in
+                                SupplementAdviceCollector.keepTime(suggestion.supplement.id)
+                                AppAnimation.with(AppAnimation.springSnappy) {
+                                    keptTimes = SupplementAdviceCollector.keptTimes()
+                                }
+                            }
+                        )
+                    }
+
                     if !supplements.isEmpty {
-                        SupplementDayPlanCard(supplements: supplements, times: times) { planned in
+                        SupplementDayPlanCard(supplements: supplements, times: times, foodIntake: foodIntake) { planned in
                             AppAnimation.with(AppAnimation.springSnappy) { dataStore.saveSupplements(planned) }
                         }
                         VStack(spacing: Spacing.md) {
@@ -92,8 +114,10 @@ struct SupplementsSheet: View {
             }
             .task {
                 times = SupplementPlanEngine.Times(
-                    settings: .load(training: dataStore.profile.trainingPreferences)
+                    settings: .load(training: dataStore.profile.trainingPreferences),
+                    bedtime: SupplementPlanEngine.bedtime(work: dataStore.profile.workSchedule, tonight: Date(), calendar: .current)
                 )
+                foodIntake = SupplementLabelEngine.foodIntake(lastWeekOfMeals())
             }
             .navigationTitle("Supplements")
             .navigationBarTitleDisplayMode(.inline)
@@ -210,6 +234,15 @@ struct SupplementsSheet: View {
     private func warningText(for supplement: Supplement) -> String {
         guard let entry = SupplementCatalog.entry(for: supplement) else { return "" }
         return SupplementSafetyEngine.warnings(for: entry, facts: dataStore.profile.healthFacts).first.map { " " + $0.text } ?? ""
+    }
+
+    /// The last seven completed days of meals; today is still filling up.
+    private func lastWeekOfMeals() -> [[MealEntry]] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        return (1...7).compactMap { offset in
+            calendar.date(byAdding: .day, value: -offset, to: today).map { dataStore.mealEntries(for: $0) }
+        }
     }
 
     // MARK: - About you

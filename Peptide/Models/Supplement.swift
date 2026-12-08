@@ -40,6 +40,13 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
     /// The package barcode it was scanned from, so scanning it again
     /// finds it.
     var barcode: String?
+    /// Minutes after midnight of the latest same-day check-offs, oldest
+    /// first, capped at `SupplementRhythmEngine.sampleLimit`. Lets the
+    /// reminder learn when it actually gets taken.
+    var takenMinutes: [Int]?
+    /// Day key of the newest `takenMinutes` sample, so undoing today's
+    /// check-off never removes an earlier day's sample.
+    var latestTakenDay: String?
 
     init(
         id: UUID = UUID(),
@@ -54,7 +61,8 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         moment: SupplementMoment? = nil,
         ingredients: [SupplementIngredient]? = nil,
         servingsPerDay: Double? = nil,
-        barcode: String? = nil
+        barcode: String? = nil,
+        takenMinutes: [Int]? = nil
     ) {
         self.id = id
         self.name = name
@@ -69,6 +77,7 @@ struct Supplement: Codable, Identifiable, Hashable, Sendable {
         self.ingredients = ingredients
         self.servingsPerDay = servingsPerDay
         self.barcode = barcode
+        self.takenMinutes = takenMinutes
     }
 
     static let defaultSymbol = "pills.fill"

@@ -158,11 +158,38 @@ enum SupplementLabelEngine {
         let limit: Double
         let unit: String
         let sources: [Supplement]
+        /// The part of `total` from logged food, 0 when none counts.
+        var fromFood: Double = 0
         var id: String { catalogID }
     }
 
-    /// Adult tolerable upper intake levels from supplements, in the unit
-    /// the total is counted in (NIH ODS; EFSA where it is the lower).
+    /// Limits that cover food and supplements together, mapped to the
+    /// food log's nutrient. Magnesium and folic acid limits count
+    /// supplements only, and the log doesn't carry the rest.
+    static let totalIntakeNutrients: [String: MicronutrientEngine.Nutrient] = [
+        "vitaminD": .vitaminD,
+        "iron": .iron,
+        "calcium": .calcium,
+    ]
+
+    /// Days with a stated amount needed before food counts toward a limit.
+    static let minimumFoodDays = 3
+
+    /// A typical day's intake from logged food for each total-intake
+    /// limit: the average over the days whose foods state it, once there
+    /// are `minimumFoodDays` of them. Foods that don't state a nutrient
+    /// add nothing, so this is a floor, never an overestimate.
+    static func foodIntake(_ days: [[MealEntry]]) -> [String: Double] {
+        totalIntakeNutrients.reduce(into: [:]) { result, pair in
+            let totals = days.compactMap { MicronutrientEngine.intake(of: pair.value, in: $0).total }
+            guard totals.count >= minimumFoodDays else { return }
+            result[pair.key] = totals.reduce(0, +) / Double(totals.count)
+        }
+    }
+
+    /// Adult tolerable upper intake levels, in the unit the total is
+    /// counted in (NIH ODS; EFSA where it is the lower). Food adds to the
+    /// total only for `totalIntakeNutrients`.
     static let upperLimits: [String: (limit: Double, unit: String)] = [
         "vitaminD": (100, "µg"),
         "zinc": (40, "mg"),
@@ -179,7 +206,7 @@ enum SupplementLabelEngine {
     /// Every nutrient with an upper limit that the list as a whole goes
     /// over in a day. Scanned ingredients count first; a supplement without
     /// any counts by the amount in its dose text ("25 µg").
-    static func excesses(_ supplements: [Supplement]) -> [Excess] {
+    static func excesses(_ supplements: [Supplement], food: [String: Double] = [:]) -> [Excess] {
         var totals: [String: (total: Double, sources: [Supplement])] = [:]
         for supplement in supplements {
             let perDay = max(supplement.servingsPerDay ?? 1, 1)
@@ -191,8 +218,12 @@ enum SupplementLabelEngine {
             }
         }
         return totals.compactMap { id, value -> Excess? in
-            guard let limit = upperLimits[id], value.total > limit.limit else { return nil }
-            return Excess(catalogID: id, total: value.total, limit: limit.limit, unit: limit.unit, sources: value.sources)
+            let fromFood = totalIntakeNutrients[id] == nil ? 0 : food[id] ?? 0
+            guard let limit = upperLimits[id], value.total + fromFood > limit.limit else { return nil }
+            return Excess(
+                catalogID: id, total: value.total + fromFood, limit: limit.limit,
+                unit: limit.unit, sources: value.sources, fromFood: fromFood
+            )
         }
         .sorted { $0.catalogID < $1.catalogID }
     }
