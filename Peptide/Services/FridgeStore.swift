@@ -243,11 +243,13 @@ final class FridgeStore {
         changed()
     }
 
-    /// Eaten or cooked: one fewer, and the row goes with the last one.
+    /// Eaten or cooked: one fewer, and the row goes with the last one. An
+    /// opened package is the one that goes, so the rest are whole again.
     func useOne(_ itemID: UUID) {
         guard let index = items.firstIndex(where: { $0.id == itemID }) else { return }
         if items[index].count > 1 {
             items[index].count -= 1
+            items[index].openLeft = nil
         } else {
             items.remove(at: index)
         }
@@ -256,7 +258,13 @@ final class FridgeStore {
 
     /// Thrown out or gone: the whole row. The product stays saved.
     func remove(_ itemID: UUID) {
-        items.removeAll { $0.id == itemID }
+        remove([itemID])
+    }
+
+    /// Several rows at once, as "Throw out all" does, in one save.
+    func remove(_ itemIDs: [UUID]) {
+        let targets = Set(itemIDs)
+        items.removeAll { targets.contains($0.id) }
         changed()
     }
 
@@ -264,11 +272,17 @@ final class FridgeStore {
     /// use-by included. A row that is still there (one of several used) is
     /// replaced; a gone one comes back.
     func putBack(_ item: FridgeItem) {
-        guard products.contains(where: { $0.id == item.productID }) else { return }
-        if let index = items.firstIndex(where: { $0.id == item.id }) {
-            items[index] = item
-        } else {
-            items.append(item)
+        putBack([item])
+    }
+
+    /// Undo for several rows at once, in one save.
+    func putBack(_ restored: [FridgeItem]) {
+        for item in restored where products.contains(where: { $0.id == item.productID }) {
+            if let index = items.firstIndex(where: { $0.id == item.id }) {
+                items[index] = item
+            } else {
+                items.append(item)
+            }
         }
         changed()
     }

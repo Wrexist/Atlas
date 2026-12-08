@@ -15,6 +15,11 @@ enum FridgeEngine {
         case fresh(daysLeft: Int)
         case unknown
 
+        var isExpired: Bool {
+            if case .expired = self { return true }
+            return false
+        }
+
         /// Expired, today or soon: what the "Use soon" section holds.
         var needsUse: Bool {
             switch self {
@@ -26,6 +31,10 @@ enum FridgeEngine {
 
     /// Days left at or under which an item counts as "use soon".
     static let soonDays = 2
+
+    /// How long "Still good" keeps something past its date: long enough
+    /// to cook it, short enough that it comes up again.
+    static let stillGoodDays = 3
 
     static func freshness(_ expiresOn: Date?, now: Date, calendar: Calendar) -> Freshness {
         guard let expiresOn else { return .unknown }
@@ -101,6 +110,7 @@ enum FridgeEngine {
         case .pantry: return nil
         case .fridge:
             guard let pantryKey else { return nil }
+            if let days = longKeepers[pantryKey] { return days }
             switch WeeklyPrepEngine.section(for: pantryKey) {
             case .meatAndFish: return 3
             case .dairy: return 10
@@ -110,6 +120,16 @@ enum FridgeEngine {
             }
         }
     }
+
+    /// Fridge foods that keep far longer than their aisle's guess: roots,
+    /// alliums, citrus and hard cheese go weeks, not the six days of soft
+    /// produce, and an onion flagged "expired" after a week teaches the
+    /// user to ignore the fridge's dates.
+    static let longKeepers: [String: Int] = [
+        "onion": 30, "garlic": 30, "potato": 30, "apple": 30, "butter": 30, "parmesan": 30,
+        "carrot": 21, "beetroot": 21, "parsnip": 21, "cabbage": 21, "ginger": 21,
+        "lemon": 21, "lime": 21, "orange": 21, "olive": 21, "cheese": 21,
+    ]
 
     // MARK: - Recipe keys
 

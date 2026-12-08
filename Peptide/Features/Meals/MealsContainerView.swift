@@ -174,6 +174,7 @@ struct MealsContainerView: View {
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.97))
                 .accessibilityHint(fridgeSubtitle)
+                .accessibilityIdentifier("fridge-tile")
                 NavigationLink {
                     WeeklyPrepView()
                 } label: {

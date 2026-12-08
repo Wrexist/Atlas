@@ -13,6 +13,7 @@ struct FridgeView: View {
     @Environment(DataStore.self) private var dataStore
     @State private var store = FridgeStore.shared
     @State private var pantry = PantryStore.shared
+    @State private var shoppingList = ShoppingListStore.shared
     @State private var query = ""
     @State private var editor: EditorTarget?
     @State private var showScan = false
@@ -21,11 +22,15 @@ struct FridgeView: View {
     /// Throwing food away is no success: that toast drops the green tick.
     @State private var toastIsLoss = false
     @State private var toastTask: Task<Void, Never>?
-    /// The row as it was before "Used" / "Throw out", for the toast's Undo.
-    @State private var undoItem: FridgeItem?
+    /// The rows as they were before "Used" / "Throw out", for the toast's Undo.
+    @State private var undoItems: [FridgeItem] = []
+    /// The product just used up, while the toast offers to put it on the
+    /// shopping list.
+    @State private var usedUp: FridgeProduct?
     /// The fridge right after that take-out. Any other change since (a
     /// move, an edit, an add) makes the snapshot stale, so Undo goes.
     @State private var undoBaseline: [FridgeItem] = []
+    @Environment(\.locale) private var locale
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
@@ -41,7 +46,7 @@ struct FridgeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 if !query.isEmpty {
-                    searchResults(items: items)
+                    searchResults(items: items, products: products, now: now)
                 } else if items.isEmpty {
                     emptyState
                     addActions
@@ -53,8 +58,8 @@ struct FridgeView: View {
                     .scrollReveal()
                     summary(items, now: now)
                     addActions
-                    buyAgain
                     sections(items, products: products, now: now)
+                    buyAgain
                     cookCard(products: products, now: now)
                 }
             }
@@ -72,9 +77,15 @@ struct FridgeView: View {
         .navigationTitle("Fridge")
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: Text("Search saved products"))
+        #if DEBUG
+        .onAppear { FridgeFixture.seedIfRequested(locale: locale) }
+        #endif
         .overlay(alignment: .bottom) { toastView }
         .onChange(of: store.items) { _, items in
-            if undoItem != nil, items != undoBaseline { undoItem = nil }
+            if !undoItems.isEmpty, items != undoBaseline {
+                undoItems = []
+                usedUp = nil
+            }
         }
         .closesSheetsForRouting(isPresenting: editor != nil || showScan) {
             editor = nil
@@ -191,9 +202,20 @@ struct FridgeView: View {
 
     // MARK: - Search
 
+    /// What is home that matches comes first, as the same swipeable rows
+    /// ("do I have feta?" is the question in the shop); every saved product
+    /// that matches follows, to put back in.
     @ViewBuilder
-    private func searchResults(items: [FridgeItem]) -> some View {
+    private func searchResults(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date) -> some View {
         let matches = FridgeEngine.search(store.products, query: query)
+        let matchIDs = Set(matches.map(\.id))
+        let atHome = items.filter { matchIDs.contains($0.productID) }
+        if !atHome.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                HomeSectionHeader(title: "At home")
+                itemList(atHome, products: products, now: now)
+            }
+        }
         if matches.isEmpty {
             EmptyStateView(
                 icon: "magnifyingglass",
@@ -205,6 +227,9 @@ struct FridgeView: View {
                 style: .compact
             )
         } else {
+            if !atHome.isEmpty {
+                HomeSectionHeader(title: "Saved products")
+            }
             VStack(spacing: 0) {
                 ForEach(Array(matches.enumerated()), id: \.element.id) { index, product in
                     if index > 0 {
@@ -269,63 +294,102 @@ struct FridgeView: View {
         }
         let soon = needsUse.filter { item in !expired.contains { $0.id == item.id } }
         if !expired.isEmpty {
-            itemSection(eyebrow: "Past use-by", title: "Check or throw out", items: expired, products: products, now: now)
+            itemSection(eyebrow: "Past use-by", title: "Check or throw out", items: expired, products: products, now: now) {
+                if expired.count > 1 {
+                    Button { throwOut(expired) } label: {
+                        Text("Throw out all")
+                            .font(AppFont.subheadline.weight(.semibold))
+                            .foregroundStyle(AppColor.destructiveInk)
+                    }
+                    .buttonStyle(ScalePressStyle())
+                    .minimumHitArea()
+                    .accessibilityLabel(Text("Throw out all \(expired.count) past use-by"))
+                    .accessibilityIdentifier("fridge-throw-out-all")
+                }
+            }
         }
         if !soon.isEmpty {
-            itemSection(eyebrow: "Use soon", title: "About to go off", items: soon, products: products, now: now)
+            itemSection(eyebrow: "Use soon", title: "About to go off", items: soon, products: products, now: now) { EmptyView() }
         }
         ForEach(FridgePlace.allCases) { place in
             let kept = items.filter {
                 $0.place == place && !FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).needsUse
             }
             if !kept.isEmpty {
-                itemSection(eyebrow: "In the kitchen", title: place.label, items: kept, products: products, now: now)
+                itemSection(eyebrow: "In the kitchen", title: place.label, items: kept, products: products, now: now) { EmptyView() }
             }
         }
     }
 
-    private func itemSection(
+    private func itemSection<Trailing: View>(
         eyebrow: LocalizedStringKey,
         title: LocalizedStringKey,
         items: [FridgeItem],
         products: [UUID: FridgeProduct],
-        now: Date
+        now: Date,
+        @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            HomeSectionHeader(eyebrow: eyebrow, title: title)
-            VStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    if let product = products[item.productID] {
-                        if index > 0 {
-                            Divider().overlay(AppColor.glassBorder)
-                        }
-                        Button { editor = .item(item.id) } label: {
-                            FridgeItemRow(
-                                item: item,
-                                product: product,
-                                freshness: FridgeEngine.freshness(item.expiresOn, now: now, calendar: calendar)
-                            )
-                        }
-                        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-                        .contextMenu { itemMenu(item) }
-                        .transition(.opacity.combined(with: .move(edge: .leading)))
-                    }
-                }
-            }
-            .padding(.horizontal, Spacing.cardPadding)
-            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-            .appAnimation(AppAnimation.springSnappy, value: items)
+            HomeSectionHeader(eyebrow: eyebrow, title: title, trailing: trailing)
+            itemList(items, products: products, now: now)
         }
         .scrollReveal()
     }
 
+    /// Rows on one glass card. Each swipes right to use and left to throw
+    /// out, and ends in its quick action.
+    private func itemList(_ items: [FridgeItem], products: [UUID: FridgeProduct], now: Date) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                if let product = products[item.productID] {
+                    if index > 0 {
+                        Divider().overlay(AppColor.glassBorder)
+                    }
+                    let freshness = FridgeEngine.freshness(item.expiresOn, now: now, calendar: calendar)
+                    FridgeSwipeRow(
+                        useTitle: item.count > 1 ? "Used one" : "Used it up",
+                        onTap: { editor = .item(item.id) },
+                        onUse: { takeOut(item, .used) },
+                        onThrowOut: { takeOut(item, .thrownOut) }
+                    ) {
+                        FridgeItemRow(item: item, product: product, freshness: freshness)
+                    } accessory: {
+                        FridgeQuickAction(isExpired: freshness.isExpired, name: product.displayName) {
+                            if freshness.isExpired {
+                                takeOut(item, .thrownOut)
+                            } else {
+                                useSome(item, product: product)
+                            }
+                        }
+                    }
+                    .contextMenu { itemMenu(item, product: product, freshness: freshness) }
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.cardPadding)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .appAnimation(AppAnimation.springSnappy, value: items)
+    }
+
     @ViewBuilder
-    private func itemMenu(_ item: FridgeItem) -> some View {
+    private func itemMenu(_ item: FridgeItem, product: FridgeProduct, freshness: FridgeEngine.Freshness) -> some View {
+        if FridgeAmountEngine.package(product.amount) != nil {
+            Button { editor = .use(item.id) } label: { Label("Use some…", systemImage: "minus.circle") }
+        }
         Button { takeOut(item, .used) } label: {
             Label(item.count > 1 ? "Used one" : "Used it up", systemImage: "fork.knife")
         }
+        if freshness.isExpired {
+            Button { stillGood(item) } label: {
+                Label("Still good, 3 more days", systemImage: "checkmark.seal")
+            }
+        }
         if item.place != .freezer {
             Button { move(item, to: .freezer) } label: { Label("Move to freezer", systemImage: "snowflake") }
+        }
+        Button { addToShoppingList(product) } label: {
+            Label("Add to shopping list", systemImage: "cart.badge.plus")
         }
         Button(role: .destructive) { takeOut(item, .thrownOut) } label: {
             Label("Throw out", systemImage: "trash")
@@ -352,12 +416,14 @@ struct FridgeView: View {
         case new(FridgeItemEditor.Shortcut?, name: String = "")
         case item(UUID)
         case product(UUID)
+        case use(UUID)
 
         var id: String {
             switch self {
             case .new(let shortcut, let name): "new-\(String(describing: shortcut))-\(name)"
             case .item(let id): "item-\(id)"
             case .product(let id): "product-\(id)"
+            case .use(let id): "use-\(id)"
             }
         }
     }
@@ -382,6 +448,15 @@ struct FridgeView: View {
             }
         case .product(let id):
             FridgeItemEditor(product: store.products.first { $0.id == id }, onClose: { editor = nil })
+        case .use(let id):
+            if let item = store.items.first(where: { $0.id == id }),
+               let product = store.product(for: item),
+               let package = FridgeAmountEngine.package(product.amount) {
+                FridgeUseSheet(item: item, product: product, package: package, onUse: { amount in
+                    editor = nil
+                    use(amount, of: item, product: product, package: package)
+                }, onClose: { editor = nil })
+            }
         }
     }
 
@@ -403,7 +478,9 @@ struct FridgeView: View {
     /// A long-press menu item is easy to hit by mistake, and a thrown-out
     /// row takes its use-by date with it, so both come back with Undo.
     private func takeOut(_ item: FridgeItem, _ kind: FridgeTakeOut) {
-        let name = store.product(for: item)?.displayName
+        let product = store.product(for: item)
+        let name = product?.displayName
+        let lastOne = item.count <= 1
         AppAnimation.with(AppAnimation.springSnappy) {
             switch kind {
             case .used: store.useOne(item.id)
@@ -414,18 +491,74 @@ struct FridgeView: View {
         switch kind {
         case .used:
             Haptics.success()
-            show(name.map { "Used: \($0)" } ?? "Item used", undo: item)
+            show(name.map { "Used: \($0)" } ?? "Item used", undo: [item], usedUp: lastOne ? product : nil)
         case .thrownOut:
             Haptics.impact(.light)
-            show(name.map { "Thrown out: \($0)" } ?? "Item thrown out", undo: item, isLoss: true)
+            show(name.map { "Thrown out: \($0)" } ?? "Item thrown out", undo: [item], isLoss: true)
         }
     }
 
+    /// The minus at a row's end: with a known package size it asks how
+    /// much; without one, one fewer.
+    private func useSome(_ item: FridgeItem, product: FridgeProduct) {
+        if FridgeAmountEngine.package(product.amount) != nil {
+            Haptics.selection()
+            editor = .use(item.id)
+        } else {
+            takeOut(item, .used)
+        }
+    }
+
+    private func use(_ amount: Double, of item: FridgeItem, product: FridgeProduct, package: FridgeAmountEngine.Package) {
+        let rest = FridgeAmountEngine.using(amount, of: item, package: package)
+        AppAnimation.with(AppAnimation.springSnappy) {
+            if let rest {
+                store.update(rest)
+            } else {
+                store.remove(item.id)
+            }
+        }
+        undoBaseline = store.items
+        Haptics.success()
+        let used = FridgeAmountText.quantity(amount, unit: package.unit)
+        if let rest {
+            let left = FridgeAmountText.quantity(FridgeAmountEngine.left(rest, package: package), unit: package.unit)
+            show("Used \(used): \(left) left", undo: [item])
+        } else {
+            show("Used up: \(product.displayName)", undo: [item], usedUp: product)
+        }
+    }
+
+    /// Everything past its date out in one go, all back with one Undo.
+    private func throwOut(_ items: [FridgeItem]) {
+        AppAnimation.with(AppAnimation.springSnappy) { store.remove(items.map(\.id)) }
+        undoBaseline = store.items
+        Haptics.impact(.medium)
+        show(Self.thrownOutMessage(items.count), undo: items, isLoss: true)
+    }
+
+    /// A past date is a guess; a look and a sniff can say it keeps.
+    private func stillGood(_ item: FridgeItem) {
+        var kept = item
+        kept.expiresOn = FridgeEngine.expiry(from: .now, shelfDays: FridgeEngine.stillGoodDays, calendar: calendar)
+        AppAnimation.with(AppAnimation.springSnappy) { store.update(kept) }
+        Haptics.success()
+        show("Kept 3 more days")
+    }
+
+    private func addToShoppingList(_ product: FridgeProduct) {
+        let quantity = FridgeAmountEngine.package(product.amount).map(ShoppingQuantity.init(package:)) ?? ShoppingQuantity(pieces: 1)
+        shoppingList.add([(name: product.name, quantity: quantity)], origin: .manual)
+        Haptics.success()
+        show("\(product.name) on the shopping list")
+    }
+
     private func undoTakeOut() {
-        guard let item = undoItem else { return }
-        AppAnimation.with(AppAnimation.springSnappy) { store.putBack(item) }
+        guard !undoItems.isEmpty else { return }
+        AppAnimation.with(AppAnimation.springSnappy) { store.putBack(undoItems) }
         Haptics.impact(.light)
-        undoItem = nil
+        undoItems = []
+        usedUp = nil
         dismissToast()
     }
 
@@ -446,6 +579,11 @@ struct FridgeView: View {
         return "\(count) items put in"
     }
 
+    private static func thrownOutMessage(_ count: Int) -> LocalizedStringResource {
+        if count == 1 { return "1 item thrown out" }
+        return "\(count) items thrown out"
+    }
+
     private static func itemCount(_ count: Int) -> LocalizedStringKey {
         if count == 1 { return "1 item" }
         return "\(count) items"
@@ -453,14 +591,20 @@ struct FridgeView: View {
 
     /// A resource rather than a key so the same words reach VoiceOver:
     /// the toast appears at the foot of the screen, away from focus.
-    private func show(_ message: LocalizedStringResource, undo: FridgeItem? = nil, isLoss: Bool = false) {
-        undoItem = undo
+    private func show(
+        _ message: LocalizedStringResource,
+        undo: [FridgeItem] = [],
+        usedUp: FridgeProduct? = nil,
+        isLoss: Bool = false
+    ) {
+        undoItems = undo
+        self.usedUp = usedUp
         toastIsLoss = isLoss
         AppAnimation.with(AppAnimation.toast) { toast = message }
         AccessibilityNotification.Announcement(String(localized: message)).post()
         let delay = SyncToast.dismissDelay(
             base: AppAnimation.logSuccessAutoCloseDelay,
-            hasAction: undo != nil,
+            hasAction: !undo.isEmpty,
             assistiveTechRunning: voiceOverEnabled || switchControlEnabled
         )
         toastTask?.cancel()
@@ -473,7 +617,8 @@ struct FridgeView: View {
 
     private func dismissToast() {
         toastTask?.cancel()
-        undoItem = nil
+        undoItems = []
+        usedUp = nil
         AppAnimation.with(AppAnimation.toast) { toast = nil }
     }
 
@@ -492,19 +637,32 @@ struct FridgeView: View {
                 .accessibilityLabel(Text(toast))
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityActions {
-                    if undoItem != nil {
+                    if !undoItems.isEmpty {
                         Button(String(localized: "Undo"), action: undoTakeOut)
                     }
-                }
-                if undoItem != nil {
-                    Button(action: undoTakeOut) {
-                        Label("Undo", systemImage: "arrow.uturn.backward")
-                            .labelStyle(.titleAndIcon)
-                            .font(AppFont.scaled(16, weight: .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .minimumHitArea()
+                    if let usedUp {
+                        Button(String(localized: "Add to shopping list")) { addToShoppingList(usedUp) }
                     }
-                    .buttonStyle(.plain)
+                }
+                // Used up, the next step is buying it again: the cart
+                // sits beside Undo, both as icons so the capsule keeps
+                // its width.
+                if let usedUp {
+                    toastIconButton("cart.badge.plus", label: "Add to shopping list") { addToShoppingList(usedUp) }
+                }
+                if !undoItems.isEmpty {
+                    if usedUp == nil {
+                        Button(action: undoTakeOut) {
+                            Label("Undo", systemImage: "arrow.uturn.backward")
+                                .labelStyle(.titleAndIcon)
+                                .font(AppFont.scaled(16, weight: .semibold))
+                                .foregroundStyle(AppColor.textPrimary)
+                                .minimumHitArea()
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        toastIconButton("arrow.uturn.backward", label: "Undo", action: undoTakeOut)
+                    }
                 }
             }
             .padding(.horizontal, Spacing.xl)
@@ -513,6 +671,19 @@ struct FridgeView: View {
             .padding(.bottom, Spacing.lg)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+    }
+}
+
+extension FridgeView {
+    fileprivate func toastIconButton(_ icon: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(AppFont.scaled(16, weight: .semibold))
+                .foregroundStyle(AppColor.textPrimary)
+                .minimumHitArea()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }
 

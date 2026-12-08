@@ -295,4 +295,40 @@ final class FridgeStoreTests: XCTestCase {
         XCTAssertEqual(store.products.first { $0.id == milk.productID }?.name, "Mjölk")
         XCTAssertEqual(store.items.count, 1, "saving a product puts nothing in")
     }
+
+    func test_useOne_ofSeveral_dropsTheOpenedPackage() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Mjölk", amount: "1 l"), count: 2, now: date(), calendar: calendar)
+        var opened = store.items[0]
+        opened.openLeft = 300
+        store.update(opened, calendar: calendar)
+
+        store.useOne(opened.id)
+
+        XCTAssertEqual(store.items.first?.count, 1)
+        XCTAssertNil(store.items.first?.openLeft)
+    }
+
+    func test_removeSeveral_thenPutBack_restoresEveryRow() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Feta"), now: date(), calendar: calendar)
+        store.add(FridgeProduct(name: "Oliver"), now: date(), calendar: calendar)
+        let before = store.items
+
+        store.remove(before.map(\.id))
+        XCTAssertTrue(store.items.isEmpty)
+
+        store.putBack(before)
+        XCTAssertEqual(Set(store.items.map(\.id)), Set(before.map(\.id)))
+    }
+
+    func test_openLeft_survivesARelaunch() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Kvarg", amount: "500 g"), now: date(), calendar: calendar)
+        var opened = store.items[0]
+        opened.openLeft = 125
+        store.update(opened, calendar: calendar)
+
+        XCTAssertEqual(FridgeStore(directory: directory).items.first?.openLeft, 125)
+    }
 }

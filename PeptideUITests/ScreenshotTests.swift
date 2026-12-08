@@ -1332,6 +1332,52 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The fridge from `--fridge-fixture`: compact rows with their quick
+    /// actions, the past-use-by list with "Throw out all", the "Use some"
+    /// sheet, and the toast after throwing everything out.
+    func test_captureFridge() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--fridge-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let tile = app.buttons["fridge-tile"].firstMatch
+            XCTAssertTrue(findByScrolling(tile), "Fridge tile not found")
+            tile.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "fridge-\(variant.name)-01-top")
+            let throwAll = app.buttons["fridge-throw-out-all"].firstMatch
+            XCTAssertTrue(findByScrolling(throwAll), "Throw out all not found")
+            let midline = app.windows.firstMatch.frame.midY
+            drag(by: midline * 0.6 - throwAll.frame.midY)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "fridge-\(variant.name)-02-expired")
+            let use = app.buttons["fridge-use"].firstMatch
+            if findByScrolling(use) {
+                capture(named: "fridge-\(variant.name)-03-lists")
+                use.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(named: "fridge-\(variant.name)-04-use-sheet")
+                app.swipeDown()
+                Thread.sleep(forTimeInterval: 1)
+            }
+            if findByScrolling(throwAll) {
+                throwAll.tap()
+                Thread.sleep(forTimeInterval: 1)
+                capture(named: "fridge-\(variant.name)-05-thrown-out")
+            }
+            app.terminate()
+        }
+    }
+
     /// The Meals water row in Swedish, in light mode, and at the largest
     /// accessibility size: no quick-add label may be cut.
     func test_captureMealsWaterRow() {
