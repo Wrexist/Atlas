@@ -64701,6 +64701,26 @@
           }
         }
       }
+    },
+    "Usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din vanliga"
+          }
+        }
+      }
+    },
+    "Used %@, your usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde %@, din vanliga mängd"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

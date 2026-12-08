@@ -69,6 +69,17 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertNil(FridgeEngine.useFirstName(items: [items[2], frozen], products: products, now: date(), calendar: calendar))
     }
 
+    func test_pantryKeys_leaveOutTheLastBitOfAPackage() {
+        let milk = FridgeProduct(name: "Mjölk", pantryKey: "milk", amount: "1 l")
+        let rice = FridgeProduct(name: "Ris", pantryKey: "rice", amount: "1 kg")
+        var lastDrop = item(milk, expiresOn: date(day: 31, hour: 0))
+        lastDrop.openLeft = 100
+        var half = item(rice, expiresOn: nil)
+        half.openLeft = 500
+        let products = Dictionary(uniqueKeysWithValues: [milk, rice].map { ($0.id, $0) })
+        XCTAssertEqual(FridgeEngine.pantryKeys(items: [lastDrop, half], products: products, now: date(), calendar: calendar), ["rice"])
+    }
+
     func test_defaultShelfDays_longKeepersGetWeeksNotTheProduceGuess() {
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "onion"), 30)
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "garlic"), 30)

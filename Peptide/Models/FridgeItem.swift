@@ -49,6 +49,9 @@ struct FridgeProduct: Codable, Hashable, Identifiable, Sendable {
     /// True when a cut-out photo of it is stored on this device.
     var hasPhoto = false
     var lastAddedAt: Date?
+    /// The last few amounts taken with "Use some", newest last, in the
+    /// package's unit: where the usual amount is learned from.
+    var recentUses: [Double]?
 
     /// How long it kept in `place` last time, if it has been kept there.
     func shelfLife(in place: FridgePlace) -> Int? {

@@ -169,11 +169,15 @@ enum FridgeEngine {
         return 0
     }
 
-    /// Keys of everything at home and not past its date.
+    /// Keys of everything at home, not past its date and not nearly used
+    /// up: the last bit of milk shouldn't keep it off the shopping list.
     static func pantryKeys(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, calendar: Calendar) -> Set<String> {
         Set(items.compactMap { item -> String? in
             if case .expired = freshness(item.expiresOn, now: now, calendar: calendar) { return nil }
-            return products[item.productID]?.pantryKey
+            guard let product = products[item.productID] else { return nil }
+            if let package = FridgeAmountEngine.package(product.amount),
+               FridgeAmountEngine.isNearlyEmpty(item, package: package) { return nil }
+            return product.pantryKey
         })
     }
 

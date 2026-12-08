@@ -615,6 +615,12 @@ struct FridgeView: View {
 
     private func use(_ amount: Double, of item: FridgeItem, product: FridgeProduct, package: FridgeAmountEngine.Package) {
         let rest = FridgeAmountEngine.using(amount, of: item, package: package)
+        // A part, not the rest of it, is what the usual amount learns from.
+        if rest != nil {
+            var learned = product
+            learned.recentUses = FridgeAmountEngine.remembering(amount, in: product.recentUses)
+            store.update(learned)
+        }
         AppAnimation.with(AppAnimation.springSnappy) {
             if let rest {
                 store.update(rest)

@@ -55,6 +55,34 @@ enum FridgeAmountEngine {
         return updated
     }
 
+    /// How many uses the usual amount is learned from.
+    static let usesKept = 5
+
+    /// `uses` with `amount` added, the oldest dropped past `usesKept`.
+    static func remembering(_ amount: Double, in uses: [Double]?) -> [Double] {
+        Array(((uses ?? []) + [amount]).suffix(usesKept))
+    }
+
+    /// The amount usually taken: the median of the kept uses, once there
+    /// are two, rounded as a person would say it (5 g, whole pieces).
+    static func usual(_ uses: [Double]?, unit: Unit) -> Double? {
+        guard let uses, uses.count >= 2 else { return nil }
+        let sorted = uses.sorted()
+        let middle = sorted.count / 2
+        let median = sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+        let step: Double = unit == .piece ? 1 : 5
+        return max(step, (median / step).rounded() * step)
+    }
+
+    /// Under a fifth of the last package left: worth buying again, so it
+    /// no longer counts as at home for recipes and the shopping list.
+    static func isNearlyEmpty(_ item: FridgeItem, package: Package) -> Bool {
+        guard item.count == 1, let open = item.openLeft else { return false }
+        return open <= package.size * nearlyEmptyShare + tolerance
+    }
+
+    static let nearlyEmptyShare = 0.2
+
     /// One-tap amounts to use, smallest first, each less than what is left:
     /// steps that suit the package, then half of what is left.
     static func quickAmounts(left: Double, package: Package) -> [Double] {
