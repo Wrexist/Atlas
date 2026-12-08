@@ -1578,13 +1578,7 @@ struct BarcodeScanFlow: View {
     /// rows as they were, for Undo.
     private func takeFromFridge(_ product: ScannedProduct) -> [FridgeItem] {
         guard let grams = product.grams(for: portion) else { return [] }
-        let fridge = FridgeStore.shared
-        let changes = FridgeDeductEngine.changes(
-            for: [.init(match: .barcode(product.barcode), grams: grams)],
-            items: fridge.items, products: fridge.productsByID
-        )
-        fridge.apply(changes)
-        return changes.map(\.before)
+        return FridgeStore.shared.take([.init(match: .barcode(product.barcode), grams: grams)], eatenOn: logDay)
     }
 
     private func undoLastLog() {

@@ -24,6 +24,9 @@ struct FridgeView: View {
     @State private var toastTask: Task<Void, Never>?
     /// The rows as they were before "Used" / "Throw out", for the toast's Undo.
     @State private var undoItems: [FridgeItem] = []
+    /// The product as it was before a use taught it a new usual amount,
+    /// so Undo forgets the use too.
+    @State private var undoProduct: FridgeProduct?
     /// The product just used up, while the toast offers to put it on the
     /// shopping list.
     @State private var usedUp: FridgeProduct?
@@ -615,8 +618,10 @@ struct FridgeView: View {
 
     private func use(_ amount: Double, of item: FridgeItem, product: FridgeProduct, package: FridgeAmountEngine.Package) {
         let rest = FridgeAmountEngine.using(amount, of: item, package: package)
-        // A part, not the rest of it, is what the usual amount learns from.
-        if rest != nil {
+        // A part, not the rest of it nor a whole package, is what the
+        // usual amount learns from.
+        let learns = rest != nil && abs(amount - package.size) > FridgeAmountEngine.tolerance
+        if learns {
             var learned = product
             learned.recentUses = FridgeAmountEngine.remembering(amount, in: product.recentUses)
             store.update(learned)
@@ -634,6 +639,7 @@ struct FridgeView: View {
         if let rest {
             let left = FridgeAmountText.quantity(FridgeAmountEngine.left(rest, package: package), unit: package.unit)
             show("Used \(used): \(left) left", undo: [item])
+            if learns { undoProduct = product }
         } else {
             show("Used up: \(product.displayName)", undo: [item], usedUp: product)
         }
@@ -679,6 +685,7 @@ struct FridgeView: View {
     private func undoTakeOut() {
         guard !undoItems.isEmpty else { return }
         AppAnimation.with(AppAnimation.springSnappy) { store.putBack(undoItems) }
+        if let undoProduct { store.update(undoProduct) }
         Haptics.impact(.light)
         undoItems = []
         usedUp = nil
@@ -716,6 +723,7 @@ struct FridgeView: View {
         isLoss: Bool = false
     ) {
         undoItems = undo
+        undoProduct = nil
         self.usedUp = usedUp
         toastIsLoss = isLoss
         AppAnimation.with(AppAnimation.toast) { toast = message }
@@ -736,6 +744,7 @@ struct FridgeView: View {
     private func dismissToast() {
         toastTask?.cancel()
         undoItems = []
+        undoProduct = nil
         usedUp = nil
         AppAnimation.with(AppAnimation.toast) { toast = nil }
     }

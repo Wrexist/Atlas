@@ -182,12 +182,18 @@ enum FridgeEngine {
     }
 
     /// Keys of what should be eaten within `soonDays`.
+    /// Frozen food isn't going off, and the last bit of a package is
+    /// already missing at home, so neither is something to rescue.
     static func expiringKeys(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, calendar: Calendar) -> Set<String> {
         Set(items.compactMap { item -> String? in
+            guard item.place != .freezer, let product = products[item.productID] else { return nil }
             switch freshness(item.expiresOn, now: now, calendar: calendar) {
-            case .today, .soon: products[item.productID]?.pantryKey
-            default: nil
+            case .today, .soon: break
+            default: return nil
             }
+            if let package = FridgeAmountEngine.package(product.amount),
+               FridgeAmountEngine.isNearlyEmpty(item, package: package) { return nil }
+            return product.pantryKey
         })
     }
 

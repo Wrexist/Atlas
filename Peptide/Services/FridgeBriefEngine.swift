@@ -21,8 +21,10 @@ enum FridgeBriefEngine {
             products[item.productID].map { (item, $0) }
         }
         guard !known.isEmpty else { return [] }
-        let first = known.filter { FridgeEngine.freshness($0.0.expiresOn, now: now, calendar: calendar).needsUse }
-        let rest = known.filter { pair in !first.contains { $0.0.id == pair.0.id } }
+        let freshness = { (item: FridgeItem) in FridgeEngine.freshness(item.expiresOn, now: now, calendar: calendar) }
+        let past = known.filter { freshness($0.0).isExpired }
+        let first = known.filter { freshness($0.0).needsUse && !freshness($0.0).isExpired }
+        let rest = known.filter { !freshness($0.0).needsUse }
 
         var lines: [String] = []
         if !first.isEmpty {
@@ -30,6 +32,11 @@ enum FridgeBriefEngine {
                 "\(described(item, product)) (\(useBy(item, now: now, calendar: calendar)))"
             }
             lines.append("Use first: " + named.joined(separator: "; ") + ".")
+        }
+        // Not suggested for meals: the user checks these before eating them.
+        if !past.isEmpty {
+            let named = past.prefix(maxItems).map { described($0.0, $0.1) }
+            lines.append("Past use-by, the user should check before eating: " + named.joined(separator: "; ") + ".")
         }
         for place in FridgePlace.allCases {
             let here = rest.filter { $0.0.place == place }
@@ -56,10 +63,9 @@ enum FridgeBriefEngine {
 
     private static func useBy(_ item: FridgeItem, now: Date, calendar: Calendar) -> String {
         switch FridgeEngine.freshness(item.expiresOn, now: now, calendar: calendar) {
-        case .expired(let days): days == 1 ? "past use-by since yesterday" : "past use-by \(days) days ago"
         case .today: "use by today"
         case .soon(let days): days == 1 ? "use by tomorrow" : "use within \(days) days"
-        case .fresh, .unknown: "use soon"
+        case .expired, .fresh, .unknown: "use soon"
         }
     }
 

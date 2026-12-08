@@ -355,6 +355,15 @@ enum RecipeLibraryEngine {
         grams < 100 ? Int(grams.rounded()) : Int((grams / 5).rounded()) * 5
     }
 
+    // MARK: - Logging
+
+    /// The toast after a serving is logged, saying what left the fridge.
+    static func loggedMessage(_ entry: MealEntry, takenFromFridge count: Int) -> LocalizedStringResource {
+        count == 0
+            ? LocalizedStringResource("Logged to \(entry.category.displayName)")
+            : LocalizedStringResource("Logged to \(entry.category.displayName), \(count) taken from the fridge")
+    }
+
     // MARK: - Reason text
 
     /// The first two reasons joined with " · ", e.g.

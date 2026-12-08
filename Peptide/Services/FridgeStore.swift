@@ -31,6 +31,7 @@ final class FridgeStore {
     /// so the newest photo is the one left on disk.
     @ObservationIgnored private var photoWrites: [UUID: (token: UUID, task: Task<Void, Never>)] = [:]
     @ObservationIgnored private var reminderTask: Task<Void, Never>?
+    @ObservationIgnored private var pantryKeysCache: (items: [FridgeItem], products: [FridgeProduct], day: Date, keys: Set<String>)?
 
     init(directory: URL? = FridgeStore.defaultDirectory) {
         self.directory = directory
@@ -70,8 +71,19 @@ final class FridgeStore {
 
     /// Recipe keys of everything at home and still good, for the recipe
     /// library, recipe pages and the weekly shopping list.
+    /// Asked once per ingredient row, so it is worked out once per change
+    /// and day rather than parsing every package each time.
     var pantryKeys: Set<String> {
-        FridgeEngine.pantryKeys(items: items, products: productsByID, now: .now, calendar: .current)
+        // Read first so a view asking for the keys still observes changes.
+        let current = items
+        let saved = products
+        let day = Calendar.current.startOfDay(for: .now)
+        if let cached = pantryKeysCache, cached.day == day, cached.items == current, cached.products == saved {
+            return cached.keys
+        }
+        let keys = FridgeEngine.pantryKeys(items: current, products: productsByID, now: .now, calendar: .current)
+        pantryKeysCache = (current, saved, day, keys)
+        return keys
     }
 
     /// The cut-out, read from disk on a cache miss. For callers that need
@@ -203,6 +215,7 @@ final class FridgeStore {
             product.shelfDays = nil
             product.amount = product.amount ?? existing.amount
             product.barcode = product.barcode ?? existing.barcode
+            product.recentUses = product.recentUses ?? existing.recentUses
         }
         product.lastAddedAt = now
         if let expiresOn,
@@ -275,6 +288,23 @@ final class FridgeStore {
             items.remove(at: index)
         }
         changed()
+    }
+
+    /// Logging what was eaten today takes it out of the fridge; a meal
+    /// filled in for another day doesn't, since the fridge is now.
+    /// Returns the rows as they were, for Undo.
+    func take(
+        _ needs: [FridgeDeductEngine.Need],
+        eatenOn day: Date,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [FridgeItem] {
+        guard calendar.isDate(day, inSameDayAs: now) else { return [] }
+        let changes = FridgeDeductEngine.changes(
+            for: needs, items: items, products: productsByID, now: now, calendar: calendar
+        )
+        apply(changes)
+        return changes.map(\.before)
     }
 
     /// What logging a meal took out, in one save: a used-up row goes,

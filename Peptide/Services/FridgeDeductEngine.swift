@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Conservative on purpose. Only weighed or measured packages are touched,
 /// since a recipe's grams say nothing about how many eggs that is, and the
-/// freezer is left alone, since nobody cooks straight from it. Millilitres
+/// freezer is left alone, since nobody cooks straight from it, and so is
+/// anything past its date, which the user checks first. Millilitres
 /// are taken as grams, close enough for the milk and oil recipes use.
 /// Pure: the clock and the calendar are passed in.
 enum FridgeDeductEngine {
@@ -39,12 +40,17 @@ enum FridgeDeductEngine {
     static func changes(
         for needs: [Need],
         items: [FridgeItem],
-        products: [UUID: FridgeProduct]
+        products: [UUID: FridgeProduct],
+        now: Date,
+        calendar: Calendar
     ) -> [Change] {
         var current: [UUID: FridgeItem?] = [:]
         var order: [UUID] = []
-        let originals = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        let candidates = FridgeEngine.sorted(items.filter { $0.place != .freezer }, products: products)
+        let originals = Dictionary(items.map { ($0.id, $0) }) { first, _ in first }
+        let usable = items.filter { item in
+            item.place != .freezer && !FridgeEngine.freshness(item.expiresOn, now: now, calendar: calendar).isExpired
+        }
+        let candidates = FridgeEngine.sorted(usable, products: products)
 
         for need in needs where need.grams > 0 {
             var remaining = need.grams

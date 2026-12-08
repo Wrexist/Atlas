@@ -51,7 +51,7 @@ struct MealsRecipeShelf: View {
                         RecipeShelfCard(
                             recipe: recipe,
                             logDay: logDay,
-                            onLogged: { showUndo(.logged($0)) },
+                            onLogged: { showUndo(.logged($0, fridgeBefore: $1)) },
                             onUnfavorited: { showUndo(.unfavorited(recipe)) }
                         )
                     }
@@ -78,7 +78,8 @@ struct MealsRecipeShelf: View {
     }
 
     private enum Undoable {
-        case logged(MealEntry)
+        /// With the fridge rows as they were before the serving came out.
+        case logged(MealEntry, fridgeBefore: [FridgeItem])
         case unfavorited(LibraryRecipe)
     }
 
@@ -88,8 +89,8 @@ struct MealsRecipeShelf: View {
     private func showUndo(_ action: Undoable) {
         undoable = action
         switch action {
-        case .logged(let entry):
-            toastMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        case .logged(let entry, let fridgeBefore):
+            toastMessage = RecipeLibraryEngine.loggedMessage(entry, takenFromFridge: fridgeBefore.count)
         case .unfavorited:
             toastMessage = "Removed from favorites"
         }
@@ -101,8 +102,9 @@ struct MealsRecipeShelf: View {
         guard let undoable else { return }
         self.undoable = nil
         switch undoable {
-        case .logged(let entry):
+        case .logged(let entry, let fridgeBefore):
             AppAnimation.with(AppAnimation.springSnappy) { dataStore.unlogMealEntry(id: entry.id) }
+            FridgeStore.shared.putBack(fridgeBefore)
         case .unfavorited(let recipe):
             guard !dataStore.isFavoriteRecipe(id: recipe.id) else { return }
             AppAnimation.with(AppAnimation.springSnappy) { dataStore.toggleFavoriteRecipe(id: recipe.id) }
@@ -116,7 +118,7 @@ struct MealsRecipeShelf: View {
 private struct RecipeShelfCard: View {
     let recipe: LibraryRecipe
     let logDay: Date
-    let onLogged: (MealEntry) -> Void
+    let onLogged: (MealEntry, [FridgeItem]) -> Void
     let onUnfavorited: () -> Void
 
     @Environment(DataStore.self) private var dataStore
@@ -183,7 +185,8 @@ private struct RecipeShelfCard: View {
     private var logButton: some View {
         Button {
             guard !justLogged else { return }
-            onLogged(dataStore.logServing(of: recipe, locale: locale, on: logDay))
+            let entry = dataStore.logServing(of: recipe, locale: locale, on: logDay)
+            onLogged(entry, FridgeStore.shared.take(FridgeDeductEngine.needs(forServingOf: recipe), eatenOn: logDay))
             AppAnimation.with(AppAnimation.springBouncy) { justLogged = true }
             Task {
                 try? await Task.sleep(for: AppAnimation.logSuccessAutoCloseDelay)

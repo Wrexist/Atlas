@@ -42,14 +42,15 @@ final class FridgeBriefEngineTests: XCTestCase {
         XCTAssertEqual(lines([]), [])
     }
 
-    func test_itemsNearUseBy_comeFirstWithHowLongTheyKeep() {
+    func test_itemsNearUseBy_comeFirstAndPastOnesOnlyToCheck() {
         let result = lines([
             pair("Chicken", amount: "500 g", expiresDay: 9),
             pair("Milk", amount: "1 l", openLeft: 400, expiresDay: 7),
             pair("Rice", amount: "1 kg", place: .pantry),
         ])
         XCTAssertEqual(result, [
-            "Use first: Milk, 400 ml left (past use-by since yesterday); Chicken, 500 g (use by tomorrow).",
+            "Use first: Chicken, 500 g (use by tomorrow).",
+            "Past use-by, the user should check before eating: Milk, 400 ml left.",
             "In the cupboard: Rice, 1 kg.",
         ])
     }

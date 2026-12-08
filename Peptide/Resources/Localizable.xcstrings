@@ -7416,16 +7416,6 @@
         }
       }
     },
-    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, journalanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
-          }
-        }
-      }
-    },
     "Ask about your Biological Age…": {
       "localizations": {
         "sv": {
@@ -11849,16 +11839,6 @@
         }
       }
     },
-    "The coach sees your targets, average intake, protein days and weight trend from the last 7 days — not your individual meals.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coachen ser dina mål, ditt genomsnittliga intag, proteindagar och vikttrend från de senaste 7 dagarna, inte dina enskilda måltider."
-          }
-        }
-      }
-    },
     "The photos or PDF pages of the lab report you scan.": {
       "localizations": {
         "sv": {
@@ -12167,16 +12147,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ditt senaste hs-CRP från Labbvärden, om provet är taget det senaste året. Under 1 mg/L ger en yngre ålder; över 3 mg/L lägger till mest. En förkylning eller ett hårt pass kan höja det i några dagar."
-          }
-        }
-      }
-    },
-    "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend."
           }
         }
       }
@@ -64728,6 +64698,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@\nIdé: %@"
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Atlas fridge and when it goes off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend. Den innehåller också vad som finns i ditt kylskåp i Atlas och när det går ut."
+          }
+        }
+      }
+    },
+    "The coach sees your targets, average intake, protein days and weight trend from the last 7 days, and what is in your fridge — not your individual meals.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coachen ser dina mål, ditt genomsnittliga intag, proteindagar och vikttrend från de senaste 7 dagarna, och vad som finns i ditt kylskåp, inte dina enskilda måltider."
+          }
+        }
+      }
+    },
+    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, journalanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
           }
         }
       }

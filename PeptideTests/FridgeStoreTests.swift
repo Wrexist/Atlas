@@ -72,16 +72,18 @@ final class FridgeStoreTests: XCTestCase {
         store.add(FridgeProduct(name: "Kyckling", pantryKey: "chicken", amount: "500 g"), count: 1, expiresOn: date(day: 31), now: date(), calendar: calendar)
         store.add(FridgeProduct(name: "Grädde", pantryKey: "cream", amount: "200 ml"), count: 1, expiresOn: date(day: 30), now: date(), calendar: calendar)
         let before = store.items
-        let changes = FridgeDeductEngine.changes(
-            for: [.init(match: .pantryKey("chicken"), grams: 150), .init(match: .pantryKey("cream"), grams: 200)],
-            items: store.items, products: store.productsByID
-        )
+        let needs: [FridgeDeductEngine.Need] = [
+            .init(match: .pantryKey("chicken"), grams: 150), .init(match: .pantryKey("cream"), grams: 200),
+        ]
 
-        store.apply(changes)
+        XCTAssertEqual(store.take(needs, eatenOn: date(day: 28), now: date(), calendar: calendar), [], "a meal filled in for yesterday")
+        XCTAssertEqual(store.items, before)
+
+        let taken = store.take(needs, eatenOn: date(hour: 8), now: date(), calendar: calendar)
         XCTAssertEqual(store.items.count, 1, "the cream is used up")
         XCTAssertEqual(store.items.first?.openLeft ?? 0, 350, accuracy: 0.01)
 
-        store.putBack(changes.map(\.before))
+        store.putBack(taken)
         XCTAssertEqual(Set(store.items), Set(before))
     }
 

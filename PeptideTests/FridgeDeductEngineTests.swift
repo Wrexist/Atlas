@@ -36,7 +36,8 @@ final class FridgeDeductEngineTests: XCTestCase {
         _ products: [FridgeProduct]
     ) -> [FridgeDeductEngine.Change] {
         FridgeDeductEngine.changes(
-            for: needs, items: items, products: Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) })
+            for: needs, items: items, products: Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) }),
+            now: date(day: 8), calendar: calendar
         )
     }
 
@@ -73,6 +74,14 @@ final class FridgeDeductEngineTests: XCTestCase {
             [eggs, garlic, mince]
         )
         XCTAssertEqual(result, [])
+    }
+
+    func test_somethingPastItsDate_isNotEaten() {
+        let cream = product("cream", amount: "200 ml")
+        let old = item(cream, expiresDay: 6)
+        let fresh = item(cream, expiresDay: 12)
+        let result = changes([.init(match: .pantryKey("cream"), grams: 100)], [old, fresh], [cream])
+        XCTAssertEqual(result.map(\.before.id), [fresh.id])
     }
 
     func test_twoNeedsFromOneRow_areListedOnceWithBothTaken() {

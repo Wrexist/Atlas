@@ -452,16 +452,8 @@ struct RecipeDetailView: View {
     private func log() {
         let entry = dataStore.logServing(of: recipe, locale: locale, on: logDay)
         loggedEntry = entry
-        let fridge = FridgeStore.shared
-        let changes = FridgeDeductEngine.changes(
-            for: FridgeDeductEngine.needs(forServingOf: recipe),
-            items: fridge.items, products: fridge.productsByID
-        )
-        fridge.apply(changes)
-        fridgeBefore = changes.map(\.before)
-        loggedMessage = changes.isEmpty
-            ? LocalizedStringResource("Logged to \(entry.category.displayName)")
-            : LocalizedStringResource("Logged to \(entry.category.displayName), \(changes.count) taken from the fridge")
+        fridgeBefore = FridgeStore.shared.take(FridgeDeductEngine.needs(forServingOf: recipe), eatenOn: logDay)
+        loggedMessage = RecipeLibraryEngine.loggedMessage(entry, takenFromFridge: fridgeBefore.count)
         loggedToastID += 1
         AppAnimation.with(AppAnimation.toast) { isLoggedToastShowing = true }
     }

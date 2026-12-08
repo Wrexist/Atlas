@@ -205,7 +205,7 @@ struct AIResearchView: View {
         switch brief?.topic {
         case .nutrition:
             AIConsentSheet(
-                whatIsSent: "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend.",
+                whatIsSent: "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Atlas fridge and when it goes off.",
                 grant: AIDataConsent.grantCoachSummary
             )
         case .biology:
@@ -229,7 +229,7 @@ struct AIResearchView: View {
     private var emptyStateMessage: LocalizedStringKey {
         switch brief?.topic {
         case .nutrition:
-            "The coach sees your targets, average intake, protein days and weight trend from the last 7 days — not your individual meals."
+            "The coach sees your targets, average intake, protein days and weight trend from the last 7 days, and what is in your fridge — not your individual meals."
         case .biology:
             "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
         case nil:
