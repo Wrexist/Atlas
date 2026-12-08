@@ -562,6 +562,12 @@ struct FridgeItemEditor: View {
             } else {
                 item.productID = store.saveProduct(saved, photo: photo, place: place).id
             }
+            // What is left of an opened package was measured in the old
+            // size; a new amount starts it whole. A new count keeps it: the
+            // opened one is still there.
+            if saved.amount != baseProduct?.amount {
+                item.openLeft = nil
+            }
             item.count = count
             item.place = place
             item.expiresOn = date

@@ -21,6 +21,8 @@ struct FridgeShelf: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    /// Badges on a sticker grow only so far: the shelf's cells don't.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var store = FridgeStore.shared
     @State private var scene = PlateTableScene(size: CGSize(width: 1, height: 1))
     @State private var isBobbing = false
@@ -79,7 +81,7 @@ struct FridgeShelf: View {
             .overlay(alignment: .topTrailing) {
                 if entry.count > 1 {
                     Text("\(entry.count)")
-                        .font(AppFont.caption2.weight(.bold))
+                        .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                         .monospacedDigit()
                         .foregroundStyle(AppColor.onAccent)
                         .padding(.horizontal, Spacing.xs)
@@ -90,7 +92,7 @@ struct FridgeShelf: View {
             .overlay(alignment: .bottom) {
                 if entry.needsUse {
                     Image(systemName: "clock.badge.exclamationmark.fill")
-                        .font(AppFont.scaled(13, weight: .semibold))
+                        .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                         .foregroundStyle(AppColor.warning)
                         .padding(Spacing.xxs)
                         .background(AppColor.background, in: Circle())

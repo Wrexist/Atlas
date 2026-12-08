@@ -202,11 +202,21 @@ final class FridgeStore {
         }
         if let photo, writePhoto(photo, for: product.id) { product.hasPhoto = true }
         if let index = products.firstIndex(where: { $0.id == product.id }) {
+            resetOpenedIfResized(from: products[index], to: product)
             products[index] = product
         } else {
             products.append(product)
         }
         return product
+    }
+
+    /// What is left of an opened package was measured in the old size; a
+    /// new size starts every row of the product whole again.
+    private func resetOpenedIfResized(from old: FridgeProduct, to new: FridgeProduct) {
+        guard old.amount != new.amount else { return }
+        for index in items.indices where items[index].productID == new.id {
+            items[index].openLeft = nil
+        }
     }
 
     /// The saved product's shelf lives per place, with one saved before
@@ -239,15 +249,18 @@ final class FridgeStore {
         guard let index = products.firstIndex(where: { $0.id == product.id }) else { return }
         var product = product
         if let photo, writePhoto(photo, for: product.id) { product.hasPhoto = true }
+        resetOpenedIfResized(from: products[index], to: product)
         products[index] = product
         changed()
     }
 
-    /// Eaten or cooked: one fewer, and the row goes with the last one.
+    /// Eaten or cooked: one fewer, and the row goes with the last one. An
+    /// opened package is the one that goes, so the rest are whole again.
     func useOne(_ itemID: UUID) {
         guard let index = items.firstIndex(where: { $0.id == itemID }) else { return }
         if items[index].count > 1 {
             items[index].count -= 1
+            items[index].openLeft = nil
         } else {
             items.remove(at: index)
         }
@@ -256,19 +269,26 @@ final class FridgeStore {
 
     /// Thrown out or gone: the whole row. The product stays saved.
     func remove(_ itemID: UUID) {
-        items.removeAll { $0.id == itemID }
+        remove([itemID])
+    }
+
+    /// Several rows at once, as "Throw out all" does, in one save.
+    func remove(_ itemIDs: [UUID]) {
+        let targets = Set(itemIDs)
+        items.removeAll { targets.contains($0.id) }
         changed()
     }
 
-    /// Undo for `useOne` / `remove`: the row as it was before, count and
-    /// use-by included. A row that is still there (one of several used) is
-    /// replaced; a gone one comes back.
-    func putBack(_ item: FridgeItem) {
-        guard products.contains(where: { $0.id == item.productID }) else { return }
-        if let index = items.firstIndex(where: { $0.id == item.id }) {
-            items[index] = item
-        } else {
-            items.append(item)
+    /// Undo for `useOne` / `remove`: the rows as they were before, count
+    /// and use-by included, in one save. A row that is still there (one of
+    /// several used) is replaced; a gone one comes back.
+    func putBack(_ restored: [FridgeItem]) {
+        for item in restored where products.contains(where: { $0.id == item.productID }) {
+            if let index = items.firstIndex(where: { $0.id == item.id }) {
+                items[index] = item
+            } else {
+                items.append(item)
+            }
         }
         changed()
     }

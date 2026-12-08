@@ -27,25 +27,22 @@ struct FridgeProductImage: View {
     }
 }
 
-/// How fresh an item is, as a small coloured pill.
-struct FridgeFreshnessBadge: View {
+/// How fresh an item is, in words and colour. Plain text under the name
+/// rather than a pill beside it: a pill as wide as "Gick ut för 36 dagar
+/// sedan" left the name a column too narrow for one word.
+struct FridgeFreshnessLabel: View {
     let freshness: FridgeEngine.Freshness
 
     var body: some View {
-        if let text {
+        if let text = Self.text(freshness) {
             Text(text)
-                .font(AppFont.caption2.weight(.semibold))
+                .font(AppFont.footnote.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xxs)
-                .background(color.opacity(0.15), in: Capsule())
+                .foregroundStyle(Self.color(freshness))
         }
     }
 
-    private var text: LocalizedStringKey? {
+    private static func text(_ freshness: FridgeEngine.Freshness) -> LocalizedStringKey? {
         switch freshness {
         case .expired(let days):
             if days == 1 { return "Expired yesterday" }
@@ -61,16 +58,49 @@ struct FridgeFreshnessBadge: View {
         }
     }
 
-    private var color: Color {
+    private static func color(_ freshness: FridgeEngine.Freshness) -> Color {
         switch freshness {
-        case .expired: AppColor.destructive
+        case .expired: AppColor.destructiveInk
         case .today, .soon: AppColor.warning
-        case .fresh, .unknown: AppColor.positive
+        case .fresh, .unknown: AppColor.textSecondary
         }
     }
 }
 
-/// One line in the fridge: picture, name, amount, and how long it keeps.
+/// How much of an item is home, as one short line: "2 × 500 g", or
+/// "350 g left" once one package is opened.
+enum FridgeAmountText {
+    static func line(item: FridgeItem, product: FridgeProduct) -> String? {
+        if let package = FridgeAmountEngine.package(product.amount), item.openLeft != nil {
+            let left = FridgeAmountEngine.left(item, package: package)
+            return String(localized: "\(quantity(left, unit: package.unit)) left")
+        }
+        switch (item.count > 1, product.amount) {
+        case (true, let amount?): return "\(item.count) × \(amount)"
+        case (true, nil): return quantity(Double(item.count), unit: .piece)
+        case (false, let amount): return amount
+        }
+    }
+
+    /// "350 g", "1,2 kg", "750 ml", "1,5 l", "3 st", in the locale's digits.
+    static func quantity(_ value: Double, unit: FridgeAmountEngine.Unit) -> String {
+        func number(_ value: Double) -> String {
+            value.formatted(.number.precision(.fractionLength(0...1)))
+        }
+        switch unit {
+        case .gram:
+            return value.rounded() >= 1000 ? "\(number(value / 1000)) kg" : "\(number(value.rounded())) g"
+        case .millilitre:
+            return value.rounded() >= 1000 ? "\(number(value / 1000)) l" : "\(number(value.rounded())) ml"
+        case .piece:
+            return String(localized: "\(number(value)) pcs")
+        }
+    }
+}
+
+/// One line in the fridge: picture, name, amount and how long it keeps.
+/// Name and details get the row's whole width; the quick action is
+/// `FridgeQuickAction`, beside it.
 struct FridgeItemRow: View {
     let item: FridgeItem
     let product: FridgeProduct
@@ -79,44 +109,68 @@ struct FridgeItemRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // At accessibility sizes the badge moves under the name, so a
-        // long "Gick ut för 3 dagar sedan" never squeezes the name into
-        // a column narrow enough to break words.
         HStack(spacing: Spacing.md) {
-            FridgeProductImage(product: product)
+            FridgeProductImage(product: product, size: 44)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(product.displayName)
                     .font(AppFont.body.weight(.semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
-                HStack(spacing: Spacing.xs) {
-                    if item.count > 1 {
-                        Text("\(item.count) ×")
-                            .monospacedDigit()
-                    }
-                    if let amount = product.amount {
-                        Text(amount)
-                    }
-                    if product.pantryKey != nil {
-                        Image(systemName: "fork.knife")
-                            .accessibilityLabel("Used in recipes")
-                    }
-                }
-                .font(AppFont.footnote)
-                .foregroundStyle(AppColor.textSecondary)
-                if dynamicTypeSize.isAccessibilitySize {
-                    FridgeFreshnessBadge(freshness: freshness)
-                }
+                detail
+                FridgeFreshnessLabel(freshness: freshness)
             }
-            Spacer(minLength: Spacing.sm)
-            if !dynamicTypeSize.isAccessibilitySize {
-                FridgeFreshnessBadge(freshness: freshness)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, Spacing.sm)
         .frame(minHeight: Spacing.minimumHitTarget)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let amount = FridgeAmountText.line(item: item, product: product) {
+            Text(amount)
+                .font(AppFont.footnote)
+                .monospacedDigit()
+                .foregroundStyle(AppColor.textSecondary)
+        }
+    }
+}
+
+/// The one-tap action at a row's end: a cross that throws out what is
+/// past its date, else a minus that uses some. Both quiet: the red stays
+/// on the dates, so a past-use-by list isn't a wall of red buttons.
+struct FridgeQuickAction: View {
+    let isExpired: Bool
+    /// True when the minus opens "Use some"; else it uses one outright.
+    let asksAmount: Bool
+    let name: String
+    let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Glyph and circle grow together, up to the largest non-accessibility
+    /// size, so the circle never crowds the name at AX sizes.
+    private var typeSize: DynamicTypeSize { min(dynamicTypeSize, .xxxLarge) }
+
+    var body: some View {
+        let side = AppFont.scaledValue(32, in: typeSize)
+        Button(action: action) {
+            Image(systemName: isExpired ? "xmark" : "minus")
+                .font(AppFont.scaled(13, weight: .bold, in: typeSize))
+                .foregroundStyle(AppColor.textPrimary)
+                .frame(width: side, height: side)
+                .background(Circle().fill(AppColor.textPrimary.opacity(0.08)))
+        }
+        .buttonStyle(ScalePressStyle())
+        .minimumHitArea()
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(isExpired ? "fridge-throw-out" : "fridge-use")
+    }
+
+    private var label: Text {
+        if isExpired { return Text("Throw out \(name)") }
+        return asksAmount ? Text("Use some of \(name)") : Text("Used one: \(name)")
     }
 }

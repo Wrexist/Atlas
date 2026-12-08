@@ -89,6 +89,15 @@ struct ShoppingQuantity: Codable, Hashable, Sendable {
         self.pieces = Self.clean(pieces)
     }
 
+    /// One package of a fridge product, as its amount reads.
+    init(package: FridgeAmountEngine.Package) {
+        switch package.unit {
+        case .gram: self.init(grams: package.size)
+        case .millilitre: self.init(millilitres: package.size)
+        case .piece: self.init(pieces: package.size)
+        }
+    }
+
     /// An amount in one of the grocery units ("2 dl", "1,5 kg", portions).
     init(amount: Double, unit: GroceryListEngine.Unit) {
         let base = amount * unit.toBase

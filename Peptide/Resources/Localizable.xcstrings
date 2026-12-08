@@ -51473,16 +51473,6 @@
         }
       }
     },
-    "Used in recipes": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Används i recept"
-          }
-        }
-      }
-    },
     "Your groceries, floating. Tilt your phone or flick them.": {
       "localizations": {
         "sv": {
@@ -51648,7 +51638,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld att äta snart"
+            "value": "%lld går snart ut"
           }
         }
       }
@@ -51809,16 +51799,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Går snart ut"
-          }
-        }
-      }
-    },
-    "In the kitchen": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I köket"
           }
         }
       }
@@ -55236,16 +55216,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alla steg är inte avbockade. Ställa in lådorna ändå?"
-          }
-        }
-      }
-    },
-    "Past use-by": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Har gått ut"
           }
         }
       }
@@ -64468,6 +64438,236 @@
           "stringUnit": {
             "state": "translated",
             "value": "En klar del visas som en rad. Tryck på den för att se allt igen."
+          }
+        }
+      }
+    },
+    "Saved products": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparade produkter"
+          }
+        }
+      }
+    },
+    "pcs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "st"
+          }
+        }
+      }
+    },
+    "%@ pcs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ st"
+          }
+        }
+      }
+    },
+    "Use some": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd en del"
+          }
+        }
+      }
+    },
+    "Use some…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd en del…"
+          }
+        }
+      }
+    },
+    "Throw out all %lld past use-by": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Släng alla %lld som gått ut"
+          }
+        }
+      }
+    },
+    "Throw out %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Släng %@"
+          }
+        }
+      }
+    },
+    "Use some of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd en del av %@"
+          }
+        }
+      }
+    },
+    "How much did you use?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur mycket använde du?"
+          }
+        }
+      }
+    },
+    "Other amount": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annan mängd"
+          }
+        }
+      }
+    },
+    "Used %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde %@"
+          }
+        }
+      }
+    },
+    "Used %@: %@ left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde %1$@, %2$@ kvar"
+          }
+        }
+      }
+    },
+    "Used up: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slut: %@"
+          }
+        }
+      }
+    },
+    "1 item thrown out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 vara slängd"
+          }
+        }
+      }
+    },
+    "%lld items thrown out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld varor slängda"
+          }
+        }
+      }
+    },
+    "%@ on the shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ på inköpslistan"
+          }
+        }
+      }
+    },
+    "Still good, %lld more days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ser ok ut, %lld dagar till"
+          }
+        }
+      }
+    },
+    "Kept %lld more days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håller %lld dagar till"
+          }
+        }
+      }
+    },
+    "%@ is already on the shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ finns redan på inköpslistan"
+          }
+        }
+      }
+    },
+    "Used it all": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde allt"
+          }
+        }
+      }
+    },
+    "Swipe right when used, left to throw out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svep höger när det är använt, vänster för att slänga"
+          }
+        }
+      }
+    },
+    "Show %lld more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa %lld till"
+          }
+        }
+      }
+    },
+    "Used one: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde en: %@"
           }
         }
       }
