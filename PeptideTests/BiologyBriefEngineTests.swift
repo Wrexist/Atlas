@@ -275,4 +275,13 @@ final class BiologyBriefEngineTests: XCTestCase {
         ))
         XCTAssertEqual(lines, ["Today: a rest day."])
     }
+
+    func test_todayLines_pausedDay_tellsTheModelNotToPush() {
+        let lines = BiologyBriefEngine.todayLines(.init(
+            isTrainingDay: false, lighterDay: nil, readiness: .unknown, shift: nil,
+            caloriesEaten: 0, calorieTarget: nil, proteinEatenG: 0, proteinTargetG: nil, pause: .sick
+        ))
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[1].contains("(sick)"), lines[1])
+    }
 }

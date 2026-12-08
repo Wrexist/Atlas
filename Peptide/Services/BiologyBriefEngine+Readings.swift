@@ -30,6 +30,8 @@ extension BiologyBriefEngine {
         var proteinEatenG: Int
         var proteinTargetG: Int?
         var supplements: [String] = []
+        /// Why the user paused their routine, when a pause covers today.
+        var pause: RoutinePause.Reason?
     }
 
     static func readingLines(_ readings: Readings, unit: MeasurementUnit) -> [String] {
@@ -71,6 +73,9 @@ extension BiologyBriefEngine {
             plan += ", planned short and light (\(lighterReason(lighter)))"
         }
         var lines = [plan + "."]
+        if let pause = today.pause {
+            lines.append("The user paused their routine today (\(pauseReason(pause))): training and reminders are on hold, so don't push them.")
+        }
         if today.readiness.reason != .noData {
             lines.append("Workout readiness from HRV, resting heart rate, sleep and vitals: \(today.readiness.level.rawValue) (\(readinessReason(today.readiness.reason))).")
         }
@@ -89,6 +94,14 @@ extension BiologyBriefEngine {
             lines.append("Supplements on the user's list: \(today.supplements.joined(separator: ", ")).")
         }
         return lines
+    }
+
+    private static func pauseReason(_ reason: RoutinePause.Reason) -> String {
+        switch reason {
+        case .sick:    "sick"
+        case .travel:  "travelling"
+        case .timeOff: "time off"
+        }
     }
 
     private static func lighterReason(_ reason: LighterDayEngine.Reason) -> String {
