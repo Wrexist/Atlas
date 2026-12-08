@@ -24,6 +24,7 @@ enum DeviceLocalData {
         BedtimeReminderScheduler.cancel()
         UserDefaults.standard.removeObject(forKey: TodayDoneEngine.enabledKey)
         ShiftChangeEngine.eraseAll()
+        IgnoredReminderStore.shared.deleteAll()
         PackedBox.eraseAll()
         MilestoneReviewRecord.eraseAll()
         BackupSnapshotService.deleteAll()
