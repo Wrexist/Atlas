@@ -63931,6 +63931,96 @@
           }
         }
       }
+    },
+    "Check-in done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incheckning klar"
+          }
+        }
+      }
+    },
+    "Training done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning klar"
+          }
+        }
+      }
+    },
+    "Checklist done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklistan klar"
+          }
+        }
+      }
+    },
+    "Habits done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanor klara"
+          }
+        }
+      }
+    },
+    "Energy %lld, mood %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld, humör %lld"
+          }
+        }
+      }
+    },
+    "%@. Show.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Visa."
+          }
+        }
+      }
+    },
+    "Shows the whole section again for today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar hela delen igen i dag."
+          }
+        }
+      }
+    },
+    "Shrink finished sections on Today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krymp klara delar på Idag"
+          }
+        }
+      }
+    },
+    "A finished section shows as one line. Tap it to see all of it again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En klar del visas som en rad. Tryck på den för att se allt igen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

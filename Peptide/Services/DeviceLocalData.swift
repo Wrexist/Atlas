@@ -22,6 +22,7 @@ enum DeviceLocalData {
         AdaptiveTDEESettings.followedTargets = nil
         EveningClose.eraseAll()
         BedtimeReminderScheduler.cancel()
+        UserDefaults.standard.removeObject(forKey: TodayDoneEngine.enabledKey)
         ShiftChangeEngine.eraseAll()
         PackedBox.eraseAll()
         MilestoneReviewRecord.eraseAll()
