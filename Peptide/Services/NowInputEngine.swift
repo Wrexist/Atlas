@@ -48,6 +48,8 @@ enum NowInputEngine {
         var snackMinute: Int?
         /// The milestone review open today, if one is.
         var milestoneDay: Int?
+        /// The minutes today the open fast runs; nil without one.
+        var fastWindow: Range<Int>?
     }
 
     /// A shift this long or longer needs lunch brought from home.
@@ -95,6 +97,7 @@ enum NowInputEngine {
             workoutMinute: minute(.workout),
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,
             lighterDay: sources.lighterDay,
+            fastWindow: sources.fastWindow,
             proteinRemainingG: sources.proteinTargetG.map { max(0, $0 - sources.proteinEatenG) },
             proteinMinute: sources.snackMinute ?? NowActionEngine.proteinDueMinute,
             waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,

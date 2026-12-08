@@ -165,4 +165,19 @@ final class DailyReminderSchedulerTests: XCTestCase {
 
         XCTAssertEqual(fired, (22...28).map { day($0, hour: 17) })
     }
+
+    // MARK: - Fasting
+
+    func test_isInsideFast_mealReminderDuringOpenFast_isSkipped() {
+        let fast = FastSession(startedAt: sunday(20), targetHours: 16, plan: .sixteen)
+        XCTAssertTrue(DailyReminderScheduler.isInsideFast(.breakfast, at: monday(8), fast: fast))
+        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.lunch, at: monday(13), fast: fast))
+    }
+
+    func test_isInsideFast_endedFastOrNonMeal_isNotSkipped() {
+        var fast = FastSession(startedAt: sunday(20), targetHours: 16, plan: .sixteen)
+        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.weighIn, at: monday(8), fast: fast))
+        fast.endedAt = monday(7)
+        XCTAssertFalse(DailyReminderScheduler.isInsideFast(.breakfast, at: monday(8), fast: fast))
+    }
 }

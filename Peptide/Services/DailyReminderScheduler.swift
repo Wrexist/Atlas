@@ -78,6 +78,7 @@ enum DailyReminderScheduler {
         // Doses and the one-off reminders are counted first; these take
         // what they leave of the pending budget (see `ReminderBudgetEngine`).
         var budgetCounts = NotificationService.budgetCounts(others)
+        let fast = FastingStore.shared.active
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
@@ -87,7 +88,7 @@ enum DailyReminderScheduler {
             work: profile.workSchedule,
             heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date())
         ) { kind, day in
-            isAlreadyDone(
+            isInsideFast(kind, at: day, fast: fast) || isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
                 isPlannedRestDay: EveningClose.plan(for: day, calendar: calendar)?.isRestDay == true,
                 calendar: calendar
@@ -189,6 +190,13 @@ enum DailyReminderScheduler {
             isPlannedRestDay: EveningClose.plan(for: day, calendar: calendar)?.isRestDay == true,
             calendar: calendar
         )
+    }
+
+    /// Whether a meal reminder ringing at `date` would fire inside the
+    /// open fast, before its target: asking for a meal then would only
+    /// break it. A fast started or ended reschedules.
+    static func isInsideFast(_ kind: DailyReminderKind, at date: Date, fast: FastSession?) -> Bool {
+        kind.mealCategory != nil && FastingEngine.isFasting(fast, at: date)
     }
 
     /// Whether `kind` is already logged on the day containing `day`, so
