@@ -69,13 +69,13 @@ struct ShoppingListView: View {
         .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                // The bar sizes its own glyph; a scaled font overflows the
+                // glass button at accessibility sizes.
                 ShareLink(item: ShoppingListEngine.plainText(layout)) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(AppFont.scaled(16, weight: .semibold))
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    Label("Share list", systemImage: "square.and.arrow.up")
+                        .labelStyle(.iconOnly)
                 }
                 .disabled(layout.toBuy.isEmpty)
-                .accessibilityLabel("Share list")
             }
         }
         .overlay(alignment: .top) {
@@ -466,6 +466,7 @@ private struct ShoppingItemRow: View {
                     .foregroundStyle(isChecked ? AppColor.success : AppColor.textTertiary)
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: isChecked)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.name)
