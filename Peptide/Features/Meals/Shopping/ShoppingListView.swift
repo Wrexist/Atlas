@@ -260,6 +260,7 @@ struct ShoppingListView: View {
                     }
                 }
                 .accessibilityHint(Text("Empties the basket. What's still to buy stays."))
+                .accessibilityIdentifier("shopping-finish")
                 .transition(.scale.combined(with: .opacity))
             }
         }

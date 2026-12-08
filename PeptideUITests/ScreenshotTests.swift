@@ -1322,6 +1322,12 @@ final class ScreenshotTests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 1)
             capture(named: "shopping-\(variant.name)-03-basket")
+            let finish = app.buttons["shopping-finish"].firstMatch
+            if finish.waitForExistence(timeout: 5) {
+                finish.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(named: "shopping-\(variant.name)-04-finish")
+            }
             app.terminate()
         }
     }
