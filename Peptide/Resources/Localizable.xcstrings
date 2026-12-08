@@ -64661,6 +64661,26 @@
           }
         }
       }
+    },
+    "Logged to %@, %lld taken from the fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggat till %@, %lld togs från kylskåpet"
+          }
+        }
+      }
+    },
+    "Also taken out of your fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togs också ur ditt kylskåp"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -267,6 +267,21 @@ final class FridgeStore {
         changed()
     }
 
+    /// What logging a meal took out, in one save: a used-up row goes,
+    /// the rest keep what is left. Undo is `putBack` of the befores.
+    func apply(_ changes: [FridgeDeductEngine.Change]) {
+        guard !changes.isEmpty else { return }
+        for change in changes {
+            guard let index = items.firstIndex(where: { $0.id == change.before.id }) else { continue }
+            if let after = change.after {
+                items[index] = after
+            } else {
+                items.remove(at: index)
+            }
+        }
+        changed()
+    }
+
     /// Thrown out or gone: the whole row. The product stays saved.
     func remove(_ itemID: UUID) {
         remove([itemID])
