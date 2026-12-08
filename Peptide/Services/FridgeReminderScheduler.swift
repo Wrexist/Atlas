@@ -29,7 +29,12 @@ enum FridgeReminderScheduler {
         cancel()
         let calendar = Calendar.current
         guard await isAuthorised,
-              let reminder = FridgeEngine.nextReminder(for: items, now: Date(), calendar: calendar)
+              let reminder = FridgeEngine.nextReminder(for: items, now: Date(), calendar: calendar),
+              // Quiet through a pause; the next re-plan after it plans again.
+              !PauseEngine.isHeld(
+                  reminder.fireDate,
+                  until: PauseEngine.heldUntil(.fridge, pause: DataStore.current?.profile.routinePause, now: Date())
+              )
         else { return }
 
         let names = reminder.itemIDs.compactMap { id in

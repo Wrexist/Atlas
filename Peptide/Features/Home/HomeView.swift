@@ -261,6 +261,7 @@ struct HomeView: View {
             activeHabits: dataStore.activeHabits,
             entries: dataStore.profile.habitEntries,
             frozenDayKeys: dataStore.profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys,
             on: day
         )
         let weekSessions = finishedWorkoutSessionsThisWeek()
@@ -526,8 +527,13 @@ struct HomeView: View {
         }
 
         if let nowInput = derived.now {
-            NowCard(input: nowInput, onAction: handleNowAction)
-                .sectionAppear(index: 1)
+            NowCard(
+                input: nowInput,
+                onAction: handleNowAction,
+                pause: dataStore.activePause,
+                onEndPause: { dataStore.endPause() }
+            )
+            .sectionAppear(index: 1)
         }
     }
 

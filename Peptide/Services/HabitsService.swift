@@ -35,6 +35,7 @@ enum HabitsService {
         for habit: Habit,
         entries: [HabitEntry],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         on date: Date = Date(),
         allowsMissingDay: Bool = true,
         calendar: Calendar = .current
@@ -81,13 +82,17 @@ enum HabitsService {
                 for: habit,
                 completedDays: completed,
                 frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys,
                 on: today,
                 allowsMissingDay: allowsMissingDay,
                 calendar: calendar
             )
             // A freeze after the last completion extends the live run
             // but not the completion-to-completion walk.
-            let best = bestStreak(for: habit, completedDays: completed, frozenDayKeys: frozenDayKeys, calendar: calendar)
+            let best = bestStreak(
+                for: habit, completedDays: completed, frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys, calendar: calendar
+            )
             streaks = (current, max(best, current))
             isDueToday = habit.schedule.isDue(on: today, calendar: calendar)
         }
@@ -164,6 +169,7 @@ enum HabitsService {
         habits: [Habit],
         entries: [HabitEntry],
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String> = [],
         on date: Date = Date(),
         calendar: Calendar = .current
     ) -> [Habit] {
@@ -171,7 +177,8 @@ enum HabitsService {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
               let dayBefore = calendar.date(byAdding: .day, value: -2, to: today)
         else { return [] }
-        if frozenDayKeys.contains(StreakFreezeService.dayKey(for: yesterday, calendar: calendar)) { return [] }
+        let yesterdayKey = StreakFreezeService.dayKey(for: yesterday, calendar: calendar)
+        if frozenDayKeys.contains(yesterdayKey) || pausedDayKeys.contains(yesterdayKey) { return [] }
 
         return habits.filter { habit in
             guard !habit.schedule.countsStreakInWeeks,
@@ -190,6 +197,7 @@ enum HabitsService {
                 for: habit,
                 entries: entries,
                 frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys,
                 on: dayBefore,
                 allowsMissingDay: false,
                 calendar: calendar
@@ -296,6 +304,7 @@ enum HabitsService {
         for habit: Habit,
         completedDays: Set<Date>,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         on today: Date,
         allowsMissingDay: Bool,
         calendar: Calendar
@@ -330,6 +339,8 @@ enum HabitsService {
                     // A used streak-freeze shields this missed due day — it
                     // counts as covered, matching the dose-streak behavior.
                     pendingFrozen += 1
+                } else if pausedDayKeys.contains(StreakFreezeService.dayKey(for: cursor, calendar: calendar)) {
+                    // A paused day is neutral, like a day it isn't due.
                 } else if !allowsMissingDay || !calendar.isDate(cursor, inSameDayAs: today) {
                     // Today is allowed to be missing without breaking — a
                     // user opening the app at 09:00 hasn't necessarily
@@ -353,6 +364,7 @@ enum HabitsService {
         for habit: Habit,
         completedDays: Set<Date>,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         calendar: Calendar
     ) -> Int {
         let ordered = completedDays.sorted()
@@ -362,7 +374,8 @@ enum HabitsService {
         for day in ordered.dropFirst() {
             let covered = coveredGap(
                 after: previous, before: day,
-                schedule: habit.schedule, frozenDayKeys: frozenDayKeys, calendar: calendar
+                schedule: habit.schedule, frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys, calendar: calendar
             )
             run = covered.map { run + $0 + 1 } ?? 1
             best = max(best, run)
@@ -372,12 +385,14 @@ enum HabitsService {
     }
 
     /// The number of frozen due days strictly between two completions, or
-    /// nil when a due day in the gap was missed without a freeze.
+    /// nil when a due day in the gap was missed without a freeze. A paused
+    /// day is passed over like one that isn't due.
     private static func coveredGap(
         after start: Date,
         before end: Date,
         schedule: HabitSchedule,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         calendar: Calendar
     ) -> Int? {
         var frozen = 0
@@ -388,7 +403,9 @@ enum HabitsService {
             cursor = calendar.startOfDay(for: next)
             if cursor >= end { return frozen }
             guard schedule.isDue(on: cursor, calendar: calendar) else { continue }
-            guard frozenDayKeys.contains(StreakFreezeService.dayKey(for: cursor, calendar: calendar)) else { return nil }
+            let key = StreakFreezeService.dayKey(for: cursor, calendar: calendar)
+            if pausedDayKeys.contains(key), !frozenDayKeys.contains(key) { continue }
+            guard frozenDayKeys.contains(key) else { return nil }
             frozen += 1
         }
         return nil

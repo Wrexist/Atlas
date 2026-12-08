@@ -40,6 +40,7 @@ struct HabitsHeroSnapshot: Equatable {
         activeHabits: [Habit],
         entries: [HabitEntry],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         on day: Date = Date(),
         now: Date = Date(),
         calendar: Calendar = .current
@@ -55,6 +56,7 @@ struct HabitsHeroSnapshot: Equatable {
                 for: habit,
                 entries: entries,
                 frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys,
                 on: day,
                 allowsMissingDay: isLiveDay,
                 calendar: calendar

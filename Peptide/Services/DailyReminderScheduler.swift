@@ -60,7 +60,8 @@ enum DailyReminderScheduler {
         let supplements = dataStore.profile.supplements
         let supplementReminders = SupplementEngine.reminderPlan(
             supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
-            work: profile.workSchedule, times: times, fast: FastingStore.shared.active
+            work: profile.workSchedule, times: times, fast: FastingStore.shared.active,
+            heldUntil: PauseEngine.heldUntil(.supplement, pause: profile.routinePause, now: Date())
         )
         let authorised = await isAuthorised
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, authorised else {
@@ -83,7 +84,8 @@ enum DailyReminderScheduler {
             trainingWeekdays: trainingWeekdays,
             now: Date(),
             calendar: calendar,
-            work: profile.workSchedule
+            work: profile.workSchedule,
+            heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date())
         ) { kind, day in
             isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
