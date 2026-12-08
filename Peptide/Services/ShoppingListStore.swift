@@ -60,7 +60,16 @@ final class ShoppingListStore {
     /// Puts a supplement on the list, once.
     func add(_ supplement: Supplement, now: Date = .now) {
         guard !isListed(supplement) else { return }
-        add([(name: supplement.name, quantity: ShoppingQuantity(pieces: 1))], origin: .supplement(id: supplement.id), now: now)
+        // No pantry key: "Fish oil" must not merge with food or read as
+        // already at home.
+        let entry = ShoppingEntry(
+            name: supplement.name,
+            pantryKey: nil,
+            quantity: ShoppingQuantity(pieces: 1),
+            origin: .supplement(id: supplement.id),
+            addedAt: now
+        )
+        save(ShoppingListEngine.adding([entry], to: entries))
     }
 
     /// Adds a food typed into the list ("2 dl grädde"). False when the
