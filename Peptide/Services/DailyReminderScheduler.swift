@@ -104,7 +104,16 @@ enum DailyReminderScheduler {
             budget: ReminderBudgetPlanner.plan(
                 profile: dataStore.profile, habits: dataStore.activeHabits, entries: profile.habitEntries,
                 settings: settings, calendar: calendar
-            )
+            ),
+            isTrainingOff: { day in
+                let picked = EveningClose.plan(for: day, calendar: calendar)?.isRestDay
+                let offWeekday = !trainingWeekdays.isEmpty && picked != false
+                    && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
+                return offWeekday || isAlreadyDone(
+                    .workout, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
+                    isPlannedRestDay: picked == true, calendar: calendar
+                )
+            }
         )
         budgetCounts[.supplement] = supplementReminders.count
         // Habits planned before these grew make room until their own pass.
