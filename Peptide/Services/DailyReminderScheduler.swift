@@ -62,8 +62,10 @@ enum DailyReminderScheduler {
             supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
             work: profile.workSchedule, times: times, fast: FastingStore.shared.active
         )
-        guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
+        let authorised = await isAuthorised
+        guard settings.hasAnyEnabled || !supplementReminders.isEmpty, authorised else {
             NotificationService.shared.trackDailyReminders([])
+            IgnoredReminderStore.shared.replanned([], settings: settings, dataStore: dataStore, isAuthorised: authorised)
             return
         }
 
@@ -99,6 +101,7 @@ enum DailyReminderScheduler {
             await add(reminder.id, content: supplementContent(for: reminder.supplements, joining: reminder.joined), trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
+        IgnoredReminderStore.shared.replanned(planned, settings: settings, dataStore: dataStore, isAuthorised: true)
     }
 
     /// Clears delivered reminders that no longer ask for anything, so
