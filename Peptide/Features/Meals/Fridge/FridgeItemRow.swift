@@ -77,7 +77,7 @@ enum FridgeAmountText {
         }
         switch (item.count > 1, product.amount) {
         case (true, let amount?): return "\(item.count) × \(amount)"
-        case (true, nil): return "\(item.count) ×"
+        case (true, nil): return quantity(Double(item.count), unit: .piece)
         case (false, let amount): return amount
         }
     }
@@ -106,6 +106,8 @@ struct FridgeItemRow: View {
     let product: FridgeProduct
     let freshness: FridgeEngine.Freshness
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(spacing: Spacing.md) {
             FridgeProductImage(product: product, size: 44)
@@ -113,7 +115,7 @@ struct FridgeItemRow: View {
                 Text(product.displayName)
                     .font(AppFont.body.weight(.semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
                     .multilineTextAlignment(.leading)
                 detail
                 FridgeFreshnessLabel(freshness: freshness)

@@ -1368,6 +1368,7 @@ final class ScreenshotTests: XCTestCase {
                 capture(named: "fridge-\(variant.name)-04-use-sheet")
                 app.swipeDown()
                 Thread.sleep(forTimeInterval: 1)
+                scrollToTop()
             }
             if findByScrolling(throwAll) {
                 throwAll.tap()

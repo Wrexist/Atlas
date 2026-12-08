@@ -33,6 +33,7 @@ struct FridgeView: View {
     #if DEBUG
     @Environment(\.locale) private var locale
     #endif
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
@@ -132,12 +133,19 @@ struct FridgeView: View {
         let soon = items
             .filter { FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).needsUse }
             .reduce(0) { $0 + $1.count }
-        return HStack(spacing: Spacing.sm) {
+        // Three pills across leave each one letter wide at accessibility
+        // sizes, so there they stack.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return layout {
             StatChip(icon: "basket.fill", text: Self.itemCount(total), tint: AppColor.accentLight)
             if soon > 0 {
                 StatChip(icon: "clock.badge.exclamationmark.fill", text: "\(soon) to use soon", tint: AppColor.warning)
             }
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
             FridgeFloatToggle(isFloating: $shelfFloating)
         }
         .appAnimation(AppAnimation.settle, value: [total, soon])
@@ -299,17 +307,15 @@ struct FridgeView: View {
         let expired = needsUse.filter { FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).isExpired }
         let soon = needsUse.filter { item in !expired.contains { $0.id == item.id } }
         if !expired.isEmpty {
-            itemSection(eyebrow: "Past use-by", title: "Check or throw out", items: expired, products: products, now: now) {
-                if expired.count > 1 {
-                    Button { throwOut(expired) } label: {
-                        Text("Throw out all")
-                            .font(AppFont.subheadline.weight(.semibold))
-                            .foregroundStyle(AppColor.destructiveInk)
-                    }
-                    .buttonStyle(ScalePressStyle())
-                    .minimumHitArea()
-                    .accessibilityLabel(Text("Throw out all \(expired.count) past use-by"))
-                    .accessibilityIdentifier("fridge-throw-out-all")
+            // Beside the title it would squeeze the title to a word a line
+            // at accessibility sizes, so there it sits under the list.
+            let throwAll = expired.count > 1 ? expired : []
+            itemSection(
+                eyebrow: "Past use-by", title: "Check or throw out", items: expired, products: products, now: now,
+                footer: dynamicTypeSize.isAccessibilitySize ? throwAll : []
+            ) {
+                if !throwAll.isEmpty, !dynamicTypeSize.isAccessibilitySize {
+                    throwOutAllButton(throwAll)
                 }
             }
         }
@@ -332,13 +338,30 @@ struct FridgeView: View {
         items: [FridgeItem],
         products: [UUID: FridgeProduct],
         now: Date,
+        footer throwAll: [FridgeItem] = [],
         @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HomeSectionHeader(eyebrow: eyebrow, title: title, trailing: trailing)
             itemList(items, products: products, now: now)
+            if !throwAll.isEmpty {
+                throwOutAllButton(throwAll)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .scrollReveal()
+    }
+
+    private func throwOutAllButton(_ items: [FridgeItem]) -> some View {
+        Button { throwOut(items) } label: {
+            Text("Throw out all")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.destructiveInk)
+        }
+        .buttonStyle(ScalePressStyle())
+        .minimumHitArea()
+        .accessibilityLabel(Text("Throw out all \(items.count) past use-by"))
+        .accessibilityIdentifier("fridge-throw-out-all")
     }
 
     /// Rows on one glass card. Each swipes right to use and left to throw
