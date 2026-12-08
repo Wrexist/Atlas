@@ -346,18 +346,17 @@ final class NotificationService {
         // doses; over-the-limit requests fall off the tail.
         pendingRequests.sort { $0.nextFireDate < $1.nextFireDate }
 
-        // Reserve room for habit reminders + active snoozes already in
-        // iOS's global 64-slot budget. Dose reminders are the priority
-        // (a missed dose reminder matters more than a missed habit
-        // check-in), but they must not be scheduled past the slots the
-        // habit/snooze namespaces already occupy or iOS silently drops
-        // whichever requests are added last.
-        let preserved = currentIDs.filter { Self.isOwnedByAnotherScheduler($0) }
-        let reservedSlots = preserved.count
-        let doseLimit = max(0, Self.pendingRequestLimit - reservedSlots)
+        // Doses yield only to the one-off requests (snoozes, timers, the
+        // fridge and the like); daily, supplement and habit reminders past
+        // the planned limit make room instead (see `ReminderBudgetEngine`).
+        let owned = currentIDs.filter { Self.isOwnedByAnotherScheduler($0) }
+        var budgetCounts = Self.budgetCounts(Array(owned))
+        let doseLimit = ReminderBudgetEngine.room(for: .dose, pending: budgetCounts)
         let kept = Array(pendingRequests.prefix(doseLimit))
         let dropped = Array(pendingRequests.dropFirst(doseLimit))
         let droppedProtocolIDs = Set(dropped.map(\.protocolID))
+        budgetCounts[.dose] = kept.count
+        let preserved = owned.subtracting(evictOverBudget(budgetCounts, among: Array(owned)))
 
         let newIDs = Set(kept.map(\.request.identifier))
         // Snoozes, habit / daily / ad-hoc reminders, the trial reminder and
@@ -436,23 +435,30 @@ final class NotificationService {
         // Read from iOS rather than `currentIDs`, which is empty until
         // `reconcilePendingState` runs and would miss requests from an
         // earlier launch, including the repeating ones older builds made.
-        let stale = await center.pendingNotificationRequests()
-            .map(\.identifier)
-            .filter { $0.hasPrefix(Self.habitIDPrefix) }
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stale = pending.filter { $0.hasPrefix(Self.habitIDPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: stale)
         currentIDs = currentIDs.filter { !$0.hasPrefix(Self.habitIDPrefix) }
 
         let calendar = Calendar.current
         await withdrawFinishedHabitDeliveries(habits: habits, entries: entries, calendar: calendar)
+        let settings = DailyReminderSettings.load(training: nil)
+        let profile = DataStore.current?.profile
+        // Habits rank last: they take what every other source leaves.
+        let budgetCounts = Self.budgetCounts(pending.filter { !$0.hasPrefix(Self.habitIDPrefix) })
         let planned = HabitReminderEngine.plan(
             habits: habits,
             entries: entries,
             now: Date(),
             calendar: calendar,
             occupied: doseReminderSlots,
-            anchors: DailyReminderScheduler.mergeAnchors(DailyReminderSettings.load(training: nil)),
-            work: DataStore.current?.profile.workSchedule,
-            heldUntil: PauseEngine.heldUntil(.habit, pause: DataStore.current?.profile.routinePause, now: Date())
+            anchors: DailyReminderScheduler.mergeAnchors(settings),
+            limit: Self.budgetRoom(for: .habit, pending: budgetCounts),
+            work: profile?.workSchedule,
+            heldUntil: PauseEngine.heldUntil(.habit, pause: profile?.routinePause, now: Date()),
+            budget: profile.map {
+                ReminderBudgetPlanner.plan(profile: $0, habits: habits, entries: entries, settings: settings, calendar: calendar)
+            } ?? .off
         )
         for reminder in HabitReminderEngine.batched(planned) {
             let trigger = UNCalendarNotificationTrigger(
@@ -759,6 +765,49 @@ final class NotificationService {
             || identifier == PrepBoxReminderScheduler.identifier
             || identifier == FridgeReminderScheduler.identifier
             || identifier == BedtimeReminderScheduler.identifier
+    }
+
+    /// Which budget source a pending request counts against (see
+    /// `ReminderBudgetEngine.Source`).
+    static func budgetSource(of identifier: String) -> ReminderBudgetEngine.Source {
+        if identifier.hasPrefix(habitIDPrefix) { return .habit }
+        if identifier.hasPrefix(dailyIDPrefix + "supplement-") { return .supplement }
+        if identifier.hasPrefix(dailyIDPrefix) { return .daily }
+        return isOwnedByAnotherScheduler(identifier) ? .external : .dose
+    }
+
+    static func budgetCounts(_ identifiers: [String]) -> [ReminderBudgetEngine.Source: Int] {
+        Dictionary(identifiers.map { (budgetSource(of: $0), 1) }, uniquingKeysWith: +)
+    }
+
+    /// `ReminderBudgetEngine.room`, logged when it is under the source's
+    /// share: those reminders were cut short to make room for doses.
+    static func budgetRoom(for source: ReminderBudgetEngine.Source, pending: [ReminderBudgetEngine.Source: Int]) -> Int {
+        let room = ReminderBudgetEngine.room(for: source, pending: pending)
+        if room < ReminderBudgetEngine.share(of: source) {
+            AppLog.notifications.info("Pending budget: \(String(describing: source), privacy: .public) reminders limited to \(room, privacy: .public)")
+        }
+        return room
+    }
+
+    /// Removes the lowest-ranked pending requests among `identifiers`
+    /// past `ReminderBudgetEngine.plannedLimit`, so a pass that grew can't
+    /// push iOS past its 64 and have it discard requests of its choosing,
+    /// a dose among them. Never doses or one-off requests. The evicted
+    /// source plans again into the room left at its next pass, which runs
+    /// on every foreground and background.
+    @discardableResult
+    func evictOverBudget(_ pending: [ReminderBudgetEngine.Source: Int], among identifiers: [String]) -> Set<String> {
+        let evictions = ReminderBudgetEngine.evictions(pending: pending)
+        guard !evictions.isEmpty else { return [] }
+        let evicted = evictions.flatMap { source, count in
+            identifiers.filter { Self.budgetSource(of: $0) == source }.sorted(by: >).prefix(count)
+        }
+        guard !evicted.isEmpty else { return [] }
+        center.removePendingNotificationRequests(withIdentifiers: evicted)
+        currentIDs.subtract(evicted)
+        AppLog.notifications.warning("Pending budget full: removed \(evicted.count, privacy: .public) lower-priority reminders to keep doses")
+        return Set(evicted)
     }
 
     /// Wipes only the protocol-dose reminders, leaving every other

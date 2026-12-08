@@ -140,6 +140,8 @@ enum SupplementEngine {
     ///     that moment; the rest wait for the break at work.
     ///   - fast: while it runs, a supplement taken with a meal skips that
     ///     occurrence, as no meal is coming.
+    ///   - budget: past its daily cap, a moment rings with the nearest
+    ///     one that day (see `ReminderBudgetEngine`).
     static func reminderPlan(
         _ supplements: [Supplement],
         now: Date,
@@ -149,7 +151,8 @@ enum SupplementEngine {
         work: WorkSchedule? = nil,
         times: SupplementPlanEngine.Times? = nil,
         fast: FastSession? = nil,
-        heldUntil: Date? = nil
+        heldUntil: Date? = nil,
+        budget: ReminderBudgetEngine.Plan = .off
     ) -> [PlannedReminder] {
         let timed = supplements.filter { $0.reminderEnabled && $0.minuteOfDay != nil }
         let placements = ReminderMergeEngine.placements(for: timed.compactMap(\.minuteOfDay), anchors: anchors)
@@ -190,7 +193,11 @@ enum SupplementEngine {
                 group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), slots: slots, work: reminders,
                 now: now, calendar: calendar, isSkipped: isSkipped
             )
-            return (owner: group, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar))
+            // Held by a pause first, so a held repeat stays one ring; past
+            // the daily cap it then rings with the nearest moment instead.
+            let held = PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar)
+            let budgeted = ReminderBudgetEngine.applied(held, priority: .supplement, plan: budget, now: now, calendar: calendar)
+            return (owner: group, triggers: budgeted)
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map {
