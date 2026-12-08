@@ -55,7 +55,7 @@ final class DailyReminderSchedulerTests: XCTestCase {
 
     func test_isAlreadyDone_workoutOnAPlannedRestDay_isDone() {
         let done = DailyReminderScheduler.isAlreadyDone(
-            .workout, day: monday(0), profile: .fresh, trainedDays: [], isPlannedRestDay: true, calendar: calendar
+            .workout, day: monday(0), profile: .fresh, trainedDays: [], plannedRest: true, calendar: calendar
         )
         XCTAssertTrue(done)
     }
@@ -179,5 +179,16 @@ final class DailyReminderSchedulerTests: XCTestCase {
         XCTAssertFalse(DailyReminderScheduler.isInsideFast(.weighIn, at: monday(8), fast: fast))
         fast.endedAt = monday(7)
         XCTAssertFalse(DailyReminderScheduler.isInsideFast(.breakfast, at: monday(8), fast: fast))
+    }
+
+    func test_weeklyTargetMet_trainPickedInEveningClose_stillReminds() {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(daysPerWeek: 3)
+        let week = calendar.dateInterval(of: .weekOfYear, for: thursday)
+        let done = DailyReminderScheduler.isAlreadyDone(
+            .workout, day: thursday, profile: profile, trainedDays: [],
+            thisWeek: week.map { (week: $0, count: 3) }, plannedRest: false, calendar: calendar
+        )
+        XCTAssertFalse(done)
     }
 }
