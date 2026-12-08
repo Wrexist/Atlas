@@ -312,6 +312,24 @@ enum FridgeEngine {
         return nil
     }
 
+    /// A recipe for the reminder: the most complete one that uses what is
+    /// due, so the notification says what to make, not only what spoils.
+    static func reminderRecipe(
+        for reminder: Reminder,
+        items: [FridgeItem],
+        products: [UUID: FridgeProduct],
+        recipes: [LibraryRecipe],
+        now: Date,
+        calendar: Calendar
+    ) -> LibraryRecipe? {
+        let dueIDs = Set(reminder.itemIDs)
+        let dueKeys = Set(items.filter { dueIDs.contains($0.id) }.compactMap { products[$0.productID]?.pantryKey })
+        guard !dueKeys.isEmpty else { return nil }
+        let atHome = pantryKeys(items: items, products: products, now: now, calendar: calendar).union(dueKeys)
+        return suggestions(recipes: recipes, have: atHome, fridgeKeys: atHome, expiringKeys: dueKeys, limit: 1)
+            .first { $0.rescuesExpiring }?.recipe
+    }
+
     private static func fireDate(for day: Date, now: Date, calendar: Calendar) -> Date? {
         if let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
            let evening = calendar.date(bySettingHour: eveningHour, minute: 0, second: 0, of: dayBefore),

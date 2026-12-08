@@ -155,6 +155,21 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertEqual(suggestions.last?.missing, [])
     }
 
+    func test_reminderRecipe_usesWhatIsDueNotJustWhatIsHome() {
+        let salmon = FridgeProduct(name: "Lax", pantryKey: "salmon")
+        let chicken = FridgeProduct(name: "Kyckling", pantryKey: "chicken breast")
+        let items = [item(salmon, expiresOn: date(day: 30, hour: 0)), item(chicken, expiresOn: date(day: 5, month: 11, hour: 0))]
+        let products = Dictionary(uniqueKeysWithValues: [salmon, chicken].map { ($0.id, $0) })
+        let recipes = [recipe("curry", keys: ["chicken breast", "rice"]), recipe("poke", keys: ["salmon", "rice"])]
+        let reminder = FridgeEngine.Reminder(fireDate: date(hour: 18), useBy: date(day: 30, hour: 0), itemIDs: [items[0].id])
+
+        let picked = FridgeEngine.reminderRecipe(
+            for: reminder, items: items, products: products, recipes: recipes, now: date(), calendar: calendar
+        )
+
+        XCTAssertEqual(picked?.id, "poke")
+    }
+
     func test_suggestions_needTheFridgeToContribute() {
         let recipes = [recipe("toast", keys: ["whole grain bread", "butter"])]
         let suggestions = FridgeEngine.suggestions(

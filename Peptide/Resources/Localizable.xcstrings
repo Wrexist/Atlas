@@ -64721,6 +64721,16 @@
           }
         }
       }
+    },
+    "%@\nIdea: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\nIdé: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
