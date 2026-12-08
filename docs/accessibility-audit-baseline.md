@@ -31,18 +31,17 @@ from its vitals card. The per-element lists are in the PR #518 job logs.
 
 ## Known causes, biggest first
 
-1. **`AppFont.scaled` is a fixed point size.** It computes the size once from
-   `UIFontMetrics` and returns `.system(size:)`, so text does not follow a
-   live text-size change unless its view rebuilds. The audit changes the
-   size live and reports "partially unsupported" or "unsupported". It has
-   about 890 call sites. A fix has to make the font scale with the SwiftUI
-   environment, for example a modifier built on `@ScaledMetric` or a view
-   that reads `dynamicTypeSize` and passes it as `in:`. Either way it
-   touches every screen.
-2. **`scrollReveal` fades cards to 35 % near the fold.** Cards that are
-   partly on screen are drawn at reduced opacity, so their text fails
-   contrast (most contrast hits sit in the lower half of the screen). This
-   is the motion design, not a colour token.
+1. **"Dynamic Type partially unsupported" is mostly not ours to fix.**
+   `AppFont.scaled` used to size text once, so a live text-size change
+   left it stale; since PR #576 it reads `TextSizeObserver` and redraws.
+   The counts barely moved (Swedish pass: Meals 18, Train 17), and the
+   check also flags text-style fonts and the system navigation title
+   ("Träning"), so most of what remains is how the audit judges SwiftUI
+   text in constrained rows, not a fixed size.
+2. **Text under the tab bar and the top edge.** Since PR #576
+   `scrollReveal` no longer dims cards resting at the bottom, but the
+   audit still reports contrast on text drawn under the floating tab bar
+   (y > ~800) and on the sticky title as it fades in.
 3. **Deliberate caps.** `WeekDayStrip` and `WelcomeHeader` stop growing at
    AX2, and the `HeroMetricTrio` rings keep a fixed diameter with
    `minimumScaleFactor(0.5)` (the Today "0/3" that is fully unsupported).
