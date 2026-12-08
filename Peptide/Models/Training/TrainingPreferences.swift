@@ -54,6 +54,10 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// Daily step target, nil until edited. Read through `stepGoal`,
     /// which falls back to `StepGoalEngine.defaultGoal`.
     var dailyStepGoal: Int?
+    /// Whether Train's muscle card compares this week's sets per muscle
+    /// with the weekly target. Nil until switched (reads as on), so older
+    /// profiles decode unchanged.
+    var weeklySetTargetsEnabled: Bool?
 
     init(
         daysPerWeek: Int = 3,
@@ -78,6 +82,8 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     static let defaultPlatesKg: [Double] = PlateCalculatorEngine.kilogramPlates
 
     var stepGoal: Int { StepGoalEngine.goal(stored: dailyStepGoal) }
+
+    var showsWeeklySetTargets: Bool { weeklySetTargetsEnabled ?? true }
 
     /// Plates available in `unit`, in that unit.
     func plates(for unit: MeasurementUnit) -> [Double] {

@@ -62973,6 +62973,126 @@
           }
         }
       }
+    },
+    "Weekly sets per muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veckans set per muskel"
+          }
+        }
+      }
+    },
+    "Compare this week's sets with a growth target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför veckans set med målet för muskeltillväxt"
+          }
+        }
+      }
+    },
+    "Working sets since Monday. Supporting muscles count half.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetsset sedan måndag. Stödjande muskler räknas till hälften."
+          }
+        }
+      }
+    },
+    "Sets this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set denna vecka"
+          }
+        }
+      }
+    },
+    "Under target: %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under målet: %lld av %lld"
+          }
+        }
+      }
+    },
+    "All at target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla inom målet"
+          }
+        }
+      }
+    },
+    "under target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "under målet"
+          }
+        }
+      }
+    },
+    "within target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inom målet"
+          }
+        }
+      }
+    },
+    "above target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "över målet"
+          }
+        }
+      }
+    },
+    "%lld of %lld–%lld sets": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld–%lld set"
+          }
+        }
+      }
+    },
+    "%@, %lld sets, target %lld to %lld, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld set, mål %lld till %lld, %@"
+          }
+        }
+      }
+    },
+    "Over target: %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över målet: %lld av %lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
