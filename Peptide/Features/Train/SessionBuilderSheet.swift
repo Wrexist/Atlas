@@ -810,19 +810,23 @@ struct SessionBuilderSheet: View {
     // MARK: - Actions
 
     private func load() async {
+        await library.load()
+        await sessionService.refreshReadiness()
+        // After the readiness read, so a low-recovery day shortens the
+        // session the same way it lowers the loads.
         workFit = WorkFit.today(
             schedule: dataStore.profile.workSchedule?.planning(.training),
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore),
             options: Self.minuteOptions
         )
-        await library.load()
-        await sessionService.refreshReadiness()
         history = dataStore.finishedWorkoutHistory()
         // The deload the started workout will apply: none once the user
         // has chosen normal suggestions this week.
         isDeload = sessionService.upcomingDeload() != nil
+        // "Adapt to recovery" off leaves the muscles' windows alone too.
+        let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
-                                                 readiness: sessionService.readiness.level)
+                                                 readiness: adapts ? sessionService.readiness.level : nil)
         states = SessionBuilderEngine.states(
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)
@@ -979,6 +983,7 @@ private extension LighterDayEngine.Reason {
         switch self {
         case .lateShift:  Text("Late shift yesterday, so this one is \(minutes) minutes. Keep the loads easy.")
         case .shortSleep: Text("Short night, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .lowRecovery: Text("Recovery is low today, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowEnergy:  Text("Low energy today, so this one is \(minutes) minutes. Keep the loads easy.")
         }
     }

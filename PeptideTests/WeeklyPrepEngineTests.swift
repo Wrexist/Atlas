@@ -268,34 +268,19 @@ final class WeeklyPrepEngineTests: XCTestCase {
         let second = recipe("b", ingredients: [ingredient("salmon", grams: 120), ingredient("brown rice", grams: 60)])
         let dishes = [PrepDish(recipeID: "a", servings: 4), PrepDish(recipeID: "b", servings: 2)]
 
-        let list = WeeklyPrepEngine.shoppingList(for: dishes, recipes: byID([first, second]), pantry: [])
+        let list = WeeklyPrepEngine.shoppingList(for: dishes, recipes: byID([first, second]))
 
         XCTAssertEqual(list.map(\.pantryKey), ["chicken breast", "brown rice", "salmon"])
         XCTAssertEqual(list.first { $0.pantryKey == "brown rice" }?.grams, 70 * 4 + 60 * 2)
         XCTAssertEqual(list.first { $0.pantryKey == "chicken breast" }?.grams, 600)
     }
 
-    func test_shoppingList_pantryItem_isMarkedAtHomeAndSortedLast() {
-        let dish = recipe("a", ingredients: [ingredient("rapeseed oil"), ingredient("brown rice")])
-        let list = WeeklyPrepEngine.shoppingList(
-            for: [PrepDish(recipeID: "a", servings: 4)],
-            recipes: byID([dish]),
-            pantry: ["rapeseed oil"]
-        )
-
-        XCTAssertEqual(list.first { $0.pantryKey == "rapeseed oil" }?.isAtHome, true)
-        XCTAssertEqual(list.first { $0.pantryKey == "brown rice" }?.isAtHome, false)
-        let pantryShelf = WeeklyPrepEngine.grouped(list).first { $0.section == .pantry }
-        XCTAssertEqual(pantryShelf?.items.map(\.pantryKey), ["brown rice", "rapeseed oil"])
-    }
-
-    func test_grouped_sections_followStoreOrder() {
-        let dish = recipe("a", ingredients: [
-            ingredient("soy sauce"), ingredient("yogurt"), ingredient("salmon"), ingredient("broccoli"), ingredient("green pea"),
-        ])
-        let list = WeeklyPrepEngine.shoppingList(for: [PrepDish(recipeID: "a", servings: 4)], recipes: byID([dish]), pantry: [])
-
-        XCTAssertEqual(WeeklyPrepEngine.grouped(list).map(\.section), [.produce, .meatAndFish, .dairy, .frozen, .pantry])
+    func test_section_followsTheIngredientsShelf() {
+        XCTAssertEqual(WeeklyPrepEngine.section(for: "broccoli"), .produce)
+        XCTAssertEqual(WeeklyPrepEngine.section(for: "salmon"), .meatAndFish)
+        XCTAssertEqual(WeeklyPrepEngine.section(for: "yogurt"), .dairy)
+        XCTAssertEqual(WeeklyPrepEngine.section(for: "green pea"), .frozen)
+        XCTAssertEqual(WeeklyPrepEngine.section(for: "soy sauce"), .pantry)
     }
 
     // MARK: - Prep day

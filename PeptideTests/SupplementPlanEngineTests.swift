@@ -136,4 +136,28 @@ final class SupplementPlanEngineTests: XCTestCase {
         let later = SupplementPlanEngine.Times(breakfast: 8 * 60, lunch: 13 * 60 + 15, dinner: 19 * 60, workout: 17 * 60)
         XCTAssertEqual(SupplementPlanEngine.resolvingTimes([vitaminD], times: later).first?.minuteOfDay, 13 * 60 + 15)
     }
+
+    // MARK: - Bedtime
+
+    func test_bedtimeMoment_userBedtimeKnown_isHalfAnHourBefore() {
+        let late = SupplementPlanEngine.Times(breakfast: 8 * 60, lunch: 12 * 60, dinner: 19 * 60, workout: 17 * 60, bedtime: 23 * 60 + 30)
+        XCTAssertEqual(late.minute(of: .bedtime), 23 * 60)
+    }
+
+    func test_bedtimeMoment_bedtimeAfterMidnight_wrapsToTheClock() {
+        let late = SupplementPlanEngine.Times(breakfast: 8 * 60, lunch: 12 * 60, dinner: 19 * 60, workout: 17 * 60, bedtime: 24 * 60 + 15)
+        XCTAssertEqual(late.minute(of: .bedtime), 23 * 60 + 45)
+    }
+
+    func test_bedtimeMoment_bedtimeUnknown_followsDinner() {
+        XCTAssertEqual(times.minute(of: .bedtime), 22 * 60)
+    }
+
+    func test_bedtime_scheduleOff_isUnknown() {
+        var schedule = WorkSchedule.starter()
+        schedule.bedtimeMinutes = 23 * 60
+        XCTAssertNil(SupplementPlanEngine.bedtime(work: schedule, beforeWorkday: true))
+        schedule.isEnabled = true
+        XCTAssertEqual(SupplementPlanEngine.bedtime(work: schedule, beforeWorkday: true), 23 * 60)
+    }
 }

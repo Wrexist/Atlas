@@ -51,6 +51,14 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertFalse(FridgeEngine.Freshness.unknown.needsUse)
     }
 
+    func test_defaultShelfDays_longKeepersGetWeeksNotTheProduceGuess() {
+        XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "onion"), 30)
+        XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "garlic"), 30)
+        XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "olive"), 21)
+        XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "spinach"), 6)
+        XCTAssertNil(FridgeEngine.defaultShelfDays(place: .pantry, pantryKey: "onion"))
+    }
+
     func test_defaultShelfDays_isCautiousAndNeverInventsCupboardDates() {
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "chicken breast"), 3)
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "milk"), 10)

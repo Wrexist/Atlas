@@ -6,6 +6,9 @@ import SwiftUI
 struct NowCard: View {
     let input: NowActionEngine.Input
     let onAction: (NowActionEngine.Kind) -> Void
+    /// A running pause, shown as one calm line on top that ends it.
+    var pause: RoutinePause? = nil
+    var onEndPause: () -> Void = {}
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -21,6 +24,10 @@ struct NowCard: View {
     @ViewBuilder
     private func content(_ actions: [NowActionEngine.Action], at date: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let pause {
+                PauseStatusLine(pause: pause, onEnd: onEndPause)
+                Divider().overlay(AppColor.glassBorder)
+            }
             if let first = actions.first {
                 primaryRow(first, at: date)
                 ForEach(Array(actions.dropFirst().enumerated()), id: \.offset) { _, action in
@@ -186,6 +193,8 @@ extension NowActionEngine.Kind {
             String(localized: "Time to wind down", comment: "Today Now card — tonight's bedtime is near")
         case .deloadAhead:
             String(localized: "Deload week next week", comment: "Train tab note the week before a planned deload")
+        case .milestone(let day):
+            String(localized: "Day \(day): see how it went (1 min)", comment: "Today Now card — the training period's milestone review. The value is the program day, e.g. 28.")
         }
     }
 
@@ -217,6 +226,8 @@ extension NowActionEngine.Kind {
             String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
         case .deloadAhead(let week):
             String(localized: "Week \(week) of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
+        case .milestone:
+            String(localized: "A short look back and two questions", comment: "Today Now card — detail under the milestone review row")
         case .protein(_, let perMeal?):
             String(localized: "About \(perMeal) g at each meal left today", comment: "Today Now card — detail under protein left: the remaining protein split over the meals still open. The value is grams.")
         default:
@@ -243,6 +254,7 @@ extension NowActionEngine.Kind {
         case .closeDay:                 "moon.zzz.fill"
         case .bedtime:                  "bed.double.fill"
         case .deloadAhead:              "leaf.fill"
+        case .milestone:                "flag.checkered"
         }
     }
 }
@@ -255,6 +267,8 @@ extension LighterDayEngine.Reason {
             String(localized: "Late shift yesterday: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
         case .shortSleep:
             String(localized: "Short night: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .lowRecovery:
+            String(localized: "Low recovery: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when HRV, resting heart rate or overnight vitals say recovery is low. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy today: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
         }

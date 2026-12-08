@@ -46,6 +46,12 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// set auto-bump the recommended working weight on the next
     /// occurrence of the exercise.
     var autoProgression: Bool
+    /// Whether a short night, a late shift, low recovery in Health or a
+    /// low-energy check-in shortens the suggested workout and lowers its
+    /// loads. Nil until switched (reads as on), so older profiles decode
+    /// unchanged.
+    var adaptToRecoveryEnabled: Bool?
+    var adaptsToRecovery: Bool { adaptToRecoveryEnabled ?? true }
     /// Equipment categories the user has access to. Filters the
     /// exercise library and the program recommendation engine.
     /// Defaults to `[.bodyweight]` — sensible floor that still lets
@@ -54,6 +60,10 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// Daily step target, nil until edited. Read through `stepGoal`,
     /// which falls back to `StepGoalEngine.defaultGoal`.
     var dailyStepGoal: Int?
+    /// Whether Train's muscle card compares this week's sets per muscle
+    /// with the weekly target. Nil until switched (reads as on), so older
+    /// profiles decode unchanged.
+    var weeklySetTargetsEnabled: Bool?
 
     init(
         daysPerWeek: Int = 3,
@@ -78,6 +88,8 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     static let defaultPlatesKg: [Double] = PlateCalculatorEngine.kilogramPlates
 
     var stepGoal: Int { StepGoalEngine.goal(stored: dailyStepGoal) }
+
+    var showsWeeklySetTargets: Bool { weeklySetTargetsEnabled ?? true }
 
     /// Plates available in `unit`, in that unit.
     func plates(for unit: MeasurementUnit) -> [Double] {

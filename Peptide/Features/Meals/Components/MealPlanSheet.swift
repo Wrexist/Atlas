@@ -19,6 +19,9 @@ struct MealPlanSheet: View {
     @State private var isToastShowing = false
     @State private var toastID = 0
     @State private var toastMessage: LocalizedStringResource = "Plan logged"
+    /// Days of this plan just put on the shopping list.
+    @State private var addedDays: Int?
+    @Environment(\.locale) private var locale
 
     private var targets: NutritionTargets {
         dataStore.profile.nutritionTargets ?? .placeholder
@@ -100,39 +103,87 @@ struct MealPlanSheet: View {
                 logWholePlan(plan)
             }
             .disabled(plan.meals.allSatisfy { loggedSlots.contains($0.slot) })
-            shoppingListLink(plan)
+            shoppingListRow(plan)
         }
     }
 
-    private func shoppingListLink(_ plan: MealPlanEngine.Plan) -> some View {
-        NavigationLink {
-            GroceryListView(plan: plan)
-        } label: {
-            HStack(spacing: Spacing.md) {
-                Image(systemName: "cart.fill")
-                    .font(AppFont.scaled(20, weight: .semibold))
-                    .foregroundStyle(AppColor.accentLight)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text("Shopping list")
-                        .font(AppFont.headline)
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text("Everything this plan needs, sorted by store section")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textSecondary)
+    /// Puts what the plan needs on the shopping list, for the days picked;
+    /// then opens the list.
+    private func shoppingListRow(_ plan: MealPlanEngine.Plan) -> some View {
+        HStack(spacing: Spacing.md) {
+            Image(systemName: addedDays == nil ? "cart.fill" : "cart.fill.badge.plus")
+                .font(AppFont.scaled(20, weight: .semibold))
+                .foregroundStyle(AppColor.accentLight)
+                .contentTransition(.symbolEffect(.replace))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Shopping list")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+                Group {
+                    if addedDays == 1 {
+                        Text("Added for 1 day, sorted by aisle")
+                    } else if let addedDays {
+                        Text("Added for \(addedDays) days, sorted by aisle")
+                    } else {
+                        Text("Everything this plan needs, for the days you pick")
+                    }
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(Spacing.md)
-            .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
-            .contentShape(.rect)
+            Spacer(minLength: Spacing.sm)
+            if addedDays != nil {
+                NavigationLink {
+                    ShoppingListView()
+                } label: {
+                    Text("Open")
+                        .font(AppFont.chipText)
+                        .foregroundStyle(AppColor.accentLight)
+                        .padding(.horizontal, Spacing.md)
+                        .padding(.vertical, Spacing.xs)
+                        .glassControl(.capsule)
+                        .minimumHitArea()
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.94))
+            } else {
+                Menu {
+                    ForEach([1, 3, 7], id: \.self) { days in
+                        Button {
+                            addToShoppingList(plan, days: days)
+                        } label: {
+                            if days == 1 {
+                                Text("For 1 day")
+                            } else {
+                                Text("For \(days) days")
+                            }
+                        }
+                    }
+                } label: {
+                    Text("Add")
+                        .font(AppFont.chipText)
+                        .foregroundStyle(AppColor.accentLight)
+                        .padding(.horizontal, Spacing.md)
+                        .padding(.vertical, Spacing.xs)
+                        .glassControl(.capsule)
+                        .minimumHitArea()
+                }
+                .accessibilityLabel("Add to shopping list")
+            }
         }
-        .buttonStyle(ScalePressStyle())
-        .accessibilityElement(children: .combine)
+        .padding(Spacing.md)
+        .insetRowBackground(cornerRadius: Spacing.smallCornerRadius)
+        .appAnimation(AppAnimation.springSnappy, value: addedDays)
+    }
+
+    private func addToShoppingList(_ plan: MealPlanEngine.Plan, days: Int) {
+        let items = GroceryListEngine.ingredients(from: plan, days: days, locale: locale).map {
+            (name: $0.name, quantity: ShoppingQuantity(amount: $0.amount, unit: $0.unit))
+        }
+        ShoppingListStore.shared.add(items, origin: .mealPlan)
+        addedDays = days
+        Haptics.success()
     }
 
     private func totals(_ plan: MealPlanEngine.Plan) -> some View {
@@ -232,6 +283,7 @@ struct MealPlanSheet: View {
         if seenFoodIDs.count >= foods.count { seenFoodIDs = current.foodIDs }
         AppAnimation.with(AppAnimation.springSnappy) {
             outcome = MealPlanEngine.generate(targets: targets, foods: foods, avoiding: seenFoodIDs, pinned: loggedToday)
+            addedDays = nil
         }
         Haptics.selection()
     }
@@ -240,6 +292,7 @@ struct MealPlanSheet: View {
         guard let current = plan else { return }
         AppAnimation.with(AppAnimation.springSnappy) {
             outcome = .plan(MealPlanEngine.swapping(slot, in: current, foods: foods, targets: targets, fixed: loggedSlots))
+            addedDays = nil
         }
         Haptics.selection()
     }

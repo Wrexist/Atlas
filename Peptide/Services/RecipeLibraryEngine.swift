@@ -13,6 +13,13 @@ enum RecipeLibraryEngine {
     /// The bundled library, decoded once per process.
     static let bundled: [LibraryRecipe] = load()
 
+    /// Every ingredient of the library once per pantry key: the vocabulary
+    /// the shopping list and the fridge match names against.
+    static let allIngredients: [LibraryRecipe.Ingredient] = {
+        var seen: Set<String> = []
+        return bundled.flatMap(\.ingredients).filter { seen.insert($0.pantryKey).inserted }
+    }()
+
     /// Decodes the library (and the by-name index built from it) on a
     /// background thread at launch. Otherwise the first reader is a view
     /// body — a meal thumbnail or the recipe shelf — and the 330 KB

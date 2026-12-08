@@ -11,9 +11,12 @@ final class LighterDayEngineTests: XCTestCase {
         yesterday: WorkSchedule.Shift? = nil,
         commute: Int = 0,
         asleep: Int? = nil,
-        energy: Int? = nil
+        energy: Int? = nil,
+        readiness: ReadinessEngine.Assessment = .unknown
     ) -> LighterDayEngine.Reason? {
-        LighterDayEngine.reason(yesterday: yesterday, commuteMinutes: commute, asleepMinutes: asleep, energy: energy)
+        LighterDayEngine.reason(
+            yesterday: yesterday, commuteMinutes: commute, asleepMinutes: asleep, energy: energy, readiness: readiness
+        )
     }
 
     func test_usualDay_isNotLighter() {
@@ -32,12 +35,41 @@ final class LighterDayEngineTests: XCTestCase {
         XCTAssertEqual(reason(yesterday: shift(22, 6)), .lateShift)
     }
 
-    func test_nightUnderFiveHours_isShortSleep() {
-        XCTAssertEqual(reason(asleep: 4 * 60 + 50), .shortSleep)
+    func test_nightUnderSixHours_isShortSleep() {
+        XCTAssertEqual(reason(asleep: 5 * 60 + 30), .shortSleep)
     }
 
-    func test_fiveHourNight_isNotShort() {
-        XCTAssertNil(reason(asleep: 5 * 60))
+    func test_sixHourNight_isNotShort() {
+        XCTAssertNil(reason(asleep: 6 * 60))
+    }
+
+    func test_shortNight_usesReadinessThreshold() {
+        XCTAssertEqual(Double(LighterDayEngine.shortSleepMinutes), ReadinessEngine.shortSleepHours * 60)
+    }
+
+    func test_lowHRVReadiness_isLowRecovery() {
+        let low = ReadinessEngine.Assessment(level: .low, reason: .hrvBelowBaseline)
+        XCTAssertEqual(reason(asleep: 8 * 60, energy: 4, readiness: low), .lowRecovery)
+    }
+
+    func test_lowVitalsReadiness_isLowRecovery() {
+        let low = ReadinessEngine.Assessment(level: .low, reason: .vitalsOutsideRange)
+        XCTAssertEqual(reason(readiness: low), .lowRecovery)
+    }
+
+    func test_shortSleepReadinessWithoutNightData_isShortSleep() {
+        let low = ReadinessEngine.Assessment(level: .low, reason: .shortSleep)
+        XCTAssertEqual(reason(readiness: low), .shortSleep)
+    }
+
+    func test_normalOrReadyReadiness_isNotLighter() {
+        XCTAssertNil(reason(readiness: ReadinessEngine.Assessment(level: .normal, reason: .typical)))
+        XCTAssertNil(reason(readiness: ReadinessEngine.Assessment(level: .ready, reason: .hrvAboveBaseline)))
+    }
+
+    func test_lowRecoveryAndLowEnergy_namesRecovery() {
+        let low = ReadinessEngine.Assessment(level: .low, reason: .restingHeartRateAboveBaseline)
+        XCTAssertEqual(reason(energy: 1, readiness: low), .lowRecovery)
     }
 
     func test_nightWithNoAsleepData_isNotShort() {
@@ -58,6 +90,11 @@ final class LighterDayEngineTests: XCTestCase {
 
     func test_lighterDay_buildsTheShortestLength() {
         let fit = WorkFit.today(schedule: nil, lighterDay: .shortSleep, options: [30, 45, 60, 75])
+        XCTAssertEqual(fit?.minutes, 30)
+    }
+
+    func test_lowRecoveryDay_buildsTheShortestLength() {
+        let fit = WorkFit.today(schedule: nil, lighterDay: .lowRecovery, options: [30, 45, 60, 75])
         XCTAssertEqual(fit?.minutes, 30)
     }
 

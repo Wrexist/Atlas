@@ -30,6 +30,9 @@ struct MealsContainerView: View {
     @Environment(AppState.self) private var appState
     @State private var storeService = StoreService.shared
     @State private var fridge = FridgeStore.shared
+    @State private var shopping = ShoppingListStore.shared
+    @State private var pantry = PantryStore.shared
+    @Environment(\.locale) private var locale
     @State private var showMealPlan = false
     @State private var showCoach = false
     @State private var showFridge = false
@@ -146,6 +149,20 @@ struct MealsContainerView: View {
     private var planningTools: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HomeSectionHeader(title: "Plan and cook")
+            NavigationLink {
+                ShoppingListView()
+            } label: {
+                ShoppingListTile(layout: shopping.layout(pantry: pantry.keys))
+            }
+            .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+            .accessibilityHint(Text("Everything to buy, in the order the store is laid out"))
+            .accessibilityIdentifier("shopping-list-tile")
+            .onAppear {
+                #if DEBUG
+                ShoppingListFixture.seedIfRequested(locale: locale)
+                #endif
+                shopping.syncWeeklyPrep(WeeklyPrepStore.shared, locale: locale)
+            }
             LazyVGrid(
                 columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible(), spacing: Spacing.sm)],
                 spacing: Spacing.sm
@@ -157,6 +174,7 @@ struct MealsContainerView: View {
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.97))
                 .accessibilityHint(fridgeSubtitle)
+                .accessibilityIdentifier("fridge-tile")
                 NavigationLink {
                     WeeklyPrepView()
                 } label: {
@@ -257,6 +275,67 @@ private struct PlanningToolTile: View {
         .padding(Spacing.md)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The shopping list's entry, full width above the four tools: what's left
+/// to buy and a raised ring for how far into the trip.
+private struct ShoppingListTile: View {
+    let layout: ShoppingListEngine.Layout
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // At accessibility sizes the icon goes above the words and the ring
+        // steps aside, so the title isn't hyphenated into a narrow column.
+        let stacks = typeSize.isAccessibilitySize
+        let tileLayout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        tileLayout {
+            IconTile("cart.fill", size: 40)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Shopping list")
+                    .font(AppFont.subheadline.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Group {
+                    if layout.isEmpty {
+                        Text("Fills from Weekly prep, recipes and Ask Atlas")
+                    } else if layout.toBuyCount == 0 {
+                        Text("Nothing left to buy")
+                    } else {
+                        Text("\(layout.toBuyCount) to buy, in store order")
+                    }
+                }
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+                .lineLimit(stacks ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if !stacks {
+                Spacer(minLength: Spacing.sm)
+            }
+            if !layout.isEmpty && !stacks {
+                MetricRing(
+                    progress: layout.progress,
+                    diameter: 32,
+                    strokeWidth: 4,
+                    gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
+                    raised: true
+                ) { EmptyView() }
+                .accessibilityHidden(true)
+            }
+            if !stacks {
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }

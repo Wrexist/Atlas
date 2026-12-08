@@ -27,7 +27,9 @@ struct CloseDaySheet: View {
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(DataStore.self) private var dataStore
     @State private var routineID: UUID?
+    @State private var showsPause = false
     @State private var isRestDay = false
     @State private var boxID: UUID?
     @State private var bedtime = 0
@@ -79,6 +81,7 @@ struct CloseDaySheet: View {
                         if !isOn { BedtimeReminderScheduler.cancel() }
                     }
                 }
+                pauseRow
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
@@ -96,7 +99,27 @@ struct CloseDaySheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickDefaults)
+        .sheet(isPresented: $showsPause) { RoutinePauseSheet() }
         .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    /// A small way out for a sick or travel day ahead: the pause, never
+    /// guessed. While one runs, its line ends it.
+    @ViewBuilder
+    private var pauseRow: some View {
+        if let pause = dataStore.activePause {
+            PauseStatusLine(pause: pause) { dataStore.endPause() }
+        } else {
+            Button { showsPause = true } label: {
+                Label("Sick or away tomorrow? Pause reminders", systemImage: "pause.circle")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("close-day-pause")
+        }
     }
 
     private var header: some View {

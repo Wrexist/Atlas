@@ -85,7 +85,8 @@ struct WorkoutFocusView: View {
         if let proposed = service.proposedAdjustment, service.adjustmentAffectsSession {
             let applied = service.activeAdjustment != nil
             TrainingAdjustmentBanner(
-                adjustment: proposed, readiness: service.readiness.reason, deload: service.deload,
+                adjustment: proposed, readiness: service.readiness.reason, lighter: service.lighterDay,
+                deload: service.deload,
                 isApplied: applied
             ) {
                 service.useNormalSuggestions(applied)

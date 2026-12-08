@@ -596,27 +596,31 @@ enum LifestyleDataLogic {
         let isCovered: (Date) -> Bool = { day in
             loggedDays.contains(day) || StreakFreezeService.isFrozen(day, in: profile)
         }
+        let isPaused = pausedDayCheck(in: profile, calendar: calendar)
 
         // Anchor: start from today if today has a log/freeze, else
-        // from yesterday (today is the grace day). If yesterday is
-        // also empty, the streak is 0.
-        let anchor: Date
-        if isCovered(today) {
-            anchor = today
-        } else if graceToday, isCovered(yesterday) {
-            anchor = yesterday
-        } else {
-            return 0
+        // from yesterday (today is the grace day, as is a paused
+        // today). A paused day is passed over, neither counted nor
+        // breaking the run; the first day neither covered nor paused
+        // ends it.
+        var cursor = today
+        if !isCovered(today) {
+            guard graceToday || isPaused(today) else { return 0 }
+            cursor = yesterday
         }
-
         var streak = 0
-        var cursor = anchor
-        while isCovered(cursor) {
-            streak += 1
+        while isCovered(cursor) || isPaused(cursor) {
+            if isCovered(cursor) { streak += 1 }
             guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
             cursor = previous
         }
         return streak
+    }
+
+    /// Whether a day was covered by a pause (sick, travel, time off).
+    private static func pausedDayCheck(in profile: UserProfile, calendar: Calendar) -> (Date) -> Bool {
+        let keys = profile.routinePause?.dayKeys ?? []
+        return { day in !keys.isEmpty && keys.contains(DayKey.compact(day, calendar: calendar)) }
     }
 
     /// All-time best meal-logging streak: the longest run of
@@ -631,6 +635,9 @@ enum LifestyleDataLogic {
         let isCovered: (Date) -> Bool = { day in
             loggedDays.contains(day) || StreakFreezeService.isFrozen(day, in: profile)
         }
+        // A paused day joins the run on either side without counting.
+        let isPaused = pausedDayCheck(in: profile, calendar: calendar)
+        let continues: (Date) -> Bool = { isCovered($0) || isPaused($0) }
 
         var best = 0
         var counted: Set<Date> = []
@@ -638,13 +645,13 @@ enum LifestyleDataLogic {
             // Back over any freeze days that open the run, then forward
             // to its end.
             var start = day
-            while let previous = calendar.date(byAdding: .day, value: -1, to: start), isCovered(previous) {
+            while let previous = calendar.date(byAdding: .day, value: -1, to: start), continues(previous) {
                 start = previous
             }
             var run = 0
             var cursor = start
-            while isCovered(cursor) {
-                run += 1
+            while continues(cursor) {
+                if isCovered(cursor) { run += 1 }
                 counted.insert(cursor)
                 guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
                 cursor = next

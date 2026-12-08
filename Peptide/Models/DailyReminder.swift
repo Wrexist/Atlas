@@ -53,6 +53,10 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
     }
 
     var slots: [DailyReminderKind: Slot]
+    /// Most moments a day rings, medication never counted (see
+    /// `ReminderBudgetEngine`); nil is off. Missing from data saved
+    /// before it existed, which decodes as off.
+    var dailyCap: Int?
 
     func slot(_ kind: DailyReminderKind) -> Slot {
         slots[kind] ?? Self.defaultSlot(kind, training: nil)

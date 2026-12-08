@@ -18,6 +18,11 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
         let action = response.actionIdentifier
+        let requestID = response.notification.request.identifier
+        let deliveredAt = response.notification.date
+        Task { @MainActor in
+            IgnoredReminderStore.shared.opened(requestID: requestID, deliveredAt: deliveredAt)
+        }
 
         // Snooze handling: any of the three snooze action IDs
         // resolves to a duration through the service. Single

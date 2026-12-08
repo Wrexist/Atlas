@@ -1,35 +1,8 @@
 import SwiftUI
 
-/// "Wellness" block of the merged Today scroll. The daily check-in
-/// is a logging action (not an analytical surface), which is why it
-/// stays on Today even though the correlation cards it feeds moved
-/// to Insights in Phase 32.
-///
-/// The check-in sheet pre-fills with yesterday's values so the user's
-/// first interaction is a one-tap nudge instead of resetting five
-/// sliders from neutral.
-struct HomeWellnessSection: View {
-    @Environment(DataStore.self) private var dataStore
-
-    /// Built per parent render, so the card empties at midnight even
-    /// though no profile property it reads changed.
-    var day: Date = Calendar.current.startOfDay(for: Date())
-
-    @State private var showOutcomeCheckIn = false
-
-    /// No section header: the card titles itself "Today's check-in".
-    var body: some View {
-        DailyCheckInCard(
-            todayEntry: dataStore.outcome(for: day),
-            onTap: { showOutcomeCheckIn = true }
-        )
-        .dailyCheckInSheet(isPresented: $showOutcomeCheckIn)
-    }
-}
-
 /// Today's check-in sheet, pre-filled with today's entry or else a
-/// check-in from the last couple of days. Shared so Today can open it even when the
-/// user has hidden this section.
+/// check-in from the last couple of days. Today hosts it at screen level,
+/// outside the check-in card, so the card can shrink on save.
 private struct DailyCheckInSheetModifier: ViewModifier {
     @Environment(DataStore.self) private var dataStore
     @Binding var isPresented: Bool

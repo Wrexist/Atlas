@@ -76,6 +76,10 @@ struct FridgeItem: Codable, Hashable, Identifiable, Sendable {
     var id = UUID()
     var productID: UUID
     var count = 1
+    /// What is left of the one opened package, in grams, millilitres or
+    /// pieces as the product's amount reads; nil while every package is
+    /// whole. Kept per item so using some of it never changes the product.
+    var openLeft: Double?
     var place: FridgePlace
     /// Start of the use-by day; nil when it doesn't spoil or nobody knows.
     var expiresOn: Date?

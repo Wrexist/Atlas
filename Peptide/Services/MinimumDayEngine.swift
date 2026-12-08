@@ -84,22 +84,46 @@ enum MinimumDayEngine {
         let status: Status
         /// Nil without a program; then `total` is shown on its own.
         var sinceStart: SinceStart? = nil
+        /// Days that keep this week: five, less one per paused day.
+        var weeklyGoal: Int = MinimumDay.weeklyGoal
 
-        var weekProgress: Double { min(Double(metThisWeek) / Double(MinimumDay.weeklyGoal), 1) }
+        var weekProgress: Double { min(Double(metThisWeek) / Double(weeklyGoal), 1) }
         /// The week's count as shown, capped at the goal: a kept week is a
         /// kept week, not "6 of 5".
-        var shownThisWeek: Int { min(metThisWeek, MinimumDay.weeklyGoal) }
+        var shownThisWeek: Int { min(metThisWeek, weeklyGoal) }
+    }
+
+    /// A paused day is neutral: it leaves the week, so the week asks for
+    /// one day less, never below one. The two free days stay free.
+    static func weeklyGoal(pausedDays: Int) -> Int {
+        max(1, MinimumDay.weeklyGoal - pausedDays)
+    }
+
+    /// Paused days in the calendar week holding `date`, the whole week.
+    static func pausedDays(inWeekOf date: Date, pausedDayKeys: Set<String>, calendar: Calendar) -> Int {
+        guard !pausedDayKeys.isEmpty, let week = calendar.dateInterval(of: .weekOfYear, for: date) else { return 0 }
+        var day = week.start
+        var count = 0
+        while day < week.end {
+            if pausedDayKeys.contains(DayKey.compact(day, calendar: calendar)) { count += 1 }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = calendar.startOfDay(for: next)
+        }
+        return count
     }
 
     /// `metDayKeys` plus today when today is met but not yet recorded.
     /// A day already recorded as met stays met, even when the parts or the
     /// protein target have changed since, so a browsed past day agrees
-    /// with the count that includes it.
+    /// with the count that includes it. A day in `pausedDayKeys` counts
+    /// neither for nor against: it shrinks its week's goal, and a paused
+    /// yesterday isn't a missed one.
     static func summary(
         metDayKeys: Set<String>,
         metToday: Bool,
         now: Date,
         programStart: Date? = nil,
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar
     ) -> Summary {
         let todayKey = DayKey.compact(now, calendar: calendar)
@@ -107,13 +131,20 @@ enum MinimumDayEngine {
         var keys = metDayKeys
         if metToday { keys.insert(todayKey) }
         let thisWeek = metDays(inWeekOf: now, metDayKeys: keys, calendar: calendar)
+        // A paused day that was met anyway counts as met, not also as a
+        // day off the goal.
+        let neutral = pausedDayKeys.subtracting(keys)
         return Summary(
             metThisWeek: thisWeek,
             total: keys.count,
-            status: status(keys: keys, metToday: metToday, thisWeek: thisWeek, now: now, calendar: calendar),
+            status: status(
+                keys: keys, metToday: metToday, thisWeek: thisWeek, now: now,
+                pausedDayKeys: neutral, calendar: calendar
+            ),
             sinceStart: programStart.map {
                 SinceStart(count: metDays(onOrAfter: $0, metDayKeys: keys, calendar: calendar), start: $0)
-            }
+            },
+            weeklyGoal: weeklyGoal(pausedDays: pausedDays(inWeekOf: now, pausedDayKeys: neutral, calendar: calendar))
         )
     }
 
@@ -129,6 +160,7 @@ enum MinimumDayEngine {
         metToday: Bool,
         thisWeek: Int,
         now: Date,
+        pausedDayKeys: Set<String>,
         calendar: Calendar
     ) -> Status {
         if metToday { return .doneToday }
@@ -137,10 +169,12 @@ enum MinimumDayEngine {
            let lastWeekDay = calendar.date(byAdding: .day, value: -7, to: now),
            let lastWeekEnd = calendar.dateInterval(of: .weekOfYear, for: lastWeekDay)?.end,
            let lastWeekSunday = calendar.date(byAdding: .day, value: -1, to: lastWeekEnd),
-           metDays(inWeekOf: lastWeekSunday, metDayKeys: keys, calendar: calendar) < MinimumDay.weeklyGoal {
+           metDays(inWeekOf: lastWeekSunday, metDayKeys: keys, calendar: calendar)
+            < weeklyGoal(pausedDays: pausedDays(inWeekOf: lastWeekSunday, pausedDayKeys: pausedDayKeys, calendar: calendar)) {
             return .newWeek
         }
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return .keepGoing }
-        return keys.contains(DayKey.compact(yesterday, calendar: calendar)) ? .keepGoing : .newDay
+        let yesterdayKey = DayKey.compact(yesterday, calendar: calendar)
+        return keys.contains(yesterdayKey) || pausedDayKeys.contains(yesterdayKey) ? .keepGoing : .newDay
     }
 }

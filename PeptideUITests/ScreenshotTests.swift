@@ -1286,6 +1286,99 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The shopping list mid-trip from `--shopping-list-fixture`: its tile
+    /// on Meals, the aisles in store order, then the basket and "At home
+    /// already" at the bottom, in Swedish dark, English light and at the
+    /// largest accessibility size.
+    func test_captureShoppingList() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--shopping-list-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let tile = app.buttons["shopping-list-tile"].firstMatch
+            XCTAssertTrue(findByScrolling(tile), "Shopping list tile not found")
+            let midline = app.windows.firstMatch.frame.midY
+            drag(by: midline - tile.frame.midY)
+            capture(named: "shopping-\(variant.name)-00-tile")
+            tile.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["shopping-list"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "shopping-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "shopping-\(variant.name)-02-middle")
+            let basket = app.descendants(matching: .any)["shopping-basket"]
+            for _ in 0..<8 where !(basket.exists && basket.isHittable) {
+                app.swipeUp()
+            }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "shopping-\(variant.name)-03-basket")
+            let finish = app.buttons["shopping-finish"].firstMatch
+            if finish.waitForExistence(timeout: 5) {
+                finish.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(named: "shopping-\(variant.name)-04-finish")
+            }
+            app.terminate()
+        }
+    }
+
+    /// The fridge from `--fridge-fixture`: compact rows with their quick
+    /// actions, the past-use-by list with "Throw out all", the "Use some"
+    /// sheet, and the toast after throwing everything out.
+    func test_captureFridge() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--fridge-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let tile = app.buttons["fridge-tile"].firstMatch
+            XCTAssertTrue(findByScrolling(tile), "Fridge tile not found")
+            tile.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "fridge-\(variant.name)-01-top")
+            let throwAll = app.buttons["fridge-throw-out-all"].firstMatch
+            XCTAssertTrue(findByScrolling(throwAll), "Throw out all not found")
+            let midline = app.windows.firstMatch.frame.midY
+            drag(by: midline * 0.6 - throwAll.frame.midY)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "fridge-\(variant.name)-02-expired")
+            let use = app.buttons["fridge-use"].firstMatch
+            if findByScrolling(use) {
+                capture(named: "fridge-\(variant.name)-03-lists")
+                use.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(named: "fridge-\(variant.name)-04-use-sheet")
+                app.swipeDown()
+                Thread.sleep(forTimeInterval: 1)
+                scrollToTop()
+            }
+            if findByScrolling(throwAll) {
+                throwAll.tap()
+                Thread.sleep(forTimeInterval: 1)
+                capture(named: "fridge-\(variant.name)-05-thrown-out")
+            }
+            app.terminate()
+        }
+    }
+
     /// The Meals water row in Swedish, in light mode, and at the largest
     /// accessibility size: no quick-add label may be cut.
     func test_captureMealsWaterRow() {

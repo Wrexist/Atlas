@@ -84,9 +84,16 @@ final class WeeklyPrepStore {
         }
     }
 
-    func toggleBought(_ pantryKey: String, now: Date = .now, calendar: Calendar = .current) {
+    /// Ticks this week's prep ingredients bought, or back to buy, from
+    /// the shopping list.
+    func setBought(_ pantryKeys: Set<String>, _ bought: Bool, now: Date = .now, calendar: Calendar = .current) {
+        guard !pantryKeys.isEmpty else { return }
         update(now: now, calendar: calendar) { plan in
-            if plan.bought.remove(pantryKey) == nil { plan.bought.insert(pantryKey) }
+            if bought {
+                plan.bought.formUnion(pantryKeys)
+            } else {
+                plan.bought.subtract(pantryKeys)
+            }
         }
     }
 

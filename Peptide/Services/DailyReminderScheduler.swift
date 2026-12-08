@@ -40,10 +40,10 @@ enum DailyReminderScheduler {
 
     private static func replacePending(dataStore: DataStore) async {
         let center = UNUserNotificationCenter.current()
-        let stale = await center.pendingNotificationRequests()
-            .map(\.identifier)
-            .filter { $0.hasPrefix(NotificationService.dailyIDPrefix) }
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stale = pending.filter { $0.hasPrefix(NotificationService.dailyIDPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: stale)
+        let others = pending.filter { !$0.hasPrefix(NotificationService.dailyIDPrefix) }
 
         let profile = dataStore.profile
         let calendar = Calendar.current
@@ -51,14 +51,18 @@ enum DailyReminderScheduler {
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         // A supplement taken "with lunch" rings at today's lunch time, and
         // the saved time follows so the list and Today show and sort by it.
-        dataStore.storeResolvedSupplementTimes(SupplementPlanEngine.Times(settings: settings))
-        let supplements = dataStore.profile.supplements
-        let supplementReminders = SupplementEngine.reminderPlan(
-            supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
-            work: profile.workSchedule
+        // On a day work moves lunch it moves with the lunch reminder.
+        let times = SupplementPlanEngine.Times(
+            settings: settings,
+            bedtime: SupplementPlanEngine.bedtime(work: profile.workSchedule, tonight: Date(), calendar: calendar)
         )
-        guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
+        dataStore.storeResolvedSupplementTimes(times)
+        let supplements = dataStore.profile.supplements
+        let hasSupplementReminders = supplements.contains { $0.reminderEnabled && $0.minuteOfDay != nil }
+        let authorised = await isAuthorised
+        guard settings.hasAnyEnabled || hasSupplementReminders, authorised else {
             NotificationService.shared.trackDailyReminders([])
+            IgnoredReminderStore.shared.replanned([], settings: settings, dataStore: dataStore, isAuthorised: authorised)
             return
         }
 
@@ -71,12 +75,17 @@ enum DailyReminderScheduler {
         // Lunch and dinner offer a box only while one is in the fridge;
         // the action itself checks again when tapped.
         let hasBox = !WeeklyPrepStore.shared.freshBoxes(on: Date(), calendar: calendar).isEmpty
+        // Doses and the one-off reminders are counted first; these take
+        // what they leave of the pending budget (see `ReminderBudgetEngine`).
+        var budgetCounts = NotificationService.budgetCounts(others)
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
             now: Date(),
             calendar: calendar,
-            work: profile.workSchedule
+            limit: NotificationService.budgetRoom(for: .daily, pending: budgetCounts),
+            work: profile.workSchedule,
+            heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date())
         ) { kind, day in
             isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
@@ -84,6 +93,20 @@ enum DailyReminderScheduler {
                 calendar: calendar
             )
         }
+        budgetCounts[.daily] = planned.count
+        let supplementReminders = SupplementEngine.reminderPlan(
+            supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
+            limit: NotificationService.budgetRoom(for: .supplement, pending: budgetCounts),
+            work: profile.workSchedule, times: times, fast: FastingStore.shared.active,
+            heldUntil: PauseEngine.heldUntil(.supplement, pause: profile.routinePause, now: Date()),
+            budget: ReminderBudgetPlanner.plan(
+                profile: dataStore.profile, habits: dataStore.activeHabits, entries: profile.habitEntries,
+                settings: settings, calendar: calendar
+            )
+        )
+        budgetCounts[.supplement] = supplementReminders.count
+        // Habits planned before these grew make room until their own pass.
+        NotificationService.shared.evictOverBudget(budgetCounts, among: others)
 
         for reminder in planned {
             // A close that chose "No box" for the reminder's day offers none.
@@ -94,6 +117,7 @@ enum DailyReminderScheduler {
             await add(reminder.id, content: supplementContent(for: reminder.supplements, joining: reminder.joined), trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
+        IgnoredReminderStore.shared.replanned(planned, settings: settings, dataStore: dataStore, isAuthorised: true)
     }
 
     /// Clears delivered reminders that no longer ask for anything, so
@@ -131,13 +155,16 @@ enum DailyReminderScheduler {
     }
 
     /// The meal and weigh-in reminders that are on: supplement and habit
-    /// reminders close to one ring with it (see `ReminderMergeEngine`).
+    /// reminders close to one ring with it (see `ReminderMergeEngine`),
+    /// a supplement wherever work moves it on a day.
     /// The workout reminder isn't one, as it skips rest days.
     nonisolated static func mergeAnchors(_ settings: DailyReminderSettings) -> [ReminderMergeEngine.Anchor] {
         [DailyReminderKind.weighIn, .breakfast, .lunch, .dinner].compactMap { kind in
             let slot = settings.slot(kind)
             guard slot.isEnabled else { return nil }
-            return ReminderMergeEngine.Anchor(minute: slot.hour * 60 + slot.minute, thread: NotificationService.dailyIDPrefix + kind.rawValue)
+            return ReminderMergeEngine.Anchor(
+                minute: slot.hour * 60 + slot.minute, thread: NotificationService.dailyIDPrefix + kind.rawValue, kind: kind
+            )
         }
     }
 

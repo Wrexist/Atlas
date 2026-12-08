@@ -19,6 +19,7 @@ struct HomeView: View {
     /// tap, so the rotation and boxes aren't re-read on every render.
     @State private var closeDayPrompt: CloseDayPrompt?
     @State private var showProgramStart = false
+    @State private var milestoneReview: MilestoneReviewSheet.Prompt?
     @State private var showWorkHours = false
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
@@ -114,6 +115,8 @@ struct HomeView: View {
     /// on any `DataStore` mutation. `refreshDerived()` computes them once per
     /// `dataStore.revision` change instead.
     @State private var derived = DerivedToday()
+    /// Finished sections the user opened again today.
+    @State private var doneExpansion = TodayDoneEngine.Expansion()
     /// Day Today is showing, as an offset from today (0 = today) — the
     /// model `MealDaySwitcher` speaks, so the screen still means "today"
     /// after midnight and never reaches into the future.
@@ -258,6 +261,7 @@ struct HomeView: View {
             activeHabits: dataStore.activeHabits,
             entries: dataStore.profile.habitEntries,
             frozenDayKeys: dataStore.profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys,
             on: day
         )
         let weekSessions = finishedWorkoutSessionsThisWeek()
@@ -478,6 +482,11 @@ struct HomeView: View {
                 }
                 .transition(.opacity)
             }
+            if dayOffset == 0, let ignored = IgnoredReminderStore.shared.suggestion {
+                IgnoredReminderRow(suggestion: ignored)
+                    .id(ignored.id)
+                    .transition(.opacity)
+            }
             TodayDayRow(offset: $dayOffset)
             if let pastDayTitle {
                 PastDayBanner(dayTitle: pastDayTitle, onBackToToday: backToToday)
@@ -504,6 +513,10 @@ struct HomeView: View {
             ProgramStartSheet()
                 .environment(dataStore)
         }
+        .sheet(item: $milestoneReview) { prompt in
+            MilestoneReviewSheet(day: prompt.day) { milestoneReview = nil }
+                .environment(dataStore)
+        }
         .sheet(isPresented: $showWorkHours) {
             NavigationStack { WorkScheduleView() }
                 .environment(dataStore)
@@ -514,8 +527,13 @@ struct HomeView: View {
         }
 
         if let nowInput = derived.now {
-            NowCard(input: nowInput, onAction: handleNowAction)
-                .sectionAppear(index: 1)
+            NowCard(
+                input: nowInput,
+                onAction: handleNowAction,
+                pause: dataStore.activePause,
+                onEndPause: { dataStore.endPause() }
+            )
+            .sectionAppear(index: 1)
         }
     }
 
@@ -790,10 +808,18 @@ struct HomeView: View {
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
                 checkCompletionPrompt()
-                Task { await dataStore.learnWorkHabits() }
+                Task {
+                    await dataStore.learnWorkHabits()
+                    await WorkoutSessionService.shared.refreshReadiness()
+                }
             }
             // The work hours follow the user's sleep, meals and workouts.
-            .task { await dataStore.learnWorkHabits() }
+            // Readiness is read here too, so the Now card's lighter day
+            // knows about low recovery before any workout starts.
+            .task {
+                await dataStore.learnWorkHabits()
+                await WorkoutSessionService.shared.refreshReadiness()
+            }
             .onChange(of: appState.todayRequest) { dayOffset = 0 }
             .closesSheetsForRouting(isPresenting: isPresentingSheet, close: closeSheets)
             // Neither notification promises main-thread delivery.
@@ -816,6 +842,8 @@ struct HomeView: View {
             // Posted on the main actor once Health samples land.
             .onReceive(NotificationCenter.default.publisher(for: .healthSamplesDidChange)) { _ in
                 refreshForCurrentTime()
+                // New HRV or overnight vitals can change today's lighter day.
+                Task { await WorkoutSessionService.shared.refreshReadiness() }
             }
             // The coaching copy reads recovery + sleep off the hero snapshot,
             // so it has to re-pick when that lands (it arrives async, after
@@ -1047,10 +1075,12 @@ struct HomeView: View {
     @ViewBuilder
     private func habitsSection(appearIndex: Int) -> some View {
         if isViewingToday || !dataStore.activeHabits.isEmpty {
-            TodayHabitsHero(snapshot: derived.habits, day: isViewingToday ? nil : selectedDay,
-                            lastHabitTap: $lastHabitTap)
-                .sectionAppear(index: appearIndex)
-                .id(TodaySection.habits)
+            collapsible(.habits) {
+                TodayHabitsHero(snapshot: derived.habits, day: isViewingToday ? nil : selectedDay,
+                                lastHabitTap: $lastHabitTap)
+            }
+            .sectionAppear(index: appearIndex)
+            .id(TodaySection.habits)
         }
     }
 
@@ -1060,15 +1090,17 @@ struct HomeView: View {
     @ViewBuilder
     private func checklistSection(appearIndex: Int) -> some View {
         if let checklist = shownChecklist {
-            TodayChecklistCard(
-                state: checklist,
-                unit: dataStore.profile.bodyMetrics.unit,
-                onAction: checklistAction,
-                dayTitle: pastDayTitle,
-                supplements: derived.supplements,
-                onToggleSupplement: supplementToggle,
-                onManageSupplements: supplementManager
-            )
+            collapsible(.checklist) {
+                TodayChecklistCard(
+                    state: checklist,
+                    unit: dataStore.profile.bodyMetrics.unit,
+                    onAction: checklistAction,
+                    dayTitle: pastDayTitle,
+                    supplements: derived.supplements,
+                    onToggleSupplement: supplementToggle,
+                    onManageSupplements: supplementManager
+                )
+            }
             .sectionAppear(index: appearIndex)
         }
     }
@@ -1081,6 +1113,38 @@ struct HomeView: View {
         if rendersAnchor(.movement) { checklist.coveredElsewhere.insert(.training) }
         if rendersAnchor(.steps) { checklist.coveredElsewhere.insert(.steps) }
         return checklist
+    }
+
+    /// `content` as one quiet row once `section` is done for today, and
+    /// in full again after a tap.
+    private func collapsible<Content: View>(
+        _ section: TodaySection,
+        @ViewBuilder content: () -> Content
+    ) -> DoneCollapsible<Content> {
+        DoneCollapsible(
+            done: isViewingToday ? TodayDoneEngine.done(section, in: doneInput) : nil,
+            isExpanded: Binding(
+                get: { doneExpansion.isExpanded(section, now: Date(), calendar: .current) },
+                set: { if $0 { doneExpansion.expand(section, now: Date(), calendar: .current) } }
+            ),
+            content: content
+        )
+    }
+
+    private var doneInput: TodayDoneEngine.Input {
+        TodayDoneEngine.Input(
+            checkIn: dataStore.outcome(),
+            sessions: derived.workoutSummary.count,
+            trainingMinutes: derived.workoutSummary.minutes,
+            trainedInHealth: dataStore.trainedInHealth(on: Date()),
+            steps: derived.checklist?.steps,
+            stepGoal: derived.checklist?.stepGoal ?? 0,
+            checklist: shownChecklist,
+            supplementsTaken: derived.supplements.filter(\.isTaken).count,
+            supplementsTotal: derived.supplements.count,
+            habitsDue: derived.habits.dueCount,
+            habitsDone: derived.habits.doneCount
+        )
     }
 
     /// The ONE place doses appear on Today — the overview card and the
@@ -1127,20 +1191,27 @@ struct HomeView: View {
         }
     }
 
+    /// The check-in sheet hangs off the screen (`showCheckIn`), not the
+    /// card: saving collapses the card, which would tear down a sheet
+    /// the card hosted mid-dismiss.
     private var wellnessSection: some View {
-        HomeWellnessSection()
+        collapsible(.wellness) {
+            DailyCheckInCard(todayEntry: dataStore.outcome(), onTap: { showCheckIn = true })
+        }
             .id(TodaySection.wellness)
             .scrollReveal()
     }
 
     private var movementSection: some View {
-        HomeMovementSection(
-            summary: derived.workoutSummary,
-            isTrainingDay: derived.checklist?.isTrainingDay ?? true,
-            isPastDay: !isViewingToday
-        )
-            .id(TodaySection.movement)
-            .scrollReveal()
+        collapsible(.movement) {
+            HomeMovementSection(
+                summary: derived.workoutSummary,
+                isTrainingDay: derived.checklist?.isTrainingDay ?? true,
+                isPastDay: !isViewingToday
+            )
+        }
+        .id(TodaySection.movement)
+        .scrollReveal()
     }
 
     /// The shown day's steps against the goal. Hidden without Health
@@ -1148,8 +1219,10 @@ struct HomeView: View {
     @ViewBuilder
     private var stepsSection: some View {
         if let checklist = derived.checklist, let steps = checklist.steps {
-            TodayStepsCard(steps: steps, goal: checklist.stepGoal, isPastDay: !isViewingToday)
-                .scrollReveal()
+            collapsible(.steps) {
+                TodayStepsCard(steps: steps, goal: checklist.stepGoal, isPastDay: !isViewingToday)
+            }
+            .scrollReveal()
         }
     }
 
@@ -1363,6 +1436,7 @@ struct HomeView: View {
     /// opens the same content where it lives instead.
     private func show(_ section: TodaySection, proxy: ScrollViewProxy) {
         if rendersAnchor(section) {
+            doneExpansion.expand(section, now: Date(), calendar: .current)
             scroll(to: section, proxy: proxy)
             return
         }
@@ -1593,6 +1667,8 @@ struct HomeView: View {
         case .deloadAhead:
             // Train carries the same heads-up with the week card.
             appState.selectedTab = .train
+        case .milestone(let day):
+            milestoneReview = MilestoneReviewSheet.Prompt(day: day)
         }
     }
 
@@ -1801,7 +1877,10 @@ struct HomeView: View {
             nextDoseAbbreviation: next?.peptide.abbreviation,
             nextDoseTimeDisplay: nextTimeDisplay,
             hourOfDay: Calendar.current.component(.hour, from: Date()),
-            memberDays: memberDays
+            memberDays: memberDays,
+            // The same training day and lighter day the Now card plans from.
+            isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
     }
 

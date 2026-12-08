@@ -106,14 +106,14 @@ struct TodayOverviewCard: View {
         return StatTile(
             label: "Minimum day",
             // Capped at the goal: a kept week is a kept week, not "7/5".
-            value: minimum.metThisWeek > 0 ? "\(minimum.shownThisWeek)/\(MinimumDay.weeklyGoal)" : "—",
+            value: minimum.metThisWeek > 0 ? "\(minimum.shownThisWeek)/\(minimum.weeklyGoal)" : "—",
             icon: "checkmark.circle",
             tint: AppColor.accentPrimary,
             footnote: minimumFootnote,
             progress: minimum.weekProgress,
             layout: snapshot.calorieTarget == nil ? .stacked : .wide,
             accessibilityLabel: minimum.metThisWeek > 0
-                ? String(localized: "Minimum day, \(minimum.shownThisWeek) of \(MinimumDay.weeklyGoal) days this week. \(minimumFootnote)")
+                ? String(localized: "Minimum day, \(minimum.shownThisWeek) of \(minimum.weeklyGoal) days this week. \(minimumFootnote)")
                 : String(localized: "Minimum day. \(minimumFootnote)")
         )
     }

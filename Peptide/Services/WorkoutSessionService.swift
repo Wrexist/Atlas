@@ -68,6 +68,9 @@ final class WorkoutSessionService {
     /// Today's readiness from Health, read when a workout starts. Normal
     /// until then, and whenever Health has nothing to say.
     private(set) var readiness = ReadinessEngine.Assessment.unknown
+    /// Why today is a lighter day, readiness included: the same answer the
+    /// Now card and the session builder read. Re-read with readiness.
+    private(set) var lighterDay: LighterDayEngine.Reason?
     /// The last readiness read from real Health data. Saved so a relaunch
     /// in the background — where the locked device answers every Health
     /// read with nothing — keeps today's low-recovery adjustment.
@@ -132,6 +135,12 @@ final class WorkoutSessionService {
         // The restored workout's sets already carry this adjustment, so it is
         // set directly rather than through a reseed.
         readiness = ReadinessEngine.retained(fresh: .unknown, last: lastReadiness, now: Date(), calendar: .current)
+        // DataStore isn't ready yet, so the lighter day can't be read. A
+        // restored workout keeps the one its sets were lowered for; the next
+        // readiness refresh (Today, or the restore below) reads it properly.
+        lighterDay = activeSession?.adjustment == .lowRecovery
+            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, energy: nil, readiness: readiness) ?? .lowRecovery
+            : nil
         // A background relaunch on a locked device couldn't read Health.
         NotificationCenter.default.addObserver(
             forName: UIApplication.protectedDataDidBecomeAvailableNotification,
@@ -199,6 +208,9 @@ final class WorkoutSessionService {
         cancelFinishAttempt()
         invalidatePreviousSetCache()
         deload = dueDeload(now: now, sessionID: nil)
+        // Today's shift, sleep and check-in, in case the last read was
+        // yesterday's; the readiness refresh after the start re-reads Health.
+        lighterDay = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: readiness, now: now) }
         // Seed from the routine before the session exists, so the weight
         // lookup below still sees the *previous* workout as the newest one.
         let exercises: [WorkoutExerciseEntry] = routine.map { routine in
@@ -996,10 +1008,12 @@ final class WorkoutSessionService {
     }
 
     /// What today's suggestions would be lowered for. A due deload outranks
-    /// low recovery, being the lighter of the two.
+    /// a lighter day, being the lighter of the two. A lighter day covers low
+    /// readiness too, so the loads drop on the same days the Now card and
+    /// the session builder go short, and not when "Adapt to recovery" is off.
     var proposedAdjustment: ProgressionEngine.Adjustment? {
         if deload != nil { return .deload }
-        return readiness.level == .low ? .lowRecovery : nil
+        return lighterDay != nil ? .lowRecovery : nil
     }
 
     /// The adjustment the active workout's suggestions carry, after the
@@ -1042,7 +1056,11 @@ final class WorkoutSessionService {
         }
         // Health refuses reads while the device is locked; the
         // protected-data observer re-runs this once it unlocks.
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        // The shift and check-in parts still re-read meanwhile.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            setReadiness(readiness)
+            return
+        }
         let fresh = await Self.todaysReadiness()
         let now = Date()
         if fresh.reason != .noData {
@@ -1051,10 +1069,16 @@ final class WorkoutSessionService {
         setReadiness(ReadinessEngine.retained(fresh: fresh, last: lastReadiness, now: now, calendar: .current))
     }
 
+    /// Re-reads the lighter day too: the check-in's energy or last night's
+    /// sleep may have changed even when readiness didn't. A workout reads
+    /// the day it started on, so one running past midnight keeps its loads.
     private func setReadiness(_ assessment: ReadinessEngine.Assessment) {
-        guard assessment != readiness else { return }
+        let day = activeSession?.startedAt ?? Date()
+        let lighter = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: assessment, now: day) }
+        guard assessment != readiness || lighter != lighterDay else { return }
         let before = activeAdjustment
         readiness = assessment
+        lighterDay = lighter
         reseedUntouchedSets(from: before)
     }
 

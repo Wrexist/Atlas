@@ -1,0 +1,199 @@
+import SwiftUI
+
+/// Pause for sickness, travel or time off, turned on by the user, never
+/// guessed. Meal, weigh-in, workout, habit, supplement, fridge, prep box
+/// and Sunday reminders hold until the day picked; dose reminders keep
+/// ringing. Opened from Settings → Reminders and the evening close.
+struct RoutinePauseSheet: View {
+    @Environment(DataStore.self) private var dataStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason: RoutinePause.Reason = .sick
+    @State private var days = PauseEngine.defaultDays
+    @State private var untilTurnedOn = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                header
+                if let pause = dataStore.activePause {
+                    runningCard(pause)
+                } else {
+                    reasonSection
+                    lengthSection
+                }
+            }
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.top, Spacing.xxl)
+            .padding(.bottom, Spacing.lg)
+        }
+        .pinnedFooter(fadeHeight: Spacing.md) {
+            footerButton
+                .padding(.horizontal, Spacing.screenPadding)
+                .padding(.top, Spacing.lg)
+                .padding(.bottom, Spacing.md)
+        }
+        .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Pause")
+                .font(AppFont.title3)
+                .foregroundStyle(AppColor.textPrimary)
+            Text("Sick, away or off? Reminders rest, and paused days count neither for nor against your minimum day or streaks. Dose reminders keep ringing.")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var reasonSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Why")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Spacing.chipSpacing) {
+                ForEach(RoutinePause.Reason.allCases, id: \.self) { option in
+                    GlassChip(option.title, icon: option.systemImage, isSelected: reason == option) {
+                        reason = option
+                    }
+                }
+            }
+        }
+    }
+
+    private var lengthSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            StepperRow(
+                stepper: LiquidGlassStepper(
+                    label: "Pause length",
+                    value: $days,
+                    range: 1...PauseEngine.maxDays,
+                    formatter: { $0 == 1 ? String(localized: "1 day") : String(localized: "\($0) days") },
+                    width: 88
+                )
+            ) {
+                Text("For")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            .disabled(untilTurnedOn)
+            .opacity(untilTurnedOn ? 0.4 : 1)
+            GlassChip("Until I turn it back on", isSelected: untilTurnedOn) {
+                untilTurnedOn.toggle()
+            }
+            Text("Reminders come back \(Self.dayLabel(returnDay)) by themselves.")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func runningCard(_ pause: RoutinePause) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Label {
+                Text("Paused until \(Self.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+            } icon: {
+                Image(systemName: pause.reason.systemImage)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            .font(AppFont.headline)
+            .foregroundStyle(AppColor.textPrimary)
+            Text("Reminders come back by themselves that morning. Dose reminders keep ringing.")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Spacing.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var footerButton: some View {
+        if dataStore.activePause != nil {
+            PrimaryCTAButton(title: "End pause", icon: "play.fill") {
+                Haptics.success()
+                dataStore.endPause()
+                dismiss()
+            }
+            .accessibilityIdentifier("pause-end")
+        } else {
+            PrimaryCTAButton(title: "Pause reminders", icon: "pause.fill") {
+                Haptics.success()
+                dataStore.startPause(reason, days: chosenDays)
+                dismiss()
+            }
+            .accessibilityIdentifier("pause-start")
+        }
+    }
+
+    /// "Until I turn it back on" still ends by itself after the longest
+    /// pause, so a forgotten pause can't mute reminders for good.
+    private var chosenDays: Int { untilTurnedOn ? PauseEngine.maxDays : days }
+
+    private var returnDay: Date {
+        let today = Calendar.current.startOfDay(for: Date())
+        return Calendar.current.date(byAdding: .day, value: chosenDays, to: today) ?? today
+    }
+
+    /// "Thu 10 Dec".
+    static func dayLabel(_ day: Date) -> String {
+        day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+}
+
+extension RoutinePause.Reason {
+    var title: LocalizedStringKey {
+        switch self {
+        case .sick: "Sick"
+        case .travel: "Travel"
+        case .timeOff: "Time off"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .sick: "bed.double.fill"
+        case .travel: "airplane"
+        case .timeOff: "sun.max.fill"
+        }
+    }
+}
+
+/// "Paused until Thu 10 Dec · End": one calm line while a pause runs, on
+/// Today's Now card and in Settings. The whole line ends the pause.
+struct PauseStatusLine: View {
+    let pause: RoutinePause
+    let onEnd: () -> Void
+
+    var body: some View {
+        Button(action: onEnd) {
+            HStack(spacing: Spacing.sm) {
+                Image(systemName: "pause.circle")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .accessibilityHidden(true)
+                Text("Paused until \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+                Text(verbatim: "·")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+                Text("End")
+                    .font(AppFont.subheadline.weight(.semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Turns your reminders back on now"))
+        .accessibilityIdentifier("pause-status-line")
+    }
+}
