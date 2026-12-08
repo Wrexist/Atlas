@@ -3621,7 +3621,7 @@ final class DataStore {
         // the last snapshot lets the Watch age it out via `measuredAt`
         // instead of losing today's Recovery to an unreadable store.
         guard UIApplication.shared.isProtectedDataAvailable else { return }
-        let vitals = await Self.buildWatchVitals(sleepTargetHours: RecoveryScoreEngine.defaultSleepTargetHours)
+        let vitals = await Self.buildWatchVitals(sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(profile.workSchedule))
         guard profile.healthConnected, let vitals else { return }
         watchVitals = vitals
         updateWatchData()

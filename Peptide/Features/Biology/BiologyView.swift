@@ -224,7 +224,9 @@ struct BiologyView: View {
             // The screenshot simulator has no Apple Watch nights, so the
             // demo shows a believable fortnight instead of no card.
             let isDemo = ScreenshotMode.shared.isEnabled
-            let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load()
+            let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load(
+                targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+            )
             let vitals = isDemo ? NightlyVitalsSection.demoSummary : await HealthKitService.shared.nightlyVitals()
             let light = isDemo ? SleepInsightsSection.demoDaylight : await SleepInsightsSection.loadDaylight()
             let metrics = dataStore.profile.bodyMetrics
