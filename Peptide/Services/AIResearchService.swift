@@ -473,6 +473,7 @@ final class AIResearchService: Sendable {
         "• Read the summary below, say plainly how the week went against their targets, and suggest one or two concrete, food-based changes.",
         "• Keep guidance general. Don't diagnose, don't prescribe diets for medical conditions, and point to a registered dietitian or clinician for anything medical.",
         "• If the summary is thin (few logged days), say so and encourage consistent logging before drawing conclusions.",
+        "• When they ask what to eat or cook, start from what is listed at home, \"Use first\" items before anything else, and name what they would still need to buy.",
     ]
 
     /// Biology mode, opened from the Biology tab with the Biological Age
