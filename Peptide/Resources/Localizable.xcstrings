@@ -369,6 +369,24 @@
             "state": "translated",
             "value": "%lld st"
           }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pc"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pcs"
+                }
+              }
+            }
+          }
         }
       }
     },

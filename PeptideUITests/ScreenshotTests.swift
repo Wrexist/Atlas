@@ -1316,8 +1316,10 @@ final class ScreenshotTests: XCTestCase {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1)
             capture(named: "shopping-\(variant.name)-02-middle")
-            app.swipeUp()
-            app.swipeUp()
+            let basket = app.descendants(matching: .any)["shopping-basket"]
+            for _ in 0..<8 where !(basket.exists && basket.isHittable) {
+                app.swipeUp()
+            }
             Thread.sleep(forTimeInterval: 1)
             capture(named: "shopping-\(variant.name)-03-basket")
             app.terminate()

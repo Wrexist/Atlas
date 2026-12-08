@@ -141,7 +141,7 @@ enum ShoppingListEngine {
             "chickpea", "potatismos",
         ]),
         (.cansAndSpices, [
-            "konserv", "canned", "krossade tomater", "passata", "tomatpuré", "buljong", "fond", "stock", "krydd",
+            "konserv", "canned", "tinned", "krossade tomater", "chopped tomatoes", "crushed tomatoes", "passata", "tomatpuré", "buljong", "fond", "stock", "krydd",
             "spice", "salt", "peppar", "olja", "oil", "vinäger", "vinegar", "soja", "soy sauce", "sås", "sauce",
             "ketchup", "senap", "mustard", "majonnäs", "mayo", "kokosmjölk", "coconut milk", "curry",
             "paprikapulver", "kanel", "cinnamon", "oregano", "timjan", "thyme", "tacokrydda", "oliver", "olive",

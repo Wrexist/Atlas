@@ -104,10 +104,7 @@ struct ShoppingListView: View {
     private func aisleCard(_ group: ShoppingListEngine.AisleGroup) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(spacing: Spacing.sm) {
-                Label(group.aisle.title, systemImage: group.aisle.icon)
-                    .font(AppFont.eyebrow)
-                    .textCase(.uppercase)
-                    .foregroundStyle(AppColor.accentLight)
+                CardEyebrow(title: Text(group.aisle.title), icon: group.aisle.icon, tint: AppColor.accentLight)
                 Spacer(minLength: Spacing.sm)
                 Text("\(group.rows.count)")
                     .font(AppFont.chipText)
@@ -149,15 +146,12 @@ struct ShoppingListView: View {
                 Haptics.selection()
             } label: {
                 HStack(spacing: Spacing.sm) {
-                    Label("At home already", systemImage: "house.fill")
-                        .font(AppFont.eyebrow)
-                        .textCase(.uppercase)
-                        .foregroundStyle(AppColor.textSecondary)
+                    CardEyebrow(title: Text("At home already"), icon: "house.fill", tint: AppColor.textSecondary)
+                    Spacer(minLength: Spacing.sm)
                     Text("\(rows.count)")
                         .font(AppFont.chipText)
                         .monospacedDigit()
                         .foregroundStyle(AppColor.textTertiary)
-                    Spacer(minLength: Spacing.sm)
                     Image(systemName: "chevron.down")
                         .font(AppFont.scaled(13, weight: .semibold))
                         .foregroundStyle(AppColor.textTertiary)
@@ -179,7 +173,8 @@ struct ShoppingListView: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(Spacing.cardPadding)
+        .padding(.horizontal, Spacing.cardPadding)
+        .padding(.vertical, showsAtHome ? Spacing.cardPadding : Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
     }
@@ -189,10 +184,7 @@ struct ShoppingListView: View {
     private func basketCard(_ rows: [ShoppingListEngine.Row]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(spacing: Spacing.sm) {
-                Label("In the basket", systemImage: "basket.fill")
-                    .font(AppFont.eyebrow)
-                    .textCase(.uppercase)
-                    .foregroundStyle(AppColor.success)
+                CardEyebrow(title: Text("In the basket"), icon: "basket.fill", tint: AppColor.success)
                 Spacer(minLength: Spacing.sm)
                 Text("\(rows.count)")
                     .font(AppFont.chipText)
@@ -202,6 +194,7 @@ struct ShoppingListView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("shopping-basket")
             VStack(spacing: Spacing.xs) {
                 ForEach(rows) { row in
                     ShoppingItemRow(row: row, sources: [], style: .inBasket) { toggle(row) }
@@ -227,11 +220,10 @@ struct ShoppingListView: View {
     // MARK: - Bottom bar
 
     private func bottomBar(_ layout: ShoppingListEngine.Layout) -> some View {
-        let stacks = typeSize.isAccessibilitySize
-        let barLayout = stacks
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: Spacing.sm))
-        return barLayout {
+        // At accessibility sizes Finish shrinks to its glyph so the bar
+        // stays one line and the list keeps the screen.
+        let compact = typeSize.isAccessibilitySize
+        return HStack(spacing: Spacing.sm) {
             GlassTextField(
                 placeholder: "Add, e.g. 2 dl cream",
                 text: $newItem,
@@ -252,14 +244,22 @@ struct ShoppingListView: View {
                 .accessibilityLabel("Add to list")
                 .transition(.scale.combined(with: .opacity))
             } else if !layout.inBasket.isEmpty {
-                GlassButton(title: "Finish", icon: "checkmark", style: .primary, isFullWidth: stacks, action: finishTrip)
-                    .accessibilityHint(Text("Empties the basket. What's still to buy stays."))
-                    .transition(.scale.combined(with: .opacity))
+                Group {
+                    if compact {
+                        GlassIconButton(icon: "checkmark", accessibilityLabel: "Finish", tinted: true, action: finishTrip)
+                    } else {
+                        GlassButton(title: "Finish", icon: "checkmark", style: .primary, action: finishTrip)
+                    }
+                }
+                .accessibilityHint(Text("Empties the basket. What's still to buy stays."))
+                .transition(.scale.combined(with: .opacity))
             }
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.sm)
-        .background { GlassBarBackground() }
+        // Without the tab bar the bar sits on the home indicator's inset;
+        // its glass has to reach the screen edge or rows show beneath it.
+        .background { GlassBarBackground().ignoresSafeArea(edges: .bottom) }
         .overlay(alignment: .top) {
             Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
         }
@@ -408,6 +408,7 @@ private struct ShoppingTripHeader: View {
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.accentLight)
                     .contentTransition(.symbolEffect(.replace))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .tiltParallax(depth: 3)
             .accessibilityHidden(true)
@@ -434,6 +435,28 @@ private struct ShoppingTripHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A card's label: the icon sits in a fixed column so every title starts
+/// at the same x, whatever the glyph's width.
+private struct CardEyebrow: View {
+    let title: Text
+    let icon: String
+    let tint: Color
+
+    @ScaledMetric(relativeTo: .footnote) private var iconWidth: CGFloat = 20
+
+    var body: some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: icon)
+                .frame(width: iconWidth)
+                .accessibilityHidden(true)
+            title
+                .textCase(.uppercase)
+        }
+        .font(AppFont.eyebrow)
+        .foregroundStyle(tint)
     }
 }
 

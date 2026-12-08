@@ -282,9 +282,16 @@ private struct PlanningToolTile: View {
 /// to buy and a raised ring for how far into the trip.
 private struct ShoppingListTile: View {
     let layout: ShoppingListEngine.Layout
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Spacing.md) {
+        // At accessibility sizes the icon goes above the words and the ring
+        // steps aside, so the title isn't hyphenated into a narrow column.
+        let stacks = typeSize.isAccessibilitySize
+        let tileLayout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        tileLayout {
             IconTile("cart.fill", size: 40)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text("Shopping list")
@@ -301,11 +308,13 @@ private struct ShoppingListTile: View {
                 }
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
-                .lineLimit(2)
+                .lineLimit(stacks ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: Spacing.sm)
-            if !layout.isEmpty {
+            if !stacks {
+                Spacer(minLength: Spacing.sm)
+            }
+            if !layout.isEmpty && !stacks {
                 MetricRing(
                     progress: layout.progress,
                     diameter: 32,
@@ -315,10 +324,12 @@ private struct ShoppingListTile: View {
                 ) { EmptyView() }
                 .accessibilityHidden(true)
             }
-            Image(systemName: "chevron.right")
-                .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(AppColor.textTertiary)
-                .accessibilityHidden(true)
+            if !stacks {
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)

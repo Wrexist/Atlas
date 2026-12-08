@@ -69,6 +69,8 @@ final class ShoppingListEngineTests: XCTestCase {
             "Fryst lax": .frozen,
             "Ice cream": .frozen,
             "Present": .other,
+            "Chopped tomatoes": .cansAndSpices,
+            "Tomatoes": .produce,
         ]
         for (name, aisle) in expected {
             XCTAssertEqual(Engine.aisle(for: name), aisle, name)
