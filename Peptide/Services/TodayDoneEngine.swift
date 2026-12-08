@@ -24,6 +24,8 @@ enum TodayDoneEngine {
         var checkIn: OutcomeEntry?
         var sessions = 0
         var trainingMinutes = 0
+        /// A gym workout only Health has (Watch, another app).
+        var trainedInHealth = false
         /// Nil without Health step data.
         var steps: Double?
         var stepGoal = 0
@@ -53,10 +55,10 @@ enum TodayDoneEngine {
         input.checkIn.map { .checkIn(energy: $0.energy, mood: $0.mood) }
     }
 
-    /// A finished session. A rest day isn't shrunk: the card is what
-    /// says the rest is planned.
+    /// A finished session, in Atlas or only in Health. A rest day isn't
+    /// shrunk: the card is what says the rest is planned.
     private static func training(_ input: Input) -> Done? {
-        guard input.sessions > 0 else { return nil }
+        guard input.sessions > 0 || input.trainedInHealth else { return nil }
         return .training(sessions: input.sessions, minutes: input.trainingMinutes)
     }
 

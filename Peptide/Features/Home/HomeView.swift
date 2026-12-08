@@ -1115,6 +1115,7 @@ struct HomeView: View {
             checkIn: dataStore.outcome(),
             sessions: derived.workoutSummary.count,
             trainingMinutes: derived.workoutSummary.minutes,
+            trainedInHealth: dataStore.trainedInHealth(on: Date()),
             steps: derived.checklist?.steps,
             stepGoal: derived.checklist?.stepGoal ?? 0,
             checklist: shownChecklist,

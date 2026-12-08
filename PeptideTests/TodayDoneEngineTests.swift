@@ -52,6 +52,13 @@ final class TodayDoneEngineTests: XCTestCase {
         XCTAssertNil(done(.movement, .init(sessions: 0, trainingMinutes: 0)))
     }
 
+    func test_training_healthOnlyWorkout_isDone() {
+        XCTAssertEqual(
+            done(.movement, .init(sessions: 0, trainingMinutes: 0, trainedInHealth: true)),
+            .training(sessions: 0, minutes: 0)
+        )
+    }
+
     // MARK: - Steps
 
     func test_steps_goalReached_isDone() {
