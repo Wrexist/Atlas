@@ -19,6 +19,7 @@ struct HomeView: View {
     /// tap, so the rotation and boxes aren't re-read on every render.
     @State private var closeDayPrompt: CloseDayPrompt?
     @State private var showProgramStart = false
+    @State private var milestoneReview: MilestoneReviewSheet.Prompt?
     @State private var showWorkHours = false
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
@@ -502,6 +503,10 @@ struct HomeView: View {
         .sheet(item: $closeDayPrompt) { $0.sheet }
         .sheet(isPresented: $showProgramStart) {
             ProgramStartSheet()
+                .environment(dataStore)
+        }
+        .sheet(item: $milestoneReview) { prompt in
+            MilestoneReviewSheet(day: prompt.day) { milestoneReview = nil }
                 .environment(dataStore)
         }
         .sheet(isPresented: $showWorkHours) {
@@ -1593,6 +1598,8 @@ struct HomeView: View {
         case .deloadAhead:
             // Train carries the same heads-up with the week card.
             appState.selectedTab = .train
+        case .milestone(let day):
+            milestoneReview = MilestoneReviewSheet.Prompt(day: day)
         }
     }
 

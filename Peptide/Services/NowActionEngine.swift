@@ -35,6 +35,9 @@ enum NowActionEngine {
         /// week given. Shown on this week's last training day, so the
         /// lighter week doesn't first appear mid-workout on Monday.
         case deloadAhead(week: Int)
+        /// The training period's milestone review ("Day 28: see how it
+        /// went"), the program day given. Due from the morning.
+        case milestone(day: Int)
 
         /// Breaks ties between actions at the same minute.
         fileprivate var rank: Int {
@@ -52,6 +55,7 @@ enum NowActionEngine {
             case .closeDay:      10
             case .bedtime:       11
             case .deloadAhead:   12
+            case .milestone:     13
             }
         }
     }
@@ -129,6 +133,9 @@ enum NowActionEngine {
         /// Next week's planned deload week, set only on this week's last
         /// training day.
         var deloadAheadWeek: Int?
+        /// The milestone review open today, by program day; nil on other
+        /// days, once done, or once put off today.
+        var milestoneDay: Int?
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -259,6 +266,13 @@ enum NowActionEngine {
         // A heads-up, never due: it waits behind the workout, trained or not.
         if let week = input.deloadAheadWeek {
             add(.deloadAhead(week: week), planned: nil, dueFrom: .max, sortMinute: input.workoutMinute)
+        }
+
+        // A minute's look back, due once the morning starts. It waits
+        // behind everything else that is due, so it never holds the row
+        // over a meal, a dose or the workout.
+        if let day = input.milestoneDay, now >= input.weighInMinute {
+            add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: .max)
         }
 
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart {
