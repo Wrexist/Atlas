@@ -404,6 +404,34 @@ enum ShoppingListEngine {
         return result
     }
 
+    // MARK: - Into the fridge
+
+    /// Where a bought row is kept at home: the freezer for frozen food,
+    /// the fridge for fresh and chilled, the cupboard for dry goods. Nil
+    /// for what the fridge screen doesn't track (household, supplements).
+    static func homePlace(for aisle: Aisle) -> FridgePlace? {
+        switch aisle {
+        case .frozen: .freezer
+        case .produce, .meat, .fish, .dairy, .chilled: .fridge
+        case .bakery, .dryGoods, .cansAndSpices, .breakfastAndBaking, .snacks, .drinks: .pantry
+        case .health, .household, .other: nil
+        }
+    }
+
+    /// The use-by day of a row going in today: how long the same product
+    /// kept last time in that place, else the fridge's default for its
+    /// kind. Nil for the cupboard and anything unknown.
+    static func useBy(
+        _ row: Row,
+        place: FridgePlace,
+        saved: FridgeProduct?,
+        now: Date,
+        calendar: Calendar
+    ) -> Date? {
+        let days = saved?.shelfLife(in: place) ?? FridgeEngine.defaultShelfDays(place: place, pantryKey: row.pantryKey)
+        return FridgeEngine.expiry(from: now, shelfDays: days, calendar: calendar)
+    }
+
     // MARK: - Weekly prep
 
     /// `entries` with this week's prep ingredients in step with its plan:

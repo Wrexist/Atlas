@@ -24,12 +24,16 @@ struct ShoppingListView: View {
     @State private var toastMessage: LocalizedStringResource = ""
     @State private var toastID = 0
     @State private var undo: Undo?
+    @State private var showsFinish = false
+    @State private var fridge = FridgeStore.shared
     @Namespace private var rowSpace
 
     /// What the toast's Undo takes back.
     private enum Undo {
         case checked(ShoppingListEngine.Row)
-        case finished([ShoppingEntry])
+        /// The emptied basket, and the fridge as it was before the bought
+        /// food went in.
+        case finished([ShoppingEntry], fridge: (products: [FridgeProduct], items: [FridgeItem])?)
         case removed([ShoppingEntry])
     }
 
@@ -97,6 +101,10 @@ struct ShoppingListView: View {
             store.syncWeeklyPrep(prep, locale: locale)
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .sheet(isPresented: $showsFinish) {
+            FinishTripSheet(rows: layout.inBasket, onFinish: finishTrip)
+                .liquidGlassPresentation(detents: [.medium, .large])
+        }
     }
 
     // MARK: - Aisles
@@ -246,12 +254,13 @@ struct ShoppingListView: View {
             } else if !layout.inBasket.isEmpty {
                 Group {
                     if compact {
-                        GlassIconButton(icon: "checkmark", accessibilityLabel: "Finish", tinted: true, action: finishTrip)
+                        GlassIconButton(icon: "checkmark", accessibilityLabel: "Finish", tinted: true, action: { startFinish(layout) })
                     } else {
-                        GlassButton(title: "Finish", icon: "checkmark", style: .primary, action: finishTrip)
+                        GlassButton(title: "Finish", icon: "checkmark", style: .primary, action: { startFinish(layout) })
                     }
                 }
                 .accessibilityHint(Text("Empties the basket. What's still to buy stays."))
+                .accessibilityIdentifier("shopping-finish")
                 .transition(.scale.combined(with: .opacity))
             }
         }
@@ -351,13 +360,57 @@ struct ShoppingListView: View {
         Haptics.impact(.light)
     }
 
-    private func finishTrip() {
+    /// The sheet only has something to ask when the basket holds food the
+    /// fridge tracks; otherwise Finish just empties it.
+    private func startFinish(_ layout: ShoppingListEngine.Layout) {
+        if layout.inBasket.contains(where: { ShoppingListEngine.homePlace(for: $0.aisle) != nil }) {
+            showsFinish = true
+        } else {
+            finishTrip([])
+        }
+    }
+
+    /// Empties the basket; the rows in `putAway` go into the fridge,
+    /// freezer or cupboard first.
+    private func finishTrip(_ putAway: Set<String>) {
+        let bought = store.layout(pantry: pantry.keys).inBasket.filter {
+            putAway.contains($0.key) && ShoppingListEngine.homePlace(for: $0.aisle) != nil
+        }
+        let before = (products: fridge.products, items: fridge.items)
+        if !bought.isEmpty {
+            fridge.add(bought.map(addition))
+            // The first dated item is when use-by reminders become useful.
+            Task { await fridge.askForRemindersIfNeeded() }
+        }
         var finished: [ShoppingEntry] = []
         AppAnimation.with(AppAnimation.settle) {
             finished = store.finishTrip()
         }
         Haptics.success()
-        showToast("Shopping done", undo: .finished(finished))
+        if bought.isEmpty {
+            showToast("Shopping done", undo: .finished(finished, fridge: nil))
+        } else {
+            showToast("Shopping done, \(bought.count) put away", undo: .finished(finished, fridge: before))
+        }
+    }
+
+    /// A bought row as it goes into the fridge: matched to the product
+    /// saved last time so it keeps its shelf life and picture.
+    private func addition(_ row: ShoppingListEngine.Row) -> FridgeStore.Addition {
+        let place = ShoppingListEngine.homePlace(for: row.aisle) ?? .pantry
+        let product = FridgeProduct(
+            name: row.name,
+            pantryKey: row.pantryKey,
+            amount: row.quantity.grams > 0 || row.quantity.millilitres > 0 ? row.quantityText : nil,
+            place: place
+        )
+        let saved = fridge.products.first { FridgeStore.isSame($0, product) }
+        return FridgeStore.Addition(
+            product: product,
+            count: max(1, Int(row.quantity.pieces.rounded(.up))),
+            place: place,
+            expiresOn: ShoppingListEngine.useBy(row, place: place, saved: saved, now: .now, calendar: .current)
+        )
     }
 
     private func showToast(_ message: LocalizedStringResource, undo: Undo) {
@@ -375,7 +428,10 @@ struct ShoppingListView: View {
             case .checked(let row):
                 store.setChecked(row.entryIDs, false)
                 syncPrepBought(row, bought: false)
-            case .finished(let entries), .removed(let entries):
+            case .finished(let entries, let before):
+                store.putBack(entries)
+                if let before { fridge.restore(products: before.products, items: before.items) }
+            case .removed(let entries):
                 store.putBack(entries)
             }
         }

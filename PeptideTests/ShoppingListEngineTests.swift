@@ -332,3 +332,37 @@ final class ShoppingListStoreTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "com.peptidesai.app.grocery-list.checked.v1"))
     }
 }
+
+final class ShoppingListHomeTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        return calendar
+    }()
+
+    private func row(_ name: String, key: String? = nil) -> ShoppingListEngine.Row {
+        ShoppingListEngine.rows([ShoppingEntry(name: name, pantryKey: key, origin: .manual)], pantry: [])[0]
+    }
+
+    func test_homePlace_freshInFridgeFrozenInFreezerDryInCupboard() {
+        XCTAssertEqual(ShoppingListEngine.homePlace(for: .fish), .fridge)
+        XCTAssertEqual(ShoppingListEngine.homePlace(for: .frozen), .freezer)
+        XCTAssertEqual(ShoppingListEngine.homePlace(for: .dryGoods), .pantry)
+        XCTAssertNil(ShoppingListEngine.homePlace(for: .household))
+    }
+
+    func test_useBy_prefersWhatTheSameProductKeptLastTime() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 18))!
+        let salmon = row("Laxfilé", key: "salmon")
+        var saved = FridgeProduct(name: "Laxfilé", pantryKey: "salmon", place: .fridge)
+        saved.learnShelfLife(5, in: .fridge)
+
+        let learned = ShoppingListEngine.useBy(salmon, place: .fridge, saved: saved, now: now, calendar: calendar)
+        let fallback = ShoppingListEngine.useBy(salmon, place: .fridge, saved: nil, now: now, calendar: calendar)
+
+        XCTAssertEqual(learned, calendar.date(from: DateComponents(year: 2026, month: 12, day: 13)))
+        XCTAssertEqual(fallback, calendar.date(from: DateComponents(year: 2026, month: 12, day: 11)))
+        XCTAssertNil(ShoppingListEngine.useBy(row("Ris"), place: .pantry, saved: nil, now: now, calendar: calendar))
+    }
+}
