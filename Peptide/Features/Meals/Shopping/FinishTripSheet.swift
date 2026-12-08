@@ -10,6 +10,7 @@ struct FinishTripSheet: View {
     let onFinish: (Set<String>) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var picked: Set<String>
 
     init(rows: [ShoppingListEngine.Row], onFinish: @escaping (Set<String>) -> Void) {
@@ -53,7 +54,7 @@ struct FinishTripSheet: View {
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.vertical, Spacing.sm)
-                .background { GlassBarBackground() }
+                .background { GlassBarBackground().ignoresSafeArea(edges: .bottom) }
             }
             .navigationTitle("Shopping done")
             .navigationBarTitleDisplayMode(.inline)
@@ -74,19 +75,23 @@ struct FinishTripSheet: View {
             }
             Haptics.selection()
         } label: {
-            HStack(spacing: Spacing.md) {
+            HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Spacing.md) {
                 Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
-                    .font(AppFont.scaled(24, weight: .regular))
+                    .font(AppFont.scaled(24, weight: .regular, in: min(typeSize, .accessibility1)))
                     .foregroundStyle(isPicked ? AppColor.accentPrimary : AppColor.textTertiary)
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
-                Text(row.name)
-                    .font(AppFont.body.weight(.medium))
-                    .foregroundStyle(AppColor.textPrimary)
-                Spacer(minLength: Spacing.sm)
-                Label(place.label, systemImage: place.icon)
-                    .font(AppFont.caption2.weight(.semibold))
-                    .foregroundStyle(isPicked ? AppColor.textSecondary : AppColor.textTertiary)
+                textLayout {
+                    Text(row.name)
+                        .font(AppFont.body.weight(.medium))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Label(place.label, systemImage: place.icon)
+                        .font(AppFont.caption2.weight(.semibold))
+                        .foregroundStyle(isPicked ? AppColor.textSecondary : AppColor.textTertiary)
+                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
+                }
             }
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
@@ -97,6 +102,14 @@ struct FinishTripSheet: View {
         .buttonStyle(ScalePressStyle(pressedScale: 0.97))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Name and place side by side; stacked at accessibility sizes so a
+    /// long name keeps its words whole.
+    private var textLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
     }
 
     private func finish(_ keys: Set<String>) {

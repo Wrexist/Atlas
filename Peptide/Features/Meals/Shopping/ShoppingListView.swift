@@ -103,7 +103,8 @@ struct ShoppingListView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showsFinish) {
             FinishTripSheet(rows: layout.inBasket, onFinish: finishTrip)
-                .liquidGlassPresentation(detents: [.medium, .large])
+                // At accessibility sizes half a screen holds only the buttons.
+                .liquidGlassPresentation(detents: typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         }
     }
 
