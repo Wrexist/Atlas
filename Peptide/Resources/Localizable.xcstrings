@@ -6435,16 +6435,6 @@
         }
       }
     },
-    "1 item": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 objekt"
-          }
-        }
-      }
-    },
     "1 month": {
       "localizations": {
         "sv": {

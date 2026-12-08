@@ -150,7 +150,7 @@ struct FridgeView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
             : AnyLayout(HStackLayout(spacing: Spacing.sm))
         return layout {
-            StatChip(icon: "basket.fill", text: Self.itemCount(total), tint: AppColor.accentLight)
+            StatChip(icon: "basket.fill", text: "\(total) at home", tint: AppColor.accentLight)
             if soon > 0 {
                 StatChip(icon: "clock.badge.exclamationmark.fill", text: "\(soon) to use soon", tint: AppColor.warning)
             }
@@ -341,11 +341,11 @@ struct FridgeView: View {
         let hintOnPlace = !swipeHintSeen && needsUse.isEmpty
         if !expired.isEmpty {
             // Beside the title it would squeeze the title to a word a line
-            // at accessibility sizes, so there it sits under the list.
+            // at accessibility sizes, so there it gets its own line under it.
             let throwAll = expired.count > 1 ? expired : []
             itemSection(
                 id: "expired", title: "Check or throw out", items: expired, products: products, now: now,
-                footer: dynamicTypeSize.isAccessibilitySize ? throwAll : [],
+                underTitle: dynamicTypeSize.isAccessibilitySize ? throwAll : [],
                 hint: hintOnExpired
             ) {
                 if !throwAll.isEmpty, !dynamicTypeSize.isAccessibilitySize {
@@ -375,12 +375,15 @@ struct FridgeView: View {
         items: [FridgeItem],
         products: [UUID: FridgeProduct],
         now: Date,
-        footer throwAll: [FridgeItem] = [],
+        underTitle throwAll: [FridgeItem] = [],
         hint: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HomeSectionHeader(title: title, trailing: trailing)
+            if !throwAll.isEmpty {
+                throwOutAllButton(throwAll)
+            }
             if hint, !dynamicTypeSize.isAccessibilitySize {
                 Text("Swipe right when used, left to throw out")
                     .font(AppFont.footnote)
@@ -388,10 +391,6 @@ struct FridgeView: View {
                     .transition(.opacity)
             }
             itemList(items, products: products, now: now, key: id)
-            if !throwAll.isEmpty {
-                throwOutAllButton(throwAll)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
         }
         .scrollReveal()
     }
@@ -463,6 +462,7 @@ struct FridgeView: View {
                             .accessibilityHidden(true)
                     }
                     .frame(minHeight: Spacing.minimumHitTarget)
+                    .padding(.vertical, Spacing.xs)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.98))
@@ -699,11 +699,6 @@ struct FridgeView: View {
     private static func thrownOutMessage(_ count: Int) -> LocalizedStringResource {
         if count == 1 { return "1 item thrown out" }
         return "\(count) items thrown out"
-    }
-
-    private static func itemCount(_ count: Int) -> LocalizedStringKey {
-        if count == 1 { return "1 item" }
-        return "\(count) items"
     }
 
     /// A resource rather than a key so the same words reach VoiceOver:
