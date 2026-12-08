@@ -65,11 +65,14 @@ enum DailyReminderEngine {
             ) + restoredTriggers(
                 planned, rule: rule, weekdays: weekdays, slots: slots, work: work, kind: kind,
                 now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
-            ) + (kind == .workout && !trainingWeekdays.isEmpty ? pickedTriggers(
+            )
+            // A pick is for one date: a pause drops it rather than moving it
+            // to a later day of that weekday, which the user never picked.
+            let picked = kind == .workout && !trainingWeekdays.isEmpty ? pickedTriggers(
                 planned, rule: rule, days: pickedTrainingDays, trainingWeekdays: trainingWeekdays,
                 work: work, now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
-            ) : [])
-            groups.append((owner: kind, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar)))
+            ).filter { $0.nextFireDate >= heldUntil ?? .distantPast } : []
+            groups.append((owner: kind, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar) + picked))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map { Planned(kind: $0.owner, trigger: $0.trigger, id: identifier(kind: $0.owner, triggerKey: $0.trigger.key)) }

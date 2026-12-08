@@ -219,4 +219,12 @@ final class DailyReminderEngineTests: XCTestCase {
         let plan = workoutPlan(picked: [tuesday]) { _, day in self.calendar.isDate(day, inSameDayAs: self.tuesday) }
         XCTAssertTrue(plan.allSatisfy(\.trigger.repeats))
     }
+
+    func test_trainPickedDuringAPause_isDroppedNotMovedToALaterWeek() {
+        let plan = DailyReminderEngine.plan(
+            settings: settings(.workout), trainingWeekdays: [2], now: monday(6), calendar: calendar,
+            heldUntil: calendar.date(byAdding: .day, value: 3, to: tuesday), pickedTrainingDays: [tuesday]
+        ) { _, _ in false }
+        XCTAssertFalse(plan.contains { $0.trigger.key.hasPrefix("p") })
+    }
 }
