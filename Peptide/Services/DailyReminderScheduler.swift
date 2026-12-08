@@ -109,9 +109,9 @@ enum DailyReminderScheduler {
                 let picked = EveningClose.plan(for: day, calendar: calendar)?.isRestDay
                 let offWeekday = !trainingWeekdays.isEmpty && picked != false
                     && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
-                return offWeekday || isAlreadyDone(
+                return offWeekday || TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) || isAlreadyDone(
                     .workout, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
-                    isPlannedRestDay: picked == true, calendar: calendar
+                    plannedRest: picked, calendar: calendar
                 )
             }
         )
