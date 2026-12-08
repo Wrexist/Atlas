@@ -123,8 +123,12 @@ enum TodayChecklistEngine {
         return minutes
     }
 
+    /// Whether a routine pause covers `day`. A pause ended early frees
+    /// the day it was ended on.
     static func isPaused(_ day: Date, profile: UserProfile, calendar: Calendar) -> Bool {
-        profile.routinePause?.dayKeys.contains(DayKey.compact(day, calendar: calendar)) == true
+        guard let pause = profile.routinePause else { return false }
+        return pause.dayKeys.contains(DayKey.compact(day, calendar: calendar))
+            && calendar.startOfDay(for: day) < calendar.startOfDay(for: pause.resumeAt)
     }
 
     static func state(
