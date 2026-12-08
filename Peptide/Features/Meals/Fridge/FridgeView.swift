@@ -32,6 +32,8 @@ struct FridgeView: View {
     @State private var undoBaseline: [FridgeItem] = []
     /// Swipes can't be seen, so the page says so until the first one.
     @AppStorage("fridge.swipeHintSeen") private var swipeHintSeen = false
+    /// Sections opened past their first rows, for this visit.
+    @State private var expandedLists: Set<String> = []
     #if DEBUG
     @Environment(\.locale) private var locale
     #endif
@@ -40,6 +42,9 @@ struct FridgeView: View {
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
     private var calendar: Calendar { .current }
+
+    /// Rows a long section shows before "Show N more".
+    private static let collapsedRows = 4
 
     /// Saved products shown in "Buy again" when not searching.
     private static let buyAgainLimit = 12
@@ -78,6 +83,9 @@ struct FridgeView: View {
             .readableContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        // Past this the rows hold one item a screen and the shelf's pills
+        // stack three deep; the text is still far above the default.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .background(AppColor.background.ignoresSafeArea())
         .navigationTitle("Fridge")
         .navigationBarTitleDisplayMode(.large)
@@ -181,7 +189,7 @@ struct FridgeView: View {
             Button { editor = .new(nil) } label: { Label("Type", systemImage: "plus") }
         } label: {
             Image(systemName: "plus")
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
         }
         .accessibilityLabel(Text("Add"))
     }
@@ -244,7 +252,7 @@ struct FridgeView: View {
         if !atHome.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 HomeSectionHeader(title: "At home")
-                itemList(atHome, products: products, now: now)
+                itemList(atHome, products: products, now: now, key: "search")
             }
         }
         if matches.isEmpty {
@@ -339,7 +347,7 @@ struct FridgeView: View {
             // at accessibility sizes, so there it sits under the list.
             let throwAll = expired.count > 1 ? expired : []
             itemSection(
-                title: "Check or throw out", items: expired, products: products, now: now,
+                id: "expired", title: "Check or throw out", items: expired, products: products, now: now,
                 footer: dynamicTypeSize.isAccessibilitySize ? throwAll : [],
                 hint: hintOnExpired
             ) {
@@ -349,13 +357,13 @@ struct FridgeView: View {
             }
         }
         if !soon.isEmpty {
-            itemSection(title: "About to go off", items: soon, products: products, now: now, hint: hintOnSoon) { EmptyView() }
+            itemSection(id: "soon", title: "About to go off", items: soon, products: products, now: now, hint: hintOnSoon) { EmptyView() }
         }
         ForEach(FridgePlace.allCases) { place in
             let placeItems = kept(place)
             if !placeItems.isEmpty {
                 itemSection(
-                    title: place.label, items: placeItems, products: products, now: now,
+                    id: place.rawValue, title: place.label, items: placeItems, products: products, now: now,
                     hint: hintOnPlace && place == firstPlace
                 ) { EmptyView() }
             }
@@ -365,6 +373,7 @@ struct FridgeView: View {
     /// Titles only: an eyebrow's accent dot read as "fine" over the past
     /// use-by list, and "In the kitchen" over every place said nothing.
     private func itemSection<Trailing: View>(
+        id: String,
         title: LocalizedStringKey,
         items: [FridgeItem],
         products: [UUID: FridgeProduct],
@@ -375,13 +384,13 @@ struct FridgeView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HomeSectionHeader(title: title, trailing: trailing)
-            if hint {
+            if hint, !dynamicTypeSize.isAccessibilitySize {
                 Text("Swipe right when used, left to throw out")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .transition(.opacity)
             }
-            itemList(items, products: products, now: now)
+            itemList(items, products: products, now: now, key: id)
             if !throwAll.isEmpty {
                 throwOutAllButton(throwAll)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -403,10 +412,13 @@ struct FridgeView: View {
     }
 
     /// Rows on one glass card. Each swipes right to use and left to throw
-    /// out, and ends in its quick action.
-    private func itemList(_ items: [FridgeItem], products: [UUID: FridgeProduct], now: Date) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+    /// out, and ends in its quick action. A long list shows its first rows
+    /// and a "Show N more" row, so the sections under it stay in reach.
+    private func itemList(_ items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, key: String) -> some View {
+        let collapsed = items.count > Self.collapsedRows + 1 && !expandedLists.contains(key)
+        let shown = collapsed ? Array(items.prefix(Self.collapsedRows)) : items
+        return VStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
                 if let product = products[item.productID] {
                     if index > 0 {
                         Divider().overlay(AppColor.glassBorder)
@@ -432,6 +444,27 @@ struct FridgeView: View {
                     .contextMenu { itemMenu(item, product: product, freshness: freshness) }
                     .transition(.opacity.combined(with: .move(edge: .leading)))
                 }
+            }
+            if collapsed {
+                Divider().overlay(AppColor.glassBorder)
+                Button {
+                    Haptics.selection()
+                    AppAnimation.with(AppAnimation.springSnappy) { _ = expandedLists.insert(key) }
+                } label: {
+                    HStack {
+                        Text("Show \(items.count - Self.collapsedRows) more")
+                            .font(AppFont.subheadline.weight(.semibold))
+                            .foregroundStyle(AppColor.accentInkOnWash)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down")
+                            .font(AppFont.footnote.weight(.semibold))
+                            .foregroundStyle(AppColor.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: Spacing.minimumHitTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
             }
         }
         .padding(.horizontal, Spacing.cardPadding)
@@ -833,19 +866,24 @@ private struct AddTile: View {
 }
 
 /// A count with its icon, as a soft pill.
+/// Neutral text on a quiet pill; only the icon carries the colour, so the
+/// row doesn't add a second and third accent to the page.
 private struct StatChip: View {
     let icon: String
     let text: LocalizedStringKey
     let tint: Color
 
     var body: some View {
-        Label(text, systemImage: icon)
-            .font(AppFont.chipText)
-            .monospacedDigit()
-            .foregroundStyle(tint)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .background(tint.opacity(0.12), in: Capsule())
+        Label {
+            Text(text).foregroundStyle(AppColor.textPrimary)
+        } icon: {
+            Image(systemName: icon).foregroundStyle(tint)
+        }
+        .font(AppFont.chipText)
+        .monospacedDigit()
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .background(AppColor.textPrimary.opacity(0.06), in: Capsule())
     }
 }
 

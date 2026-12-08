@@ -159,7 +159,7 @@ struct FridgeQuickAction: View {
                 .font(AppFont.scaled(13, weight: .bold, in: typeSize))
                 .foregroundStyle(AppColor.textPrimary)
                 .frame(width: side, height: side)
-                .background(Circle().fill(AppColor.surfaceSecondary))
+                .background(Circle().fill(AppColor.textPrimary.opacity(0.08)))
         }
         .buttonStyle(ScalePressStyle())
         .minimumHitArea()

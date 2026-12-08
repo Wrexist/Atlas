@@ -47,7 +47,19 @@ struct FridgeUseSheet: View {
                         }
                         typedRow
                     }
-                    PrimaryCTAButton(title: "Used it all", icon: "checkmark") { use(left) }
+                    // As heavy as the amounts, not heavier: using it all is
+                    // one choice among them, not the sheet's goal.
+                    Button { use(left) } label: {
+                        Label("Used it all", systemImage: "checkmark")
+                            .font(AppFont.headline)
+                            .foregroundStyle(AppColor.accentInkOnWash)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(
+                                RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
+                                    .fill(AppColor.accentPrimary.opacity(0.15))
+                            )
+                    }
+                    .buttonStyle(ScalePressStyle(pressedScale: 0.97))
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.top, Spacing.md)
@@ -65,7 +77,12 @@ struct FridgeUseSheet: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { typing = false }
+                    if let typedAmount {
+                        Button("Use \(FridgeAmountText.quantity(typedAmount, unit: package.unit))") { use(typedAmount) }
+                            .fontWeight(.semibold)
+                    } else {
+                        Button("Done") { typing = false }
+                    }
                 }
             }
         }
@@ -73,6 +90,7 @@ struct FridgeUseSheet: View {
         // the content it measures, so the two can't feed each other.
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight + 56), .large])
         .presentationDragIndicator(.visible)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var header: some View {
@@ -82,7 +100,7 @@ struct FridgeUseSheet: View {
                 Text(product.displayName)
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("\(FridgeAmountText.quantity(left, unit: package.unit)) left")
                     .font(AppFont.subheadline)
                     .monospacedDigit()
@@ -93,8 +111,13 @@ struct FridgeUseSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Side by side; stacked at accessibility sizes, where two across
+    /// leave the amounts touching their edges.
     private var tiles: some View {
-        HStack(spacing: Spacing.sm) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return layout {
             ForEach(amounts, id: \.self) { amount in
                 Button { use(amount) } label: {
                     Text(FridgeAmountText.quantity(amount, unit: package.unit))
@@ -114,7 +137,7 @@ struct FridgeUseSheet: View {
 
     private var typedRow: some View {
         HStack(spacing: Spacing.sm) {
-            TextField("Other amount", text: $typed)
+            TextField("Other amount", text: $typed, prompt: Text("Other amount").foregroundStyle(AppColor.textSecondary))
                 .keyboardType(package.unit == .piece ? .numberPad : .decimalPad)
                 .focused($typing)
                 .font(AppFont.body)
@@ -122,6 +145,7 @@ struct FridgeUseSheet: View {
             Text(unitSymbol)
                 .font(AppFont.body)
                 .foregroundStyle(AppColor.textSecondary)
+                .padding(.leading, Spacing.xs)
             if let typedAmount {
                 Button { use(typedAmount) } label: {
                     Text("Use")

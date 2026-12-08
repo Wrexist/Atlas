@@ -51648,7 +51648,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld att äta snart"
+            "value": "%lld går snart ut"
           }
         }
       }
@@ -64678,6 +64678,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Svep höger när det är använt, vänster för att slänga"
+          }
+        }
+      }
+    },
+    "Show %lld more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa %lld till"
           }
         }
       }
