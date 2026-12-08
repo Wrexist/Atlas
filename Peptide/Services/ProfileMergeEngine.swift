@@ -32,6 +32,7 @@ enum ProfileMergeEngine {
         merged.dietPhase = newerDietPhase(primary.dietPhase, other.dietPhase)
         merged.workSchedule = newerWorkSchedule(primary.workSchedule, other.workSchedule)
         merged.healthFacts = newerHealthFacts(primary.healthFacts, other.healthFacts)
+        merged.routinePause = newerRoutinePause(primary.routinePause, other.routinePause)
 
         merged.weightHistory = union(primary.weightHistory, other.weightHistory).sorted { $0.date < $1.date }
         merged.labHistory = union(primary.labHistory, other.labHistory)
@@ -288,6 +289,17 @@ enum ProfileMergeEngine {
             )
         }
 
+        /// The pause carries its own timestamp: the newer one wins, so an
+        /// early end on one phone isn't undone by the other's copy.
+        static var routinePause: BlobField {
+            BlobField(
+                changed: { $0.routinePause != $1.routinePause },
+                rebase: { merged, _, remote in
+                    merged.routinePause = ProfileMergeEngine.newerRoutinePause(merged.routinePause, remote.routinePause)
+                }
+            )
+        }
+
         /// A set of ids (favourites): this device's adds and removals since
         /// `baseline` replayed onto `remote`, so two devices hearting
         /// different things both keep theirs.
@@ -351,6 +363,12 @@ enum ProfileMergeEngine {
         return theirs.updatedAt > mine.updatedAt ? theirs : mine
     }
 
+    /// The pause changed last, from whichever device; a tie keeps `mine`.
+    static func newerRoutinePause(_ mine: RoutinePause?, _ theirs: RoutinePause?) -> RoutinePause? {
+        guard let mine, let theirs else { return mine ?? theirs }
+        return theirs.updatedAt > mine.updatedAt ? theirs : mine
+    }
+
     /// The schedule changed last, from whichever device; a tie keeps `mine`.
     static func newerWorkSchedule(_ mine: WorkSchedule?, _ theirs: WorkSchedule?) -> WorkSchedule? {
         guard let mine, let theirs else { return mine ?? theirs }
@@ -401,7 +419,7 @@ enum ProfileMergeEngine {
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),
-            .minimumDay, .program, .dietPhase, .workSchedule, .healthFacts,
+            .minimumDay, .program, .dietPhase, .workSchedule, .healthFacts, .routinePause,
         ]
     }
 

@@ -281,10 +281,15 @@ struct FastingSheet: View {
     private func history(now: Date) -> some View {
         let ended = store.ended
         let frozen = dataStore.profile.streakFreezeDays
-        let current = FastingEngine.currentStreak(store.sessions, asOf: now, frozenDayKeys: frozen, calendar: .current)
+        let paused = dataStore.pausedDayKeys
+        let current = FastingEngine.currentStreak(
+            store.sessions, asOf: now, frozenDayKeys: frozen, pausedDayKeys: paused, calendar: .current
+        )
         // A run kept alive by a freeze on yesterday counts that day, so
         // Best never reads lower than the run in progress.
-        let best = max(current, FastingEngine.bestStreak(store.sessions, frozenDayKeys: frozen, calendar: .current))
+        let best = max(current, FastingEngine.bestStreak(
+            store.sessions, frozenDayKeys: frozen, pausedDayKeys: paused, calendar: .current
+        ))
         let average = FastingEngine.averageDuration(store.sessions)
         return VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionTitle("History")

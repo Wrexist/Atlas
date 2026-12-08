@@ -40,10 +40,10 @@ enum DailyReminderScheduler {
 
     private static func replacePending(dataStore: DataStore) async {
         let center = UNUserNotificationCenter.current()
-        let stale = await center.pendingNotificationRequests()
-            .map(\.identifier)
-            .filter { $0.hasPrefix(NotificationService.dailyIDPrefix) }
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stale = pending.filter { $0.hasPrefix(NotificationService.dailyIDPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: stale)
+        let others = pending.filter { !$0.hasPrefix(NotificationService.dailyIDPrefix) }
 
         let profile = dataStore.profile
         let calendar = Calendar.current
@@ -58,12 +58,9 @@ enum DailyReminderScheduler {
         )
         dataStore.storeResolvedSupplementTimes(times)
         let supplements = dataStore.profile.supplements
-        let supplementReminders = SupplementEngine.reminderPlan(
-            supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
-            work: profile.workSchedule, times: times, fast: FastingStore.shared.active
-        )
+        let hasSupplementReminders = supplements.contains { $0.reminderEnabled && $0.minuteOfDay != nil }
         let authorised = await isAuthorised
-        guard settings.hasAnyEnabled || !supplementReminders.isEmpty, authorised else {
+        guard settings.hasAnyEnabled || hasSupplementReminders, authorised else {
             NotificationService.shared.trackDailyReminders([])
             IgnoredReminderStore.shared.replanned([], settings: settings, dataStore: dataStore, isAuthorised: authorised)
             return
@@ -78,12 +75,17 @@ enum DailyReminderScheduler {
         // Lunch and dinner offer a box only while one is in the fridge;
         // the action itself checks again when tapped.
         let hasBox = !WeeklyPrepStore.shared.freshBoxes(on: Date(), calendar: calendar).isEmpty
+        // Doses and the one-off reminders are counted first; these take
+        // what they leave of the pending budget (see `ReminderBudgetEngine`).
+        var budgetCounts = NotificationService.budgetCounts(others)
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
             now: Date(),
             calendar: calendar,
-            work: profile.workSchedule
+            limit: NotificationService.budgetRoom(for: .daily, pending: budgetCounts),
+            work: profile.workSchedule,
+            heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date())
         ) { kind, day in
             isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
@@ -91,6 +93,20 @@ enum DailyReminderScheduler {
                 calendar: calendar
             )
         }
+        budgetCounts[.daily] = planned.count
+        let supplementReminders = SupplementEngine.reminderPlan(
+            supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
+            limit: NotificationService.budgetRoom(for: .supplement, pending: budgetCounts),
+            work: profile.workSchedule, times: times, fast: FastingStore.shared.active,
+            heldUntil: PauseEngine.heldUntil(.supplement, pause: profile.routinePause, now: Date()),
+            budget: ReminderBudgetPlanner.plan(
+                profile: dataStore.profile, habits: dataStore.activeHabits, entries: profile.habitEntries,
+                settings: settings, calendar: calendar
+            )
+        )
+        budgetCounts[.supplement] = supplementReminders.count
+        // Habits planned before these grew make room until their own pass.
+        NotificationService.shared.evictOverBudget(budgetCounts, among: others)
 
         for reminder in planned {
             // A close that chose "No box" for the reminder's day offers none.

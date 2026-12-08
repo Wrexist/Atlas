@@ -19,7 +19,12 @@ enum PrepBoxReminderScheduler {
         cancel()
         let calendar = Calendar.current
         guard await isAuthorised,
-              let reminder = WeeklyPrepEngine.nextReminder(for: boxes, recipes: recipes, now: Date(), calendar: calendar)
+              let reminder = WeeklyPrepEngine.nextReminder(for: boxes, recipes: recipes, now: Date(), calendar: calendar),
+              // Quiet through a pause; the next re-plan after it plans again.
+              !PauseEngine.isHeld(
+                  reminder.fireDate,
+                  until: PauseEngine.heldUntil(.prepBox, pause: DataStore.current?.profile.routinePause, now: Date())
+              )
         else { return }
 
         let locale = Locale.current

@@ -224,7 +224,8 @@ struct FastingCard: View {
                 : String(localized: "Fasted \(fasted) today")
         }
         let streak = FastingEngine.currentStreak(
-            store.sessions, asOf: now, frozenDayKeys: dataStore.profile.streakFreezeDays, calendar: .current
+            store.sessions, asOf: now, frozenDayKeys: dataStore.profile.streakFreezeDays,
+            pausedDayKeys: dataStore.pausedDayKeys, calendar: .current
         )
         if streak > 0 {
             return String(localized: "\(streak)-day streak · next: \(lastPlanName)")

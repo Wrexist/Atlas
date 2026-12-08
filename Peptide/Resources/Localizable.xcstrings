@@ -352,16 +352,6 @@
         }
       }
     },
-    "Adapt to recovery": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anpassa efter återhämtning"
-          }
-        }
-      }
-    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -522,26 +512,6 @@
         }
       }
     },
-    "Lighter day today: normal suggestions": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lättare dag idag: vanliga förslag"
-          }
-        }
-      }
-    },
-    "Lighter day today: suggestions lowered 10%": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lättare dag idag: förslagen sänkta 10%"
-          }
-        }
-      }
-    },
     "Log My Usual": {
       "localizations": {
         "sv": {
@@ -602,12 +572,22 @@
         }
       }
     },
-    "Low recovery: %lld min, lighter": {
+    "Max reminders per day": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låg återhämtning: %lld min, lättare"
+            "value": "Max påminnelser per dag"
+          }
+        }
+      }
+    },
+    "Medication never counts. Supplements and habits past the limit ring with the nearest reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
           }
         }
       }
@@ -638,16 +618,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtning efter pass"
-          }
-        }
-      }
-    },
-    "Recovery is low today, so this one is %lld minutes. Keep the loads easy.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Återhämtningen är låg idag, så det här passet är %lld minuter. Kör lätta vikter."
           }
         }
       }
@@ -708,16 +678,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: %lld min, lättare"
-          }
-        }
-      }
-    },
-    "Shorter, lighter workouts after a short night, a late shift or low recovery": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kortare och lättare pass efter en kort natt, ett sent skift eller låg återhämtning"
           }
         }
       }
@@ -7847,16 +7807,6 @@
         }
       }
     },
-    "Your check-in says low energy today.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din incheckning säger låg energi idag."
-          }
-        }
-      }
-    },
     "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
       "localizations": {
         "sv": {
@@ -12277,16 +12227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din plan"
-          }
-        }
-      }
-    },
-    "Your shift ran late yesterday.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ditt skift slutade sent igår."
           }
         }
       }
@@ -63120,6 +63060,256 @@
           "stringUnit": {
             "state": "translated",
             "value": "Försöker bli gravid"
+          }
+        }
+      }
+    },
+    "Adapt to recovery": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassa efter återhämtning"
+          }
+        }
+      }
+    },
+    "Lighter day today: normal suggestions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättare dag idag: vanliga förslag"
+          }
+        }
+      }
+    },
+    "Lighter day today: suggestions lowered 10%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lättare dag idag: förslagen sänkta 10%"
+          }
+        }
+      }
+    },
+    "Low recovery: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låg återhämtning: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Recovery is low today, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtningen är låg idag, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Shorter, lighter workouts after a short night, a late shift or low recovery": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kortare och lättare pass efter en kort natt, ett sent skift eller låg återhämtning"
+          }
+        }
+      }
+    },
+    "Your check-in says low energy today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din incheckning säger låg energi idag."
+          }
+        }
+      }
+    },
+    "Your shift ran late yesterday.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt skift slutade sent igår."
+          }
+        }
+      }
+    },
+    "The pause is over": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausen är slut"
+          }
+        }
+      }
+    },
+    "Your reminders are on again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna är på igen."
+          }
+        }
+      }
+    },
+    "Sick, away or off? Reminders rest, and paused days count neither for nor against your minimum day or streaks. Dose reminders keep ringing.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk, bortrest eller ledig? Påminnelserna vilar, och pausade dagar räknas varken för eller emot din minimidag eller dina sviter. Dospåminnelserna fortsätter."
+          }
+        }
+      }
+    },
+    "Why": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför"
+          }
+        }
+      }
+    },
+    "Pause length": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausens längd"
+          }
+        }
+      }
+    },
+    "For": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I"
+          }
+        }
+      }
+    },
+    "Until I turn it back on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tills jag slår på dem igen"
+          }
+        }
+      }
+    },
+    "Reminders come back %@ by themselves.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna kommer tillbaka av sig själva %@."
+          }
+        }
+      }
+    },
+    "Paused until %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausad till %@"
+          }
+        }
+      }
+    },
+    "Reminders come back by themselves that morning. Dose reminders keep ringing.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna kommer tillbaka av sig själva den morgonen. Dospåminnelserna fortsätter."
+          }
+        }
+      }
+    },
+    "End pause": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avsluta pausen"
+          }
+        }
+      }
+    },
+    "Pause reminders": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa påminnelser"
+          }
+        }
+      }
+    },
+    "Sick": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk"
+          }
+        }
+      }
+    },
+    "Time off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledigt"
+          }
+        }
+      }
+    },
+    "Turns your reminders back on now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slår på påminnelserna igen nu"
+          }
+        }
+      }
+    },
+    "Sick, travelling or off: reminders rest, doses keep ringing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk, på resa eller ledig: påminnelserna vilar, doserna fortsätter"
+          }
+        }
+      }
+    },
+    "Sick or away tomorrow? Pause reminders": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk eller borta i morgon? Pausa påminnelser"
           }
         }
       }

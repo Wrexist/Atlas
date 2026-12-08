@@ -28,6 +28,8 @@ enum HabitReminderEngine {
     ///   - limit: the habit share of iOS's pending-request budget. Habits
     ///     are kept whole, in the given order, while they fit (see
     ///     `ReminderTriggerEngine.capped`).
+    ///   - budget: the daily cap's plan; a habit past it rings with the
+    ///     nearest moment that day (see `ReminderBudgetEngine`).
     static func plan(
         habits: [Habit],
         entries: [HabitEntry],
@@ -36,7 +38,9 @@ enum HabitReminderEngine {
         occupied: [(weekday: Int, hour: Int, minute: Int)] = [],
         anchors: [ReminderMergeEngine.Anchor] = [],
         limit: Int = NotificationService.habitRequestLimit,
-        work: WorkSchedule? = nil
+        work: WorkSchedule? = nil,
+        heldUntil: Date? = nil,
+        budget: ReminderBudgetEngine.Plan = .off
     ) -> [Planned] {
         let today = calendar.startOfDay(for: now)
         let week = (0..<ReminderTriggerEngine.horizonDays).compactMap {
@@ -77,7 +81,11 @@ enum HabitReminderEngine {
                     return WorkScheduleEngine.firing(placed, rule: .breakOrNearest, on: next, schedule: work, calendar: calendar)
                 }
             )
-            groups.append((owner: habit, triggers: triggers))
+            // Held by a pause first, so a held repeat stays one ring; past
+            // the daily cap it then rings with the nearest moment instead.
+            let held = PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar)
+            let budgeted = ReminderBudgetEngine.applied(held, priority: .habit, plan: budget, now: now, calendar: calendar)
+            groups.append((owner: habit, triggers: budgeted))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map {

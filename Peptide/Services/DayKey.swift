@@ -19,6 +19,12 @@ enum DayKey {
         return String(format: "%04d%02d%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// The day a `compact` key names; nil for anything else.
+    static func date(compact key: String, calendar: Calendar) -> Date? {
+        guard key.count == 8, let value = Int(key) else { return nil }
+        return calendar.date(from: DateComponents(year: value / 10_000, month: value / 100 % 100, day: value % 100))
+    }
+
     /// "2026-1-5": health-journal entries, on-device summary facts, the
     /// perfect-day celebration guard.
     static func unpadded(_ date: Date, calendar: Calendar) -> String {
