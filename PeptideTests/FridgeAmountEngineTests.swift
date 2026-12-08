@@ -27,8 +27,9 @@ final class FridgeAmountEngineTests: XCTestCase {
         XCTAssertNil(FridgeAmountEngine.package("0 g"))
     }
 
-    func test_package_ofAMultipack_takesTheLastSize() {
-        XCTAssertEqual(FridgeAmountEngine.package("4 x 125 g"), .init(size: 125, unit: .gram))
+    func test_package_ofAMultipack_isTheWholePack() {
+        XCTAssertEqual(FridgeAmountEngine.package("4 x 125 g"), .init(size: 500, unit: .gram))
+        XCTAssertEqual(FridgeAmountEngine.package("6×33 cl"), .init(size: 1980, unit: .millilitre))
     }
 
     // MARK: - Using some
@@ -72,5 +73,13 @@ final class FridgeAmountEngineTests: XCTestCase {
     func test_quickAmounts_forPieces_areWholeOnes() {
         XCTAssertEqual(FridgeAmountEngine.quickAmounts(left: 6, package: .init(size: 6, unit: .piece)), [1, 2, 3])
         XCTAssertEqual(FridgeAmountEngine.quickAmounts(left: 1, package: .init(size: 6, unit: .piece)), [])
+    }
+
+    // MARK: - Showing amounts
+
+    func test_quantity_switchesToKiloAndLitreFromAThousand() {
+        XCTAssertEqual(FridgeAmountText.quantity(999.4, unit: .gram), "999 g")
+        XCTAssertTrue(FridgeAmountText.quantity(999.6, unit: .gram).hasSuffix(" kg"))
+        XCTAssertTrue(FridgeAmountText.quantity(1500, unit: .millilitre).hasSuffix(" l"))
     }
 }

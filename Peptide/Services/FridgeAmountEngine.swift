@@ -18,13 +18,15 @@ enum FridgeAmountEngine {
     }
 
     /// The package an amount describes, or nil when it names no unit or
-    /// no size ("en burk", "stor").
+    /// no size ("en burk", "stor"). A multipack ("4 x 125 g") is the
+    /// whole pack: 500 g.
     static func package(_ amount: String?) -> Package? {
         guard let amount else { return nil }
         let text = amount.lowercased().replacingOccurrences(of: ",", with: ".")
-        let pattern = #/(\d+(?:\.\d+)?)\s*(kg|mg|gram|gr|g|liter|litre|l|dl|cl|ml|st|pcs|pieces|piece|stycken)\b/#
-        guard let match = text.matches(of: pattern).last, let value = Double(match.output.1), value > 0 else { return nil }
-        switch match.output.2 {
+        let pattern = #/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|mg|gram|gr|g|liter|litre|l|dl|cl|ml|st|pcs|pieces|piece|stycken)\b/#
+        guard let match = text.matches(of: pattern).last, let size = Double(match.output.2), size > 0 else { return nil }
+        let value = size * (match.output.1.flatMap { Double($0) } ?? 1)
+        switch match.output.3 {
         case "kg": return Package(size: value * 1000, unit: .gram)
         case "mg": return Package(size: value / 1000, unit: .gram)
         case "gram", "gr", "g": return Package(size: value, unit: .gram)

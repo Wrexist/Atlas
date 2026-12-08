@@ -83,9 +83,6 @@ struct FridgeView: View {
             .readableContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
-        // Past this the rows hold one item a screen and the shelf's pills
-        // stack three deep; the text is still far above the default.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .background(AppColor.background.ignoresSafeArea())
         .navigationTitle("Fridge")
         .navigationBarTitleDisplayMode(.large)
@@ -94,15 +91,15 @@ struct FridgeView: View {
             ToolbarItem(placement: .topBarTrailing) { addMenu }
         }
         .searchable(text: $query, prompt: Text("Search saved products"))
+        .onChange(of: query) { _, _ in expandedLists.remove("search") }
         #if DEBUG
         .onAppear { FridgeFixture.seedIfRequested(locale: locale) }
         #endif
         .overlay(alignment: .bottom) { toastView }
         .onChange(of: store.items) { _, items in
-            if !undoItems.isEmpty, items != undoBaseline {
-                undoItems = []
-                usedUp = nil
-            }
+            // Undo would restore a stale snapshot; the toast's cart doesn't
+            // depend on it, so it stays.
+            if !undoItems.isEmpty, items != undoBaseline { undoItems = [] }
         }
         .closesSheetsForRouting(isPresenting: editor != nil || showScan) {
             editor = nil
@@ -433,7 +430,11 @@ struct FridgeView: View {
                     ) {
                         FridgeItemRow(item: item, product: product, freshness: freshness)
                     } accessory: {
-                        FridgeQuickAction(isExpired: freshness.isExpired, name: product.displayName) {
+                        FridgeQuickAction(
+                            isExpired: freshness.isExpired,
+                            asksAmount: FridgeAmountEngine.package(product.amount) != nil,
+                            name: product.displayName
+                        ) {
                             if freshness.isExpired {
                                 takeOut(item, .thrownOut)
                             } else {
@@ -488,7 +489,7 @@ struct FridgeView: View {
         if item.place != .freezer {
             Button { move(item, to: .freezer) } label: { Label("Move to freezer", systemImage: "snowflake") }
         }
-        Button { addToShoppingList(product) } label: {
+        Button { addToShoppingList(product, keepingUndo: false) } label: {
             Label("Add to shopping list", systemImage: "cart.badge.plus")
         }
         Button(role: .destructive) { takeOut(item, .thrownOut) } label: {
@@ -556,6 +557,9 @@ struct FridgeView: View {
                     editor = nil
                     use(amount, of: item, product: product, package: package)
                 }, onClose: { editor = nil })
+            } else {
+                // Gone while the sheet was up (an Undo, a restore).
+                Color.clear.onAppear { editor = nil }
             }
         }
     }
@@ -642,15 +646,16 @@ struct FridgeView: View {
         var kept = item
         kept.expiresOn = FridgeEngine.expiry(from: .now, shelfDays: FridgeEngine.stillGoodDays, calendar: calendar)
         AppAnimation.with(AppAnimation.springSnappy) { store.update(kept) }
+        undoBaseline = store.items
         Haptics.success()
-        show("Kept \(FridgeEngine.stillGoodDays) more days")
+        show("Kept \(FridgeEngine.stillGoodDays) more days", undo: [item])
     }
 
     /// One package on the list, once: a second tap, or a row already
     /// waiting there, adds nothing. Undo for the take-out that offered it
     /// stays on the toast.
-    private func addToShoppingList(_ product: FridgeProduct) {
-        let undo = undoItems
+    private func addToShoppingList(_ product: FridgeProduct, keepingUndo: Bool = true) {
+        let undo = keepingUndo ? undoItems : []
         let key = product.pantryKey ?? ShoppingListEngine.pantryKey(for: product.name, ingredients: RecipeLibraryEngine.allIngredients)
         let listed = shoppingList.entries.contains { entry in
             !entry.isChecked && (key != nil ? entry.pantryKey == key : entry.name.localizedCaseInsensitiveCompare(product.name) == .orderedSame)

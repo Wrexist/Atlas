@@ -72,7 +72,7 @@ final class FridgeStoreTests: XCTestCase {
         let item = store.add(FridgeProduct(name: "Mjölk"), count: 2, expiresOn: date(day: 31), now: date(), calendar: calendar)
 
         store.remove(item.id)
-        store.putBack(item)
+        store.putBack([item])
 
         XCTAssertEqual(store.items, [item])
         XCTAssertEqual(FridgeStore(directory: directory).items.first?.expiresOn, item.expiresOn)
@@ -83,7 +83,7 @@ final class FridgeStoreTests: XCTestCase {
         let item = store.add(FridgeProduct(name: "Ägg"), count: 3, now: date(), calendar: calendar)
 
         store.useOne(item.id)
-        store.putBack(item)
+        store.putBack([item])
 
         XCTAssertEqual(store.items.count, 1)
         XCTAssertEqual(store.items.first?.count, 3)
@@ -94,7 +94,7 @@ final class FridgeStoreTests: XCTestCase {
         let item = store.add(FridgeProduct(name: "Ost"), now: date(), calendar: calendar)
 
         store.forget(item.productID)
-        store.putBack(item)
+        store.putBack([item])
 
         XCTAssertTrue(store.items.isEmpty)
     }
@@ -330,5 +330,32 @@ final class FridgeStoreTests: XCTestCase {
         store.update(opened, calendar: calendar)
 
         XCTAssertEqual(FridgeStore(directory: directory).items.first?.openLeft, 125)
+    }
+
+    func test_resizingAProduct_startsItsOpenedRowsWhole() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Kvarg", amount: "500 g"), now: date(), calendar: calendar)
+        var opened = store.items[0]
+        opened.openLeft = 125
+        store.update(opened, calendar: calendar)
+        var product = store.products[0]
+        product.amount = "1 kg"
+
+        store.update(product)
+
+        XCTAssertNil(store.items.first?.openLeft)
+    }
+
+    func test_reAddingTheSameProduct_keepsTheOpenedPackage() {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Mjölk", amount: "1 l"), expiresOn: date(day: 5), now: date(), calendar: calendar)
+        var opened = store.items[0]
+        opened.openLeft = 300
+        store.update(opened, calendar: calendar)
+
+        store.add(FridgeProduct(name: "Mjölk", amount: "1 l"), expiresOn: date(day: 5), now: date(), calendar: calendar)
+
+        XCTAssertEqual(store.items.first?.count, 2)
+        XCTAssertEqual(store.items.first?.openLeft, 300)
     }
 }

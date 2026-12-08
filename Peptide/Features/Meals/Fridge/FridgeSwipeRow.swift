@@ -93,8 +93,12 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
         return sign * (limit + over)
     }
 
+    /// How far a finger moves before a drag starts; taken off the offset
+    /// so the row doesn't jump that far on the first frame.
+    private static var start: CGFloat { 20 }
+
     private var swipe: some Gesture {
-        DragGesture(minimumDistance: 20)
+        DragGesture(minimumDistance: Self.start)
             .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
                 if axis == nil {
@@ -102,7 +106,8 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
                     axis = sideways ? .horizontal : .vertical
                 }
                 guard axis == .horizontal else { return }
-                let moved = Self.resisted(value.translation.width)
+                let dx = value.translation.width
+                let moved = Self.resisted(dx > 0 ? max(0, dx - Self.start) : min(0, dx + Self.start))
                 if abs(offset) < Self.threshold, abs(moved) >= Self.threshold { Haptics.selection() }
                 offset = moved
             }

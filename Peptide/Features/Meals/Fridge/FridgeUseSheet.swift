@@ -29,9 +29,16 @@ struct FridgeUseSheet: View {
         return Array(amounts.sorted().suffix(4))
     }
 
+    /// A typed amount the item has; more than is left isn't one.
     private var typedAmount: Double? {
-        Double(typed.replacingOccurrences(of: ",", with: ".")).flatMap { $0 > 0 ? $0 : nil }
+        Double(typed.replacingOccurrences(of: ",", with: "."))
+            .flatMap { $0 > 0 && $0 <= left + FridgeAmountEngine.tolerance ? $0 : nil }
     }
+
+    /// Tiles and the typed row share one height, a little over a hit target.
+    private static let controlHeight = Spacing.minimumHitTarget + Spacing.sm
+    /// The inline navigation bar above the measured content.
+    private static let barHeight: CGFloat = 56
 
     var body: some View {
         NavigationStack {
@@ -53,7 +60,7 @@ struct FridgeUseSheet: View {
                         Label("Used it all", systemImage: "checkmark")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.accentInkOnWash)
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity, minHeight: Self.controlHeight)
                             .background(
                                 RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
                                     .fill(AppColor.accentPrimary.opacity(0.15))
@@ -88,9 +95,8 @@ struct FridgeUseSheet: View {
         }
         // The bar above the content is about 56 pt; the sheet never sizes
         // the content it measures, so the two can't feed each other.
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight + 56), .large])
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight + Self.barHeight), .large])
         .presentationDragIndicator(.visible)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var header: some View {
@@ -126,7 +132,7 @@ struct FridgeUseSheet: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .frame(maxWidth: .infinity, minHeight: Self.controlHeight)
                         .glassSurface(cornerRadius: Spacing.controlCornerRadius)
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.95))
@@ -160,7 +166,7 @@ struct FridgeUseSheet: View {
             }
         }
         .padding(.horizontal, Spacing.md)
-        .frame(minHeight: 52)
+        .frame(minHeight: Self.controlHeight)
         .glassSurface(cornerRadius: Spacing.controlCornerRadius)
         .appAnimation(AppAnimation.quick, value: typedAmount == nil)
     }

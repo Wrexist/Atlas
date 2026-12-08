@@ -143,6 +143,8 @@ struct FridgeItemRow: View {
 /// on the dates, so a past-use-by list isn't a wall of red buttons.
 struct FridgeQuickAction: View {
     let isExpired: Bool
+    /// True when the minus opens "Use some"; else it uses one outright.
+    let asksAmount: Bool
     let name: String
     let action: () -> Void
 
@@ -163,7 +165,12 @@ struct FridgeQuickAction: View {
         }
         .buttonStyle(ScalePressStyle())
         .minimumHitArea()
-        .accessibilityLabel(isExpired ? Text("Throw out \(name)") : Text("Use some of \(name)"))
+        .accessibilityLabel(label)
         .accessibilityIdentifier(isExpired ? "fridge-throw-out" : "fridge-use")
+    }
+
+    private var label: Text {
+        if isExpired { return Text("Throw out \(name)") }
+        return asksAmount ? Text("Use some of \(name)") : Text("Used one: \(name)")
     }
 }

@@ -51473,16 +51473,6 @@
         }
       }
     },
-    "Used in recipes": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Används i recept"
-          }
-        }
-      }
-    },
     "Your groceries, floating. Tilt your phone or flick them.": {
       "localizations": {
         "sv": {
@@ -51809,16 +51799,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Går snart ut"
-          }
-        }
-      }
-    },
-    "In the kitchen": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I köket"
           }
         }
       }
@@ -55236,16 +55216,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alla steg är inte avbockade. Ställa in lådorna ändå?"
-          }
-        }
-      }
-    },
-    "Past use-by": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Har gått ut"
           }
         }
       }
@@ -64647,7 +64617,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sparad %lld dagar till"
+            "value": "Håller %lld dagar till"
           }
         }
       }
@@ -64688,6 +64658,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visa %lld till"
+          }
+        }
+      }
+    },
+    "Used one: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde en: %@"
           }
         }
       }
