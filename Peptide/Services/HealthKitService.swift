@@ -75,6 +75,11 @@ final class HealthKitService {
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
+            // Read-only here so a smart scale's readings feed the body
+            // curves before the user logs one by hand; writing still asks
+            // separately, the first time they save a measurement.
+            HKQuantityType(.bodyFatPercentage),
+            HKQuantityType(.waistCircumference),
         ]
     }
 
