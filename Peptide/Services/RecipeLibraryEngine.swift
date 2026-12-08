@@ -216,7 +216,7 @@ enum RecipeLibraryEngine {
             score -= recentPenalty
         }
 
-        if let rescued = recipe.ingredients.first(where: { $0.pantryKey.map(context.expiring.contains) ?? false }) {
+        if let rescued = recipe.ingredients.first(where: { context.expiring.contains($0.pantryKey) }) {
             score += rescueBonus
             reasons.insert(.rescues(rescued), at: 0)
         }

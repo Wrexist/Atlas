@@ -30,8 +30,8 @@ enum FridgeDeductEngine {
     /// One serving's ingredients that the library maps to a pantry key.
     static func needs(forServingOf recipe: LibraryRecipe) -> [Need] {
         recipe.ingredients.compactMap { ingredient in
-            guard let key = ingredient.pantryKey, ingredient.grams > 0 else { return nil }
-            return Need(match: .pantryKey(key), grams: ingredient.grams)
+            guard !ingredient.pantryKey.isEmpty, ingredient.grams > 0 else { return nil }
+            return Need(match: .pantryKey(ingredient.pantryKey), grams: ingredient.grams)
         }
     }
 
