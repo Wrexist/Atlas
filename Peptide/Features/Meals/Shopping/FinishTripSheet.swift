@@ -2,9 +2,8 @@ import SwiftUI
 
 /// The end of a shop: what was bought can go straight into the fridge,
 /// freezer or cupboard with a use-by day, so the fridge, recipes and next
-/// week's list all know it's home. Fresh and frozen food starts ticked;
-/// household things and supplements don't, since the fridge doesn't
-/// track them.
+/// week's list all know it's home. Only food the fridge tracks is
+/// offered; household things and supplements just leave the basket.
 struct FinishTripSheet: View {
     let rows: [ShoppingListEngine.Row]
     /// The keys of the rows to put away; empty for "just empty the basket".
@@ -14,9 +13,10 @@ struct FinishTripSheet: View {
     @State private var picked: Set<String>
 
     init(rows: [ShoppingListEngine.Row], onFinish: @escaping (Set<String>) -> Void) {
-        self.rows = rows
+        let food = rows.filter { ShoppingListEngine.homePlace(for: $0.aisle) != nil }
+        self.rows = food
         self.onFinish = onFinish
-        _picked = State(initialValue: Set(rows.filter { ShoppingListEngine.homePlace(for: $0.aisle) != nil }.map(\.key)))
+        _picked = State(initialValue: Set(food.map(\.key)))
     }
 
     var body: some View {

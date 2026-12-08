@@ -254,9 +254,9 @@ struct ShoppingListView: View {
             } else if !layout.inBasket.isEmpty {
                 Group {
                     if compact {
-                        GlassIconButton(icon: "checkmark", accessibilityLabel: "Finish", tinted: true, action: { showsFinish = true })
+                        GlassIconButton(icon: "checkmark", accessibilityLabel: "Finish", tinted: true, action: { startFinish(layout) })
                     } else {
-                        GlassButton(title: "Finish", icon: "checkmark", style: .primary, action: { showsFinish = true })
+                        GlassButton(title: "Finish", icon: "checkmark", style: .primary, action: { startFinish(layout) })
                     }
                 }
                 .accessibilityHint(Text("Empties the basket. What's still to buy stays."))
@@ -360,13 +360,27 @@ struct ShoppingListView: View {
         Haptics.impact(.light)
     }
 
+    /// The sheet only has something to ask when the basket holds food the
+    /// fridge tracks; otherwise Finish just empties it.
+    private func startFinish(_ layout: ShoppingListEngine.Layout) {
+        if layout.inBasket.contains(where: { ShoppingListEngine.homePlace(for: $0.aisle) != nil }) {
+            showsFinish = true
+        } else {
+            finishTrip([])
+        }
+    }
+
     /// Empties the basket; the rows in `putAway` go into the fridge,
     /// freezer or cupboard first.
     private func finishTrip(_ putAway: Set<String>) {
-        let bought = store.layout(pantry: pantry.keys).inBasket.filter { putAway.contains($0.key) }
+        let bought = store.layout(pantry: pantry.keys).inBasket.filter {
+            putAway.contains($0.key) && ShoppingListEngine.homePlace(for: $0.aisle) != nil
+        }
         let before = (products: fridge.products, items: fridge.items)
         if !bought.isEmpty {
             fridge.add(bought.map(addition))
+            // The first dated item is when use-by reminders become useful.
+            Task { await fridge.askForRemindersIfNeeded() }
         }
         var finished: [ShoppingEntry] = []
         AppAnimation.with(AppAnimation.settle) {
