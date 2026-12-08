@@ -30,7 +30,9 @@ struct FridgeView: View {
     /// The fridge right after that take-out. Any other change since (a
     /// move, an edit, an add) makes the snapshot stale, so Undo goes.
     @State private var undoBaseline: [FridgeItem] = []
+    #if DEBUG
     @Environment(\.locale) private var locale
+    #endif
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
@@ -227,20 +229,26 @@ struct FridgeView: View {
                 style: .compact
             )
         } else {
-            if !atHome.isEmpty {
-                HomeSectionHeader(title: "Saved products")
-            }
-            VStack(spacing: 0) {
-                ForEach(Array(matches.enumerated()), id: \.element.id) { index, product in
-                    if index > 0 {
-                        Divider().overlay(AppColor.glassBorder)
-                    }
-                    searchRow(product, inFridge: items.filter { $0.productID == product.id }.reduce(0) { $0 + $1.count })
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                if !atHome.isEmpty {
+                    HomeSectionHeader(title: "Saved products")
                 }
+                savedMatches(matches, items: items)
             }
-            .padding(.horizontal, Spacing.cardPadding)
-            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         }
+    }
+
+    private func savedMatches(_ matches: [FridgeProduct], items: [FridgeItem]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(matches.enumerated()), id: \.element.id) { index, product in
+                if index > 0 {
+                    Divider().overlay(AppColor.glassBorder)
+                }
+                searchRow(product, inFridge: items.filter { $0.productID == product.id }.reduce(0) { $0 + $1.count })
+            }
+        }
+        .padding(.horizontal, Spacing.cardPadding)
+        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
     }
 
     private func searchRow(_ product: FridgeProduct, inFridge: Int) -> some View {
@@ -288,10 +296,7 @@ struct FridgeView: View {
     @ViewBuilder
     private func sections(_ items: [FridgeItem], products: [UUID: FridgeProduct], now: Date) -> some View {
         let needsUse = items.filter { FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).needsUse }
-        let expired = needsUse.filter {
-            if case .expired = FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar) { return true }
-            return false
-        }
+        let expired = needsUse.filter { FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).isExpired }
         let soon = needsUse.filter { item in !expired.contains { $0.id == item.id } }
         if !expired.isEmpty {
             itemSection(eyebrow: "Past use-by", title: "Check or throw out", items: expired, products: products, now: now) {
@@ -382,7 +387,7 @@ struct FridgeView: View {
         }
         if freshness.isExpired {
             Button { stillGood(item) } label: {
-                Label("Still good, 3 more days", systemImage: "checkmark.seal")
+                Label("Still good, \(FridgeEngine.stillGoodDays) more days", systemImage: "checkmark.seal")
             }
         }
         if item.place != .freezer {
@@ -543,14 +548,26 @@ struct FridgeView: View {
         kept.expiresOn = FridgeEngine.expiry(from: .now, shelfDays: FridgeEngine.stillGoodDays, calendar: calendar)
         AppAnimation.with(AppAnimation.springSnappy) { store.update(kept) }
         Haptics.success()
-        show("Kept 3 more days")
+        show("Kept \(FridgeEngine.stillGoodDays) more days")
     }
 
+    /// One package on the list, once: a second tap, or a row already
+    /// waiting there, adds nothing. Undo for the take-out that offered it
+    /// stays on the toast.
     private func addToShoppingList(_ product: FridgeProduct) {
+        let undo = undoItems
+        let key = product.pantryKey ?? ShoppingListEngine.pantryKey(for: product.name, ingredients: RecipeLibraryEngine.allIngredients)
+        let listed = shoppingList.entries.contains { entry in
+            !entry.isChecked && (key != nil ? entry.pantryKey == key : entry.name.localizedCaseInsensitiveCompare(product.name) == .orderedSame)
+        }
+        if listed {
+            show("\(product.name) is already on the shopping list", undo: undo)
+            return
+        }
         let quantity = FridgeAmountEngine.package(product.amount).map(ShoppingQuantity.init(package:)) ?? ShoppingQuantity(pieces: 1)
         shoppingList.add([(name: product.name, quantity: quantity)], origin: .manual)
         Haptics.success()
-        show("\(product.name) on the shopping list")
+        show("\(product.name) on the shopping list", undo: undo)
     }
 
     private func undoTakeOut() {
@@ -644,25 +661,20 @@ struct FridgeView: View {
                         Button(String(localized: "Add to shopping list")) { addToShoppingList(usedUp) }
                     }
                 }
-                // Used up, the next step is buying it again: the cart
-                // sits beside Undo, both as icons so the capsule keeps
-                // its width.
+                // Used up, the next step is buying it again: the cart sits
+                // beside Undo as an icon so the capsule keeps its width.
                 if let usedUp {
                     toastIconButton("cart.badge.plus", label: "Add to shopping list") { addToShoppingList(usedUp) }
                 }
                 if !undoItems.isEmpty {
-                    if usedUp == nil {
-                        Button(action: undoTakeOut) {
-                            Label("Undo", systemImage: "arrow.uturn.backward")
-                                .labelStyle(.titleAndIcon)
-                                .font(AppFont.scaled(16, weight: .semibold))
-                                .foregroundStyle(AppColor.textPrimary)
-                                .minimumHitArea()
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        toastIconButton("arrow.uturn.backward", label: "Undo", action: undoTakeOut)
+                    Button(action: undoTakeOut) {
+                        Label("Undo", systemImage: "arrow.uturn.backward")
+                            .labelStyle(.titleAndIcon)
+                            .font(AppFont.scaled(16, weight: .semibold))
+                            .foregroundStyle(AppColor.textPrimary)
+                            .minimumHitArea()
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, Spacing.xl)

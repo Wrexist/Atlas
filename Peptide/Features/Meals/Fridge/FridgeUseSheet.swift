@@ -51,12 +51,17 @@ struct FridgeUseSheet: View {
                 .padding(.bottom, Spacing.xl)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
             .background(AppColor.background.ignoresSafeArea())
             .navigationTitle("Use some")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onClose)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = false }
                 }
             }
         }

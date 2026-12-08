@@ -53,13 +53,6 @@ enum FridgeAmountEngine {
         return updated
     }
 
-    /// The share of the opened package left, 0...1, for the row's meter;
-    /// nil while it is whole.
-    static func openShare(_ item: FridgeItem, package: Package) -> Double? {
-        guard let open = item.openLeft else { return nil }
-        return min(1, max(0, open / package.size))
-    }
-
     /// One-tap amounts to use, smallest first, each less than what is left:
     /// steps that suit the package, then half of what is left.
     static func quickAmounts(left: Double, package: Package) -> [Double] {

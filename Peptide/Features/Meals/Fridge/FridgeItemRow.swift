@@ -42,7 +42,7 @@ struct FridgeFreshnessLabel: View {
         }
     }
 
-    static func text(_ freshness: FridgeEngine.Freshness) -> LocalizedStringKey? {
+    private static func text(_ freshness: FridgeEngine.Freshness) -> LocalizedStringKey? {
         switch freshness {
         case .expired(let days):
             if days == 1 { return "Expired yesterday" }
@@ -58,7 +58,7 @@ struct FridgeFreshnessLabel: View {
         }
     }
 
-    static func color(_ freshness: FridgeEngine.Freshness) -> Color {
+    private static func color(_ freshness: FridgeEngine.Freshness) -> Color {
         switch freshness {
         case .expired: AppColor.destructiveInk
         case .today, .soon: AppColor.warning
@@ -89,9 +89,9 @@ enum FridgeAmountText {
         }
         switch unit {
         case .gram:
-            return value >= 1000 ? "\(number(value / 1000)) kg" : "\(number(value.rounded())) g"
+            return value.rounded() >= 1000 ? "\(number(value / 1000)) kg" : "\(number(value.rounded())) g"
         case .millilitre:
-            return value >= 1000 ? "\(number(value / 1000)) l" : "\(number(value.rounded())) ml"
+            return value.rounded() >= 1000 ? "\(number(value / 1000)) l" : "\(number(value.rounded())) ml"
         case .piece:
             return String(localized: "\(number(value)) pcs")
         }
@@ -152,12 +152,19 @@ struct FridgeQuickAction: View {
     let name: String
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Glyph and circle grow together, up to the largest non-accessibility
+    /// size, so the circle never crowds the name at AX sizes.
+    private var typeSize: DynamicTypeSize { min(dynamicTypeSize, .xxxLarge) }
+
     var body: some View {
+        let side = AppFont.scaledValue(32, in: typeSize)
         Button(action: action) {
             Image(systemName: isExpired ? "xmark" : "minus")
-                .font(AppFont.scaled(13, weight: .bold))
+                .font(AppFont.scaled(13, weight: .bold, in: typeSize))
                 .foregroundStyle(isExpired ? AppColor.destructiveInk : AppColor.textPrimary)
-                .frame(width: 32, height: 32)
+                .frame(width: side, height: side)
                 .background(Circle().fill(isExpired ? AppColor.destructive.opacity(0.14) : AppColor.surfaceSecondary))
         }
         .buttonStyle(ScalePressStyle())

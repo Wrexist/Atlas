@@ -3,8 +3,9 @@ import SwiftUI
 /// A fridge row that swipes like Mail: right to mark it used, left to
 /// throw it out. Past the threshold the action's colour fills in with a
 /// tick of haptics, and letting go does it; short of it the row springs
-/// back. Only mostly-horizontal drags count, so the page still scrolls.
-/// VoiceOver and Switch Control get the same two as named actions.
+/// back. A drag counts as a swipe only when its first movement is mostly
+/// sideways, so the page still scrolls. VoiceOver and Switch Control get
+/// the same two as named actions.
 struct FridgeSwipeRow<Content: View, Accessory: View>: View {
     let useTitle: LocalizedStringKey
     let onTap: () -> Void
@@ -12,16 +13,20 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
     let onThrowOut: () -> Void
     /// The row's body; tapping it opens the item.
     @ViewBuilder let content: () -> Content
-    /// A button at the row's end, kept out of the body's button so the two
-    /// taps never nest.
+    /// A button at the row's end, kept out of the body's tap so the two
+    /// never nest.
     @ViewBuilder let accessory: () -> Accessory
 
-    @State private var offset: CGFloat = 0
-    /// A drag ends with a touch-up the row's button also sees; a tap that
-    /// close behind a swipe is the swipe's, not an open.
-    @State private var lastSwipeAt = Date.distantPast
+    private enum Axis { case horizontal, vertical }
 
-    static var threshold: CGFloat { 84 }
+    @State private var offset: CGFloat = 0
+    /// Decided once per drag, on its first movement.
+    @State private var axis: Axis?
+    /// Resets on its own when the scroll view or a long-press takes the
+    /// touch, where `onEnded` never runs.
+    @GestureState private var isDragging = false
+
+    private static var threshold: CGFloat { 84 }
     private static var limit: CGFloat { 132 }
 
     var body: some View {
@@ -29,21 +34,26 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
             reveal(edge: .leading)
             reveal(edge: .trailing)
             HStack(spacing: Spacing.md) {
-                Button {
-                    guard Date().timeIntervalSince(lastSwipeAt) > 0.35 else { return }
-                    onTap()
-                } label: {
-                    content().contentShape(Rectangle())
-                }
-                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                // A tap gesture rather than a Button: a drag fails a tap,
+                // so a swipe can never also open the item.
+                content()
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onTap)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(.default, onTap)
+                    .accessibilityActions {
+                        Button(action: onUse) { Text(useTitle) }
+                        Button(action: onThrowOut) { Text("Throw out") }
+                    }
                 accessory()
             }
             .offset(x: offset)
         }
         .simultaneousGesture(swipe)
-        .accessibilityActions {
-            Button(action: onUse) { Text(useTitle) }
-            Button(action: onThrowOut) { Text("Throw out") }
+        .onChange(of: isDragging) { _, dragging in
+            guard !dragging else { return }
+            axis = nil
+            if offset != 0 { AppAnimation.with(AppAnimation.springSnappy) { offset = 0 } }
         }
     }
 
@@ -72,20 +82,32 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
         .accessibilityHidden(true)
     }
 
+    /// Past `limit` the row keeps moving at a fifth of the finger's speed.
+    private static func resisted(_ dx: CGFloat) -> CGFloat {
+        let distance = abs(dx)
+        guard distance > limit else { return dx }
+        let sign: CGFloat = dx < 0 ? -1 : 1
+        let over = (distance - limit) * 0.2
+        return sign * (limit + over)
+    }
+
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 20)
+            .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
-                let dx = value.translation.width
-                guard offset != 0 || abs(dx) > abs(value.translation.height) * 1.5 else { return }
-                let resisted = abs(dx) > Self.limit ? (Self.limit + (abs(dx) - Self.limit) * 0.2) * (dx < 0 ? -1 : 1) : dx
-                if abs(offset) < Self.threshold, abs(resisted) >= Self.threshold { Haptics.selection() }
-                offset = resisted
-                lastSwipeAt = Date()
+                if axis == nil {
+                    let sideways = abs(value.translation.width) > abs(value.translation.height) * 1.5
+                    axis = sideways ? .horizontal : .vertical
+                }
+                guard axis == .horizontal else { return }
+                let moved = Self.resisted(value.translation.width)
+                if abs(offset) < Self.threshold, abs(moved) >= Self.threshold { Haptics.selection() }
+                offset = moved
             }
             .onEnded { _ in
-                guard offset != 0 else { return }
-                lastSwipeAt = Date()
                 let committed = offset
+                axis = nil
+                guard committed != 0 else { return }
                 AppAnimation.with(AppAnimation.springSnappy) { offset = 0 }
                 if committed >= Self.threshold {
                     onUse()

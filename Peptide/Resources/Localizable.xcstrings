@@ -64642,32 +64642,42 @@
         }
       }
     },
-    "Still good, 3 more days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ser ok ut, 3 dagar till"
-          }
-        }
-      }
-    },
-    "Kept 3 more days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sparad 3 dagar till"
-          }
-        }
-      }
-    },
     "%@ on the shopping list": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ på inköpslistan"
+          }
+        }
+      }
+    },
+    "Still good, %lld more days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ser ok ut, %lld dagar till"
+          }
+        }
+      }
+    },
+    "Kept %lld more days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparad %lld dagar till"
+          }
+        }
+      }
+    },
+    "%@ is already on the shopping list": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ finns redan på inköpslistan"
           }
         }
       }
