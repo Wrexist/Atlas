@@ -93,6 +93,7 @@ final class MilestoneReviewEngineTests: XCTestCase {
 
     private func summary(
         metDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         sessions: [WorkoutSession] = [],
         weights: [WeightEntry] = [],
         proteinTargetG: Int? = nil,
@@ -103,6 +104,7 @@ final class MilestoneReviewEngineTests: XCTestCase {
             plan: plan(),
             now: date(2027, 1, 28, 20),
             metDayKeys: metDayKeys,
+            pausedDayKeys: pausedDayKeys,
             sessions: sessions,
             weights: weights,
             proteinTargetG: proteinTargetG,
@@ -115,6 +117,15 @@ final class MilestoneReviewEngineTests: XCTestCase {
         let result = summary(metDayKeys: ["20261231", "20270101", "20270115", "20270128", "20270129"])
         XCTAssertEqual(result.minimumDaysMet, 3)
         XCTAssertEqual(result.weeks, 4)
+    }
+
+    func test_pausedDays_leaveTheVerdictInsteadOfCountingAsMissed() {
+        let met = Set((1...15).map { String(format: "202701%02d", $0) })
+        let paused: Set<String> = ["20270120", "20270121", "20270122", "20270123", "20270124", "20270125", "20270126", "20270110"]
+        let result = summary(metDayKeys: met, pausedDayKeys: paused)
+        XCTAssertEqual(result.pausedDays, 7, "a paused day the minimum was met on counts as met, not paused")
+        XCTAssertEqual(result.verdict, .steady)
+        XCTAssertEqual(summary(metDayKeys: met).verdict, .partly)
     }
 
     func test_workouts_countFinishedSessionsInThePeriodOnly() {

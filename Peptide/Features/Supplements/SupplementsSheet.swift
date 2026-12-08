@@ -51,7 +51,10 @@ struct SupplementsSheet: View {
                         .foregroundStyle(AppColor.textSecondary)
 
                     let advice = currentAdvice
-                    let slipping = SupplementAdviceEngine.slipping(supplements, now: Date(), calendar: .current)
+                    let slipping = SupplementAdviceEngine.slipping(
+                        supplements, now: Date(), calendar: .current,
+                        pausedDayKeys: dataStore.profile.routinePause?.dayKeys ?? []
+                    )
                     if !advice.isEmpty || !slipping.isEmpty {
                         SupplementAdviceCard(
                             advice: advice,

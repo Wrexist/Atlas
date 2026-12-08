@@ -33,6 +33,9 @@ enum MilestoneReviewEngine {
         /// The milestone day, 28.
         let day: Int
         let minimumDaysMet: Int
+        /// Days a routine pause covered and the minimum wasn't met. They
+        /// leave the verdict instead of counting as missed.
+        var pausedDays = 0
         let workouts: Int
         /// Nil until day 1 and a later day both have a weigh-in.
         let weightChangeKg: Double?
@@ -83,12 +86,14 @@ enum MilestoneReviewEngine {
     }
 
     /// Days 1 through `day`, read up to `now` when it's earlier.
-    /// `proteinG` gives the protein eaten on a day.
+    /// `proteinG` gives the protein eaten on a day. `pausedDayKeys` are
+    /// the days a routine pause covered (`RoutinePause.dayKeys`).
     static func summary(
         day: Int,
         plan: ProgramPlan,
         now: Date,
         metDayKeys: Set<String>,
+        pausedDayKeys: Set<String> = [],
         sessions: [WorkoutSession],
         weights: [WeightEntry],
         proteinTargetG: Int?,
@@ -101,7 +106,9 @@ enum MilestoneReviewEngine {
         let lastDay = calendar.date(byAdding: .day, value: day - 1, to: start) ?? start
         let startKey = DayKey.compact(start, calendar: calendar)
         let lastKey = DayKey.compact(lastDay, calendar: calendar)
-        let met = metDayKeys.filter { $0 >= startKey && $0 <= lastKey }.count
+        let inPeriod = { (key: String) in key >= startKey && key <= lastKey }
+        let met = metDayKeys.filter(inPeriod).count
+        let paused = pausedDayKeys.subtracting(metDayKeys).filter(inPeriod).count
 
         let inWindow = sessions.filter { $0.finishedAt != nil && $0.startedAt >= start && $0.startedAt < end }
         let elapsed = max(0, min(day, dayNumber(of: end, in: plan, calendar: calendar)))
@@ -109,13 +116,14 @@ enum MilestoneReviewEngine {
         return Summary(
             day: day,
             minimumDaysMet: met,
+            pausedDays: paused,
             workouts: inWindow.count,
             weightChangeKg: ProgramDayEngine.weightChange(weights, plan: plan, on: end, calendar: calendar),
             lifts: lifts(sessions.filter { $0.startedAt < end }, inWindow: inWindow, start: start, calendar: calendar),
             proteinDaysOnTarget: proteinTargetG.flatMap { target in
                 target > 0 ? proteinDays(target: target, elapsed: elapsed, start: start, proteinG: proteinG, calendar: calendar) : nil
             },
-            verdict: verdict(met: met, of: day)
+            verdict: verdict(met: met, of: day - paused)
         )
     }
 

@@ -64,7 +64,9 @@ struct MilestoneReviewSheet: View {
 
     private func numbers(_ summary: MilestoneReviewEngine.Summary) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            statRow("Minimum days", value: String(localized: "\(summary.minimumDaysMet) of \(summary.day) days"))
+            statRow("Minimum days", value: summary.pausedDays > 0
+                ? String(localized: "\(summary.minimumDaysMet) of \(summary.day - summary.pausedDays) days, \(summary.pausedDays) paused")
+                : String(localized: "\(summary.minimumDaysMet) of \(summary.day) days"))
             statRow("Workouts", value: "\(summary.workouts)")
             if let change = summary.weightChangeKg {
                 statRow("Weight since day 1", value: signed(change))
@@ -175,6 +177,7 @@ struct MilestoneReviewSheet: View {
                 plan: plan,
                 now: Date(),
                 metDayKeys: dataStore.minimumDay.metDayKeys,
+                pausedDayKeys: profile.routinePause?.dayKeys ?? [],
                 sessions: dataStore.finishedWorkoutHistory(),
                 weights: profile.weightHistory,
                 proteinTargetG: profile.nutritionTargets?.proteinG,

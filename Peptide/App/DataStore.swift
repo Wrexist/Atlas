@@ -1437,8 +1437,11 @@ final class DataStore {
             await HealthKitService.shared.externalWorkouts(days: WorkLearningEngine.windowDays),
             sessions: sessions
         ).filter { CardioWorkoutEngine.canLogExercises($0.activity) }
-        let nights = SleepScoreEngine.nights(from: segments, calendar: calendar)
-        let workouts = sessions.map(\.startedAt) + healthGym.map(\.start)
+        // Sick, travel and time-off days say nothing about the usual week.
+        let pausedKeys = profile.routinePause?.dayKeys ?? []
+        let isUsual = { (date: Date) in !pausedKeys.contains(DayKey.compact(date, calendar: calendar)) }
+        let nights = SleepScoreEngine.nights(from: segments, calendar: calendar).filter { isUsual($0.end) }
+        let workouts = (sessions.map(\.startedAt) + healthGym.map(\.start)).filter(isUsual)
         asksShiftChange = ShiftChangeEngine.shouldAsk(
             schedule: workSchedule, nights: nights, workouts: workouts, now: now,
             lastAsked: ShiftChangeEngine.lastAsked(), calendar: calendar
@@ -1446,9 +1449,9 @@ final class DataStore {
         let learned = WorkLearningEngine.learn(
             schedule: workSchedule,
             nights: nights,
-            meals: profile.mealHistory.filter { $0.date >= since }.map { (date: $0.date, category: $0.category) },
+            meals: profile.mealHistory.filter { $0.date >= since && isUsual($0.date) }.map { (date: $0.date, category: $0.category) },
             workouts: workouts,
-            weighIns: profile.weightHistory.filter { $0.date >= since }.map(\.date),
+            weighIns: profile.weightHistory.filter { $0.date >= since && isUsual($0.date) }.map(\.date),
             now: now,
             calendar: calendar
         )

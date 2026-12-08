@@ -332,6 +332,16 @@
         }
       }
     },
+    "%lld of %lld days, %lld paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld dagar, %3$lld pausade"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
