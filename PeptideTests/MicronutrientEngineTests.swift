@@ -85,4 +85,51 @@ final class MicronutrientEngineTests: XCTestCase {
         XCTAssertNil(Micronutrients().nonEmpty)
         XCTAssertEqual(Micronutrients(ironMg: 0).nonEmpty?.ironMg, 0, "a stated zero is data")
     }
+
+    // MARK: - Weekly gaps
+
+    /// A fully logged day: one 1 000 kcal meal whose food states iron.
+    private func ironDay(_ mg: Double, kcal: Int = 1_000) -> [MealEntry] {
+        [MealEntry(date: day, category: .lunch, name: "Meal", calories: kcal, proteinG: 5, carbsG: 10, fatG: 3,
+                   source: .openFoodFacts, components: [food(100, Micronutrients(ironMg: mg))])]
+    }
+
+    func test_weeklyGaps_lowAverageOverCompleteDays_isAGap() {
+        let gaps = MicronutrientEngine.weeklyGaps([ironDay(5), ironDay(6), ironDay(7)])
+        XCTAssertTrue(gaps.contains(.iron))
+    }
+
+    func test_weeklyGaps_enoughOnAverage_isNoGap() {
+        XCTAssertFalse(MicronutrientEngine.weeklyGaps([ironDay(12), ironDay(14), ironDay(16)]).contains(.iron))
+    }
+
+    func test_weeklyGaps_halfLoggedDays_sayNothing() {
+        XCTAssertFalse(MicronutrientEngine.weeklyGaps([ironDay(2, kcal: 300), ironDay(2, kcal: 300), ironDay(2, kcal: 300)]).contains(.iron),
+                       "a day with only breakfast logged is no deficit")
+    }
+
+    func test_weeklyGaps_tooFewCompleteDays_saysNothing() {
+        XCTAssertFalse(MicronutrientEngine.weeklyGaps([ironDay(2), ironDay(2), []]).contains(.iron))
+    }
+
+    func test_weeklyGaps_dayWithAFoodMissingTheNutrient_doesNotCount() {
+        let partial = [MealEntry(date: day, category: .lunch, name: "Meal", calories: 1_000, proteinG: 5, carbsG: 10, fatG: 3,
+                                 source: .openFoodFacts, components: [food(100, Micronutrients(ironMg: 1)), food(100, nil)])]
+        XCTAssertFalse(MicronutrientEngine.weeklyGaps([partial, partial, partial]).contains(.iron),
+                       "foods without data never read as a deficit")
+    }
+
+    func test_weeklyGaps_neverFlagsSodium() {
+        let low = [MealEntry(date: day, category: .lunch, name: "Meal", calories: 1_000, proteinG: 5, carbsG: 10, fatG: 3,
+                             source: .openFoodFacts, components: [food(100, Micronutrients(sodiumMg: 10))])]
+        XCTAssertFalse(MicronutrientEngine.weeklyGaps([low, low, low]).contains(.sodium))
+    }
+
+    func test_recipeMicros_shareTheMealsCardReferences() {
+        for micro in RecipeLibraryEngine.Micro.allCases {
+            XCTAssertEqual(micro.dailyReference, micro.nutrient.dailyReference)
+            XCTAssertEqual(RecipeLibraryEngine.Micro(micro.nutrient), micro)
+        }
+        XCTAssertNil(RecipeLibraryEngine.Micro(.sodium))
+    }
 }

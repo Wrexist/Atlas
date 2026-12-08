@@ -262,6 +262,14 @@ struct RecipeLibraryView: View {
 
 // MARK: - Ranking
 
+    /// Micronutrients the last 7 full days ran short of, against the Meals
+    /// card's references; recipes rich in one rank higher.
+    private func weeklyMicroGaps(now: Date, calendar: Calendar) -> Set<MicronutrientEngine.Nutrient> {
+        let today = calendar.startOfDay(for: now)
+        let days = (1...7).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        return MicronutrientEngine.weeklyGaps(days.map { dataStore.mealEntries(for: $0) })
+    }
+
     private func rank() {
         let profile = dataStore.profile
         let now = Date()
@@ -281,7 +289,8 @@ struct RecipeLibraryView: View {
             needs: RecipeLibraryEngine.Needs(
                 remainingCalories: targets.calories - consumed.caloriesKcal,
                 remainingProteinG: targets.proteinG - consumed.proteinG,
-                remainingFiberG: Double(targets.fiberG) - fiberToday
+                remainingFiberG: Double(targets.fiberG) - fiberToday,
+                lowMicros: Set(weeklyMicroGaps(now: now, calendar: calendar).compactMap { RecipeLibraryEngine.Micro($0) })
             ),
             now: now,
             calendar: calendar,
