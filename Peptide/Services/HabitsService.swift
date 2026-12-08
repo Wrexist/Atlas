@@ -68,6 +68,7 @@ enum HabitsService {
             streaks = weeklyStreaks(
                 target: weeklyTarget,
                 completedDays: completed,
+                pausedDayKeys: pausedDayKeys,
                 on: today,
                 allowsMissingWeek: allowsMissingDay,
                 calendar: calendar
@@ -414,9 +415,12 @@ enum HabitsService {
     /// `.timesPerWeek` habits count weeks in a row that reached the target.
     /// The week in progress adds once it's met and, when
     /// `allowsMissingWeek`, doesn't break the streak before then.
-    private static func weeklyStreaks(
+    /// Met weeks in a row. A week a pause left too few days to meet
+    /// the target in is neutral: it neither counts nor breaks the run.
+    static func weeklyStreaks(
         target: Int,
         completedDays: Set<Date>,
+        pausedDayKeys: Set<String> = [],
         on today: Date,
         allowsMissingWeek: Bool,
         calendar: Calendar
@@ -427,29 +431,55 @@ enum HabitsService {
             countsByWeek[week, default: 0] += 1
         }
         let metWeeks = Set(countsByWeek.filter { $0.value >= max(target, 1) }.keys)
+        let neutralWeeks = pausedWeeks(pausedDayKeys, target: target, calendar: calendar).subtracting(metWeeks)
+        let next = { (week: Date) in nextCounted(after: week, skipping: neutralWeeks, calendar: calendar) }
+        let previous = { (week: Date) in previousCounted(before: week, skipping: neutralWeeks, calendar: calendar) }
 
         var best = 0
         var run = 0
-        var previous: Date?
+        var last: Date?
         for week in metWeeks.sorted() {
-            let followsPrevious = previous.flatMap { weekStart(after: $0, calendar: calendar) } == week
-            run = followsPrevious ? run + 1 : 1
+            let followsLast = last.flatMap(next) == week
+            run = followsLast ? run + 1 : 1
             best = max(best, run)
-            previous = week
+            last = week
         }
 
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return (0, best) }
         var current = 0
         var cursor: Date? = thisWeek
         if !metWeeks.contains(thisWeek) {
-            guard allowsMissingWeek else { return (0, best) }
-            cursor = weekStart(before: thisWeek, calendar: calendar)
+            guard allowsMissingWeek || neutralWeeks.contains(thisWeek) else { return (0, best) }
+            cursor = previous(thisWeek)
         }
         while let week = cursor, metWeeks.contains(week) {
             current += 1
-            cursor = weekStart(before: week, calendar: calendar)
+            cursor = previous(week)
         }
         return (current, best)
+    }
+
+    /// Weeks whose paused days leave fewer than `target` days to log on.
+    private static func pausedWeeks(_ keys: Set<String>, target: Int, calendar: Calendar) -> Set<Date> {
+        var pausedByWeek: [Date: Int] = [:]
+        for key in keys {
+            guard let day = DayKey.date(compact: key, calendar: calendar),
+                  let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start else { continue }
+            pausedByWeek[week, default: 0] += 1
+        }
+        return Set(pausedByWeek.filter { 7 - $0.value < max(target, 1) }.keys)
+    }
+
+    private static func nextCounted(after week: Date, skipping neutral: Set<Date>, calendar: Calendar) -> Date? {
+        var cursor = weekStart(after: week, calendar: calendar)
+        while let week = cursor, neutral.contains(week) { cursor = weekStart(after: week, calendar: calendar) }
+        return cursor
+    }
+
+    private static func previousCounted(before week: Date, skipping neutral: Set<Date>, calendar: Calendar) -> Date? {
+        var cursor = weekStart(before: week, calendar: calendar)
+        while let week = cursor, neutral.contains(week) { cursor = weekStart(before: week, calendar: calendar) }
+        return cursor
     }
 
     private static func weekStart(after week: Date, calendar: Calendar) -> Date? {

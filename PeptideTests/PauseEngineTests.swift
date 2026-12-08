@@ -215,4 +215,30 @@ final class PauseEngineTests: XCTestCase {
         XCTAssertEqual(summary.currentStreak, 2)
         XCTAssertEqual(summary.bestStreak, 2)
     }
+
+    // MARK: - Weekly habits
+
+    private func weekly(pausedNovember days: ClosedRange<Int>?) -> (current: Int, best: Int) {
+        let done = Set([2, 3, 4, 16, 17, 18].map { date($0, month: 11) })
+        let paused = Set((days.map(Array.init) ?? []).map { key($0, month: 11) })
+        return HabitsService.weeklyStreaks(
+            target: 3, completedDays: done, pausedDayKeys: paused,
+            on: date(18, month: 11), allowsMissingWeek: true, calendar: calendar
+        )
+    }
+
+    func test_weeklyHabit_fullyPausedWeek_bridgesTheRun() {
+        let streaks = weekly(pausedNovember: 9...15)
+        XCTAssertEqual(streaks.current, 2)
+        XCTAssertEqual(streaks.best, 2)
+    }
+
+    func test_weeklyHabit_pauseLeavingTooFewDays_isNeutral() {
+        XCTAssertEqual(weekly(pausedNovember: 9...13).current, 2)
+    }
+
+    func test_weeklyHabit_pauseLeavingEnoughDays_stillBreaks() {
+        XCTAssertEqual(weekly(pausedNovember: 9...11).current, 1)
+        XCTAssertEqual(weekly(pausedNovember: nil).current, 1)
+    }
 }
