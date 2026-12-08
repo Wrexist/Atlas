@@ -35,6 +35,9 @@ enum DailyReminderEngine {
     ///     goes quiet.
     ///   - heldUntil: the end of a running pause. Nothing rings before it
     ///     (see `PauseEngine.deferring`).
+    ///   - pickedTrainingDays: days the evening close planned a workout
+    ///     on. One that falls outside `trainingWeekdays` still gets its
+    ///     workout reminder, once.
     static func plan(
         settings: DailyReminderSettings,
         trainingWeekdays: Set<Int>,
@@ -43,6 +46,7 @@ enum DailyReminderEngine {
         limit: Int = requestLimit,
         work: WorkSchedule? = nil,
         heldUntil: Date? = nil,
+        pickedTrainingDays: [Date] = [],
         isDone: (DailyReminderKind, Date) -> Bool
     ) -> [Planned] {
         var groups: [(owner: DailyReminderKind, triggers: [ReminderTriggerEngine.Trigger])] = []
@@ -61,7 +65,10 @@ enum DailyReminderEngine {
             ) + restoredTriggers(
                 planned, rule: rule, weekdays: weekdays, slots: slots, work: work, kind: kind,
                 now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
-            )
+            ) + (kind == .workout && !trainingWeekdays.isEmpty ? pickedTriggers(
+                planned, rule: rule, days: pickedTrainingDays, trainingWeekdays: trainingWeekdays,
+                work: work, now: now, calendar: calendar, isSkipped: { isDone(kind, $0) }
+            ) : [])
             groups.append((owner: kind, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar)))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
@@ -129,6 +136,33 @@ enum DailyReminderEngine {
             else { return nil }
             return ReminderTriggerEngine.Trigger(
                 key: "w\(weekday)",
+                components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+                repeats: false,
+                nextFireDate: fire
+            )
+        }
+    }
+
+    /// One-shots for days the evening close picked Train on although
+    /// they aren't usual training weekdays, moved around that day's work.
+    static func pickedTriggers(
+        _ planned: Int,
+        rule: WorkScheduleEngine.Rule,
+        days: [Date],
+        trainingWeekdays: Set<Int>,
+        work: WorkSchedule?,
+        now: Date,
+        calendar: Calendar,
+        isSkipped: (Date) -> Bool
+    ) -> [ReminderTriggerEngine.Trigger] {
+        days.compactMap { day in
+            let weekday = calendar.component(.weekday, from: day)
+            guard !trainingWeekdays.contains(weekday),
+                  let fire = WorkScheduleEngine.firing(planned, rule: rule, on: day, schedule: work, calendar: calendar, kind: .workout),
+                  fire > now, !isSkipped(fire)
+            else { return nil }
+            return ReminderTriggerEngine.Trigger(
+                key: "p\(weekday)",
                 components: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
                 repeats: false,
                 nextFireDate: fire
