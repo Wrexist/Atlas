@@ -114,7 +114,8 @@ struct SupplementsSheet: View {
             }
             .task {
                 times = SupplementPlanEngine.Times(
-                    settings: .load(training: dataStore.profile.trainingPreferences)
+                    settings: .load(training: dataStore.profile.trainingPreferences),
+                    bedtime: SupplementPlanEngine.bedtime(work: dataStore.profile.workSchedule, tonight: Date(), calendar: .current)
                 )
                 foodIntake = SupplementLabelEngine.foodIntake(lastWeekOfMeals())
             }

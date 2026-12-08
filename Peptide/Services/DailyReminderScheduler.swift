@@ -51,11 +51,16 @@ enum DailyReminderScheduler {
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         // A supplement taken "with lunch" rings at today's lunch time, and
         // the saved time follows so the list and Today show and sort by it.
-        dataStore.storeResolvedSupplementTimes(SupplementPlanEngine.Times(settings: settings))
+        // On a day work moves lunch it moves with the lunch reminder.
+        let times = SupplementPlanEngine.Times(
+            settings: settings,
+            bedtime: SupplementPlanEngine.bedtime(work: profile.workSchedule, tonight: Date(), calendar: calendar)
+        )
+        dataStore.storeResolvedSupplementTimes(times)
         let supplements = dataStore.profile.supplements
         let supplementReminders = SupplementEngine.reminderPlan(
             supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
-            work: profile.workSchedule
+            work: profile.workSchedule, times: times, fast: FastingStore.shared.active
         )
         guard settings.hasAnyEnabled || !supplementReminders.isEmpty, await isAuthorised else {
             NotificationService.shared.trackDailyReminders([])
@@ -131,13 +136,16 @@ enum DailyReminderScheduler {
     }
 
     /// The meal and weigh-in reminders that are on: supplement and habit
-    /// reminders close to one ring with it (see `ReminderMergeEngine`).
+    /// reminders close to one ring with it (see `ReminderMergeEngine`),
+    /// a supplement wherever work moves it on a day.
     /// The workout reminder isn't one, as it skips rest days.
     nonisolated static func mergeAnchors(_ settings: DailyReminderSettings) -> [ReminderMergeEngine.Anchor] {
         [DailyReminderKind.weighIn, .breakfast, .lunch, .dinner].compactMap { kind in
             let slot = settings.slot(kind)
             guard slot.isEnabled else { return nil }
-            return ReminderMergeEngine.Anchor(minute: slot.hour * 60 + slot.minute, thread: NotificationService.dailyIDPrefix + kind.rawValue)
+            return ReminderMergeEngine.Anchor(
+                minute: slot.hour * 60 + slot.minute, thread: NotificationService.dailyIDPrefix + kind.rawValue, kind: kind
+            )
         }
     }
 

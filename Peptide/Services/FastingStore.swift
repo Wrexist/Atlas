@@ -162,6 +162,7 @@ final class FastingStore {
         sessions.removeAll { $0.id == id }
         syncReminder()
         syncGlanceables()
+        syncDailyReminders()
     }
 
     // MARK: - Internals
@@ -195,6 +196,15 @@ final class FastingStore {
         sessions = repository.loadFasts()
         syncReminder()
         syncGlanceables()
+        syncDailyReminders()
+    }
+
+    /// Meal-tied supplement reminders skip a running fast, so starting,
+    /// ending or editing one re-plans them right away instead of at the
+    /// next foreground.
+    private func syncDailyReminders() {
+        guard let dataStore = DataStore.current else { return }
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
     /// The lock screen, Dynamic Island and widget follow the open fast

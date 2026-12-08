@@ -236,6 +236,67 @@ final class WorkScheduleEngineTests: XCTestCase {
         XCTAssertEqual(plan.first?.fireDate, october(19, 12))
     }
 
+    private let mealTimes = SupplementPlanEngine.Times(breakfast: 8 * 60, lunch: 12 * 60 + 30, dinner: 18 * 60, workout: 17 * 60)
+
+    private func withDinner() -> Supplement {
+        Supplement(name: "Omega-3", minuteOfDay: minutes(18), reminderEnabled: true, moment: .dinner)
+    }
+
+    func test_dinnerSupplementOnAnEveningShift_ringsWithTheMovedDinnerReminder() {
+        let dinner = ReminderMergeEngine.Anchor(minute: minutes(18), thread: "daily-dinner", kind: .dinner)
+        let plan = SupplementEngine.reminderPlan(
+            [withDinner()], now: october(19, 6), calendar: calendar, anchors: [dinner],
+            work: weekdays(shift(14, 22)), times: mealTimes
+        )
+
+        XCTAssertEqual(plan.first?.fireDate, october(19, 22, 15), "Dinner moves after the shift, not to before it")
+        XCTAssertEqual(plan.first?.joined, dinner)
+    }
+
+    func test_dinnerSupplementWithTheDinnerReminderOff_stillFollowsDinner() {
+        let plan = SupplementEngine.reminderPlan(
+            [withDinner()], now: october(19, 6), calendar: calendar, work: weekdays(shift(14, 22)), times: mealTimes
+        )
+
+        XCTAssertEqual(plan.first?.fireDate, october(19, 22, 15))
+    }
+
+    func test_dinnerSupplementOnADayOff_keepsDinnerTime() {
+        let plan = SupplementEngine.reminderPlan(
+            [withDinner()], now: october(19, 6), calendar: calendar, work: weekdays(shift(14, 22)), times: mealTimes
+        )
+
+        let saturday = plan.first { calendar.component(.weekday, from: $0.fireDate) == 7 }
+        XCTAssertEqual(saturday?.fireDate, october(24, 18))
+    }
+
+    func test_fixedTimeSupplementOnAWorkday_waitsForTheBreakAsBefore() {
+        let fixed = Supplement(name: "Creatine", minuteOfDay: minutes(10), reminderEnabled: true)
+        let plan = SupplementEngine.reminderPlan(
+            [fixed], now: october(19, 6), calendar: calendar,
+            work: weekdays(shift(8, 17, breakAt: 12)), times: mealTimes
+        )
+
+        XCTAssertEqual(plan.first?.fireDate, october(19, 12))
+    }
+
+    func test_bedtimeSupplement_userBedtimeSet_ringsHalfAnHourBefore() {
+        var schedule = weekdays(shift(8, 17))
+        schedule.bedtimeMinutes = minutes(23)
+        let times = SupplementPlanEngine.Times(
+            breakfast: 8 * 60, lunch: 12 * 60 + 30, dinner: 18 * 60, workout: 17 * 60,
+            bedtime: SupplementPlanEngine.bedtime(work: schedule, beforeWorkday: true)
+        )
+        let magnesium = Supplement(
+            name: "Magnesium", minuteOfDay: times.minute(of: .bedtime), reminderEnabled: true, moment: .bedtime
+        )
+        let plan = SupplementEngine.reminderPlan(
+            [magnesium], now: october(19, 6), calendar: calendar, work: schedule, times: times
+        )
+
+        XCTAssertEqual(plan.first?.fireDate, october(19, 22, 30))
+    }
+
     func test_movedTrigger_isAOneShotThatDay() {
         let slot = ReminderTriggerEngine.Slot(weekday: 2, hour: 12, minute: 0)
         let triggers = ReminderTriggerEngine.triggers(
