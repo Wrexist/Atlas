@@ -261,8 +261,8 @@ enum ScreenshotSeedData {
             return supplement
         }
         var creatine = placed("creatine", .breakfast)
-        // Taken every day this past week, matching its six check-off times.
-        creatine.takenDays = (0..<6).compactMap { offset in
+        // Taken nearly every day for two weeks, so it isn't "rarely checked off".
+        creatine.takenDays = (0..<13).compactMap { offset in
             calendar.date(byAdding: .day, value: -offset, to: referenceDate).map { SupplementEngine.dayKey(for: $0, calendar: calendar) }
         }
         // Planned for breakfast but checked off around lunch, so the
