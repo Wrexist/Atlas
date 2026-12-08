@@ -47,6 +47,25 @@ enum SupplementAdviceCollector {
         return decoded
     }
 
+    // MARK: - Kept reminder times
+
+    private static let keptKey = "atlas.supplementRhythm.kept.v1"
+
+    /// Supplement ids whose reminder the user kept, with when.
+    static func keptTimes(defaults: UserDefaults = .standard) -> [String: Date] {
+        guard let data = defaults.data(forKey: keptKey),
+              let decoded = try? JSONDecoder().decode([String: Date].self, from: data)
+        else { return [:] }
+        return decoded
+    }
+
+    static func keepTime(_ supplementID: UUID, now: Date = Date(), defaults: UserDefaults = .standard) {
+        var current = keptTimes(defaults: defaults)
+        current[supplementID.uuidString] = now
+        guard let data = try? JSONEncoder().encode(current) else { return }
+        defaults.set(data, forKey: keptKey)
+    }
+
     static func dismiss(_ catalogID: String, now: Date = Date(), defaults: UserDefaults = .standard) {
         var current = dismissed(defaults: defaults)
         current[catalogID] = now

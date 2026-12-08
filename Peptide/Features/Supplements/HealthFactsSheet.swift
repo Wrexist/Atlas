@@ -144,7 +144,7 @@ struct HealthFactsSheet: View {
             Spacer(minLength: Spacing.sm)
             if let reading {
                 VStack(alignment: .trailing, spacing: Spacing.xxs) {
-                    Text("\(reading.value.formatted(.number.precision(.fractionLength(0...1)))) ng/mL")
+                    Text(verbatim: "\(reading.value.formatted(.number.precision(.fractionLength(0...1)))) \(panel.canonicalUnit)")
                         .font(AppFont.headline)
                         .monospacedDigit()
                         .foregroundStyle(AppColor.textPrimary)
