@@ -53,7 +53,7 @@ struct FinishTripSheet: View {
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.vertical, Spacing.sm)
-                .background { GlassBarBackground() }
+                .background { GlassBarBackground().ignoresSafeArea(edges: .bottom) }
             }
             .navigationTitle("Shopping done")
             .navigationBarTitleDisplayMode(.inline)
