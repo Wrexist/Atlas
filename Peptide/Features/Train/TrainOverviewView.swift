@@ -41,6 +41,10 @@ struct TrainOverviewView: View {
     /// `refresh()` runs (i.e. when sessions actually change).
     @State private var frequencies: [AnatomicalMuscle: Double] = [:]
     @State private var weekSummary = TrainWeekSummary.empty
+    /// Working sets per muscle since Monday, for the sets-vs-target line
+    /// under the map. Memoised with `frequencies`.
+    @State private var weeklySets: [SessionBuilderEngine.Target: Int] = [:]
+    @AppStorage("experienceLevel") private var storedExperience = "beginner"
     /// The day the cached engine output was built for, so a tab left open
     /// across midnight (or a Monday) rebuilds instead of showing yesterday.
     @State private var refreshedDay = Calendar.current.startOfDay(for: .now)
@@ -410,6 +414,7 @@ struct TrainOverviewView: View {
         )
         trainingContextCaption = Self.trainingContextCaption(for: sessions)
         weekSummary = TrainWeekSummary.make(from: sessions, calendar: .current)
+        weeklySets = WeeklySetTargetEngine.weeklySets(from: sessions, library: library)
         refreshPlannedDeload()
         plannedRoutineID = EveningClose.plan(for: .now)?.routineID
         refreshedDay = Calendar.current.startOfDay(for: .now)
@@ -523,7 +528,24 @@ struct TrainOverviewView: View {
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
                 }
+
+                weeklySetTargets
             }
+        }
+    }
+
+    /// Calendar week, whatever period the map shows: the band is weekly.
+    /// Hidden with nothing logged since Monday, or when switched off in
+    /// Settings > Training.
+    @ViewBuilder
+    private var weeklySetTargets: some View {
+        let rows = WeeklySetTargetEngine.rows(
+            sets: weeklySets,
+            experience: ProgramRequest.experience(fromRaw: storedExperience)
+        )
+        if !rows.isEmpty, dataStore.profile.trainingPreferences?.showsWeeklySetTargets ?? true {
+            Divider().overlay(AppColor.glassBorder)
+            WeeklySetTargetsSection(rows: rows)
         }
     }
 

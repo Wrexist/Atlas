@@ -8,6 +8,7 @@ struct WeeklyPrepView: View {
     @Environment(\.locale) private var locale
     @State private var prep = WeeklyPrepStore.shared
     @State private var pantry = PantryStore.shared
+    @State private var shopping = ShoppingListStore.shared
     @State private var picker: DishPickerTarget?
     @State private var isToastShowing = false
     @State private var toastMessage: LocalizedStringResource = ""
@@ -41,14 +42,8 @@ struct WeeklyPrepView: View {
                     if let preppedAt = plan.preppedAt {
                         preppedNote(preppedAt)
                     } else {
-                        PrepShoppingCard(
-                            items: WeeklyPrepEngine.shoppingList(for: plan.dishes, recipes: prep.recipes, pantry: pantry.keys),
-                            bought: plan.bought,
-                            inFridge: pantry.fridgeHeldKeys,
-                            toggleBought: toggleBought,
-                            toggleAtHome: toggleAtHome
-                        )
-                        .scrollReveal()
+                        prepShopping(plan: plan)
+                            .scrollReveal()
                         PrepDayCard(
                             tasks: WeeklyPrepEngine.prepTasks(for: plan.dishes, recipes: prep.recipes),
                             recipes: prep.recipes,
@@ -80,6 +75,10 @@ struct WeeklyPrepView: View {
         }
         .background(AppColor.background.ignoresSafeArea())
         .navigationTitle("Weekly prep")
+        // The week's ingredients follow the plan onto the shopping list.
+        .onChange(of: prep.plan(calendar: calendar), initial: true) {
+            shopping.syncWeeklyPrep(prep, locale: locale, calendar: calendar)
+        }
         .navigationBarTitleDisplayMode(.large)
         .overlay(alignment: .top) {
             SyncToast(
@@ -267,18 +266,15 @@ struct WeeklyPrepView: View {
         Haptics.selection()
     }
 
-    private func toggleBought(_ item: WeeklyPrepEngine.ShoppingItem) {
-        AppAnimation.with(AppAnimation.springSnappy) {
-            prep.toggleBought(item.pantryKey, calendar: calendar)
-        }
-        Haptics.impact(.light)
-    }
-
-    private func toggleAtHome(_ item: WeeklyPrepEngine.ShoppingItem) {
-        AppAnimation.with(AppAnimation.springSnappy) {
-            pantry.toggle(item.pantryKey)
-        }
-        Haptics.impact(.light)
+    /// How much of the week's shopping is done, read off the one list the
+    /// ingredients live on.
+    private func prepShopping(plan: PrepWeek) -> some View {
+        let origin = ShoppingEntry.Origin.weeklyPrep(weekStart: plan.weekStart)
+        let layout = shopping.layout(pantry: pantry.keys)
+        let isPrep: (ShoppingListEngine.Row) -> Bool = { $0.origins.contains(origin) }
+        let toBuy = layout.toBuy.flatMap(\.rows).filter(isPrep).count
+        let ingredients = Set(WeeklyPrepEngine.shoppingList(for: plan.dishes, recipes: prep.recipes).map(\.pantryKey))
+        return PrepShoppingLinkCard(toBuy: toBuy, covered: max(0, ingredients.count - toBuy))
     }
 
     private func toggleTask(_ task: WeeklyPrepEngine.PrepTask) {

@@ -75,6 +75,11 @@ final class HealthKitService {
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
+            // Read-only here so a smart scale's readings feed the body
+            // curves before the user logs one by hand; writing still asks
+            // separately, the first time they save a measurement.
+            HKQuantityType(.bodyFatPercentage),
+            HKQuantityType(.waistCircumference),
         ]
     }
 
@@ -757,6 +762,22 @@ final class HealthKitService {
 
     func dailyWaistCentimeters(days: Int) async -> [(date: Date, value: Double)] {
         await dailyAverage(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
+    }
+
+    /// Waist or body-fat readings since `start`, in cm / %, for the
+    /// Biology curve. Other biomarkers read as empty.
+    func bodyCurveReadings(_ biomarker: Biomarker, since start: Date) async -> [BodyCurveEngine.Reading] {
+        let end = Date()
+        switch biomarker {
+        case .waist:
+            return await readings(type: .waistCircumference, unit: .meterUnit(with: .centi), from: start, to: end)
+                .map { BodyCurveEngine.Reading(date: $0.date, value: $0.value) }
+        case .bodyFat:
+            return await readings(type: .bodyFatPercentage, unit: .percent(), from: start, to: end)
+                .map { BodyCurveEngine.Reading(date: $0.date, value: $0.value * 100) }
+        default:
+            return []
+        }
     }
 
     func dailyBodyTemperature(days: Int) async -> [(date: Date, value: Double)] {
