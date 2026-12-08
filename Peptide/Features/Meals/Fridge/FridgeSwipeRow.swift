@@ -11,6 +11,8 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
     let onTap: () -> Void
     let onUse: () -> Void
     let onThrowOut: () -> Void
+    /// Told when a swipe (not a tap or an assistive action) did one of them.
+    var onSwipe: () -> Void = {}
     /// The row's body; tapping it opens the item.
     @ViewBuilder let content: () -> Content
     /// A button at the row's end, kept out of the body's tap so the two
@@ -110,8 +112,10 @@ struct FridgeSwipeRow<Content: View, Accessory: View>: View {
                 guard committed != 0 else { return }
                 AppAnimation.with(AppAnimation.springSnappy) { offset = 0 }
                 if committed >= Self.threshold {
+                    onSwipe()
                     onUse()
                 } else if committed <= -Self.threshold {
+                    onSwipe()
                     onThrowOut()
                 }
             }

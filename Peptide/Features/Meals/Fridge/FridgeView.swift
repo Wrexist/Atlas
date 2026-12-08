@@ -30,6 +30,8 @@ struct FridgeView: View {
     /// The fridge right after that take-out. Any other change since (a
     /// move, an edit, an add) makes the snapshot stale, so Undo goes.
     @State private var undoBaseline: [FridgeItem] = []
+    /// Swipes can't be seen, so the page says so until the first one.
+    @AppStorage("fridge.swipeHintSeen") private var swipeHintSeen = false
     #if DEBUG
     @Environment(\.locale) private var locale
     #endif
@@ -60,8 +62,8 @@ struct FridgeView: View {
                     }
                     .scrollReveal()
                     summary(items, now: now)
-                    addActions
                     sections(items, products: products, now: now)
+                    addActions
                     buyAgain
                     cookCard(products: products, now: now)
                 }
@@ -79,6 +81,10 @@ struct FridgeView: View {
         .background(AppColor.background.ignoresSafeArea())
         .navigationTitle("Fridge")
         .navigationBarTitleDisplayMode(.large)
+        .solidTopScrollEdge()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { addMenu }
+        }
         .searchable(text: $query, prompt: Text("Search saved products"))
         #if DEBUG
         .onAppear { FridgeFixture.seedIfRequested(locale: locale) }
@@ -163,6 +169,21 @@ struct FridgeView: View {
                 AddTile(icon: "plus", title: "Type", subtitle: "By hand") { editor = .new(nil) }
             }
         }
+    }
+
+    /// Every way in, from anywhere on the page: the tiles sit under the
+    /// lists, so a full fridge would otherwise mean scrolling to add one.
+    private var addMenu: some View {
+        Menu {
+            Button { showScan = true } label: { Label("Scan fridge", systemImage: "camera.viewfinder") }
+            Button { editor = .new(.camera) } label: { Label("Photo", systemImage: "camera.fill") }
+            Button { editor = .new(.barcode) } label: { Label("Barcode", systemImage: "barcode.viewfinder") }
+            Button { editor = .new(nil) } label: { Label("Type", systemImage: "plus") }
+        } label: {
+            Image(systemName: "plus")
+                .font(AppFont.scaled(16, weight: .semibold))
+        }
+        .accessibilityLabel(Text("Add"))
     }
 
     // MARK: - Buy again
@@ -306,13 +327,21 @@ struct FridgeView: View {
         let needsUse = items.filter { FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).needsUse }
         let expired = needsUse.filter { FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).isExpired }
         let soon = needsUse.filter { item in !expired.contains { $0.id == item.id } }
+        let kept: (FridgePlace) -> [FridgeItem] = { place in
+            items.filter { $0.place == place && !FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).needsUse }
+        }
+        let firstPlace = FridgePlace.allCases.first { !kept($0).isEmpty }
+        let hintOnExpired = !swipeHintSeen && !expired.isEmpty
+        let hintOnSoon = !swipeHintSeen && expired.isEmpty && !soon.isEmpty
+        let hintOnPlace = !swipeHintSeen && needsUse.isEmpty
         if !expired.isEmpty {
             // Beside the title it would squeeze the title to a word a line
             // at accessibility sizes, so there it sits under the list.
             let throwAll = expired.count > 1 ? expired : []
             itemSection(
-                eyebrow: "Past use-by", title: "Check or throw out", items: expired, products: products, now: now,
-                footer: dynamicTypeSize.isAccessibilitySize ? throwAll : []
+                title: "Check or throw out", items: expired, products: products, now: now,
+                footer: dynamicTypeSize.isAccessibilitySize ? throwAll : [],
+                hint: hintOnExpired
             ) {
                 if !throwAll.isEmpty, !dynamicTypeSize.isAccessibilitySize {
                     throwOutAllButton(throwAll)
@@ -320,29 +349,38 @@ struct FridgeView: View {
             }
         }
         if !soon.isEmpty {
-            itemSection(eyebrow: "Use soon", title: "About to go off", items: soon, products: products, now: now) { EmptyView() }
+            itemSection(title: "About to go off", items: soon, products: products, now: now, hint: hintOnSoon) { EmptyView() }
         }
         ForEach(FridgePlace.allCases) { place in
-            let kept = items.filter {
-                $0.place == place && !FridgeEngine.freshness($0.expiresOn, now: now, calendar: calendar).needsUse
-            }
-            if !kept.isEmpty {
-                itemSection(eyebrow: "In the kitchen", title: place.label, items: kept, products: products, now: now) { EmptyView() }
+            let placeItems = kept(place)
+            if !placeItems.isEmpty {
+                itemSection(
+                    title: place.label, items: placeItems, products: products, now: now,
+                    hint: hintOnPlace && place == firstPlace
+                ) { EmptyView() }
             }
         }
     }
 
+    /// Titles only: an eyebrow's accent dot read as "fine" over the past
+    /// use-by list, and "In the kitchen" over every place said nothing.
     private func itemSection<Trailing: View>(
-        eyebrow: LocalizedStringKey,
         title: LocalizedStringKey,
         items: [FridgeItem],
         products: [UUID: FridgeProduct],
         now: Date,
         footer throwAll: [FridgeItem] = [],
+        hint: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            HomeSectionHeader(eyebrow: eyebrow, title: title, trailing: trailing)
+            HomeSectionHeader(title: title, trailing: trailing)
+            if hint {
+                Text("Swipe right when used, left to throw out")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .transition(.opacity)
+            }
             itemList(items, products: products, now: now)
             if !throwAll.isEmpty {
                 throwOutAllButton(throwAll)
@@ -354,7 +392,7 @@ struct FridgeView: View {
 
     private func throwOutAllButton(_ items: [FridgeItem]) -> some View {
         Button { throwOut(items) } label: {
-            Text("Throw out all")
+            Text("Throw out all \(items.count)")
                 .font(AppFont.subheadline.weight(.semibold))
                 .foregroundStyle(AppColor.destructiveInk)
         }
@@ -378,7 +416,8 @@ struct FridgeView: View {
                         useTitle: item.count > 1 ? "Used one" : "Used it up",
                         onTap: { editor = .item(item.id) },
                         onUse: { takeOut(item, .used) },
-                        onThrowOut: { takeOut(item, .thrownOut) }
+                        onThrowOut: { takeOut(item, .thrownOut) },
+                        onSwipe: { if !swipeHintSeen { AppAnimation.with(AppAnimation.settle) { swipeHintSeen = true } } }
                     ) {
                         FridgeItemRow(item: item, product: product, freshness: freshness)
                     } accessory: {

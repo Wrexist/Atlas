@@ -115,7 +115,7 @@ struct FridgeItemRow: View {
                 Text(product.displayName)
                     .font(AppFont.body.weight(.semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
                 detail
                 FridgeFreshnessLabel(freshness: freshness)
@@ -129,26 +129,18 @@ struct FridgeItemRow: View {
 
     @ViewBuilder
     private var detail: some View {
-        let amount = FridgeAmountText.line(item: item, product: product)
-        if amount != nil || product.pantryKey != nil {
-            HStack(spacing: Spacing.xs) {
-                if let amount {
-                    Text(amount).monospacedDigit()
-                }
-                if product.pantryKey != nil {
-                    Image(systemName: "fork.knife")
-                        .imageScale(.small)
-                        .accessibilityLabel("Used in recipes")
-                }
-            }
-            .font(AppFont.footnote)
-            .foregroundStyle(AppColor.textSecondary)
+        if let amount = FridgeAmountText.line(item: item, product: product) {
+            Text(amount)
+                .font(AppFont.footnote)
+                .monospacedDigit()
+                .foregroundStyle(AppColor.textSecondary)
         }
     }
 }
 
 /// The one-tap action at a row's end: a cross that throws out what is
-/// past its date, else a minus that uses some.
+/// past its date, else a minus that uses some. Both quiet: the red stays
+/// on the dates, so a past-use-by list isn't a wall of red buttons.
 struct FridgeQuickAction: View {
     let isExpired: Bool
     let name: String
@@ -165,9 +157,9 @@ struct FridgeQuickAction: View {
         Button(action: action) {
             Image(systemName: isExpired ? "xmark" : "minus")
                 .font(AppFont.scaled(13, weight: .bold, in: typeSize))
-                .foregroundStyle(isExpired ? AppColor.destructiveInk : AppColor.textPrimary)
+                .foregroundStyle(AppColor.textPrimary)
                 .frame(width: side, height: side)
-                .background(Circle().fill(isExpired ? AppColor.destructive.opacity(0.14) : AppColor.surfaceSecondary))
+                .background(Circle().fill(AppColor.surfaceSecondary))
         }
         .buttonStyle(ScalePressStyle())
         .minimumHitArea()

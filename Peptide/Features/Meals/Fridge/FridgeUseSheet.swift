@@ -12,6 +12,9 @@ struct FridgeUseSheet: View {
     let onClose: () -> Void
 
     @State private var typed = ""
+    /// The content's height, so the sheet opens just tall enough for it
+    /// instead of a half screen with a quarter of it empty.
+    @State private var contentHeight: CGFloat = 380
     @FocusState private var typing: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -44,11 +47,12 @@ struct FridgeUseSheet: View {
                         }
                         typedRow
                     }
-                    PrimaryCTAButton(title: "All of it", icon: "checkmark") { use(left) }
+                    PrimaryCTAButton(title: "Used it all", icon: "checkmark") { use(left) }
                 }
                 .padding(.horizontal, Spacing.screenPadding)
-                .padding(.top, Spacing.sm)
+                .padding(.top, Spacing.md)
                 .padding(.bottom, Spacing.xl)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
@@ -65,7 +69,9 @@ struct FridgeUseSheet: View {
                 }
             }
         }
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        // The bar above the content is about 56 pt; the sheet never sizes
+        // the content it measures, so the two can't feed each other.
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(contentHeight + 56), .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -116,22 +122,23 @@ struct FridgeUseSheet: View {
             Text(unitSymbol)
                 .font(AppFont.body)
                 .foregroundStyle(AppColor.textSecondary)
-            Button {
-                if let typedAmount { use(typedAmount) }
-            } label: {
-                Text("Use")
-                    .font(AppFont.subheadline.weight(.semibold))
-                    .foregroundStyle(typedAmount == nil ? AppColor.textTertiary : AppColor.accentInkOnWash)
-                    .padding(.horizontal, Spacing.md)
-                    .frame(minHeight: 36)
-                    .background(Capsule().fill(AppColor.accentPrimary.opacity(typedAmount == nil ? 0.06 : 0.15)))
+            if let typedAmount {
+                Button { use(typedAmount) } label: {
+                    Text("Use")
+                        .font(AppFont.subheadline.weight(.semibold))
+                        .foregroundStyle(AppColor.accentInkOnWash)
+                        .padding(.horizontal, Spacing.md)
+                        .frame(minHeight: 36)
+                        .background(Capsule().fill(AppColor.accentPrimary.opacity(0.15)))
+                }
+                .buttonStyle(ScalePressStyle())
+                .transition(.opacity)
             }
-            .buttonStyle(ScalePressStyle())
-            .disabled(typedAmount == nil)
         }
         .padding(.horizontal, Spacing.md)
         .frame(minHeight: 52)
         .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+        .appAnimation(AppAnimation.quick, value: typedAmount == nil)
     }
 
     private var unitSymbol: LocalizedStringKey {

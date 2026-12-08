@@ -64522,16 +64522,6 @@
         }
       }
     },
-    "Throw out all": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Släng alla"
-          }
-        }
-      }
-    },
     "Throw out all %lld past use-by": {
       "localizations": {
         "sv": {
@@ -64568,16 +64558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hur mycket använde du?"
-          }
-        }
-      }
-    },
-    "All of it": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allt"
           }
         }
       }
@@ -64678,6 +64658,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ finns redan på inköpslistan"
+          }
+        }
+      }
+    },
+    "Used it all": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde allt"
+          }
+        }
+      }
+    },
+    "Swipe right when used, left to throw out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svep höger när det är använt, vänster för att slänga"
           }
         }
       }
