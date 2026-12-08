@@ -1,0 +1,134 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "2BB8D373-223A-4678-B68E-6FDF4673995A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-05-iron_0_91DB877B-8A46-4449-8AA5-D8CB879CC48F.png",
+        "timestamp" : 1796698932.995
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "57E3DAEF-7440-4AC0-99EC-7F72FEE52361.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-04-ashwagandha-cautions_0_38911BF6-7F70-4793-91E3-D5D7D184E4BB.png",
+        "timestamp" : 1796698922.269
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "B1D7E24D-ED15-443B-848F-93173F5DC246.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-03-ashwagandha_0_ECCC696F-162D-4BD6-B824-1B7952CCCF5C.png",
+        "timestamp" : 1796698918.825
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E4402A1D-ED43-4724-BCB4-88316DDC8027.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-02-catalog_0_D11CCDB0-6C77-42AC-8500-20F1F9CF86E9.png",
+        "timestamp" : 1796698911.295
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D5D83B8D-1B8F-4805-B143-7907330D5DA8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-01c-scan_0_A8F09444-6367-4BC9-A8B5-04A7BF77FE81.png",
+        "timestamp" : 1796698902.399
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "FC291F3E-CAF8-42A1-8055-8284CDE1CD34.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-01b-scan-chip_0_FE35E8AA-C0DC-47AF-B752-589A1F4A2A1C.png",
+        "timestamp" : 1796698897.201
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "8F28830B-D2D9-4CD9-BED7-DFB1BB8DA423.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-en-light-01-list_0_F92F77EF-7D69-4C6B-BDE3-15DABFD4CF2B.png",
+        "timestamp" : 1796698884.834
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "2FBCE3D9-FA78-4536-AAB2-1179EB8A3179.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-05-iron_0_6CEAC1A0-17BD-461F-A566-C26CDD63B0BE.png",
+        "timestamp" : 1796698848.178
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C7DBB057-9E6B-4AEC-B20D-B24DBF4BCF01.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-04-ashwagandha-cautions_0_E74A6EDF-B360-44A5-AE81-BBA45F5A558E.png",
+        "timestamp" : 1796698835.012
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D7AAD81A-03B7-411B-A413-E4C1C439147C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-03-ashwagandha_0_DBE93A30-CF3C-4BAA-9A3B-D1E1F895D044.png",
+        "timestamp" : 1796698832.079
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "91017D7F-A820-41F9-8679-E6D915BE83C1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-02-catalog_0_9704284B-59C0-4E4F-9886-760C4585DB7A.png",
+        "timestamp" : 1796698819.588
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "59024F0A-D4D0-4927-86DD-6D19A2AFBB12.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-01c-scan_0_0688D830-951C-4402-BFE1-1E98A21D41CF.png",
+        "timestamp" : 1796698809.253
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "358D6825-B4C3-4172-8E06-CD1CD3FE8967.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-01b-scan-chip_0_782A5A28-EC7E-46BC-8F26-37EA00173026.png",
+        "timestamp" : 1796698805.88
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "7A2652BF-7906-405B-8874-BDCBE0DAEEE8",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "6E5C230B-F9B5-4769-9568-8F7F839790A1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "supplements-sv-dark-01-list_0_D5563596-7CAC-42D6-AE25-5A4F89F7A993.png",
+        "timestamp" : 1796698795.617
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureSupplementCatalog()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureSupplementCatalog"
+  }
+]
