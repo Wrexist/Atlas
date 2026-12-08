@@ -396,7 +396,7 @@ enum ShoppingListEngine {
             if let index = result.firstIndex(where: {
                 !$0.isChecked && $0.origin == entry.origin && mergeKey($0) == mergeKey(entry)
             }) {
-                result[index].quantity = result[index].quantity + entry.quantity
+                result[index].quantity += entry.quantity
             } else {
                 result.append(entry)
             }

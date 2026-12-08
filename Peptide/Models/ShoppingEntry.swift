@@ -69,12 +69,18 @@ struct ShoppingQuantity: Codable, Hashable, Sendable {
 
     var isEmpty: Bool { grams <= 0 && millilitres <= 0 && pieces <= 0 }
 
-    static func + (lhs: Self, rhs: Self) -> Self {
-        ShoppingQuantity(
+    static func += (lhs: inout Self, rhs: Self) {
+        lhs = ShoppingQuantity(
             grams: lhs.grams + rhs.grams,
             millilitres: lhs.millilitres + rhs.millilitres,
             pieces: lhs.pieces + rhs.pieces
         )
+    }
+
+    static func + (lhs: Self, rhs: Self) -> Self {
+        var sum = lhs
+        sum += rhs
+        return sum
     }
 
     init(grams: Double = 0, millilitres: Double = 0, pieces: Double = 0) {
