@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Says when today's suggestions are lowered for low recovery or a deload
-/// week, and lets the user go back to the normal ones (and return).
+/// Says when today's suggestions are lowered for a lighter day (low
+/// recovery, a short night, a late shift, low energy) or a deload week,
+/// and lets the user go back to the normal ones (and return).
 struct TrainingAdjustmentBanner: View {
     let adjustment: ProgressionEngine.Adjustment
     let readiness: ReadinessEngine.Reason
+    let lighter: LighterDayEngine.Reason?
     let deload: DeloadEngine.Reason?
     let isApplied: Bool
     let onToggle: () -> Void
@@ -57,11 +59,18 @@ struct TrainingAdjustmentBanner: View {
     /// a format call.
     private var title: LocalizedStringKey {
         switch (adjustment, isApplied) {
+        case (.lowRecovery, true) where isLighterDay: return "Lighter day today: suggestions lowered 10%"
+        case (.lowRecovery, false) where isLighterDay: return "Lighter day today: normal suggestions"
         case (.lowRecovery, true): return "Low recovery today: suggestions lowered 10%"
         case (.lowRecovery, false): return "Low recovery today: normal suggestions"
         case (.deload, true): return "Deload week: suggestions at about 60% volume"
         case (.deload, false): return "Deload week suggested: normal suggestions"
         }
+    }
+
+    /// A late shift or a low check-in, not the body's recovery.
+    private var isLighterDay: Bool {
+        lighter == .lateShift || lighter == .lowEnergy
     }
 
     private var toggleTitle: LocalizedStringKey {
@@ -78,6 +87,12 @@ struct TrainingAdjustmentBanner: View {
             case .stalledLifts:
                 return String(localized: "Most of your lifts have stalled over their last few sessions.")
             }
+        }
+        switch lighter {
+        case .lateShift: return String(localized: "Your shift ran late yesterday.")
+        case .lowEnergy: return String(localized: "Your check-in says low energy today.")
+        case .shortSleep: return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours last night.")
+        case .lowRecovery, nil: break
         }
         switch readiness {
         case .hrvBelowBaseline: return String(localized: "Your HRV is well below your baseline.")

@@ -802,10 +802,18 @@ struct HomeView: View {
                 refreshForCurrentTime()
                 // Re-checks a cycle prompt held back by a permission alert.
                 checkCompletionPrompt()
-                Task { await dataStore.learnWorkHabits() }
+                Task {
+                    await dataStore.learnWorkHabits()
+                    await WorkoutSessionService.shared.refreshReadiness()
+                }
             }
             // The work hours follow the user's sleep, meals and workouts.
-            .task { await dataStore.learnWorkHabits() }
+            // Readiness is read here too, so the Now card's lighter day
+            // knows about low recovery before any workout starts.
+            .task {
+                await dataStore.learnWorkHabits()
+                await WorkoutSessionService.shared.refreshReadiness()
+            }
             .onChange(of: appState.todayRequest) { dayOffset = 0 }
             .closesSheetsForRouting(isPresenting: isPresentingSheet, close: closeSheets)
             // Neither notification promises main-thread delivery.

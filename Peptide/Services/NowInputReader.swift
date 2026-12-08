@@ -81,9 +81,17 @@ enum NowInputReader {
     }
 
     /// Why today's workout should be short and light: yesterday's shift
-    /// ran late, last night was short, or today's check-in says low
-    /// energy. The Now card and the session builder both read it here.
-    static func lighterDay(dataStore: DataStore, now: Date = Date(), calendar: Calendar = .current) -> LighterDayEngine.Reason? {
+    /// ran late, last night was short, Health says recovery is low, or
+    /// today's check-in says low energy. The Now card, the session builder
+    /// and the workout's lowered loads all read it here. Nil when the user
+    /// turned "Adapt to recovery" off.
+    static func lighterDay(
+        dataStore: DataStore,
+        readiness: ReadinessEngine.Assessment? = nil,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> LighterDayEngine.Reason? {
+        guard dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true else { return nil }
         let work = dataStore.profile.workSchedule?.planning(.training)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
         let night = dataStore.todayNight.flatMap { calendar.isDate($0.end, inSameDayAs: now) ? $0 : nil }
@@ -91,16 +99,19 @@ enum NowInputReader {
             yesterday: work?.shift(on: yesterday, calendar: calendar),
             commuteMinutes: work?.commuteMinutes ?? 0,
             asleepMinutes: night.map { Int($0.asleep / 60) },
-            energy: dataStore.outcome(for: now)?.energy
+            energy: dataStore.outcome(for: now)?.energy,
+            readiness: readiness ?? WorkoutSessionService.shared.readiness
         )
     }
 
     /// What the input reads from stores that don't bump the DataStore
-    /// revision: the fridge's boxes and the startable routines. A change
+    /// revision: the fridge's boxes, the startable routines and today's
+    /// readiness from Health. A change
     /// re-plans the card and the widget.
     struct SourcesKey: Equatable {
         let boxes: [PrepBoxBatch]
         let routines: [UUID: String]
+        let readiness: ReadinessEngine.Assessment
     }
 
     static var sourcesKey: SourcesKey {
@@ -109,7 +120,8 @@ enum NowInputReader {
             routines: Dictionary(
                 RoutineStore.shared.routines.filter { !$0.exercises.isEmpty }.map { ($0.id, $0.name) },
                 uniquingKeysWith: { first, _ in first }
-            )
+            ),
+            readiness: WorkoutSessionService.shared.readiness
         )
     }
 
