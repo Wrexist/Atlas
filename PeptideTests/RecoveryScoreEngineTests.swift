@@ -210,6 +210,8 @@ final class RecoveryScoreEngineTests: XCTestCase {
         schedule.learns = false
         schedule.sleepMinutes = 450
         XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 7.5)
+        schedule.sleepMinutes = 360
+        XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 7, "never below 7 h")
         schedule.adapts.remove(.bedtime)
         XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 8, "bedtime not planned by the schedule")
     }
