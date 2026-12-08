@@ -292,6 +292,7 @@ struct ShoppingListView: View {
             case .weeklyPrep: String(localized: "Weekly prep")
             case .mealPlan: String(localized: "Plan my day")
             case .askAtlas: String(localized: "Ask Atlas")
+            case .supplement: String(localized: "Supplements")
             case .recipe(let id): prep.recipes[id]?.displayName(locale: locale)
             }
             guard let label, seen.insert(label).inserted else { return nil }

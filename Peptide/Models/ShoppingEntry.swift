@@ -17,6 +17,13 @@ struct ShoppingEntry: Codable, Hashable, Identifiable, Sendable {
         case mealPlan
         case recipe(id: String)
         case askAtlas
+        /// A supplement on the user's list, shelved with health & supplements.
+        case supplement(id: UUID)
+
+        var isSupplement: Bool {
+            if case .supplement = self { return true }
+            return false
+        }
     }
 
     let id: UUID

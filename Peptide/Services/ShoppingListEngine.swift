@@ -325,7 +325,7 @@ enum ShoppingListEngine {
                 name: first.name,
                 pantryKey: first.pantryKey,
                 quantity: group.reduce(ShoppingQuantity()) { $0 + $1.quantity },
-                aisle: aisle(for: first.name, pantryKey: first.pantryKey),
+                aisle: group.contains(where: \.origin.isSupplement) ? .health : aisle(for: first.name, pantryKey: first.pantryKey),
                 entryIDs: group.map(\.id),
                 origins: group.map(\.origin),
                 checkedAt: allChecked ? group.compactMap(\.checkedAt).max() : nil,
