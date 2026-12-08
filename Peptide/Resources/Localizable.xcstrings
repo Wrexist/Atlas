@@ -63772,22 +63772,22 @@
         }
       }
     },
-    "You usually take %@ around %@. Remind you %@ instead?": {
+    "You usually take %@ around %@.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du brukar ta %1$@ runt %2$@. Vill du bli påmind %3$@ i stället?"
+            "value": "Du brukar ta %1$@ runt %2$@."
           }
         }
       }
     },
-    "You usually take %@ around %@. Move its reminder there?": {
+    "Reminder: %@ to %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du brukar ta %1$@ runt %2$@. Flytta påminnelsen dit?"
+            "value": "Påminnelse: %1$@ till %2$@"
           }
         }
       }
