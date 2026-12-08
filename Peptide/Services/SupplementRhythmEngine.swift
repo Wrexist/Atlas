@@ -88,6 +88,16 @@ enum SupplementRhythmEngine {
     }
 
     /// Suggestions for the list, leaving out supplements kept within `keepDays`.
+    /// Checked off at least once in the last `sampleLimit` days: old
+    /// samples from a supplement the user stopped taking teach nothing.
+    static func isTakenLately(_ supplement: Supplement, now: Date, calendar: Calendar) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        return (0..<sampleLimit).contains { offset in
+            calendar.date(byAdding: .day, value: -offset, to: today)
+                .map { supplement.takenDays.contains(SupplementEngine.dayKey(for: $0, calendar: calendar)) } ?? false
+        }
+    }
+
     static func suggestions(
         _ supplements: [Supplement],
         times: SupplementPlanEngine.Times,
@@ -100,6 +110,7 @@ enum SupplementRhythmEngine {
                (calendar.dateComponents([.day], from: date, to: now).day ?? 0) < keepDays {
                 return nil
             }
+            guard isTakenLately(supplement, now: now, calendar: calendar) else { return nil }
             return suggestion(for: supplement, times: times)
         }
     }

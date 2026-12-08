@@ -41,14 +41,22 @@ struct SupplementRhythmCard: View {
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: Spacing.sm) {
-                GlassButton(title: "Move reminder", icon: "bell", style: .secondary, fillsRow: true) {
+                GlassButton(title: "Move reminder", icon: "bell", style: .primary, fillsRow: true) {
                     Haptics.success()
                     onMove(suggestion)
                 }
-                GlassButton(title: "Keep my time", style: .ghost, fillsRow: true) {
+                Button {
                     Haptics.selection()
                     onKeep(suggestion)
+                } label: {
+                    Text("Keep my time")
+                        .font(AppFont.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.97))
             }
         }
         .accessibilityIdentifier("supplementRhythm-\(suggestion.supplement.id.uuidString)")

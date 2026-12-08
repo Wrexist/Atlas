@@ -42,6 +42,14 @@ final class SupplementRhythmEngineTests: XCTestCase {
         XCTAssertNil(SupplementRhythmEngine.suggestion(for: item, times: times))
     }
 
+    func test_notTakenInTwoWeeks_noSuggestion() {
+        let now = Date(timeIntervalSince1970: 1_796_000_000)
+        var item = supplement(minutes: [600, 600, 600, 600, 600])
+        let stale = calendar.date(byAdding: .day, value: -20, to: now) ?? now
+        item.takenDays = [SupplementEngine.dayKey(for: stale, calendar: calendar)]
+        XCTAssertTrue(SupplementRhythmEngine.suggestions([item], times: times, kept: [:], now: now, calendar: calendar).isEmpty)
+    }
+
     func test_catalogTiming_limitsWhereAReminderCanMove() {
         let caffeine = Supplement(
             name: "Caffeine", minuteOfDay: 8 * 60, reminderEnabled: true, catalogID: "caffeine",
@@ -67,8 +75,9 @@ final class SupplementRhythmEngineTests: XCTestCase {
     }
 
     func test_keptRecently_isLeftOut_untilItExpires() {
-        let item = supplement(minutes: [600, 600, 600, 600, 600])
         let now = Date(timeIntervalSince1970: 1_796_000_000)
+        var item = supplement(minutes: [600, 600, 600, 600, 600])
+        item.takenDays = [SupplementEngine.dayKey(for: now, calendar: calendar)]
         let kept = [item.id.uuidString: now.addingTimeInterval(-10 * 86_400)]
         XCTAssertTrue(SupplementRhythmEngine.suggestions([item], times: times, kept: kept, now: now, calendar: calendar).isEmpty)
         let old = [item.id.uuidString: now.addingTimeInterval(-90 * 86_400)]

@@ -261,7 +261,10 @@ enum ScreenshotSeedData {
             return supplement
         }
         var creatine = placed("creatine", .breakfast)
-        creatine.takenDays = [SupplementEngine.dayKey(for: referenceDate, calendar: calendar)]
+        // Taken every day this past week, matching its six check-off times.
+        creatine.takenDays = (0..<6).compactMap { offset in
+            calendar.date(byAdding: .day, value: -offset, to: referenceDate).map { SupplementEngine.dayKey(for: $0, calendar: calendar) }
+        }
         // Planned for breakfast but checked off around lunch, so the
         // rhythm card offers to move its reminder.
         creatine.reminderEnabled = true
