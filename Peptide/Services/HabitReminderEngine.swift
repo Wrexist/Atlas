@@ -36,7 +36,8 @@ enum HabitReminderEngine {
         occupied: [(weekday: Int, hour: Int, minute: Int)] = [],
         anchors: [ReminderMergeEngine.Anchor] = [],
         limit: Int = NotificationService.habitRequestLimit,
-        work: WorkSchedule? = nil
+        work: WorkSchedule? = nil,
+        heldUntil: Date? = nil
     ) -> [Planned] {
         let today = calendar.startOfDay(for: now)
         let week = (0..<ReminderTriggerEngine.horizonDays).compactMap {
@@ -77,7 +78,7 @@ enum HabitReminderEngine {
                     return WorkScheduleEngine.firing(placed, rule: .breakOrNearest, on: next, schedule: work, calendar: calendar)
                 }
             )
-            groups.append((owner: habit, triggers: triggers))
+            groups.append((owner: habit, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar)))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map {

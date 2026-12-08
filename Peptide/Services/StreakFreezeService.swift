@@ -57,11 +57,14 @@ enum StreakFreezeService {
     /// Consecutive days ending at `day` for which `isDone` holds, walking
     /// back. A frozen day counts as covered, like a missed habit day,
     /// but only as a bridge: one with no done day before it adds
-    /// nothing, so an old freeze can't start or stretch a run alone.
+    /// nothing, so an old freeze can't start or stretch a run alone. A
+    /// paused day (`pausedDayKeys`) not done is neutral: it is passed
+    /// over, neither counted nor breaking the run.
     static func bridgedRun(
         endingAt day: Date,
         isDone: (Date) -> Bool,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar
     ) -> Int {
         var cursor = calendar.startOfDay(for: day)
@@ -75,6 +78,8 @@ enum StreakFreezeService {
                 pendingFrozen = 0
             } else if frozenDayKeys.contains(dayKey(for: cursor, calendar: calendar)) {
                 pendingFrozen += 1
+            } else if pausedDayKeys.contains(dayKey(for: cursor, calendar: calendar)) {
+                // Neutral: neither met nor missed.
             } else {
                 break
             }

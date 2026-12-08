@@ -68,11 +68,12 @@ enum SupplementEngine {
     /// Consecutive days taken, ending today. A today that isn't checked
     /// off yet is still open, so it neither counts nor breaks the run. A
     /// day in `frozenDayKeys` (a used streak freeze) bridges a gap the
-    /// way it does for meal and habit streaks.
+    /// way it does for meal and habit streaks; a paused day is passed over.
     static func streak(
         _ supplement: Supplement,
         now: Date,
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar
     ) -> Int {
         let taken = Set(supplement.takenDays)
@@ -83,7 +84,7 @@ enum SupplementEngine {
             day = yesterday
         }
         return StreakFreezeService.bridgedRun(
-            endingAt: day, isDone: isTaken, frozenDayKeys: frozenDayKeys, calendar: calendar
+            endingAt: day, isDone: isTaken, frozenDayKeys: frozenDayKeys, pausedDayKeys: pausedDayKeys, calendar: calendar
         )
     }
 
@@ -147,7 +148,8 @@ enum SupplementEngine {
         limit: Int = reminderLimit,
         work: WorkSchedule? = nil,
         times: SupplementPlanEngine.Times? = nil,
-        fast: FastSession? = nil
+        fast: FastSession? = nil,
+        heldUntil: Date? = nil
     ) -> [PlannedReminder] {
         let timed = supplements.filter { $0.reminderEnabled && $0.minuteOfDay != nil }
         let placements = ReminderMergeEngine.placements(for: timed.compactMap(\.minuteOfDay), anchors: anchors)
@@ -188,7 +190,7 @@ enum SupplementEngine {
                 group.minuteOfDay, rule: .breakOrNearest, weekdays: Array(1...7), slots: slots, work: reminders,
                 now: now, calendar: calendar, isSkipped: isSkipped
             )
-            return (owner: group, triggers: triggers)
+            return (owner: group, triggers: PauseEngine.deferring(triggers, until: heldUntil, calendar: calendar))
         }
         return ReminderTriggerEngine.capped(groups, limit: limit, calendar: calendar)
             .map {

@@ -35,6 +35,7 @@ enum HabitsService {
         for habit: Habit,
         entries: [HabitEntry],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         on date: Date = Date(),
         allowsMissingDay: Bool = true,
         calendar: Calendar = .current
@@ -67,6 +68,7 @@ enum HabitsService {
             streaks = weeklyStreaks(
                 target: weeklyTarget,
                 completedDays: completed,
+                pausedDayKeys: pausedDayKeys,
                 on: today,
                 allowsMissingWeek: allowsMissingDay,
                 calendar: calendar
@@ -81,13 +83,17 @@ enum HabitsService {
                 for: habit,
                 completedDays: completed,
                 frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys,
                 on: today,
                 allowsMissingDay: allowsMissingDay,
                 calendar: calendar
             )
             // A freeze after the last completion extends the live run
             // but not the completion-to-completion walk.
-            let best = bestStreak(for: habit, completedDays: completed, frozenDayKeys: frozenDayKeys, calendar: calendar)
+            let best = bestStreak(
+                for: habit, completedDays: completed, frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys, calendar: calendar
+            )
             streaks = (current, max(best, current))
             isDueToday = habit.schedule.isDue(on: today, calendar: calendar)
         }
@@ -164,6 +170,7 @@ enum HabitsService {
         habits: [Habit],
         entries: [HabitEntry],
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String> = [],
         on date: Date = Date(),
         calendar: Calendar = .current
     ) -> [Habit] {
@@ -171,7 +178,8 @@ enum HabitsService {
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
               let dayBefore = calendar.date(byAdding: .day, value: -2, to: today)
         else { return [] }
-        if frozenDayKeys.contains(StreakFreezeService.dayKey(for: yesterday, calendar: calendar)) { return [] }
+        let yesterdayKey = StreakFreezeService.dayKey(for: yesterday, calendar: calendar)
+        if frozenDayKeys.contains(yesterdayKey) || pausedDayKeys.contains(yesterdayKey) { return [] }
 
         return habits.filter { habit in
             guard !habit.schedule.countsStreakInWeeks,
@@ -190,6 +198,7 @@ enum HabitsService {
                 for: habit,
                 entries: entries,
                 frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys,
                 on: dayBefore,
                 allowsMissingDay: false,
                 calendar: calendar
@@ -296,6 +305,7 @@ enum HabitsService {
         for habit: Habit,
         completedDays: Set<Date>,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         on today: Date,
         allowsMissingDay: Bool,
         calendar: Calendar
@@ -330,6 +340,8 @@ enum HabitsService {
                     // A used streak-freeze shields this missed due day — it
                     // counts as covered, matching the dose-streak behavior.
                     pendingFrozen += 1
+                } else if pausedDayKeys.contains(StreakFreezeService.dayKey(for: cursor, calendar: calendar)) {
+                    // A paused day is neutral, like a day it isn't due.
                 } else if !allowsMissingDay || !calendar.isDate(cursor, inSameDayAs: today) {
                     // Today is allowed to be missing without breaking — a
                     // user opening the app at 09:00 hasn't necessarily
@@ -353,6 +365,7 @@ enum HabitsService {
         for habit: Habit,
         completedDays: Set<Date>,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         calendar: Calendar
     ) -> Int {
         let ordered = completedDays.sorted()
@@ -362,7 +375,8 @@ enum HabitsService {
         for day in ordered.dropFirst() {
             let covered = coveredGap(
                 after: previous, before: day,
-                schedule: habit.schedule, frozenDayKeys: frozenDayKeys, calendar: calendar
+                schedule: habit.schedule, frozenDayKeys: frozenDayKeys,
+                pausedDayKeys: pausedDayKeys, calendar: calendar
             )
             run = covered.map { run + $0 + 1 } ?? 1
             best = max(best, run)
@@ -372,12 +386,14 @@ enum HabitsService {
     }
 
     /// The number of frozen due days strictly between two completions, or
-    /// nil when a due day in the gap was missed without a freeze.
+    /// nil when a due day in the gap was missed without a freeze. A paused
+    /// day is passed over like one that isn't due.
     private static func coveredGap(
         after start: Date,
         before end: Date,
         schedule: HabitSchedule,
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
         calendar: Calendar
     ) -> Int? {
         var frozen = 0
@@ -388,7 +404,9 @@ enum HabitsService {
             cursor = calendar.startOfDay(for: next)
             if cursor >= end { return frozen }
             guard schedule.isDue(on: cursor, calendar: calendar) else { continue }
-            guard frozenDayKeys.contains(StreakFreezeService.dayKey(for: cursor, calendar: calendar)) else { return nil }
+            let key = StreakFreezeService.dayKey(for: cursor, calendar: calendar)
+            if pausedDayKeys.contains(key), !frozenDayKeys.contains(key) { continue }
+            guard frozenDayKeys.contains(key) else { return nil }
             frozen += 1
         }
         return nil
@@ -397,9 +415,12 @@ enum HabitsService {
     /// `.timesPerWeek` habits count weeks in a row that reached the target.
     /// The week in progress adds once it's met and, when
     /// `allowsMissingWeek`, doesn't break the streak before then.
-    private static func weeklyStreaks(
+    /// Met weeks in a row. A week a pause left too few days to meet
+    /// the target in is neutral: it neither counts nor breaks the run.
+    static func weeklyStreaks(
         target: Int,
         completedDays: Set<Date>,
+        pausedDayKeys: Set<String> = [],
         on today: Date,
         allowsMissingWeek: Bool,
         calendar: Calendar
@@ -410,29 +431,55 @@ enum HabitsService {
             countsByWeek[week, default: 0] += 1
         }
         let metWeeks = Set(countsByWeek.filter { $0.value >= max(target, 1) }.keys)
+        let neutralWeeks = pausedWeeks(pausedDayKeys, target: target, calendar: calendar).subtracting(metWeeks)
+        let next = { (week: Date) in nextCounted(after: week, skipping: neutralWeeks, calendar: calendar) }
+        let previous = { (week: Date) in previousCounted(before: week, skipping: neutralWeeks, calendar: calendar) }
 
         var best = 0
         var run = 0
-        var previous: Date?
+        var last: Date?
         for week in metWeeks.sorted() {
-            let followsPrevious = previous.flatMap { weekStart(after: $0, calendar: calendar) } == week
-            run = followsPrevious ? run + 1 : 1
+            let followsLast = last.flatMap(next) == week
+            run = followsLast ? run + 1 : 1
             best = max(best, run)
-            previous = week
+            last = week
         }
 
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return (0, best) }
         var current = 0
         var cursor: Date? = thisWeek
         if !metWeeks.contains(thisWeek) {
-            guard allowsMissingWeek else { return (0, best) }
-            cursor = weekStart(before: thisWeek, calendar: calendar)
+            guard allowsMissingWeek || neutralWeeks.contains(thisWeek) else { return (0, best) }
+            cursor = previous(thisWeek)
         }
         while let week = cursor, metWeeks.contains(week) {
             current += 1
-            cursor = weekStart(before: week, calendar: calendar)
+            cursor = previous(week)
         }
         return (current, best)
+    }
+
+    /// Weeks whose paused days leave fewer than `target` days to log on.
+    private static func pausedWeeks(_ keys: Set<String>, target: Int, calendar: Calendar) -> Set<Date> {
+        var pausedByWeek: [Date: Int] = [:]
+        for key in keys {
+            guard let day = DayKey.date(compact: key, calendar: calendar),
+                  let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start else { continue }
+            pausedByWeek[week, default: 0] += 1
+        }
+        return Set(pausedByWeek.filter { 7 - $0.value < max(target, 1) }.keys)
+    }
+
+    private static func nextCounted(after week: Date, skipping neutral: Set<Date>, calendar: Calendar) -> Date? {
+        var cursor = weekStart(after: week, calendar: calendar)
+        while let week = cursor, neutral.contains(week) { cursor = weekStart(after: week, calendar: calendar) }
+        return cursor
+    }
+
+    private static func previousCounted(before week: Date, skipping neutral: Set<Date>, calendar: Calendar) -> Date? {
+        var cursor = weekStart(before: week, calendar: calendar)
+        while let week = cursor, neutral.contains(week) { cursor = weekStart(before: week, calendar: calendar) }
+        return cursor
     }
 
     private static func weekStart(after week: Date, calendar: Calendar) -> Date? {

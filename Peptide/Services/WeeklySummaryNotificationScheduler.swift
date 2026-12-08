@@ -48,8 +48,10 @@ enum WeeklySummaryNotificationScheduler {
             return
         }
         let profile = dataStore.profile
+        // A Sunday inside a pause is skipped; the first one after it rings.
+        let earliest = PauseEngine.heldUntil(.weeklySummary, pause: profile.routinePause, now: Date()) ?? Date()
         guard isPro, profile.weeklySummaryEnabled,
-              let deliveryDate = nextDeliveryDate(after: Date()),
+              let deliveryDate = nextDeliveryDate(after: earliest),
               WeeklySummaryEngine.build(
                   profile: profile,
                   protocols: dataStore.protocols,

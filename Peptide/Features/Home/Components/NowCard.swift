@@ -6,6 +6,9 @@ import SwiftUI
 struct NowCard: View {
     let input: NowActionEngine.Input
     let onAction: (NowActionEngine.Kind) -> Void
+    /// A running pause, shown as one calm line on top that ends it.
+    var pause: RoutinePause? = nil
+    var onEndPause: () -> Void = {}
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -21,6 +24,10 @@ struct NowCard: View {
     @ViewBuilder
     private func content(_ actions: [NowActionEngine.Action], at date: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let pause {
+                PauseStatusLine(pause: pause, onEnd: onEndPause)
+                Divider().overlay(AppColor.glassBorder)
+            }
             if let first = actions.first {
                 primaryRow(first, at: date)
                 ForEach(Array(actions.dropFirst().enumerated()), id: \.offset) { _, action in
