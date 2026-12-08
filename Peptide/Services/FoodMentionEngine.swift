@@ -84,12 +84,18 @@ enum FoodMentionEngine {
         return term.count >= 5 && word.hasSuffix(term)
     }
 
+    private static let linkingWords: Set<String> = ["of", "av"]
+
     private static let endings: Set<String> = [
         "s", "n", "en", "et", "na", "er", "ar", "or", "erna", "arna", "orna",
     ]
 
-    /// "200 g", "2 dl", "200g", "3 st" or a bare "2" just before the food.
+    /// "200 g", "2 dl", "200g", "3 st" or a bare "2" just before the food,
+    /// also across a linking word: "200 g of salmon", "2 dl av grädden".
     private static func quantity(before start: Int, in words: [String]) -> ShoppingQuantity {
+        if start >= 1, linkingWords.contains(words[start - 1]) {
+            return quantity(before: start - 1, in: words)
+        }
         if start >= 2, let parsed = GroceryListEngine.parseQuantity("\(words[start - 2]) \(words[start - 1])") {
             return ShoppingQuantity(amount: parsed.amount, unit: parsed.unit)
         }

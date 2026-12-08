@@ -38,6 +38,14 @@ final class FoodMentionEngineTests: XCTestCase {
         XCTAssertEqual(mentions.last?.quantity, ShoppingQuantity(pieces: 3))
     }
 
+    func test_amountAcrossLinkingWord_isKept() {
+        let english = Engine.mentions(in: "Have 200 g of salmon tonight.", locale: en)
+        let swedish = Engine.mentions(in: "Ta 2 dl av grädden.", locale: sv)
+
+        XCTAssertEqual(english.first?.quantity, ShoppingQuantity(grams: 200))
+        XCTAssertEqual(swedish.first?.quantity, ShoppingQuantity(millilitres: 200))
+    }
+
     func test_answerWithoutFood_offersNothing() {
         let answer = "Sov 8 timmar, håll rutinen och träna tre dagar i veckan. Frukost är valfritt."
 
