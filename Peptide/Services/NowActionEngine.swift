@@ -17,7 +17,9 @@ enum NowActionEngine {
         /// True while breakfast is still open, so "Before breakfast" holds.
         case weighIn(beforeBreakfast: Bool)
         case checkIn
-        case meal(MealCategory, box: String?, beforeDose: Bool)
+        /// `useFirst` names a fridge item going off soon, offered when
+        /// there's no prep box to eat instead.
+        case meal(MealCategory, box: String?, beforeDose: Bool, useFirst: String? = nil)
         case dose(name: String, entryID: UUID)
         /// Nil plans a workout instead. `lighter` makes it a short, easy
         /// one built in the session builder, and says why.
@@ -121,6 +123,8 @@ enum NowActionEngine {
         var openDoses: [Dose] = []
         /// The prep box to eat next, if one is in the fridge.
         var box: String?
+        /// A fridge item going off today or soon, by name.
+        var useFirst: String?
         /// When the user leaves for today's long shift; nil on a shorter
         /// one or a day off.
         var longShiftLeaveMinute: Int?
@@ -228,7 +232,11 @@ enum NowActionEngine {
             }
             let beforeDose = meal == .breakfast && morningDose != nil
             let box = meal == .breakfast ? nil : input.box
-            add(.meal(meal, box: box, beforeDose: beforeDose), planned: planned, dueFrom: planned - leadMinutes)
+            let useFirst = meal == .breakfast || box != nil ? nil : input.useFirst
+            add(
+                .meal(meal, box: box, beforeDose: beforeDose, useFirst: useFirst),
+                planned: planned, dueFrom: planned - leadMinutes
+            )
         }
 
         // The meal at work comes from home: the box goes in the bag, or

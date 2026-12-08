@@ -54,6 +54,16 @@ final class FridgeStore {
         Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Pantry keys going off today or soon, for recipe ranking.
+    func expiringKeys(now: Date, calendar: Calendar = .current) -> Set<String> {
+        FridgeEngine.expiringKeys(items: items, products: productsByID, now: now, calendar: calendar)
+    }
+
+    /// What the Today meal row suggests using up, by name.
+    func useFirstName(now: Date, calendar: Calendar = .current) -> String? {
+        FridgeEngine.useFirstName(items: items, products: productsByID, now: now, calendar: calendar)
+    }
+
     func product(for item: FridgeItem) -> FridgeProduct? {
         products.first { $0.id == item.productID }
     }

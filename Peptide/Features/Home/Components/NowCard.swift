@@ -169,9 +169,9 @@ extension NowActionEngine.Kind {
             String(localized: "Weigh in", comment: "Today Now card — log the morning bodyweight")
         case .checkIn:
             String(localized: "Do the check-in", comment: "Today Now card — today's daily check-in")
-        case .meal(.breakfast, _, _):
+        case .meal(.breakfast, _, _, _):
             String(localized: "Log breakfast", comment: "Today Now card")
-        case .meal(.lunch, _, _):
+        case .meal(.lunch, _, _, _):
             String(localized: "Log lunch", comment: "Today Now card")
         case .meal:
             String(localized: "Log dinner", comment: "Today Now card")
@@ -200,13 +200,15 @@ extension NowActionEngine.Kind {
 
     var detail: String? {
         switch self {
-        case .eatNow(let box?), .meal(_, let box?, _), .beforeLeaving(let box?, _):
+        case .eatNow(let box?), .meal(_, let box?, _, _), .beforeLeaving(let box?, _):
             String(localized: "Prep box: \(box)", comment: "Today Now card — the meal-prep box to eat. The value is the dish name.")
+        case .meal(_, nil, _, let food?):
+            String(localized: "Use up first: \(food)", comment: "Today Now card — a fridge item going off soon, under Log lunch/dinner. The value is the item's name.")
         case .eatNow(nil):
             String(localized: "Lunch isn't logged yet", comment: "Today Now card — detail under Eat something now")
         case .beforeLeaving(nil, let leave):
             String(localized: "You leave at \(WorkScheduleEngine.clock(leave))", comment: "Today Now card — detail under Eat before you leave. The value is a clock time.")
-        case .meal(.breakfast, _, true):
+        case .meal(.breakfast, _, true, _):
             String(localized: "With protein, before your dose", comment: "Today Now card — breakfast ahead of a morning dose")
         case .weighIn(beforeBreakfast: true):
             String(localized: "Before breakfast", comment: "Today Now card — detail under Weigh in")
@@ -243,8 +245,8 @@ extension NowActionEngine.Kind {
         case .beforeLeaving:            "takeoutbag.and.cup.and.straw.fill"
         case .weighIn:                  "scalemass.fill"
         case .checkIn:                  "face.smiling"
-        case .meal(.breakfast, _, _):   "sunrise.fill"
-        case .meal(.lunch, _, _):       "sun.max.fill"
+        case .meal(.breakfast, _, _, _): "sunrise.fill"
+        case .meal(.lunch, _, _, _):     "sun.max.fill"
         case .meal:                     "moon.stars.fill"
         case .dose:                     "pills.fill"
         case .workout(_, _?):           "figure.cooldown"

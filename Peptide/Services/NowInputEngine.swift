@@ -22,6 +22,8 @@ enum NowInputEngine {
         var openDoses: [NowActionEngine.Dose] = []
         /// The prep box to eat next, by name.
         var box: String?
+        /// A fridge item going off today or soon, by name.
+        var useFirst: String?
         /// Last night's close: today's plan.
         var plan: EveningClose?
         /// Tonight's close, once made.
@@ -100,6 +102,7 @@ enum NowInputEngine {
             waterDone: !checklist.tracksWater || checklist.waterProgress >= 1,
             openDoses: sources.openDoses,
             box: sources.box,
+            useFirst: sources.useFirst,
             longShiftLeaveMinute: longShiftLeaveMinute(sources.todayShift, commute: sources.commuteMinutes),
             boxPacked: sources.boxPacked,
             needsClose: sources.tonight == nil,

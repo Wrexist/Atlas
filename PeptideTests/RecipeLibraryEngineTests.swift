@@ -290,6 +290,20 @@ final class RecipeLibraryEngineTests: XCTestCase {
         XCTAssertTrue(inSwedish.contains("lax, broccoli"), inSwedish)
     }
 
+    func test_recipeUsingAnItemGoingOff_ranksFirstAndSaysSo() {
+        let usesMilk = recipe("pancakes", ingredients: [ingredient("milk", sv: "Mjölk"), ingredient("flour")])
+        let other = recipe("salad", protein: 35)
+        var ctx = context()
+        ctx.expiring = ["milk"]
+
+        let ranked = RecipeLibraryEngine.recommend([other, usesMilk], context: ctx)
+
+        XCTAssertEqual(ranked.first?.recipe.id, "pancakes")
+        XCTAssertEqual(ranked.first?.reasons.first, .rescues(ingredient("milk", sv: "Mjölk")))
+        let swedish = RecipeLibraryEngine.text(for: .rescues(ingredient("milk", sv: "Mjölk")), locale: Locale(identifier: "sv"))
+        XCTAssertTrue(swedish.contains("mjölk"), swedish)
+    }
+
     func test_highProteinRecipe_givesReasonWithoutTargets() {
         let lean = recipe("lean", protein: 40, tags: ["high-protein"])
 

@@ -117,9 +117,13 @@ enum RecipeLibraryEngine {
         var recentMealNames: Set<String> = []
         /// Pantry keys the user has at home.
         var pantry: Set<String> = []
+        /// Pantry keys of fridge items going off today or soon.
+        var expiring: Set<String> = []
     }
 
     enum Reason: Hashable, Sendable {
+        /// Uses an ingredient that goes off soon at home.
+        case rescues(LibraryRecipe.Ingredient)
         case favorites([LibraryRecipe.Ingredient])
         case pantry(have: Int, total: Int)
         case highProtein
@@ -145,6 +149,9 @@ enum RecipeLibraryEngine {
     static let timeOfDayBonus = 15.0
     static let recentPenalty = 20.0
     static let pantryThreshold = 0.6
+    /// Above a favourite and the time of day: food that would otherwise
+    /// be thrown out is the best reason to cook something.
+    static let rescueBonus = 25.0
     /// Snacks this far over the remaining calories still count as fitting.
     static let calorieSlack = 50
 
@@ -207,6 +214,11 @@ enum RecipeLibraryEngine {
 
         if wasEatenRecently(recipe, recentNames: context.recentMealNames) {
             score -= recentPenalty
+        }
+
+        if let rescued = recipe.ingredients.first(where: { $0.pantryKey.map(context.expiring.contains) ?? false }) {
+            score += rescueBonus
+            reasons.insert(.rescues(rescued), at: 0)
         }
 
         if reasons.isEmpty { reasons.append(.timeOfDay(recipe.category)) }
@@ -353,6 +365,9 @@ enum RecipeLibraryEngine {
 
     static func text(for reason: Reason, locale: Locale) -> String {
         switch reason {
+        case .rescues(let ingredient):
+            let name = ingredient.displayName(locale: locale).lowercased()
+            return String(localized: "Uses up the \(name) before it goes off", comment: "Recipe recommendation reason: an ingredient at home goes off soon. The value is the ingredient")
         case .favorites(let ingredients):
             let names = ingredients.prefix(2).map { $0.displayName(locale: locale).lowercased() }
             let list = names.joined(separator: ", ")

@@ -187,6 +187,20 @@ enum FridgeEngine {
         })
     }
 
+    /// The fridge or cupboard item to eat first: going off today or in
+    /// the next days, soonest first. Past its date is left out, since
+    /// that is for checking, not for a meal nudge, and so is the freezer.
+    static func useFirstName(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, calendar: Calendar) -> String? {
+        let candidates = items.filter { item in
+            guard item.place != .freezer else { return false }
+            switch freshness(item.expiresOn, now: now, calendar: calendar) {
+            case .today, .soon: return true
+            default: return false
+            }
+        }
+        return sorted(candidates, products: products).lazy.compactMap { products[$0.productID]?.name }.first
+    }
+
     // MARK: - Cooking from the fridge
 
     struct Suggestion: Identifiable, Hashable, Sendable {

@@ -51,6 +51,24 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertFalse(FridgeEngine.Freshness.unknown.needsUse)
     }
 
+    func test_useFirstName_picksTheSoonestNotPastItsDateNorFrozen() {
+        let milk = FridgeProduct(name: "Mjölk", pantryKey: "milk")
+        let chicken = FridgeProduct(name: "Kyckling", pantryKey: "chicken")
+        let old = FridgeProduct(name: "Gräddfil")
+        let peas = FridgeProduct(name: "Ärtor")
+        var frozen = item(peas, expiresOn: date(day: 29, hour: 0))
+        frozen.place = .freezer
+        let items = [
+            item(milk, expiresOn: date(day: 31, hour: 0)),
+            item(chicken, expiresOn: date(day: 30, hour: 0)),
+            item(old, expiresOn: date(day: 27, hour: 0)),
+            frozen,
+        ]
+        let products = Dictionary(uniqueKeysWithValues: [milk, chicken, old, peas].map { ($0.id, $0) })
+        XCTAssertEqual(FridgeEngine.useFirstName(items: items, products: products, now: date(), calendar: calendar), "Kyckling")
+        XCTAssertNil(FridgeEngine.useFirstName(items: [items[2], frozen], products: products, now: date(), calendar: calendar))
+    }
+
     func test_defaultShelfDays_longKeepersGetWeeksNotTheProduceGuess() {
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "onion"), 30)
         XCTAssertEqual(FridgeEngine.defaultShelfDays(place: .fridge, pantryKey: "garlic"), 30)

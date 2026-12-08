@@ -64681,6 +64681,26 @@
           }
         }
       }
+    },
+    "Uses up the %@ before it goes off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar vara på %@ innan den går ut"
+          }
+        }
+      }
+    },
+    "Use up first: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät upp först: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

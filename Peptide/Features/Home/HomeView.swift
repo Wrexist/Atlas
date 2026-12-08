@@ -1627,7 +1627,7 @@ struct HomeView: View {
             appState.selectedTab = .train
         case .eatNow(let box):
             if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
-        case .meal(let category, let box, _):
+        case .meal(let category, let box, _, _):
             if box == nil { openMealScan(category) } else { eatPrepBox(as: category) }
         case .beforeLeaving(let box, _):
             // Packing isn't eating: the box is logged when lunch is.
