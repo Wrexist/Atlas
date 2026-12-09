@@ -44,7 +44,6 @@ struct StarterRoutineSuggestions: View {
                     Text("\(template.summary) · ^[\(template.slots.count) exercise](inflect: true)")
                         .font(AppFont.scaled(11))
                         .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(2)
                 }
 
                 Spacer(minLength: 0)

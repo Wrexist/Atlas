@@ -63,11 +63,13 @@ struct TrainWeekHeroCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
+            // Full ink: at 11 pt the soft ink on the empty week's tint
+            // fell just short of the audit's contrast bar.
             Text("This week")
                 .font(AppFont.eyebrow)
                 .textCase(.uppercase)
                 .tracking(0.8)
-                .foregroundStyle(softInk)
+                .foregroundStyle(ink)
             headline
             dayMarks
                 .tiltParallax(depth: 4)

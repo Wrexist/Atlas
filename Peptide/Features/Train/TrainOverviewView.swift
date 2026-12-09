@@ -730,10 +730,11 @@ struct TrainOverviewView: View {
                     title
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
+                    // Unlimited lines: at accessibility sizes a two-line
+                    // cap cut the muscle list off mid-word.
                     detail
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(2)
                 }
                 Spacer(minLength: Spacing.sm)
                 Image(systemName: "play.fill")

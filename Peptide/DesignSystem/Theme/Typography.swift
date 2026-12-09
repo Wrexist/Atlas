@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 import UIKit
 
@@ -98,19 +99,18 @@ enum AppFont {
     /// specifies.
     ///
     /// It returns a `Font` rather than applying a `ViewModifier` so it still
-    /// composes inside `Text(…) + Text(…)` concatenations. The trade-off: by
-    /// default the metrics come from UIKit's current trait collection, not
-    /// the SwiftUI environment, so a `.dynamicTypeSize(...)` clamp has no
-    /// effect on it and a view that never reads the environment can keep a
-    /// stale size until it rebuilds. A view that clamps, or must track
-    /// changes live, reads `@Environment(\.dynamicTypeSize)` and passes it
-    /// as `dynamicTypeSize`.
+    /// composes inside `Text(…) + Text(…)` concatenations. By default the
+    /// size comes from the app's text size (`TextSizeObserver`), not the
+    /// SwiftUI environment: the calling view redraws when it changes, but a
+    /// `.dynamicTypeSize(...)` clamp has no effect on it. A view that clamps
+    /// reads `@Environment(\.dynamicTypeSize)` and passes it as
+    /// `dynamicTypeSize`.
     ///
     /// - Parameter textStyle: the ramp the size scales *along*. The default
     ///   (`.body`) is right for labels and row copy; pass `.caption1` for
     ///   badges so they grow more gently, or `.title1` for display numbers.
     /// - Parameter dynamicTypeSize: the size to scale for; `nil` reads
-    ///   UIKit's current content-size category.
+    ///   the app's current text size.
     static func scaled(
         _ size: CGFloat,
         weight: Font.Weight = .regular,
@@ -131,11 +131,42 @@ enum AppFont {
         relativeTo textStyle: UIFont.TextStyle = .body,
         in dynamicTypeSize: DynamicTypeSize? = nil
     ) -> CGFloat {
-        let metrics = UIFontMetrics(forTextStyle: textStyle)
-        guard let dynamicTypeSize else { return metrics.scaledValue(for: value) }
-        return metrics.scaledValue(
+        let category = dynamicTypeSize.map { UIContentSizeCategory($0) } ?? TextSizeObserver.shared.category
+        return UIFontMetrics(forTextStyle: textStyle).scaledValue(
             for: value,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: category)
         )
+    }
+}
+
+/// The app's text size, observable so every view whose body sizes a font
+/// through `AppFont.scaled` redraws when the user changes it. Without this
+/// a view that never read `\.dynamicTypeSize` kept the size it first drew
+/// with until something else rebuilt it, which the nightly accessibility
+/// audit reports as "Dynamic Type partially unsupported".
+@Observable
+final class TextSizeObserver: @unchecked Sendable {
+    static let shared = TextSizeObserver()
+
+    /// Written on the main queue only, which is also where views read it.
+    private(set) var category: UIContentSizeCategory
+
+    private init() {
+        category = Self.appCategory()
+        NotificationCenter.default.addObserver(
+            forName: UIContentSizeCategory.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.category = Self.appCategory()
+        }
+    }
+
+    /// The app-wide setting, which is what the `-UIPreferredContentSizeCategoryName`
+    /// launch argument and the Settings slider change. Off the main thread
+    /// (a background render) it falls back to the current trait collection.
+    private static func appCategory() -> UIContentSizeCategory {
+        guard Thread.isMainThread else { return UITraitCollection.current.preferredContentSizeCategory }
+        return MainActor.assumeIsolated { UIApplication.shared.preferredContentSizeCategory }
     }
 }

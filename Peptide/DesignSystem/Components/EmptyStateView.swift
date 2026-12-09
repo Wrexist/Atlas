@@ -27,6 +27,11 @@ struct EmptyStateView: View {
     /// a "you can also…" rather than a competing CTA.
     var secondary: Action? = nil
     var style: Style = .fullScreen
+    /// The hero caps its headline and message at AX1 and its CTA at
+    /// xxxLarge, which keeps a long title out of a column of single words.
+    /// A caller whose copy is short enough to wrap cleanly at every size
+    /// passes `false` so the text keeps growing to AX5.
+    var capsTextSize: Bool = true
 
     enum Style {
         case fullScreen
@@ -54,6 +59,14 @@ struct EmptyStateView: View {
 
     // MARK: - Hero treatment
 
+    private var textLimit: PartialRangeThrough<DynamicTypeSize> {
+        capsTextSize ? ...DynamicTypeSize.accessibility1 : ...DynamicTypeSize.accessibility5
+    }
+
+    private var buttonLimit: PartialRangeThrough<DynamicTypeSize> {
+        capsTextSize ? ...DynamicTypeSize.xxxLarge : ...DynamicTypeSize.accessibility5
+    }
+
     private var heroContent: some View {
         GlassCard {
             VStack(spacing: Spacing.lg) {
@@ -68,7 +81,7 @@ struct EmptyStateView: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        .dynamicTypeSize(textLimit)
 
                     // Capped with the title so the body never outgrows
                     // the headline above it.
@@ -77,7 +90,7 @@ struct EmptyStateView: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        .dynamicTypeSize(textLimit)
                 }
                 .padding(.horizontal, Spacing.sm)
                 .accessibilityElement(children: .combine)
@@ -94,7 +107,7 @@ struct EmptyStateView: View {
                     // Stops below the accessibility sizes so the CTA keeps
                     // its icon and one or two lines instead of a wall of
                     // text; the message above still scales all the way.
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .dynamicTypeSize(buttonLimit)
                     .padding(.top, Spacing.xs)
                 }
 

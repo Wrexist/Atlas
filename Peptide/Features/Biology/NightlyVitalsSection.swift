@@ -150,12 +150,16 @@ private struct VitalRow: View {
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    // Wrap rather than truncate beside the value, which
+                    // keeps its width at large text sizes.
                     Text(vital.metric.name)
                         .font(AppFont.scaled(16, weight: .medium))
                         .foregroundStyle(AppColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(rangeText)
                         .font(AppFont.scaled(13))
                         .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Spacing.sm)
                 Text(VitalFormat.value(vital, unit: unit))

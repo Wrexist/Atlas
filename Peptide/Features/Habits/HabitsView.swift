@@ -375,7 +375,9 @@ struct HabitsView: View {
                 message: "Start small — pick one below or make your own.",
                 action: .init(title: "Create your first habit", icon: "plus") {
                     editing = .new
-                }
+                },
+                // Short enough to wrap cleanly at AX5 in English and Swedish.
+                capsTextSize: false
             )
 
             StarterHabitList(onPick: addStarter)
