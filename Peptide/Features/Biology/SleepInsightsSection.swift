@@ -227,7 +227,7 @@ struct SleepInsightsSection: View {
                     : Self.duration(insights.sleepDebt),
                 icon: "hourglass",
                 tint: AppColor.accentPrimary,
-                footnote: String(localized: "vs \(RecoveryScoreEngine.defaultSleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights"),
+                footnote: String(localized: "vs \(insights.targetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights"),
                 layout: dynamicTypeSize.isAccessibilitySize ? .stacked : .wide
             )
         }

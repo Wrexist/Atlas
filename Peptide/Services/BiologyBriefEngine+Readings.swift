@@ -14,6 +14,24 @@ extension BiologyBriefEngine {
         var trainingLoad: TrainingLoadEngine.Summary?
         var lateMeal: LateMealSleepEngine.Result?
         var recoveryPatterns: RecoveryDriversEngine.Result?
+        /// What the rest of the app plans for today, so an answer about
+        /// recovery knows about the shift, the workout and the food.
+        var today: Today?
+    }
+
+    /// Today as the Now card, the workout and Meals see it.
+    struct Today: Sendable {
+        var isTrainingDay: Bool
+        var lighterDay: LighterDayEngine.Reason?
+        var readiness: ReadinessEngine.Assessment
+        var shift: WorkSchedule.Shift?
+        var caloriesEaten: Int
+        var calorieTarget: Int?
+        var proteinEatenG: Int
+        var proteinTargetG: Int?
+        var supplements: [String] = []
+        /// Why the user paused their routine, when a pause covers today.
+        var pause: RoutinePause.Reason?
     }
 
     static func readingLines(_ readings: Readings, unit: MeasurementUnit) -> [String] {
@@ -43,7 +61,75 @@ extension BiologyBriefEngine {
         if let line = readings.recoveryPatterns.flatMap(recoveryPatternsLine) {
             lines.append(line)
         }
+        if let today = readings.today {
+            lines += todayLines(today)
+        }
         return lines
+    }
+
+    static func todayLines(_ today: Today) -> [String] {
+        var plan = today.isTrainingDay ? "Today: a training day" : "Today: a rest day"
+        if today.isTrainingDay, let lighter = today.lighterDay {
+            plan += ", planned short and light (\(lighterReason(lighter)))"
+        }
+        var lines = [plan + "."]
+        if let pause = today.pause {
+            lines.append("The user paused their routine today (\(pauseReason(pause))): training and reminders are on hold, so don't push them.")
+        }
+        if today.readiness.reason != .noData {
+            lines.append("Workout readiness from HRV, resting heart rate, sleep and vitals: \(today.readiness.level.rawValue) (\(readinessReason(today.readiness.reason))).")
+        }
+        if let shift = today.shift {
+            let overnight = shift.end <= shift.start ? " (ends the next morning)" : ""
+            lines.append("Work today: shift \(clock(shift.start))–\(clock(shift.end))\(overnight).")
+        }
+        if let target = today.calorieTarget {
+            var food = "Eaten so far today: \(today.caloriesEaten) of \(target) kcal"
+            if let protein = today.proteinTargetG {
+                food += ", protein \(today.proteinEatenG) of \(protein) g"
+            }
+            lines.append(food + ".")
+        }
+        if !today.supplements.isEmpty {
+            lines.append("Supplements on the user's list: \(today.supplements.joined(separator: ", ")).")
+        }
+        return lines
+    }
+
+    private static func pauseReason(_ reason: RoutinePause.Reason) -> String {
+        switch reason {
+        case .sick:    "sick"
+        case .travel:  "travelling"
+        case .timeOff: "time off"
+        }
+    }
+
+    private static func lighterReason(_ reason: LighterDayEngine.Reason) -> String {
+        switch reason {
+        case .lateShift:   "late shift yesterday"
+        case .shortSleep:  "short night"
+        case .lowRecovery: "low recovery"
+        case .lowEnergy:   "low energy in today's check-in"
+        }
+    }
+
+    private static func readinessReason(_ reason: ReadinessEngine.Reason) -> String {
+        switch reason {
+        case .hrvBelowBaseline:              "HRV below baseline"
+        case .restingHeartRateAboveBaseline: "resting heart rate above baseline"
+        case .shortSleep:                    "short sleep"
+        case .vitalsOutsideRange:            "several vitals outside range"
+        case .hrvAboveBaseline:              "HRV above baseline"
+        case .typical:                       "typical"
+        case .noData:                        "no data"
+        }
+    }
+
+    /// 24-hour clock in English, whatever the device's locale: the brief
+    /// is English for the model.
+    private static func clock(_ minute: Int) -> String {
+        let wrapped = ((minute % 1440) + 1440) % 1440
+        return String(format: "%02d:%02d", wrapped / 60, wrapped % 60)
     }
 
     private static func vitalLine(_ vital: NightlyVitalsEngine.Vital, unit: MeasurementUnit) -> String {

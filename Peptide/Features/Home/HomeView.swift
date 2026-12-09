@@ -914,7 +914,8 @@ struct HomeView: View {
                     snapshot: heroSnapshot,
                     context: .init(
                         recoveryComponents: heroSnapshot.recoveryComponents,
-                        lastSleepHours: heroSnapshot.lastSleepHours
+                        lastSleepHours: heroSnapshot.lastSleepHours,
+                        sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
                     ),
                     onConnectHealth: connectHealth
                 )
@@ -1562,8 +1563,10 @@ struct HomeView: View {
         // A new week starts its count again.
         let sameWeek = calendar.isDate(tomorrow, equalTo: now, toGranularity: .weekOfYear)
         let work = dataStore.profile.workSchedule
-        // A day whose work leaves no room for a session starts as rest.
-        let trainingTomorrow = TodayChecklistEngine.isTrainingDay(
+        // A paused day, or one whose work leaves no room for a session,
+        // starts as rest.
+        let trainingTomorrow = !TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+            && TodayChecklistEngine.isTrainingDay(
             preferences: dataStore.profile.trainingPreferences,
             trainedToday: false,
             weekTrainedDays: sameWeek ? derived.workoutsThisWeek : 0,
@@ -1927,7 +1930,10 @@ struct HomeView: View {
         // sleep card does.
         let snapshot = ScreenshotMode.shared.isEnabled
             ? HeroMetricSnapshot.demo
-            : await HeroMetricSnapshot.build(healthConnected: dataStore.profile.healthConnected)
+            : await HeroMetricSnapshot.build(
+                healthConnected: dataStore.profile.healthConnected,
+                sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+            )
         AppAnimation.with(AppAnimation.springSmooth) {
             heroSnapshot = snapshot
             isHeroLoading = false

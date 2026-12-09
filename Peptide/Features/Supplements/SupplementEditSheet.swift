@@ -86,6 +86,7 @@ struct SupplementEditSheet: View {
                     }
                     timeSection
                     if !isNew {
+                        shoppingButton
                         deleteButton
                     }
                 }
@@ -291,6 +292,22 @@ struct SupplementEditSheet: View {
             .frame(minHeight: Spacing.minimumHitTarget)
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - Shopping list
+
+    private var shoppingButton: some View {
+        let listed = ShoppingListStore.shared.isListed(supplement)
+        return GlassButton(
+            title: listed ? "On your shopping list" : "Add to shopping list",
+            icon: listed ? "checkmark" : "cart.badge.plus",
+            style: .secondary,
+            isFullWidth: true
+        ) {
+            Haptics.impact(.light)
+            ShoppingListStore.shared.add(supplement)
+        }
+        .disabled(listed)
     }
 
     // MARK: - Delete

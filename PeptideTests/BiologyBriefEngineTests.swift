@@ -246,4 +246,42 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertTrue(brief.contains("Other habits have too few nights to compare yet."))
         XCTAssertFalse(brief.contains("hard training day"))
     }
+
+    // MARK: - Today
+
+    func test_todayLines_lighterTrainingDayWithShiftFoodAndSupplements() {
+        let lines = BiologyBriefEngine.todayLines(.init(
+            isTrainingDay: true,
+            lighterDay: .lateShift,
+            readiness: .init(level: .low, reason: .hrvBelowBaseline),
+            shift: WorkSchedule.Shift(start: 7 * 60, end: 16 * 60, breakStart: nil, breakMinutes: 0),
+            caloriesEaten: 900, calorieTarget: 2400,
+            proteinEatenG: 60, proteinTargetG: 160,
+            supplements: ["Creatine", "Vitamin D"]
+        ))
+        XCTAssertEqual(lines, [
+            "Today: a training day, planned short and light (late shift yesterday).",
+            "Workout readiness from HRV, resting heart rate, sleep and vitals: low (HRV below baseline).",
+            "Work today: shift 07:00–16:00.",
+            "Eaten so far today: 900 of 2400 kcal, protein 60 of 160 g.",
+            "Supplements on the user's list: Creatine, Vitamin D.",
+        ])
+    }
+
+    func test_todayLines_restDayWithoutData_saysOnlyThePlan() {
+        let lines = BiologyBriefEngine.todayLines(.init(
+            isTrainingDay: false, lighterDay: .lowEnergy, readiness: .unknown, shift: nil,
+            caloriesEaten: 0, calorieTarget: nil, proteinEatenG: 0, proteinTargetG: nil
+        ))
+        XCTAssertEqual(lines, ["Today: a rest day."])
+    }
+
+    func test_todayLines_pausedDay_tellsTheModelNotToPush() {
+        let lines = BiologyBriefEngine.todayLines(.init(
+            isTrainingDay: false, lighterDay: nil, readiness: .unknown, shift: nil,
+            caloriesEaten: 0, calorieTarget: nil, proteinEatenG: 0, proteinTargetG: nil, pause: .sick
+        ))
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[1].contains("(sick)"), lines[1])
+    }
 }

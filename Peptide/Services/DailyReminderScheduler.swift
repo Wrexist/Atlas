@@ -86,11 +86,12 @@ enum DailyReminderScheduler {
             calendar: calendar,
             limit: NotificationService.budgetRoom(for: .daily, pending: budgetCounts),
             work: profile.workSchedule,
-            heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date())
+            heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date()),
+            pickedTrainingDays: pickedTrainingDays(from: today, calendar: calendar)
         ) { kind, day in
             isInsideFast(kind, at: day, fast: fast) || isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
-                isPlannedRestDay: EveningClose.plan(for: day, calendar: calendar)?.isRestDay == true,
+                plannedRest: EveningClose.plan(for: day, calendar: calendar)?.isRestDay,
                 calendar: calendar
             )
         }
@@ -103,7 +104,16 @@ enum DailyReminderScheduler {
             budget: ReminderBudgetPlanner.plan(
                 profile: dataStore.profile, habits: dataStore.activeHabits, entries: profile.habitEntries,
                 settings: settings, calendar: calendar
-            )
+            ),
+            isTrainingOff: { day in
+                let picked = EveningClose.plan(for: day, calendar: calendar)?.isRestDay
+                let offWeekday = !trainingWeekdays.isEmpty && picked != false
+                    && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
+                return offWeekday || TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) || isAlreadyDone(
+                    .workout, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
+                    plannedRest: picked, calendar: calendar
+                )
+            }
         )
         budgetCounts[.supplement] = supplementReminders.count
         // Habits planned before these grew make room until their own pass.
@@ -187,7 +197,7 @@ enum DailyReminderScheduler {
         let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
         return isAlreadyDone(
             reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek,
-            isPlannedRestDay: EveningClose.plan(for: day, calendar: calendar)?.isRestDay == true,
+            plannedRest: EveningClose.plan(for: day, calendar: calendar)?.isRestDay,
             calendar: calendar
         )
     }
@@ -199,29 +209,37 @@ enum DailyReminderScheduler {
         kind.mealCategory != nil && FastingEngine.isFasting(fast, at: date)
     }
 
+    /// Today and tomorrow, where an evening close planned a workout.
+    private static func pickedTrainingDays(from today: Date, calendar: Calendar) -> [Date] {
+        [0, 1].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            .filter { EveningClose.plan(for: $0, calendar: calendar)?.isRestDay == false }
+    }
+
     /// Whether `kind` is already logged on the day containing `day`, so
     /// its reminder would only nag: a weigh-in that day, a trained day,
     /// or a meal logged under that same category. With no training
     /// weekdays picked, a day of a week whose target `thisWeek` already
     /// meets is recovery, as Today's checklist calls it, so the workout
-    /// reminder stays quiet until the next week. A rest day picked in the
-    /// evening close is recovery too.
+    /// reminder stays quiet until the next week. The evening close's pick
+    /// beats that guess: `plannedRest` true is recovery, false is a
+    /// training day, nil means no close planned the day.
     static func isAlreadyDone(
         _ kind: DailyReminderKind,
         day: Date,
         profile: UserProfile,
         trainedDays: [Date],
         thisWeek: (week: DateInterval, count: Int)? = nil,
-        isPlannedRestDay: Bool = false,
+        plannedRest: Bool? = nil,
         calendar: Calendar
     ) -> Bool {
         switch kind {
         case .weighIn:
             profile.weightHistory.contains { calendar.isDate($0.date, inSameDayAs: day) }
         case .workout:
-            isPlannedRestDay
+            plannedRest == true
                 || trainedDays.contains { calendar.isDate($0, inSameDayAs: day) }
-                || isRecoveryDay(day, preferences: profile.trainingPreferences, thisWeek: thisWeek, calendar: calendar)
+                || (plannedRest == nil
+                    && isRecoveryDay(day, preferences: profile.trainingPreferences, thisWeek: thisWeek, calendar: calendar))
         case .breakfast, .lunch, .dinner:
             profile.mealHistory.contains {
                 $0.category == kind.mealCategory && calendar.isDate($0.date, inSameDayAs: day)

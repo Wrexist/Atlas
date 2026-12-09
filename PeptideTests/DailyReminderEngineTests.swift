@@ -190,4 +190,41 @@ final class DailyReminderEngineTests: XCTestCase {
         s.save(defaults: defaults)
         XCTAssertEqual(DailyReminderSettings.load(training: nil, defaults: defaults), s)
     }
+
+    // MARK: - Train picked in the evening close
+
+    private var tuesday: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 10, day: 20)) ?? Date()
+    }
+
+    private func workoutPlan(picked: [Date], isDone: @escaping (DailyReminderKind, Date) -> Bool = { _, _ in false }) -> [DailyReminderEngine.Planned] {
+        DailyReminderEngine.plan(
+            settings: settings(.workout), trainingWeekdays: [2], now: monday(6), calendar: calendar,
+            pickedTrainingDays: picked, isDone: isDone
+        )
+    }
+
+    func test_trainPickedOnAnOffWeekday_remindsThatDayOnce() {
+        let plan = workoutPlan(picked: [tuesday])
+        let oneShot = plan.first { !$0.trigger.repeats }
+        XCTAssertEqual(plan.count, 2)
+        XCTAssertEqual(oneShot.map { calendar.isDate($0.fireDate, inSameDayAs: tuesday) }, true)
+    }
+
+    func test_trainPickedOnAUsualTrainingWeekday_addsNoExtraReminder() {
+        XCTAssertEqual(workoutPlan(picked: [monday(0)]).count, 1)
+    }
+
+    func test_trainPickedButAlreadyTrainedThatDay_addsNoExtraReminder() {
+        let plan = workoutPlan(picked: [tuesday]) { _, day in self.calendar.isDate(day, inSameDayAs: self.tuesday) }
+        XCTAssertTrue(plan.allSatisfy(\.trigger.repeats))
+    }
+
+    func test_trainPickedDuringAPause_isDroppedNotMovedToALaterWeek() {
+        let plan = DailyReminderEngine.plan(
+            settings: settings(.workout), trainingWeekdays: [2], now: monday(6), calendar: calendar,
+            heldUntil: calendar.date(byAdding: .day, value: 3, to: tuesday), pickedTrainingDays: [tuesday]
+        ) { _, _ in false }
+        XCTAssertFalse(plan.contains { $0.trigger.key.hasPrefix("p") })
+    }
 }

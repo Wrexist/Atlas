@@ -122,6 +122,20 @@ final class SupplementAdviceEngineTests: XCTestCase {
         XCTAssertEqual(slipping.first?.takenDays, 2)
     }
 
+    func test_slipping_pausedDaysDoNotCountAsMissed() {
+        // Taken 4 of the 14 days before 6 Dec, with 6 untaken days paused:
+        // 4 of 8 judged days is not slipping, 4 of 14 would be.
+        let taken = [date(11, 22), date(11, 23), date(11, 24), date(11, 25)]
+            .map { SupplementEngine.dayKey(for: $0, calendar: calendar) }
+        let zinc = Supplement(name: "Zinc", takenDays: taken, createdAt: date(10, 1))
+        let paused = Set((29...30).map { date(11, $0) } + (1...4).map { date(12, $0) })
+            .map { DayKey.compact($0, calendar: calendar) }
+        XCTAssertFalse(SupplementAdviceEngine.slipping([zinc], now: date(12, 6), calendar: calendar).isEmpty)
+        XCTAssertTrue(SupplementAdviceEngine.slipping(
+            [zinc], now: date(12, 6), calendar: calendar, pausedDayKeys: Set(paused)
+        ).isEmpty)
+    }
+
     func test_slipping_newSupplement_isNotJudgedYet() {
         let zinc = Supplement(name: "Zinc", createdAt: date(12, 1))
         XCTAssertTrue(SupplementAdviceEngine.slipping([zinc], now: date(12, 6), calendar: calendar).isEmpty)

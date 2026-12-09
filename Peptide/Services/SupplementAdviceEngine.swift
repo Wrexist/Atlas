@@ -249,23 +249,30 @@ enum SupplementAdviceEngine {
     // MARK: - Adherence
 
     /// Supplements on the list for at least `window` days that were taken
-    /// on fewer than 40 % of them, worst first.
+    /// on fewer than 40 % of them, worst first. Days a routine pause
+    /// covered (`pausedDayKeys`, `DayKey.compact`) and the supplement
+    /// wasn't taken leave the window instead of counting as missed; a
+    /// window left shorter than half is not judged.
     static func slipping(
         _ supplements: [Supplement],
         now: Date,
         calendar: Calendar,
-        window: Int = 14
+        window: Int = 14,
+        pausedDayKeys: Set<String> = []
     ) -> [Slipping] {
         let today = calendar.startOfDay(for: now)
         guard let start = calendar.date(byAdding: .day, value: -window, to: today) else { return [] }
+        let days = (1...window).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
         return supplements.compactMap { supplement -> Slipping? in
             guard calendar.startOfDay(for: supplement.createdAt) <= start else { return nil }
-            let taken = (1...window).filter { offset in
-                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return false }
-                return SupplementEngine.isTaken(supplement, on: day, calendar: calendar)
+            let taken = days.filter { SupplementEngine.isTaken(supplement, on: $0, calendar: calendar) }.count
+            let paused = days.filter {
+                pausedDayKeys.contains(DayKey.compact($0, calendar: calendar))
+                    && !SupplementEngine.isTaken(supplement, on: $0, calendar: calendar)
             }.count
-            guard Double(taken) < Double(window) * 0.4 else { return nil }
-            return Slipping(supplement: supplement, takenDays: taken, window: window)
+            let judged = days.count - paused
+            guard judged * 2 >= window, Double(taken) < Double(judged) * 0.4 else { return nil }
+            return Slipping(supplement: supplement, takenDays: taken, window: judged)
         }
         .sorted { $0.takenDays < $1.takenDays }
     }

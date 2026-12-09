@@ -52,6 +52,26 @@ final class ShoppingListStore {
         save(ShoppingListEngine.adding(new, to: entries))
     }
 
+    /// Whether `supplement` waits on the list, not yet in the basket.
+    func isListed(_ supplement: Supplement) -> Bool {
+        entries.contains { $0.origin == .supplement(id: supplement.id) && !$0.isChecked }
+    }
+
+    /// Puts a supplement on the list, once.
+    func add(_ supplement: Supplement, now: Date = .now) {
+        guard !isListed(supplement) else { return }
+        // No pantry key: "Fish oil" must not merge with food or read as
+        // already at home.
+        let entry = ShoppingEntry(
+            name: supplement.name,
+            pantryKey: nil,
+            quantity: ShoppingQuantity(pieces: 1),
+            origin: .supplement(id: supplement.id),
+            addedAt: now
+        )
+        save(ShoppingListEngine.adding([entry], to: entries))
+    }
+
     /// Adds a food typed into the list ("2 dl grädde"). False when the
     /// text holds no name.
     @discardableResult

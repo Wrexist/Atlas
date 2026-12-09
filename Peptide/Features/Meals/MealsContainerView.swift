@@ -233,7 +233,11 @@ struct MealsContainerView: View {
     private var coachBrief: AIResearchService.Brief {
         let profile = dataStore.profile
         let week = NutritionCoachEngine.brief(
-            NutritionCoachEngine.summary(of: profile),
+            NutritionCoachEngine.summary(
+                of: profile,
+                expenditure: dataStore.expenditureEstimate(),
+                targetsFollowEstimate: dataStore.adaptiveTargetsSetting.isEnabled
+            ),
             unit: profile.bodyMetrics.unit
         )
         let atHome = FridgeBriefEngine.lines(

@@ -224,7 +224,9 @@ struct BiologyView: View {
             // The screenshot simulator has no Apple Watch nights, so the
             // demo shows a believable fortnight instead of no card.
             let isDemo = ScreenshotMode.shared.isEnabled
-            let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load()
+            let next = isDemo ? SleepInsightsSection.demoInsights : await SleepInsightsSection.load(
+                targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+            )
             let vitals = isDemo ? NightlyVitalsSection.demoSummary : await HealthKitService.shared.nightlyVitals()
             let light = isDemo ? SleepInsightsSection.demoDaylight : await SleepInsightsSection.loadDaylight()
             let metrics = dataStore.profile.bodyMetrics
@@ -572,11 +574,32 @@ struct BiologyView: View {
                         movement: movement,
                         trainingLoad: trainingLoad,
                         lateMeal: lateMeal,
-                        recoveryPatterns: recoveryPatterns
+                        recoveryPatterns: recoveryPatterns,
+                        today: todayReading
                     )
                 )
             )
         }
+    }
+
+    /// The day the rest of the app plans: training or rest, a lighter
+    /// day, the shift, and the food and supplements so far.
+    private var todayReading: BiologyBriefEngine.Today {
+        let profile = dataStore.profile
+        let now = Date()
+        let eaten = dataStore.consumption(for: now)
+        return BiologyBriefEngine.Today(
+            isTrainingDay: NowInputReader.todayChecklist(dataStore: dataStore, now: now).isTrainingDay,
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore, now: now),
+            readiness: WorkoutSessionService.shared.readiness,
+            shift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
+            caloriesEaten: eaten.caloriesKcal,
+            calorieTarget: profile.nutritionTargets?.calories,
+            proteinEatenG: eaten.proteinG,
+            proteinTargetG: profile.nutritionTargets?.proteinG,
+            supplements: profile.supplements.map(\.name),
+            pause: TodayChecklistEngine.isPaused(now, profile: profile, calendar: .current) ? profile.routinePause?.reason : nil
+        )
     }
 
     // MARK: - Paywall

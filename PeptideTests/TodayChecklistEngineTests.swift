@@ -91,6 +91,29 @@ final class TodayChecklistEngineTests: XCTestCase {
         XCTAssertTrue(s.isDone(.training))
     }
 
+    private func pausedProfile() -> UserProfile {
+        var profile = UserProfile.fresh
+        profile.trainingPreferences = TrainingPreferences(preferredDays: [.monday])
+        profile.routinePause = PauseEngine.start(.sick, days: 2, now: monday(8), previous: nil, calendar: calendar)
+        return profile
+    }
+
+    func test_pausedDay_isRestEvenWhenTrainWasPicked() {
+        let s = state(profile: pausedProfile(), plannedRestDay: false)
+        XCTAssertFalse(s.isTrainingDay)
+        XCTAssertTrue(s.isDone(.training))
+    }
+
+    func test_pausedDay_sessionLoggedAnyway_staysATrainingDay() {
+        XCTAssertTrue(state(profile: pausedProfile(), trainedToday: true).isTrainingDay)
+    }
+
+    func test_pauseEndedEarlyToday_isATrainingDayAgain() {
+        var profile = pausedProfile()
+        profile.routinePause = profile.routinePause.map { PauseEngine.end($0, now: monday(10), calendar: calendar) }
+        XCTAssertTrue(state(profile: profile).isTrainingDay)
+    }
+
     func test_restDayPlannedOnATrainingWeekday_isRestDay() {
         var profile = UserProfile.fresh
         profile.trainingPreferences = TrainingPreferences(preferredDays: [.monday])

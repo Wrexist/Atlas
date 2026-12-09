@@ -36,6 +36,8 @@ enum SleepInsightsEngine {
         let latestScore: Int
         /// Sleep Regularity Index, 0…100; nil until enough day pairs.
         let regularity: Int?
+        /// The nightly sleep the debt is measured against.
+        var targetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours
 
         var consistency: Consistency {
             let spread = max(bedtimeSpread, wakeSpread)
@@ -77,7 +79,8 @@ enum SleepInsightsEngine {
             wakeSpread: standardDeviation(wakes),
             sleepDebt: asleep.suffix(debtWindow).reduce(0) { $0 + max(0, target - $1) },
             latestScore: recent.last.map { SleepScoreEngine.score($0, targetHours: targetHours) } ?? 0,
-            regularity: SleepRegularityEngine.index(nights: recent, calendar: calendar)
+            regularity: SleepRegularityEngine.index(nights: recent, calendar: calendar),
+            targetHours: targetHours
         )
     }
 

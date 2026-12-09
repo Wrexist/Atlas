@@ -131,6 +131,12 @@ enum NowInputReader {
         )
     }
 
+    /// Today's checklist as Today builds it, for readers outside Today
+    /// that need its training day.
+    static func todayChecklist(dataStore: DataStore, now: Date = Date()) -> TodayChecklistEngine.State {
+        checklist(dataStore: dataStore, now: now, calendar: .current)
+    }
+
     /// Today's checklist as Today builds it, less the steps, which the
     /// Now input doesn't read.
     private static func checklist(dataStore: DataStore, now: Date, calendar: Calendar) -> TodayChecklistEngine.State {

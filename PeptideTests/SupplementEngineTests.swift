@@ -266,6 +266,23 @@ final class SupplementEngineTests: XCTestCase {
         XCTAssertEqual(planned.first?.fireDate, october(28, 12, 30))
     }
 
+    func test_reminderPlan_preWorkoutOnARestDay_skipsThatDay() {
+        let preWorkout = Supplement(name: "Caffeine", minuteOfDay: 16 * 60, reminderEnabled: true, moment: .preWorkout)
+        let planned = SupplementEngine.reminderPlan(
+            [preWorkout], now: october(28, 8), calendar: calendar,
+            isTrainingOff: { self.calendar.isDate($0, inSameDayAs: self.october(28, 8)) }
+        )
+        XCTAssertEqual(planned.map(\.fireDate).min(), october(29, 16))
+    }
+
+    func test_reminderPlan_otherSupplementsOnARestDay_stillRing() {
+        let planned = SupplementEngine.reminderPlan(
+            [supplement(minuteOfDay: 16 * 60, reminder: true)], now: october(28, 8), calendar: calendar,
+            isTrainingOff: { _ in true }
+        )
+        XCTAssertEqual(planned.first?.fireDate, october(28, 16))
+    }
+
     func test_reminderPlan_fixedTimeSupplementDuringAFast_stillRings() {
         let planned = SupplementEngine.reminderPlan(
             [supplement(minuteOfDay: 12 * 60 + 30, reminder: true)], now: october(28, 8), calendar: calendar,
