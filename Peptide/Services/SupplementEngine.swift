@@ -142,6 +142,9 @@ enum SupplementEngine {
     ///     occurrence, as no meal is coming.
     ///   - budget: past its daily cap, a moment rings with the nearest
     ///     one that day (see `ReminderBudgetEngine`).
+    ///   - isTrainingOff: whether the day containing a date has no workout
+    ///     left in it (a rest day, or one already trained). A pre-workout
+    ///     supplement stays quiet then.
     static func reminderPlan(
         _ supplements: [Supplement],
         now: Date,
@@ -152,7 +155,8 @@ enum SupplementEngine {
         times: SupplementPlanEngine.Times? = nil,
         fast: FastSession? = nil,
         heldUntil: Date? = nil,
-        budget: ReminderBudgetEngine.Plan = .off
+        budget: ReminderBudgetEngine.Plan = .off,
+        isTrainingOff: @escaping (Date) -> Bool = { _ in false }
     ) -> [PlannedReminder] {
         let timed = supplements.filter { $0.reminderEnabled && $0.minuteOfDay != nil }
         let placements = ReminderMergeEngine.placements(for: timed.compactMap(\.minuteOfDay), anchors: anchors)
@@ -175,7 +179,11 @@ enum SupplementEngine {
                 return ReminderTriggerEngine.Slot(weekday: weekday, hour: minute / 60, minute: minute % 60)
             }
             let isSkipped: (Date) -> Bool = { day in
-                group.supplements.allSatisfy { isTaken($0, on: day, calendar: calendar) || (isWithFood($0) && isFasting(fast, at: day)) }
+                group.supplements.allSatisfy {
+                    isTaken($0, on: day, calendar: calendar)
+                        || (isWithFood($0) && isFasting(fast, at: day))
+                        || ($0.moment == .preWorkout && isTrainingOff(day))
+                }
             }
             let triggers = ReminderTriggerEngine.triggers(
                 for: slots, now: now, calendar: calendar,
