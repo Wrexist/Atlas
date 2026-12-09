@@ -120,6 +120,8 @@ struct BarcodeScanFlow: View {
         let date: Date
         let barcode: String
         let correction: SavedCorrection?
+        /// Fridge rows as they were before the log took from them.
+        let fridgeBefore: [FridgeItem]
     }
 
     /// A typed nutrition fix saved to My Foods, with the version it
@@ -648,6 +650,11 @@ struct BarcodeScanFlow: View {
                     targetCalories: dataStore.profile.nutritionTargets?.calories ?? 0,
                     date: snapshot.date
                 )
+                if !snapshot.fridgeBefore.isEmpty {
+                    Label("Also taken out of your fridge", systemImage: "refrigerator")
+                        .font(AppFont.footnote)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
             }
 
             VStack(spacing: Spacing.sm) {
@@ -1517,13 +1524,15 @@ struct BarcodeScanFlow: View {
         // success — the user feels "I just logged a meal" as a
         // distinct beat from "I just scanned a barcode".
         BarcodeHaptics.logCommitted()
+        let fridgeBefore = hasSyntheticBarcode ? [] : takeFromFridge(product)
         loggedSnapshot = LoggedSnapshot(
             productName: product.name,
             entry: entry,
             calories: meal.calories,
             date: loggedAt,
             barcode: product.barcode,
-            correction: correction
+            correction: correction,
+            fridgeBefore: fridgeBefore
         )
         // Record the scan + portion choice in history so the recents
         // row re-ranks and the next re-scan of this product preselects
@@ -1564,6 +1573,14 @@ struct BarcodeScanFlow: View {
         !product.barcode.isEmpty && product.barcode.allSatisfy(\.isNumber)
     }
 
+    /// Eating a product that is at home takes the logged amount out of
+    /// it, so the fridge stays right without a second step. Returns the
+    /// rows as they were, for Undo.
+    private func takeFromFridge(_ product: ScannedProduct) -> [FridgeItem] {
+        guard let grams = product.grams(for: portion) else { return [] }
+        return FridgeStore.shared.take([.init(match: .barcode(product.barcode), grams: grams)], eatenOn: logDay)
+    }
+
     private func undoLastLog() {
         guard let snapshot = loggedSnapshot else {
             onClose()
@@ -1576,6 +1593,7 @@ struct BarcodeScanFlow: View {
             return
         }
         phase = .review
+        FridgeStore.shared.putBack(snapshot.fridgeBefore)
         // An undone log takes its My Foods correction with it, so the
         // next scan doesn't reopen numbers the user backed out of.
         if let correction = snapshot.correction {

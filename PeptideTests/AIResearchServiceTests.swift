@@ -352,10 +352,10 @@ final class AIResearchServiceTests: XCTestCase {
         XCTAssertFalse(system.contains("Database context"), "An entry that doesn't fit is left out, not cut")
     }
 
-    /// About 400 characters are left after this brief, which fits the
-    /// sample entry (about 300) whole.
+    /// About 400 characters are left after this brief and the coach's
+    /// rules, which fits the sample entry (about 300) whole.
     func test_reply_midSizeBrief_keepsCompoundEntryWhole() async throws {
-        let system = try await systemPrompt(briefLength: 11_000)
+        let system = try await systemPrompt(briefLength: 10_770)
         XCTAssertLessThanOrEqual(system.utf16.count, AIResearchService.systemCharacterBudget)
         XCTAssertTrue(system.contains("Database context"))
         XCTAssertTrue(system.hasSuffix("Active malignancy"), "The compound entry was cut mid-field")

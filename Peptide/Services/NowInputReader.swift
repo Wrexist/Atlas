@@ -32,6 +32,7 @@ enum NowInputReader {
                 NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
             },
             box: box,
+            useFirst: FridgeStore.shared.useFirstName(now: now),
             plan: plan,
             tonight: EveningClose.closed(on: now),
             work: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.reminders), calendar: .current),
@@ -113,6 +114,7 @@ enum NowInputReader {
         let boxes: [PrepBoxBatch]
         let routines: [UUID: String]
         let readiness: ReadinessEngine.Assessment
+        let useFirst: String?
         let fast: FastSession?
     }
 
@@ -124,6 +126,7 @@ enum NowInputReader {
                 uniquingKeysWith: { first, _ in first }
             ),
             readiness: WorkoutSessionService.shared.readiness,
+            useFirst: FridgeStore.shared.useFirstName(now: .now),
             fast: FastingStore.shared.active
         )
     }

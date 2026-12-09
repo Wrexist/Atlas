@@ -190,7 +190,7 @@ private extension NowActionEngine.Kind {
     var isSensitive: Bool {
         switch self {
         // "Before your dose" gives a dose schedule away too.
-        case .dose, .eatNow(_?), .meal(_, _?, _), .meal(_, _, true), .beforeLeaving(_?, _): true
+        case .dose, .eatNow(_?), .meal(_, _?, _, _), .meal(_, _, true, _), .beforeLeaving(_?, _): true
         default: false
         }
     }

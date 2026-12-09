@@ -16,6 +16,8 @@ struct RecipeDetailView: View {
     @State private var addedServings: Int?
     /// The serving just logged, which the footer's Undo takes back.
     @State private var loggedEntry: MealEntry?
+    /// Fridge rows as they were before the logged serving took from them.
+    @State private var fridgeBefore: [FridgeItem] = []
     @State private var isLoggedToastShowing = false
     @State private var loggedMessage: LocalizedStringResource = ""
     @State private var loggedToastID = 0
@@ -450,7 +452,8 @@ struct RecipeDetailView: View {
     private func log() {
         let entry = dataStore.logServing(of: recipe, locale: locale, on: logDay)
         loggedEntry = entry
-        loggedMessage = LocalizedStringResource("Logged to \(entry.category.displayName)")
+        fridgeBefore = FridgeStore.shared.take(FridgeDeductEngine.needs(forServingOf: recipe), eatenOn: logDay)
+        loggedMessage = RecipeLibraryEngine.loggedMessage(entry, takenFromFridge: fridgeBefore.count)
         loggedToastID += 1
         AppAnimation.with(AppAnimation.toast) { isLoggedToastShowing = true }
     }
@@ -459,6 +462,8 @@ struct RecipeDetailView: View {
         guard let loggedEntry else { return }
         self.loggedEntry = nil
         dataStore.unlogMealEntry(id: loggedEntry.id)
+        FridgeStore.shared.putBack(fridgeBefore)
+        fridgeBefore = []
         Haptics.impact(.light)
     }
 }

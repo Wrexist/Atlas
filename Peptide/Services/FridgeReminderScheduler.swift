@@ -44,7 +44,14 @@ enum FridgeReminderScheduler {
         content.title = calendar.isDate(reminder.fireDate, inSameDayAs: reminder.useBy)
             ? String(localized: "Use today", comment: "Notification title the morning fridge items reach their use-by date")
             : String(localized: "Use by tomorrow", comment: "Notification title the evening before fridge items reach their use-by date")
-        content.body = ListFormatter.localizedString(byJoining: Array(Set(names)).sorted())
+        let list = ListFormatter.localizedString(byJoining: Array(Set(names)).sorted())
+        let recipe = FridgeEngine.reminderRecipe(
+            for: reminder, items: items, products: products,
+            recipes: RecipeLibraryEngine.bundled, now: Date(), calendar: calendar
+        )
+        content.body = recipe.map {
+            String(localized: "\(list)\nIdea: \($0.displayName(locale: .current))", comment: "Fridge use-by reminder body: what is due, then a recipe that uses it. The second value is the recipe's name.")
+        } ?? list
         content.sound = .default
         content.threadIdentifier = identifier
         content.categoryIdentifier = categoryID

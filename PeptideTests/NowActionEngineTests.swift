@@ -119,6 +119,21 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(12, 10)).first, .meal(.lunch, box: "Kycklinggryta", beforeDose: false))
     }
 
+    func test_lunchWithoutABox_suggestsTheFridgeItemGoingOff() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
+        input.useFirst = "Kycklingfilé"
+        XCTAssertEqual(kinds(input, at(12, 10)).first, .meal(.lunch, box: nil, beforeDose: false, useFirst: "Kycklingfilé"))
+    }
+
+    func test_aPrepBoxOrBreakfast_leavesTheFridgeItemOut() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, box: "Kycklinggryta")
+        input.useFirst = "Kycklingfilé"
+        XCTAssertEqual(kinds(input, at(12, 10)).first, .meal(.lunch, box: "Kycklinggryta", beforeDose: false))
+        var morning = day()
+        morning.useFirst = "Mjölk"
+        XCTAssertTrue(kinds(morning, at(7, 15)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
+    }
+
     func test_lunchMissedAtTwo_eatNowLeads() {
         let input = day(logged: [.breakfast], checkedIn: true, weighedIn: true, box: "Kycklinggryta")
         XCTAssertEqual(kinds(input, at(14)).first, .eatNow(box: "Kycklinggryta"))

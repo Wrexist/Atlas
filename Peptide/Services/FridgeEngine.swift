@@ -169,22 +169,46 @@ enum FridgeEngine {
         return 0
     }
 
-    /// Keys of everything at home and not past its date.
+    /// Keys of everything at home, not past its date and not nearly used
+    /// up: the last bit of milk shouldn't keep it off the shopping list.
     static func pantryKeys(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, calendar: Calendar) -> Set<String> {
         Set(items.compactMap { item -> String? in
             if case .expired = freshness(item.expiresOn, now: now, calendar: calendar) { return nil }
-            return products[item.productID]?.pantryKey
+            guard let product = products[item.productID] else { return nil }
+            if let package = FridgeAmountEngine.package(product.amount),
+               FridgeAmountEngine.isNearlyEmpty(item, package: package) { return nil }
+            return product.pantryKey
         })
     }
 
     /// Keys of what should be eaten within `soonDays`.
+    /// Frozen food isn't going off, and the last bit of a package is
+    /// already missing at home, so neither is something to rescue.
     static func expiringKeys(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, calendar: Calendar) -> Set<String> {
         Set(items.compactMap { item -> String? in
+            guard item.place != .freezer, let product = products[item.productID] else { return nil }
             switch freshness(item.expiresOn, now: now, calendar: calendar) {
-            case .today, .soon: products[item.productID]?.pantryKey
-            default: nil
+            case .today, .soon: break
+            default: return nil
             }
+            if let package = FridgeAmountEngine.package(product.amount),
+               FridgeAmountEngine.isNearlyEmpty(item, package: package) { return nil }
+            return product.pantryKey
         })
+    }
+
+    /// The fridge or cupboard item to eat first: going off today or in
+    /// the next days, soonest first. Past its date is left out, since
+    /// that is for checking, not for a meal nudge, and so is the freezer.
+    static func useFirstName(items: [FridgeItem], products: [UUID: FridgeProduct], now: Date, calendar: Calendar) -> String? {
+        let candidates = items.filter { item in
+            guard item.place != .freezer else { return false }
+            switch freshness(item.expiresOn, now: now, calendar: calendar) {
+            case .today, .soon: return true
+            default: return false
+            }
+        }
+        return sorted(candidates, products: products).lazy.compactMap { products[$0.productID]?.name }.first
     }
 
     // MARK: - Cooking from the fridge
@@ -292,6 +316,24 @@ enum FridgeEngine {
             return Reminder(fireDate: fireDate, useBy: day, itemIDs: (due[day] ?? []).map(\.id))
         }
         return nil
+    }
+
+    /// A recipe for the reminder: the most complete one that uses what is
+    /// due, so the notification says what to make, not only what spoils.
+    static func reminderRecipe(
+        for reminder: Reminder,
+        items: [FridgeItem],
+        products: [UUID: FridgeProduct],
+        recipes: [LibraryRecipe],
+        now: Date,
+        calendar: Calendar
+    ) -> LibraryRecipe? {
+        let dueIDs = Set(reminder.itemIDs)
+        let dueKeys = Set(items.filter { dueIDs.contains($0.id) }.compactMap { products[$0.productID]?.pantryKey })
+        guard !dueKeys.isEmpty else { return nil }
+        let atHome = pantryKeys(items: items, products: products, now: now, calendar: calendar).union(dueKeys)
+        return suggestions(recipes: recipes, have: atHome, fridgeKeys: atHome, expiringKeys: dueKeys, limit: 1)
+            .first { $0.rescuesExpiring }?.recipe
     }
 
     private static func fireDate(for day: Date, now: Date, calendar: Calendar) -> Date? {

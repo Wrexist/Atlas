@@ -232,7 +232,7 @@ struct MealsContainerView: View {
 
     private var coachBrief: AIResearchService.Brief {
         let profile = dataStore.profile
-        let text = NutritionCoachEngine.brief(
+        let week = NutritionCoachEngine.brief(
             NutritionCoachEngine.summary(
                 of: profile,
                 expenditure: dataStore.expenditureEstimate(),
@@ -240,6 +240,10 @@ struct MealsContainerView: View {
             ),
             unit: profile.bodyMetrics.unit
         )
+        let atHome = FridgeBriefEngine.lines(
+            items: fridge.items, products: fridge.productsByID, now: .now, calendar: .current
+        )
+        let text = atHome.isEmpty ? week : ([week, "", "At home, from their Atlas fridge:"] + atHome).joined(separator: "\n")
         return AIResearchService.Brief(topic: .nutrition, text: text)
     }
 }
