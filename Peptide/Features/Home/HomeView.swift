@@ -914,7 +914,8 @@ struct HomeView: View {
                     snapshot: heroSnapshot,
                     context: .init(
                         recoveryComponents: heroSnapshot.recoveryComponents,
-                        lastSleepHours: heroSnapshot.lastSleepHours
+                        lastSleepHours: heroSnapshot.lastSleepHours,
+                        sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
                     ),
                     onConnectHealth: connectHealth
                 )
@@ -1929,7 +1930,10 @@ struct HomeView: View {
         // sleep card does.
         let snapshot = ScreenshotMode.shared.isEnabled
             ? HeroMetricSnapshot.demo
-            : await HeroMetricSnapshot.build(healthConnected: dataStore.profile.healthConnected)
+            : await HeroMetricSnapshot.build(
+                healthConnected: dataStore.profile.healthConnected,
+                sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+            )
         AppAnimation.with(AppAnimation.springSmooth) {
             heroSnapshot = snapshot
             isHeroLoading = false

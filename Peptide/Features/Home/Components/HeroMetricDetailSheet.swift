@@ -356,7 +356,7 @@ struct HeroMetricDetailSheet: View {
         func label(sleepTargetHours: Double) -> LocalizedStringKey {
             switch self {
             case .hrv:   "HRV vs baseline"
-            case .sleep: "Sleep vs \(sleepTargetHours.formatted(.number.precision(.fractionLength(0)))) h target"
+            case .sleep: "Sleep vs \(sleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h target"
             case .rhr:   "Resting HR vs baseline"
             }
         }
@@ -527,7 +527,7 @@ struct HeroMetricDetailSheet: View {
                 sleepStat(
                     icon: "target",
                     label: "Target",
-                    value: "\(context.sleepTargetHours.formatted(.number.precision(.fractionLength(0)))) h"
+                    value: "\(context.sleepTargetHours.formatted(.number.precision(.fractionLength(0...1)))) h"
                 )
                 if let gap = sleepGapHours {
                     sleepStat(

@@ -20,6 +20,16 @@ enum RecoveryScoreEngine {
     /// against — the typical floor at which recovery curves plateau.
     static let defaultSleepTargetHours: Double = 8
 
+    /// Never a target below this: a need learned from short nights
+    /// would otherwise call chronic short sleep enough.
+    static let minimumSleepTargetHours: Double = 7
+
+    /// The user's own sleep need, set or learned in Work & sleep, while
+    /// the schedule plans their bedtime; else `defaultSleepTargetHours`.
+    static func sleepTargetHours(_ schedule: WorkSchedule?) -> Double {
+        schedule?.planning(.bedtime).map { max(minimumSleepTargetHours, Double($0.sleepNeed) / 60) } ?? defaultSleepTargetHours
+    }
+
     /// Final score returned to the UI. 0…100 (Int) is the user-facing
     /// number; `components` is included so the detail sheet can
     /// surface "your HRV is up, your sleep is short" without
