@@ -1562,8 +1562,10 @@ struct HomeView: View {
         // A new week starts its count again.
         let sameWeek = calendar.isDate(tomorrow, equalTo: now, toGranularity: .weekOfYear)
         let work = dataStore.profile.workSchedule
-        // A day whose work leaves no room for a session starts as rest.
-        let trainingTomorrow = TodayChecklistEngine.isTrainingDay(
+        // A paused day, or one whose work leaves no room for a session,
+        // starts as rest.
+        let trainingTomorrow = !TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+            && TodayChecklistEngine.isTrainingDay(
             preferences: dataStore.profile.trainingPreferences,
             trainedToday: false,
             weekTrainedDays: sameWeek ? derived.workoutsThisWeek : 0,

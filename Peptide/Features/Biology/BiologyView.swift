@@ -595,7 +595,8 @@ struct BiologyView: View {
             calorieTarget: profile.nutritionTargets?.calories,
             proteinEatenG: eaten.proteinG,
             proteinTargetG: profile.nutritionTargets?.proteinG,
-            supplements: profile.supplements.map(\.name)
+            supplements: profile.supplements.map(\.name),
+            pause: TodayChecklistEngine.isPaused(now, profile: profile, calendar: .current) ? profile.routinePause?.reason : nil
         )
     }
 

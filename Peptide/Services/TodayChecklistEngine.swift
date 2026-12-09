@@ -123,6 +123,14 @@ enum TodayChecklistEngine {
         return minutes
     }
 
+    /// Whether a routine pause covers `day`. A pause ended early frees
+    /// the day it was ended on.
+    static func isPaused(_ day: Date, profile: UserProfile, calendar: Calendar) -> Bool {
+        guard let pause = profile.routinePause else { return false }
+        return pause.dayKeys.contains(DayKey.compact(day, calendar: calendar))
+            && calendar.startOfDay(for: day) < calendar.startOfDay(for: pause.resumeAt)
+    }
+
     static func state(
         profile: UserProfile,
         consumption: DailyConsumption,
@@ -138,15 +146,17 @@ enum TodayChecklistEngine {
                 .filter { calendar.isDate($0.date, inSameDayAs: now) }
                 .map(\.category)),
             trainedToday: trainedToday,
-            // Last night's close, when there is one, decides the day. Else
-            // a day whose work leaves no room for a session is rest.
-            isTrainingDay: plannedRestDay.map { !$0 } ?? (isTrainingDay(
+            // A paused day (sick, travel, time off) is rest unless a session
+            // was logged anyway. Else last night's close decides the day, and
+            // without one a day whose work leaves no room for a session is rest.
+            isTrainingDay: (trainedToday || !isPaused(now, profile: profile, calendar: calendar))
+                && (plannedRestDay.map { !$0 } ?? (isTrainingDay(
                 preferences: profile.trainingPreferences,
                 trainedToday: trainedToday,
                 weekTrainedDays: weekTrainedDays,
                 now: now,
                 calendar: calendar
-            ) && WorkScheduleEngine.hasRoomToTrain(on: now, schedule: profile.workSchedule?.planning(.training), calendar: calendar)),
+            ) && WorkScheduleEngine.hasRoomToTrain(on: now, schedule: profile.workSchedule?.planning(.training), calendar: calendar))),
             waterFluidOunces: consumption.waterFluidOunces,
             weightTodayKg: profile.weightHistory
                 .filter { calendar.isDate($0.date, inSameDayAs: now) }
