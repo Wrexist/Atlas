@@ -839,7 +839,7 @@ struct FoodLibraryFlow: View {
             select(product)
         } label: {
             HStack(spacing: Spacing.sm) {
-                FoodThumbnail(name: product.name, imageURL: product.imageURL)
+                FoodThumbnail(product: product)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(product.name)
                         .font(AppFont.scaled(16, weight: .semibold))
@@ -886,7 +886,7 @@ struct FoodLibraryFlow: View {
             select(food.toScannedProduct())
         } label: {
             HStack(spacing: Spacing.sm) {
-                FoodThumbnail(name: food.name, imageURL: food.imageURL)
+                FoodThumbnail(product: food.toScannedProduct())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(food.name)
                         .font(AppFont.scaled(16, weight: .semibold))
@@ -1226,11 +1226,7 @@ struct FoodLibraryFlow: View {
 
     private func reviewHeader(_ product: ScannedProduct) -> some View {
         HStack(spacing: Spacing.md) {
-            FoodThumbnail(
-                name: product.name,
-                imageURL: product.imageURL,
-                size: 56
-            )
+            FoodThumbnail(product: product, size: 56)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(product.name)
                     .font(AppFont.title2)

@@ -101,7 +101,7 @@ struct ReplaceScannedFoodSheet: View {
             let isSelected = selected?.barcode == product.barcode
             Button { selected = product } label: {
                 HStack(spacing: Spacing.md) {
-                    FoodThumbnail(name: product.name, imageURL: product.imageURL, size: 44)
+                    FoodThumbnail(product: product, size: 44)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(product.name)
                             .font(AppFont.body)

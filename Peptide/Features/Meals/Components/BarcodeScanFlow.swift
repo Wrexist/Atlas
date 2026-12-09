@@ -305,7 +305,7 @@ struct BarcodeScanFlow: View {
             handleDetected(barcode: product.barcode)
         } label: {
             VStack(spacing: Spacing.xs) {
-                FoodThumbnail(name: product.name, imageURL: product.imageURL, size: 48)
+                FoodThumbnail(product: product, size: 48)
 
                 Text(product.name)
                     .font(AppFont.scaled(11, weight: .semibold))
@@ -518,7 +518,7 @@ struct BarcodeScanFlow: View {
 
     private func productHeader(_ product: ScannedProduct) -> some View {
         HStack(spacing: Spacing.md) {
-            FoodThumbnail(name: product.name, imageURL: product.imageURL, size: 56)
+            FoodThumbnail(product: product, size: 56)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(product.name)

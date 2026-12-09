@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import Peptide
 
 final class FoodArtworkTests: XCTestCase {
@@ -8,7 +9,15 @@ final class FoodArtworkTests: XCTestCase {
 
     func test_swedishCompound_matchesByWordStart() {
         XCTAssertEqual(FoodArtwork.match("Kycklingfilé").image, "chicken")
-        XCTAssertEqual(FoodArtwork.match("Jordgubbsylt").image, "berries")
+    }
+
+    func test_swedishCompound_isNamedByItsLastPart() {
+        XCTAssertEqual(FoodArtwork.match("Jordgubbsylt").image, "jam")
+        XCTAssertEqual(FoodArtwork.match("Jordgubbsyoghurt").image, "yogurt")
+        XCTAssertEqual(FoodArtwork.match("Apelsinjuice").image, "juice")
+        XCTAssertEqual(FoodArtwork.match("Kycklingköttbullar").image, "meatballs")
+        XCTAssertEqual(FoodArtwork.match("Pannkakor").image, "pancakes")
+        XCTAssertEqual(FoodArtwork.match("Havrekakor").image, "cookie")
     }
 
     func test_shortKeyword_needsWholeWord() {
@@ -50,5 +59,58 @@ final class FoodArtworkTests: XCTestCase {
 
     func test_unknownFood_getsPlate() {
         XCTAssertEqual(FoodArtwork.match("Xyz 123"), .fallback)
+    }
+}
+
+final class ScannedProductArtworkTests: XCTestCase {
+    private func product(
+        _ name: String, brand: String? = nil, isDrink: Bool = false, categories: [String]? = nil
+    ) -> ScannedProduct {
+        ScannedProduct(
+            barcode: "7340131600000", name: name, brand: brand, imageURL: nil, servingSizeText: nil,
+            servingGrams: nil, packageGrams: nil, per100g: .zero, nutriScore: nil, novaGroup: nil,
+            fetchedAt: Date(timeIntervalSince1970: 0), isDrink: isDrink, categories: categories
+        )
+    }
+
+    func test_noccoWithFlavourName_getsEnergyDrinkCan() {
+        XCTAssertEqual(FoodArtwork.match(product("Ramonade FOCUS", brand: "NOCCO", isDrink: true)).image, "energy-drink")
+    }
+
+    func test_drinkNamedAfterAFruit_staysADrink() {
+        XCTAssertEqual(FoodArtwork.match(product("Loka Päron", brand: "Loka", isDrink: true)).image, "water")
+        XCTAssertEqual(FoodArtwork.match(product("Miami Strawberry", isDrink: true)).image, "energy-drink")
+    }
+
+    func test_brandThatMakesOneThing_beatsFlavourInName() {
+        XCTAssertEqual(FoodArtwork.match(product("Cookies & Cream", brand: "Barebells")).image, "protein-bar")
+    }
+
+    func test_unnamedProduct_fallsBackToSpecificCategory() {
+        let yogurt = product("Original", brand: "Fjällmejeriet", categories: ["en:dairies", "en:fermented-foods", "en:yogurts"])
+        XCTAssertEqual(FoodArtwork.match(yogurt).image, "yogurt")
+        let energy = product("Focus", categories: ["en:beverages", "en:carbonated-drinks", "en:energy-drinks"])
+        XCTAssertEqual(FoodArtwork.match(energy).image, "energy-drink")
+    }
+
+    func test_unknownPackagedFood_getsGroceriesNotAMeal() {
+        XCTAssertEqual(FoodArtwork.match(product("Xyz 123", brand: "ICA")), .packagedFallback)
+        XCTAssertEqual(FoodArtwork.match(product("Xyz 123", isDrink: true)), .drinkFallback)
+        XCTAssertEqual(FoodArtwork.match(product("Xyz 123")), .fallback)
+    }
+
+    func test_swedishStaples_getTheirOwnPicture() {
+        XCTAssertEqual(FoodArtwork.match("Köttbullar").image, "meatballs")
+        XCTAssertEqual(FoodArtwork.match("Kalkonpålägg").image, "cold-cuts")
+        XCTAssertEqual(FoodArtwork.match("Havredryck").image, "oat-drink")
+        XCTAssertEqual(FoodArtwork.match("Wasa Husman").image, "crispbread")
+        XCTAssertEqual(FoodArtwork.match("Vaniljkvarg").image, "yogurt")
+        XCTAssertEqual(FoodArtwork.match("Kaffe med mjölk").image, "coffee")
+    }
+
+    func test_everyCatalogPicture_isInTheAssetCatalog() {
+        for art in FoodArtwork.allImages {
+            XCTAssertNotNil(UIImage(named: "food-" + art), "missing asset food-\(art)")
+        }
     }
 }
