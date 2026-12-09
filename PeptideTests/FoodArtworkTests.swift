@@ -75,6 +75,7 @@ final class ScannedProductArtworkTests: XCTestCase {
 
     func test_noccoWithFlavourName_getsEnergyDrinkCan() {
         XCTAssertEqual(FoodArtwork.match(product("Ramonade FOCUS", brand: "NOCCO", isDrink: true)).image, "energy-drink")
+        XCTAssertEqual(FoodArtwork.match(product("Mountain Blast", brand: "Powerade", isDrink: true)).image, "sports-drink")
     }
 
     func test_drinkNamedAfterAFruit_staysADrink() {
@@ -106,6 +107,14 @@ final class ScannedProductArtworkTests: XCTestCase {
         XCTAssertEqual(FoodArtwork.match("Wasa Husman").image, "crispbread")
         XCTAssertEqual(FoodArtwork.match("Vaniljkvarg").image, "yogurt")
         XCTAssertEqual(FoodArtwork.match("Kaffe med mjölk").image, "coffee")
+        XCTAssertEqual(FoodArtwork.match("Kardemummabullar").image, "cinnamon-bun")
+        XCTAssertEqual(FoodArtwork.match("Matjessill").image, "herring")
+        XCTAssertEqual(FoodArtwork.match("Pyttipanna").image, "hash")
+        XCTAssertEqual(FoodArtwork.match("Vispgrädde").image, "cream")
+        XCTAssertEqual(FoodArtwork.match("Jordnötssmör").image, "nut-butter")
+        XCTAssertEqual(FoodArtwork.match("Kycklingnuggets").image, "nuggets")
+        XCTAssertEqual(FoodArtwork.match("Ärtsoppa").image, "soup")
+        XCTAssertEqual(FoodArtwork.match("Nudelsoppa").image, "noodle-soup")
     }
 
     func test_everyCatalogPicture_isInTheAssetCatalog() {
