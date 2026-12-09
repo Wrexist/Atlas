@@ -77,6 +77,12 @@ final class ShoppingListEngineTests: XCTestCase {
         }
     }
 
+    func test_supplementWithAnUnknownName_isShelvedWithHealth() {
+        let row = ShoppingListEngine.rows([entry("Ashwagandha", origin: .supplement(id: UUID()))], pantry: [])[0]
+        XCTAssertEqual(row.aisle, .health)
+        XCTAssertEqual(ShoppingListEngine.rows([entry("Ashwagandha")], pantry: [])[0].aisle, .other)
+    }
+
     func test_nameThatSaysNothing_fallsBackToThePantryKey() {
         XCTAssertEqual(Engine.aisle(for: "Kalles favorit", pantryKey: "salmon"), .fish)
         XCTAssertEqual(Engine.aisle(for: "Kalles favorit"), .other)
