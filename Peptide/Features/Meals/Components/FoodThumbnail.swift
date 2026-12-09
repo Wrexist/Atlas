@@ -22,29 +22,47 @@ struct FoodArtwork: Equatable {
         firstMatch(in: [name], pool: catalog) ?? fallback
     }
 
-    /// A scanned product's picture: its brand first where the brand makes
-    /// one kind of thing (Barebells "Cookies & Cream" is a protein bar,
-    /// not a cookie), then its name, then its Open Food Facts categories
-    /// from the most specific one. A drink only ever gets a drink
-    /// picture, so NOCCO "Ramonade FOCUS" can't become a plate of food.
+    /// A scanned product's picture: its name first, then its brand,
+    /// then its Open Food Facts categories from the most specific one.
+    /// A name that only says a flavour ("Cookies & Cream", "Jordgubb")
+    /// gives way to a brand that makes one kind of thing, so a Barebells
+    /// bar stays a protein bar, and ice-cream and ready-meal brands
+    /// always decide. A drink only ever gets a drink picture,
+    /// so NOCCO "Ramonade FOCUS" can't become a plate of food.
     static func match(_ product: ScannedProduct, name: String? = nil) -> FoodArtwork {
         let isDrink = product.isDrink == true
+        let pool = isDrink ? drinkCatalog : catalog
+        let byName = firstMatch(in: [name ?? product.name], pool: pool)
+        let byBrand = product.brand.flatMap { firstMatch(in: [$0], pool: pool) }
+        let brandDecides = byBrand.map { brandKinds.contains($0.image) } ?? false
+        if let byName, !brandDecides, byBrand == nil || !flavours.contains(byName.image) { return byName }
+        if let byBrand { return byBrand }
         let categories = (product.categories ?? []).reversed().map(categoryText)
-        let texts = [product.brand, name ?? product.name].compactMap { $0 } + categories
         let isPackaged = product.brand != nil || !categories.isEmpty
-        return firstMatch(in: texts, pool: isDrink ? drinkCatalog : catalog)
+        return firstMatch(in: categories, pool: pool)
             ?? (isDrink ? drinkFallback : isPackaged ? packagedFallback : fallback)
     }
 
-    /// Per text, every word's own food and every phrase are candidates,
-    /// and the most specific catalog entry among them wins, so in
+    /// Brands of ice cream and ready meals name the product better than
+    /// its name: GB Glace "Sandwich" is ice cream, Dafgårds "Lasagne" a
+    /// ready meal.
+    private static let brandKinds: Set<String> = ["ice-cream", "meal"]
+
+    /// Pictures a product name often means only as its taste.
+    private static let flavours: Set<String> = [
+        "chocolate", "cookie", "candy", "berries", "banana", "apple", "orange", "grapes", "tropical-fruit", "onion",
+    ]
+
+    /// Per text, a phrase ("corn flakes", "taco sauce") says the most, so
+    /// any phrase wins over single words; otherwise every word's own food
+    /// is a candidate and the most specific catalog entry wins, so in
     /// "Chocolate milk" chocolate beats milk.
     private static func firstMatch(in texts: [String], pool: [Entry]) -> FoodArtwork? {
         for text in texts {
             let lowered = text.lowercased()
             let words = lowered.split(whereSeparator: { !$0.isLetter }).map(String.init)
             let phrases = pool.indices.filter { pool[$0].keywords.contains { $0.contains(" ") && lowered.contains($0) } }
-            let candidates = phrases + words.compactMap { entryIndex(for: $0, in: pool) }
+            let candidates = phrases.isEmpty ? words.compactMap { entryIndex(for: $0, in: pool) } : phrases
             if let best = candidates.min() { return FoodArtwork(image: pool[best].image, tint: pool[best].tint) }
         }
         return nil
@@ -101,42 +119,51 @@ struct FoodArtwork: Equatable {
     /// is a burger. Brands only where they make one kind of thing.
     private static let catalog: [Entry] = [
         Entry(image: "energy-drink", tint: AppColor.accentPrimary,
-              keywords: "nocco|celsius|red bull|redbull|monster energy|powerking|battery energy|energidryck|energy drink|energy drinks|pre workout|preworkout|=bcaa", drink: true),
+              keywords: "nocco|celsius|red bull|redbull|monster energy|powerking|battery energy|energidryck|energy drink|energy drinks|pre workout|preworkout|=bcaa|clean drink|=monster", drink: true),
         Entry(image: "protein-bar", tint: AppColor.macroProtein,
               keywords: "barebells|proteinbar|protein bar|protein bars|proteinbars|quest bar|fulfil|grenade carb|nick's bar|=bars"),
         Entry(image: "granola-bar", tint: AppColor.macroCarbs,
-              keywords: "müslibar|müslibars|granola bar|granola bars|cereal bar|cereal bars|nakd|nature valley|fruktstång|havrebar|energibar|energy bar|energy bars|nötbar"),
+              keywords: "müslibar|müslibars|granola bar|granola bars|cereal bar|cereal bars|nakd|nature valley|fruktstång|havrebar|energibar|energy bar|energy bars|nötbar|crunchy oats|nature valley"),
         Entry(image: "protein-shake", tint: AppColor.macroProtein,
-              keywords: "protein shake|proteinshake|proteindryck|protein drink|whey|vassle|proteinpulver|protein powder|kasein|casein|=shake|=shakes|mådryck|recovery drink|gainer", drink: true),
+              keywords: "protein shake|proteinshake|proteindryck|protein drink|whey|vassle|proteinpulver|protein powder|kasein|casein|=shake|=shakes|mådryck|recovery drink|gainer|gainomax|star nutrition|nupo|mådryck|milkshake|protein milkshake", drink: true),
+        Entry(image: "cereal", tint: AppColor.macroCarbs,
+              keywords: "flingor|frukostflingor|cornflakes|müsli|muesli|granola|cereal|cereals|special k|weetabix|havrefras|kalaspuffar|breakfast cereals|crownfield|corn flakes|chokladflingor"),
         Entry(image: "nut-butter", tint: AppColor.macroFat,
-              keywords: "jordnötssmör|peanut butter|peanut butters|nut butter|nut butters|mandelsmör|cashewsmör|nötsmör|tahini"),
+              keywords: "jordnötssmör|peanut butter|peanut butters|nut butter|nut butters|mandelsmör|cashewsmör|nötsmör|tahini|nutella|nötkräm|hasselnötskräm"),
+        Entry(image: "energy-balls", tint: AppColor.macroFat,
+              keywords: "energiboll|energibollar|energy ball|energy balls|bliss balls|chokladboll|chokladbollar|dadelboll|dadelbollar|protein balls|proteinbollar|delicatoboll|delicato"),
         Entry(image: "candy", tint: AppColor.destructive,
-              keywords: "candy|candies|godis|gummy|gummies|bilar|ferrari|lakrits|licorice|sweets|skumgodis|geléhall|marshmallow|confectioner|bubs|malaco|cloetta|polly|kexchoklad"),
-        Entry(image: "chocolate", tint: AppColor.macroFat,
-              keywords: "chocolate|choklad|cocoa|kakao|marabou|snickers|twix|kitkat|daim|nutella|o'boy|oboy|=pucko", drink: true),
+              keywords: "candy|candies|godis|gummy|gummies|bilar|ferrari|lakrits|licorice|sweets|skumgodis|geléhall|marshmallow|confectioner|bubs|malaco|haribo|gott & blandat|ahlgrens|bridgeblandning|polkagris|=godispåse|lösgodis|skulls|colaflaskor|cool cola|dumle|toffee|=kola|=kolor|sura"),
         Entry(image: "ice-cream", tint: AppColor.macroWater,
-              keywords: "ice cream|ice creams|vaniljglass|mjukglass|gräddglass|glasspinne|gelato|sorbet|glasstrut|piggelin|daloon glass|magnum|ben & jerry"),
+              keywords: "ice cream|ice creams|vaniljglass|mjukglass|gräddglass|glasspinne|gelato|sorbet|glasstrut|piggelin|daloon glass|magnum|ben & jerry|lohilo|halo top|sia glass|hemglass|gb glace|lejonet & björnen|triumf glass|=glassbåt|isglass|nogger|daimstrut|sandwich glass|havreglass|=glassen|vaniljglass|glassbit"),
+        Entry(image: "chocolate", tint: AppColor.macroFat,
+              keywords: "chocolate|choklad|cocoa|kakao|marabou|snickers|twix|kitkat|daim|fin carré|fazer blue|geisha|kexchoklad|polly|sportlunch|japp|plopp|center|mjölkchoklad"),
         Entry(image: "pancakes", tint: AppColor.macroCarbs,
-              keywords: "pannkakor|pannkaka|pannkak|pancake|plättar|våffl|waffle|crepe|crêpe|blodpudding"),
+              keywords: "pannkakor|pannkaka|pannkak|pancake|plättar|våffl|waffle|crepe|crêpe|raggmunk|raggmunkar|potatisplättar"),
         Entry(image: "cookie", tint: AppColor.macroCarbs,
-              keywords: "cookie|kaka|kakor|kex|biscuit|digestive|brownie|ballerina|singoalla|göteborgs"),
+              keywords: "cookie|kaka|kakor|kex|biscuit|digestive|brownie|ballerina|singoalla|göteborgs|brago|marietta|mariekex|chokladbiskvi|havreflarn|=flarn|digestive|oreo|singoalla"),
         Entry(image: "cinnamon-bun", tint: AppColor.macroCarbs,
               keywords: "kanelbulle|kanelbullar|kardemummabulle|kardemummabullar|gifflar|=bulle|=bullar|cinnamon bun|cinnamon buns|cinnamon roll|cinnamon rolls|semla|semlor|vetebulle|lussekatt|lussekatter|lussebulle"),
         Entry(image: "pie", tint: AppColor.macroCarbs,
               keywords: "=paj|=pajer|quiche|=pie|=pies|äppelpaj|kycklingpaj|skinkpaj|ostpaj|broccolipaj|laxpaj|västerbottenpaj|smulpaj|pirog|piroger|savoury pies"),
         Entry(image: "cake", tint: AppColor.macroCarbs,
-              keywords: "cake|cakes|tårta|bakelse|muffin|cheesecake|donut|munk|wienerbröd|croissant|pastries|pastry"),
+              keywords: "cake|cakes|tårta|bakelse|muffin|cheesecake|donut|munk|wienerbröd|croissant|pastries|pastry|kladdkaka|kladdkakor|chokladtårta|daimtårta|prinsesstårta|sockerkaka|morotskaka|mjuk kaka"),
         Entry(image: "popcorn", tint: AppColor.warning,
               keywords: "popcorn|popcorns|micropopcorn"),
         Entry(image: "chips", tint: AppColor.warning,
-              keywords: "chips|crisps|snacks|nachos|ostbågar|estrella|olw|pringles"),
+              keywords: "chips|crisps|snacks|nachos|ostbågar|estrella|olw|pringles|snack day|lay's|lays|maarud|taffel|sourcream chips|sourcream|sour cream & onion|sourcream & onion|cheese & onion|salt & vinäger|dill chips"),
+        Entry(image: "seeds", tint: AppColor.macroFat,
+              keywords: "seeds|frön|fröer|chiafrön|chia|linfrö|linfrön|pumpafrön|solrosfrön|sesamfrö|hampafrö|fröblandning|solroskärnor|pumpakärnor|kärnor"),
+        Entry(image: "dried-fruit", tint: AppColor.warning,
+              keywords: "torkad frukt|torkade|russin|raisin|raisins|dadlar|dadel|=dates|aprikoser torkade|torkade aprikoser|fikon|katrinplommon|tranbär torkade|dried fruit|dried fruits|fruktmix"),
         Entry(image: "nuts", tint: AppColor.macroFat,
-              keywords: "nut|nuts|nöt|nötter|peanut|jordnöt|almond|mandel|cashew|walnut|valnöt|seeds|frön|fröer"),
-        Entry(image: "pizza", tint: AppColor.destructive, keywords: "pizza|pizzas|grandiosa|billys"),
-        Entry(image: "burger", tint: AppColor.macroProtein, keywords: "burger|hamburgare|hamburger"),
+              keywords: "nut|nuts|nöt|nötter|peanut|jordnöt|almond|mandel|cashew|walnut|valnöt"),
+        Entry(image: "pizza", tint: AppColor.destructive, keywords: "pizza|pizzas|grandiosa|billys|ristorante|pizzabotten|calzone"),
+        Entry(image: "burger", tint: AppColor.macroProtein, keywords: "burger|hamburgare|hamburger|burgare|burgers|hamburgers"),
         Entry(image: "kebab", tint: AppColor.macroProtein,
               keywords: "kebab|kebabrulle|kebabtallrik|gyros|shawarma|döner|doner"),
-        Entry(image: "taco", tint: AppColor.warning, keywords: "taco|tacos|burrito|wrap|quesadilla"),
+        Entry(image: "taco", tint: AppColor.warning, keywords: "taco|tacos|burrito|wrap|quesadilla|old el paso|santa maria|tortillabröd|tacoskal|tortilla|tortillas|tortillabröd"),
+        Entry(image: "dumplings", tint: AppColor.macroCarbs, keywords: "gyoza|dumpling|dumplings"),
         Entry(image: "sushi", tint: AppColor.macroWater, keywords: "sushi|maki|nigiri|poke"),
         Entry(image: "sandwich", tint: AppColor.macroCarbs,
               keywords: "smörgås|smörgåsar|macka|mackor|sandwich|sandwiches|baguette med|toast skagen|panini"),
@@ -144,21 +171,23 @@ struct FoodArtwork: Equatable {
         Entry(image: "noodle-soup", tint: AppColor.macroCarbs, keywords: "nudelsoppa|ramen|noodle|noodles|nudlar|glassnudlar|pho"),
         Entry(image: "soup", tint: AppColor.warning,
               keywords: "soppa|soppor|soup|soups|buljong|tomatsoppa|ärtsoppa|gulaschsoppa|bisque|kantarellsoppa|potatissoppa"),
-        Entry(image: "pasta", tint: AppColor.macroCarbs, keywords: "pasta|pastas|spaghetti|penne|lasagne|lasagna|makaroner|fusilli|tagliatelle|gnocchi|tortellini"),
+        Entry(image: "pasta", tint: AppColor.macroCarbs, keywords: "pasta|pastas|spaghetti|penne|lasagne|lasagna|makaroner|fusilli|tagliatelle|gnocchi|tortellini|combino|kungsörnen pasta|makaron"),
+        Entry(image: "grains", tint: AppColor.macroCarbs,
+              keywords: "quinoa|couscous|bulgur|matvete|=korn|pärlcouscous|grains|cereal grains|risoni|=hirs"),
         Entry(image: "rice", tint: AppColor.macroCarbs, keywords: "rice|rices|ris|risotto|basmati|jasminris|uncle ben"),
         Entry(image: "crispbread", tint: AppColor.macroCarbs,
-              keywords: "knäcke|crispbread|crispbreads|wasa|leksands|riskak|rice cake|rice cakes|skorpor|skorpa|rusks"),
+              keywords: "knäcke|crispbread|crispbreads|wasa|leksands|riskak|rice cake|rice cakes|skorpor|skorpa|rusks|finn crisp|husman|sport knäcke|delikatess knäcke|riskakor|riskaka|krisprolls|krisproll"),
         // Before porridge: "havredryck" and "havregurt" start with "havre".
+        Entry(image: "cottage-cheese", tint: AppColor.macroWater,
+              keywords: "keso|cottage|cottage cheese|kesella|cottage cheeses"),
         Entry(image: "yogurt", tint: AppColor.macroWater,
-              keywords: "yoghurt|yogurt|yogurts|kvarg|quark|filmjölk|skyr|=fil|gräddfil|kefir|havregurt|propud|pudding|lindahls|keso|cottage|cream cheese|färskost|kesella|fermented milk products", drink: true),
+              keywords: "yoghurt|yogurt|yogurts|kvarg|quark|filmjölk|skyr|=fil|kefir|havregurt|propud|pudding|lindahls|cream cheese|färskost|fermented milk products|yoggi|activia|=a-fil|=fil|långfil|mild yoghurt|turkisk yoghurt|grekisk yoghurt|vaniljyoghurt", drink: true),
         Entry(image: "oat-drink", tint: AppColor.macroCarbs,
               keywords: "oatly|havredryck|oat drink|oatmilk|oat milk|sojadryck|soy drink|soymilk|mandeldryck|almond drink|alpro|planti|plant based milk|plant based beverages|milk substitute|dairy substitutes", drink: true),
-        Entry(image: "cereal", tint: AppColor.macroCarbs,
-              keywords: "flingor|frukostflingor|cornflakes|müsli|muesli|granola|cereal|cereals|special k|weetabix|havrefras|kalaspuffar|crunchy|breakfast cereals"),
         Entry(image: "porridge", tint: AppColor.macroCarbs,
-              keywords: "oat|oats|havre|havregryn|gröt|porridge"),
+              keywords: "oat|oats|havre|havregryn|gröt|porridge|risifrutti|risgrynsgröt|grötris|risgryn|ris à la malta|havregrynsgröt|mannagryn|välling"),
         Entry(image: "bread", tint: AppColor.macroCarbs,
-              keywords: "bread|breads|bröd|toast|bagel|limpa|fralla|frallor|baguette|tortilla|pita|polarbröd|pågen|skogaholm|lantbröd"),
+              keywords: "bread|breads|bröd|toast|bagel|limpa|fralla|frallor|baguette|pita|polarbröd|pågen|skogaholm|lantbröd|korvbröd|hamburgerbröd|bonjour"),
         Entry(image: "bacon", tint: AppColor.macroProtein, keywords: "bacon"),
         // Before chicken and beef: "kalkonpålägg", "rökt skinka".
         Entry(image: "nuggets", tint: AppColor.macroProtein,
@@ -166,74 +195,91 @@ struct FoodArtwork: Equatable {
         Entry(image: "cold-cuts", tint: AppColor.macroProtein,
               keywords: "pålägg|skinka|kokt skinka|salami|prosciutto|serrano|parma|rostbiff|kalkonbröst|kycklingpålägg|kalkonpålägg|leverpastej|pastej|medwurst|cold cuts|=ham|hams|sliced meats"),
         Entry(image: "hash", tint: AppColor.macroProtein,
-              keywords: "pyttipanna|=pytt|biff à la lindström|=hash|korvstroganoff|stroganoff"),
+              keywords: "pyttipanna|=pytt|biff à la lindström|=hash|korvstroganoff|stroganoff|pölsa"),
         Entry(image: "falafel", tint: AppColor.success,
-              keywords: "falafel|falafels|vegobull|vegobullar|bönbiff|bönbiffar|grönsaksbiff|grönsaksbiffar"),
+              keywords: "falafel|falafels|bönbiff|bönbiffar|grönsaksbiff|grönsaksbiffar"),
         Entry(image: "tofu", tint: AppColor.success,
-              keywords: "tofu|tempeh|quorn|sojabitar|oumph|vegobitar|vegofärs|anamma|hälsans kök|meat alternatives|meat analogues|vegan alternatives"),
-        Entry(image: "meatballs", tint: AppColor.macroProtein, keywords: "köttbullar|köttbulle|köttbull|meatball|meatballs|kycklingbull|biffar|järpar"),
-        Entry(image: "sausage", tint: AppColor.macroProtein, keywords: "sausage|sausages|korv|hotdog|chorizo|falukorv|prinskorv|grillkorv"),
+              keywords: "tofu|tempeh|quorn|sojabitar|oumph|vegobitar|anamma|hälsans kök|meat alternatives|meat analogues|vegan alternatives"),
+        Entry(image: "mince", tint: AppColor.macroProtein,
+              keywords: "köttfärs|nötfärs|blandfärs|fläskfärs|kycklingfärs|lammfärs|=färs|mince|minced|ground beef|minced meat|vegofärs|sojafärs|vegfärs"),
+        Entry(image: "meatballs", tint: AppColor.macroProtein, keywords: "köttbullar|köttbulle|köttbull|meatball|meatballs|kycklingbull|biffar|järpar|vegobull|vegobullar|vegetariska bullar"),
+        Entry(image: "sausage", tint: AppColor.macroProtein, keywords: "sausage|sausages|korv|hotdog|chorizo|falukorv|prinskorv|grillkorv|blodpudding|blodkorv|lithells|pärsons|grillkorv|wienerkorv|chorizo|kabanoss|bratwurst|isterband"),
         Entry(image: "chicken", tint: AppColor.macroProtein,
               keywords: "chicken|kyckling|karaage|turkey|kalkon|wings|poultry|poultries"),
         Entry(image: "beef", tint: AppColor.macroProtein,
-              keywords: "beef|nötkött|biff|steak|meat|meats|kött|köttfärs|fläsk|pork|mince|lamm|lamb|oxfilé|entrecote"),
+              keywords: "beef|nötkött|biff|steak|meat|meats|kött|fläsk|pork|lamm|lamb|oxfilé|entrecote|entrecôte|ryggbiff|högrev|=fläskkarré|karré|kotlett|kotletter|pulled pork|fläskkotlett"),
         Entry(image: "herring", tint: AppColor.macroWater,
               keywords: "sill|sillar|inlagd sill|matjessill|senapssill|löksill|strömming|surströmming|herring|herrings"),
+        Entry(image: "fish-fingers", tint: AppColor.macroWater,
+              keywords: "fiskpinnar|fiskpinne|fish fingers|fish sticks|panerad fisk"),
+        Entry(image: "tuna", tint: AppColor.macroWater,
+              keywords: "tonfisk|tuna|tonfiskbitar|canned tuna|tunas"),
+        Entry(image: "fish-roe", tint: AppColor.destructive,
+              keywords: "kaviar|kalles|stenbitsrom|löjrom|=rom|cod roe|fish roe|roe spreads"),
         Entry(image: "fish", tint: AppColor.macroWater,
-              keywords: "fish|fisk|salmon|lax|laxfilé|tuna|tonfisk|torsk|cod|makrill|mackerel|kaviar|abba|fiskpinnar|seafood"),
-        Entry(image: "shrimp", tint: AppColor.warning, keywords: "shrimp|räkor|räka|prawn|prawns|scampi"),
+              keywords: "fish|fisk|salmon|lax|laxfilé|torsk|cod|makrill|mackerel|abba|seafood|abba|fiskbullar|fiskbulle|fiskgratäng|=fiskfilé"),
+        Entry(image: "shrimp", tint: AppColor.warning, keywords: "shrimp|räkor|räka|prawn|prawns|scampi|skagenröra|skagen|räkröra|räksallad"),
         Entry(image: "egg", tint: AppColor.warning, keywords: "egg|eggs|ägg|äggröra|äggula|äggvita|omelett|omelette"),
         Entry(image: "cheese", tint: AppColor.warning,
-              keywords: "cheese|cheeses|ost|ostar|cheddar|mozzarella|parmesan|brie|feta|halloumi|präst|västerbotten|grevé|herrgård|hushållsost"),
-        Entry(image: "butter", tint: AppColor.warning, keywords: "butter|smör|margarine|bregott|lätta|becel|flora"),
+              keywords: "cheese|cheeses|ost|ostar|cheddar|mozzarella|parmesan|brie|feta|halloumi|präst|västerbotten|grevé|herrgård|hushållsost|philadelphia|mjukost|räkost|skinkost|baconost|violife|smältost|ostskivor|ädelost|chèvre"),
+        Entry(image: "butter", tint: AppColor.warning, keywords: "butter|smör|margarine|bregott|lätta|becel|flora|naturli|vegan block|växtbaserat smör|smörgåsmargarin"),
         Entry(image: "olive-oil", tint: AppColor.success, keywords: "olive|oliv|oil|oils|olja|rapsolja"),
         Entry(image: "sauce", tint: AppColor.warning,
-              keywords: "sauce|sauces|sås|såser|dressing|dressings|bearnaise|béarnaise|majonnäs|mayonnaise|mayo|aioli|pesto|salsa|senap|mustard|hummus|tzatziki|dip|dipsås"),
+              keywords: "sauce|sauces|sås|såser|dressing|dressings|bearnaise|béarnaise|majonnäs|mayonnaise|mayo|aioli|pesto|salsa|senap|mustard|hummus|tzatziki|dip|dipsås|johnny's|slotts|hellmann|heinz|=senap|ketchup|tomatketchup|taco sauce|tacosås|pastasås|tomatsås|currysås|gräddsås|grillsås|bbq sauce|vaniljsås|sweet chili|soja|sojasås|=soy sauce"),
         Entry(image: "jam", tint: AppColor.destructive,
               keywords: "sylt|jam|jams|marmelad|marmalade|honung|honey|lingonsylt|fruktpålägg|spreads"),
         Entry(image: "iced-coffee", tint: AppColor.macroFat,
-              keywords: "iskaffe|iced coffee|ice coffee|cold coffee|cold brew|frappé|frappe|frappuccino|starbucks|=barista|caffe latte|kaffedryck|coffee drinks|iced coffees", drink: true),
-        Entry(image: "tea", tint: AppColor.success, keywords: "tea|teas|te|matcha|chai|iste|iced tea", drink: true),
+              keywords: "iskaffe|iced coffee|ice coffee|cold coffee|cold brew|frappé|frappe|frappuccino|starbucks|caffe latte|kaffedryck|coffee drinks|iced coffees", drink: true),
+        Entry(image: "tea", tint: AppColor.success, keywords: "tea|teas|te|matcha|chai|iste|iced tea|lipton|twinings|clipper|=örtte|rooibos|kamomill", drink: true),
         Entry(image: "coffee", tint: AppColor.macroFat,
-              keywords: "coffee|coffees|kaffe|latte|espresso|cappuccino|americano|flat white|zoégas|gevalia|löfbergs", drink: true),
+              keywords: "coffee|coffees|kaffe|latte|espresso|cappuccino|americano|flat white|zoégas|gevalia|löfbergs|lindvalls|arvid nordquist|=kaffekapslar|nescafé|nescafe|snabbkaffe|bryggkaffe|kaffebönor", drink: true),
         Entry(image: "cream", tint: AppColor.macroWater,
-              keywords: "grädde|vispgrädde|matlagningsgrädde|kaffegrädde|crème fraiche|creme fraiche|crème fraîche|=cream|creams|sour cream|cooking cream"),
+              keywords: "grädde|vispgrädde|matlagningsgrädde|kaffegrädde|crème fraiche|creme fraiche|crème fraîche|=cream|creams|sour cream|cooking cream|gräddfil|imat|havrefraiche|fraiche|matlagning|kokosmjölk|coconut milk"),
         Entry(image: "milk", tint: AppColor.macroWater,
-              keywords: "milk|milks|mjölk|skummjölk|mellanmjölk|standardmjölk|lättmjölk", drink: true),
-        Entry(image: "beer", tint: AppColor.warning, keywords: "beer|beers|öl|lager|ipa|cider|ciders|=pilsner", drink: true),
-        Entry(image: "wine", tint: AppColor.destructive, keywords: "wine|wines|vin|prosecco|champagne", drink: true),
+              keywords: "milk|milks|mjölk|skummjölk|mellanmjölk|standardmjölk|lättmjölk|pucko|=pucko|o'boy|oboy|chokladmjölk|chokladdryck|choklad drink|=mjölkdryck", drink: true),
+        Entry(image: "beer", tint: AppColor.warning, keywords: "beer|beers|öl|lager|ipa|cider|ciders|=pilsner|mariestads|norrlands|sofiero|falcon|pripps|spendrups|kopparberg|somersby|briska|lättöl|folköl|alkoholfri öl|heineken|carlsberg|corona|alkoholfri öl|=0.0|=öl", drink: true),
+        Entry(image: "wine", tint: AppColor.destructive, keywords: "wine|wines|vin|prosecco|champagne|pierre zéro|alkoholfritt vin|alkoholfritt|chardonnay|merlot|cabernet|=rosé|sauvignon|riesling|shiraz|tempranillo", drink: true),
         Entry(image: "sports-drink", tint: AppColor.macroWater,
               keywords: "powerade|gatorade|sportdryck|sports drink|sports drinks|isotonic|isotonisk|resorb|vätskeersättning|elektrolyt|electrolyte", drink: true),
+        Entry(image: "smoothie", tint: AppColor.destructive,
+              keywords: "smoothie|smoothies|smoothiebowl|innocent|froosh", drink: true),
         Entry(image: "juice", tint: AppColor.warning,
-              keywords: "juice|juices|saft|nektar|nectar|nectars|smoothie|smoothies|festis|bravo|god morgon|innocent|froosh|=must|julmust|påskmust|fruit drink", drink: true),
+              keywords: "juice|juices|saft|nektar|nectar|nectars|festis|bravo|god morgon|fruit drink|solevita|proviva|=mer|brämhults|bonne|tropicana|fun light|zeroh|blåbärssoppa|nyponsoppa|fruktsoppa", drink: true),
         Entry(image: "water", tint: AppColor.macroWater,
               keywords: "=water|=waters|=vatten|mineralvatten|kolsyrat vatten|loka|ramlösa|bonaqua|vichy|spring water|mineral water|sparkling water|flavoured water|flavored water|carbonated water|imsdal|vitamin well|vitaminwell", drink: true),
         Entry(image: "soft-drink", tint: AppColor.accentPrimary,
-              keywords: "soda|sodas|läsk|cola|coca|pepsi|sprite|fanta|zingo|trocadero|pommac|schweppes|7up|tonic|ginger ale|carbonated drinks|soft drinks", drink: true),
+              keywords: "soda|sodas|läsk|cola|coca|pepsi|sprite|fanta|zingo|trocadero|pommac|schweppes|7up|tonic|ginger ale|carbonated drinks|soft drinks|freeway|apotekarnes|=must|champis|sockerdricka|=dricka|julmust|påskmust|loka crush|=crush", drink: true),
         Entry(image: "berries", tint: AppColor.destructive,
               keywords: "strawberry|strawberries|jordgubb|jordgubbar|hallon|raspberry|raspberries|berry|berries|bär|blåbär|blueberry|blueberries|lingon"),
         Entry(image: "banana", tint: AppColor.warning, keywords: "banana|bananas|banan|bananer"),
         Entry(image: "apple", tint: AppColor.destructive, keywords: "apple|apples|äpple|äpplen|päron|pear|pears"),
         Entry(image: "orange", tint: AppColor.warning,
               keywords: "orange|oranges|apelsin|clementin|mandarin|citrus|lemon|citron|lime"),
-        Entry(image: "grapes", tint: AppColor.metricSleep, keywords: "grape|grapes|druva|druvor|russin|raisin"),
+        Entry(image: "grapes", tint: AppColor.metricSleep, keywords: "grape|grapes|druva|druvor"),
         Entry(image: "tropical-fruit", tint: AppColor.warning, keywords: "pineapple|ananas|mango|melon|watermelon|vattenmelon|kiwi"),
         Entry(image: "avocado", tint: AppColor.success, keywords: "avocado|avokado|guacamole"),
         Entry(image: "carrot", tint: AppColor.warning, keywords: "carrot|carrots|morot|morötter"),
-        Entry(image: "tomato", tint: AppColor.destructive, keywords: "tomato|tomatoes|tomat|tomater|ketchup|krossade"),
+        Entry(image: "tomato", tint: AppColor.destructive, keywords: "tomato|tomatoes|tomat|tomater|krossade"),
+        Entry(image: "gratin", tint: AppColor.warning,
+              keywords: "gratäng|potatisgratäng|gratin|gratins|potatisgratänger|janssons|janssons frestelse"),
         Entry(image: "potato", tint: AppColor.macroCarbs,
               keywords: "potato|potatoes|potatis|pommes|fries|mos|sweet potato|sötpotatis|rösti|klyftpotatis"),
         Entry(image: "mushrooms", tint: AppColor.macroFat,
               keywords: "svamp|svampar|champinjon|champinjoner|kantarell|kantareller|mushroom|mushrooms|portobello|shiitake|karljohan"),
         Entry(image: "onion", tint: AppColor.warning,
-              keywords: "=lök|vitlök|rödlök|gul lök|purjolök|schalottenlök|silverlök|stekt lök|rostad lök|onion|onions|garlic|shallot|shallots|=leek|leeks"),
+              keywords: "=lök|vitlök|rödlök|gul lök|purjolök|schalottenlök|stekt lök|rostad lök|onion|onions|garlic|shallot|shallots|=leek|leeks"),
         Entry(image: "corn", tint: AppColor.warning,
               keywords: "majs|majskolv|majskorn|sweetcorn|sweet corn|=corn|corn on the cob"),
+        Entry(image: "beans", tint: AppColor.success,
+              keywords: "bönor|beans|linser|lentils|kikärtor|kikärter|chickpeas|kidneybönor|svarta bönor|vita bönor|legumes|pulses|=ärtor|gröna ärtor|baked beans"),
+        Entry(image: "pickles", tint: AppColor.success,
+              keywords: "saltgurka|inlagd gurka|ättiksgurka|smörgåsgurka|pickles|pickled|cornichons|bostongurka|=pickles|jalapeños|jalapeno|rödbetor|rödbeta|inlagda rödbetor|silverlök"),
         Entry(image: "vegetables", tint: AppColor.success,
-              keywords: "broccoli|kål|spinach|spenat|vegetable|vegetables|grönsak|grönsaker|kale|ärtor|peas|bönor|beans|linser|lentils|gurka|cucumber|paprika|wokgrönsaker|legumes"),
+              keywords: "broccoli|kål|spinach|spenat|vegetable|vegetables|grönsak|grönsaker|kale|gurka|cucumber|paprika|wokgrönsaker"),
         Entry(image: "flour", tint: AppColor.macroCarbs,
               keywords: "=mjöl|vetemjöl|rågmjöl|dinkelmjöl|majsmjöl|grahamsmjöl|havremjöl|mandelmjöl|=flour|flours|=socker|strösocker|florsocker|farinsocker|rörsocker|=sugar|sugars|bakpulver|=jäst|vaniljsocker"),
-        Entry(image: "dumplings", tint: AppColor.macroCarbs, keywords: "gyoza|dumpling|dumplings"),
+        Entry(image: "meal", tint: AppColor.accentPrimary,
+              keywords: "gooh|färdigrätt|färdigrätter|färdigmat|matlåda|matlådor|ready meal|ready meals|prepared meals|=meals|lunchlåda|dafgård|dafgårds|=dagens"),
         // Last: Swedish "glass" (ice cream) is also the English serving
         // word, so "Glass of milk" and "Glass noodles" match their food first.
         Entry(image: "ice-cream", tint: AppColor.macroWater, keywords: "=glass"),
