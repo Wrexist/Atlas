@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// One food of a logged meal: name and energy, a minus/plus stepper for
-/// quick weighing, the amount itself opens the exact editor, and a cross
-/// removes the food. At accessibility sizes the controls go under the name.
+/// One food of a logged meal: the name with a cross that removes it on
+/// top, and under it the energy and a minus/plus stepper for quick
+/// weighing, whose amount opens the exact editor. The name gets the full
+/// width, so it isn't squeezed by the controls.
 struct MealFoodRow: View {
     let component: MealFoodComponent
     /// False on the last food left: a meal without foods is deleted, not emptied.
@@ -25,45 +26,40 @@ struct MealFoodRow: View {
     }
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: Spacing.sm))
-        layout {
-            nameBlock
-            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.sm) {
-                stepper
-                if dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                Text(component.name)
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if canRemove { removeButton }
+            }
+            HStack(spacing: Spacing.sm) {
+                kcalLabel
+                Spacer(minLength: 0)
+                stepper
             }
         }
         .padding(.leading, Spacing.md)
         .padding(.trailing, Spacing.sm)
         .padding(.vertical, Spacing.sm)
-        .frame(minHeight: Spacing.minimumHitTarget)
         .background {
             RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
                 .fill(AppColor.surfaceSecondary.opacity(0.45))
         }
     }
 
-    private var nameBlock: some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(component.name)
-                .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            if let kcal = component.macros?.calories {
-                Text("\(kcal) kcal")
-                    .font(AppFont.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(AppColor.textSecondary)
-                    .contentTransition(.numericText(value: Double(kcal)))
-            }
+    @ViewBuilder
+    private var kcalLabel: some View {
+        if let kcal = component.macros?.calories {
+            Text("\(kcal) kcal")
+                .font(AppFont.caption2)
+                .monospacedDigit()
+                .foregroundStyle(AppColor.textSecondary)
+                .contentTransition(.numericText(value: Double(kcal)))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     private var stepper: some View {

@@ -12,6 +12,7 @@ struct MealEntryEditorSheet: View {
     // scale with Dynamic Type instead of clipping "kcal" or "2500".
     @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 100
     @ScaledMetric(relativeTo: .caption2) private var unitWidth: CGFloat = 32
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let initial: MealEntry
     let onSave: (MealEntry) -> Void
     let onDelete: (UUID) -> Void
@@ -239,13 +240,15 @@ struct MealEntryEditorSheet: View {
     /// the original values, so tapping ×2 then ×1.5 means 1.5 portions,
     /// not three. The chip matching the current fields reads as active.
     private var portionChips: some View {
-        HStack(spacing: Spacing.xs) {
+        labelledRow {
             Text("Portion")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
-            Spacer(minLength: Spacing.xs)
-            ForEach(Self.portionFactors, id: \.self) { factor in
-                portionChip(factor)
+        } content: {
+            HStack(spacing: Spacing.xs) {
+                ForEach(Self.portionFactors, id: \.self) { factor in
+                    portionChip(factor)
+                }
             }
         }
     }
@@ -275,6 +278,8 @@ struct MealEntryEditorSheet: View {
             Text(label)
                 .font(AppFont.scaled(13, weight: .semibold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(isActive ? AppColor.onAccent : AppColor.textPrimary)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, 6)
@@ -361,11 +366,22 @@ struct MealEntryEditorSheet: View {
         text: Binding<String>,
         field: MacroField
     ) -> some View {
-        HStack {
+        labelledRow {
             Text(label)
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
-            Spacer()
+        } content: {
+            macroInput(label: label, unit: unit, text: text, field: field)
+        }
+    }
+
+    private func macroInput(
+        label: LocalizedStringKey,
+        unit: String,
+        text: Binding<String>,
+        field: MacroField
+    ) -> some View {
+        HStack {
             TextField("0", text: text)
                 .accessibilityLabel(Text(label))
                 .keyboardType(.numberPad)
@@ -381,6 +397,22 @@ struct MealEntryEditorSheet: View {
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
                 .frame(width: unitWidth, alignment: .leading)
+        }
+    }
+
+    /// Label and control side by side; at accessibility sizes the label
+    /// goes above, so neither breaks mid-word ("Por-tion", "Calo-ries").
+    private func labelledRow<Label: View, Content: View>(
+        @ViewBuilder label: () -> Label,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.xs))
+        return layout {
+            label()
+            Spacer(minLength: Spacing.xs)
+            content()
         }
     }
 
