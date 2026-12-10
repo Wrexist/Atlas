@@ -152,8 +152,8 @@ struct MealEntryEditorSheet: View {
                 }
             }
             .sheet(isPresented: $addingFood) {
-                ReplaceScannedFoodSheet(purpose: .add) { product in
-                    addFood(product)
+                ReplaceScannedFoodSheet(purpose: .add) { product, grams in
+                    addFood(product, grams: grams)
                 }
             }
         }
@@ -339,8 +339,8 @@ struct MealEntryEditorSheet: View {
         applyFoodTotals()
     }
 
-    private func addFood(_ product: ScannedProduct) {
-        let food = MealFoodEditEngine.component(from: product, grams: MealFoodEditEngine.defaultGrams(for: product))
+    private func addFood(_ product: ScannedProduct, grams: Double) {
+        let food = MealFoodEditEngine.component(from: product, grams: grams)
         AppAnimation.with(AppAnimation.springSnappy) {
             components = (components ?? []) + [food]
             baseComponents = (baseComponents ?? []) + [food]
