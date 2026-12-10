@@ -10,6 +10,7 @@ import SwiftUI
 struct HomeMealsSection: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(AppState.self) private var appState
+    @Environment(\.locale) private var locale
 
     @State private var showMealScan = false
     @State private var showBarcodeScan = false
@@ -171,6 +172,9 @@ struct HomeMealsSection: View {
         .task {
             if TableScanFixture.isRequested, await TableScanFixture.seedTable(in: dataStore) {
                 showTableScan = true
+            }
+            if let entry = MealEditorFixture.entryIfRequested(swedish: LibraryRecipe.isSwedish(locale)) {
+                editingMealEntry = entry
             }
         }
         #endif

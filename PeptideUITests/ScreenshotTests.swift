@@ -1286,6 +1286,50 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// "Edit meal" on a three-food dinner from `--meal-editor-fixture`:
+    /// the food rows, then one food weighed up and one removed, then the
+    /// Add food search, in Swedish dark, English light and at the largest
+    /// accessibility size.
+    func test_captureMealEditor() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--meal-editor-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let add = app.buttons["meal-food-add"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "Meal editor did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meal-editor-\(variant.name)-01-top")
+            XCTAssertTrue(findByScrolling(add), "Add food not found")
+            capture(named: "meal-editor-\(variant.name)-02-foods")
+            let more = app.buttons.matching(identifier: "meal-food-more").firstMatch
+            if more.exists && more.isHittable {
+                more.tap()
+                more.tap()
+            }
+            let removes = app.buttons.matching(identifier: "meal-food-remove")
+            if removes.count > 2 {
+                let last = removes.element(boundBy: 2)
+                if last.isHittable { last.tap() }
+            }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "meal-editor-\(variant.name)-03-edited")
+            if add.isHittable {
+                add.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+                capture(named: "meal-editor-\(variant.name)-04-add")
+            }
+            app.terminate()
+        }
+    }
+
     /// The shopping list mid-trip from `--shopping-list-fixture`: its tile
     /// on Meals, the aisles in store order, then the basket and "At home
     /// already" at the bottom, in Swedish dark, English light and at the
