@@ -59,6 +59,47 @@ final class MealWaterCreditTests: XCTestCase {
         XCTAssertEqual(profile.mealHistory.first?.waterMillilitres, 1000)
     }
 
+    private func food(_ id: String, grams: Double, kcal: Double, isDrink: Bool? = nil) -> MealFoodComponent {
+        MealFoodComponent(
+            id: id, name: id, grams: grams, servingGrams: nil, servingLabel: nil,
+            per100g: ScannedProduct.Nutriments(calories: kcal, proteinG: 0, carbsG: 0, fatG: 0, fiberG: nil, sugarsG: nil),
+            sourceID: nil, isDrink: isDrink
+        )
+    }
+
+    func test_editAddsHydratingDrinkToMeal_creditsItsWater() {
+        var profile = UserProfile.fresh
+        let meal = MealEntry(date: noon, category: .dinner, name: "Steak", calories: 340, proteinG: 47, carbsG: 0, fatG: 17,
+                             source: .photo, components: [food("steak", grams: 180, kcal: 190)])
+        LifestyleDataLogic.logMealEntry(into: &profile, entry: meal, calendar: calendar)
+        var edited = meal
+        edited.components?.append(food("water", grams: 330, kcal: 0, isDrink: true))
+        LifestyleDataLogic.applyMealEntryEdit(into: &profile, updated: edited, calendar: calendar)
+        XCTAssertEqual(waterMillilitres(in: profile), 330)
+    }
+
+    func test_editRemovesDrinkFromMeal_dropsItsWater() {
+        var profile = UserProfile.fresh
+        var entry = drink()
+        entry.components?.append(food("bun", grams: 80, kcal: 260))
+        LifestyleDataLogic.logMealEntry(into: &profile, entry: entry, calendar: calendar)
+        var edited = entry
+        edited.components?.removeAll { $0.isDrink == true }
+        LifestyleDataLogic.applyMealEntryEdit(into: &profile, updated: edited, calendar: calendar)
+        XCTAssertEqual(waterMillilitres(in: profile), 0)
+        XCTAssertNil(profile.mealHistory.first?.waterMillilitres)
+    }
+
+    func test_editAddsFoodToDrink_keepsWaterUnscaled() {
+        var profile = UserProfile.fresh
+        let entry = drink()
+        LifestyleDataLogic.logMealEntry(into: &profile, entry: entry, calendar: calendar)
+        var edited = entry
+        edited.components?.append(food("bun", grams: 80, kcal: 260))
+        LifestyleDataLogic.applyMealEntryEdit(into: &profile, updated: edited, calendar: calendar)
+        XCTAssertEqual(waterMillilitres(in: profile), 500)
+    }
+
     func test_relogDrink_carriesItsWater() {
         var profile = UserProfile.fresh
         let entry = drink()
