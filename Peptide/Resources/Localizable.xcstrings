@@ -422,6 +422,16 @@
         }
       }
     },
+    "Best matches": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa träffar"
+          }
+        }
+      }
+    },
     "Choose a food. You can change the amount afterwards.": {
       "localizations": {
         "sv": {
@@ -458,6 +468,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Energin är låg, så håll dagens pass kort och lätt."
+          }
+        }
+      }
+    },
+    "From your earlier meals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från dina tidigare måltider"
           }
         }
       }
@@ -738,6 +758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilodag idag. En promenad håller den hög."
+          }
+        }
+      }
+    },
+    "Search, e.g. 200 g chicken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök, t.ex. 200 g kyckling"
           }
         }
       }
@@ -36348,16 +36378,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sök övningar, muskler, utrustning"
-          }
-        }
-      }
-    },
-    "Search foods, brands, meals…": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sök livsmedel, varumärken, måltider…"
           }
         }
       }

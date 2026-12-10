@@ -11,7 +11,8 @@ struct ReplaceScannedFoodSheet: View {
     }
 
     let purpose: Purpose
-    let onReplace: (ScannedProduct) -> Void
+    /// The chosen food and the grams it was chosen at.
+    let onReplace: (ScannedProduct, Double) -> Void
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -20,12 +21,13 @@ struct ReplaceScannedFoodSheet: View {
     @State private var loading = false
     @State private var errorText: String?
     @State private var retry = 0
+    @State private var candidates: [SmartFoodSearchEngine.Candidate] = []
 
     init(grams: Double, onReplace: @escaping (ScannedProduct) -> Void) {
-        self.init(purpose: .replace(grams: grams), onReplace: onReplace)
+        self.init(purpose: .replace(grams: grams)) { product, _ in onReplace(product) }
     }
 
-    init(purpose: Purpose, onReplace: @escaping (ScannedProduct) -> Void) {
+    init(purpose: Purpose, onReplace: @escaping (ScannedProduct, Double) -> Void) {
         self.purpose = purpose
         self.onReplace = onReplace
     }
@@ -35,16 +37,23 @@ struct ReplaceScannedFoodSheet: View {
     private func grams(for product: ScannedProduct?) -> Double {
         switch purpose {
         case .replace(let grams): grams
-        case .add: product.map { MealFoodEditEngine.defaultGrams(for: $0) } ?? 100
+        case .add:
+            // "200 g kyckling" adds 200 g; else a label serving or 100 g.
+            product.flatMap { item in
+                SmartFoodSearchEngine.portion(for: smartQuery, product: item).flatMap { item.grams(for: $0) }
+            } ?? product.map { MealFoodEditEngine.defaultGrams(for: $0) } ?? 100
         }
     }
 
     private func gramsText(_ grams: Double) -> String { grams.formatted(.number.precision(.fractionLength(0...1))) }
 
+    private var smartQuery: SmartFoodSearchEngine.Query { SmartFoodSearchEngine.parse(query) }
+
+    /// Your foods while the box is empty; then the best matches among
+    /// your foods, earlier meals and products logged before.
     private var local: [ScannedProduct] {
-        dataStore.profile.customFoods.filter {
-            query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.name.localizedCaseInsensitiveContains(query)
-        }.map { $0.toScannedProduct() }
+        guard !smartQuery.text.isEmpty else { return dataStore.profile.customFoods.map { $0.toScannedProduct() } }
+        return SmartFoodSearchEngine.rank(candidates, query: smartQuery, now: Date()).map(\.product)
     }
 
     var body: some View {
@@ -59,7 +68,9 @@ struct ReplaceScannedFoodSheet: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
                 }
-                if !local.isEmpty { Section("Your foods") { rows(local) } }
+                if !local.isEmpty {
+                    Section(smartQuery.text.isEmpty ? "Your foods" : "Best matches") { rows(local) }
+                }
                 if loading {
                     statusRow { ProgressView("Searching foods…") }
                 }
@@ -88,6 +99,7 @@ struct ReplaceScannedFoodSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .pinnedFooter { footer }
             .task(id: "\(query)|\(retry)") { await search() }
+            .task { await loadCandidates() }
         }
     }
 
@@ -101,7 +113,7 @@ struct ReplaceScannedFoodSheet: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                 GlassButton(title: isAdding ? LocalizedStringKey("Add food") : LocalizedStringKey("Replace food"), isFullWidth: true) {
-                    onReplace(selected)
+                    onReplace(selected, grams(for: selected))
                     dismiss()
                 }
             }
@@ -166,8 +178,16 @@ struct ReplaceScannedFoodSheet: View {
         }
     }
 
+    private func loadCandidates() async {
+        let cached = await OpenFoodFactsService.shared.recent(limit: 300)
+        guard !Task.isCancelled else { return }
+        candidates = SmartFoodSearchEngine.candidates(
+            customFoods: dataStore.profile.customFoods, history: dataStore.profile.mealHistory, cachedProducts: cached
+        )
+    }
+
     private func search() async {
-        let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = smartQuery.text
         results = []
         errorText = nil
         selected = nil
@@ -180,7 +200,14 @@ struct ReplaceScannedFoodSheet: View {
             // A crowd record with no energy or macros would replace the
             // item with a silent 0 kcal, as the barcode review refuses to.
             var seen = Set<String>()
-            results = found.filter { $0.hasNutrition && seen.insert($0.barcode).inserted }
+            let usable = found.filter { $0.hasNutrition && seen.insert($0.barcode).inserted }
+            let ranked = SmartFoodSearchEngine.rank(
+                usable.map { SmartFoodSearchEngine.Candidate(product: $0, origin: .database) },
+                query: smartQuery, now: Date(), limit: usable.count
+            ).map(\.product)
+            let localIDs = Set(local.map(\.barcode))
+            results = (ranked + usable.filter { item in !ranked.contains { $0.barcode == item.barcode } })
+                .filter { !localIDs.contains($0.barcode) }
             loading = false
         } catch {
             guard !Task.isCancelled else { return }

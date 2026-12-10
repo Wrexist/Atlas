@@ -1325,6 +1325,18 @@ final class ScreenshotTests: XCTestCase {
                 add.tap()
                 Thread.sleep(forTimeInterval: 1.5)
                 capture(named: "meal-editor-\(variant.name)-04-add")
+                // Smart search: an amount plus a Swedish word finds the
+                // seeded "Chicken rice bowl" lunch and adds 200 g of it.
+                let field = app.searchFields.firstMatch
+                if field.waitForExistence(timeout: 5) {
+                    field.tap()
+                    field.typeText(variant.name.hasPrefix("sv") ? "200 g kyckling" : "200g chiken")
+                    Thread.sleep(forTimeInterval: 2.5)
+                    let hit = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Chicken rice bowl")).firstMatch
+                    if hit.waitForExistence(timeout: 5) && hit.isHittable { hit.tap() }
+                    Thread.sleep(forTimeInterval: 1)
+                    capture(named: "meal-editor-\(variant.name)-05-smart-search")
+                }
             }
             app.terminate()
         }
