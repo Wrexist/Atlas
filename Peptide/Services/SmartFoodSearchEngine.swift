@@ -244,20 +244,24 @@ enum SmartFoodSearchEngine {
             let old = usage[key]
             usage[key] = ((old?.count ?? 0) + 1, max(old?.last ?? .distantPast, date))
         }
-        var eaten: [String: MealFoodComponent] = [:]
+        // The latest snapshot of each food, so a re-log uses your most
+        // recent estimate rather than the first one ever scanned.
+        var eaten: [String: (food: MealFoodComponent, date: Date)] = [:]
         for entry in history {
             if let id = entry.sourceID { note(id, entry.date) }
             for food in entry.components ?? [] where food.macros != nil {
                 let key = eatenPrefix + fold(food.name)
                 note(key, entry.date)
-                if entry.source == .photo || entry.source == .manual, eaten[key] == nil { eaten[key] = food }
+                if entry.source == .photo || entry.source == .manual, entry.date >= eaten[key]?.date ?? .distantPast {
+                    eaten[key] = (food, entry.date)
+                }
             }
         }
         func candidate(_ product: ScannedProduct, _ origin: Origin, key: String) -> Candidate {
             Candidate(product: product, origin: origin, timesLogged: usage[key]?.count ?? 0, lastLogged: usage[key]?.last)
         }
         let mine = customFoods.map { candidate($0.toScannedProduct(), .mine, key: $0.foodID) }
-        let past = eaten.map { key, food in candidate(product(from: food, id: key), .eaten, key: key) }
+        let past = eaten.map { key, latest in candidate(product(from: latest.food, id: key), .eaten, key: key) }
         let cached = cachedProducts.map { candidate($0, .database, key: $0.barcode) }
         return mine + past + cached
     }

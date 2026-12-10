@@ -130,4 +130,20 @@ final class SmartFoodSearchEngineTests: XCTestCase {
         XCTAssertNil(Engine.logSource(for: eaten.product.barcode).sourceID)
         XCTAssertFalse(Engine.isDatabaseProduct(eaten.product.barcode))
     }
+
+    func test_candidates_repeatedMealFood_usesLatestSnapshot() throws {
+        func steak(kcal: Double) -> MealFoodComponent {
+            MealFoodComponent(
+                id: UUID().uuidString, name: "Biff", grams: 180, servingGrams: nil, servingLabel: nil,
+                per100g: ScannedProduct.Nutriments(calories: kcal, proteinG: 26, carbsG: 0, fatG: 9, fiberG: nil, sugarsG: nil),
+                sourceID: nil
+            )
+        }
+        let newer = MealEntry(date: now, category: .dinner, name: "Biff", calories: 380, proteinG: 47, carbsG: 0, fatG: 16,
+                              source: .photo, components: [steak(kcal: 210)])
+        let older = MealEntry(date: now.addingTimeInterval(-86_400), category: .dinner, name: "Biff", calories: 300,
+                              proteinG: 47, carbsG: 0, fatG: 16, source: .photo, components: [steak(kcal: 170)])
+        let candidates = Engine.candidates(customFoods: [], history: [newer, older], cachedProducts: [])
+        XCTAssertEqual(try XCTUnwrap(candidates.first).product.per100g.calories, 210)
+    }
 }
