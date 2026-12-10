@@ -362,6 +362,26 @@
         }
       }
     },
+    "Add food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till livsmedel"
+          }
+        }
+      }
+    },
+    "Amount of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mängd %@"
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -398,6 +418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läggdags före arbetsdagar: %lld av %lld nätter"
+          }
+        }
+      }
+    },
+    "Choose a food. You can change the amount afterwards.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett livsmedel. Du kan ändra mängden efteråt."
           }
         }
       }
@@ -512,6 +542,16 @@
         }
       }
     },
+    "Less %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindre %@"
+          }
+        }
+      }
+    },
     "Let Atlas read your overnight vitals, daylight, workout effort and moods": {
       "localizations": {
         "sv": {
@@ -582,6 +622,16 @@
         }
       }
     },
+    "Macros update as you change the foods.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makron räknas om när du ändrar livsmedlen."
+          }
+        }
+      }
+    },
     "Max reminders per day": {
       "localizations": {
         "sv": {
@@ -602,12 +652,32 @@
         }
       }
     },
+    "More %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mer %@"
+          }
+        }
+      }
+    },
     "New time to check": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ny tid att se över"
+          }
+        }
+      }
+    },
+    "Opens the exact amount": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar exakt mängd"
           }
         }
       }
@@ -16659,16 +16729,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Byt profilbild"
-          }
-        }
-      }
-    },
-    "Changing a portion recalculates all meal macros from these foods, replacing manual macro edits.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om du ändrar en portion räknas alla måltidens makron om utifrån de här livsmedlen, och manuella makroändringar ersätts."
           }
         }
       }

@@ -1,8 +1,16 @@
 import SwiftUI
 
-/// Reuses the food search service without logging a second meal.
+/// Reuses the food search service without logging a second meal: to
+/// replace a scanned food's nutrition, or to add a food to a logged meal.
 struct ReplaceScannedFoodSheet: View {
-    let grams: Double
+    enum Purpose: Equatable {
+        /// Keeps the portion; only the nutrition changes.
+        case replace(grams: Double)
+        /// Adds the food at a label serving, or 100 g.
+        case add
+    }
+
+    let purpose: Purpose
     let onReplace: (ScannedProduct) -> Void
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
@@ -13,7 +21,25 @@ struct ReplaceScannedFoodSheet: View {
     @State private var errorText: String?
     @State private var retry = 0
 
-    private var gramsText: String { grams.formatted(.number.precision(.fractionLength(0...1))) }
+    init(grams: Double, onReplace: @escaping (ScannedProduct) -> Void) {
+        self.init(purpose: .replace(grams: grams), onReplace: onReplace)
+    }
+
+    init(purpose: Purpose, onReplace: @escaping (ScannedProduct) -> Void) {
+        self.purpose = purpose
+        self.onReplace = onReplace
+    }
+
+    private var isAdding: Bool { purpose == .add }
+
+    private func grams(for product: ScannedProduct?) -> Double {
+        switch purpose {
+        case .replace(let grams): grams
+        case .add: product.map { MealFoodEditEngine.defaultGrams(for: $0) } ?? 100
+        }
+    }
+
+    private func gramsText(_ grams: Double) -> String { grams.formatted(.number.precision(.fractionLength(0...1))) }
 
     private var local: [ScannedProduct] {
         dataStore.profile.customFoods.filter {
@@ -25,7 +51,9 @@ struct ReplaceScannedFoodSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Choose the correct food. Your current \(gramsText) g portion stays the same; nutrition is replaced.")
+                    (isAdding
+                     ? Text("Choose a food. You can change the amount afterwards.")
+                     : Text("Choose the correct food. Your current \(gramsText(grams(for: nil))) g portion stays the same; nutrition is replaced."))
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .listRowBackground(Color.clear)
@@ -54,8 +82,8 @@ struct ReplaceScannedFoodSheet: View {
             }
             .glassFormStyle()
             .scrollDismissesKeyboard(.interactively)
-            .searchable(text: $query, prompt: "Find the correct food")
-            .navigationTitle("Replace food")
+            .searchable(text: $query, prompt: isAdding ? Text("Search foods") : Text("Find the correct food"))
+            .navigationTitle(isAdding ? Text("Add food") : Text("Replace food"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .pinnedFooter { footer }
@@ -65,14 +93,14 @@ struct ReplaceScannedFoodSheet: View {
 
     @ViewBuilder
     private var footer: some View {
-        if let selected, selected.hasNutrition, let meal = selected.loggable(for: .grams(grams)) {
+        if let selected, selected.hasNutrition, let meal = selected.loggable(for: .grams(grams(for: selected))) {
             VStack(spacing: Spacing.sm) {
-                Text("\(selected.name) · \(meal.calories) kcal for \(gramsText) g")
+                Text("\(selected.name) · \(meal.calories) kcal for \(gramsText(grams(for: selected))) g")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                GlassButton(title: "Replace food", isFullWidth: true) {
+                GlassButton(title: isAdding ? LocalizedStringKey("Add food") : LocalizedStringKey("Replace food"), isFullWidth: true) {
                     onReplace(selected)
                     dismiss()
                 }

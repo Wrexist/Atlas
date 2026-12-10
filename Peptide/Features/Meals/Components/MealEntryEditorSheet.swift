@@ -20,7 +20,11 @@ struct MealEntryEditorSheet: View {
     @State private var category: MealCategory
     @State private var name: String
     @State private var components: [MealFoodComponent]?
+    /// The foods the portion chips scale: as logged, minus removed and
+    /// plus added foods, so ×2 never brings back a food you took out.
+    @State private var baseComponents: [MealFoodComponent]?
     @State private var editingComponent: MealFoodComponent?
+    @State private var addingFood = false
     @State private var calories: String
     @State private var proteinG: String
     @State private var carbsG: String
@@ -53,6 +57,7 @@ struct MealEntryEditorSheet: View {
         _category = State(initialValue: initial.category)
         _name = State(initialValue: initial.name)
         _components = State(initialValue: initial.components)
+        _baseComponents = State(initialValue: initial.components)
         _calories = State(initialValue: String(initial.calories))
         _proteinG = State(initialValue: String(initial.proteinG))
         _carbsG = State(initialValue: String(initial.carbsG))
@@ -108,43 +113,11 @@ struct MealEntryEditorSheet: View {
                         }
                     }
                     MealCategoryPicker(selection: $category)
+                    if let components, !components.isEmpty {
+                        foodsCard(components)
+                    }
                     macrosCard
                     if let components, !components.isEmpty {
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: Spacing.sm) {
-                                Text("Foods & portions").font(AppFont.headline)
-                                Text("Changing a portion recalculates all meal macros from these foods, replacing manual macro edits.")
-                                    .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
-                                ForEach(components) { component in
-                                    Button { editingComponent = component } label: {
-                                        HStack(spacing: Spacing.sm) {
-                                            Text(component.name)
-                                                .font(AppFont.scaled(13, weight: .semibold))
-                                                .foregroundStyle(AppColor.textPrimary)
-                                                .lineLimit(1)
-                                            Spacer(minLength: 0)
-                                            Text(component.isDrink == true
-                                                 ? "\(component.grams.formatted()) mL"
-                                                 : "\(component.grams.formatted()) g")
-                                                .font(AppFont.scaled(13))
-                                                .monospacedDigit()
-                                                .foregroundStyle(AppColor.textSecondary)
-                                            Image(systemName: "chevron.right")
-                                                .font(AppFont.scaled(11))
-                                                .foregroundStyle(AppColor.textTertiary)
-                                                .accessibilityHidden(true)
-                                        }
-                                        .padding(.horizontal, Spacing.sm)
-                                        .frame(minHeight: Spacing.minimumHitTarget)
-                                        .background {
-                                            RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                                                .fill(AppColor.surfaceSecondary.opacity(0.45))
-                                        }
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
                         NutritionFactsCard(components: components)
                     }
                     deleteButton
@@ -174,9 +147,12 @@ struct MealEntryEditorSheet: View {
             }
             .sheet(item: $editingComponent) { component in
                 FoodPortionEditor(component: component, isDrink: component.isDrink == true) { grams in
-                    guard let index = components?.firstIndex(where: { $0.id == component.id }) else { return }
-                    components?[index].grams = grams
-                    if let components, let total = MealFoodComponent.totals(components) { apply(total) }
+                    setGrams(grams, of: component.id)
+                }
+            }
+            .sheet(isPresented: $addingFood) {
+                ReplaceScannedFoodSheet(purpose: .add) { product in
+                    addFood(product)
                 }
             }
         }
@@ -274,17 +250,26 @@ struct MealEntryEditorSheet: View {
         }
     }
 
+    /// What a chip sets: the meal as logged, scaled, while its food list
+    /// is untouched; otherwise the current foods' own totals, scaled.
+    private func portionTarget(_ factor: Double) -> (macros: LoggableMeal, components: [MealFoodComponent]?) {
+        guard let baseComponents, baseComponents != initial.components else {
+            return (LifestyleDataLogic.scaledMacros(of: initial, by: factor),
+                    initial.components.map { MealFoodEditEngine.scaled($0, by: factor) })
+        }
+        let scaled = MealFoodEditEngine.scaled(baseComponents, by: factor)
+        return (MealFoodComponent.totals(scaled) ?? LifestyleDataLogic.scaledMacros(of: initial, by: factor), scaled)
+    }
+
     private func portionChip(_ factor: Double) -> some View {
-        let scaled = LifestyleDataLogic.scaledMacros(of: initial, by: factor)
-        let isActive = editedMacros == scaled
+        let target = portionTarget(factor)
+        let isActive = editedMacros == target.macros
         let label = "×" + factor.formatted(.number.precision(.fractionLength(0...1)))
         return Button {
             Haptics.selection()
-            apply(scaled)
-            components = initial.components?.map { original in
-                var copy = original
-                copy.grams *= factor
-                return copy
+            AppAnimation.with(AppAnimation.quick) {
+                apply(target.macros)
+                components = target.components
             }
         } label: {
             Text(label)
@@ -301,6 +286,65 @@ struct MealEntryEditorSheet: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("\(label) portion"))
         .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+
+    private func foodsCard(_ components: [MealFoodComponent]) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                Text("Foods & portions").font(AppFont.headline)
+                Text("Macros update as you change the foods.")
+                    .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
+                ForEach(components) { component in
+                    MealFoodRow(
+                        component: component,
+                        canRemove: components.count > 1,
+                        onChange: { setGrams($0, of: component.id) },
+                        onExact: { editingComponent = component },
+                        onRemove: { removeFood(component.id) }
+                    )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
+                Button {
+                    addingFood = true
+                } label: {
+                    Label("Add food", systemImage: "plus")
+                        .font(AppFont.scaled(13, weight: .semibold))
+                        .foregroundStyle(AppColor.accentPrimary)
+                        .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("meal-food-add")
+            }
+        }
+    }
+
+    private func setGrams(_ grams: Double, of id: String) {
+        guard let index = components?.firstIndex(where: { $0.id == id }) else { return }
+        components?[index].grams = grams
+        applyFoodTotals()
+    }
+
+    private func removeFood(_ id: String) {
+        Haptics.selection()
+        AppAnimation.with(AppAnimation.springSnappy) {
+            components?.removeAll { $0.id == id }
+            baseComponents?.removeAll { $0.id == id }
+        }
+        applyFoodTotals()
+    }
+
+    private func addFood(_ product: ScannedProduct) {
+        let food = MealFoodEditEngine.component(from: product, grams: MealFoodEditEngine.defaultGrams(for: product))
+        AppAnimation.with(AppAnimation.springSnappy) {
+            components = (components ?? []) + [food]
+            baseComponents = (baseComponents ?? []) + [food]
+        }
+        applyFoodTotals()
+    }
+
+    private func applyFoodTotals() {
+        if let components, let total = MealFoodComponent.totals(components) { apply(total) }
     }
 
     private func apply(_ macros: LoggableMeal) {
