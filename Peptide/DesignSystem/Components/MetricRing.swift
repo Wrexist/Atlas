@@ -425,7 +425,7 @@ struct RaisedRingFinish: View {
 /// card a dark-weight bloom would read as a smudge, so it stays faint there.
 private enum RingGlow {
     static let spread: CGFloat = 0.8
-    static let opacityDark = 0.6
+    static let opacityDark = 0.45
     static let opacityLight = 0.3
 }
 

@@ -232,6 +232,9 @@ struct HeroMetricTrio: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs + Spacing.xxs)
+            // One width for all three, so the pills sit as a row rather
+            // than as three differently sized tags.
+            .frame(maxWidth: .infinity)
             .background {
                 Capsule(style: .continuous)
                     .fill(wash.opacity(Self.pillWashOpacity))
@@ -260,13 +263,13 @@ struct HeroMetricTrio: View {
             )
     }
 
-    /// The rim picks up the same light: clear at the top-leading corner,
-    /// accent at the bottom-trailing one.
+    /// The rim picks up the same light: the card's own rim light at the
+    /// top-leading corner, accent at the bottom-trailing one.
     private var cardEdge: some View {
         RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
             .strokeBorder(
                 LinearGradient(
-                    colors: [AppColor.accentPrimary.opacity(0.04), AppColor.accentPrimary.opacity(0.4)],
+                    colors: [AppColor.cardRim, .clear, AppColor.accentPrimary.opacity(0.4)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
