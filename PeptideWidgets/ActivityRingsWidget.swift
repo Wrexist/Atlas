@@ -1,0 +1,478 @@
+import OSLog
+import SwiftUI
+import WidgetKit
+
+// MARK: - Timeline Entry
+
+struct ActivityRingsEntry: TimelineEntry {
+    let date: Date
+    /// Nil until the app has read the rings from Health once.
+    let rings: ActivityRingsSnapshot?
+    /// The snapshot couldn't be read: the views draw redacted, not empty.
+    var isUnavailable = false
+
+    static var placeholder: ActivityRingsEntry {
+        ActivityRingsEntry(date: .now, rings: ActivityRingsSnapshot(
+            day: Calendar.current.startOfDay(for: .now),
+            move: .init(value: 412, goal: 600),
+            moveUnit: .kilocalories,
+            exercise: .init(value: 24, goal: 30),
+            stand: .init(value: 8, goal: 12)
+        ))
+    }
+}
+
+// MARK: - Timeline Provider
+
+struct ActivityRingsTimelineProvider: TimelineProvider {
+    private static let log = Logger(subsystem: "com.peptidesai.app", category: "ActivityRingsWidget")
+
+    func placeholder(in context: Context) -> ActivityRingsEntry { .placeholder }
+
+    func getSnapshot(in context: Context, completion: @escaping (ActivityRingsEntry) -> Void) {
+        guard !context.isPreview else { return completion(.placeholder) }
+        completion(Self.entries(from: Self.load(), at: .now)[0])
+    }
+
+    /// The app reloads this widget whenever the rings change; the only
+    /// change the widget makes on its own is emptying them at midnight.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<ActivityRingsEntry>) -> Void) {
+        let now = Date.now
+        let result = Self.load()
+        let entries = Self.entries(from: result, at: now)
+        if case .unreadable = result {
+            let retry = now.addingTimeInterval(TimeInterval(WidgetStore.unreadableRetryMinutes * 60))
+            return completion(Timeline(entries: entries, policy: .after(retry)))
+        }
+        completion(Timeline(entries: entries, policy: .never))
+    }
+
+    private static func entries(from result: LoadResult, at now: Date) -> [ActivityRingsEntry] {
+        switch result {
+        case .loaded(let snapshot):
+            let midnight = WidgetData.nextMidnight(after: now)
+            return [now, midnight].map { ActivityRingsEntry(date: $0, rings: snapshot.forDisplay(at: $0)) }
+        case .missing:
+            return [ActivityRingsEntry(date: now, rings: nil)]
+        case .unreadable:
+            var entry = ActivityRingsEntry.placeholder
+            entry.isUnavailable = true
+            return [entry]
+        }
+    }
+
+    private enum LoadResult {
+        case loaded(ActivityRingsSnapshot)
+        /// The app hasn't read Health on this build yet.
+        case missing
+        /// Still protected before first unlock, or no longer decodes.
+        case unreadable
+    }
+
+    private static func load() -> LoadResult {
+        guard let url = ActivityRingsSnapshot.fileURL else {
+            log.error("App Group container unavailable; activity snapshot unreadable")
+            return .unreadable
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
+        do {
+            return .loaded(try ActivityRingsSnapshot.decoded(from: Data(contentsOf: url)))
+        } catch {
+            log.error("activity snapshot unreadable: \(error.localizedDescription, privacy: .public)")
+            return .unreadable
+        }
+    }
+}
+
+// MARK: - Rings
+
+/// Move, Exercise and Stand, outermost first, as on the Watch.
+enum ActivityRingKind: CaseIterable {
+    case move, exercise, stand
+
+    var tint: Color {
+        switch self {
+        case .move: WidgetPalette.move
+        case .exercise: WidgetPalette.exercise
+        case .stand: WidgetPalette.stand
+        }
+    }
+
+    /// The Watch's own ring glyphs: an arrow on, a double chevron, an
+    /// arrow up.
+    var glyph: String {
+        switch self {
+        case .move: "arrow.right"
+        case .exercise: "chevron.right.2"
+        case .stand: "arrow.up"
+        }
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .move: "Move"
+        case .exercise: "Exercise"
+        case .stand: "Stand"
+        }
+    }
+}
+
+private extension ActivityRingsSnapshot {
+    func ring(_ kind: ActivityRingKind) -> Ring {
+        switch kind {
+        case .move: move
+        case .exercise: exercise
+        case .stand: stand
+        }
+    }
+}
+
+private extension ActivityRingsEntry {
+    func progress(_ kind: ActivityRingKind) -> Double {
+        rings?.ring(kind).progress ?? 0
+    }
+}
+
+/// One Activity ring. The track is the ring's own colour, dimmed, as on
+/// the Watch, so an empty ring still says which one it is. In full
+/// colour the arc carries the app's raised finish and the soft glow of
+/// the glance rings; past its goal it runs a second lap whose end casts
+/// a shadow on the first, so a closed ring still shows how far past.
+struct ActivityRing: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
+    let progress: Double
+    let tint: Color
+    let lineWidth: CGFloat
+
+    var body: some View {
+        let firstLap = min(max(progress, 0), 1)
+        let secondLap = min(max(progress - 1, 0), 1)
+        ZStack {
+            track
+            if renderingMode == .fullColor, firstLap > 0 {
+                arc(to: firstLap)
+                    .blur(radius: lineWidth * 0.8)
+                    .opacity(colorScheme == .dark ? 0.45 : 0.3)
+            }
+            RaisedArc(progress: firstLap, lineWidth: lineWidth) { arc(to: firstLap) }
+            if secondLap > 0 {
+                arc(to: secondLap)
+                    .shadow(color: .black.opacity(0.5), radius: lineWidth * 0.3)
+                    .mask { band }
+                    .widgetAccentable()
+            }
+        }
+    }
+
+    private var band: some View {
+        Circle().inset(by: lineWidth / 2).stroke(lineWidth: lineWidth)
+    }
+
+    @ViewBuilder private var track: some View {
+        let dimmed = tint.opacity(colorScheme == .dark ? 0.24 : 0.18)
+        if renderingMode == .fullColor {
+            Circle().inset(by: lineWidth / 2).stroke(
+                dimmed
+                    .shadow(.inner(color: WidgetPalette.groove, radius: lineWidth * 0.12, y: lineWidth * 0.14))
+                    .shadow(.inner(color: WidgetPalette.grooveLip, radius: lineWidth * 0.06, y: -lineWidth * 0.06)),
+                lineWidth: lineWidth
+            )
+        } else {
+            band.foregroundStyle(dimmed)
+        }
+    }
+
+    private func arc(to end: Double) -> some View {
+        Circle()
+            .inset(by: lineWidth / 2)
+            .trim(from: 0, to: end)
+            .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+    }
+}
+
+/// The three rings nested, sized from whatever square they are given.
+/// Stroke and gap scale with the stack, so the hole stays about a fifth
+/// of the diameter at every size, as on the Watch.
+struct ActivityRingStack: View {
+    let entry: ActivityRingsEntry
+    var strokeRatio: CGFloat = 0.115
+    var gapRatio: CGFloat = 0.02
+
+    var body: some View {
+        GeometryReader { proxy in
+            let diameter = min(proxy.size.width, proxy.size.height)
+            let lineWidth = diameter * strokeRatio
+            let step = lineWidth + diameter * gapRatio
+            ZStack {
+                ForEach(Array(ActivityRingKind.allCases.enumerated()), id: \.offset) { index, kind in
+                    let size = diameter - 2 * CGFloat(index) * step
+                    ActivityRing(progress: entry.progress(kind), tint: kind.tint, lineWidth: lineWidth)
+                        .frame(width: size, height: size)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Figures
+
+/// "/600 kcal", "/30 min", "/12 h": the goal after the figure.
+private func goalSuffix(_ kind: ActivityRingKind, goal: Int, moveUnit: ActivityRingsSnapshot.MoveUnit) -> Text {
+    switch kind {
+    case .move where moveUnit == .kilocalories: Text("/\(goal) kcal")
+    case .move, .exercise: Text("/\(goal) min")
+    case .stand: Text("/\(goal) h")
+    }
+}
+
+/// The unit alone, under a figure in the small widget.
+private func unitLabel(_ kind: ActivityRingKind, moveUnit: ActivityRingsSnapshot.MoveUnit) -> Text {
+    switch kind {
+    case .move where moveUnit == .kilocalories: Text("kcal")
+    case .move, .exercise: Text("min")
+    case .stand: Text("h")
+    }
+}
+
+private extension ActivityRingsSnapshot {
+    func value(_ kind: ActivityRingKind) -> Int { Int(ring(kind).value) }
+    func goal(_ kind: ActivityRingKind) -> Int { Int(ring(kind).goal) }
+}
+
+/// The whole widget read as one sentence.
+private func spokenSummary(_ rings: ActivityRingsSnapshot?) -> Text {
+    guard let rings else { return Text("Open Atlas to show your Activity rings") }
+    let move = rings.moveUnit == .kilocalories
+        ? Text("Move \(rings.value(.move)) of \(rings.goal(.move)) calories")
+        : Text("Move \(rings.value(.move)) of \(rings.goal(.move)) minutes")
+    let exercise = Text("Exercise \(rings.value(.exercise)) of \(rings.goal(.exercise)) minutes")
+    let stand = Text("Stand \(rings.value(.stand)) of \(rings.goal(.stand)) hours")
+    return Text("\(move), \(exercise), \(stand)")
+}
+
+private struct OpenAtlasPrompt: View {
+    var body: some View {
+        Text("Open Atlas to show your rings")
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+    }
+}
+
+// MARK: - Home Screen
+
+/// The rings as large as the widget allows, each figure under them in
+/// its ring's colour.
+struct SmallActivityRingsView: View {
+    let entry: ActivityRingsEntry
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ActivityRingStack(entry: entry)
+                .frame(maxWidth: .infinity)
+                .layoutPriority(-1)
+            if let rings = entry.rings {
+                HStack(spacing: 2) {
+                    ForEach(ActivityRingKind.allCases, id: \.self) { kind in
+                        VStack(spacing: 0) {
+                            Text(verbatim: rings.value(kind).formatted())
+                                .font(.system(.callout, design: .rounded, weight: .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(kind.tint)
+                                .widgetAccentable()
+                            unitLabel(kind, moveUnit: rings.moveUnit)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(.secondary)
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            } else {
+                OpenAtlasPrompt()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary(entry.rings))
+        .widgetBackdrop(WidgetPalette.move)
+    }
+}
+
+/// Rings on the left; on the right one row per ring: its name, the
+/// figure in the ring's colour and the goal after it.
+struct MediumActivityRingsView: View {
+    let entry: ActivityRingsEntry
+
+    var body: some View {
+        HStack(spacing: 18) {
+            ActivityRingStack(entry: entry)
+                .frame(maxHeight: .infinity)
+            if let rings = entry.rings {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(ActivityRingKind.allCases, id: \.self) { kind in
+                        if kind != .move { Spacer(minLength: 2) }
+                        RingRow(kind: kind, rings: rings)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                OpenAtlasPrompt()
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary(entry.rings))
+        .widgetBackdrop(WidgetPalette.move)
+    }
+}
+
+private struct RingRow: View {
+    let kind: ActivityRingKind
+    let rings: ActivityRingsSnapshot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Label {
+                Text(kind.title)
+            } icon: {
+                Image(systemName: kind.glyph)
+                    .foregroundStyle(kind.tint)
+                    .widgetAccentable()
+            }
+            .labelStyle(.titleAndIcon)
+            .font(.caption2.weight(.semibold))
+            .textCase(.uppercase)
+            .tracking(0.5)
+            .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(verbatim: rings.value(kind).formatted())
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(kind.tint)
+                    .widgetAccentable()
+                goalSuffix(kind, goal: rings.goal(kind), moveUnit: rings.moveUnit)
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+// MARK: - Lock Screen
+
+struct CircularActivityRingsView: View {
+    let entry: ActivityRingsEntry
+
+    var body: some View {
+        ActivityRingStack(entry: entry, strokeRatio: 0.125, gapRatio: 0.025)
+            .padding(2)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenSummary(entry.rings))
+            .accessoryBackdrop()
+    }
+}
+
+struct RectangularActivityRingsView: View {
+    let entry: ActivityRingsEntry
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ActivityRingStack(entry: entry, strokeRatio: 0.125, gapRatio: 0.025)
+            if let rings = entry.rings {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(ActivityRingKind.allCases, id: \.self) { kind in
+                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                            Image(systemName: kind.glyph)
+                                .font(.caption2.weight(.bold))
+                                .frame(width: 12)
+                            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                                Text(verbatim: rings.value(kind).formatted())
+                                    .font(.headline)
+                                goalSuffix(kind, goal: rings.goal(kind), moveUnit: rings.moveUnit)
+                                    .font(.caption)
+                            }
+                        }
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    }
+                }
+            } else {
+                Text("Open Atlas to show your rings")
+                    .font(.caption)
+                    .lineLimit(3)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary(entry.rings))
+        .accessoryBackdrop()
+    }
+}
+
+struct InlineActivityRingsView: View {
+    let entry: ActivityRingsEntry
+
+    var body: some View {
+        Group {
+            if let rings = entry.rings {
+                rings.moveUnit == .kilocalories
+                    ? Text("\(rings.value(.move)) kcal · \(rings.value(.exercise)) min · \(rings.value(.stand)) h")
+                    : Text("\(rings.value(.move)) min · \(rings.value(.exercise)) min · \(rings.value(.stand)) h")
+            } else {
+                Text("Activity rings")
+            }
+        }
+        .accessibilityLabel(spokenSummary(entry.rings))
+        .accessoryBackdrop()
+    }
+}
+
+// MARK: - Widget
+
+struct ActivityRingsWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ActivityRingsEntry
+
+    var body: some View {
+        switch family {
+        case .systemMedium: MediumActivityRingsView(entry: entry)
+        case .accessoryCircular: CircularActivityRingsView(entry: entry)
+        case .accessoryRectangular: RectangularActivityRingsView(entry: entry)
+        case .accessoryInline: InlineActivityRingsView(entry: entry)
+        default: SmallActivityRingsView(entry: entry)
+        }
+    }
+}
+
+struct ActivityRingsWidget: Widget {
+    let kind = ActivityRingsSnapshot.widgetKind
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: ActivityRingsTimelineProvider()) { entry in
+            ActivityRingsWidgetView(entry: entry)
+                .redacted(reason: entry.isUnavailable ? .placeholder : [])
+                .widgetURL(WidgetDeepLink.biology)
+        }
+        .configurationDisplayName("Activity rings")
+        .description("Move, Exercise and Stand from your Apple Watch.")
+        .supportedFamilies([
+            .systemSmall,
+            .systemMedium,
+            .accessoryCircular,
+            .accessoryRectangular,
+            .accessoryInline,
+        ])
+    }
+}

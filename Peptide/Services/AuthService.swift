@@ -369,6 +369,7 @@ final class AuthService {
         FastingLiveActivityService.shared.endAll()
         FastingWidgetPublisher.shared.clear()
         NowWidgetPublisher.shared.clear()
+        ActivityRingsPublisher.shared.clear()
         // After an erase the next meal scan or research question has to
         // ask again before anything reaches the AI proxy.
         AIDataConsent.revoke()

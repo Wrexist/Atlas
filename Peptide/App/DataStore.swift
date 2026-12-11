@@ -4000,7 +4000,12 @@ final class DataStore {
         // user has. A no-op within the same day (`isRedundant`).
         updateWidgetData()
         refreshHealthIfDue()
-        if profile.healthConnected { HealthKitService.shared.startObservingSampleChanges() }
+        if profile.healthConnected {
+            HealthKitService.shared.startObservingSampleChanges()
+            // Covers Health connected after this launch; idempotent.
+            ActivityRingsPublisher.shared.startBackgroundUpdates()
+            Task { await ActivityRingsPublisher.shared.refresh() }
+        }
         turnOffDeniedHealthWrites()
         // The unlock notification isn't delivered to a suspended app.
         retryUnreadableCustomPeptides()

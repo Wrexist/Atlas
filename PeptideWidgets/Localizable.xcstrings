@@ -91,6 +91,16 @@
         }
       }
     },
+    "%@, %@, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, %@"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "sv": {
@@ -181,6 +191,26 @@
         }
       }
     },
+    "%lld kcal · %lld min · %lld h": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal · %lld min · %lld tim"
+          }
+        }
+      }
+    },
+    "%lld min · %lld min · %lld h": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min · %lld min · %lld tim"
+          }
+        }
+      }
+    },
     "%lld of %lld calories": {
       "localizations": {
         "sv": {
@@ -263,12 +293,52 @@
         }
       }
     },
+    "/%lld h": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/%lld tim"
+          }
+        }
+      }
+    },
+    "/%lld kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/%lld kcal"
+          }
+        }
+      }
+    },
+    "/%lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/%lld min"
+          }
+        }
+      }
+    },
     "Action": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Åtgärd"
+          }
+        }
+      }
+    },
+    "Activity rings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivitetsringar"
           }
         }
       }
@@ -423,6 +493,26 @@
         }
       }
     },
+    "Exercise": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning"
+          }
+        }
+      }
+    },
+    "Exercise %lld of %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning %lld av %lld minuter"
+          }
+        }
+      }
+    },
     "Fast ID": {
       "localizations": {
         "sv": {
@@ -529,6 +619,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Målet nått · fortsätt eller avsluta fastan"
+          }
+        }
+      }
+    },
+    "h": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tim"
           }
         }
       }
@@ -753,6 +853,56 @@
         }
       }
     },
+    "min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "min"
+          }
+        }
+      }
+    },
+    "Move": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörelse"
+          }
+        }
+      }
+    },
+    "Move %lld of %lld calories": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörelse %lld av %lld kalorier"
+          }
+        }
+      }
+    },
+    "Move %lld of %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörelse %lld av %lld minuter"
+          }
+        }
+      }
+    },
+    "Move, Exercise and Stand from your Apple Watch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörelse, Träning och Stå från din Apple Watch."
+          }
+        }
+      }
+    },
     "Next": {
       "localizations": {
         "sv": {
@@ -869,6 +1019,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppna Atlas för att planera dagen"
+          }
+        }
+      }
+    },
+    "Open Atlas to show your Activity rings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas för att visa dina aktivitetsringar"
+          }
+        }
+      }
+    },
+    "Open Atlas to show your rings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Atlas för att visa dina ringar"
           }
         }
       }
@@ -1049,6 +1219,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoppa över vila"
+          }
+        }
+      }
+    },
+    "Stand": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stå"
+          }
+        }
+      }
+    },
+    "Stand %lld of %lld hours": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stå %lld av %lld timmar"
           }
         }
       }

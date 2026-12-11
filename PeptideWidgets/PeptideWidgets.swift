@@ -3,14 +3,16 @@ import SwiftUI
 
 // MARK: - Widget Bundle
 
-/// Gallery order: the Now line leads, then training and nutrition; the
-/// protocol widgets follow for the people who track one.
+/// Gallery order: the Now line leads, then training, nutrition and the
+/// Apple Watch rings; the protocol widgets follow for the people who
+/// track one.
 @main
 struct PeptideWidgetBundle: WidgetBundle {
     var body: some Widget {
         NowWidget()
         TrainingWidget()
         NutritionWidget()
+        ActivityRingsWidget()
         FastingWidget()
         NextDoseWidget()
         ComplianceWidget()

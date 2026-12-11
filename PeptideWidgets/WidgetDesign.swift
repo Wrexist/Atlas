@@ -13,6 +13,7 @@ enum WidgetDeepLink {
     static let today = URL(string: "peptidex://today")
     static let meals = URL(string: "peptidex://meals")
     static let train = URL(string: "peptidex://train")
+    static let biology = URL(string: "peptidex://biology")
 }
 
 // MARK: - Palette
@@ -54,6 +55,13 @@ enum WidgetPalette {
     static let lunch = dynamic(light: 0x7F6110, dark: 0xFAC733)
     static let dinner = dynamic(light: 0x5A5FCF, dark: 0x7A80EB)
     static let snack = dynamic(light: 0x2A7A47, dark: 0x5CC78C)
+
+    /// The Apple Watch Activity ring colours, so the rings read as the
+    /// Watch's at a glance. Deepened in light mode: the dark-mode green
+    /// and cyan vanish on white.
+    static let move = dynamic(light: 0xE2104C, dark: 0xFA114F)
+    static let exercise = dynamic(light: 0x3F8F12, dark: 0x9CF02E)
+    static let stand = dynamic(light: 0x068FA3, dark: 0x1EEAEF)
 
     /// Track behind a ring or bar fill.
     static let track = Color.primary.opacity(0.10)

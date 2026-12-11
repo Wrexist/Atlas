@@ -324,6 +324,10 @@ enum DeepLinkRouter {
             // Habit reminders → the Habits tab, where the habit is ticked.
             appState.dismissModalsForRouting()
             appState.selectedTab = .habits
+        case "biology":
+            // Activity rings widget → Biology, where Movement lives.
+            appState.dismissModalsForRouting()
+            appState.selectedTab = .biology
         case "quick":
             // Widget buttons → `peptidex://quick/<QuickAction>`.
             guard let action = QuickAction(rawValue: url.lastPathComponent) else { return false }
