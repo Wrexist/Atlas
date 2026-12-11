@@ -2805,6 +2805,7 @@ final class DataStore {
             HealthSyncSettings.setConnected(false)
             profile.healthConnected = false
             save()
+            ActivityRingsPublisher.shared.stop()
             await refreshWatchVitals()
             return true
         }
@@ -2817,6 +2818,8 @@ final class DataStore {
         profile.healthConnected = true
         save()
         HealthKitService.shared.startObservingSampleChanges()
+        ActivityRingsPublisher.shared.startBackgroundUpdates()
+        await ActivityRingsPublisher.shared.refresh()
         await refreshWatchVitals()
         return true
     }

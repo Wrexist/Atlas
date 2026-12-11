@@ -1036,6 +1036,22 @@ final class HealthKitService {
         }
     }
 
+    /// Undoes `observeActivityInBackground`: Health disconnected or the
+    /// data erased, so nothing should wake Atlas for the rings any more.
+    func stopObservingActivity() {
+        // Disabled even with no observer in this process: delivery
+        // enabled by an earlier launch outlives it.
+        if let activityObserver {
+            store.stop(activityObserver)
+            self.activityObserver = nil
+        }
+        store.disableBackgroundDelivery(for: HKQuantityType(.activeEnergyBurned)) { _, error in
+            if let error {
+                AppLog.healthKit.error("activity background delivery not disabled: \(error.localizedDescription, privacy: .private)")
+            }
+        }
+    }
+
     /// Built outside the main actor: HealthKit calls the handler on its
     /// own queue. The completion handler runs only after `onChange`, so
     /// iOS keeps the app awake until the widget has its new rings.

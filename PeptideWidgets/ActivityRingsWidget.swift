@@ -221,12 +221,15 @@ struct ActivityRingStack: View {
 
 // MARK: - Figures
 
-/// "/600 kcal", "/30 min", "/12 h": the goal after the figure.
+/// "/600 kcal", "/30 min", "/12 h": the goal after the figure, grouped
+/// like the figure. Just the unit when Health has no goal for the ring.
 private func goalSuffix(_ kind: ActivityRingKind, goal: Int, moveUnit: ActivityRingsSnapshot.MoveUnit) -> Text {
-    switch kind {
-    case .move where moveUnit == .kilocalories: Text("/\(goal) kcal")
-    case .move, .exercise: Text("/\(goal) min")
-    case .stand: Text("/\(goal) h")
+    guard goal > 0 else { return unitLabel(kind, moveUnit: moveUnit) }
+    let figure = goal.formatted()
+    return switch kind {
+    case .move where moveUnit == .kilocalories: Text("/\(figure) kcal")
+    case .move, .exercise: Text("/\(figure) min")
+    case .stand: Text("/\(figure) h")
     }
 }
 
@@ -246,7 +249,7 @@ private extension ActivityRingsSnapshot {
 
 /// The whole widget read as one sentence.
 private func spokenSummary(_ rings: ActivityRingsSnapshot?) -> Text {
-    guard let rings else { return Text("Open Atlas to show your Activity rings") }
+    guard let rings else { return Text("Connect Health in Atlas to show your Activity rings") }
     let move = rings.moveUnit == .kilocalories
         ? Text("Move \(rings.value(.move)) of \(rings.goal(.move)) calories")
         : Text("Move \(rings.value(.move)) of \(rings.goal(.move)) minutes")
@@ -255,9 +258,9 @@ private func spokenSummary(_ rings: ActivityRingsSnapshot?) -> Text {
     return Text("\(move), \(exercise), \(stand)")
 }
 
-private struct OpenAtlasPrompt: View {
+private struct ConnectHealthPrompt: View {
     var body: some View {
-        Text("Open Atlas to show your rings")
+        Text("Connect Health in Atlas to show your rings")
             .font(.caption2.weight(.medium))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
@@ -282,7 +285,8 @@ struct SmallActivityRingsView: View {
                 HStack(spacing: 2) {
                     ForEach(ActivityRingKind.allCases, id: \.self) { kind in
                         VStack(spacing: 0) {
-                            Text(verbatim: rings.value(kind).formatted())
+                            // Ungrouped: "1385" fits a third of the widget, "1 385" doesn't.
+                            Text(verbatim: rings.value(kind).formatted(.number.grouping(.never)))
                                 .font(.system(.callout, design: .rounded, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(kind.tint)
@@ -296,8 +300,9 @@ struct SmallActivityRingsView: View {
                         .frame(maxWidth: .infinity)
                     }
                 }
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
             } else {
-                OpenAtlasPrompt()
+                ConnectHealthPrompt()
             }
         }
         .accessibilityElement(children: .ignore)
@@ -323,8 +328,12 @@ struct MediumActivityRingsView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Three two-line rows fill the 126pt height at Large; any
+                // larger and they'd run past the margins, since the
+                // widget doesn't grow.
+                .dynamicTypeSize(...DynamicTypeSize.large)
             } else {
-                OpenAtlasPrompt()
+                ConnectHealthPrompt()
                     .frame(maxWidth: .infinity)
             }
         }
@@ -396,11 +405,15 @@ struct RectangularActivityRingsView: View {
                             Image(systemName: kind.glyph)
                                 .font(.caption2.weight(.bold))
                                 .frame(width: 12)
+                            // No unit: the glyph says which ring, and
+                            // "1 385/600 kcal" doesn't fit beside the rings.
                             HStack(alignment: .firstTextBaseline, spacing: 1) {
                                 Text(verbatim: rings.value(kind).formatted())
                                     .font(.headline)
-                                goalSuffix(kind, goal: rings.goal(kind), moveUnit: rings.moveUnit)
-                                    .font(.caption)
+                                if rings.goal(kind) > 0 {
+                                    Text(verbatim: "/\(rings.goal(kind).formatted())")
+                                        .font(.caption)
+                                }
                             }
                         }
                         .monospacedDigit()
@@ -409,7 +422,7 @@ struct RectangularActivityRingsView: View {
                     }
                 }
             } else {
-                Text("Open Atlas to show your rings")
+                Text("Connect Health in Atlas to show your rings")
                     .font(.caption)
                     .lineLimit(3)
             }

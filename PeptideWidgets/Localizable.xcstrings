@@ -293,32 +293,32 @@
         }
       }
     },
-    "/%lld h": {
+    "/%@ h": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "/%lld tim"
+            "value": "/%@ tim"
           }
         }
       }
     },
-    "/%lld kcal": {
+    "/%@ kcal": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "/%lld kcal"
+            "value": "/%@ kcal"
           }
         }
       }
     },
-    "/%lld min": {
+    "/%@ min": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "/%lld min"
+            "value": "/%@ min"
           }
         }
       }
@@ -429,6 +429,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slutför set"
+          }
+        }
+      }
+    },
+    "Connect Health in Atlas to show your Activity rings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppla Hälsa i Atlas för att visa dina aktivitetsringar"
+          }
+        }
+      }
+    },
+    "Connect Health in Atlas to show your rings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppla Hälsa i Atlas för att visa dina ringar"
           }
         }
       }
@@ -1019,26 +1039,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppna Atlas för att planera dagen"
-          }
-        }
-      }
-    },
-    "Open Atlas to show your Activity rings": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna Atlas för att visa dina aktivitetsringar"
-          }
-        }
-      }
-    },
-    "Open Atlas to show your rings": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna Atlas för att visa dina ringar"
           }
         }
       }
