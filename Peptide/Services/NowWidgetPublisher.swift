@@ -26,11 +26,16 @@ final class NowWidgetPublisher {
     /// or none: a dose ticked on the Watch or a meal logged from a
     /// notification must not leave the lock screen asking for it.
     /// Nothing before onboarding is done, when Today doesn't exist yet.
-    func refresh(from dataStore: DataStore, now: Date = Date()) {
+    /// Returns the input it planned from, so the other widgets' payloads
+    /// read the same times without reading the stores again.
+    @discardableResult
+    func refresh(from dataStore: DataStore, now: Date = Date()) -> NowActionEngine.Input? {
         pendingRefresh?.cancel()
         pendingRefresh = nil
-        guard UserDefaults.standard.bool(forKey: Self.onboardingKey) else { return }
-        publish(NowInputReader.todayInput(dataStore: dataStore, now: now), now: now)
+        guard UserDefaults.standard.bool(forKey: Self.onboardingKey) else { return nil }
+        let input = NowInputReader.todayInput(dataStore: dataStore, now: now)
+        publish(input, now: now)
+        return input
     }
 
     /// `refresh` once changes stop arriving, for sources that can change

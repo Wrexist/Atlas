@@ -13,6 +13,14 @@ struct NowEntry: TimelineEntry {
     /// redacted rather than claim there's no plan.
     var isUnavailable = false
 
+    /// Up the Smart Stack while the item has just come due.
+    var relevance: TimelineEntryRelevance? {
+        guard !isUnavailable, let item else { return nil }
+        return WidgetRelevanceEngine
+            .now(isDue: item.isDue, isDone: item.isDone, startsAt: item.startsAt, at: date)
+            .timelineRelevance
+    }
+
     static var placeholder: NowEntry {
         NowEntry(date: .now, item: NowWidgetSnapshot.Item(
             startsAt: .now,

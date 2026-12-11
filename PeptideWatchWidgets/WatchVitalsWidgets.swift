@@ -11,6 +11,12 @@ struct WatchVitalsEntry: TimelineEntry {
     let vitals: WatchVitalsSnapshot?
     var healthConnected = false
 
+    /// Up the Smart Stack in the hours after waking, when last night's
+    /// sleep and the day's recovery are what the wrist is raised for.
+    var relevance: TimelineEntryRelevance? {
+        WidgetRelevanceEngine.morning(sleepEnd: vitals?.sleep?.end, at: date).timelineRelevance
+    }
+
     static let placeholder = WatchVitalsEntry(
         date: .now,
         vitals: WatchVitalsSnapshot(
