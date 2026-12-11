@@ -1003,7 +1003,13 @@ final class ScreenshotTests: XCTestCase {
     private func captureCard(_ identifier: String, named name: String) {
         let card = app.descendants(matching: .any)[identifier].firstMatch
         guard findByScrolling(card) else { return }
-        drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+        let window = app.windows.firstMatch.frame
+        // A card taller than most of the screen goes to the top instead,
+        // under the navigation bar, so its head isn't cut off.
+        let target = card.frame.height > window.height * 0.6
+            ? window.minY + window.height * 0.15 + card.frame.height / 2
+            : window.midY
+        drag(by: target - card.frame.midY)
         Thread.sleep(forTimeInterval: 1.5)
         capture(named: "\(name)-screen")
         attach(card.screenshot(), named: "\(name)-card")

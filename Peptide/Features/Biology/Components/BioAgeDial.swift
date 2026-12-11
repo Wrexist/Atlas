@@ -4,7 +4,7 @@ import SwiftUI
 /// largest possible drift (`BiologicalAgeEngine.maxDriftYears`), with a
 /// bound label at each end and a marker at the user's estimated bio age.
 ///
-/// Two strokes, not one. The full sweep is a grooved track — the scale
+/// Two strokes, not one. The full sweep is a quiet track — the scale
 /// the number is read against. On top of it, from the younger bound up to
 /// the user's value, sits the accent arc: a progress stroke, the one place
 /// the craft rules sanction a gradient, because the fade *is* the reading.
@@ -100,8 +100,10 @@ struct BioAgeDial: View {
     private var track: some View {
         Circle()
             .trim(from: trimStart, to: trimEnd)
+            // The dial sits on the page, not a card: a black groove vanished
+            // there, so the track is the quiet ink the week bars use.
             .stroke(
-                AppColor.ringGroove,
+                AppColor.textTertiary.opacity(0.35),
                 style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
             )
             .rotationEffect(.degrees(Self.arcRotation))
