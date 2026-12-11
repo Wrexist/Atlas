@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Today's lit summary card: one ring for how far the whole day has come,
-/// and a bar per health goal (calories, steps, water, habits) beside it. Accent fill
-/// with a slow-moving light, a tinted lift, and a few degrees of tilt as
-/// the phone moves or the card scrolls away, so the first thing on Today
-/// is an object with weight rather than another flat list.
+/// Today's summary card: one ring for how far the whole day has come, and a
+/// bar per health goal (calories, steps, water, habits) beside it. It speaks
+/// the At a glance language (glass with a lit rim, a glowing ring with its
+/// glyph over a counting number, bars in each goal's own colour) and tilts a
+/// few degrees as the phone moves or the card scrolls away.
 struct TodayHeroCard: View {
     struct Part: Identifiable, Equatable {
         enum Kind: String { case calories, steps, water, habits }
@@ -77,18 +77,17 @@ struct TodayHeroCard: View {
         parts.isEmpty ? 0 : parts.reduce(0) { $0 + $1.fraction } / Double(parts.count)
     }
 
-    /// Ambient light and tilt run only while the card is on screen, and
-    /// never for reduce motion or screenshot captures, which need still
-    /// frames.
+    /// Tilt runs only while the card is on screen, and never for reduce
+    /// motion or screenshot captures, which need still frames.
     private var isLive: Bool {
         isOnScreen && isShown && !reduceMotion && !ScreenshotMode.shared.isEnabled
     }
 
     var body: some View {
         content
-            .padding(Spacing.xl)
+            .padding(Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background { TodayHeroSurface(isLive: isLive) }
+            .glanceSurface()
             .heroTilt(isLive: isLive)
             .onScrollVisibilityChange { isOnScreen = $0 }
             .onAppear {
@@ -99,6 +98,7 @@ struct TodayHeroCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Daily goals"))
             .accessibilityValue(accessibilityValue)
+            .accessibilityIdentifier("today-hero")
     }
 
     @ViewBuilder
@@ -125,18 +125,17 @@ struct TodayHeroCard: View {
             .font(AppFont.eyebrow)
             .textCase(.uppercase)
             .tracking(0.8)
-            .foregroundStyle(AppColor.onAccent.opacity(0.78))
+            .foregroundStyle(AppColor.textSecondary)
     }
 
     private var ring: some View {
-        TodayHeroRing(progress: drawn ? progress : 0)
-            .frame(width: ringSize, height: ringSize)
+        TodayHeroRing(progress: progress, diameter: ringSize)
     }
 
     private var bars: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            ForEach(parts) { part in
-                TodayHeroBar(part: part, drawn: drawn)
+            ForEach(Array(parts.enumerated()), id: \.element.id) { offset, part in
+                TodayHeroBar(part: part, drawn: drawn, order: offset)
             }
         }
         .frame(maxWidth: .infinity)
@@ -164,157 +163,123 @@ private extension TodayHeroCard.Part {
 
     var symbol: String {
         switch kind {
-        case .calories: "flame"
+        case .calories: "flame.fill"
         case .steps: "figure.walk"
-        case .water: "drop"
-        case .habits: "checkmark.seal"
+        case .water: "drop.fill"
+        case .habits: "checkmark.seal.fill"
         }
     }
-}
 
-// MARK: - Surface
-
-/// The card's body: one key light from the top left falling off to a
-/// shaded bottom right, drifting slowly, a gloss over the top half, a lit rim, and
-/// a tinted drop under it all.
-private struct TodayHeroSurface: View {
-    let isLive: Bool
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    /// Seconds for one full drift of the light.
-    private static let driftPeriod: TimeInterval = 18
-    private static let radius: CGFloat = Spacing.sheetCornerRadius
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !isLive)) { timeline in
-            let phase = isLive
-                ? timeline.date.timeIntervalSinceReferenceDate / Self.driftPeriod * 2 * .pi
-                : 0
-            mesh(phase: phase)
+    /// Each goal's own data colour, the same one it wears on Meals.
+    var tint: Color {
+        switch kind {
+        case .calories: AppColor.macroCalories
+        case .steps: AppColor.ringRecoveryStart
+        case .water: AppColor.macroWater
+        case .habits: AppColor.accentPrimary
         }
-        .clipShape(shape)
-        .overlay {
-            shape.fill(
-                LinearGradient(
-                    colors: [AppColor.onAccent.opacity(0.14), AppColor.onAccent.opacity(0)],
-                    startPoint: .top,
-                    endPoint: .center
-                )
-            )
-        }
-        .overlay {
-            shape.strokeBorder(
-                LinearGradient(
-                    colors: [AppColor.onAccent.opacity(0.36), AppColor.onAccent.opacity(0.04)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-        }
-        .appShadow(AppShadow.paperContact)
-        .appShadow(AppShadow.heroLift)
-    }
-
-    /// Interior points orbit a few percent around their rest spots; the
-    /// corners stay pinned so the card's edge never shows a seam.
-    private func mesh(phase: Double) -> MeshGradient {
-        let drift = Float(0.06)
-        let s = Float(sin(phase))
-        let c = Float(cos(phase * 0.8))
-        // Light mode keeps the falloff shallow: a near-black corner on a
-        // cream page outweighs everything else on screen.
-        let light = colorScheme == .light
-        let deep = AppColor.accentFill.mix(with: AppColor.accentDeep, by: light ? 0.2 : 1)
-        let fill = AppColor.accentFill
-        let sheen = AppColor.accentFill.mix(with: AppColor.accentSheen, by: light ? 0.6 : 0.8)
-        return MeshGradient(
-            width: 3,
-            height: 3,
-            points: [
-                [0, 0], [0.5 + drift * s, 0], [1, 0],
-                [0, 0.5 + drift * c], [0.5 + drift * c, 0.5 + drift * s], [1, 0.5 - drift * s],
-                [0, 1], [0.5 - drift * c, 1], [1, 1],
-            ],
-            colors: [
-                sheen, sheen, fill,
-                sheen, fill, fill,
-                fill, fill, deep,
-            ]
-        )
     }
 }
 
 // MARK: - Ring
 
-/// The day's ring, drawn on the accent: a recessed track and a bright
-/// arc that casts a small shadow onto it.
+/// The day's ring in the glance language: a glowing accent arc that fills
+/// as the card lands, a target glyph over the percent, and the percent
+/// counting up with the arc.
 private struct TodayHeroRing: View {
     let progress: Double
+    let diameter: CGFloat
 
-    private static let stroke: CGFloat = 12
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private static let strokeRatio: CGFloat = 10 / 96
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(AppColor.onAccent.opacity(0.25), lineWidth: Self.stroke)
-            Circle()
-                .trim(from: 0, to: max(progress, 0.001))
-                .stroke(AppColor.onAccent, style: StrokeStyle(lineWidth: Self.stroke, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .appShadow(AppShadow.ringLap)
-            Text(progress, format: .percent.precision(.fractionLength(0)))
-                .font(AppFont.scaled(24, weight: .semibold, relativeTo: .title3))
-                .monospacedDigit()
-                .foregroundStyle(AppColor.onAccent)
-                .contentTransition(.numericText())
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .padding(.horizontal, Self.stroke + Spacing.xs)
+        MetricRing(
+            progress: progress,
+            diameter: diameter,
+            strokeWidth: diameter * Self.strokeRatio,
+            gradient: [AppColor.accentLight, AppColor.accentPrimary],
+            appearAnimated: true,
+            celebrateAtCompletion: true,
+            raised: true,
+            glows: true
+        ) {
+            VStack(spacing: Spacing.xxs) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: "target")
+                        .font(AppFont.scaled(16, weight: .semibold))
+                        .foregroundStyle(progress > 0 ? AppColor.accentPrimary : AppColor.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                CountUpNumber(value: Int((progress * 100).rounded())) { Text("\($0)%") }
+                    .font(AppFont.scaled(24, weight: .semibold, relativeTo: .title3))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textPrimary)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, diameter * Self.strokeRatio + Spacing.xs)
         }
-        .appAnimation(AppAnimation.springSmooth, value: progress)
+        .tiltParallax(depth: 3)
     }
 }
 
 // MARK: - Bar
 
+/// One goal: its glyph and name in the goal's colour, the figure, and a
+/// bar that grows in on its own beat after the ring.
 private struct TodayHeroBar: View {
     let part: TodayHeroCard.Part
     let drawn: Bool
+    let order: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let barHeight: CGFloat = 6
+
+    private var fill: Color {
+        part.isOverTarget ? AppColor.warning : part.tint
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: part.symbol)
                     .font(AppFont.chipText)
+                    .foregroundStyle(part.fraction > 0 ? part.tint : AppColor.textSecondary)
                     .accessibilityHidden(true)
                 Text(part.title)
                     .font(AppFont.chipText)
+                    .foregroundStyle(AppColor.textPrimary)
                 Spacer(minLength: Spacing.xs)
                 if part.isOverTarget {
                     Image(systemName: "exclamationmark.circle.fill")
                         .font(AppFont.chipText)
+                        .foregroundStyle(AppColor.warning)
                         .accessibilityHidden(true)
                 }
                 Text(verbatim: part.value)
                     .font(AppFont.chipText)
+                    .foregroundStyle(AppColor.textSecondary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            .foregroundStyle(AppColor.onAccent)
             Capsule()
-                .fill(AppColor.onAccent.opacity(0.25))
-                .frame(height: 6)
+                .fill(part.tint.opacity(0.14))
+                .frame(height: Self.barHeight)
                 .overlay(alignment: .leading) {
                     GeometryReader { geo in
                         Capsule()
-                            .fill(part.isOverTarget ? AppColor.warning : AppColor.onAccent)
-                            .frame(width: max(6, geo.size.width * (drawn ? part.fraction : 0)))
+                            .fill(fill)
+                            .frame(width: max(Self.barHeight, geo.size.width * (drawn ? part.fraction : 0)))
                             .opacity(part.fraction > 0 && drawn ? 1 : 0)
                     }
                 }
+                .animation(
+                    AppAnimation.motionAware(AppAnimation.staggered(index: order + 1), reduceMotion: reduceMotion),
+                    value: drawn
+                )
         }
         .appAnimation(AppAnimation.springSmooth, value: part.fraction)
     }

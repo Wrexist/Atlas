@@ -28,25 +28,7 @@ struct AtlasScoreCard: View {
         let momentum = dataStore.momentumSnapshot(on: day)
 
         return HStack(spacing: Spacing.lg) {
-            MetricRing(
-                progress: momentum.progressInLevel,
-                diameter: 72,
-                strokeWidth: 8,
-                gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
-                appearAnimated: true,
-                raised: true
-            ) {
-                VStack(spacing: 0) {
-                    Text("LV")
-                        .font(AppFont.scaled(11, weight: .semibold))
-                        .foregroundStyle(AppColor.textSecondary)
-                    Text("\(momentum.level)")
-                        .font(AppFont.scaled(26, weight: .medium, relativeTo: .largeTitle))
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textPrimary)
-                        .contentTransition(.numericText())
-                }
-            }
+            AtlasLevelRing(momentum: momentum, diameter: 76, strokeWidth: 8)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.sm) {
@@ -55,10 +37,10 @@ struct AtlasScoreCard: View {
                         .foregroundStyle(AppColor.textPrimary)
                     AtlasTierBadge(tier: momentum.tier)
                 }
-                Text("\(momentum.score) pts")
+                CountUpNumber(value: momentum.score, delay: AtlasLevelRing.countDelay) { Text("\($0) pts") }
                     .font(AppFont.scaled(13, weight: .semibold))
+                    .monospacedDigit()
                     .foregroundStyle(AppColor.textSecondary)
-                    .contentTransition(.numericText())
                 Text(progressLine(momentum))
                     .font(AppFont.caption2)
                     .foregroundStyle(momentum.todayEarned > 0 ? AppColor.accentPrimary : AppColor.textTertiary)
@@ -74,8 +56,9 @@ struct AtlasScoreCard: View {
             }
         }
         .padding(Spacing.cardPadding)
-        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .glanceSurface()
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("atlas-score")
         .accessibilityLabel(String(
             localized: "Atlas Score: level \(momentum.level), \(momentum.tier.name) tier, \(momentum.score) points. \(momentum.pointsToNextLevel) to the next level."
         ))
@@ -87,23 +70,59 @@ struct AtlasScoreCard: View {
     }
 }
 
-/// The Atlas Score tier as a neutral capsule, the one treatment Today and
-/// Profile share, so the ring's accent stays the card's only colour.
+/// The Atlas Score tier as a pill washed with the ring's accent, the one
+/// treatment Today and Profile share. The ring above already carries the
+/// tier's emblem, so the pill is the name alone.
 struct AtlasTierBadge: View {
     let tier: MomentumEngine.Tier
 
     var body: some View {
-        HStack(spacing: Spacing.xxs) {
-            Image(systemName: tier.symbol)
-                .accessibilityHidden(true)
-            Text(tier.name)
+        GlancePill(text: Text(verbatim: tier.name), tint: AppColor.accentPrimary)
+            .fixedSize()
+    }
+}
+
+/// The level ring both Atlas Score cards share, in the At a glance
+/// language: a glowing accent arc, the tier's emblem over the level, and
+/// the level counting up as the arc fills.
+struct AtlasLevelRing: View {
+    let momentum: MomentumEngine.Snapshot
+    let diameter: CGFloat
+    let strokeWidth: CGFloat
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The arc starts a beat after the card lands, and the numbers with it.
+    static let countDelay = AppAnimation.sectionDelay * 2
+
+    var body: some View {
+        MetricRing(
+            progress: momentum.progressInLevel,
+            diameter: diameter,
+            strokeWidth: strokeWidth,
+            gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
+            appearAnimated: true,
+            raised: true,
+            appearDelay: Self.countDelay,
+            glows: true
+        ) {
+            VStack(spacing: Spacing.xxs) {
+                // At accessibility sizes the level needs the whole ring.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: momentum.tier.symbol)
+                        .font(AppFont.scaled(13, weight: .semibold))
+                        .foregroundStyle(AppColor.accentPrimary)
+                        .accessibilityHidden(true)
+                }
+                CountUpNumber(value: momentum.level, delay: Self.countDelay) { Text("\($0)") }
+                    .font(AppFont.scaled(24, weight: .semibold, in: min(dynamicTypeSize, .accessibility1)))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textPrimary)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, strokeWidth)
         }
-        .font(AppFont.badgeSmall)
-        .lineLimit(1)
-        .fixedSize()
-        .foregroundStyle(AppColor.textSecondary)
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, Spacing.xxs)
-        .background(Capsule().fill(AppColor.textTertiary.opacity(0.15)))
+        .tiltParallax(depth: 3)
     }
 }
