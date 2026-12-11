@@ -41,7 +41,7 @@ struct HeroMetricTrio: View {
 
     private var ringDiameter: CGFloat {
         guard rowWidth > 0 else { return Self.maxRingDiameter }
-        return min(Self.maxRingDiameter, (rowWidth - 2 * Spacing.sm) / 3)
+        return min(Self.maxRingDiameter, (rowWidth - 2 * Self.tileSpacing) / 3)
     }
 
     private var ringStrokeWidth: CGFloat {
@@ -95,8 +95,11 @@ struct HeroMetricTrio: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
     }
 
+    /// Wide enough that the three pills read as three tiles, not one bar.
+    private static let tileSpacing = Spacing.md
+
     private var ringRow: some View {
-        HStack(alignment: .top, spacing: Spacing.sm) {
+        HStack(alignment: .top, spacing: Self.tileSpacing) {
             workoutsTile(done: workoutsDone, target: workoutsTarget)
             ForEach(Array(shownRings.enumerated()), id: \.element) { offset, kind in
                 ringTile(kind, value: snapshot.value(for: kind), order: offset + 1)
@@ -274,7 +277,7 @@ struct HeroMetricTrio: View {
         RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
             .strokeBorder(
                 LinearGradient(
-                    colors: [AppColor.cardRim, .clear, AppColor.accentPrimary.opacity(0.4)],
+                    colors: [AppColor.cardRim, .clear, AppColor.accentPrimary.opacity(0.6)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
