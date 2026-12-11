@@ -1,7 +1,7 @@
 import Foundation
 
-/// Whether a learned weigh-in, meal or workout time may replace the time
-/// the user set. A small move is taken without asking; a big one waits
+/// Whether a learned weigh-in, meal, workout or habit time may replace
+/// the time the user set. A small move is taken without asking; a big one waits
 /// for the user to take it on, so a reminder never jumps an hour on its
 /// own. Each answer covers one kind on one day type, so taking a workday
 /// time never also moves the day-off reminder. A time the user turned
@@ -32,10 +32,28 @@ enum LearnedTimeEngine {
         "\(kind.rawValue).\(workday ? "workday" : "dayOff")"
     }
 
+    /// How an answer for one habit on workdays or days off is stored.
+    /// Its own prefix, so it never collides with a `DailyReminderKind`
+    /// key already saved in `acceptedTimes` or `ignoredTimes`.
+    static func key(habit id: UUID, workday: Bool) -> String {
+        "habit.\(id.uuidString).\(workday ? "workday" : "dayOff")"
+    }
+
     static func decision(learned: Int, planned: Int, kind: DailyReminderKind, workday: Bool, schedule: WorkSchedule) -> Decision {
-        let key = key(kind, workday: workday)
+        decision(learned: learned, planned: planned, key: key(kind, workday: workday), schedule: schedule)
+    }
+
+    /// The same rule for any stored `key`; a move of `ask` minutes or
+    /// more asks first.
+    static func decision(
+        learned: Int,
+        planned: Int,
+        key: String,
+        schedule: WorkSchedule,
+        ask: Int = LearnedTimeEngine.askMinutes
+    ) -> Decision {
         if schedule.ignoredTimes.contains(key) { return .keep }
-        if schedule.acceptedTimes.contains(key) || distance(learned, planned) < askMinutes { return .use }
+        if schedule.acceptedTimes.contains(key) || distance(learned, planned) < ask { return .use }
         return .ask
     }
 

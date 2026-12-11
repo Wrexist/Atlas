@@ -4,8 +4,9 @@ import Foundation
 /// `ReminderTriggerEngine`), so they keep coming on days Atlas is not
 /// opened. A habit ticked off before its reminder silences that day
 /// only: meditate at 07:00 and today's 20:00 "Meditate" nudge is
-/// dropped, tomorrow's stays. Re-planned on every foreground, background
-/// and habit change.
+/// dropped, tomorrow's stays. Once learned, a reminder rings a little
+/// before the time the habit is usually done (see `HabitTimeEngine`).
+/// Re-planned on every foreground, background and habit change.
 enum HabitReminderEngine {
     struct Planned: Equatable, Sendable {
         let habit: Habit
@@ -48,24 +49,40 @@ enum HabitReminderEngine {
         }
         var groups: [(owner: Habit, triggers: [ReminderTriggerEngine.Trigger])] = []
         let active = habits.filter { !$0.archived }
-        let placements = ReminderMergeEngine.placements(
-            for: active.compactMap { $0.reminderClock(calendar: calendar).map { $0.hour * 60 + $0.minute } },
-            anchors: anchors
+        // Rings a little before the usual tick on each kind of day once
+        // that is learned; the user's own time until then.
+        let starts: [UUID: HabitTimeEngine.Starts] = Dictionary(
+            active.compactMap { habit in
+                habit.reminderMinute(calendar: calendar).map { planned in
+                    (habit.id, HabitTimeEngine.starts(
+                        for: habit, planned: planned, entries: entries, schedule: work, now: now, calendar: calendar
+                    ))
+                }
+            },
+            uniquingKeysWith: { first, _ in first }
         )
+        // Merged per kind of day: a habit's workday and day-off times
+        // never ring on the same day, so they must not pull each other.
+        let workdayPlacements = ReminderMergeEngine.placements(for: starts.values.map(\.workday), anchors: anchors)
+        let dayOffPlacements = ReminderMergeEngine.placements(for: starts.values.map(\.dayOff), anchors: anchors)
 
-        let work = work?.planning(.reminders)
+        let moves = work?.planning(.reminders)
         for habit in active {
-            guard let clock = habit.reminderClock(calendar: calendar) else { continue }
-            let placed = placements[clock.hour * 60 + clock.minute]?.minute ?? clock.hour * 60 + clock.minute
+            guard let start = starts[habit.id] else { continue }
+            func placed(workday: Bool) -> Int {
+                let minute = start.minute(workday: workday)
+                return (workday ? workdayPlacements : dayOffPlacements)[minute]?.minute ?? minute
+            }
 
             let slots = week
                 .filter { habit.schedule.isDue(on: $0, calendar: calendar) }
                 .compactMap { day -> ReminderTriggerEngine.Slot? in
                     let weekday = calendar.component(.weekday, from: day)
+                    let base = placed(workday: !WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work).isEmpty)
                     // At work a habit waits for the break, or the nearer end.
-                    let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: work)
-                    let tuning = work?.tuning() ?? WorkScheduleEngine.Tuning()
-                    guard let moved = WorkScheduleEngine.minute(for: placed, rule: .breakOrNearest, blocks: blocks, tuning: tuning) else { return nil }
+                    let blocks = WorkScheduleEngine.usualBlocks(weekday: weekday, schedule: moves)
+                    let tuning = moves?.tuning() ?? WorkScheduleEngine.Tuning()
+                    guard let moved = WorkScheduleEngine.minute(for: base, rule: .breakOrNearest, blocks: blocks, tuning: tuning) else { return nil }
                     let resolved = NotificationService.resolvedHabitFireTime(
                         hour: moved / 60, minute: moved % 60, weekday: weekday, avoiding: occupied
                     )
@@ -77,8 +94,9 @@ enum HabitReminderEngine {
                 moved: { next in
                     // A single day that differs from the usual week moves
                     // that day's ring; a usual day keeps the slot's time.
-                    guard let work, work.isEnabled, work.isException(next, calendar: calendar) else { return next }
-                    return WorkScheduleEngine.firing(placed, rule: .breakOrNearest, on: next, schedule: work, calendar: calendar)
+                    guard let moves, moves.isEnabled, moves.isException(next, calendar: calendar) else { return next }
+                    let workday = !WorkScheduleEngine.blocks(on: calendar.startOfDay(for: next), schedule: work, calendar: calendar).isEmpty
+                    return WorkScheduleEngine.firing(placed(workday: workday), rule: .breakOrNearest, on: next, schedule: moves, calendar: calendar)
                 }
             )
             // Held by a pause first, so a held repeat stays one ring; past

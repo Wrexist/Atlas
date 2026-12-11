@@ -2887,7 +2887,12 @@ final class DataStore {
 
     func updateHabit(_ habit: Habit) {
         guard let idx = profile.habits.firstIndex(where: { $0.id == habit.id }) else { return }
-        let oldTarget = profile.habits[idx].targetValue
+        let old = profile.habits[idx]
+        let oldTarget = old.targetValue
+        var habit = habit
+        // A time picked by hand wins until the user has done the habit
+        // a few days since; an edit that keeps the time keeps the stamp.
+        habit.reminderSetAt = habit.reminderMinute() == old.reminderMinute() ? old.reminderSetAt : Date()
         profile.habits[idx] = habit
         if oldTarget != habit.targetValue {
             profile.habitEntries = HabitsService.restampingTargets(
