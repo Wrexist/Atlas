@@ -203,10 +203,13 @@ struct HeroMetricTrio: View {
                             .foregroundStyle(tint ?? AppColor.textSecondary)
                             .accessibilityHidden(true)
                     }
+                    // The ring is a fixed size, so past this the number
+                    // would only shrink back down or clip to "78…".
                     number()
                         .font(AppFont.scaled(20, weight: .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
             }
             .tiltParallax(depth: Self.parallaxDepth)
@@ -223,9 +226,12 @@ struct HeroMetricTrio: View {
             .font(AppFont.scaled(13, weight: .semibold))
             .foregroundStyle(AppColor.textPrimary)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.6)
+            // A third of the card's width holds "Träningsdagar" whole up
+            // to here; larger, it would clip to "Tränin…".
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.xs)
+            .padding(.vertical, Spacing.xs + Spacing.xxs)
             .background {
                 Capsule(style: .continuous)
                     .fill(wash.opacity(Self.pillWashOpacity))
