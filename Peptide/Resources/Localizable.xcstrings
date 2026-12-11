@@ -65002,6 +65002,38 @@
           }
         }
       }
+    },
+    "Same as last week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as last week"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma som förra veckan"
+          }
+        }
+      }
+    },
+    "Last week's dishes planned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last week's dishes planned"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckans rätter planerade"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
