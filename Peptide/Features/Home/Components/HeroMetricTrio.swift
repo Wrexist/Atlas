@@ -180,7 +180,7 @@ struct HeroMetricTrio: View {
         label: LocalizedStringKey,
         delay: Double,
         celebrates: Bool,
-        @ViewBuilder number: () -> Number
+        @ViewBuilder number: @escaping () -> Number
     ) -> some View {
         VStack(spacing: Spacing.sm) {
             MetricRing(
