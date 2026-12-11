@@ -46,15 +46,18 @@ enum DailyReminderScheduler {
 
     private static func replacePending(dataStore: DataStore) async {
         let center = UNUserNotificationCenter.current()
+        let calendar = Calendar.current
+        // Withdraw finished put-offs first, so the budget below never counts
+        // a slot that was just freed.
+        let withdrawn = await withdrawFinishedPutOffs(dataStore: dataStore, calendar: calendar)
         let pending = await center.pendingNotificationRequests().map(\.identifier)
+            .filter { !withdrawn.contains($0) }
         let stale = pending.filter { $0.hasPrefix(NotificationService.dailyIDPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: stale)
         let others = pending.filter { !$0.hasPrefix(NotificationService.dailyIDPrefix) }
 
         let profile = dataStore.profile
-        let calendar = Calendar.current
         await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
-        await withdrawFinishedPutOffs(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         // A supplement taken "with lunch" rings at today's lunch time, and
         // the saved time follows so the list and Today show and sort by it.
@@ -395,7 +398,9 @@ enum DailyReminderScheduler {
     /// Drops put-off reminders, pending or delivered, that no longer ask
     /// for anything, every pending one while a pause runs, and delivered
     /// ones from an earlier day, as `withdrawFinishedDeliveries` does.
-    static func withdrawFinishedPutOffs(dataStore: DataStore, calendar: Calendar) async {
+    /// Returns the pending identifiers it removed.
+    @discardableResult
+    static func withdrawFinishedPutOffs(dataStore: DataStore, calendar: Calendar) async -> Set<String> {
         let center = UNUserNotificationCenter.current()
         let now = Date()
         let paused = PauseEngine.isActive(dataStore.profile.routinePause, now: now)
@@ -405,6 +410,7 @@ enum DailyReminderScheduler {
             .map(\.identifier)
         if !pending.isEmpty {
             center.removePendingNotificationRequests(withIdentifiers: pending)
+            NotificationService.shared.forgetPending(ids: pending)
         }
         let delivered = await center.deliveredNotifications()
             .filter { LaterReminderEngine.isPutOff($0.request.identifier) }
@@ -416,6 +422,7 @@ enum DailyReminderScheduler {
         if !delivered.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: delivered)
         }
+        return Set(pending)
     }
 
     /// Whether a put-off reminder no longer asks for anything.

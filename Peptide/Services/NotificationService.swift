@@ -579,6 +579,12 @@ final class NotificationService {
         currentIDs.insert(id)
     }
 
+    /// Stops tracking requests another scheduler just removed, so budget
+    /// counts don't hold on to slots that are free again.
+    func forgetPending(ids: [String]) {
+        currentIDs.subtract(ids)
+    }
+
     /// Schedules the trial-ending reminder at `fireDate`. Never prompts for
     /// permission — a purchase is not the moment to ask — so it silently
     /// skips when notifications aren't already authorised.
