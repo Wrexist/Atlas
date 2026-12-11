@@ -902,6 +902,41 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Today's "At a glance" trio: Swedish dark and light, English, and
+    /// the largest text size. The first frame is grabbed as soon as the
+    /// card exists, mid count-up, so the motion can be checked too.
+    func test_captureAtAGlance() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let trio = app.descendants(matching: .any)["hero-trio"].firstMatch
+            if trio.waitForExistence(timeout: 15) {
+                attach(trio.screenshot(), named: "glance-\(run.name)-00-motion")
+            }
+            app.dismissOverlaysIfNeeded()
+            // The card sits low on Today; bring it clear of the tab bar.
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            if findByScrolling(ring) {
+                drag(by: app.windows.firstMatch.frame.midY - trio.frame.midY)
+            }
+            capture(named: "glance-\(run.name)-01-today")
+            if trio.exists {
+                attach(trio.screenshot(), named: "glance-\(run.name)-02-card")
+            }
+            app.terminate()
+        }
+    }
+
     /// Today's Recovery sheet with an overnight vital outside its range.
     func test_captureRecoveryStrain() {
         for appearance in ["dark", "light"] {
@@ -2138,7 +2173,11 @@ final class ScreenshotTests: XCTestCase {
     private func capture(named name: String) {
         // Let the screen settle past its appear animation before grabbing.
         Thread.sleep(forTimeInterval: 1.0)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attach(app.screenshot(), named: name)
+    }
+
+    private func attach(_ screenshot: XCUIScreenshot, named name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
