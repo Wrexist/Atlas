@@ -24,6 +24,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             IgnoredReminderStore.shared.opened(requestID: requestID, deliveredAt: deliveredAt)
         }
 
+        // "Later" on an everyday reminder: one request per reminder, which
+        // logging that thing cancels (see `DailyReminderScheduler.putOff`).
+        if let choice = LaterReminderEngine.Choice(rawValue: action) {
+            let content = response.notification.request.content
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                await DailyReminderScheduler.putOff(
+                    content, requestID: requestID, deliveredAt: deliveredAt, choice: choice, dataStore: dataStore
+                )
+            }
+            return
+        }
+
         // Snooze handling: any of the three snooze action IDs
         // resolves to a duration through the service. Single
         // reschedule path keeps the durations + identifiers in
@@ -233,13 +246,22 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     ) {
         let identifier = notification.request.identifier
         let deliveredAt = notification.date
+        let info = notification.request.content.userInfo
+        let putOff = DailyReminderScheduler.PutOffSubject(
+            remindedAt: (info[DailyReminderScheduler.remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? deliveredAt,
+            supplementIDs: info["supplementIds"] as? [String] ?? [],
+            habitIDs: info["habitIds"] as? [String] ?? []
+        )
         let isRestEnd = identifier.hasPrefix(
             NotificationService.adHocIDPrefix + WorkoutSessionService.restNotificationPrefix
         )
         Task { @MainActor [appState, dataStore] in
             // A meal, weigh-in or workout logged in the app since the last
             // reconcile makes its reminder redundant: drop it and re-plan.
-            if DailyReminderScheduler.isAlreadyDone(requestID: identifier, on: deliveredAt, dataStore: dataStore) {
+            // A put-off reminder whose thing was logged since is dropped too.
+            let isPutOffDone = LaterReminderEngine.isPutOff(identifier)
+                && DailyReminderScheduler.isPutOffDone(identifier, subject: putOff, dataStore: dataStore)
+            if isPutOffDone || DailyReminderScheduler.isAlreadyDone(requestID: identifier, on: deliveredAt, dataStore: dataStore) {
                 completionHandler([])
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
                 return

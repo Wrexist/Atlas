@@ -372,6 +372,22 @@
         }
       }
     },
+    "After work": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After work"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter jobbet"
+          }
+        }
+      }
+    },
     "Amount of %@": {
       "localizations": {
         "sv": {
@@ -498,6 +514,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hjärta och kondition"
+          }
+        }
+      }
+    },
+    "In 1 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In 1 h"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om 1 h"
           }
         }
       }

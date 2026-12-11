@@ -23,6 +23,12 @@ enum DailyReminderScheduler {
     nonisolated static let startWorkoutAction = "START_WORKOUT"
     nonisolated static let logWeightAction = "LOG_WEIGHT"
     nonisolated static let supplementTakenAction = "SUPPLEMENT_TAKEN"
+    /// A category's twin that also offers "After work", picked when the
+    /// reminder is planned (see `LaterReminderEngine.offersAfterWork`).
+    nonisolated static let afterWorkCategorySuffix = "_AFTER_WORK"
+    /// When a put-off reminder was first delivered: its day is the one
+    /// logging cancels it for.
+    nonisolated static let remindedAtKey = "laterRemindedAt"
 
     private static var inFlight: Task<Void, Never>?
 
@@ -48,6 +54,7 @@ enum DailyReminderScheduler {
         let profile = dataStore.profile
         let calendar = Calendar.current
         await withdrawFinishedDeliveries(dataStore: dataStore, calendar: calendar)
+        await withdrawFinishedPutOffs(dataStore: dataStore, calendar: calendar)
         let settings = DailyReminderSettings.load(training: profile.trainingPreferences)
         // A supplement taken "with lunch" rings at today's lunch time, and
         // the saved time follows so the list and Today show and sort by it.
@@ -122,10 +129,14 @@ enum DailyReminderScheduler {
         for reminder in planned {
             // A close that chose "No box" for the reminder's day offers none.
             let offersBox = hasBox && (EveningClose.plan(for: reminder.fireDate, calendar: calendar).map { $0.boxBatchID != nil } ?? true)
-            await add(reminder.id, content: content(for: reminder, profile: profile, hasBox: offersBox, calendar: calendar), trigger: reminder.trigger)
+            let alert = content(for: reminder, profile: profile, hasBox: offersBox, calendar: calendar)
+            alert.categoryIdentifier = category(alert.categoryIdentifier, for: reminder.trigger, work: profile.workSchedule, calendar: calendar)
+            await add(reminder.id, content: alert, trigger: reminder.trigger)
         }
         for reminder in supplementReminders {
-            await add(reminder.id, content: supplementContent(for: reminder.supplements, joining: reminder.joined), trigger: reminder.trigger)
+            let alert = supplementContent(for: reminder.supplements, joining: reminder.joined)
+            alert.categoryIdentifier = category(alert.categoryIdentifier, for: reminder.trigger, work: profile.workSchedule, calendar: calendar)
+            await add(reminder.id, content: alert, trigger: reminder.trigger)
         }
         NotificationService.shared.trackDailyReminders(Set(planned.map(\.id) + supplementReminders.map(\.id)))
         IgnoredReminderStore.shared.replanned(planned, settings: settings, dataStore: dataStore, isAuthorised: true)
@@ -302,16 +313,155 @@ enum DailyReminderScheduler {
             options: [.authenticationRequired],
             icon: UNNotificationActionIcon(systemImageName: "checkmark")
         )
+        return Set(
+            laterCategories(supplementCategoryID, actions: [supplementTaken])
+                + laterCategories(mealCategoryID, actions: [scan])
+                + laterCategories(mealRepeatCategoryID, actions: [repeatMeal, scan])
+                + laterCategories(mealBoxCategoryID, actions: [eatBox, scan])
+                + laterCategories(mealRepeatBoxCategoryID, actions: [eatBox, repeatMeal, scan])
+                + laterCategories(workoutCategoryID, actions: [startWorkout])
+                + laterCategories(weighInCategoryID, actions: [logWeight])
+                + [UNNotificationCategory(identifier: PrepBoxReminderScheduler.categoryID, actions: [eatBox], intentIdentifiers: [])]
+        )
+    }
+
+    /// iOS shows at most this many actions on a notification.
+    private static let maxActions = 4
+
+    /// A reminder's category with "In 1 h" after its own actions, and its
+    /// `afterWorkCategorySuffix` twin with "After work" too, where both
+    /// still fit in iOS's four.
+    static func laterCategories(_ id: String, actions: [UNNotificationAction]) -> [UNNotificationCategory] {
+        let inAnHour = UNNotificationAction(
+            identifier: LaterReminderEngine.Choice.inAnHour.rawValue,
+            title: String(localized: "In 1 h", comment: "Reminder action — rings again in an hour. Keep it very short."),
+            options: [],
+            icon: UNNotificationActionIcon(systemImageName: "clock.arrow.circlepath")
+        )
+        let afterWork = UNNotificationAction(
+            identifier: LaterReminderEngine.Choice.afterWork.rawValue,
+            title: String(localized: "After work", comment: "Reminder action — rings again once the user is home from today's shift. Keep it very short."),
+            options: [],
+            icon: UNNotificationActionIcon(systemImageName: "house")
+        )
+        let later = UNNotificationCategory(identifier: id, actions: actions + [inAnHour], intentIdentifiers: [])
+        guard actions.count + 2 <= maxActions else { return [later] }
         return [
-            UNNotificationCategory(identifier: supplementCategoryID, actions: [supplementTaken], intentIdentifiers: []),
-            UNNotificationCategory(identifier: mealCategoryID, actions: [scan], intentIdentifiers: []),
-            UNNotificationCategory(identifier: mealRepeatCategoryID, actions: [repeatMeal, scan], intentIdentifiers: []),
-            UNNotificationCategory(identifier: mealBoxCategoryID, actions: [eatBox, scan], intentIdentifiers: []),
-            UNNotificationCategory(identifier: mealRepeatBoxCategoryID, actions: [eatBox, repeatMeal, scan], intentIdentifiers: []),
-            UNNotificationCategory(identifier: PrepBoxReminderScheduler.categoryID, actions: [eatBox], intentIdentifiers: []),
-            UNNotificationCategory(identifier: workoutCategoryID, actions: [startWorkout], intentIdentifiers: []),
-            UNNotificationCategory(identifier: weighInCategoryID, actions: [logWeight], intentIdentifiers: []),
+            later,
+            UNNotificationCategory(identifier: id + afterWorkCategorySuffix, actions: actions + [inAnHour, afterWork], intentIdentifiers: []),
         ]
+    }
+
+    /// `base`, or its twin offering "After work" when that fits the
+    /// reminder's day and the twin exists (see `laterCategories`).
+    static func category(_ base: String, for trigger: ReminderTriggerEngine.Trigger, work: WorkSchedule?, calendar: Calendar) -> String {
+        guard !base.isEmpty, base != mealRepeatBoxCategoryID,
+              LaterReminderEngine.offersAfterWork(for: trigger, schedule: work, calendar: calendar)
+        else { return base }
+        return base + afterWorkCategorySuffix
+    }
+
+    // MARK: - Later
+
+    /// Rings the reminder again for `choice`: one request per reminder,
+    /// in the snooze namespace, carrying the day it was first delivered
+    /// so logging that thing cancels it (see `withdrawFinishedPutOffs`).
+    /// Nothing is put off into a running pause.
+    static func putOff(
+        _ original: UNNotificationContent,
+        requestID: String,
+        deliveredAt: Date,
+        choice: LaterReminderEngine.Choice,
+        dataStore: DataStore
+    ) async {
+        let now = Date()
+        guard !PauseEngine.isActive(dataStore.profile.routinePause, now: now),
+              let content = original.mutableCopy() as? UNMutableNotificationContent
+        else { return }
+        let fireDate = LaterReminderEngine.fireDate(for: choice, now: now, schedule: dataStore.profile.workSchedule, calendar: .current)
+        if content.userInfo[remindedAtKey] == nil {
+            content.userInfo[remindedAtKey] = deliveredAt.timeIntervalSince1970
+        }
+        let id = LaterReminderEngine.requestID(puttingOff: requestID)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fireDate.timeIntervalSince(now)), repeats: false)
+        do {
+            try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            NotificationService.shared.registerPendingSnooze(id: id)
+        } catch {
+            AppLog.notifications.error("Later reminder add failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Drops put-off reminders, pending or delivered, that no longer ask
+    /// for anything, every pending one while a pause runs, and delivered
+    /// ones from an earlier day, as `withdrawFinishedDeliveries` does.
+    static func withdrawFinishedPutOffs(dataStore: DataStore, calendar: Calendar) async {
+        let center = UNUserNotificationCenter.current()
+        let now = Date()
+        let paused = PauseEngine.isActive(dataStore.profile.routinePause, now: now)
+        let pending = await center.pendingNotificationRequests()
+            .filter { LaterReminderEngine.isPutOff($0.identifier) }
+            .filter { paused || isPutOffDone($0.identifier, content: $0.content, dataStore: dataStore, calendar: calendar) }
+            .map(\.identifier)
+        if !pending.isEmpty {
+            center.removePendingNotificationRequests(withIdentifiers: pending)
+        }
+        let delivered = await center.deliveredNotifications()
+            .filter { LaterReminderEngine.isPutOff($0.request.identifier) }
+            .filter {
+                !calendar.isDate($0.date, inSameDayAs: now)
+                    || isPutOffDone($0.request.identifier, content: $0.request.content, dataStore: dataStore, calendar: calendar)
+            }
+            .map(\.request.identifier)
+        if !delivered.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: delivered)
+        }
+    }
+
+    /// Whether a put-off reminder no longer asks for anything.
+    static func isPutOffDone(_ id: String, content: UNNotificationContent, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
+        let info = content.userInfo
+        let remindedAt = (info[remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? Date()
+        return isPutOffDone(
+            id,
+            subject: PutOffSubject(
+                remindedAt: remindedAt,
+                supplementIDs: info["supplementIds"] as? [String] ?? [],
+                habitIDs: info["habitIds"] as? [String] ?? []
+            ),
+            dataStore: dataStore,
+            calendar: calendar
+        )
+    }
+
+    /// What a put-off reminder is about, read off its content.
+    struct PutOffSubject: Sendable {
+        let remindedAt: Date
+        let supplementIDs: [String]
+        let habitIDs: [String]
+    }
+
+    /// Done on the day it was first delivered: its meal, weigh-in or
+    /// workout logged (or a workout under way), every supplement it names
+    /// taken, every habit it names done. Ones since deleted count as done.
+    static func isPutOffDone(_ id: String, subject: PutOffSubject, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
+        let original = LaterReminderEngine.originalID(of: id)
+        let day = subject.remindedAt
+        if let reminderKind = kind(forRequestID: original) {
+            if reminderKind == .workout, WorkoutSessionService.shared.activeSession != nil { return true }
+            return isAlreadyDone(requestID: original, on: day, dataStore: dataStore, calendar: calendar)
+        }
+        if !subject.supplementIDs.isEmpty {
+            return dataStore.profile.supplements
+                .filter { subject.supplementIDs.contains($0.id.uuidString) }
+                .allSatisfy { SupplementEngine.isTaken($0, on: day, calendar: calendar) }
+        }
+        if !subject.habitIDs.isEmpty {
+            return dataStore.activeHabits
+                .filter { subject.habitIDs.contains($0.id.uuidString) }
+                .allSatisfy { HabitReminderEngine.isDone($0, on: day, entries: dataStore.profile.habitEntries, calendar: calendar) }
+        }
+        return false
     }
 
     // MARK: - Content

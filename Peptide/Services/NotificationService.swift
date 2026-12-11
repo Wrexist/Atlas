@@ -82,6 +82,8 @@ final class NotificationService {
     /// reminder only opens Habits.
     nonisolated static let habitCategoryID = "HABIT_REMINDER"
     nonisolated static let habitDoneAction = "HABIT_DONE"
+    /// Countable habits and several at once: no Done, only "Later".
+    nonisolated static let habitLaterCategoryID = "HABIT_REMINDER_LATER"
 
     /// Prefix for one-shot local notifications scheduled outside the dose
     /// and habit calendar schedulers — the workout rest timer's "Rest's
@@ -465,11 +467,11 @@ final class NotificationService {
                 dateMatching: reminder.trigger.components,
                 repeats: reminder.trigger.repeats
             )
-            let request = UNNotificationRequest(
-                identifier: reminder.id,
-                content: habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0, joining: reminder.joined),
-                trigger: trigger
+            let content = habitReminderContent(for: reminder.habits, hour: reminder.trigger.components.hour ?? 0, joining: reminder.joined)
+            content.categoryIdentifier = DailyReminderScheduler.category(
+                content.categoryIdentifier, for: reminder.trigger, work: profile?.workSchedule, calendar: calendar
             )
+            let request = UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger)
             do {
                 try await center.add(request)
                 currentIDs.insert(reminder.id)
@@ -515,12 +517,14 @@ final class NotificationService {
             content.title = habit.name
             if let target = habit.targetValue {
                 content.body = String(localized: "Goal today: \(target). Tap to log it.", comment: "Habit reminder body — countable habits, value is the target.")
+                content.categoryIdentifier = Self.habitLaterCategoryID
             } else {
                 content.body = String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
                 content.categoryIdentifier = Self.habitCategoryID
             }
             content.userInfo = ["habitId": habit.id.uuidString, "habitIds": ids, "deeplink": "peptidex://habits"]
         } else {
+            content.categoryIdentifier = Self.habitLaterCategoryID
             content.title = Self.habitBatchTitle(hour: hour)
             content.body = habits.map(\.name).formatted(.list(type: .and))
             content.userInfo = ["habitIds": ids, "deeplink": "peptidex://habits"]
@@ -687,15 +691,11 @@ final class NotificationService {
             options: [.authenticationRequired],
             icon: UNNotificationActionIcon(systemImageName: "checkmark")
         )
-        let habitCategory = UNNotificationCategory(
-            identifier: Self.habitCategoryID,
-            actions: [habitDone],
-            intentIdentifiers: []
-        )
+        let habitCategories = DailyReminderScheduler.laterCategories(Self.habitCategoryID, actions: [habitDone])
+            + DailyReminderScheduler.laterCategories(Self.habitLaterCategoryID, actions: [])
         center.setNotificationCategories(
-            DailyReminderScheduler.categories.union([
+            DailyReminderScheduler.categories.union(habitCategories).union([
                 category,
-                habitCategory,
                 FastingStore.reminderCategory,
                 FridgeReminderScheduler.category,
                 WeeklySummaryNotificationScheduler.category,
