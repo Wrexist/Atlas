@@ -215,7 +215,7 @@ struct MacroSummaryRow: View {
 
     /// "/2400 kcal", or just the unit when no target is set — never "/0".
     private static func targetText(_ target: Int, unit: String) -> String {
-        target > 0 ? "/\(target) \(unit)" : " \(unit)"
+        target > 0 ? "/\(target.formatted()) \(unit)" : " \(unit)"
     }
 
     /// Carbs and fat have no ring, so a bar shows how far along they

@@ -216,7 +216,8 @@ private struct TodayHeroRing: View {
                 CountUpNumber(value: Int((progress * 100).rounded())) {
                     Text(Double($0) / 100, format: .percent.precision(.fractionLength(0)))
                 }
-                    .font(AppFont.scaled(24, weight: .semibold, relativeTo: .title3))
+                    // The trio's size: "100 %" with its space fits the ring.
+                    .font(AppFont.scaled(20, weight: .semibold, relativeTo: .title3))
                     .monospacedDigit()
                     .foregroundStyle(AppColor.textPrimary)
                     .minimumScaleFactor(0.5)
@@ -230,7 +231,7 @@ private struct TodayHeroRing: View {
                         .minimumScaleFactor(0.7)
                 }
             }
-            .padding(.horizontal, diameter * Self.strokeRatio + Spacing.xs)
+            .padding(.horizontal, diameter * Self.strokeRatio)
         }
         .tiltParallax(depth: 3)
     }
