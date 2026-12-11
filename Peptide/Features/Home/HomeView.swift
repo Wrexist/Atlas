@@ -991,7 +991,7 @@ struct HomeView: View {
     private func atAGlanceSection(appearIndex: Int) -> some View {
         if showsAtAGlance {
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: "At a glance")
+                HomeSectionHeader(title: "At a glance", marked: true)
 
                 // Bevel-style hero trio — Training days / Recovery /
                 // Sleep. Three at-a-glance numbers mapping to the

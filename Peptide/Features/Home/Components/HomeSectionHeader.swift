@@ -17,17 +17,25 @@ struct HomeSectionHeader<Trailing: View>: View {
     /// One line under the title saying what the section draws on
     /// (Biology's cards use it).
     let subtitle: LocalizedStringKey?
+    /// An accent bar before the title, for the one section a screen leads
+    /// with.
+    let marked: Bool
     let trailing: () -> Trailing
+
+    /// The bar's width; its height follows the title's line.
+    private static var markerWidth: CGFloat { Spacing.xs }
 
     init(
         eyebrow: LocalizedStringKey? = nil,
         title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
+        marked: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.eyebrow = eyebrow
         self.title = title
         self.subtitle = subtitle
+        self.marked = marked
         self.trailing = trailing
     }
 
@@ -42,9 +50,7 @@ struct HomeSectionHeader<Trailing: View>: View {
                             .foregroundStyle(AppColor.textSecondary)
                     }
                 }
-                Text(title)
-                    .font(AppFont.sectionTitle)
-                    .foregroundStyle(AppColor.textPrimary)
+                titleText
                 if let subtitle {
                     Text(subtitle)
                         .font(AppFont.subheadline)
@@ -65,10 +71,32 @@ struct HomeSectionHeader<Trailing: View>: View {
         .padding(.top, Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    /// The bar is laid over the title's leading inset rather than stacked
+    /// beside it, so it takes the title's height at every text size.
+    @ViewBuilder
+    private var titleText: some View {
+        let label = Text(title)
+            .font(AppFont.sectionTitle)
+            .foregroundStyle(AppColor.textPrimary)
+        if marked {
+            label
+                .padding(.leading, Self.markerWidth + Spacing.sm)
+                .overlay(alignment: .leading) {
+                    Capsule(style: .continuous)
+                        .fill(AppColor.accentPrimary)
+                        .frame(width: Self.markerWidth)
+                        .padding(.vertical, Spacing.xxs)
+                        .accessibilityHidden(true)
+                }
+        } else {
+            label
+        }
+    }
 }
 
 extension HomeSectionHeader where Trailing == EmptyView {
-    init(eyebrow: LocalizedStringKey? = nil, title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil) {
-        self.init(eyebrow: eyebrow, title: title, subtitle: subtitle) { EmptyView() }
+    init(eyebrow: LocalizedStringKey? = nil, title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, marked: Bool = false) {
+        self.init(eyebrow: eyebrow, title: title, subtitle: subtitle, marked: marked) { EmptyView() }
     }
 }

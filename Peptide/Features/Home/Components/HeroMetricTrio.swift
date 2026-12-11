@@ -34,9 +34,10 @@ struct HeroMetricTrio: View {
     /// Width of the ring row, measured so the rings shrink to fit on
     /// small phones instead of clipping. Zero until first layout.
     @State private var rowWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let maxRingDiameter: CGFloat = 96
-    private static let strokeRatio: CGFloat = 10 / 96
+    private static let strokeRatio: CGFloat = 9 / 96
 
     private var ringDiameter: CGFloat {
         guard rowWidth > 0 else { return Self.maxRingDiameter }
@@ -61,9 +62,12 @@ struct HeroMetricTrio: View {
             }
         }
         .padding(Spacing.cardPadding)
+        .background { cardWash }
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .overlay { cardEdge }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Today's metrics")
+        .accessibilityIdentifier("hero-trio")
     }
 
     /// The Health rings that have data. While loading every ring shows,
@@ -102,7 +106,8 @@ struct HeroMetricTrio: View {
 
     // MARK: - Ring tile
 
-    /// Rings fill left to right, one beat apart.
+    /// Rings fill left to right, one beat apart, and each number counts up
+    /// on the same beat so it lands with its arc.
     private static func appearDelay(order: Int) -> Double {
         Double(order) * AppAnimation.sectionDelay * 2
     }
@@ -110,37 +115,30 @@ struct HeroMetricTrio: View {
     /// How far a ring drifts over the card as the phone tips.
     private static let parallaxDepth: CGFloat = 3
 
-    @ViewBuilder
     private func ringTile(_ kind: HeroMetricKind, value: HeroMetricValue, order: Int) -> some View {
-        Button {
+        let delay = Self.appearDelay(order: order)
+        return Button {
             onTapRing?(kind)
         } label: {
-            VStack(spacing: Spacing.xs) {
-                MetricRing(
-                    progress: value.progress,
-                    diameter: ringDiameter,
-                    strokeWidth: ringStrokeWidth,
-                    gradient: kind.gradient(active: value.isAvailable),
-                    // Recovery + Sleep crossing 100 is no finished task
-                    // (great recovery is the ceiling), so they never
-                    // celebrate; the workouts ring does.
-                    appearAnimated: true,
-                    celebrateAtCompletion: false,
-                    raised: true,
-                    appearDelay: Self.appearDelay(order: order)
-                ) {
-                    ringCenter(kind: kind, value: value)
+            tile(
+                progress: value.progress,
+                gradient: kind.gradient(active: value.isAvailable),
+                tint: value.isAvailable ? kind.tint : nil,
+                icon: kind.icon,
+                label: kind.label,
+                delay: delay,
+                // Recovery + Sleep crossing 100 is no finished task
+                // (great recovery is the ceiling), so they never
+                // celebrate; the workouts ring does.
+                celebrates: false
+            ) {
+                if value.isAvailable {
+                    CountUpNumber(value: value.displayPercent, delay: delay) { Text("\($0)%") }
+                } else {
+                    Text("—")
+                        .foregroundStyle(AppColor.textSecondary)
                 }
-                .tiltParallax(depth: Self.parallaxDepth)
-
-                Text(kind.label)
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.96))
         .accessibilityLabel(value.accessibilityLabel(for: kind))
@@ -152,55 +150,124 @@ struct HeroMetricTrio: View {
         return Button {
             onTapWorkouts?()
         } label: {
-            VStack(spacing: Spacing.xs) {
-                MetricRing(
-                    progress: progress,
-                    diameter: ringDiameter,
-                    strokeWidth: ringStrokeWidth,
-                    gradient: [AppColor.accentLight, AppColor.accentPrimary],
-                    appearAnimated: true,
-                    celebrateAtCompletion: true,
-                    raised: true
-                ) {
-                    Text("\(done)/\(target)")
-                        .font(AppFont.scaled(20, weight: .medium))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .contentTransition(.numericText())
-                }
-                .tiltParallax(depth: Self.parallaxDepth)
-
-                Text("Training days")
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+            tile(
+                progress: progress,
+                gradient: [AppColor.accentLight, AppColor.accentPrimary],
+                // No training yet this week reads as not started, not as
+                // a coloured zero.
+                tint: done > 0 ? AppColor.accentPrimary : nil,
+                icon: "dumbbell.fill",
+                label: "Training days",
+                delay: 0,
+                celebrates: true
+            ) {
+                CountUpNumber(value: done) { Text("\($0)/\(target)") }
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.96))
         .accessibilityLabel("Training days this week, \(done) of \(target)")
         .accessibilityHint("Opens Train")
     }
 
-    @ViewBuilder
-    private func ringCenter(kind: HeroMetricKind, value: HeroMetricValue) -> some View {
-        if value.isAvailable {
-            Text("\(value.displayPercent)%")
-                .font(AppFont.scaled(20, weight: .medium))
-                .foregroundStyle(AppColor.textPrimary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
-        } else {
-            Text("—")
-                .font(AppFont.scaled(20, weight: .bold))
-                .foregroundStyle(AppColor.textSecondary)
+    /// One column: the ring with its glyph over the number, and the name
+    /// in a pill washed with the ring's colour. `tint` is nil for a ring
+    /// with nothing in it yet, which takes the neutral ink instead.
+    private func tile<Number: View>(
+        progress: Double,
+        gradient: [Color],
+        tint: Color?,
+        icon: String,
+        label: LocalizedStringKey,
+        delay: Double,
+        celebrates: Bool,
+        @ViewBuilder number: () -> Number
+    ) -> some View {
+        VStack(spacing: Spacing.sm) {
+            MetricRing(
+                progress: progress,
+                diameter: ringDiameter,
+                strokeWidth: ringStrokeWidth,
+                gradient: gradient,
+                appearAnimated: true,
+                celebrateAtCompletion: celebrates,
+                raised: true,
+                appearDelay: delay,
+                glows: true
+            ) {
+                VStack(spacing: Spacing.xxs) {
+                    // At accessibility sizes the number needs the whole
+                    // inside of the ring; the pill already names it.
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: icon)
+                            .font(AppFont.scaled(16, weight: .semibold))
+                            .foregroundStyle(tint ?? AppColor.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                    number()
+                        .font(AppFont.scaled(20, weight: .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .monospacedDigit()
+                }
+            }
+            .tiltParallax(depth: Self.parallaxDepth)
+
+            labelPill(label, tint: tint)
         }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func labelPill(_ label: LocalizedStringKey, tint: Color?) -> some View {
+        let wash = tint ?? AppColor.textSecondary
+        return Text(label)
+            .font(AppFont.scaled(13, weight: .semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, Spacing.sm)
+            .padding(.vertical, Spacing.xs)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(wash.opacity(Self.pillWashOpacity))
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(wash.opacity(Self.pillEdgeOpacity), lineWidth: 0.5)
+                    }
+            }
+    }
+
+    private static let pillWashOpacity = 0.14
+    private static let pillEdgeOpacity = 0.32
+
+    // MARK: - Card
+
+    /// A faint wash of the accent toward the bottom-trailing corner, so the
+    /// card reads as lit glass rather than a flat panel.
+    private var cardWash: some View {
+        RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [.clear, AppColor.accentPrimary.opacity(0.06)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+    }
+
+    /// The rim picks up the same light: clear at the top-leading corner,
+    /// accent at the bottom-trailing one.
+    private var cardEdge: some View {
+        RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
+            .strokeBorder(
+                LinearGradient(
+                    colors: [AppColor.accentPrimary.opacity(0.04), AppColor.accentPrimary.opacity(0.4)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 1
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Footer
@@ -262,13 +329,22 @@ enum HeroMetricKind: Hashable, CaseIterable {
         }
     }
 
-    /// Glyph shown inside the ring on the detail sheet, above the
+    /// Glyph shown inside the ring, here and on the detail sheet, above the
     /// number. The ring alone says "a percentage of something"; this
     /// says which something, before the eye reaches the title.
     var icon: String {
         switch self {
         case .recovery:  "bolt.heart.fill"
         case .sleep:     "moon.fill"
+        }
+    }
+
+    /// The ring's colour as ink: the glyph over the number and the wash
+    /// behind the name on Today's trio.
+    var tint: Color {
+        switch self {
+        case .recovery:  AppColor.ringRecoveryStart
+        case .sleep:     AppColor.ringSleepStart
         }
     }
 
