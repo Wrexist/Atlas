@@ -974,6 +974,31 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Batch B of the glance refresh: Biology's age dial, sleep ring and
+    /// movement rings.
+    func test_captureBiologyRings() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], biology: String)] = [
+            ("sv-dark", "dark", swedish, "Biologi"),
+            ("sv-light", "light", swedish, "Biologi"),
+            ("en-dark", "dark", [], "Biology"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let biology = app.tabBars.buttons[run.biology]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("bio-age-dial", named: "bio-\(run.name)-01-age")
+                captureCard("sleep-rhythm", named: "bio-\(run.name)-02-sleep")
+                captureCard("movement-card", named: "bio-\(run.name)-03-movement")
+            }
+            app.terminate()
+        }
+    }
+
     /// Scrolls a card mid-screen, then attaches the screen and the card.
     private func captureCard(_ identifier: String, named name: String) {
         let card = app.descendants(matching: .any)[identifier].firstMatch

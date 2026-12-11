@@ -35,6 +35,8 @@ struct SleepInsightsSection: View {
                     }
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("sleep-rhythm")
         }
         .biologyCardReveal()
     }
@@ -75,16 +77,23 @@ struct SleepInsightsSection: View {
     /// The newest night's score on a raised ring, beside the fortnight's
     /// average asleep and efficiency.
     private func summary(_ insights: SleepInsightsEngine.Insights) -> some View {
+        // The glance ring: lavender glow, the moon over the score, and
+        // the score counting up as the arc fills.
         let ring = MetricRing(
             progress: Double(insights.latestScore) / 100,
-            diameter: 72,
-            strokeWidth: 8,
+            diameter: 92,
+            strokeWidth: 9,
             gradient: [AppColor.ringSleepStart, AppColor.ringSleepEnd],
             appearAnimated: true,
-            raised: true
+            raised: true,
+            glows: true
         ) {
-            VStack(spacing: 0) {
-                Text("\(insights.latestScore)")
+            VStack(spacing: Spacing.xxs) {
+                Image(systemName: "moon.fill")
+                    .font(AppFont.scaled(16, weight: .semibold))
+                    .foregroundStyle(AppColor.ringSleepStart)
+                    .accessibilityHidden(true)
+                CountUpNumber(value: insights.latestScore) { Text("\($0)") }
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
@@ -93,6 +102,7 @@ struct SleepInsightsSection: View {
                     .foregroundStyle(AppColor.textSecondary)
             }
         }
+        .tiltParallax(depth: 3)
         let text = VStack(alignment: .leading, spacing: Spacing.xxs) {
             // The ring is hidden at accessibility sizes, so the score moves here.
             if dynamicTypeSize.isAccessibilitySize {
@@ -127,17 +137,9 @@ struct SleepInsightsSection: View {
             ("REM sleep", shares.rem, AppColor.sleepREM),
         ]
         return VStack(alignment: .leading, spacing: Spacing.sm) {
-            GeometryReader { proxy in
-                HStack(spacing: 2) {
-                    ForEach(parts.indices, id: \.self) { index in
-                        Capsule()
-                            .fill(parts[index].2)
-                            .frame(width: max(0, proxy.size.width - 4) * parts[index].1)
-                    }
-                }
-            }
-            .frame(height: 8)
-            .accessibilityHidden(true)
+            StageBar(shares: parts.map { ($0.1, $0.2) })
+                .frame(height: 10)
+                .accessibilityHidden(true)
 
             // Three columns while the names fit; stacked rows otherwise,
             // so "Kärnsömn" never breaks mid-word.
@@ -270,5 +272,35 @@ struct SleepInsightsSection: View {
         case .variable: "Steadier bed and wake times would help recovery."
         case .irregular: "Aim for the same bed and wake times every day."
         }
+    }
+}
+
+/// The night's stages as rounded segments with clear gaps between them,
+/// growing in from the leading edge one after another on appear.
+private struct StageBar: View {
+    let shares: [(Double, Color)]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var grown = false
+
+    private static let gap: CGFloat = Spacing.xs
+
+    var body: some View {
+        GeometryReader { proxy in
+            let usable = max(0, proxy.size.width - Self.gap * CGFloat(max(shares.count - 1, 0)))
+            HStack(spacing: Self.gap) {
+                ForEach(shares.indices, id: \.self) { index in
+                    Capsule()
+                        .fill(shares[index].1)
+                        .frame(width: usable * shares[index].0)
+                        .scaleEffect(x: grown || reduceMotion ? 1 : 0.02, y: 1, anchor: .leading)
+                        .animation(
+                            AppAnimation.motionAware(AppAnimation.staggered(index: index), reduceMotion: reduceMotion),
+                            value: grown
+                        )
+                }
+            }
+        }
+        .onAppear { grown = true }
     }
 }

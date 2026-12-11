@@ -89,3 +89,68 @@ struct GlancePill: View {
             }
     }
 }
+
+/// One glance column: a glowing raised ring with its glyph over a number,
+/// and the name in a pill under it. Today's trio and Biology's movement
+/// rings share it, so every ring hero fills, glows and counts alike.
+struct GlanceRingTile<Number: View>: View {
+    let progress: Double
+    let diameter: CGFloat
+    let strokeWidth: CGFloat
+    let gradient: [Color]
+    /// Nil for a ring with nothing in it yet: the glyph and pill take the
+    /// neutral ink instead of a coloured zero.
+    let tint: Color?
+    let icon: String
+    let label: LocalizedStringKey
+    var delay: Double = 0
+    var celebrates = false
+    @ViewBuilder let number: () -> Number
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The ring is a fixed size, so past these text sizes the number would
+    /// clip to "78…" and the pill to "Tränin…" even at their minimum scale.
+    private static var numberSizeCap: DynamicTypeSize { .accessibility1 }
+    private static var labelSizeCap: DynamicTypeSize { .large }
+    /// How far a ring drifts over the card as the phone tips.
+    private static var parallaxDepth: CGFloat { 3 }
+
+    var body: some View {
+        VStack(spacing: Spacing.sm) {
+            MetricRing(
+                progress: progress,
+                diameter: diameter,
+                strokeWidth: strokeWidth,
+                gradient: gradient,
+                appearAnimated: true,
+                celebrateAtCompletion: celebrates,
+                raised: true,
+                appearDelay: delay,
+                glows: true
+            ) {
+                VStack(spacing: Spacing.xxs) {
+                    // At accessibility sizes the number needs the whole
+                    // inside of the ring; the pill already names it.
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: icon)
+                            .font(AppFont.scaled(16, weight: .semibold))
+                            .foregroundStyle(tint ?? AppColor.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                    number()
+                        .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, Self.numberSizeCap)))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .tiltParallax(depth: Self.parallaxDepth)
+
+            GlancePill(label: label, tint: tint, sizeCap: Self.labelSizeCap, fillsWidth: true)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+}
