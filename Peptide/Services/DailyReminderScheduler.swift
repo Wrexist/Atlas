@@ -116,12 +116,9 @@ enum DailyReminderScheduler {
                 settings: settings, calendar: calendar
             ),
             isTrainingOff: { day in
-                let picked = EveningClose.plan(for: day, calendar: calendar)?.isRestDay
-                let offWeekday = !trainingWeekdays.isEmpty && picked != false
-                    && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
-                return offWeekday || TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) || isAlreadyDone(
-                    .workout, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
-                    plannedRest: picked, calendar: calendar
+                Self.isTrainingOff(
+                    day, profile: profile, trainingWeekdays: trainingWeekdays,
+                    trainedDays: trainedDays, thisWeek: thisWeek, calendar: calendar
                 )
             }
         )
@@ -212,6 +209,41 @@ enum DailyReminderScheduler {
         return isAlreadyDone(
             reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek,
             plannedRest: EveningClose.plan(for: day, calendar: calendar)?.isRestDay,
+            calendar: calendar
+        )
+    }
+
+    /// Whether the day containing `day` has no workout left in it: a
+    /// weekday off the picked training days (unless the evening close
+    /// planned training), a paused day, or one already trained or planned
+    /// as rest. A pre-workout supplement stays quiet then.
+    static func isTrainingOff(
+        _ day: Date,
+        profile: UserProfile,
+        trainingWeekdays: Set<Int>,
+        trainedDays: [Date],
+        thisWeek: (week: DateInterval, count: Int)?,
+        calendar: Calendar
+    ) -> Bool {
+        let picked = EveningClose.plan(for: day, calendar: calendar)?.isRestDay
+        let offWeekday = !trainingWeekdays.isEmpty && picked != false
+            && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
+        return offWeekday || TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) || isAlreadyDone(
+            .workout, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
+            plannedRest: picked, calendar: calendar
+        )
+    }
+
+    /// `isTrainingOff` for today, read from the store.
+    static func isTrainingOffToday(_ now: Date, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
+        let profile = dataStore.profile
+        let today = calendar.startOfDay(for: now)
+        return isTrainingOff(
+            today,
+            profile: profile,
+            trainingWeekdays: Set((profile.trainingPreferences?.preferredDays ?? []).map(\.calendarWeekdayValue)),
+            trainedDays: dataStore.hasTrained(on: today, calendar: calendar) ? [today] : [],
+            thisWeek: dataStore.trainedDaysInWeek(of: today, calendar: calendar),
             calendar: calendar
         )
     }
