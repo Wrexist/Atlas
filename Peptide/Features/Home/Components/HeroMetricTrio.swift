@@ -247,7 +247,9 @@ struct HeroMetricTrio: View {
     /// their minimum scale. `AppFont.scaled` reads the app's text size, not
     /// the view's `dynamicTypeSize`, so the cap is passed in directly.
     private static let numberSizeCap = DynamicTypeSize.accessibility1
-    private static let labelSizeCap = DynamicTypeSize.xxxLarge
+    /// The pill names stay at the default size: past it the longest name
+    /// shrinks to fit while "Sömn" grows, and the row stops matching.
+    private static let labelSizeCap = DynamicTypeSize.large
 
     private func capped(at cap: DynamicTypeSize) -> DynamicTypeSize {
         min(dynamicTypeSize, cap)
@@ -271,13 +273,13 @@ struct HeroMetricTrio: View {
             )
     }
 
-    /// The rim picks up the same light: the card's own rim light at the
-    /// top-leading corner, accent at the bottom-trailing one.
+    /// The rim picks up the same light: a faint accent at the top-leading
+    /// corner sweeping to a clear one at the bottom-trailing corner.
     private var cardEdge: some View {
         RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
             .strokeBorder(
                 LinearGradient(
-                    colors: [AppColor.cardRim, .clear, AppColor.accentPrimary.opacity(0.6)],
+                    colors: [AppColor.accentPrimary.opacity(0.2), AppColor.accentPrimary.opacity(0.6)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
