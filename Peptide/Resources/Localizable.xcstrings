@@ -65034,6 +65034,36 @@
           }
         }
       }
+    },
+    "%lld min earlier: you're %lld h short on sleep this past week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min tidigare: du har sovit %lld h för lite senaste veckan"
+          }
+        }
+      }
+    },
+    "After a short week, closing the day suggests up to 30 min earlier": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en vecka med för lite sömn föreslår dagsavslutet upp till 30 min tidigare"
+          }
+        }
+      }
+    },
+    "Catch up on short nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta igen korta nätter"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
