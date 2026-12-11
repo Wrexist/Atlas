@@ -999,6 +999,40 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Batch C of the glance refresh: bars and lines. Train's week, the
+    /// biomarker sparklines, last night's vitals and Today's doses.
+    func test_captureBarsAndLines() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], train: String, biology: String)] = [
+            ("sv-dark", "dark", swedish, "Träning", "Biologi"),
+            ("sv-light", "light", swedish, "Träning", "Biologi"),
+            ("en-dark", "dark", [], "Train", "Biology"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("daily-plan", named: "bars-\(run.name)-01-doses")
+
+            let train = app.tabBars.buttons[run.train]
+            if train.waitForExistence(timeout: 10) {
+                train.tap()
+                app.dismissOverlaysIfNeeded()
+                discardLeftoverWorkout()
+                captureCard("train-weekly-goal", named: "bars-\(run.name)-02-week")
+            }
+
+            let biology = app.tabBars.buttons[run.biology]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("nightly-vitals", named: "bars-\(run.name)-03-vitals")
+                captureCard("biomarker-tile", named: "bars-\(run.name)-04-biomarker")
+            }
+            app.terminate()
+        }
+    }
+
     /// Scrolls a card mid-screen, then attaches the screen and the card.
     private func captureCard(_ identifier: String, named name: String) {
         let card = app.descendants(matching: .any)[identifier].firstMatch

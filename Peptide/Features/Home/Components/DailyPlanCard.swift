@@ -40,6 +40,8 @@ struct DailyPlanCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("daily-plan")
     }
 
     // MARK: - Header
@@ -83,14 +85,16 @@ struct DailyPlanCard: View {
     /// names the next one, this shows the distance left.
     private var doseProgress: some View {
         HStack(spacing: Spacing.sm) {
+            // A thicker capsule than a list divider, so it reads as the
+            // day's progress; it grows in, and the count rolls with a tick.
             GlassProgressBar(
-                progress: allDoses.isEmpty ? 0 : Double(takenCount) / Double(allDoses.count)
+                progress: allDoses.isEmpty ? 0 : Double(takenCount) / Double(allDoses.count),
+                height: 8
             )
-            Text("\(takenCount)/\(allDoses.count) taken")
+            CountUpNumber(value: takenCount) { Text("\($0)/\(allDoses.count) taken") }
                 .font(AppFont.caption2)
                 .fontWeight(.semibold)
                 .monospacedDigit()
-                .contentTransition(.numericText())
                 .foregroundStyle(takenCount == allDoses.count ? AppColor.success : AppColor.textSecondary)
         }
         .padding(.top, Spacing.xxs)

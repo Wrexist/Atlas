@@ -23,8 +23,8 @@ struct NightlyVitalsSection: View {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     verdict
                     VStack(spacing: Spacing.lg) {
-                        ForEach(summary.vitals, id: \.metric) { vital in
-                            VitalRow(vital: vital, unit: unit)
+                        ForEach(Array(summary.vitals.enumerated()), id: \.element.metric) { index, vital in
+                            VitalRow(vital: vital, unit: unit, order: index)
                         }
                     }
                     footnote
@@ -33,6 +33,8 @@ struct NightlyVitalsSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("nightly-vitals")
         }
         .biologyCardReveal()
     }
@@ -140,13 +142,22 @@ struct NightlyVitalsSection: View {
 private struct VitalRow: View {
     let vital: NightlyVitalsEngine.Vital
     let unit: MeasurementUnit
+    /// Rows land one beat apart, and each dot settles on its value.
+    let order: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var settled = false
+
+    private var isOutlier: Bool { vital.status.isOutOfRange }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                // Only the vital outside its normal takes a colour, so the
+                // one row that matters is the one the eye finds.
                 Image(systemName: vital.metric.symbol)
                     .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.accentPrimary)
+                    .foregroundStyle(isOutlier ? AppColor.warning : AppColor.textSecondary)
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -167,10 +178,30 @@ private struct VitalRow: View {
                     .foregroundStyle(vital.status.isOutOfRange ? AppColor.warning : AppColor.textPrimary)
                     .monospacedDigit()
             }
-            VitalRangeBar(vital: vital)
-                .frame(height: 10)
+            VitalRangeBar(vital: vital, settled: settled || reduceMotion)
+                .frame(height: 12)
                 .accessibilityHidden(true)
         }
+        // The outlier's wash reaches past the row's edges, so its text
+        // stays on the card's column with the rows around it.
+        .background {
+            if isOutlier {
+                RoundedRectangle(cornerRadius: Spacing.md, style: .continuous)
+                    .fill(AppColor.warning.opacity(0.08))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Spacing.md, style: .continuous)
+                            .strokeBorder(AppColor.warning.opacity(0.25), lineWidth: 0.5)
+                    }
+                    .padding(-Spacing.sm)
+            }
+        }
+        .opacity(settled || reduceMotion ? 1 : 0)
+        .offset(y: settled || reduceMotion ? 0 : Spacing.sm)
+        .animation(
+            AppAnimation.motionAware(AppAnimation.staggered(index: order), reduceMotion: reduceMotion),
+            value: settled
+        )
+        .onAppear { settled = true }
         .accessibilityElement(children: .combine)
     }
 
@@ -188,6 +219,9 @@ private struct VitalRow: View {
 /// half of the track so a value just outside it still has room to show.
 private struct VitalRangeBar: View {
     let vital: NightlyVitalsEngine.Vital
+    /// False until the row lands: the dot starts mid-band and slides to
+    /// last night's value.
+    let settled: Bool
 
     var body: some View {
         GeometryReader { proxy in
@@ -207,7 +241,7 @@ private struct VitalRangeBar: View {
                     .fill(dotColor)
                     .overlay(Circle().strokeBorder(AppColor.textPrimary.opacity(0.15), lineWidth: 1))
                     .frame(width: height, height: height)
-                    .offset(x: (width - height) * dotFraction)
+                    .offset(x: (width - height) * (settled ? dotFraction : 0.5))
             }
             .frame(height: height)
         }

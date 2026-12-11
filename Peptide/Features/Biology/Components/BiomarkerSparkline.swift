@@ -20,10 +20,10 @@ struct BiomarkerSparkline: View {
     /// trend traces in left to right; under Reduce Motion it is simply set.
     @State private var drawn: CGFloat = 0
 
-    /// The line is ink and the colour is kept for the latest reading
-    /// only: a tinted line plus a tinted fill is two washes of colour
-    /// competing with the number above it.
-    private var lineColor: Color { AppColor.textPrimary.opacity(0.85) }
+    /// The glance language: the line in the card's colour over a faint
+    /// wash of it, which fades to nothing at the floor so the wash reads
+    /// as the line's shadow, not as a second fill. No glow.
+    private static let washOpacity = 0.12
 
     var body: some View {
         GeometryReader { geo in
@@ -39,10 +39,22 @@ struct BiomarkerSparkline: View {
                     .stroke(AppColor.textTertiary.opacity(0.6), style: StrokeStyle(lineWidth: 0.75, dash: [3, 3]))
                 }
 
+                areaPath(points: normalized, height: geo.size.height)
+                    .fill(LinearGradient(
+                        colors: [tint.opacity(Self.washOpacity), tint.opacity(0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                    // Uncovered left to right with the line, so the wash
+                    // never runs ahead of what's drawn.
+                    .mask(alignment: .leading) {
+                        Rectangle().frame(width: geo.size.width * drawn)
+                    }
+
                 strokePath(points: normalized)
                     .trim(from: 0, to: drawn)
                     .stroke(
-                        lineColor,
+                        tint,
                         style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
                     )
 
@@ -95,6 +107,16 @@ struct BiomarkerSparkline: View {
         guard values.count >= 2, let minValue = values.min(), let maxValue = values.max(), maxValue > minValue else { return nil }
         let mean = values.reduce(0, +) / Double(values.count)
         return size.height - CGFloat((mean - minValue) / (maxValue - minValue)) * size.height
+    }
+
+    /// The line closed down to the floor, for the wash under it.
+    private func areaPath(points: [CGPoint], height: CGFloat) -> Path {
+        var path = strokePath(points: points)
+        guard let first = points.first, let last = points.last else { return path }
+        path.addLine(to: CGPoint(x: last.x, y: height))
+        path.addLine(to: CGPoint(x: first.x, y: height))
+        path.closeSubpath()
+        return path
     }
 
     private func strokePath(points: [CGPoint]) -> Path {
