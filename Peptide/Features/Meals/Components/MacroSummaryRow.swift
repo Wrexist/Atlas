@@ -27,6 +27,7 @@ struct MacroSummaryRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     @State private var waterFeedback = 0
     @State private var selectedWaterAmount: Double?
     @State private var awaitsWaterWrite = false
@@ -77,6 +78,11 @@ struct MacroSummaryRow: View {
     /// Motion shows final values from the first frame.
     private var isRevealed: Bool {
         hasAppeared || reduceMotion
+    }
+
+    /// The same beat `AppAnimation.staggered` gives the rings.
+    private static func countDelay(index: Int) -> Double {
+        Double(index) * AppAnimation.staggerDelay
     }
 
     private func revealAnimation(index: Int) -> Animation? {
@@ -136,7 +142,9 @@ struct MacroSummaryRow: View {
         }
         .padding(Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassSurface(cornerRadius: Spacing.cardCornerRadius, tinted: true)
+        .glanceSurface()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("macro-summary")
         .onAppear { hasAppeared = true }
         .onChange(of: consumed.waterFluidOunces) { oldValue, newValue in
             // Only the write a chip tap asked for pulses it; stepping to a
@@ -207,7 +215,7 @@ struct MacroSummaryRow: View {
 
     /// "/2400 kcal", or just the unit when no target is set — never "/0".
     private static func targetText(_ target: Int, unit: String) -> String {
-        target > 0 ? "/\(target) \(unit)" : " \(unit)"
+        target > 0 ? "/\(target.formatted()) \(unit)" : " \(unit)"
     }
 
     /// Carbs and fat have no ring, so a bar shows how far along they
@@ -221,6 +229,11 @@ struct MacroSummaryRow: View {
             ring(diameter: 132, progress: caloriesProgress, colors: [AppColor.macroCaloriesLight, AppColor.macroCalories], index: 0)
             ring(diameter: 96, progress: proteinProgress, colors: [AppColor.macroProteinLight, AppColor.macroProtein], index: 1)
             ring(diameter: 60, progress: waterProgress, colors: [AppColor.macroWaterLight, AppColor.macroWater], index: 2)
+            // The glance glyph in the hole the rings leave.
+            Image(systemName: "fork.knife")
+                .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .large)))
+                .foregroundStyle(AppColor.textSecondary)
+                .accessibilityHidden(true)
         }
         .tiltParallax(depth: 3)
         .accessibilityElement()
@@ -240,6 +253,13 @@ struct MacroSummaryRow: View {
                     RaisedRingFinish.groove(colors[1].opacity(0.1), strokeWidth: Self.ringLineWidth),
                     lineWidth: Self.ringLineWidth
                 )
+            // The glance bloom under the arc, as on Today's rings. Dark
+            // mode only: on the pale card three stacked blooms run
+            // together into a grey haze.
+            if progress > 0, colorScheme == .dark {
+                ringFill(progress: min(1, progress), colors: colors, index: index, diameter: diameter)
+                    .ringGlow(strokeWidth: Self.ringLineWidth, colorScheme: colorScheme)
+            }
             ringFill(progress: min(1, progress), colors: colors, index: index, diameter: diameter)
                 .appShadow(AppShadow.ringRaise)
             RaisedRingFinish(
@@ -299,8 +319,7 @@ struct MacroSummaryRow: View {
         return nil
     }
 
-    /// The number rolls up from zero alongside its ring via `numericText`,
-    /// so SwiftUI animates the glyphs; no per-frame timer. `remaining`
+    /// The number counts up from zero alongside its ring. `remaining`
     /// says how much of the calorie budget is left, `goalMet` closes a
     /// ring the user has filled, and `progress` draws a bar for the
     /// macros that have no ring.
@@ -329,15 +348,12 @@ struct MacroSummaryRow: View {
                     .tracking(0.8)
             }
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xxs) {
-                let shown = isRevealed ? value : 0
-                Text(String(shown))
+                // Counts up with its ring, one beat apart per row.
+                CountUpNumber(value: value, delay: Self.countDelay(index: index)) { Text($0, format: .number) }
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
                     .fixedSize()
-                    .contentTransition(.numericText(value: Double(shown)))
-                    .animation(AppAnimation.motionAware(AppAnimation.springSnappy, reduceMotion: reduceMotion), value: value)
-                    .animation(revealAnimation(index: index), value: isRevealed)
                 // Secondary, not tertiary: at 11 pt on the tinted card
                 // tertiary failed the audit's contrast check.
                 Text(target)
@@ -369,7 +385,7 @@ struct MacroSummaryRow: View {
                     .contentTransition(.numericText())
             }
             if let progress {
-                GlassProgressBar(progress: progress, height: 4, gradient: [color])
+                GlassProgressBar(progress: progress, height: 6, gradient: [color])
                     .padding(.top, Spacing.xxs)
                     .accessibilityHidden(true)
             }

@@ -62,9 +62,7 @@ struct HeroMetricTrio: View {
             }
         }
         .padding(Spacing.cardPadding)
-        .background { cardWash }
-        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-        .overlay { cardEdge }
+        .glanceSurface()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Today's metrics")
         .accessibilityIdentifier("hero-trio")
@@ -214,32 +212,10 @@ struct HeroMetricTrio: View {
             }
             .tiltParallax(depth: Self.parallaxDepth)
 
-            labelPill(label, tint: tint)
+            GlancePill(label: label, tint: tint, sizeCap: Self.labelSizeCap, fillsWidth: true)
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-    }
-
-    private func labelPill(_ label: LocalizedStringKey, tint: Color?) -> some View {
-        let wash = tint ?? AppColor.textSecondary
-        return Text(label)
-            .font(AppFont.scaled(13, weight: .semibold, in: capped(at: Self.labelSizeCap)))
-            .foregroundStyle(AppColor.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.xs + Spacing.xxs)
-            // One width for all three, so the pills sit as a row rather
-            // than as three differently sized tags.
-            .frame(maxWidth: .infinity)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(wash.opacity(Self.pillWashOpacity))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .strokeBorder(wash.opacity(Self.pillEdgeOpacity), lineWidth: 0.5)
-                    }
-            }
     }
 
     /// The ring and its column are a fixed size, so past these text sizes
@@ -253,40 +229,6 @@ struct HeroMetricTrio: View {
 
     private func capped(at cap: DynamicTypeSize) -> DynamicTypeSize {
         min(dynamicTypeSize, cap)
-    }
-
-    private static let pillWashOpacity = 0.14
-    private static let pillEdgeOpacity = 0.32
-
-    // MARK: - Card
-
-    /// A faint wash of the accent toward the bottom-trailing corner, so the
-    /// card reads as lit glass rather than a flat panel.
-    private var cardWash: some View {
-        RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [.clear, AppColor.accentPrimary.opacity(0.06)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-    }
-
-    /// The rim picks up the same light: a faint accent at the top-leading
-    /// corner sweeping to a clear one at the bottom-trailing corner.
-    private var cardEdge: some View {
-        RoundedRectangle(cornerRadius: Spacing.cardCornerRadius, style: .continuous)
-            .strokeBorder(
-                LinearGradient(
-                    colors: [AppColor.accentPrimary.opacity(0.2), AppColor.accentPrimary.opacity(0.6)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     // MARK: - Footer

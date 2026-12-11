@@ -155,10 +155,7 @@ struct MetricRing<Center: View>: View {
         if raised {
             ZStack {
                 if glows, renderedProgress > 0 {
-                    arc
-                        .blur(radius: strokeWidth * RingGlow.spread)
-                        .opacity(colorScheme == .dark ? RingGlow.opacityDark : RingGlow.opacityLight)
-                        .accessibilityHidden(true)
+                    arc.ringGlow(strokeWidth: strokeWidth, colorScheme: colorScheme)
                 }
                 arc.appShadow(AppShadow.ringRaise)
                 RaisedRingFinish(
@@ -427,6 +424,16 @@ private enum RingGlow {
     static let spread: CGFloat = 0.8
     static let opacityDark = 0.45
     static let opacityLight = 0.3
+}
+
+extension View {
+    /// A soft bloom of this arc, drawn under the arc itself. Only the
+    /// glance-language rings use it (MetricRing `glows`, the Meals rings).
+    func ringGlow(strokeWidth: CGFloat, colorScheme: ColorScheme) -> some View {
+        blur(radius: strokeWidth * RingGlow.spread)
+            .opacity(colorScheme == .dark ? RingGlow.opacityDark : RingGlow.opacityLight)
+            .accessibilityHidden(true)
+    }
 }
 
 /// Geometry shared by the gradient rings.

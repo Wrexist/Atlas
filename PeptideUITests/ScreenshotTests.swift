@@ -937,6 +937,53 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Batch A of the glance refresh: Today's Daily goals and Atlas Score,
+    /// the Meals macro card, and Profile's level card, each brought
+    /// mid-screen and captured as a card.
+    func test_captureRingHeroes() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], meals: String, profile: String)] = [
+            ("sv-dark", "dark", swedish, "Måltider", "Öppna profil"),
+            ("sv-light", "light", swedish, "Måltider", "Öppna profil"),
+            ("en-dark", "dark", [], "Meals", "Open profile"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let hero = app.descendants(matching: .any)["today-hero"].firstMatch
+            if hero.waitForExistence(timeout: 15) {
+                attach(hero.screenshot(), named: "rings-\(run.name)-00-motion")
+            }
+            app.dismissOverlaysIfNeeded()
+            captureCard("today-hero", named: "rings-\(run.name)-01-goals")
+            captureCard("atlas-score", named: "rings-\(run.name)-02-score")
+
+            let meals = app.tabBars.buttons[run.meals]
+            if meals.waitForExistence(timeout: 5) {
+                meals.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("macro-summary", named: "rings-\(run.name)-03-macros")
+            }
+
+            let profile = app.buttons[run.profile].firstMatch
+            if profile.waitForExistence(timeout: 5) {
+                profile.tap()
+                captureCard("profile-level", named: "rings-\(run.name)-04-level")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Scrolls a card mid-screen, then attaches the screen and the card.
+    private func captureCard(_ identifier: String, named name: String) {
+        let card = app.descendants(matching: .any)[identifier].firstMatch
+        guard findByScrolling(card) else { return }
+        drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+        Thread.sleep(forTimeInterval: 1.5)
+        capture(named: "\(name)-screen")
+        attach(card.screenshot(), named: "\(name)-card")
+    }
+
     /// Today's Recovery sheet with an overnight vital outside its range.
     func test_captureRecoveryStrain() {
         for appearance in ["dark", "light"] {
