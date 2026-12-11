@@ -136,8 +136,9 @@ private extension ActivityRingsEntry {
 /// One Activity ring. The track is the ring's own colour, dimmed, as on
 /// the Watch, so an empty ring still says which one it is. In full
 /// colour the arc carries the app's raised finish and the soft glow of
-/// the glance rings; past its goal it runs a second lap whose end casts
-/// a shadow on the first, so a closed ring still shows how far past.
+/// the glance rings. Past its goal it runs another lap, drawn over the
+/// full ring with a shadow cast ahead of its tip, as on the Watch, so a
+/// closed ring still shows how far past it is.
 struct ActivityRing: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.colorScheme) private var colorScheme
@@ -147,31 +148,60 @@ struct ActivityRing: View {
 
     var body: some View {
         let firstLap = min(max(progress, 0), 1)
-        let secondLap = min(max(progress - 1, 0), 1)
         ZStack {
             track
             if renderingMode == .fullColor, firstLap > 0 {
                 arc(to: firstLap)
                     .blur(radius: lineWidth * 0.8)
-                    .opacity(colorScheme == .dark ? 0.45 : 0.3)
+                    .opacity(colorScheme == .dark ? 0.45 : 0.2)
             }
             RaisedArc(progress: firstLap, lineWidth: lineWidth) { arc(to: firstLap) }
-            if secondLap > 0 {
-                arc(to: secondLap)
-                    .shadow(color: .black.opacity(0.5), radius: lineWidth * 0.3)
-                    .mask { band }
-                    .widgetAccentable()
+            if progress > 1 {
+                lap(to: progress - progress.rounded(.down))
             }
         }
+    }
+
+    /// The lap past the goal: the fraction beyond the last whole lap,
+    /// with its tip's shadow falling forward onto the ring below.
+    private func lap(to end: Double) -> some View {
+        GeometryReader { proxy in
+            let radius = (min(proxy.size.width, proxy.size.height) - lineWidth) / 2
+            let angle = Angle(degrees: end * 360 - 90)
+            let tip = CGPoint(
+                x: proxy.size.width / 2 + radius * cos(angle.radians),
+                y: proxy.size.height / 2 + radius * sin(angle.radians)
+            )
+            // Direction of travel at the tip, clockwise.
+            let ahead = CGSize(width: -sin(angle.radians), height: cos(angle.radians))
+            ZStack {
+                Circle()
+                    .fill(tint)
+                    .frame(width: lineWidth, height: lineWidth)
+                    .shadow(
+                        color: .black.opacity(0.6),
+                        radius: lineWidth * 0.22,
+                        x: ahead.width * lineWidth * 0.22,
+                        y: ahead.height * lineWidth * 0.22
+                    )
+                    .position(tip)
+                arc(to: end)
+            }
+            .mask { band }
+        }
+        .widgetAccentable()
     }
 
     private var band: some View {
         Circle().inset(by: lineWidth / 2).stroke(lineWidth: lineWidth)
     }
 
+    /// Sunk into the card in dark mode, where the groove's light lip
+    /// reads as depth; flat in light mode, where it read as a grey
+    /// outline around every ring.
     @ViewBuilder private var track: some View {
         let dimmed = tint.opacity(colorScheme == .dark ? 0.24 : 0.18)
-        if renderingMode == .fullColor {
+        if renderingMode == .fullColor, colorScheme == .dark {
             Circle().inset(by: lineWidth / 2).stroke(
                 dimmed
                     .shadow(.inner(color: WidgetPalette.groove, radius: lineWidth * 0.12, y: lineWidth * 0.14))
@@ -245,6 +275,14 @@ private func unitLabel(_ kind: ActivityRingKind, moveUnit: ActivityRingsSnapshot
 private extension ActivityRingsSnapshot {
     func value(_ kind: ActivityRingKind) -> Int { Int(ring(kind).value) }
     func goal(_ kind: ActivityRingKind) -> Int { Int(ring(kind).goal) }
+
+    /// The figure as every widget size shows it: grouped like the goal
+    /// ("1 385"), and compact from five digits ("12 tn"), which would
+    /// otherwise shrink one column below its neighbours.
+    func figure(_ kind: ActivityRingKind) -> String {
+        let value = value(kind)
+        return value < 10_000 ? value.formatted() : value.formatted(.number.notation(.compactName))
+    }
 }
 
 /// The whole widget read as one sentence.
@@ -258,14 +296,21 @@ private func spokenSummary(_ rings: ActivityRingsSnapshot?) -> Text {
     return Text("\(move), \(exercise), \(stand)")
 }
 
+/// The empty state's words: the whole sentence where there is room,
+/// "Connect Health" beside the small and lock-screen rings.
 private struct ConnectHealthPrompt: View {
+    var short = false
+
     var body: some View {
-        Text("Connect Health in Atlas to show your rings")
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
+        Group {
+            if short {
+                Text("Connect Health")
+            } else {
+                Text("Connect Health in Atlas to show your rings")
+            }
+        }
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
     }
 }
 
@@ -275,6 +320,7 @@ private struct ConnectHealthPrompt: View {
 /// its ring's colour.
 struct SmallActivityRingsView: View {
     let entry: ActivityRingsEntry
+    private static let figuresHeight: CGFloat = 36
 
     var body: some View {
         VStack(spacing: 8) {
@@ -285,15 +331,22 @@ struct SmallActivityRingsView: View {
                 HStack(spacing: 2) {
                     ForEach(ActivityRingKind.allCases, id: \.self) { kind in
                         VStack(spacing: 0) {
-                            // Ungrouped: "1385" fits a third of the widget, "1 385" doesn't.
-                            Text(verbatim: rings.value(kind).formatted(.number.grouping(.never)))
+                            Text(verbatim: rings.figure(kind))
                                 .font(.system(.callout, design: .rounded, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(kind.tint)
                                 .widgetAccentable()
-                            unitLabel(kind, moveUnit: rings.moveUnit)
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(.secondary)
+                            // The glyph tells the columns apart without colour,
+                            // and Move from Exercise when both count minutes.
+                            HStack(spacing: 2) {
+                                Image(systemName: kind.glyph)
+                                    .font(.system(.caption2, weight: .bold))
+                                    .foregroundStyle(kind.tint)
+                                    .widgetAccentable()
+                                unitLabel(kind, moveUnit: rings.moveUnit)
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -301,8 +354,14 @@ struct SmallActivityRingsView: View {
                     }
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .frame(height: Self.figuresHeight)
             } else {
-                ConnectHealthPrompt()
+                // Same height as the figures, so the rings don't move
+                // when the data arrives.
+                ConnectHealthPrompt(short: true)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(height: Self.figuresHeight)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -333,8 +392,12 @@ struct MediumActivityRingsView: View {
                 // widget doesn't grow.
                 .dynamicTypeSize(...DynamicTypeSize.large)
             } else {
+                // Where the figures would start, so the empty state
+                // keeps the layout's left edge.
                 ConnectHealthPrompt()
-                    .frame(maxWidth: .infinity)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -362,7 +425,7 @@ private struct RingRow: View {
             .tracking(0.5)
             .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(verbatim: rings.value(kind).formatted())
+                Text(verbatim: rings.figure(kind))
                     .font(.system(.title3, design: .rounded, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(kind.tint)
@@ -408,9 +471,10 @@ struct RectangularActivityRingsView: View {
                             // No unit: the glyph says which ring, and
                             // "1 385/600 kcal" doesn't fit beside the rings.
                             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                                Text(verbatim: rings.value(kind).formatted())
+                                Text(verbatim: rings.figure(kind))
                                     .font(.headline)
-                                if rings.goal(kind) > 0 {
+                                // A five-digit figure needs the room.
+                                if rings.goal(kind) > 0, rings.value(kind) < 10_000 {
                                     Text(verbatim: "/\(rings.goal(kind).formatted())")
                                         .font(.caption)
                                 }
@@ -422,9 +486,8 @@ struct RectangularActivityRingsView: View {
                     }
                 }
             } else {
-                Text("Connect Health in Atlas to show your rings")
-                    .font(.caption)
-                    .lineLimit(3)
+                ConnectHealthPrompt(short: true)
+                    .font(.headline)
             }
             Spacer(minLength: 0)
         }

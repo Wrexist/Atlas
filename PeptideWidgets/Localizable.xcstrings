@@ -433,6 +433,16 @@
         }
       }
     },
+    "Connect Health": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppla Hälsa"
+          }
+        }
+      }
+    },
     "Connect Health in Atlas to show your Activity rings": {
       "localizations": {
         "sv": {
