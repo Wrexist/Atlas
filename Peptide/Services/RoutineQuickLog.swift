@@ -1,4 +1,5 @@
 import Foundation
+@preconcurrency import UserNotifications
 import WidgetKit
 
 /// Checks off supplements and habits from outside the app: the Control
@@ -23,6 +24,13 @@ enum RoutineQuickLog {
     /// Checks off what `SupplementDueEngine` finds due at `pressedAt`.
     static func markSupplementsTaken(in store: DataStore, at pressedAt: Date) async -> SupplementsResult {
         let calendar = Calendar.current
+        // A reminder that just rang names its supplements exactly, even
+        // when the daily reminder cap moved it to another moment.
+        if let rang = await supplementsJustRung(in: store, before: pressedAt, calendar: calendar) {
+            let open = rang.filter { !SupplementEngine.isTaken($0, on: pressedAt, calendar: calendar) }
+            guard !open.isEmpty else { return .alreadyTaken }
+            return await take(open, in: store, at: pressedAt)
+        }
         let selection = SupplementDueEngine.selection(
             supplementsAsTheyRing(in: store, on: pressedAt, calendar: calendar),
             now: pressedAt,
@@ -31,19 +39,43 @@ enum RoutineQuickLog {
         )
         switch selection {
         case .due(let supplements):
-            for supplement in supplements {
-                store.toggleSupplement(id: supplement.id, on: pressedAt)
-            }
-            // iOS may suspend the app once the intent returns, before the
-            // debounced save lands.
-            store.flushPendingSave()
-            await DailyReminderScheduler.reconcile(dataStore: store)
-            return .taken(supplements.map(\.name))
+            return await take(supplements, in: store, at: pressedAt)
         case .alreadyTaken:
             return .alreadyTaken
         case .nothingDue:
             return .nothingDue
         }
+    }
+
+    private static func take(_ supplements: [Supplement], in store: DataStore, at pressedAt: Date) async -> SupplementsResult {
+        for supplement in supplements {
+            store.toggleSupplement(id: supplement.id, on: pressedAt)
+        }
+        // iOS may suspend the app once the intent returns, before the
+        // debounced save lands.
+        store.flushPendingSave()
+        await DailyReminderScheduler.reconcile(dataStore: store)
+        return .taken(supplements.map(\.name))
+    }
+
+    /// How long after a supplement reminder rang a press still means
+    /// "the ones it just named".
+    static let justRungWindow: TimeInterval = 3 * 60 * 60
+
+    /// The supplements named by the latest supplement reminder delivered
+    /// today within `justRungWindow` before the press, or nil when none.
+    private static func supplementsJustRung(in store: DataStore, before pressedAt: Date, calendar: Calendar) async -> [Supplement]? {
+        let latest = await UNUserNotificationCenter.current().deliveredNotifications()
+            .filter { delivered in
+                delivered.date <= pressedAt
+                    && pressedAt.timeIntervalSince(delivered.date) <= justRungWindow
+                    && calendar.isDate(delivered.date, inSameDayAs: pressedAt)
+                    && !((delivered.request.content.userInfo["supplementIds"] as? [String]) ?? []).isEmpty
+            }
+            .max { $0.date < $1.date }
+        guard let ids = latest?.request.content.userInfo["supplementIds"] as? [String] else { return nil }
+        let named = store.profile.supplements.filter { ids.contains($0.id.uuidString) }
+        return named.isEmpty ? nil : named
     }
 
     /// The supplements with each time moved to where its reminder rings
