@@ -764,12 +764,56 @@
         }
       }
     },
+    "Logs a glass of water": {
+      "comment": "VoiceOver hint on the Now widget's Done button for water",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar ett glas vatten"
+          }
+        }
+      }
+    },
     "Logs the breakfast, lunch or dinner you usually have now, without opening Atlas.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Loggar frukosten, lunchen eller middagen du brukar äta nu, utan att öppna Atlas."
+          }
+        }
+      }
+    },
+    "Logs the dose as taken": {
+      "comment": "VoiceOver hint on the Now widget's Done button for a dose",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar dosen som tagen"
+          }
+        }
+      }
+    },
+    "Logs the prep box as eaten": {
+      "comment": "VoiceOver hint on the Now widget's Done button for a prep box",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar lådan som äten"
+          }
+        }
+      }
+    },
+    "Logs your usual meal": {
+      "comment": "VoiceOver hint on the Now widget's Done button for a meal",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar din vanliga måltid"
           }
         }
       }
@@ -800,6 +844,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Markera vanan klar"
+          }
+        }
+      }
+    },
+    "Mark the Now item done": {
+      "comment": "Title of the Now widget's Done button intent",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera Nu-raden klar"
           }
         }
       }
@@ -910,6 +965,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nu"
+          }
+        }
+      }
+    },
+    "Now item": {
+      "comment": "Parameter of the Now widget's Done button intent: the item it finishes",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu-rad"
           }
         }
       }

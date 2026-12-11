@@ -522,6 +522,17 @@
         }
       }
     },
+    "Done button in the widget": {
+      "comment": "Settings → Reminders: toggle for the Done button in the Now widget",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar-knapp i widgeten"
+          }
+        }
+      }
+    },
     "Drop in 1 min, last %lld workouts": {
       "localizations": {
         "sv": {
@@ -689,6 +700,17 @@
         }
       }
     },
+    "Log a meal, water or a dose from the Now widget": {
+      "comment": "Settings → Reminders: subtitle of the Now widget's Done button toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga en måltid, vatten eller en dos direkt i Nu-widgeten"
+          }
+        }
+      }
+    },
     "Log My Usual": {
       "localizations": {
         "sv": {
@@ -779,6 +801,17 @@
         }
       }
     },
+    "Mark the Now item done": {
+      "comment": "Title of the Now widget's Done button intent",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera Nu-raden klar"
+          }
+        }
+      }
+    },
     "Marks a habit done for today, or adds one to a counted habit. A habit already done stays done.": {
       "localizations": {
         "sv": {
@@ -836,6 +869,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inga tillskott är på tur just nu."
+          }
+        }
+      }
+    },
+    "Now item": {
+      "comment": "Parameter of the Now widget's Done button intent: the item it finishes",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu-rad"
           }
         }
       }
