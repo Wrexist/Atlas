@@ -248,8 +248,10 @@ struct MacroSummaryRow: View {
                     RaisedRingFinish.groove(colors[1].opacity(0.1), strokeWidth: Self.ringLineWidth),
                     lineWidth: Self.ringLineWidth
                 )
-            // The glance bloom under the arc, as on Today's rings.
-            if progress > 0 {
+            // The glance bloom under the arc, as on Today's rings. Dark
+            // mode only: on the pale card three stacked blooms run
+            // together into a grey haze.
+            if progress > 0, colorScheme == .dark {
                 ringFill(progress: min(1, progress), colors: colors, index: index, diameter: diameter)
                     .ringGlow(strokeWidth: Self.ringLineWidth, colorScheme: colorScheme)
             }
@@ -342,7 +344,7 @@ struct MacroSummaryRow: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xxs) {
                 // Counts up with its ring, one beat apart per row.
-                CountUpNumber(value: value, delay: Self.countDelay(index: index)) { Text(verbatim: String($0)) }
+                CountUpNumber(value: value, delay: Self.countDelay(index: index)) { Text($0, format: .number) }
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()

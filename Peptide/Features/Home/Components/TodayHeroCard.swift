@@ -212,12 +212,23 @@ private struct TodayHeroRing: View {
                         .foregroundStyle(progress > 0 ? AppColor.accentPrimary : AppColor.textSecondary)
                         .accessibilityHidden(true)
                 }
-                CountUpNumber(value: Int((progress * 100).rounded())) { Text("\($0)%") }
+                // The bars' own percent style, so sv reads "58 %" like them.
+                CountUpNumber(value: Int((progress * 100).rounded())) {
+                    Text(Double($0) / 100, format: .percent.precision(.fractionLength(0)))
+                }
                     .font(AppFont.scaled(24, weight: .semibold, relativeTo: .title3))
                     .monospacedDigit()
                     .foregroundStyle(AppColor.textPrimary)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
+                // The ring is every goal together, not one of the bars.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text("Total")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
             .padding(.horizontal, diameter * Self.strokeRatio + Spacing.xs)
         }
