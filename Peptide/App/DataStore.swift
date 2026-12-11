@@ -3325,6 +3325,8 @@ final class DataStore {
     /// is already an explicit opt-in.
     func rescheduleHabitReminders() async {
         await NotificationService.shared.scheduleHabitReminders(for: activeHabits, entries: profile.habitEntries)
+        // A habit ticked off cancels its put-off reminder too.
+        await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
     }
 
     // MARK: - Persistence
