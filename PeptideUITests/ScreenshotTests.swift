@@ -925,7 +925,8 @@ final class ScreenshotTests: XCTestCase {
             }
             app.dismissOverlaysIfNeeded()
             // The card sits low on Today; bring it clear of the tab bar.
-            if trio.exists {
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            if findByScrolling(ring) {
                 drag(by: app.windows.firstMatch.frame.midY - trio.frame.midY)
             }
             capture(named: "glance-\(run.name)-01-today")
