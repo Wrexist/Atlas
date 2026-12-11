@@ -924,6 +924,10 @@ final class ScreenshotTests: XCTestCase {
                 attach(trio.screenshot(), named: "glance-\(run.name)-00-motion")
             }
             app.dismissOverlaysIfNeeded()
+            // The card sits low on Today; bring it clear of the tab bar.
+            if trio.exists {
+                drag(by: app.windows.firstMatch.frame.midY - trio.frame.midY)
+            }
             capture(named: "glance-\(run.name)-01-today")
             if trio.exists {
                 attach(trio.screenshot(), named: "glance-\(run.name)-02-card")
