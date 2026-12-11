@@ -115,11 +115,19 @@ struct AtlasLevelRing: View {
                         .accessibilityHidden(true)
                 }
                 CountUpNumber(value: momentum.level, delay: Self.countDelay) { Text("\($0)") }
-                    .font(AppFont.scaled(24, weight: .semibold, in: min(dynamicTypeSize, .accessibility1)))
+                    .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .accessibility1)))
                     .monospacedDigit()
                     .foregroundStyle(AppColor.textPrimary)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                // Names the figure, so the level never reads as the score.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text("Level")
+                        .font(AppFont.scaled(11, weight: .semibold))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
             .padding(.horizontal, strokeWidth)
         }

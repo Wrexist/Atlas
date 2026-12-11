@@ -229,6 +229,11 @@ struct MacroSummaryRow: View {
             ring(diameter: 132, progress: caloriesProgress, colors: [AppColor.macroCaloriesLight, AppColor.macroCalories], index: 0)
             ring(diameter: 96, progress: proteinProgress, colors: [AppColor.macroProteinLight, AppColor.macroProtein], index: 1)
             ring(diameter: 60, progress: waterProgress, colors: [AppColor.macroWaterLight, AppColor.macroWater], index: 2)
+            // The glance glyph in the hole the rings leave.
+            Image(systemName: "fork.knife")
+                .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .large)))
+                .foregroundStyle(AppColor.textSecondary)
+                .accessibilityHidden(true)
         }
         .tiltParallax(depth: 3)
         .accessibilityElement()
