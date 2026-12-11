@@ -203,13 +203,10 @@ struct HeroMetricTrio: View {
                             .foregroundStyle(tint ?? AppColor.textSecondary)
                             .accessibilityHidden(true)
                     }
-                    // The ring is a fixed size, so past this the number
-                    // would only shrink back down or clip to "78…".
                     number()
-                        .font(AppFont.scaled(20, weight: .semibold))
+                        .font(AppFont.scaled(20, weight: .semibold, in: capped(at: Self.numberSizeCap)))
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
             }
             .tiltParallax(depth: Self.parallaxDepth)
@@ -223,13 +220,10 @@ struct HeroMetricTrio: View {
     private func labelPill(_ label: LocalizedStringKey, tint: Color?) -> some View {
         let wash = tint ?? AppColor.textSecondary
         return Text(label)
-            .font(AppFont.scaled(13, weight: .semibold))
+            .font(AppFont.scaled(13, weight: .semibold, in: capped(at: Self.labelSizeCap)))
             .foregroundStyle(AppColor.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            // A third of the card's width holds "Träningsdagar" whole up
-            // to here; larger, it would clip to "Tränin…".
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs + Spacing.xxs)
             // One width for all three, so the pills sit as a row rather
@@ -243,6 +237,17 @@ struct HeroMetricTrio: View {
                             .strokeBorder(wash.opacity(Self.pillEdgeOpacity), lineWidth: 0.5)
                     }
             }
+    }
+
+    /// The ring and its column are a fixed size, so past these text sizes
+    /// the number would clip to "78…" and the pill to "Tränin…" even at
+    /// their minimum scale. `AppFont.scaled` reads the app's text size, not
+    /// the view's `dynamicTypeSize`, so the cap is passed in directly.
+    private static let numberSizeCap = DynamicTypeSize.accessibility1
+    private static let labelSizeCap = DynamicTypeSize.xxxLarge
+
+    private func capped(at cap: DynamicTypeSize) -> DynamicTypeSize {
+        min(dynamicTypeSize, cap)
     }
 
     private static let pillWashOpacity = 0.14
