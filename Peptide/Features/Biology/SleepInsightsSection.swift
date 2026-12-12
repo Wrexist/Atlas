@@ -184,40 +184,27 @@ struct SleepInsightsSection: View {
     /// a "±" squeezed beside the time.
     private func tiles(_ insights: SleepInsightsEngine.Insights) -> some View {
         let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : 2
-        let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.sm, alignment: .top), count: columnCount)
+        let specs = tileSpecs(insights)
+        let rows = stride(from: 0, to: specs.count, by: columnCount).map {
+            Array(specs[$0..<min($0 + columnCount, specs.count)])
+        }
         return VStack(spacing: Spacing.sm) {
-            LazyVGrid(columns: columns, spacing: Spacing.sm) {
-                StatTile(
-                    label: "Bedtime",
-                    value: Self.time(insights.averageBedtime),
-                    icon: "moon.fill",
-                    tint: AppColor.accentPrimary,
-                    footnote: String(localized: "Varies by \(Self.minutes(insights.bedtimeSpread))")
-                )
-                StatTile(
-                    label: "Wake time",
-                    value: Self.time(insights.averageWake),
-                    icon: "sunrise.fill",
-                    tint: AppColor.accentPrimary,
-                    footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
-                )
-                if let regularity = insights.regularity {
-                    StatTile(
-                        label: "Regularity",
-                        value: "\(regularity)",
-                        icon: "repeat",
-                        tint: AppColor.accentPrimary,
-                        footnote: String(localized: "Same state 24 h apart, of 100")
-                    )
-                }
-                if let daylight {
-                    StatTile(
-                        label: "Daylight today",
-                        value: Self.minutes(daylight.today),
-                        icon: "sun.max.fill",
-                        tint: AppColor.accentPrimary,
-                        footnote: daylight.weekAverage.map { String(localized: "Week avg \(Self.minutes($0))") }
-                    )
+            // A Grid, not a LazyVGrid, so both tiles on a row share its
+            // height and the pair never ends on a ragged edge.
+            Grid(horizontalSpacing: Spacing.sm, verticalSpacing: Spacing.sm) {
+                ForEach(rows.indices, id: \.self) { row in
+                    GridRow {
+                        ForEach(rows[row]) { spec in
+                            StatTile(
+                                label: spec.label,
+                                value: spec.value,
+                                icon: spec.icon,
+                                tint: AppColor.accentPrimary,
+                                footnote: spec.footnote,
+                                fillsHeight: true
+                            )
+                        }
+                    }
                 }
             }
             // Full width under the pair, so two columns never leave one
@@ -233,6 +220,40 @@ struct SleepInsightsSection: View {
                 layout: dynamicTypeSize.isAccessibilitySize ? .stacked : .wide
             )
         }
+    }
+
+    private func tileSpecs(_ insights: SleepInsightsEngine.Insights) -> [SleepTileSpec] {
+        var specs = [
+            SleepTileSpec(
+                label: "Bedtime",
+                value: Self.time(insights.averageBedtime),
+                icon: "moon.fill",
+                footnote: String(localized: "Varies by \(Self.minutes(insights.bedtimeSpread))")
+            ),
+            SleepTileSpec(
+                label: "Wake time",
+                value: Self.time(insights.averageWake),
+                icon: "sunrise.fill",
+                footnote: String(localized: "Varies by \(Self.minutes(insights.wakeSpread))")
+            )
+        ]
+        if let regularity = insights.regularity {
+            specs.append(SleepTileSpec(
+                label: "Regularity",
+                value: "\(regularity)",
+                icon: "repeat",
+                footnote: String(localized: "Same state 24 h apart, of 100")
+            ))
+        }
+        if let daylight {
+            specs.append(SleepTileSpec(
+                label: "Daylight today",
+                value: Self.minutes(daylight.today),
+                icon: "sun.max.fill",
+                footnote: daylight.weekAverage.map { String(localized: "Week avg \(Self.minutes($0))") }
+            ))
+        }
+        return specs
     }
 
     /// One plain-language line on how regular the schedule is, with a
@@ -303,4 +324,13 @@ private struct StageBar: View {
         }
         .onAppear { grown = true }
     }
+}
+
+private struct SleepTileSpec: Identifiable {
+    let label: LocalizedStringKey
+    let value: String
+    let icon: String
+    let footnote: String?
+
+    var id: String { icon }
 }

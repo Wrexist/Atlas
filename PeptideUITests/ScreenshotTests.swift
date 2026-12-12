@@ -991,7 +991,7 @@ final class ScreenshotTests: XCTestCase {
             if biology.waitForExistence(timeout: 10) {
                 biology.tap()
                 app.dismissOverlaysIfNeeded()
-                captureCard("bio-age-dial", named: "bio-\(run.name)-01-age")
+                captureCard("bio-age-hero", named: "bio-\(run.name)-01-age")
                 captureCard("sleep-rhythm", named: "bio-\(run.name)-02-sleep")
                 captureCard("movement-card", named: "bio-\(run.name)-03-movement")
             }

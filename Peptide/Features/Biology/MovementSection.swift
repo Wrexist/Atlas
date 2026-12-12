@@ -174,7 +174,7 @@ private struct WeekBars: View {
                     HStack(alignment: .bottom, spacing: Spacing.sm) {
                         ForEach(Array(week.enumerated()), id: \.element.date) { index, day in
                             Capsule()
-                                .fill(day.metExerciseGoal ? AppColor.accentPrimary : AppColor.textTertiary.opacity(0.35))
+                                .fill(day.metExerciseGoal ? AppColor.accentPrimary : AppColor.textTertiary.opacity(0.55))
                                 .frame(width: Self.barWidth, height: max(Self.barWidth, height * day.exerciseMinutes / ceiling))
                                 .scaleEffect(x: 1, y: grown || reduceMotion ? 1 : 0.02, anchor: .bottom)
                                 .animation(

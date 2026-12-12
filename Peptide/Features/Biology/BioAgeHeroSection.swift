@@ -65,6 +65,8 @@ struct BioAgeHeroSection: View {
                     }
                 }
                 .padding(.top, Spacing.sm)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("bio-age-hero")
             case .locked?:
                 EmptyView()
             case .needsAge?, .building(_, _)?:
@@ -121,7 +123,6 @@ struct BioAgeHeroSection: View {
         }
         .frame(height: Self.dialSize)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("bio-age-dial")
         // The arc opens at the bottom: below its bound labels the square
         // frame is empty, so the caption is pulled up into that band.
         .padding(.bottom, -Self.dialOpenBand)
