@@ -2,7 +2,8 @@ import XCTest
 @testable import Peptide
 
 /// The easy run sized from recent Health runs: the median distance, the
-/// median pace plus 30 s/km, and only runs that say something.
+/// faster half's median pace plus 30 s/km, only runs that say something,
+/// and no run while the legs rest from a long or hard one.
 final class RunPlanEngineTests: XCTestCase {
     private let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -57,26 +58,27 @@ final class RunPlanEngineTests: XCTestCase {
     func test_evenCount_averagesTheTwoMiddleRuns() {
         let plan = suggestion([
             run(daysAgo: 1, km: 5, paceSecondsPerKm: 300),
-            run(daysAgo: 2, km: 6, paceSecondsPerKm: 310),
-            run(daysAgo: 3, km: 8, paceSecondsPerKm: 320),
-            run(daysAgo: 4, km: 11, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 310),
+            run(daysAgo: 5, km: 8, paceSecondsPerKm: 320),
+            run(daysAgo: 7, km: 11, paceSecondsPerKm: 330),
         ])
         XCTAssertEqual(plan?.km, 7)
-        XCTAssertEqual(plan?.paceSecondsPerKm, 315 + 30)
+        // The faster half is 300 and 310.
+        XCTAssertEqual(plan?.paceSecondsPerKm, 305 + 30)
     }
 
     func test_distance_roundsToTheNearestHalfKilometre() {
         let plan = suggestion([
             run(daysAgo: 1, km: 6.7, paceSecondsPerKm: 330),
-            run(daysAgo: 2, km: 6.8, paceSecondsPerKm: 330),
-            run(daysAgo: 3, km: 6.9, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6.8, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 6.9, paceSecondsPerKm: 330),
         ])
         XCTAssertEqual(plan?.km, 7)
 
         let lower = suggestion([
             run(daysAgo: 1, km: 6.2, paceSecondsPerKm: 330),
-            run(daysAgo: 2, km: 6.6, paceSecondsPerKm: 330),
-            run(daysAgo: 3, km: 6.7, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6.6, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 6.7, paceSecondsPerKm: 330),
         ])
         XCTAssertEqual(lower?.km, 6.5)
     }
@@ -84,8 +86,8 @@ final class RunPlanEngineTests: XCTestCase {
     func test_shortUsualRuns_areRaisedToThreeKilometres() {
         let plan = suggestion([
             run(daysAgo: 1, km: 1.5, paceSecondsPerKm: 330),
-            run(daysAgo: 2, km: 2, paceSecondsPerKm: 330),
-            run(daysAgo: 3, km: 2.2, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 2, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 2.2, paceSecondsPerKm: 330),
         ])
         XCTAssertEqual(plan?.km, 3)
     }
@@ -93,19 +95,69 @@ final class RunPlanEngineTests: XCTestCase {
     func test_longUsualRuns_areCappedAtTwelveKilometres() {
         let plan = suggestion([
             run(daysAgo: 1, km: 18, paceSecondsPerKm: 330),
-            run(daysAgo: 2, km: 21, paceSecondsPerKm: 330),
-            run(daysAgo: 3, km: 16, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 21, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 16, paceSecondsPerKm: 330),
         ])
         XCTAssertEqual(plan?.km, 12)
     }
 
-    func test_easyPace_isTheMedianPlusThirtySeconds() {
+    func test_easyPace_isTheFasterHalfsMedianPlusThirtySeconds() {
         let plan = suggestion([
             run(daysAgo: 1, km: 8, paceSecondsPerKm: 290),
-            run(daysAgo: 2, km: 8, paceSecondsPerKm: 300),
-            run(daysAgo: 3, km: 8, paceSecondsPerKm: 360),
+            run(daysAgo: 3, km: 8, paceSecondsPerKm: 300),
+            run(daysAgo: 5, km: 8, paceSecondsPerKm: 360),
         ])
-        XCTAssertEqual(plan?.paceSecondsPerKm, 330)
+        // The faster half is 290 and 300.
+        XCTAssertEqual(plan?.paceSecondsPerKm, 325)
+    }
+
+    func test_easyPace_followingThePlan_doesNotDriftSlower() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 8, km: 8, paceSecondsPerKm: 300),
+            run(daysAgo: 10, km: 8, paceSecondsPerKm: 300),
+        ])
+        XCTAssertEqual(plan?.paceSecondsPerKm, 330, "Three easy runs at the suggested pace keep it where it was")
+    }
+
+    func test_dayAfterALongRun_suggestsNothing() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 10, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 7, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan, "10 km is over 1.3x the usual 6 km")
+    }
+
+    func test_dayAfterAHardRun_suggestsNothing() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 6, paceSecondsPerKm: 300),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 7, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan, "30 s/km faster than the usual pace was a hard run")
+    }
+
+    func test_afterTwoRunDaysInARow_suggestsNothing() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan)
+    }
+
+    func test_dayAfterAShortEasyRun_stillSuggests() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 5, paceSecondsPerKm: 340),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 6)
     }
 
     func test_runEarlierToday_suggestsNothing() {
@@ -120,8 +172,8 @@ final class RunPlanEngineTests: XCTestCase {
     func test_runLateYesterday_stillSuggests() {
         let plan = suggestion([
             run(daysAgo: 0, km: 6, paceSecondsPerKm: 330, hoursAgo: 9),
-            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
-            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 6, paceSecondsPerKm: 330),
         ])
         XCTAssertEqual(plan?.km, 6)
     }
@@ -197,7 +249,7 @@ final class RunPlanEngineTests: XCTestCase {
     func test_recent_isTheLastThreeRunsNewestFirst() {
         let plan = suggestion([
             run(daysAgo: 9, km: 9, paceSecondsPerKm: 330),
-            run(daysAgo: 1, km: 5, paceSecondsPerKm: 300),
+            run(daysAgo: 2, km: 5, paceSecondsPerKm: 300),
             run(daysAgo: 6, km: 8, paceSecondsPerKm: 330),
             run(daysAgo: 3, km: 6, paceSecondsPerKm: 320),
         ])

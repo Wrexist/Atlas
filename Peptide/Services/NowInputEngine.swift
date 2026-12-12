@@ -45,6 +45,9 @@ enum NowInputEngine {
         /// What to train with no routine to start. Only offered on a
         /// training day.
         var dayPlan: DayPlanEngine.Plan?
+        /// A run or ride in Health today. Today's cardio is done, so the
+        /// plan doesn't offer more; a lift and the routine still stand.
+        var cardioToday = false
         /// The shift that starts today, and the travel to it.
         var todayShift: WorkSchedule.Shift?
         var commuteMinutes = 0
@@ -102,7 +105,7 @@ enum NowInputEngine {
             workoutMinute: minute(.workout),
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,
             lighterDay: sources.lighterDay,
-            dayPlan: checklist.isTrainingDay ? sources.dayPlan : nil,
+            dayPlan: checklist.isTrainingDay ? plan(sources.dayPlan, cardioToday: sources.cardioToday) : nil,
             fastWindow: sources.fastWindow,
             proteinRemainingG: sources.proteinTargetG.map { max(0, $0 - sources.proteinEatenG) },
             proteinMinute: sources.snackMinute ?? NowActionEngine.proteinDueMinute,
@@ -195,5 +198,13 @@ enum NowInputEngine {
         bedtimeClose(tonight: tonight, plan: plan).map { close in
             close.closedOn == tonight?.closedOn ? close.bedtimeMinute : close.bedtimeMinute - 24 * 60
         }
+    }
+
+    /// A cardio plan is spent once a run or ride is in Health today; a
+    /// lift isn't, so a morning jog still leaves the evening session.
+    static func plan(_ plan: DayPlanEngine.Plan?, cardioToday: Bool) -> DayPlanEngine.Plan? {
+        guard cardioToday, let plan else { return plan }
+        if case .lift = plan { return plan }
+        return nil
     }
 }

@@ -32,8 +32,14 @@ enum RunPlanEngine {
     /// Heuristic, not a measured threshold: easy runs sit below the first
     /// ventilatory threshold, where talking stays easy, and for most
     /// recreational runners that is somewhat slower than their usual
-    /// logged pace. 30 s/km slower is a cautious rule of thumb.
+    /// logged pace. 30 s/km slower is a cautious rule of thumb. It is added
+    /// to the faster half of the runs, so runs at the suggested easy pace
+    /// don't pull the next suggestion slower, week after week.
     static let easyPaceOffsetSeconds = 30
+    /// A run this much longer than the usual one was a long run.
+    static let longRunFactor = 1.3
+    /// A run this much faster than the usual pace was a hard one.
+    static let hardRunPaceMarginSeconds = 20
     static let recentCount = 3
     /// Faster than 2:30 /km or slower than 15:00 /km is a GPS glitch or a
     /// mislabelled walk, not a pace to plan from.
@@ -41,7 +47,8 @@ enum RunPlanEngine {
     static let metersPerMile = 1609.344
 
     /// Nil with fewer than `minimumRuns` runs of at least 1 km in the
-    /// last six weeks, and on a day that already has a run.
+    /// last six weeks, on a day that already has a run, and on a day the
+    /// legs should rest from running (`needsRunRest`).
     static func suggestion(
         from workouts: [ImportedCardioWorkout],
         now: Date,
@@ -50,11 +57,32 @@ enum RunPlanEngine {
         let runs = runs(from: workouts, now: now, calendar: calendar)
         guard runs.count >= minimumRuns,
               let newest = runs.first,
-              !calendar.isDate(newest.date, inSameDayAs: now)
+              !calendar.isDate(newest.date, inSameDayAs: now),
+              !needsRunRest(runs, now: now, calendar: calendar)
         else { return nil }
         let km = roundedKm(median(runs.map(\.km)))
-        let pace = Int(median(runs.map { Double($0.paceSecondsPerKm) }).rounded()) + easyPaceOffsetSeconds
+        let pace = Int(median(fasterHalf(runs)).rounded()) + easyPaceOffsetSeconds
         return Suggestion(km: km, paceSecondsPerKm: pace, recent: Array(runs.prefix(recentCount)))
+    }
+
+    /// Yesterday's run was long (over 1.3x the usual distance) or hard
+    /// (more than 20 s/km faster than the usual pace), or the last two days
+    /// both had a run. Hard days followed by easy or rest days is how
+    /// endurance athletes spread their load (Seiler 2010); another run on
+    /// top only adds to the legs' fatigue.
+    static func needsRunRest(_ runs: [Run], now: Date, calendar: Calendar = .current) -> Bool {
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+              let dayBefore = calendar.date(byAdding: .day, value: -2, to: now)
+        else { return false }
+        let yesterdays = runs.filter { calendar.isDate($0.date, inSameDayAs: yesterday) }
+        guard !yesterdays.isEmpty else { return false }
+        if runs.contains(where: { calendar.isDate($0.date, inSameDayAs: dayBefore) }) { return true }
+        let usualKm = median(runs.map(\.km))
+        let usualPace = median(runs.map { Double($0.paceSecondsPerKm) })
+        return yesterdays.contains { run in
+            run.km > usualKm * longRunFactor
+                || Double(run.paceSecondsPerKm) < usualPace - Double(hardRunPaceMarginSeconds)
+        }
     }
 
     /// The runs the suggestion reads, newest first.
@@ -94,6 +122,13 @@ enum RunPlanEngine {
     /// To the nearest half kilometre, inside `distanceRange`.
     private static func roundedKm(_ km: Double) -> Double {
         min(max((km * 2).rounded() / 2, distanceRange.lowerBound), distanceRange.upperBound)
+    }
+
+    /// The paces of the faster half of `runs`, the middle one included
+    /// when the count is odd.
+    private static func fasterHalf(_ runs: [Run]) -> [Double] {
+        let paces = runs.map { Double($0.paceSecondsPerKm) }.sorted()
+        return Array(paces.prefix((paces.count + 1) / 2))
     }
 
     private static func median(_ values: [Double]) -> Double {

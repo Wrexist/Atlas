@@ -71,6 +71,38 @@ final class MuscleRecoveryEngineTests: XCTestCase {
                              MuscleRecoveryEngine.recoveryHours(for: .biceps))
     }
 
+    // MARK: - Runs and rides
+
+    func test_longRunYesterday_legsMustRest() {
+        // 90 min = 4.5 leg sets, two thirds of the 72 h window left.
+        let recovery = recovery(of: [], cardio: [cardio(.running, minutes: 90, endedHoursAgo: 24)])
+        XCTAssertEqual(recovery[.quadRectus]?.fraction ?? 0, 0.625, accuracy: 0.001)
+        XCTAssertEqual(recovery[.quadRectus]?.status, .rest)
+        XCTAssertEqual(recovery[.hamstringMedial]?.status, .rest)
+        XCTAssertNil(recovery[.quadRectus]?.lastTrained, "A run isn't a lifting session")
+        XCTAssertEqual(recovery[.biceps]?.fraction, 1)
+    }
+
+    func test_shortJogJustFinished_doesNotStopALegDay() {
+        let recovery = recovery(of: [], cardio: [cardio(.running, minutes: 20, endedHoursAgo: 0)])
+        XCTAssertEqual(recovery[.quadRectus]?.fraction ?? 0, 0.875, accuracy: 0.001)
+        XCTAssertNotEqual(recovery[.quadRectus]?.status, .rest)
+    }
+
+    func test_ride_tiresTheFrontOfTheLegMoreThanTheBack() {
+        let recovery = recovery(of: [], cardio: [cardio(.cycling, minutes: 60, endedHoursAgo: 0)])
+        XCTAssertEqual(recovery[.quadLateralis]?.fraction ?? 0, 0.75, accuracy: 0.001)
+        XCTAssertEqual(recovery[.hamstringLateral]?.fraction ?? 0, 0.875, accuracy: 0.001)
+    }
+
+    func test_walksAndOldRuns_addNoLegLoad() {
+        let recovery = recovery(of: [], cardio: [
+            cardio(.walking, minutes: 120, endedHoursAgo: 1),
+            cardio(.running, minutes: 90, endedHoursAgo: 80),
+        ])
+        XCTAssertEqual(recovery[.quadRectus]?.fraction, 1)
+    }
+
     func test_volumeTargets_remainingNeverNegative() {
         XCTAssertEqual(MuscleVolumeTargets.remainingSets(done: 4, experience: .intermediate), 8)
         XCTAssertEqual(MuscleVolumeTargets.remainingSets(done: 30, experience: .beginner), 0)
@@ -80,8 +112,26 @@ final class MuscleRecoveryEngineTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func recovery(of sessions: [WorkoutSession]) -> [AnatomicalMuscle: MuscleRecoveryEngine.Recovery] {
-        MuscleRecoveryEngine.recovery(from: sessions, library: library, now: now)
+    private func recovery(
+        of sessions: [WorkoutSession],
+        cardio: [ImportedCardioWorkout] = []
+    ) -> [AnatomicalMuscle: MuscleRecoveryEngine.Recovery] {
+        MuscleRecoveryEngine.recovery(from: sessions, library: library, cardio: cardio, now: now)
+    }
+
+    private func cardio(_ activity: CardioActivity, minutes: Double, endedHoursAgo: Double) -> ImportedCardioWorkout {
+        let end = now.addingTimeInterval(-endedHoursAgo * 3600)
+        return ImportedCardioWorkout(
+            id: UUID(),
+            activity: activity,
+            start: end.addingTimeInterval(-minutes * 60),
+            end: end,
+            duration: minutes * 60,
+            distanceMeters: nil,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Apple Watch"
+        )
     }
 
     private func curls(sets: Int, hoursAgo: Double, rpe: Double? = nil, warmups: Int = 0) -> WorkoutSession {

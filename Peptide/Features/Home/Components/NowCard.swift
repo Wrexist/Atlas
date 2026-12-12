@@ -183,7 +183,7 @@ extension NowActionEngine.Kind {
             String(localized: "Start \(routine.name)", comment: "Today Now card — start the next routine. The value is the routine's name.")
         case .workout(nil, _):
             String(localized: "Plan today's workout", comment: "Today Now card — a training day with no routine yet")
-        case .dayPlan(.lift(let target, _)):
+        case .dayPlan(.lift(let target, _, _)):
             String(localized: "Train \(target.displayName.localizedLowercase)", comment: "Today Now card — today's plan names the muscle to train. The value is a muscle, e.g. chest.")
         case .dayPlan(.easyCardio(let minutes)):
             String(localized: "Easy cardio, \(minutes) min", comment: "Today Now card — today's plan is easy, conversational cardio. The value is minutes.")
@@ -228,10 +228,10 @@ extension NowActionEngine.Kind {
             String(localized: "Next in your rotation", comment: "Today Now card — detail under Start routine")
         case .workout(nil, _):
             String(localized: "Built for the time you have", comment: "Today Now card — detail under Plan today's workout")
-        case .dayPlan(.lift(_, let setsLeft)) where setsLeft > 0:
+        case .dayPlan(.lift(_, let setsLeft, false)) where setsLeft > 0:
             String(localized: "Rested, \(setsLeft) sets under this week's target", comment: "Today Now card — why today's plan picked this muscle. The value is hard sets still to do this week.")
         case .dayPlan(.lift):
-            String(localized: "Your most rested big muscle", comment: "Today Now card — why today's plan picked this muscle, once its weekly sets are met")
+            String(localized: "Your most rested big muscle", comment: "Today Now card — why today's plan picked this muscle, once its weekly sets are met or in a steep calorie deficit")
         case .dayPlan(.easyCardio):
             String(localized: "Your big muscles are still recovering", comment: "Today Now card — why today's plan is easy cardio")
         case .dayPlan(.easyRun(_, let pace, .imperial)):

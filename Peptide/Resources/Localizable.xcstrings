@@ -142,6 +142,16 @@
         }
       }
     },
+    "%@ has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ har återhämtat sig sedan du tränade det sist. Du är i ett kaloriunderskott: styrketräning skyddar musklerna, så du behöver inte jaga fler set. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
     "%@ is already done today.": {
       "comment": "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.",
       "localizations": {

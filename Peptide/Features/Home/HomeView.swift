@@ -1702,7 +1702,7 @@ struct HomeView: View {
             // the card was sized from even if Health updates under it.
             dayPlanSheet = DayPlanItem(
                 plan: plan,
-                runs: RunPlanEngine.suggestion(from: dataStore.recentRuns ?? [], now: .now)?.recent ?? []
+                runs: RunPlanEngine.suggestion(from: dataStore.recentRunsAndRides ?? [], now: .now)?.recent ?? []
             )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.

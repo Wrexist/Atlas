@@ -685,7 +685,8 @@ final class WorkoutSessionService {
     }
 
     /// Saves the exercise's note (a seat height, a backrest, a grip). Empty
-    /// clears it. Finished workouts carry it into the next session of the
+    /// clears it and marks it cleared, so it doesn't come back from an older
+    /// workout. Finished workouts carry it into the next session of the
     /// same exercise; see `previousNote`.
     func updateNote(_ note: String, inExerciseEntryID entryID: UUID) {
         guard var session = activeSession,
@@ -695,6 +696,7 @@ final class WorkoutSessionService {
         let stored = trimmed.isEmpty ? nil : trimmed
         guard session.exercises[idx].note != stored else { return }
         session.exercises[idx].note = stored
+        session.exercises[idx].noteCleared = stored == nil ? true : nil
         persist(session)
     }
 
@@ -875,12 +877,13 @@ final class WorkoutSessionService {
         return sets
     }
 
-    /// The note on an exercise in the newest finished workout that logged
-    /// it: a seat height, a backrest or a grip, so it is there again next
-    /// time without retyping. Every new entry starts with this note, so an
-    /// empty one there was cleared on purpose and stays cleared. Filled in
-    /// the same pass as `previousSessionSets`; a lift missing from the
-    /// window is looked up once in the rest of the history.
+    /// The note on an exercise in the newest finished workout that left
+    /// one: a seat height, a backrest or a grip, so it is there again next
+    /// time without retyping. Entries without a note (Watch imports, lifts
+    /// added after the fact) are skipped; one the user cleared stops the
+    /// search, so a cleared note stays cleared. Filled in the same pass as
+    /// `previousSessionSets`; a lift without a note in the window is looked
+    /// up once in the rest of the history.
     func previousNote(forExerciseID id: String) -> String? {
         _ = previousSetsByExercise()
         if let note = previousNoteCache?[id] { return note.isEmpty ? nil : note }
@@ -894,12 +897,14 @@ final class WorkoutSessionService {
     }
 
     /// The trimmed note on the session's first entry of this exercise,
-    /// empty when it has none; nil when the session didn't log it.
+    /// empty when the user cleared it; nil when the session didn't log the
+    /// exercise or left no note, so an older session decides.
     nonisolated private static func note(of exerciseID: String, in session: WorkoutSession) -> String? {
-        session.exercises
-            .filter { $0.exerciseID == exerciseID }
-            .min { $0.index < $1.index }
-            .map { $0.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+        guard let entry = session.exercises.filter({ $0.exerciseID == exerciseID }).min(by: { $0.index < $1.index })
+        else { return nil }
+        if entry.noteCleared == true { return "" }
+        let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return note.isEmpty ? nil : note
     }
 
     private func previousSetsByExercise() -> [String: [SetEntry]] {
@@ -979,7 +984,8 @@ final class WorkoutSessionService {
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
             incrementKg: increment,
             snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
-            grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic)
+            grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic),
+            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: exercise?.mechanic, adjustment: adjustment)
         ) else { return nil }
         guard let adjustment, let increment else { return suggestion }
         return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)
@@ -1007,13 +1013,15 @@ final class WorkoutSessionService {
     /// The target is what the next set still prescribes, so a deload or
     /// today's suggestion counts, not the routine's usual reps.
     private func retunedSets(after set: SetEntry, in entry: WorkoutExerciseEntry) -> [SetEntry] {
+        let exercise = ExerciseLibrary.shared.lookup(id: entry.exerciseID)
         guard autoProgression, activeRoutine != nil,
               let next = entry.sets.first(where: { !$0.completed && !$0.isWarmup && $0.supportsRepLogging
                       && abs($0.weightKg - set.weightKg) < 0.01 }),
               let increment = incrementKg(forExerciseID: entry.exerciseID),
               let load = ProgressionEngine.nextSetLoad(
                   after: set, targetReps: next.reps, incrementKg: increment,
-                  snapsToStep: ExerciseLibrary.shared.lookup(id: entry.exerciseID)?.equipmentKind.loadStepKind != nil
+                  snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
+                  grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic)
               )
         else { return entry.sets }
         return ProgressionEngine.retuned(entry.sets, fromKg: set.weightKg, toKg: load)

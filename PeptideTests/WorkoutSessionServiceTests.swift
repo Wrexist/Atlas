@@ -601,6 +601,42 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertNil(service.previousNote(forExerciseID: bench().id))
     }
 
+    func test_exerciseNote_newerWorkoutWithoutANote_doesNotWipeIt() throws {
+        try logBenchWorkout(note: "Seat height 4")
+        // A Watch import or an after-the-fact edit logs the lift with no note.
+        let later = Date().addingTimeInterval(3600)
+        repo.upsertWorkoutSession(WorkoutSession(startedAt: later, finishedAt: later.addingTimeInterval(1800), exercises: [
+            WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: [
+                SetEntry(index: 1, weightKg: 80, reps: 8, completed: true),
+            ]),
+        ]))
+
+        _ = service.startWorkout(now: later.addingTimeInterval(3600))
+        service.addExercise(bench())
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.note, "Seat height 4")
+    }
+
+    func test_exerciseNote_clearedAfterAWorkoutWithoutANote_staysCleared() throws {
+        try logBenchWorkout(note: "Seat height 4")
+        let later = Date().addingTimeInterval(3600)
+        repo.upsertWorkoutSession(WorkoutSession(startedAt: later, finishedAt: later.addingTimeInterval(1800), exercises: [
+            WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: [
+                SetEntry(index: 1, weightKg: 80, reps: 8, completed: true),
+            ]),
+        ]))
+        _ = service.startWorkout(now: later.addingTimeInterval(3600))
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.updateNote("", inExerciseEntryID: entryID)
+        var set = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        set.completed = true
+        service.updateSet(set, inExerciseEntryID: entryID)
+        _ = service.finishWorkout(at: later.addingTimeInterval(5400))
+
+        XCTAssertNil(service.previousNote(forExerciseID: bench().id))
+    }
+
     /// Logs one completed set of bench with `note` written over the one
     /// carried in, and finishes the workout.
     private func logBenchWorkout(note: String) throws {
@@ -812,6 +848,89 @@ final class WorkoutSessionServiceTests: XCTestCase {
         if deloadLastWeek {
             try logged(weeksAgo: 1, kg: 90, reps: 5, adjustment: .deload)
         }
+    }
+
+    // MARK: - Effort read and the double step
+
+    private static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// A Wednesday noon in UTC: mid-week in any time zone, so the
+    /// service's own calendar puts each history day in the same week.
+    private func wednesdayNoonUTC() throws -> Date {
+        try XCTUnwrap(Self.utc.date(from: DateComponents(year: 2026, month: 3, day: 11, hour: 12)))
+    }
+
+    /// Stores a finished bench workout `weeksAgo` weeks before `now`.
+    private func storeBench(_ sets: [SetEntry], weeksAgo: Int, before now: Date) throws {
+        let day = try XCTUnwrap(Self.utc.date(byAdding: .day, value: -7 * weeksAgo, to: now))
+        repo.upsertWorkoutSession(WorkoutSession(startedAt: day, finishedAt: day.addingTimeInterval(3600), exercises: [
+            WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: sets),
+        ]))
+    }
+
+    func test_backOffLastSetAtRPE10_holdsTheTopLoad() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([
+            SetEntry(index: 1, weightKg: 100, reps: 10, completed: true),
+            SetEntry(index: 2, weightKg: 100, reps: 10, completed: true),
+            SetEntry(index: 3, weightKg: 90, reps: 10, rpe: ProgressionEngine.rpe(repsInReserve: 0), completed: true),
+        ], weeksAgo: 1, before: now)
+
+        _ = service.startWorkout(now: now)
+        service.addExercise(bench())
+
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        XCTAssertEqual(service.progression(for: entry), .init(weightKg: 100, reps: 10, reason: .repeatLoad),
+                       "No reps left on the back-off must hold the top sets' load")
+    }
+
+    func test_threePlusLeftOnACompoundAtTheTop_addsTwoSteps() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([
+            SetEntry(index: 1, weightKg: 100, reps: 10, completed: true),
+            SetEntry(index: 2, weightKg: 100, reps: 10, rpe: ProgressionEngine.rpe(repsInReserve: 3), completed: true),
+        ], weeksAgo: 1, before: now)
+
+        _ = service.startWorkout(now: now)
+        service.addExercise(bench())
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.first?.weightKg, 105)
+    }
+
+    func test_deloadWeek_afterThreePlusLeft_takesNoDoubleStep() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        // Four rising weeks after a baseline call a deload; the last was easy.
+        for (weeksAgo, kg) in [(5, 60.0), (4, 65.0), (3, 70.0), (2, 75.0)] {
+            try storeBench([SetEntry(index: 1, weightKg: kg, reps: 8, completed: true)], weeksAgo: weeksAgo, before: now)
+        }
+        try storeBench([
+            SetEntry(index: 1, weightKg: 80, reps: 8, rpe: ProgressionEngine.rpe(repsInReserve: 3), completed: true),
+        ], weeksAgo: 1, before: now)
+
+        let session = service.startWorkout(routine: Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 2, targetReps: 8),
+        ]), now: now)
+
+        XCTAssertEqual(service.activeAdjustment, .deload)
+        XCTAssertEqual(session.exercises[0].sets.map(\.weightKg), [75, 75],
+                       "Lowered from one step up (82.5), not two (85)")
+
+        service.useNormalSuggestions(true)
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.weightKg), [85, 85],
+                       "A normal day takes the double step")
     }
 
     func test_sessionAfterADeloadWeek_progressesFromTheLastNormalSession() throws {

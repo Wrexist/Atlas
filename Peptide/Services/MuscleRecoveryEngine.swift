@@ -8,7 +8,8 @@ import Foundation
 /// its head weight, secondary at half, hard sets ×1.2). Each set's
 /// fatigue fades linearly to zero over the head's recovery window, so
 /// a big muscle hit hard on Tuesday is still flagged on Thursday while
-/// biceps are ready again.
+/// biceps are ready again. Runs and rides from Health, when passed, tire
+/// the legs the same way (`legFatigue`).
 enum MuscleRecoveryEngine {
 
     enum Status: Equatable, Sendable {
@@ -32,11 +33,14 @@ enum MuscleRecoveryEngine {
     static let fullFatigueSets = 8.0
 
     /// Recovery for every head; heads without recent work are 100 %.
+    /// `cardio` adds the leg work of runs and rides; it leaves
+    /// `lastTrained`, which is about lifting, alone.
     @MainActor
     static func recovery(
         from sessions: [WorkoutSession],
         library: ExerciseLibrary,
         readiness: ReadinessEngine.Level? = nil,
+        cardio: [ImportedCardioWorkout] = [],
         now: Date = Date()
     ) -> [AnatomicalMuscle: Recovery] {
         var fatigue: [AnatomicalMuscle: Double] = [:]
@@ -61,11 +65,59 @@ enum MuscleRecoveryEngine {
                 }
             }
         }
+        fatigue.merge(legFatigue(from: cardio, readiness: readiness, now: now), uniquingKeysWith: +)
 
         return Dictionary(uniqueKeysWithValues: AnatomicalMuscle.allCases.map { muscle in
             let fraction = 1 - min(1, (fatigue[muscle] ?? 0) / fullFatigueSets)
             return (muscle, Recovery(fraction: fraction, lastTrained: lastTrained[muscle]))
         })
+    }
+
+    // MARK: - Runs and rides
+
+    /// Hard leg sets an hour of steady running or cycling counts as. A
+    /// heuristic, not a measured dose: in Wilson et al. 2012 (J Strength
+    /// Cond Res 26:2293) endurance work cut into leg strength and growth
+    /// more the longer and more often it was done, and running more than
+    /// cycling, which has no impact or downhill braking. So an hour's run
+    /// counts as 3 sets, about a third of a full leg session, a ride as 2,
+    /// and a 20-minute jog as one set, too little to stop a leg day.
+    static let legSetsPerHour: [CardioActivity: Double] = [.running: 3, .cycling: 2]
+
+    /// The Health workouts that tire the legs.
+    static var legLoadActivities: Set<CardioActivity> { Set(legSetsPerHour.keys) }
+
+    /// Leg fatigue from runs and rides, in hard sets per head, faded over
+    /// each head's recovery window like a lifting set. Running loads the
+    /// whole leg; cycling is mostly quads and glutes.
+    static func legFatigue(
+        from cardio: [ImportedCardioWorkout],
+        readiness: ReadinessEngine.Level? = nil,
+        now: Date
+    ) -> [AnatomicalMuscle: Double] {
+        let scale = windowScale(for: readiness)
+        var fatigue: [AnatomicalMuscle: Double] = [:]
+        for workout in cardio {
+            guard let setsPerHour = legSetsPerHour[workout.activity] else { continue }
+            let hoursAgo = now.timeIntervalSince(workout.end) / 3600
+            guard hoursAgo >= 0 else { continue }
+            let sets = setsPerHour * workout.duration / 3600
+            for (muscle, weight) in legHeads(for: workout.activity) {
+                let remaining = 1 - hoursAgo / (recoveryHours(for: muscle) * scale)
+                guard remaining > 0 else { continue }
+                fatigue[muscle, default: 0] += sets * weight * remaining
+            }
+        }
+        return fatigue
+    }
+
+    private static func legHeads(for activity: CardioActivity) -> [AnatomicalMuscle: Double] {
+        let backOfLeg = activity == .running ? 1.0 : 0.5
+        return [
+            .quadRectus: 1, .quadLateralis: 1, .quadMedialis: 1, .glutes: 1,
+            .hamstringLateral: backOfLeg, .hamstringMedial: backOfLeg,
+            .gastrocnemius: backOfLeg, .soleus: backOfLeg,
+        ]
     }
 
     /// Hours until a head has fully recovered from a hard session.

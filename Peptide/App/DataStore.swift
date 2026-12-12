@@ -61,11 +61,11 @@ final class DataStore {
         didSet { revision &+= 1 }
     }
 
-    /// Runs from Apple Health over `RunPlanEngine`'s window, with the
-    /// types the user picked laid over them, so Today's plan can size an
-    /// easy run. In memory only: Health stays the only copy. Nil until the
-    /// first read; empty without Health.
-    private(set) var recentRuns: [ImportedCardioWorkout]? {
+    /// Runs and rides from Apple Health over `RunPlanEngine`'s window,
+    /// with the types the user picked laid over them, so Today's plan can
+    /// size an easy run and count them as leg work. In memory only: Health
+    /// stays the only copy. Nil until the first read; empty without Health.
+    private(set) var recentRunsAndRides: [ImportedCardioWorkout]? {
         didSet { revision &+= 1 }
     }
     /// One read at a time: an older read finishing last would put back
@@ -4131,12 +4131,13 @@ final class DataStore {
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
-            runs = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: workouts).filter { $0.activity == .running }
+            runs = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: workouts)
+                .filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
         } else {
             runs = []
         }
-        guard runs != recentRuns else { return }
-        recentRuns = runs
+        guard runs != recentRunsAndRides else { return }
+        recentRunsAndRides = runs
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)
     }
 

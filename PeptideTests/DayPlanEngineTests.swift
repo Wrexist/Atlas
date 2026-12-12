@@ -77,6 +77,45 @@ final class DayPlanEngineTests: XCTestCase {
         XCTAssertEqual(plan, .lift(.quads, setsLeft: 6))
     }
 
+    func test_plan_deloadWeek_leavesTheWorkoutToTheBuilder() {
+        let plan = DayPlanEngine.plan(
+            states: states([.quads: state(fraction: 1, weeklySets: 0)]),
+            experience: .beginner,
+            hasHistory: true,
+            isDeload: true
+        )
+        XCTAssertNil(plan, "A light week shouldn't chase the weekly sets")
+    }
+
+    func test_plan_deloadWeek_offersNoCardioEither() {
+        let resting = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.3)) })
+        XCTAssertNil(DayPlanEngine.plan(states: states(resting), experience: .beginner, hasHistory: true, isDeload: true))
+    }
+
+    func test_plan_inCut_marksTheLift() {
+        let plan = DayPlanEngine.plan(
+            states: states([.quads: state(fraction: 1, weeklySets: 4)]),
+            experience: .beginner,
+            hasHistory: true,
+            inCut: true
+        )
+        XCTAssertEqual(plan, .lift(.quads, setsLeft: 6, inCut: true))
+    }
+
+    func test_plan_inCut_stillPicksTheLiftOverTheEasyRun() {
+        let recovering = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.3)) })
+            .merging([.back: state(fraction: 0.75, weeklySets: 12)]) { _, new in new }
+        let run = RunPlanEngine.Suggestion(km: 7, paceSecondsPerKm: 360, recent: [])
+        let plan = DayPlanEngine.plan(
+            states: states(recovering),
+            experience: .beginner,
+            hasHistory: true,
+            easyRun: run,
+            inCut: true
+        )
+        XCTAssertEqual(plan, .lift(.back, setsLeft: 0, inCut: true))
+    }
+
     func test_plan_weeklyTargetMet_picksTheMostRestedWithNoSetsLeft() {
         var partlyRecovered = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.8, weeklySets: 12)) })
         partlyRecovered[.glutes] = state(fraction: 1, weeklySets: 14)
