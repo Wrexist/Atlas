@@ -253,11 +253,20 @@ struct WorkoutFocusView: View {
 
     // MARK: - Bar or dumbbells
 
+    /// The twin the last swap can still go back to, read from the service
+    /// so it survives the screen being closed and reopened.
+    private func undoableTwin(of entry: WorkoutExerciseEntry) -> String? {
+        guard let swap = service.undoableSwap, swap.entryID == entry.id,
+              ExerciseKitVariantEngine.areTwins(swap.replacedExerciseID, entry.exerciseID) else { return nil }
+        return swap.replacedExerciseID
+    }
+
     /// The twin on the other kit: the lift the toggle came from, else the
     /// listed pair. None while that twin still has sets of its own to do
     /// further down the workout, so one lift never shows up twice.
     private func kitTarget(for entry: WorkoutExerciseEntry) -> Exercise? {
-        let returning = kitReturn.flatMap { $0.entryID == entry.id && $0.toID == entry.exerciseID ? $0.fromID : nil }
+        let returning = undoableTwin(of: entry)
+            ?? kitReturn.flatMap { $0.entryID == entry.id && $0.toID == entry.exerciseID ? $0.fromID : nil }
         guard let id = returning ?? ExerciseKitVariantEngine.counterpart(of: entry.exerciseID),
               let target = library.lookup(id: id) else { return nil }
         let plannedElsewhere = session.exercises.contains { other in
@@ -285,12 +294,10 @@ struct WorkoutFocusView: View {
     /// workout exactly as it was; after that it's an ordinary swap, so the
     /// logged sets stay with the kit they were done on.
     private func switchKit(_ entry: WorkoutExerciseEntry, to target: Exercise) {
-        let isGoingBack = kitReturn.map {
-            $0.entryID == entry.id && $0.toID == entry.exerciseID && $0.fromID == target.id
-        } ?? false
+        let isGoingBack = undoableTwin(of: entry) == target.id
         AppAnimation.with(AppAnimation.springSnappy) {
             undoOffer = nil
-            if isGoingBack, service.canUndoSwap {
+            if isGoingBack {
                 service.undoSwap()
                 kitReturn = nil
             } else {

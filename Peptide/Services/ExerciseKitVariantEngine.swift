@@ -79,6 +79,11 @@ enum ExerciseKitVariantEngine {
         dumbbellForBar[exerciseID] ?? barForDumbbell[exerciseID]
     }
 
+    /// True when `a` and `b` are listed as a pair, either way round.
+    static func areTwins(_ a: String, _ b: String) -> Bool {
+        dumbbellForBar[a] == b || dumbbellForBar[b] == a
+    }
+
     /// True for the dumbbell side of a pair.
     static func isDumbbellSide(_ exerciseID: String) -> Bool {
         barForDumbbell[exerciseID] != nil
