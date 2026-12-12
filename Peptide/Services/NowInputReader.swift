@@ -23,6 +23,8 @@ enum NowInputReader {
         let routine = checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil
         let lighter = lighterDay(dataStore: dataStore, now: now)
         let cardioToday = ranOrRodeToday(dataStore: dataStore, now: now)
+        let trainingSchedule = profile.workSchedule?.planning(.training)
+        let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: .current)
         let result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
@@ -39,7 +41,7 @@ enum NowInputReader {
             plan: plan,
             tonight: EveningClose.closed(on: now),
             work: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.reminders), calendar: .current),
-            trainingWork: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.training), calendar: .current),
+            trainingWork: trainingWork,
             tuning: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map { kind in
                 let area: WorkSchedule.Area = kind == .workout ? .training : .reminders
                 let slot = reminders.slot(kind)
@@ -65,7 +67,13 @@ enum NowInputReader {
                 snoozedOn: MilestoneReviewRecord.snoozedOn(),
                 calendar: .current
             ),
-            fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current)
+            fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current),
+            trainingTimeOfDay: profile.trainingPreferences?.timeOfDay,
+            learnedWorkoutMinute: trainingSchedule?.learnedWorkoutMinute(
+                workday: !trainingWork.isEmpty,
+                planned: reminders.slot(.workout).hour * 60 + reminders.slot(.workout).minute
+            ),
+            workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences)
         ))
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }

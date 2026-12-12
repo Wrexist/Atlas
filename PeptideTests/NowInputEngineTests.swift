@@ -80,6 +80,53 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(result.workoutMinute, 18 * 60 + 30)
     }
 
+    // MARK: - Workout time
+
+    func test_learnedSevenAM_nowUsesSevenNotSeventeen() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 7 * 60)
+    }
+
+    func test_chosenTimeOfDay_outranksTheLearnedTime() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        input.trainingTimeOfDay = .evening
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 17 * 60)
+        input.trainingTimeOfDay = .anytime
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 7 * 60, "anytime leaves it to the learned time")
+    }
+
+    func test_ownReminderTime_outranksTimeOfDayAndLearnedTime() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        input.trainingTimeOfDay = .evening
+        input.reminders.slots[.workout] = DailyReminderSettings.Slot(isEnabled: false, hour: 6, minute: 15)
+        input.workoutReminderIsOwn = true
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 6 * 60 + 15)
+    }
+
+    func test_reminderMovedOrSwitchedOn_isTheUsersOwn() {
+        let training = TrainingPreferences(timeOfDay: .morning)
+        var reminders = DailyReminderSettings.defaults(training: training)
+        XCTAssertFalse(reminders.isOwn(.workout, training: training))
+        reminders.slots[.workout]?.isEnabled = true
+        XCTAssertTrue(reminders.isOwn(.workout, training: training), "Switched on at the starting time")
+        reminders.slots[.workout] = DailyReminderSettings.Slot(isEnabled: false, hour: 18, minute: 30)
+        XCTAssertTrue(reminders.isOwn(.workout, training: training), "Moved but left off")
+    }
+
+    func test_nothingChosenOrLearned_staysAtSeventeen() {
+        XCTAssertEqual(NowInputEngine.input(sources(checklist())).workoutMinute, 17 * 60)
+    }
+
+    func test_shiftOverlaps_timeMovedAfterShift() {
+        var input = sources(checklist())
+        input.learnedWorkoutMinute = 7 * 60
+        input.trainingWork = [WorkScheduleEngine.Block(start: 5 * 60, end: 14 * 60, pause: nil)]
+        XCTAssertEqual(NowInputEngine.input(input).workoutMinute, 14 * 60 + WorkScheduleEngine.bufferMinutes)
+    }
+
     // MARK: - Checklist
 
     func test_checklist_passesMealsWeightAndTrainingThrough() {

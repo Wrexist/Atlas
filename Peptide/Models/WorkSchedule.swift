@@ -323,6 +323,17 @@ struct WorkSchedule: Codable, Equatable, Sendable {
     /// Bedtimes offered for the usual bedtime, 21:00 to 00:30.
     static let bedtimeChoices = Array(stride(from: 21 * 60, through: 24 * 60 + 30, by: 30))
 
+    /// The usual workout time learned for a day with or without work, once
+    /// `LearnedTimeEngine` lets it replace `planned`: a move under 45
+    /// minutes or one the user took on; nil while it asks or they kept theirs.
+    func learnedWorkoutMinute(workday: Bool, planned: Int) -> Int? {
+        guard learns,
+              let minute = (workday ? learned?.workdayTimes : learned?.dayOffTimes)?[DailyReminderKind.workout.rawValue],
+              LearnedTimeEngine.decision(learned: minute, planned: planned, kind: .workout, workday: workday, schedule: self) == .use
+        else { return nil }
+        return minute
+    }
+
     /// How moves are tuned for a supplement or habit.
     func tuning() -> WorkScheduleEngine.Tuning {
         tuning(nil, planned: 0)

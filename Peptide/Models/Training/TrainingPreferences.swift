@@ -188,4 +188,15 @@ enum PreferredTimeOfDay: String, Codable, CaseIterable, Identifiable, Sendable {
         case .anytime:  return String(localized: "Anytime")
         }
     }
+
+    /// The workout time this choice plans on, minutes after midnight; nil
+    /// for anytime, which leaves the time to what Atlas learned.
+    var workoutMinute: Int? {
+        switch self {
+        case .morning: 7 * 60
+        case .midday:  11 * 60 + 30
+        case .evening: 17 * 60
+        case .anytime: nil
+        }
+    }
 }
