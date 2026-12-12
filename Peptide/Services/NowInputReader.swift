@@ -19,6 +19,9 @@ enum NowInputReader {
         // The same box a tap on the row eats; a plan's "No box" suggests none.
         let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: .current) }
         let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
+        // The rotation reads the whole history: only on a training day.
+        let routine = checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil
+        let lighter = lighterDay(dataStore: dataStore, now: now)
         return NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
@@ -26,8 +29,7 @@ enum NowInputReader {
             proteinEatenG: dataStore.consumption(for: now).proteinG,
             checkedIn: dataStore.outcome(for: now) != nil,
             workoutActive: WorkoutSessionService.shared.activeSession != nil,
-            // The rotation reads the whole history: only on a training day.
-            routine: checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil,
+            routine: routine,
             openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
                 NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
             },
@@ -46,7 +48,10 @@ enum NowInputReader {
             wakeMinute: dataStore.todayWake.flatMap { wake in
                 Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
             },
-            lighterDay: lighterDay(dataStore: dataStore, now: now),
+            lighterDay: lighter,
+            dayPlan: checklist.isTrainingDay && routine == nil && lighter == nil && !checklist.trainedToday
+                ? dayPlan(dataStore: dataStore, now: now)
+                : nil,
             todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
             commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
             boxPacked: PackedBox.isPacked(on: now),
@@ -60,6 +65,43 @@ enum NowInputReader {
             ),
             fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current)
         ))
+    }
+
+    /// Today's plan from recovery and the weekly sets, worked out once a
+    /// day: muscles keep recovering by the hour, and a plan that changed
+    /// under the user's eyes would be worse than a slightly stale one. So
+    /// a cardio morning stays a cardio day. Changed history, readiness or
+    /// experience plans again. Nil with the setting off, and until the
+    /// exercise library has loaded (the next store change fills it in).
+    private static func dayPlan(dataStore: DataStore, now: Date) -> DayPlanEngine.Plan? {
+        let preferences = dataStore.profile.trainingPreferences
+        guard preferences?.plansDay ?? true else { return nil }
+        let library = ExerciseLibrary.shared
+        guard library.isLoaded else { return nil }
+        let history = dataStore.finishedWorkoutHistory()
+        let readiness = (preferences?.adaptsToRecovery ?? true) ? WorkoutSessionService.shared.readiness.level : nil
+        let experienceRaw = UserDefaults.standard.string(forKey: "experienceLevel")
+        let day = Calendar.current.startOfDay(for: now)
+        let basis = [
+            String(history.count),
+            history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
+            readiness.map { "\($0)" } ?? "off",
+            experienceRaw ?? "-",
+        ].joined(separator: "|")
+        if let cached = DayPlanCache.load(), cached.day == day, cached.basis == basis {
+            return cached.plan
+        }
+        let states = SessionBuilderEngine.states(
+            recovery: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, now: now),
+            weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library, now: now)
+        )
+        let plan = DayPlanEngine.plan(
+            states: states,
+            experience: ProgramRequest.experience(fromRaw: experienceRaw),
+            hasHistory: !history.isEmpty
+        )
+        DayPlanCache(day: day, basis: basis, plan: plan).save()
+        return plan
     }
 
     /// Next week's planned deload, as Train's note reads it, on this
@@ -177,5 +219,28 @@ enum NowInputReader {
             history: dataStore.finishedWorkoutHistory()
         )
         .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
+    }
+}
+
+/// Today's plan as first worked out, so it holds for the day. Local to
+/// the device: it's derived from history and Health, and replans in a
+/// moment anywhere else.
+private struct DayPlanCache: Codable {
+    let day: Date
+    /// What the plan was worked out from: a finished, edited or deleted
+    /// workout, a new readiness read or another experience level plans
+    /// again.
+    let basis: String
+    let plan: DayPlanEngine.Plan?
+
+    private static let key = "atlas.dayPlan.today"
+
+    static func load() -> DayPlanCache? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(DayPlanCache.self, from: $0) }
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: Self.key)
     }
 }

@@ -66,6 +66,11 @@ struct HomeView: View {
     @State private var showSupplements = false
     /// The check-in sheet, for a tap whose Wellness section is hidden.
     @State private var showCheckIn = false
+    /// Today's plan the Now card's row opened, with why.
+    @State private var dayPlanSheet: DayPlanItem?
+    /// The muscle the plan sheet's "Build the session" picked, opened in
+    /// Train once the sheet is gone.
+    @State private var dayPlanBuildFocus: SessionBuilderEngine.Target?
     /// Bevel-style hero metric trio snapshot. Loaded async on first
     /// appear + on each .active scene transition so the rings reflect
     /// the freshest HealthKit reads without blocking the view body.
@@ -940,6 +945,13 @@ struct HomeView: View {
                 .liquidGlassPresentation()
             }
             .dailyCheckInSheet(isPresented: $showCheckIn)
+            // The builder opens once this sheet is gone: Train presenting
+            // its sheet while this one still dismisses would be dropped.
+            .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
+                DayPlanSheet(plan: item.plan) { target in
+                    dayPlanBuildFocus = target
+                }
+            }
             .sheet(isPresented: $showWeightSheet) {
                 LogWeightSheet()
                     .environment(dataStore)
@@ -1685,6 +1697,8 @@ struct HomeView: View {
             // short length itself.
             appState.pendingSessionBuilder = true
             appState.selectedTab = .train
+        case .dayPlan(let plan):
+            dayPlanSheet = DayPlanItem(plan: plan)
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
             // "Plan today's workout", or a routine since deleted or
@@ -1919,6 +1933,14 @@ struct HomeView: View {
             isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
+    }
+
+    private func openPlannedBuilder() {
+        guard let focus = dayPlanBuildFocus else { return }
+        dayPlanBuildFocus = nil
+        appState.pendingSessionBuilderFocus = focus
+        appState.pendingSessionBuilder = true
+        appState.selectedTab = .train
     }
 
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
@@ -2354,4 +2376,10 @@ struct HomeView: View {
 private struct CloseDayPrompt: Identifiable {
     let id = UUID()
     let sheet: CloseDaySheet
+}
+
+/// Today's plan as a sheet item.
+private struct DayPlanItem: Identifiable {
+    let id = UUID()
+    let plan: DayPlanEngine.Plan
 }

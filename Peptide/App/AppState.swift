@@ -104,6 +104,8 @@ final class AppState {
     /// Set by Today's short-workout row: the Train tab opens the
     /// session builder and clears it.
     var pendingSessionBuilder = false
+    /// The muscle Today's plan picked, preselected in that builder.
+    var pendingSessionBuilderFocus: SessionBuilderEngine.Target?
     /// A glass the home-screen "Log water" shortcut logged; Today shows
     /// its confirmation with Undo and clears it.
     var pendingWaterToast: WaterGlassLog?

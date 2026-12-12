@@ -42,6 +42,9 @@ enum NowInputEngine {
         var wakeMinute: Int?
         /// Why today's workout should be short and light, if it should.
         var lighterDay: LighterDayEngine.Reason?
+        /// What to train with no routine to start. Only offered on a
+        /// training day.
+        var dayPlan: DayPlanEngine.Plan?
         /// The shift that starts today, and the travel to it.
         var todayShift: WorkSchedule.Shift?
         var commuteMinutes = 0
@@ -99,6 +102,7 @@ enum NowInputEngine {
             workoutMinute: minute(.workout),
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,
             lighterDay: sources.lighterDay,
+            dayPlan: checklist.isTrainingDay ? sources.dayPlan : nil,
             fastWindow: sources.fastWindow,
             proteinRemainingG: sources.proteinTargetG.map { max(0, $0 - sources.proteinEatenG) },
             proteinMinute: sources.snackMinute ?? NowActionEngine.proteinDueMinute,

@@ -6,6 +6,9 @@ import UIKit
 /// to your time and built only from the kit you have. The built workout
 /// shows how each exercise is done before you start.
 struct SessionBuilderSheet: View {
+    /// The muscle Today's plan picked, selected once the states load
+    /// unless it should rest after all.
+    var initialFocus: SessionBuilderEngine.Target? = nil
     /// Called with the built routine and whether the session should count
     /// toward it (the user saved it as a routine). The presenter starts the
     /// workout once this sheet is gone: starting it here would present the
@@ -831,6 +834,9 @@ struct SessionBuilderSheet: View {
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)
         )
+        if focus == nil, let initialFocus, states[initialFocus]?.recovery.status != .rest {
+            suggestCompanions(for: initialFocus)
+        }
     }
 
     /// The length the session is built for: the saved one, unless today's
