@@ -179,6 +179,8 @@ struct HomeView: View {
         var supplements: [SupplementEngine.Row] = []
         /// What the Now card picks from. Nil on a past day.
         var now: NowActionEngine.Input?
+        /// Tomorrow's likely training, once nothing is left today.
+        var tomorrow: TrainingWhyEngine.Tomorrow?
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -299,6 +301,13 @@ struct HomeView: View {
         let nowInput = isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
         // Today's rows follow the same plan, in the order the day runs.
         if let nowInput { checklist.usualMinutes = TodayChecklistEngine.usualMinutes(nowInput, minute: NowActionEngine.minuteOfDay(reference)) }
+        // Once nothing is left today, the Now card says what tomorrow
+        // likely holds.
+        let tomorrow = nowInput.flatMap { input in
+            NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(reference)).isEmpty
+                ? NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist)
+                : nil
+        }
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -315,7 +324,8 @@ struct HomeView: View {
             workoutSummary: workoutSummary,
             checklist: checklist,
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
-            now: nowInput
+            now: nowInput,
+            tomorrow: tomorrow
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -552,7 +562,8 @@ struct HomeView: View {
                 onAction: handleNowAction,
                 pause: dataStore.activePause,
                 onEndPause: { dataStore.endPause() },
-                onWhy: showWhy
+                onWhy: showWhy,
+                tomorrow: derived.tomorrow
             )
             .sectionAppear(index: 1)
         }

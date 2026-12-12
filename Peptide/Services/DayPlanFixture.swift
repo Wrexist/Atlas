@@ -5,10 +5,28 @@ import Foundation
 /// no routine to start and a training history to plan from, which a
 /// simulator's leftover routines, history and weekday rarely give. This
 /// makes today that day, with chest rested and under its weekly sets.
+/// `--why-fixture` leaves only a lighter day's workout on the Now card,
+/// at a pinned noon, for its "Why?". `--day-done-fixture` leaves nothing
+/// today, so the done row names tomorrow's routine.
 enum DayPlanFixture {
     static var isRequested: Bool {
-        ProcessInfo.processInfo.arguments.contains("--day-plan-fixture")
-            && UserDefaults.standard.bool(forKey: "com.peptidesai.app.screenshotMode.enabled")
+        isScreenshotRun(with: "--day-plan-fixture")
+    }
+
+    static var isWhyRequested: Bool {
+        isScreenshotRun(with: "--why-fixture")
+    }
+
+    static var isDayDoneRequested: Bool {
+        isScreenshotRun(with: "--day-done-fixture")
+    }
+
+    static let tomorrow: TrainingWhyEngine.Tomorrow = .routine("Legs")
+
+    /// The Now card's minute in a `--why-fixture` run, before the
+    /// workout row leaves at 22:00.
+    static var pinnedMinute: Int? {
+        isWhyRequested ? 12 * 60 : nil
     }
 
     static func applied(to input: NowActionEngine.Input) -> NowActionEngine.Input {
@@ -19,6 +37,30 @@ enum DayPlanFixture {
         input.lighterDay = nil
         input.dayPlan = .lift(.chest, setsLeft: 6)
         return input
+    }
+
+    /// Nothing to do today: checked in, weighed in, no meals counted, a
+    /// rest day.
+    static var dayDone: NowActionEngine.Input {
+        var input = NowActionEngine.Input()
+        input.checkedIn = true
+        input.weighedIn = true
+        input.countedMeals = []
+        input.waterDone = true
+        return input
+    }
+
+    /// Only a lighter day's workout, after a short night.
+    static var lighterDay: NowActionEngine.Input {
+        var input = dayDone
+        input.isTrainingDay = true
+        input.lighterDay = .shortSleep
+        return input
+    }
+
+    private static func isScreenshotRun(with argument: String) -> Bool {
+        ProcessInfo.processInfo.arguments.contains(argument)
+            && UserDefaults.standard.bool(forKey: "com.peptidesai.app.screenshotMode.enabled")
     }
 }
 #endif

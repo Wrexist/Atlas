@@ -12,16 +12,28 @@ struct NowCard: View {
     /// Opens the "Why?" sheet for a training row whose tap starts or
     /// builds the workout. Nil hides the button.
     var onWhy: ((NowActionEngine.Kind) -> Void)? = nil
+    /// Tomorrow's likely training, under "Nothing left for today"; nil
+    /// keeps the usual line.
+    var tomorrow: TrainingWhyEngine.Tomorrow? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             content(
-                NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(context.date)),
+                NowActionEngine.actions(input, minute: minute(at: context.date)),
                 at: context.date
             )
         }
+    }
+
+    /// The minute the rows are picked at. A screenshot run pins it, so
+    /// its rows don't depend on the clock.
+    private func minute(at date: Date) -> Int {
+        #if DEBUG
+        if let pinned = DayPlanFixture.pinnedMinute { return pinned }
+        #endif
+        return NowActionEngine.minuteOfDay(date)
     }
 
     @ViewBuilder
@@ -98,11 +110,18 @@ struct NowCard: View {
         .accessibilityIdentifier("today-now-primary")
     }
 
+    /// "Why?" sits beside the title, or under it at accessibility sizes
+    /// so the title keeps the row's width.
     private func secondaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
-        HStack(spacing: Spacing.sm) {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return layout {
             secondaryButton(action, at: date)
             if onWhy != nil, action.kind.hasWhy {
                 whyButton(action.kind)
+                    .padding(.leading, stacked ? Spacing.minimumHitTarget + Spacing.md : 0)
             }
         }
     }
@@ -144,13 +163,14 @@ struct NowCard: View {
             Haptics.selection()
             onWhy?(kind)
         } label: {
-            Label("Why?", systemImage: "info.circle")
+            Text("Why?")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
         }
         .buttonStyle(.plain)
         .minimumHitArea()
-        .accessibilityIdentifier("today-now-why")
+        .accessibilityLabel(Text("Why: \(kind.title)"))
+        .accessibilityIdentifier("why-button")
     }
 
     private var doneRow: some View {
@@ -160,9 +180,15 @@ struct NowCard: View {
                 Text("Nothing left for today")
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Everything that was planned is done.")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
+                Group {
+                    if let tomorrow {
+                        Text(tomorrow.line)
+                    } else {
+                        Text("Everything that was planned is done.")
+                    }
+                }
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
             }
             Spacer(minLength: 0)
         }
@@ -188,6 +214,20 @@ extension NowActionEngine.Action {
               let planned = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
         else { return nil }
         return planned.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
+    }
+}
+
+extension TrainingWhyEngine.Tomorrow {
+    /// The done row's line on tomorrow's likely training.
+    var line: String {
+        switch self {
+        case .routine(let name):
+            String(localized: "Likely tomorrow: \(name).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
+        case .plan(.lift(let target, _, _)):
+            String(localized: "Likely tomorrow: \(target.displayName).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
+        case .plan(.easyCardio), .plan(.easyRun):
+            String(localized: "Likely tomorrow: easy cardio.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is easy cardio.")
+        }
     }
 }
 

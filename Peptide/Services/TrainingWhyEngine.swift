@@ -2,7 +2,9 @@ import Foundation
 
 /// The reason behind each training row on the Now card, for its "Why?"
 /// sheet: the day plan's muscle or cardio, a lighter day's cause, or why
-/// the next routine fits today. Pure, so every reason is pinned by a test.
+/// the next routine fits today. Once nothing is left today, the Now card
+/// says what tomorrow likely holds. Pure, so every reason is pinned by a
+/// test.
 enum TrainingWhyEngine {
     typealias Target = SessionBuilderEngine.Target
 
@@ -10,6 +12,13 @@ enum TrainingWhyEngine {
         case plan(DayPlanEngine.Plan)
         case lighter(LighterDayEngine.Reason)
         case routine(name: String, fit: RoutineFit)
+    }
+
+    /// Tomorrow's likely training: the routine planned or next in the
+    /// rotation, else the day plan.
+    enum Tomorrow: Equatable, Sendable {
+        case routine(String)
+        case plan(DayPlanEngine.Plan)
     }
 
     enum RoutineFit: Equatable, Sendable {
@@ -55,5 +64,28 @@ enum TrainingWhyEngine {
               first.setsLeft >= clearGapSets
         else { return fallback }
         return .behind(first.target, setsLeft: first.setsLeft)
+    }
+
+    /// Tomorrow's training, worked out as the day plan works out today's
+    /// but from `states` projected to tomorrow. Only once today's training
+    /// is done or on a rest day, and only for a training day tomorrow. Nil
+    /// when unsure: no history, or a deload week, which makes tomorrow's
+    /// workout light whatever it is. `plansDay` off leaves only a routine.
+    static func tomorrow(
+        todayDone: Bool,
+        todayIsTrainingDay: Bool,
+        tomorrowIsTrainingDay: Bool,
+        routine: String?,
+        states: [Target: SessionBuilderEngine.State],
+        experience: Exercise.Level,
+        hasHistory: Bool,
+        isDeload: Bool = false,
+        inCut: Bool = false,
+        plansDay: Bool = true
+    ) -> Tomorrow? {
+        guard todayDone || !todayIsTrainingDay, tomorrowIsTrainingDay, hasHistory, !isDeload else { return nil }
+        if let routine { return .routine(routine) }
+        guard plansDay else { return nil }
+        return DayPlanEngine.plan(states: states, experience: experience, hasHistory: hasHistory, inCut: inCut).map(Tomorrow.plan)
     }
 }

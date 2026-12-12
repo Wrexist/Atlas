@@ -8441,6 +8441,16 @@
         }
       }
     },
+    "Why: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför: %@"
+          }
+        }
+      }
+    },
     "Why?": {
       "localizations": {
         "sv": {
@@ -26991,6 +27001,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lättare än %@-stången"
+          }
+        }
+      }
+    },
+    "Likely tomorrow: %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: %@."
+          }
+        }
+      }
+    },
+    "Likely tomorrow: easy cardio.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: lugn kondition."
           }
         }
       }

@@ -2,7 +2,8 @@ import XCTest
 @testable import Peptide
 
 /// Why the next routine fits today: the big muscle it trains that is
-/// furthest under this week's target, else the rotation's turn.
+/// furthest under this week's target, else the rotation's turn. And the
+/// line on tomorrow once today's training is done or on a rest day.
 final class TrainingWhyEngineTests: XCTestCase {
     private typealias Target = SessionBuilderEngine.Target
 
@@ -101,5 +102,67 @@ final class TrainingWhyEngineTests: XCTestCase {
             TrainingWhyEngine.routineFit(trains: push, isPlanned: true, states: behind, experience: .beginner, hasHistory: true, inCut: true),
             .planned
         )
+    }
+
+    // MARK: - Tomorrow
+
+    private func tomorrow(
+        todayDone: Bool = true,
+        todayIsTrainingDay: Bool = true,
+        tomorrowIsTrainingDay: Bool = true,
+        routine: String? = nil,
+        states overrides: [Target: SessionBuilderEngine.State] = [.quads: SessionBuilderEngine.State(recovery: .init(fraction: 1, lastTrained: nil), weeklySets: 2)],
+        hasHistory: Bool = true,
+        isDeload: Bool = false,
+        plansDay: Bool = true
+    ) -> TrainingWhyEngine.Tomorrow? {
+        TrainingWhyEngine.tomorrow(
+            todayDone: todayDone,
+            todayIsTrainingDay: todayIsTrainingDay,
+            tomorrowIsTrainingDay: tomorrowIsTrainingDay,
+            routine: routine,
+            states: states(overrides),
+            experience: .beginner,
+            hasHistory: hasHistory,
+            isDeload: isDeload,
+            plansDay: plansDay
+        )
+    }
+
+    func test_tomorrow_afterTrainingToday_namesTheProjectedPlan() {
+        XCTAssertEqual(tomorrow(), .plan(.lift(.quads, setsLeft: 8)))
+    }
+
+    func test_tomorrow_onARestDay_namesTheProjectedPlan() {
+        XCTAssertEqual(tomorrow(todayDone: false, todayIsTrainingDay: false), .plan(.lift(.quads, setsLeft: 8)))
+    }
+
+    func test_tomorrow_beforeTodaysTraining_staysQuiet() {
+        XCTAssertNil(tomorrow(todayDone: false))
+    }
+
+    func test_tomorrow_plannedRoutine_comesFirst() {
+        XCTAssertEqual(tomorrow(routine: "Legs"), .routine("Legs"))
+    }
+
+    func test_tomorrow_everyBigMuscleStillResting_isEasyCardio() {
+        let resting = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map {
+            ($0, SessionBuilderEngine.State(recovery: .init(fraction: 0.3, lastTrained: nil), weeklySets: 0))
+        })
+        XCTAssertEqual(tomorrow(states: resting), .plan(.easyCardio(minutes: DayPlanEngine.easyCardioMinutes)))
+    }
+
+    func test_tomorrow_restDayTomorrow_staysQuiet() {
+        XCTAssertNil(tomorrow(tomorrowIsTrainingDay: false, routine: "Legs"))
+    }
+
+    func test_tomorrow_noHistoryOrDeload_staysQuiet() {
+        XCTAssertNil(tomorrow(hasHistory: false))
+        XCTAssertNil(tomorrow(routine: "Legs", isDeload: true))
+    }
+
+    func test_tomorrow_planningOff_keepsOnlyARoutine() {
+        XCTAssertNil(tomorrow(plansDay: false))
+        XCTAssertEqual(tomorrow(routine: "Legs", plansDay: false), .routine("Legs"))
     }
 }

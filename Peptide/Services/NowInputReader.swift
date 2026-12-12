@@ -69,6 +69,8 @@ enum NowInputReader {
         ))
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
+        if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }
+        if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
         #endif
         return result
     }
@@ -202,6 +204,53 @@ enum NowInputReader {
             isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: now),
             inCut: isSteepCut(dataStore: dataStore)
         )
+    }
+
+    /// Tomorrow's likely training for the Now card's done row, once
+    /// today's is done or on a rest day: the routine tonight's close
+    /// picked, else the rotation's, else the day plan from recovery
+    /// projected a day ahead. Tomorrow's readiness isn't known yet, so
+    /// it's left out.
+    static func tomorrow(dataStore: DataStore, checklist: TodayChecklistEngine.State, now: Date = Date()) -> TrainingWhyEngine.Tomorrow? {
+        #if DEBUG
+        if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.tomorrow }
+        #endif
+        let calendar = Calendar.current
+        let ahead = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        let tonight = EveningClose.closed(on: now)
+        let history = dataStore.finishedWorkoutHistory()
+        let library = ExerciseLibrary.shared
+        let routines = RoutineStore.shared.routines
+        let routine = tonight?.routineID.flatMap { id in routines.first { $0.id == id && !$0.exercises.isEmpty } }
+            ?? TrainOverviewView.suggestedRoutine(from: routines, history: history, on: ahead)
+        return TrainingWhyEngine.tomorrow(
+            todayDone: checklist.trainedToday,
+            todayIsTrainingDay: checklist.isTrainingDay,
+            tomorrowIsTrainingDay: !(tonight?.isRestDay ?? false) && isTrainingDay(ahead, dataStore: dataStore, calendar: calendar),
+            routine: routine?.name,
+            states: library.isLoaded
+                ? muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], now: ahead)
+                : [:],
+            experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
+            hasHistory: library.isLoaded && !history.isEmpty,
+            isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: ahead),
+            inCut: isSteepCut(dataStore: dataStore),
+            plansDay: dataStore.profile.trainingPreferences?.plansDay ?? true
+        )
+    }
+
+    /// Whether `day` is a training day as the evening close reads it: not
+    /// paused, on the plan, and with room around work.
+    private static func isTrainingDay(_ day: Date, dataStore: DataStore, calendar: Calendar) -> Bool {
+        let profile = dataStore.profile
+        guard !TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) else { return false }
+        return TodayChecklistEngine.isTrainingDay(
+            preferences: profile.trainingPreferences,
+            trainedToday: false,
+            weekTrainedDays: training(on: day, calendar: calendar).weekTrainedDays,
+            now: day,
+            calendar: calendar
+        ) && WorkScheduleEngine.hasRoomToTrain(on: day, schedule: profile.workSchedule?.planning(.training), calendar: calendar)
     }
 
     /// What the runs and rides gave the plan: the leg work they add and

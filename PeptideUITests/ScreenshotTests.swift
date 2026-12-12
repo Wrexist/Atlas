@@ -493,6 +493,40 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The Now card's done row naming tomorrow's routine, then the "Why?"
+    /// sheet under a lighter-day row, in light, dark and the largest text
+    /// size. `--day-done-fixture` leaves nothing today with Legs tomorrow;
+    /// `--why-fixture` leaves only the lighter day's workout, at noon.
+    func test_captureWhyAndTomorrow() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-done-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let done = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Likely tomorrow: Legs.'")).firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 10), "No tomorrow line in the Now card's done row")
+            reveal(done)
+            capture(named: "now-done-tomorrow-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--why-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons.matching(identifier: "why-button").firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            capture(named: "why-lighter-row-\(run.name)")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "why-lighter-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// A fresh install's first screen. The saved-page key is pinned to 0
     /// so a page left over from another run cannot resume onboarding
     /// mid-flow.
