@@ -395,6 +395,16 @@
         }
       }
     },
+    "A gentler pace protects muscle growth": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lugnare takt skyddar muskeltillväxten"
+          }
+        }
+      }
+    },
     "Add food": {
       "localizations": {
         "sv": {

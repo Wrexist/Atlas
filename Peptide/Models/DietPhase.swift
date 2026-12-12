@@ -96,6 +96,26 @@ struct DietPhase: Codable, Equatable, Sendable {
         weeklyChangeKg(atKg: weightKg) * AdaptiveTDEEEngine.kcalPerKg / 7
     }
 
+    /// Goals where keeping muscle matters more than losing fast.
+    static let muscleGoals: Set<String> = ["buildMuscle", "recomp"]
+
+    /// Daily deficits above about 500 kcal stopped lean-mass gains in
+    /// training studies (Murphy & Koehler 2022, Scand J Med Sci Sports
+    /// 32:125); 0.5 % of body weight a week is the lower cap for anyone
+    /// under about 91 kg, so whichever is smaller applies.
+    static let muscleDeficitCapKcal: Double = 500
+    static let muscleRateCapBasisPoints = 50
+
+    /// True when losing this fast likely slows muscle growth on a
+    /// muscle goal. Only drives a note in the editor; it never changes
+    /// the target.
+    func slowsMuscleGain(atKg weightKg: Double?, goalRaw: String?) -> Bool {
+        guard direction == .lose, let goalRaw, Self.muscleGoals.contains(goalRaw) else { return false }
+        if weeklyBasisPoints > Self.muscleRateCapBasisPoints { return true }
+        guard let weightKg, weightKg > 0 else { return false }
+        return -dailyCalorieOffset(atKg: weightKg) > Self.muscleDeficitCapKcal
+    }
+
     /// The same phase with nothing changed but the timestamp.
     func isSame(as other: DietPhase) -> Bool {
         direction == other.direction && weeklyBasisPoints == other.weeklyBasisPoints

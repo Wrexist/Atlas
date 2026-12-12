@@ -36,6 +36,36 @@ final class DietPhaseTests: XCTestCase {
         NutritionMath.recommendedTargets(for: metrics, goalRaw: nil, maintenanceKcal: 2500, phase: phase)
     }
 
+    // MARK: - Muscle deficit guard
+
+    func test_slowsMuscleGain_halfPercentAt80kg_staysQuiet() {
+        // 0.5 % of 80 kg = 440 kcal a day, under both caps.
+        XCTAssertFalse(phase(.lose, 50).slowsMuscleGain(atKg: 80, goalRaw: "buildMuscle"))
+    }
+
+    func test_slowsMuscleGain_overHalfPercentAt60kg_flagsTheRate() {
+        // 0.55 % of 60 kg = 363 kcal: under 500 but over the 0.5 % cap (330).
+        XCTAssertTrue(phase(.lose, 55).slowsMuscleGain(atKg: 60, goalRaw: "buildMuscle"))
+    }
+
+    func test_slowsMuscleGain_halfPercentAt120kg_flagsTheKcalCap() {
+        // 0.5 % of 120 kg = 660 kcal a day, over the 500 kcal cap.
+        XCTAssertTrue(phase(.lose, 50).slowsMuscleGain(atKg: 120, goalRaw: "recomp"))
+    }
+
+    func test_slowsMuscleGain_fatLossGoal_staysQuiet() {
+        XCTAssertFalse(phase(.lose, 100).slowsMuscleGain(atKg: 80, goalRaw: "loseFat"))
+    }
+
+    func test_slowsMuscleGain_gaining_staysQuiet() {
+        XCTAssertFalse(phase(.gain, 50).slowsMuscleGain(atKg: 120, goalRaw: "buildMuscle"))
+    }
+
+    func test_slowsMuscleGain_noWeight_usesTheRateOnly() {
+        XCTAssertTrue(phase(.lose, 75).slowsMuscleGain(atKg: nil, goalRaw: "buildMuscle"))
+        XCTAssertFalse(phase(.lose, 50).slowsMuscleGain(atKg: nil, goalRaw: "buildMuscle"))
+    }
+
     // MARK: - Calories from the rate
 
     func test_recommendedTargets_losingHalfPercent_subtractsTheWeeklyDeficit() throws {
