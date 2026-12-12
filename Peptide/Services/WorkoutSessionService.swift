@@ -572,6 +572,15 @@ final class WorkoutSessionService {
         return session.exercises == swapUndo.after
     }
 
+    /// The lift the last swap replaced and the entry it went to, while
+    /// Undo can still bring it back. Lives on the service, so it outlasts
+    /// the workout screen being closed and reopened.
+    var undoableSwap: (entryID: UUID, replacedExerciseID: String)? {
+        guard canUndoSwap, let swapUndo,
+              let replaced = swapUndo.before.first(where: { $0.id == swapUndo.replacedEntryID }) else { return nil }
+        return (swapUndo.newEntryID, replaced.exerciseID)
+    }
+
     func undoSwap() {
         guard canUndoSwap, var session = activeSession, let swapUndo else { return }
         session.exercises = swapUndo.before
