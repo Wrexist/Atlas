@@ -1153,7 +1153,6 @@ final class WorkoutSessionServiceTests: XCTestCase {
         _ = service.startWorkout()
         service.addExercise(bench())
         let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
-        service.addSet(toExerciseID: entryID)
         let first = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
         var rated = first
         rated.completed = true
