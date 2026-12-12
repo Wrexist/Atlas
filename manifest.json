@@ -1,0 +1,206 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "682920B2-422F-4B1A-AA8E-23422D4DAD44.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "wheel-sv-dark-03-scrolled_0_C2624F5F-B178-4A07-8BE7-5EF31F43FB2C.png",
+        "timestamp" : 1797085344.02
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "27F7D427-DDCE-49CC-92BB-B33ED94D4A39",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.22.20 PM",
+        "timestamp" : 1797085340.636
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E0DE7404-11B0-4375-8D87-A6A7781FE721",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.22.21 PM",
+        "timestamp" : 1797085341.141
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DD416C5B-102A-4A56-ABB4-7A0A20EBADA5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "wheel-sv-dark-02-open_0_EC10AE07-F794-4720-9585-B878342E004D.png",
+        "timestamp" : 1797085340.014
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5EDA26E0-5614-41C0-8EA9-EAB87BD9EA44",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.22.15 PM",
+        "timestamp" : 1797085335.915
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D053885E-C27C-49F6-8D01-73BE0EB8009F",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.22.16 PM",
+        "timestamp" : 1797085336.231
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "2316BDEF-33CD-4A0D-98B2-344AE9BA79B1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "wheel-sv-dark-01-closed_0_75FC6B2D-9350-48B3-B714-0A5BCE8D2406.png",
+        "timestamp" : 1797085335.202
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "AF78A068-EF2D-4235-B89A-92503BC0024B",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.22.10 PM",
+        "timestamp" : 1797085330.786
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "8208D4C0-566B-44FE-A24E-64775830E6BA",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.22.11 PM",
+        "timestamp" : 1797085331.133
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "F211D37D-B03D-4897-B17C-9E2EA9D07D38",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.22.03 PM",
+        "timestamp" : 1797085323.533
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "002FDF09-0652-4DE3-AEA2-ABC43CC5A9A8",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.22.03 PM",
+        "timestamp" : 1797085323.912
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "E386BBBF-873A-412A-9328-8114C73B8CD4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.21.58 PM",
+        "timestamp" : 1797085318.87
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "65CE7667-EED1-4E2D-8926-A4DAEE2077DE",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.21.59 PM",
+        "timestamp" : 1797085319.231
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "4AAC73F7-BD8C-4ED0-A628-C6368213F503",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.21.49 PM",
+        "timestamp" : 1797085309.037
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "AE443799-C08F-44D6-BC53-DF74676CDF0F",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.21.50 PM",
+        "timestamp" : 1797085310.002
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "2D981D3D-C9FB-4CD9-87CD-1A71D7651A9D",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.21.45 PM",
+        "timestamp" : 1797085305.321
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "49099A73-42F5-4F98-AD72-F49CE25448E3",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-12 at 02.21.46 PM",
+        "timestamp" : 1797085306.129
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "596A1823-41AE-4775-80E7-396FB3E095BA.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.peptidesai_0_F75A2138-2959-43F1-9DCE-2042F9BA753A.app",
+        "timestamp" : 1797085303.578
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C1FBAE77-20EB-4CAB-B0CE-480400F5A4DE",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.21.43 PM",
+        "timestamp" : 1797085303.579
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "9FEAC150-26AC-43D2-AE56-87CB83DCF82C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.apple_0_B029D3A6-3FD6-4CBB-AC05-A07548287BDD.springboard",
+        "timestamp" : 1797085301.876
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A3FA2E47-6C2D-48BF-A954-8DAF12A66FFA",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-12 at 02.21.41 PM",
+        "timestamp" : 1797085301.876
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "6C8AFF23-2EFC-4C61-BB61-B83C8B4E37F8.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-12 at 02.20.53 PM.mp4",
+        "timestamp" : 1797085253.783
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_capturePortionWheel()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_capturePortionWheel"
+  }
+]
