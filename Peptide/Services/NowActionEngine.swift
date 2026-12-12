@@ -24,6 +24,9 @@ enum NowActionEngine {
         /// Nil plans a workout instead. `lighter` makes it a short, easy
         /// one built in the session builder, and says why.
         case workout(Routine?, lighter: LighterDayEngine.Reason? = nil)
+        /// A training day with no routine to start: the muscle to train or
+        /// easy cardio, from `DayPlanEngine`. A tap shows why.
+        case dayPlan(DayPlanEngine.Plan)
         /// `perMeal` splits what is left over two or more meals still
         /// open today, so the gram count turns into a portion.
         case protein(grams: Int, perMeal: Int? = nil)
@@ -51,7 +54,7 @@ enum NowActionEngine {
             case .checkIn:       4
             case .meal:          5
             case .dose:          6
-            case .workout:       7
+            case .workout, .dayPlan: 7
             case .protein:       8
             case .water:         9
             case .closeDay:      10
@@ -113,6 +116,9 @@ enum NowActionEngine {
         var nextRoutine: Routine?
         /// Why today's workout should be short and light; nil for a usual day.
         var lighterDay: LighterDayEngine.Reason?
+        /// What to train when there's no routine; nil leaves "Plan today's
+        /// workout".
+        var dayPlan: DayPlanEngine.Plan?
         /// The minutes today the open fast runs toward its target; meals
         /// inside them and the protein row wait. Nil without a fast.
         var fastWindow: Range<Int>?
@@ -269,7 +275,13 @@ enum NowActionEngine {
         if input.isTrainingDay, !input.trainedToday, !input.workoutActive, now < workoutEnd {
             // A lighter day builds a short session rather than the
             // rotation's full one.
-            let kind: Kind = input.lighterDay.map { Kind.workout(nil, lighter: $0) } ?? .workout(input.nextRoutine)
+            let kind: Kind = if let lighter = input.lighterDay {
+                .workout(nil, lighter: lighter)
+            } else if input.nextRoutine == nil, let plan = input.dayPlan {
+                .dayPlan(plan)
+            } else {
+                .workout(input.nextRoutine)
+            }
             add(
                 kind,
                 planned: input.workoutMinute,

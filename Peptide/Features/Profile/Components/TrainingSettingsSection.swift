@@ -2,9 +2,9 @@ import SwiftUI
 
 /// The settings a training-first user reaches for most — display units,
 /// the daily step goal, the rest timer's fallback length, adapting to
-/// recovery, auto-progression and the weekly sets-per-muscle line. The
-/// plates and bars the plate calculator loads are set once per gym, so
-/// they sit one tap in under "Gym equipment".
+/// recovery, auto-progression, the weekly sets-per-muscle line and
+/// Today's plan. The plates and bars the plate calculator loads are set
+/// once per gym, so they sit one tap in under "Gym equipment".
 /// `SettingsView` titles the card.
 struct TrainingSettingsSection: View {
     @Environment(DataStore.self) private var dataStore
@@ -52,6 +52,15 @@ struct TrainingSettingsSection: View {
                     title: "Weekly sets per muscle",
                     subtitle: "Compare this week's sets with a growth target",
                     isOn: weeklySetTargetsBinding
+                )
+
+                Divider().overlay(AppColor.glassBorder)
+
+                SettingsToggleRow(
+                    icon: "sparkles",
+                    title: "Today's plan",
+                    subtitle: "On a training day with no routine, suggest the muscle to train or easy cardio",
+                    isOn: dayPlanBinding
                 )
 
                 Divider().overlay(AppColor.glassBorder)
@@ -114,6 +123,17 @@ struct TrainingSettingsSection: View {
             set: { enabled in
                 var updated = preferences
                 updated.weeklySetTargetsEnabled = enabled
+                dataStore.updateTrainingPreferences(updated)
+            }
+        )
+    }
+
+    private var dayPlanBinding: Binding<Bool> {
+        Binding(
+            get: { preferences.plansDay },
+            set: { enabled in
+                var updated = preferences
+                updated.dayPlanEnabled = enabled
                 dataStore.updateTrainingPreferences(updated)
             }
         )

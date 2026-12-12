@@ -70,6 +70,9 @@ struct TrainOverviewView: View {
     @State private var showsMapInfo = false
     @State private var bodyFacing: BodyFacing = .both
     @State private var showsSessionBuilder = false
+    /// The muscle Today's plan picked for the builder Today asked for;
+    /// nil when the user opened it here.
+    @State private var builderFocus: SessionBuilderEngine.Target?
     /// The builder's routine, started once its sheet has finished dismissing.
     @State private var builtWorkout: (routine: Routine, linksRoutine: Bool)?
 
@@ -147,10 +150,15 @@ struct TrainOverviewView: View {
         .onChange(of: appState?.pendingSessionBuilder ?? false, initial: true) { _, pending in
             guard pending else { return }
             appState?.pendingSessionBuilder = false
+            builderFocus = appState?.pendingSessionBuilderFocus
+            appState?.pendingSessionBuilderFocus = nil
             showsSessionBuilder = true
         }
-        .sheet(isPresented: $showsSessionBuilder, onDismiss: startBuiltWorkout) {
-            SessionBuilderSheet { routine, linksRoutine in builtWorkout = (routine, linksRoutine) }
+        .sheet(isPresented: $showsSessionBuilder, onDismiss: {
+            builderFocus = nil
+            startBuiltWorkout()
+        }) {
+            SessionBuilderSheet(initialFocus: builderFocus) { routine, linksRoutine in builtWorkout = (routine, linksRoutine) }
         }
         // `recordWorkoutFinished` bumps `dataStore.trainingRevision`
         // precisely so mounted views can recompute — before this listener

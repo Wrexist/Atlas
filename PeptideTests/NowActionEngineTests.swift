@@ -168,6 +168,25 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(16, 30)).first, .workout(nil))
     }
 
+    func test_noRoutine_withDayPlan_offersThePlan() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        input.dayPlan = .lift(.quads, setsLeft: 6)
+        XCTAssertEqual(kinds(input, at(16, 30)).first, .dayPlan(.lift(.quads, setsLeft: 6)))
+    }
+
+    func test_rotationRoutine_beatsTheDayPlan() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
+        input.dayPlan = .easyCardio(minutes: 30)
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(Self.pushA))
+    }
+
+    func test_lighterDay_beatsTheDayPlan() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        input.dayPlan = .lift(.chest, setsLeft: 4)
+        input.lighterDay = .lowEnergy
+        XCTAssertEqual(kinds(input, at(16)).first, .workout(nil, lighter: .lowEnergy))
+    }
+
     func test_restDay_noWorkout() {
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false)
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(Self.pushA)))
