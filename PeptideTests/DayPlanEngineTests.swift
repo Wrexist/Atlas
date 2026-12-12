@@ -77,6 +77,31 @@ final class DayPlanEngineTests: XCTestCase {
         XCTAssertEqual(plan, .lift(.quads, setsLeft: 6))
     }
 
+    func test_sameDay_liftOrderedBeforeRun() {
+        let run = RunPlanEngine.Suggestion(km: 7, paceSecondsPerKm: 360, recent: [])
+        let plan = DayPlanEngine.plan(
+            states: states([.chest: state(fraction: 1, weeklySets: 4)]),
+            experience: .beginner,
+            hasHistory: true,
+            easyRun: run
+        )
+        XCTAssertEqual(plan, .lift(.chest, setsLeft: 6), "A day with a lift to do never puts the run first")
+        XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan, "A run already done leaves the lift")
+    }
+
+    func test_trainsLegs_routineWithLegLifts_isLegDay() {
+        XCTAssertTrue(DayPlanEngine.trainsLegs(routineTargets: [.quads, .calves], plan: .lift(.chest, setsLeft: 4)))
+        XCTAssertFalse(DayPlanEngine.trainsLegs(routineTargets: [.chest, .triceps], plan: .lift(.quads, setsLeft: 4)),
+                       "The routine, when there is one, decides")
+    }
+
+    func test_trainsLegs_dayPlanLift_decidesWithoutRoutine() {
+        XCTAssertTrue(DayPlanEngine.trainsLegs(routineTargets: nil, plan: .lift(.hamstrings, setsLeft: 4)))
+        XCTAssertFalse(DayPlanEngine.trainsLegs(routineTargets: nil, plan: .lift(.back, setsLeft: 4)))
+        XCTAssertFalse(DayPlanEngine.trainsLegs(routineTargets: nil, plan: .easyCardio(minutes: 30)))
+        XCTAssertFalse(DayPlanEngine.trainsLegs(routineTargets: nil, plan: nil))
+    }
+
     func test_plan_deloadWeek_leavesTheWorkoutToTheBuilder() {
         let plan = DayPlanEngine.plan(
             states: states([.quads: state(fraction: 1, weeklySets: 0)]),

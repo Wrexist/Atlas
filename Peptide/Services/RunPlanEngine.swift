@@ -51,6 +51,10 @@ enum RunPlanEngine {
     /// suggestion stays within 110 % of that run and the weekly sum is free.
     static let longestRunWindowDays = 30
     static let longestRunFactor = 1.10
+    /// Endurance work alongside lifting blunted lower-body strength gains
+    /// in men (SMD −0.43; Huiberts et al. 2024, Sports Med). So the day
+    /// before a likely leg day the run stays easy and under 45 minutes.
+    static let beforeLegDayMaxSeconds = 45 * 60
 
     /// Nil with fewer than `minimumRuns` runs of at least 1 km in the
     /// last six weeks, on a day that already has a run, and on a day the
@@ -69,6 +73,16 @@ enum RunPlanEngine {
         let km = min(roundedKm(median(runs.map(\.km))), longestRunCap(runs, now: now, calendar: calendar))
         let pace = Int(median(fasterHalf(runs)).rounded()) + easyPaceOffsetSeconds
         return Suggestion(km: km, paceSecondsPerKm: pace, recent: Array(runs.prefix(recentCount)))
+    }
+
+    /// The suggestion shortened to the longest half kilometre under
+    /// `beforeLegDayMaxSeconds` at its pace, never under the 3 km shortest
+    /// easy run, for the day before a likely leg day.
+    static func beforeLegDay(_ suggestion: Suggestion) -> Suggestion {
+        let pace = Double(suggestion.paceSecondsPerKm)
+        let limit = (Double(beforeLegDayMaxSeconds) / pace * 2).rounded(.up) / 2 - 0.5
+        let km = max(min(suggestion.km, limit), distanceRange.lowerBound)
+        return Suggestion(km: km, paceSecondsPerKm: suggestion.paceSecondsPerKm, recent: suggestion.recent)
     }
 
     /// Yesterday's run was long (over 1.3x the usual distance) or hard
