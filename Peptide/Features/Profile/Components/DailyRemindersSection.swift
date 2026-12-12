@@ -10,6 +10,7 @@ struct DailyRemindersSection: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var settings = DailyReminderSettings.defaults(training: nil)
     @State private var permissionDenied = false
+    @AppStorage(NowWidgetDoneEngine.settingKey) private var widgetDoneButton = true
 
     var body: some View {
         GlassCard {
@@ -40,6 +41,20 @@ struct DailyRemindersSection: View {
 
                 PauseRemindersRow()
                 DailyCapRow(cap: dailyCap)
+
+                Divider().overlay(AppColor.glassBorder)
+
+                // The widget's Done does what a reminder's action does,
+                // from the Lock Screen, so it sits with them.
+                SettingsToggleRow(
+                    icon: "checkmark.circle",
+                    title: "Done button in the widget",
+                    subtitle: "Log a meal, water or a dose from the Now widget",
+                    isOn: $widgetDoneButton
+                )
+                .onChange(of: widgetDoneButton) {
+                    NowWidgetPublisher.shared.refresh(from: dataStore)
+                }
 
                 // Every notification switch lives in this one card; protocol
                 // reminders only mean something to someone running one.

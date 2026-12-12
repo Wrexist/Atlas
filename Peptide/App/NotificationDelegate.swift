@@ -320,7 +320,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// the tap, not the delivery: a reminder left in Notification Center
     /// overnight must not offer a box that went off since.
     @MainActor
-    private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
+    static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
         let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
         guard let entry = WeeklyPrepStore.shared.eatPlannedBox(as: category, into: dataStore, locale: locale) else { return nil }
         // A background action: iOS may suspend once the handler returns.
@@ -328,7 +328,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         return entry
     }
 
-    private static func reportBoxEaten(_ entry: MealEntry) async {
+    static func reportBoxEaten(_ entry: MealEntry) async {
         await postNotice(
             id: "prep-box-eaten",
             title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."),
@@ -339,7 +339,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// The box was eaten or went off since the reminder was planned.
-    private static func reportNoBox() async {
+    static func reportNoBox() async {
         await postNotice(
             id: "prep-box-empty",
             title: String(localized: "No prep box left", comment: "Notification title when 'Eat a prep box' found no good box in the fridge"),
@@ -350,7 +350,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// "Log my usual" ran from the lock screen, so confirm what it
     /// logged. Quiet: the user just asked for it.
-    private static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
+    static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
         let names = copies.map(\.name).joined(separator: ", ")
         let calories = copies.reduce(0) { $0 + $1.calories }
         await postNotice(
@@ -364,7 +364,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// Yesterday had nothing in that slot, so the action logged nothing;
     /// without this the user would believe the meal is in.
-    private static func reportNothingToRepeat(_ category: MealCategory) async {
+    static func reportNothingToRepeat(_ category: MealCategory) async {
         await postNotice(
             id: "meal-repeat-empty",
             title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),

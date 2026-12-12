@@ -315,7 +315,7 @@ struct HomeView: View {
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
         // The lock screen gets the same plan, ahead for the rest of the day.
-        if let now = next.now { NowWidgetPublisher.shared.publish(now) }
+        if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
         refreshWeeklyCheckIn()
     }
 

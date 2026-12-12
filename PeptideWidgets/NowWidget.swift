@@ -12,6 +12,24 @@ struct NowEntry: TimelineEntry {
     /// The snapshot couldn't be read, before first unlock: the views draw
     /// redacted rather than claim there's no plan.
     var isUnavailable = false
+    /// The Done button's action; nil for an item that only opens Atlas
+    /// or was just done.
+    var doneAction: NowWidgetSnapshot.DoneAction?
+    /// Done from the widget, waiting for the app to plan the next item.
+    var isMarkedDone = false
+
+    /// `item` at `date`, with its Done button unless `marks` say it was
+    /// just done.
+    static func showing(_ item: NowWidgetSnapshot.Item?, at date: Date, marks: [String: Date]) -> NowEntry {
+        var entry = NowEntry(date: date, item: item)
+        guard let action = item?.doneAction else { return entry }
+        if NowWidgetDoneMarks.isMarked(action, at: date, in: marks, calendar: .current) {
+            entry.isMarkedDone = true
+        } else {
+            entry.doneAction = action
+        }
+        return entry
+    }
 
     /// Up the Smart Stack while the item has just come due.
     var relevance: TimelineEntryRelevance? {
@@ -44,7 +62,7 @@ struct NowTimelineProvider: TimelineProvider {
         guard !context.isPreview else { return completion(.placeholder) }
         let now = Date.now
         switch Self.load() {
-        case .loaded(let snapshot): completion(NowEntry(date: now, item: snapshot.item(at: now)))
+        case .loaded(let snapshot): completion(.showing(snapshot.item(at: now), at: now, marks: NowWidgetDoneMarks.load()))
         case .missing: completion(NowEntry(date: now, item: nil))
         case .unreadable: completion(Self.unavailable)
         }
@@ -72,10 +90,12 @@ struct NowTimelineProvider: TimelineProvider {
         guard now < snapshot.validUntil else {
             return completion(Timeline(entries: [NowEntry(date: now, item: nil)], policy: .never))
         }
-        var entries = [NowEntry(date: now, item: snapshot.item(at: now))]
-        entries += snapshot.items
-            .filter { $0.startsAt > now }
-            .map { NowEntry(date: $0.startsAt, item: $0) }
+        // A water glass's mark lapses mid-item, so its button comes back
+        // at an entry of its own.
+        let marks = NowWidgetDoneMarks.load()
+        let changes = snapshot.items.map(\.startsAt) + NowWidgetDoneMarks.expiries(marks)
+        var entries = ([now] + Set(changes.filter { $0 > now && $0 < snapshot.validUntil }).sorted())
+            .map { NowEntry.showing(snapshot.item(at: $0), at: $0, marks: marks) }
         entries.append(NowEntry(date: snapshot.validUntil, item: nil))
         completion(Timeline(entries: entries, policy: .never))
     }
@@ -107,14 +127,29 @@ struct NowTimelineProvider: TimelineProvider {
 
 // MARK: - Views
 
+private extension NowWidgetSnapshot.DoneAction {
+    /// What the Done button logs, for VoiceOver.
+    var hint: Text {
+        switch kind {
+        case .usualMeal: Text("Logs your usual meal")
+        case .prepBox: Text("Logs the prep box as eaten")
+        case .water: Text("Logs a glass of water")
+        case .dose: Text("Logs the dose as taken")
+        }
+    }
+}
+
 private extension NowEntry {
     var isSensitive: Bool { item?.isSensitive ?? false }
     /// A pills icon alone gives a dose away on a locked lock screen, so
     /// a sensitive item shows a neutral one.
-    var glyph: String { isSensitive ? "checklist" : item?.systemImage ?? "sparkles" }
+    var glyph: String {
+        if isMarkedDone { return "checkmark" }
+        return isSensitive ? "checklist" : item?.systemImage ?? "sparkles"
+    }
     var title: String { item?.title ?? String(localized: "Open Atlas to plan today") }
     var eyebrow: LocalizedStringKey {
-        if item?.isDone == true { return "Done" }
+        if item?.isDone == true || isMarkedDone { return "Done" }
         return item?.isDue == false ? "Next" : "Now"
     }
 }
@@ -128,18 +163,32 @@ private struct SmallNowView: View {
             Spacer(minLength: 6)
             Text(entry.title)
                 .font(.headline)
-                .lineLimit(3)
+                // The button takes the room of a line.
+                .lineLimit(entry.doneAction == nil ? 3 : 2)
                 .minimumScaleFactor(0.8)
                 .privacySensitive(entry.isSensitive)
             if let detail = entry.item?.detail {
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(entry.doneAction == nil ? 2 : 1)
                     .padding(.top, 2)
                     .privacySensitive(entry.isSensitive)
             }
             Spacer(minLength: 0)
+            if let action = entry.doneAction {
+                Button(intent: CompleteNowItemIntent(action)) {
+                    Label("Done", systemImage: "checkmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(WidgetPalette.accent)
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(Capsule().fill(WidgetPalette.accent.opacity(0.16)))
+                        .widgetAccentable()
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(action.hint)
+            }
         }
         .widgetBackdrop(WidgetPalette.accent)
     }
@@ -149,6 +198,22 @@ private struct RectangularNowView: View {
     let entry: NowEntry
 
     var body: some View {
+        HStack(spacing: 6) {
+            text
+            if let action = entry.doneAction {
+                Button(intent: CompleteNowItemIntent(action)) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .widgetAccentable()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Done"))
+                .accessibilityHint(action.hint)
+            }
+        }
+    }
+
+    private var text: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(entry.eyebrow, systemImage: entry.glyph)
                 .font(.caption.weight(.semibold))

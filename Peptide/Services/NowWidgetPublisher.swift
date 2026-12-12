@@ -12,6 +12,7 @@ final class NowWidgetPublisher {
 
     private var lastPublished: NowWidgetSnapshot?
     private var lastInput: NowActionEngine.Input?
+    private var lastActions: NowWidgetDoneEngine.Context?
     private var lastDay: Date?
     /// The latest publish; an older one finishing late is dropped.
     private var generation = 0
@@ -34,7 +35,7 @@ final class NowWidgetPublisher {
         pendingRefresh = nil
         guard UserDefaults.standard.bool(forKey: Self.onboardingKey) else { return nil }
         let input = NowInputReader.todayInput(dataStore: dataStore, now: now)
-        publish(input, now: now)
+        publish(input, dataStore: dataStore, now: now)
         return input
     }
 
@@ -54,12 +55,14 @@ final class NowWidgetPublisher {
     /// `PeptideApp`'s `@AppStorage` key.
     private static let onboardingKey = "hasCompletedOnboarding"
 
-    func publish(_ input: NowActionEngine.Input, now: Date = Date(), calendar: Calendar = .current) {
+    func publish(_ input: NowActionEngine.Input, dataStore: DataStore, now: Date = Date(), calendar: Calendar = .current) {
         let day = calendar.startOfDay(for: now)
-        // The whole day is derived from the input alone, so an unchanged
-        // input on the same day needs no work at all.
-        guard input != lastInput || day != lastDay else { return }
+        let actions = Self.doneContext(dataStore: dataStore, now: now)
+        // The whole day is derived from the input and the Done buttons'
+        // context alone, so unchanged ones on the same day need no work.
+        guard input != lastInput || actions != lastActions || day != lastDay else { return }
         lastInput = input
+        lastActions = actions
         lastDay = day
         generation += 1
         let current = generation
@@ -68,7 +71,7 @@ final class NowWidgetPublisher {
         let backgroundTask = BackgroundTaskHandle(name: "Now widget")
         // Two days of minutes through the engine: off the main thread.
         Task.detached(priority: .utility) {
-            let snapshot = Self.snapshot(for: input, on: now, calendar: calendar)
+            let snapshot = Self.snapshot(for: input, on: now, actions: actions, calendar: calendar)
             await self.write(snapshot, generation: current)
             await backgroundTask.end()
         }
@@ -95,6 +98,7 @@ final class NowWidgetPublisher {
     func clear() {
         lastPublished = nil
         lastInput = nil
+        lastActions = nil
         generation += 1
         if let url = NowWidgetSnapshot.fileURL {
             try? FileManager.default.removeItem(at: url)
@@ -112,6 +116,7 @@ final class NowWidgetPublisher {
     nonisolated static func snapshot(
         for input: NowActionEngine.Input,
         on date: Date,
+        actions: NowWidgetDoneEngine.Context = .off,
         calendar: Calendar = .current
     ) -> NowWidgetSnapshot {
         let dayStart = calendar.startOfDay(for: date)
@@ -119,8 +124,8 @@ final class NowWidgetPublisher {
         // Set by wall clock: adding hours lands at 11 or 13 on a
         // daylight-saving morning.
         let noon = calendar.date(bySettingHour: morningHours, minute: 0, second: 0, of: midnight) ?? midnight
-        var items = walk(input, from: dayStart, to: midnight, calendar: calendar)
-        items += walk(nextMorning(after: input), from: midnight, to: noon, calendar: calendar)
+        var items = walk(input, from: dayStart, to: midnight, actions: actions, calendar: calendar)
+        items += walk(nextMorning(after: input), from: midnight, to: noon, actions: actions, calendar: calendar)
         return NowWidgetSnapshot(items: items, validUntil: noon)
     }
 
@@ -132,6 +137,7 @@ final class NowWidgetPublisher {
         _ input: NowActionEngine.Input,
         from start: Date,
         to end: Date,
+        actions: NowWidgetDoneEngine.Context,
         calendar: Calendar
     ) -> [NowWidgetSnapshot.Item] {
         var items: [NowWidgetSnapshot.Item] = []
@@ -140,7 +146,7 @@ final class NowWidgetPublisher {
         while moment < end {
             let action = NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(moment, calendar: calendar)).first
             if items.isEmpty || action != previous {
-                items.append(item(action, startsAt: moment, calendar: calendar))
+                items.append(item(action, startsAt: moment, actions: actions, calendar: calendar))
                 previous = action
             }
             moment.addTimeInterval(60)
@@ -168,7 +174,12 @@ final class NowWidgetPublisher {
         )
     }
 
-    private nonisolated static func item(_ action: NowActionEngine.Action?, startsAt: Date, calendar: Calendar) -> NowWidgetSnapshot.Item {
+    private nonisolated static func item(
+        _ action: NowActionEngine.Action?,
+        startsAt: Date,
+        actions: NowWidgetDoneEngine.Context,
+        calendar: Calendar
+    ) -> NowWidgetSnapshot.Item {
         guard let action else {
             return NowWidgetSnapshot.Item(
                 startsAt: startsAt,
@@ -186,7 +197,18 @@ final class NowWidgetPublisher {
             detail: action.detail(on: startsAt, calendar: calendar),
             systemImage: action.kind.systemImage,
             isDue: action.isDue,
-            isSensitive: action.kind.isSensitive
+            isSensitive: action.kind.isSensitive,
+            doneAction: NowWidgetDoneEngine.doneAction(for: action, context: actions)
+        )
+    }
+
+    /// The Done buttons' context: off with the setting, else the meal
+    /// slots that have a usual meal to copy today.
+    private static func doneContext(dataStore: DataStore, now: Date) -> NowWidgetDoneEngine.Context {
+        guard NowWidgetDoneEngine.isEnabled() else { return .off }
+        let slots: [MealCategory] = [.breakfast, .lunch, .dinner]
+        return NowWidgetDoneEngine.Context(
+            usualMeals: Set(slots.filter { dataStore.mealSourceDay($0, for: now)?.isUsual == true })
         )
     }
 }

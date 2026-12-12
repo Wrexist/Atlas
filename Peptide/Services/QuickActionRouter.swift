@@ -148,6 +148,9 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingHabitDoneStore.applyInProcess = {
                 _ = await RoutineQuickLog.drainPendingHabits(into: IntentDataStore.resolve())?.value
             }
+            PendingNowMealStore.applyInProcess = {
+                _ = await NowWidgetDoneProcessor.drainPendingMeals(into: IntentDataStore.resolve())?.value
+            }
             registerDoseWindowCloseTask()
             registerDayRolloverTask()
             workoutActionToken = WorkoutActivityActionProcessor.startObserving()
@@ -161,6 +164,7 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             QuickActionRouter.drainPendingUsualMeal(into: store)
             RoutineQuickLog.drainPendingSupplements(into: store)
             RoutineQuickLog.drainPendingHabits(into: store)
+            NowWidgetDoneProcessor.drainPendingMeals(into: store)
             store.reconcileDoseLiveActivities()
         }
         return true
