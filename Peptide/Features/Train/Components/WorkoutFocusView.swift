@@ -428,6 +428,8 @@ struct WorkoutFocusView: View {
                     exerciseActions(entry)
                 }
             }
+            ExerciseNoteField(note: entry.note ?? "") { service.updateNote($0, inExerciseEntryID: entry.id) }
+                .id(entry.id)
             if let letter = session.supersetLetter(for: entry.id) {
                 Label(supersetCaption(letter: letter, entryID: entry.id), systemImage: "link")
                     .font(AppFont.caption2.weight(.semibold))
@@ -470,6 +472,17 @@ struct WorkoutFocusView: View {
                 }
             }
             .appAnimation(AppAnimation.springSnappy, value: entry.sets.count)
+            Group {
+                if let last = effortSet(entry) {
+                    EffortStrip(rpe: last.rpe, isEnabled: !session.isPaused) { rpe in
+                        guard var rated = service.currentSet(id: last.id, inExerciseEntryID: entry.id) else { return }
+                        rated.rpe = rpe
+                        service.updateSet(rated, inExerciseEntryID: entry.id)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .appAnimation(AppAnimation.quick, value: effortSet(entry)?.id)
             ViewThatFits(in: .horizontal) {
                 HStack {
                     addSetButton(entry).fixedSize()
@@ -598,6 +611,16 @@ struct WorkoutFocusView: View {
 
     private func exerciseDone(_ entry: WorkoutExerciseEntry) -> Bool {
         entry.workingSetsDone
+    }
+
+    /// The last working set, once the exercise is done, to ask its reps
+    /// left about. Nil with the setting off or for timed work.
+    private func effortSet(_ entry: WorkoutExerciseEntry) -> SetEntry? {
+        guard dataStore.profile.trainingPreferences?.asksEffort ?? true, exerciseDone(entry),
+              let last = entry.sets.last(where: { !$0.isWarmup && $0.completed }),
+              last.supportsRepLogging
+        else { return nil }
+        return last
     }
 
     /// Numbers working sets only, matching the Live Activity's totals.

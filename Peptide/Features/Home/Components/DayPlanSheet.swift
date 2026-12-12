@@ -5,6 +5,8 @@ import SwiftUI
 /// the Now card's plan row.
 struct DayPlanSheet: View {
     let plan: DayPlanEngine.Plan
+    /// The newest runs an easy run was sized from, newest first.
+    var runs: [RunPlanEngine.Run] = []
     /// Opens the session builder with the muscle picked. Nil hides the
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
@@ -28,6 +30,9 @@ struct DayPlanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if case .easyRun(_, _, let unit) = plan, !runs.isEmpty {
+                    recentRuns(unit: unit)
+                }
                 Label {
                     Text(sources)
                 } icon: {
@@ -68,6 +73,39 @@ struct DayPlanSheet: View {
         }
     }
 
+    private func recentRuns(unit: MeasurementUnit) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Your last runs")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(runs, id: \.date) { run in
+                HStack {
+                    Text(run.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                        .foregroundStyle(AppColor.textSecondary)
+                    Spacer()
+                    Text(CardioWorkoutEngine.distanceLabel(meters: run.meters, unit: unit) ?? "")
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text(pace(run, unit: unit))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .monospacedDigit()
+                }
+                .font(AppFont.subheadline)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func pace(_ run: RunPlanEngine.Run, unit: MeasurementUnit) -> String {
+        let label = RunPlanEngine.paceLabel(secondsPerKm: run.paceSecondsPerKm, unit: unit)
+        return switch unit {
+        case .metric:
+            String(localized: "\(label) /km", comment: "Today's plan sheet — a past run's pace in minutes and seconds per kilometre, e.g. 5:30 /km.")
+        case .imperial:
+            String(localized: "\(label) /mi", comment: "Today's plan sheet — a past run's pace in minutes and seconds per mile, e.g. 8:50 /mi.")
+        }
+    }
+
     private var why: String {
         switch plan {
         case .lift(let target, let setsLeft) where setsLeft > 0:
@@ -76,6 +114,8 @@ struct DayPlanSheet: View {
             String(localized: "\(target.displayName) is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle once its weekly sets are met. The value is a muscle name.")
         case .easyCardio:
             String(localized: "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.", comment: "Today's plan sheet — why easy cardio today")
+        case .easyRun:
+            String(localized: "Your big muscles are still recovering. An easy run at a pace you can talk at builds your aerobic base without costing recovery.", comment: "Today's plan sheet — why an easy run today")
         }
     }
 
@@ -85,6 +125,8 @@ struct DayPlanSheet: View {
             String(localized: "Pelland et al. 2024, weekly volume. Refalo et al. 2023, reps before failure.", comment: "Today's plan sheet — the studies behind a muscle pick. Author names and years stay as they are.")
         case .easyCardio:
             String(localized: "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.", comment: "Today's plan sheet — the studies behind easy cardio. Author names and years stay as they are.")
+        case .easyRun:
+            String(localized: "Seiler 2010; Stöggl & Sperlich 2014", comment: "Today's plan sheet — the studies behind easy running. Author names and years stay as they are.")
         }
     }
 }

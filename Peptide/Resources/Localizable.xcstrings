@@ -71,6 +71,26 @@
         }
       }
     },
+    "%@ /km": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ /km"
+          }
+        }
+      }
+    },
+    "%@ /mi": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ /mi"
+          }
+        }
+      }
+    },
     "%@ appear here once Apple Health is connected.": {
       "localizations": {
         "sv": {
@@ -395,6 +415,26 @@
         }
       }
     },
+    "%lld or more reps left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld eller fler reps kvar"
+          }
+        }
+      }
+    },
+    "%lld reps left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reps kvar"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -431,6 +471,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "En rutin du själv planerar går alltid först. Stäng av det här under Inställningar → Träning."
+          }
+        }
+      }
+    },
+    "About %@ per km, your easy pace": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %@ per km, ditt lugna tempo"
+          }
+        }
+      }
+    },
+    "About %@ per mile, your easy pace": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %@ per engelsk mil, ditt lugna tempo"
           }
         }
       }
@@ -477,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Watch, senaste tre månaderna"
+          }
+        }
+      }
+    },
+    "Ask about effort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om ansträngning"
           }
         }
       }
@@ -609,6 +679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugn kondition, %lld min"
+          }
+        }
+      }
+    },
+    "Easy run, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn löprunda, %@"
           }
         }
       }
@@ -1034,6 +1114,26 @@
         }
       }
     },
+    "Reps left on each exercise's last set, so progression knows how hard it was": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps kvar på sista setet per övning, så att progressionen vet hur tungt det var"
+          }
+        }
+      }
+    },
+    "Reps left on the last set?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps kvar på sista setet?"
+          }
+        }
+      }
+    },
     "Rest day today. A long nap or an earlier wind-down will pay back tomorrow.": {
       "localizations": {
         "sv": {
@@ -1070,6 +1170,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sök, t.ex. 200 g kyckling"
+          }
+        }
+      }
+    },
+    "Seiler 2010; Stöggl & Sperlich 2014": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiler 2010; Stöggl & Sperlich 2014"
+          }
+        }
+      }
+    },
+    "Setting, e.g. seat height 4": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inställning, t.ex. sitshöjd 4"
           }
         }
       }
@@ -8257,6 +8377,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "De stora musklerna återhämtar sig fortfarande"
+          }
+        }
+      }
+    },
+    "Your big muscles are still recovering. An easy run at a pace you can talk at builds your aerobic base without costing recovery.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stora musklerna återhämtar sig fortfarande. En lugn löprunda i ett tempo där du kan prata bygger din aeroba bas utan att tära på återhämtningen."
+          }
+        }
+      }
+    },
+    "Your last runs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste löprundor"
           }
         }
       }

@@ -174,6 +174,12 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(16, 30)).first, .dayPlan(.lift(.quads, setsLeft: 6)))
     }
 
+    func test_noRoutine_withEasyRunPlan_offersTheRun() {
+        var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
+        input.dayPlan = .easyRun(km: 8, paceSecondsPerKm: 345, unit: .metric)
+        XCTAssertEqual(kinds(input, at(16, 30)).first, .dayPlan(.easyRun(km: 8, paceSecondsPerKm: 345, unit: .metric)))
+    }
+
     func test_rotationRoutine_beatsTheDayPlan() {
         var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true)
         input.dayPlan = .easyCardio(minutes: 30)

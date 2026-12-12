@@ -9,6 +9,31 @@ final class ProgressionEngineTests: XCTestCase {
         }
     }
 
+    // MARK: - Reps left
+
+    func test_rpe_repsInReserveMapsToTenMinus() {
+        XCTAssertEqual(ProgressionEngine.repsInReserveOptions.map(ProgressionEngine.rpe(repsInReserve:)), [10, 9, 8, 7])
+        XCTAssertEqual(ProgressionEngine.rpe(repsInReserve: 5), 7)
+    }
+
+    func test_rir0_compoundAtTopOfRange_holdsLoad() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(100, 10), (100, 10)], rpe: ProgressionEngine.rpe(repsInReserve: 0)),
+            repRange: 6...10, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .compound)
+        )
+        XCTAssertEqual(suggestion?.reason, .repeatLoad)
+    }
+
+    func test_rir0_isolationAtTopOfRange_addsLoad() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(20, 12), (20, 12)], rpe: ProgressionEngine.rpe(repsInReserve: 0)),
+            repRange: 8...12, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .isolation)
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 22.5, reps: 8, reason: .addWeight))
+    }
+
     // MARK: - Rule
 
     func test_everySetAtRangeCeiling_addsIncrementAndDropsToFloor() {
