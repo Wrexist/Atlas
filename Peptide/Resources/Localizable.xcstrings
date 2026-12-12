@@ -173,6 +173,16 @@
         }
       }
     },
+    "%@ is next in your rotation: it follows the routine you trained last, so each one gets its turn.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är näst på tur i ditt schema: den kommer efter rutinen du tränade sist, så alla får sin tur."
+          }
+        }
+      }
+    },
     "%@ is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
       "localizations": {
         "sv": {
@@ -830,6 +840,16 @@
         }
       }
     },
+    "Late shift yesterday: a short, easy session today. With less time to recover, %lld minutes at easy loads keeps the week going without adding to the tiredness.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent skift igår: ett kort, lugnt pass idag. Med mindre tid att återhämta dig håller %lld minuter med lätta vikter veckan igång utan att trötta ut dig mer."
+          }
+        }
+      }
+    },
     "Leave": {
       "localizations": {
         "sv": {
@@ -927,6 +947,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lite energi i dag: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Low energy: a short, easy session today. Your check-in says energy is low, so %lld minutes at easy loads keeps the habit without pushing through it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låg energi: ett kort, lugnt pass idag. Din incheckning säger att energin är låg, så %lld minuter med lätta vikter håller vanan vid liv utan att du behöver pressa dig."
+          }
+        }
+      }
+    },
+    "Low recovery: a short, easy session today. Your HRV, resting heart rate or overnight vitals are off your usual, so %lld minutes at easy loads keeps you moving while your body catches up.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låg återhämtning: ett kort, lugnt pass idag. Din HRV, vilopuls eller dina nattvärden avviker från det vanliga, så %lld minuter med lätta vikter håller dig i rörelse medan kroppen hämtar sig."
           }
         }
       }
@@ -1220,6 +1260,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Short night: a short, easy session today. Hard sets feel harder after little sleep, so %lld minutes at easy loads keeps the habit and leaves the heavy work for a rested day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort natt: ett kort, lugnt pass idag. Tunga set känns tyngre efter lite sömn, så %lld minuter med lätta vikter håller vanan vid liv och sparar det tunga till en utvilad dag."
           }
         }
       }
@@ -2043,6 +2093,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%@ fits today: it trains %@, which is rested and %lld hard sets short of this week's target.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ passar idag: den tränar %2$@, som är utvilad och har %3$lld tunga set kvar till veckans mål."
           }
         }
       }
@@ -8377,6 +8437,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Båda verkar på GHS-R1a. GHRP-2 höjer ACTH till 350% av utgångsvärdet och ökar kortisol. Att lägga till Ipamorelin ger ingen ytterligare nytta på receptornivå."
+          }
+        }
+      }
+    },
+    "Why?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför?"
+          }
+        }
+      }
+    },
+    "You picked %@ in last night's close, so the morning starts without a choice to make.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du valde %@ när du avslutade dagen igår kväll, så morgonen börjar utan något val att göra."
           }
         }
       }

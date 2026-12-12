@@ -551,7 +551,8 @@ struct HomeView: View {
                 input: nowInput,
                 onAction: handleNowAction,
                 pause: dataStore.activePause,
-                onEndPause: { dataStore.endPause() }
+                onEndPause: { dataStore.endPause() },
+                onWhy: showWhy
             )
             .sectionAppear(index: 1)
         }
@@ -948,7 +949,7 @@ struct HomeView: View {
             // The builder opens once this sheet is gone: Train presenting
             // its sheet while this one still dismisses would be dropped.
             .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
-                DayPlanSheet(plan: item.plan, runs: item.runs) { target in
+                DayPlanSheet(reason: item.reason, runs: item.runs) { target in
                     dayPlanBuildFocus = target
                 }
             }
@@ -1701,7 +1702,7 @@ struct HomeView: View {
             // The runs are read once, here, so the sheet lists the ones
             // the card was sized from even if Health updates under it.
             dayPlanSheet = DayPlanItem(
-                plan: plan,
+                reason: .plan(plan),
                 runs: RunPlanEngine.suggestion(from: dataStore.recentRunsAndRides ?? [], now: .now)?.recent ?? []
             )
         case .workout(let shown, nil):
@@ -1726,6 +1727,12 @@ struct HomeView: View {
         case .milestone(let day):
             milestoneReview = MilestoneReviewSheet.Prompt(day: day)
         }
+    }
+
+    /// A lighter-day or routine row's reason, read once at the tap.
+    private func showWhy(_ kind: NowActionEngine.Kind) {
+        guard let reason = NowInputReader.why(for: kind, dataStore: dataStore) else { return }
+        dayPlanSheet = DayPlanItem(reason: reason, runs: [])
     }
 
     /// The row named a prep box, so the tap eats it, with Undo, instead
@@ -2383,10 +2390,10 @@ private struct CloseDayPrompt: Identifiable {
     let sheet: CloseDaySheet
 }
 
-/// Today's plan as a sheet item.
+/// A training row's "Why?" as a sheet item.
 private struct DayPlanItem: Identifiable {
     let id = UUID()
-    let plan: DayPlanEngine.Plan
+    let reason: TrainingWhyEngine.Reason
     /// The runs an easy run was sized from, newest first.
     let runs: [RunPlanEngine.Run]
 }

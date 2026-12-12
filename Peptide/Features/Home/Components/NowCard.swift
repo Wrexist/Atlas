@@ -9,6 +9,9 @@ struct NowCard: View {
     /// A running pause, shown as one calm line on top that ends it.
     var pause: RoutinePause? = nil
     var onEndPause: () -> Void = {}
+    /// Opens the "Why?" sheet for a training row whose tap starts or
+    /// builds the workout. Nil hides the button.
+    var onWhy: ((NowActionEngine.Kind) -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -48,6 +51,16 @@ struct NowCard: View {
     }
 
     private func primaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            primaryButton(action, at: date)
+            if onWhy != nil, action.kind.hasWhy {
+                whyButton(action.kind)
+                    .padding(.leading, Spacing.minimumHitTarget + Spacing.md)
+            }
+        }
+    }
+
+    private func primaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         Button {
             Haptics.impact(.light)
             onAction(action.kind)
@@ -86,6 +99,15 @@ struct NowCard: View {
     }
 
     private func secondaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        HStack(spacing: Spacing.sm) {
+            secondaryButton(action, at: date)
+            if onWhy != nil, action.kind.hasWhy {
+                whyButton(action.kind)
+            }
+        }
+    }
+
+    private func secondaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         Button {
             Haptics.impact(.light)
             onAction(action.kind)
@@ -114,6 +136,21 @@ struct NowCard: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .combine)
+    }
+
+    /// A quiet text button: the row itself still starts the workout.
+    private func whyButton(_ kind: NowActionEngine.Kind) -> some View {
+        Button {
+            Haptics.selection()
+            onWhy?(kind)
+        } label: {
+            Label("Why?", systemImage: "info.circle")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .buttonStyle(.plain)
+        .minimumHitArea()
+        .accessibilityIdentifier("today-now-why")
     }
 
     private var doneRow: some View {
@@ -155,6 +192,14 @@ extension NowActionEngine.Action {
 }
 
 extension NowActionEngine.Kind {
+    /// A training row whose tap starts or builds the workout, so its
+    /// reason sits behind a separate "Why?". The day plan's own tap
+    /// already explains it.
+    var hasWhy: Bool {
+        if case .workout(let routine, let lighter) = self { return routine != nil || lighter != nil }
+        return false
+    }
+
     var title: String {
         switch self {
         case .resumeWorkout:

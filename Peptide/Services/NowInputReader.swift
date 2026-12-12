@@ -116,7 +116,7 @@ enum NowInputReader {
         let easyRun = cardio.flatMap { RunPlanEngine.suggestion(from: $0, now: now) }
         let runsKey = cardio.map { DayPlanCache.digest(cardioKey($0, easyRun: easyRun)) }
         let isDeload = isDeloadWeek(dataStore: dataStore, history: history, now: now)
-        let inCut = dataStore.profile.dietPhase?.isSteepDeficit(atKg: dataStore.profile.bodyMetrics.weightKg) ?? false
+        let inCut = isSteepCut(dataStore: dataStore)
         let basis = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
@@ -138,12 +138,8 @@ enum NowInputReader {
             return .easyRun(km: easyRun.km, paceSecondsPerKm: easyRun.paceSecondsPerKm, unit: unit)
         }
         if runsKey == nil, dataStore.profile.healthConnected, cached?.day != day { return nil }
-        let states = SessionBuilderEngine.states(
-            recovery: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, cardio: cardio ?? [], now: now),
-            weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library, now: now)
-        )
         let plan = DayPlanEngine.plan(
-            states: states,
+            states: muscleStates(history: history, library: library, readiness: readiness, cardio: cardio ?? [], now: now),
             experience: ProgramRequest.experience(fromRaw: experienceRaw),
             hasHistory: !history.isEmpty,
             easyRun: easyRun,
@@ -153,6 +149,59 @@ enum NowInputReader {
         )
         DayPlanCache(day: day, basis: basis, runs: runsKey, plan: plan).save()
         return plan
+    }
+
+    /// Each muscle's recovery at `now` and its hard sets in the 7 days
+    /// before it, as the session builder scores them.
+    private static func muscleStates(
+        history: [WorkoutSession],
+        library: ExerciseLibrary,
+        readiness: ReadinessEngine.Level?,
+        cardio: [ImportedCardioWorkout],
+        now: Date
+    ) -> [SessionBuilderEngine.Target: SessionBuilderEngine.State] {
+        SessionBuilderEngine.states(
+            recovery: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, cardio: cardio, now: now),
+            weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library, now: now)
+        )
+    }
+
+    /// A steep calorie deficit, in which the plan stops chasing sets.
+    private static func isSteepCut(dataStore: DataStore) -> Bool {
+        dataStore.profile.dietPhase?.isSteepDeficit(atKg: dataStore.profile.bodyMetrics.weightKg) ?? false
+    }
+
+    /// The reason behind a lighter-day or routine row, for its "Why?"
+    /// sheet. Nil for any other row.
+    static func why(for kind: NowActionEngine.Kind, dataStore: DataStore, now: Date = Date()) -> TrainingWhyEngine.Reason? {
+        switch kind {
+        case .workout(_, let lighter?):
+            return .lighter(lighter)
+        case .workout(let routine?, nil):
+            return .routine(name: routine.name, fit: routineFit(routine, dataStore: dataStore, now: now))
+        default:
+            return nil
+        }
+    }
+
+    /// Why the routine on the card fits today, from the muscles its
+    /// exercises mainly train.
+    private static func routineFit(_ shown: NowActionEngine.Routine, dataStore: DataStore, now: Date) -> TrainingWhyEngine.RoutineFit {
+        let library = ExerciseLibrary.shared
+        let history = dataStore.finishedWorkoutHistory()
+        let preferences = dataStore.profile.trainingPreferences
+        let readiness = (preferences?.adaptsToRecovery ?? true) ? WorkoutSessionService.shared.readiness.level : nil
+        let exercises = RoutineStore.shared.routines.first { $0.id == shown.id }?.exercises ?? []
+        let trains = Set(exercises.compactMap { library.lookup(id: $0.exerciseID) }.flatMap(SessionBuilderEngine.targets(of:)))
+        return TrainingWhyEngine.routineFit(
+            trains: trains,
+            isPlanned: shown.isPlanned,
+            states: muscleStates(history: history, library: library, readiness: readiness, cardio: dataStore.recentRunsAndRides ?? [], now: now),
+            experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
+            hasHistory: !history.isEmpty,
+            isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: now),
+            inCut: isSteepCut(dataStore: dataStore)
+        )
     }
 
     /// What the runs and rides gave the plan: the leg work they add and
