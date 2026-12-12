@@ -281,6 +281,13 @@ enum SessionBuilderEngine {
     static let minSetsPerExercise = 3
     /// Most sets one exercise gets before volume moves to another.
     static let maxSetsPerExercise = 5
+    /// Most effective sets one muscle takes in a session, its own sets
+    /// counting 1 and supporting sets 0.5. Past about 11 fractional sets per
+    /// session more gave no detectable growth (Remmert, Pelland et al. 2025,
+    /// Bayesian meta-regression, preprint), so the builder stops at 10 and
+    /// spends the time on other muscles. The rest stays in the week's
+    /// remaining sets for another day.
+    static let maxEffectiveSetsPerSession = 10.0
 
     static func build(_ request: Request, catalog: [Exercise]) -> Plan {
         let pool = Pool(profile: request.equipment, experience: request.experience, catalog: catalog)
@@ -294,6 +301,8 @@ enum SessionBuilderEngine {
         var sets = Dictionary(uniqueKeysWithValues: targets.map { ($0, plannedSets(for: $0, in: request)) })
         var extras = fillCandidates(for: request).filter { !targets.contains($0) }
         var assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        // Muscles a further set would take past `maxEffectiveSetsPerSession`.
+        var full: Set<Target> = []
 
         // Grow the picked muscles to a full session's volume first, then
         // bring in the next-best companion, until nothing more fits.
@@ -301,7 +310,8 @@ enum SessionBuilderEngine {
             var grown = sets
             var grownTargets = targets
             let joining: Bool
-            if let target = targets.first(where: { (sets[$0] ?? 0) < ceiling(for: $0, in: request, pool: pool) }) {
+            let growing = targets.first { !full.contains($0) && (sets[$0] ?? 0) < ceiling(for: $0, in: request, pool: pool) }
+            if let target = growing {
                 grown[target, default: 0] += 1
                 joining = false
             } else if !extras.isEmpty {
@@ -316,6 +326,10 @@ enum SessionBuilderEngine {
                 break
             }
             let candidate = assemble(targets: grownTargets, sets: grown, request: request, pool: pool)
+            guard !overfills(candidate, comparedWith: assembled, pool: pool) else {
+                if let growing { full.insert(growing) }
+                continue
+            }
             guard ProgramGeneratorEngine.plannedSeconds(for: candidate.routine) <= budget else {
                 // A muscle too big for what's left may be followed by one
                 // that fits; a set too many means the session is full.
@@ -332,6 +346,40 @@ enum SessionBuilderEngine {
         routine.subtitle = others.map(\.displayName).joined(separator: " · ")
         let added = others.filter { !request.companions.contains($0) }
         return Plan(routine: routine, others: Array(others), added: Array(added), schemeReps: assembled.schemeReps)
+    }
+
+    /// Effective sets per muscle in a session: sets of an exercise count 1
+    /// for the muscles it mainly trains (and the one it was picked for) and
+    /// 0.5 for those it supports, as the week's counts do.
+    static func effectiveSets(
+        _ routine: Routine, owners: [UUID: Target], exercises byID: [String: Exercise]
+    ) -> [Target: Double] {
+        var totals: [Target: Double] = [:]
+        for slot in routine.exercises {
+            guard let exercise = byID[slot.exerciseID] else { continue }
+            let primary = targets(of: exercise).union(owners[slot.id].map { [$0] } ?? [])
+            let supporting = supportingTargets(of: exercise).subtracting(primary)
+            let sets = Double(slot.targetSets)
+            for target in primary { totals[target, default: 0] += sets }
+            for target in supporting { totals[target, default: 0] += sets / 2 }
+        }
+        return totals
+    }
+
+    /// The muscles an exercise supports, as the user names them.
+    static func supportingTargets(of exercise: Exercise) -> Set<Target> {
+        Set(WeeklyMuscleHeatmap.stimulusHeads(for: exercise).secondary
+            .filter { $0.value >= 0.5 && !$0.key.isAccessoryHead }
+            .map { Target($0.key) })
+    }
+
+    /// Whether `candidate` takes a muscle past the session cap, or further
+    /// past it than `current` already was.
+    private static func overfills(_ candidate: Assembled, comparedWith current: Assembled, pool: Pool) -> Bool {
+        let before = effectiveSets(current.routine, owners: current.owners, exercises: pool.byID)
+        return effectiveSets(candidate.routine, owners: candidate.owners, exercises: pool.byID).contains { target, sets in
+            sets > max(maxEffectiveSetsPerSession, before[target] ?? 0)
+        }
     }
 
     /// Muscles that may join to fill the time: the focus's own companions
