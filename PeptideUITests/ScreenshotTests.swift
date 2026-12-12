@@ -517,15 +517,15 @@ final class ScreenshotTests: XCTestCase {
     /// bar, one tap to dumbbell bench, one tap back.
     func test_captureKitToggle() {
         let runs: [(name: String, appearance: String, extra: [String], words: [String: String])] = [
-            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], [
-                "Train": "Träning", "Empty workout": "Tomt pass", "Add exercise": "Lägg till övning",
-                "Add (1)": "Lägg till (1)", "Add set": "Lägg till set",
-                "search": "Bänkpress med skivstång", "bench": "Bänkpress med skivstång (medelbrett grepp)",
-            ]),
             ("en-light", "light", [], [
                 "Train": "Train", "Empty workout": "Empty workout", "Add exercise": "Add exercise",
                 "Add (1)": "Add (1)", "Add set": "Add set",
                 "search": "Barbell Bench Press", "bench": "Barbell Bench Press - Medium Grip",
+            ]),
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], [
+                "Train": "Träning", "Empty workout": "Tomt pass", "Add exercise": "Lägg till övning",
+                "Add (1)": "Lägg till (1)", "Add set": "Lägg till set",
+                "search": "Bänkpress med skivstång", "bench": "Bänkpress med skivstång (medelbrett grepp)",
             ]),
         ]
         for run in runs {
@@ -568,7 +568,10 @@ final class ScreenshotTests: XCTestCase {
             toggle.tap()
             Thread.sleep(forTimeInterval: 0.8)
             capture(named: "kit-\(run.name)-03-back")
-            discardActiveWorkout()
+            // The discard helper finds its buttons by English label, so the
+            // English run goes first and cleans up; the Swedish one, last,
+            // just ends.
+            if run.extra.isEmpty { discardActiveWorkout() }
             app.terminate()
         }
     }
