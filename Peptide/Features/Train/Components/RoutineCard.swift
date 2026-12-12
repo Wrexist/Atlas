@@ -78,26 +78,43 @@ struct RoutineCard: View {
         }
     }
 
-    /// The whole body, head to feet, from the side most of the work lands
-    /// on: every card framed the same way, so the lit regions are what
-    /// differs between them.
+    /// Head to mid-shin from the side most of the work lands on, framed
+    /// the same way on every card so the lit regions are what differs.
     private var glyph: some View {
-        MuscleMapView(
-            highlights: summary.highlights,
-            orientation: summary.side == .front ? .front : .back,
-            primaryColor: AppColor.trainingPrimaryMuscleTint,
-            secondaryColor: AppColor.trainingSecondaryMuscleTint,
-            identifiesOnTap: false
-        )
+        GeometryReader { geo in
+            let frame = Self.bodyFrame(tileAspect: geo.size.width / max(geo.size.height, 1))
+            let width = geo.size.width / frame.width
+            let height = geo.size.height / frame.height
+            MuscleMapView(
+                highlights: summary.highlights,
+                orientation: summary.side == .front ? .front : .back,
+                primaryColor: AppColor.trainingPrimaryMuscleTint,
+                secondaryColor: AppColor.trainingSecondaryMuscleTint,
+                identifiesOnTap: false
+            )
+            .frame(width: width, height: height)
+            .offset(x: -frame.minX * width, y: -frame.minY * height)
+        }
+        .clipped()
         .drawingGroup()
-        .padding(Spacing.xs)
         .frame(width: Self.figureSize.width, height: Self.figureSize.height)
         .background(AppColor.textPrimary.opacity(0.06), in: RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous).stroke(AppColor.glassBorder))
         .accessibilityHidden(true)
     }
 
-    private static let figureSize = CGSize(width: 64, height: 88)
+    private static let figureSize = CGSize(width: 60, height: 88)
+
+    /// Unit rect of the artwork the tile shows: from just above the head
+    /// (1% down) to mid-shin (73.5%), as wide as the tile's shape allows,
+    /// centred on the body's midline.
+    private static func bodyFrame(tileAspect: CGFloat) -> CGRect {
+        let top = 0.01
+        let height = 0.725
+        let width = min(1, tileAspect * height / TrainingAnatomy.aspect)
+        let midline = TrainingAnatomy.mirrorAxis / 1024
+        return CGRect(x: min(max(midline - width / 2, 0), 1 - width), y: top, width: width, height: height)
+    }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {

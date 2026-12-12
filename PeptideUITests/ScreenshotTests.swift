@@ -1278,7 +1278,7 @@ final class ScreenshotTests: XCTestCase {
             let routines = app.buttons.matching(NSPredicate(format: "label IN %@", ["Routines", "Rutiner"])).firstMatch
             // At accessibility sizes the section pills become a menu.
             if !routines.waitForExistence(timeout: 5) {
-                let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Overview")).firstMatch
+                let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Section")).firstMatch
                 XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
                 menu.tap()
             }
