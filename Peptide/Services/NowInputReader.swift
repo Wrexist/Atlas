@@ -67,6 +67,21 @@ enum NowInputReader {
         ))
     }
 
+    /// What was logged in the last eight days, the span recovery and the
+    /// weekly sets read. Editing a saved workout keeps its finish time, so
+    /// without this the cached plan would outlive the edit.
+    private static func recentWorkFingerprint(_ history: [WorkoutSession], now: Date) -> String {
+        let since = now.addingTimeInterval(-8 * 86_400)
+        return history
+            .filter { ($0.finishedAt ?? .distantPast) >= since }
+            .map { session in
+                session.exercises.map { entry in
+                    "\(entry.exerciseID):\(entry.sets.filter { $0.completed && !$0.isWarmup }.count)"
+                }.joined(separator: ",")
+            }
+            .joined(separator: ";")
+    }
+
     /// Today's plan from recovery and the weekly sets, worked out once a
     /// day: muscles keep recovering by the hour, and a plan that changed
     /// under the user's eyes would be worse than a slightly stale one. So
@@ -85,6 +100,7 @@ enum NowInputReader {
         let basis = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
+            recentWorkFingerprint(history, now: now),
             readiness.map { "\($0)" } ?? "off",
             experienceRaw ?? "-",
         ].joined(separator: "|")
