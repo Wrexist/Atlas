@@ -65248,6 +65248,26 @@
           }
         }
       }
+    },
+    "serving": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "portion"
+          }
+        }
+      }
+    },
+    "package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förpackning"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

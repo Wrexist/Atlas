@@ -132,7 +132,7 @@ struct PortionPicker: View {
                 PortionWheel(
                     values: PortionWheelEngine.countValues(including: count),
                     selection: Binding(get: { count }, set: set),
-                    unit: portion.isServings ? Text("servings") : Text("packages"),
+                    unit: { Self.countUnit($0, servings: portion.isServings) },
                     accessibilityLabel: portion.isServings ? Text("Servings") : Text("Packages")
                 ) { Self.countText($0) }
             }
@@ -142,6 +142,16 @@ struct PortionPicker: View {
                     .foregroundStyle(AppColor.textSecondary)
                     .monospacedDigit()
             }
+        }
+    }
+
+    /// The noun beside the wheel's middle row, singular only at exactly 1.
+    private static func countUnit(_ count: Double, servings: Bool) -> Text {
+        switch (servings, count == 1) {
+        case (true, true): Text("serving")
+        case (true, false): Text("servings")
+        case (false, true): Text("package")
+        case (false, false): Text("packages")
         }
     }
 
@@ -206,7 +216,7 @@ struct PortionPicker: View {
                 PortionWheel(
                     values: PortionWheelEngine.gramValues(including: grams),
                     selection: Binding(get: { grams }, set: { portion = .grams($0) }),
-                    unit: Text(unit),
+                    unit: { _ in Text(unit) },
                     accessibilityLabel: isDrink ? Text("Milliliters") : Text("Grams")
                 ) { "\(Int($0.rounded()))" }
             } else {
@@ -295,28 +305,33 @@ private struct PortionAmountButton<Label: View>: View {
 private struct PortionWheel: View {
     let values: [Double]
     @Binding var selection: Double
-    let unit: Text
+    let unit: (Double) -> Text
     let accessibilityLabel: Text
     let label: (Double) -> String
 
-    @ScaledMetric(relativeTo: .title2) private var wheelWidth: CGFloat = 96
+    @ScaledMetric(relativeTo: .title2) private var unitOffset: CGFloat = 40
 
+    /// The wheel spans the whole band, so a drag anywhere on it turns the
+    /// wheel rather than the page; the unit floats beside the middle row
+    /// and lets touches through.
     var body: some View {
-        HStack(spacing: Spacing.sm) {
-            NumberWheel(values: values, selection: $selection, alignment: .trailing,
-                        accessibilityLabel: accessibilityLabel, label: label)
-                .frame(width: wheelWidth)
-            unit
-                .font(AppFont.subheadline.weight(.semibold))
-                .foregroundStyle(AppColor.textSecondary)
-                .lineLimit(1)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, Spacing.md)
-        .frame(maxWidth: .infinity)
-        .background { NumberWheelBand() }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-        .accessibilityIdentifier("portion-wheel")
+        NumberWheel(values: values, selection: $selection,
+                    accessibilityLabel: accessibilityLabel, label: label)
+            .frame(maxWidth: .infinity)
+            .background { NumberWheelBand() }
+            .overlay {
+                unit(selection)
+                    .font(AppFont.subheadline.weight(.semibold))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: 0, alignment: .leading)
+                    .offset(x: unitOffset)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            .accessibilityIdentifier("portion-wheel")
     }
 }
