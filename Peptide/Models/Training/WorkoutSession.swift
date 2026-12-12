@@ -17,6 +17,11 @@ struct WorkoutExerciseEntry: Codable, Hashable, Identifiable, Sendable {
     /// Per-exercise note (e.g. "switch to wide grip next week"). Caps
     /// at ~280 chars in the UI.
     var note: String?
+    /// True when the user emptied the note, so the next workout of this
+    /// exercise starts without one. A nil `note` alone only means none was
+    /// logged (a Watch import, an exercise added after the fact), which
+    /// leaves an older workout's note in place. Never shown.
+    var noteCleared: Bool?
     /// User-configured rest seconds between sets for this exercise.
     /// Defaults to `TrainingPreferences.restTimerDefault` when nil so
     /// the timer can flex per-exercise without per-set rows getting

@@ -601,6 +601,42 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertNil(service.previousNote(forExerciseID: bench().id))
     }
 
+    func test_exerciseNote_newerWorkoutWithoutANote_doesNotWipeIt() throws {
+        try logBenchWorkout(note: "Seat height 4")
+        // A Watch import or an after-the-fact edit logs the lift with no note.
+        let later = Date().addingTimeInterval(3600)
+        repo.upsertWorkoutSession(WorkoutSession(startedAt: later, finishedAt: later.addingTimeInterval(1800), exercises: [
+            WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: [
+                SetEntry(index: 1, weightKg: 80, reps: 8, completed: true),
+            ]),
+        ]))
+
+        _ = service.startWorkout(now: later.addingTimeInterval(3600))
+        service.addExercise(bench())
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.note, "Seat height 4")
+    }
+
+    func test_exerciseNote_clearedAfterAWorkoutWithoutANote_staysCleared() throws {
+        try logBenchWorkout(note: "Seat height 4")
+        let later = Date().addingTimeInterval(3600)
+        repo.upsertWorkoutSession(WorkoutSession(startedAt: later, finishedAt: later.addingTimeInterval(1800), exercises: [
+            WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: [
+                SetEntry(index: 1, weightKg: 80, reps: 8, completed: true),
+            ]),
+        ]))
+        _ = service.startWorkout(now: later.addingTimeInterval(3600))
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.updateNote("", inExerciseEntryID: entryID)
+        var set = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        set.completed = true
+        service.updateSet(set, inExerciseEntryID: entryID)
+        _ = service.finishWorkout(at: later.addingTimeInterval(5400))
+
+        XCTAssertNil(service.previousNote(forExerciseID: bench().id))
+    }
+
     /// Logs one completed set of bench with `note` written over the one
     /// carried in, and finishes the workout.
     private func logBenchWorkout(note: String) throws {
