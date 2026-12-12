@@ -81,6 +81,19 @@ enum ExerciseAnatomyEngine {
         return back > front ? .back : .front
     }
 
+    /// The side a routine is drawn from: each exercise votes for its own
+    /// preferred side, weighted by its sets, so a shoulder day of presses
+    /// and raises shows the front even with rear-delt flyes in it. Front
+    /// wins a tie.
+    static func preferredSide(forRoutine exercises: [(exercise: Exercise, sets: Int)]) -> Side {
+        var front = 0
+        var back = 0
+        for (exercise, sets) in exercises {
+            if preferredSide(for: highlights(for: exercise)) == .back { back += sets } else { front += sets }
+        }
+        return back > front ? .back : .front
+    }
+
     /// User-facing names of the heads lit at one tier, deduplicated (three
     /// quad heads read "Quads" once) and in head order.
     static func names(in highlights: [AnatomicalMuscle: MuscleHighlight], tier: MuscleHighlight) -> [String] {

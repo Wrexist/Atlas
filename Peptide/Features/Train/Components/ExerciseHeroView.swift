@@ -89,17 +89,13 @@ struct ExerciseMuscleLegend: View {
 /// curl, legs for a squat — so the marking reads at list-tile size.
 struct ExerciseMuscleThumbnail: View {
     let highlights: [AnatomicalMuscle: MuscleHighlight]
-    /// Share of the figure's height the tile always shows. A routine tile
-    /// keeps the torso in frame so lit shoulders still read as a body.
-    var minimumHeight = 0.2
 
     var body: some View {
         GeometryReader { geo in
             let side = ExerciseAnatomyEngine.preferredSide(for: highlights)
             let focus = ExerciseAnatomyEngine.focusRect(
                 for: highlights, side: side,
-                aspect: geo.size.width / max(geo.size.height, 1),
-                minimumHeight: minimumHeight
+                aspect: geo.size.width / max(geo.size.height, 1)
             )
             let width = geo.size.width / focus.width
             let height = geo.size.height / focus.height

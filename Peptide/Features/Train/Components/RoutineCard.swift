@@ -13,19 +13,22 @@ struct RoutineSummary: Identifiable, Hashable {
     /// Every head the routine's exercises work, drawn on the card's body
     /// figure: prime movers orange, assisting muscles blue.
     let highlights: [AnatomicalMuscle: MuscleHighlight]
+    let side: ExerciseAnatomyEngine.Side
 
     var id: UUID { routine.id }
 
     static func make(routine: Routine, defaultRestSeconds: Int, lookup: (String) -> Exercise?) -> RoutineSummary {
-        let resolved = routine.exercises
+        let slots = routine.exercises
             .sorted { $0.index < $1.index }
-            .compactMap { lookup($0.exerciseID) }
+            .compactMap { slot in lookup(slot.exerciseID).map { (exercise: $0, sets: max(slot.targetSets, 1)) } }
+        let resolved = slots.map(\.exercise)
         return RoutineSummary(
             routine: routine,
             exerciseNames: resolved.map(\.displayName),
             totalSets: RoutineSeedEngine.totalSets(in: routine),
             estimatedMinutes: RoutineSeedEngine.estimatedMinutes(for: routine, defaultRestSeconds: defaultRestSeconds),
-            highlights: ExerciseAnatomyEngine.highlights(for: resolved)
+            highlights: ExerciseAnatomyEngine.highlights(for: resolved),
+            side: ExerciseAnatomyEngine.preferredSide(forRoutine: slots)
         )
     }
 }
@@ -75,19 +78,26 @@ struct RoutineCard: View {
         }
     }
 
-    /// Tall enough that a lit shoulder or abs reads at a glance, the side
-    /// of the body chosen by where most of the work lands.
+    /// The whole body, head to feet, from the side most of the work lands
+    /// on: every card framed the same way, so the lit regions are what
+    /// differs between them.
     private var glyph: some View {
-        ExerciseMuscleThumbnail(highlights: summary.highlights, minimumHeight: Self.figureMinimumHeight)
-            .frame(width: Self.figureSize.width, height: Self.figureSize.height)
-            .background(AppColor.background)
-            .clipShape(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
-            .accessibilityHidden(true)
+        MuscleMapView(
+            highlights: summary.highlights,
+            orientation: summary.side == .front ? .front : .back,
+            primaryColor: AppColor.trainingPrimaryMuscleTint,
+            secondaryColor: AppColor.trainingSecondaryMuscleTint,
+            identifiesOnTap: false
+        )
+        .drawingGroup()
+        .padding(Spacing.xs)
+        .frame(width: Self.figureSize.width, height: Self.figureSize.height)
+        .background(AppColor.textPrimary.opacity(0.06), in: RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous).stroke(AppColor.glassBorder))
+        .accessibilityHidden(true)
     }
 
-    private static let figureSize = CGSize(width: 60, height: 76)
-    /// Keeps head-to-hips in frame, so a shoulder day still reads as a body.
-    private static let figureMinimumHeight = 0.45
+    private static let figureSize = CGSize(width: 64, height: 88)
 
     private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -167,7 +177,8 @@ struct RoutineCard: View {
                     exerciseNames: ["Barbell Bench Press", "Standing Military Press"],
                     totalSets: 6,
                     estimatedMinutes: 35,
-                    highlights: [.pecSternal: .primary, .deltAnterior: .primary, .tricepsLateral: .secondary]
+                    highlights: [.pecSternal: .primary, .deltAnterior: .primary, .tricepsLateral: .secondary],
+                    side: .front
                 ),
                 onOpen: {},
                 onStart: {}
@@ -178,7 +189,8 @@ struct RoutineCard: View {
                     exerciseNames: [],
                     totalSets: 0,
                     estimatedMinutes: 0,
-                    highlights: [:]
+                    highlights: [:],
+                    side: .front
                 ),
                 onOpen: {},
                 onStart: {}
