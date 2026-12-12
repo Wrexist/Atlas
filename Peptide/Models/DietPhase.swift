@@ -110,7 +110,15 @@ struct DietPhase: Codable, Equatable, Sendable {
     /// muscle goal. Only drives a note in the editor; it never changes
     /// the target.
     func slowsMuscleGain(atKg weightKg: Double?, goalRaw: String?) -> Bool {
-        guard direction == .lose, let goalRaw, Self.muscleGoals.contains(goalRaw) else { return false }
+        guard let goalRaw, Self.muscleGoals.contains(goalRaw) else { return false }
+        return isSteepDeficit(atKg: weightKg)
+    }
+
+    /// Losing faster than the muscle caps above, whatever the goal. Today's
+    /// plan stops asking for extra sets then: the deficit, not the volume,
+    /// limits growth.
+    func isSteepDeficit(atKg weightKg: Double?) -> Bool {
+        guard direction == .lose else { return false }
         if weeklyBasisPoints > Self.muscleRateCapBasisPoints { return true }
         guard let weightKg, weightKg > 0 else { return false }
         return -dailyCalorieOffset(atKg: weightKg) > Self.muscleDeficitCapKcal

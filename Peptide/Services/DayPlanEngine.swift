@@ -10,8 +10,9 @@ import Foundation
 enum DayPlanEngine {
     enum Plan: Codable, Equatable, Sendable {
         /// `setsLeft` is the hard sets still under this week's target,
-        /// 0 once it's met.
-        case lift(SessionBuilderEngine.Target, setsLeft: Int)
+        /// 0 once it's met. `inCut` is a steep deficit: the copy then
+        /// talks about keeping muscle, not catching up on sets.
+        case lift(SessionBuilderEngine.Target, setsLeft: Int, inCut: Bool = false)
         case easyCardio(minutes: Int)
         /// Easy cardio for a runner: their usual distance at a slower,
         /// conversational pace, from `RunPlanEngine`. `unit` is the
@@ -31,15 +32,21 @@ enum DayPlanEngine {
 
     /// Nil with no training history: there's nothing to tell recovery
     /// or the weekly gap from yet, and "Plan today's workout" stays.
-    /// With an easy run to suggest, the cardio day is that run.
+    /// Nil in a deload week too: the session builder already makes that
+    /// week's workouts light, and a plan chasing the weekly sets would
+    /// pull the other way. With an easy run to suggest, the cardio day is
+    /// that run. In a cut a rested muscle still leads over cardio, as
+    /// strength work is what keeps muscle in a deficit.
     static func plan(
         states: [Target: SessionBuilderEngine.State],
         experience: Exercise.Level,
         hasHistory: Bool,
         easyRun: RunPlanEngine.Suggestion? = nil,
-        unit: MeasurementUnit = .metric
+        unit: MeasurementUnit = .metric,
+        isDeload: Bool = false,
+        inCut: Bool = false
     ) -> Plan? {
-        guard hasHistory else { return nil }
+        guard hasHistory, !isDeload else { return nil }
         guard let focus = SessionBuilderEngine.smartFocus(states: states, experience: experience, among: leadTargets) else {
             guard let run = easyRun else { return .easyCardio(minutes: easyCardioMinutes) }
             return .easyRun(km: run.km, paceSecondsPerKm: run.paceSecondsPerKm, unit: unit)
@@ -47,6 +54,6 @@ enum DayPlanEngine {
         let done = states[focus]?.weeklySets ?? 0
         let left = MuscleVolumeTargets.remainingSets(done: done, experience: experience)
         // Up, as the builder counts done sets down: 5.4 left reads 6.
-        return .lift(focus, setsLeft: Int(left.rounded(.up)))
+        return .lift(focus, setsLeft: Int(left.rounded(.up)), inCut: inCut)
     }
 }

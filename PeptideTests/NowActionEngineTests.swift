@@ -174,6 +174,15 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(16, 30)).first, .dayPlan(.lift(.quads, setsLeft: 6)))
     }
 
+    func test_dayPlanInCut_doesNotAskForMoreSets() {
+        let cut = NowActionEngine.Kind.dayPlan(.lift(.quads, setsLeft: 6, inCut: true))
+        let usual = NowActionEngine.Kind.dayPlan(.lift(.quads, setsLeft: 6))
+        XCTAssertEqual(cut.title, usual.title)
+        XCTAssertEqual(cut.detail, NowActionEngine.Kind.dayPlan(.lift(.quads, setsLeft: 0)).detail,
+                       "In a cut the lift reads as the most rested muscle, not as sets to catch up on")
+        XCTAssertNotEqual(cut.detail, usual.detail)
+    }
+
     func test_noRoutine_withEasyRunPlan_offersTheRun() {
         var input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, routine: nil)
         input.dayPlan = .easyRun(km: 8, paceSecondsPerKm: 345, unit: .metric)

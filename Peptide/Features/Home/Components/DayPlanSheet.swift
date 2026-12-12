@@ -61,7 +61,7 @@ struct DayPlanSheet: View {
 
     @ViewBuilder
     private var footerButton: some View {
-        if case .lift(let target, _) = plan, let onBuild {
+        if case .lift(let target, _, _) = plan, let onBuild {
             PrimaryCTAButton(title: "Build the session", icon: "dumbbell.fill") {
                 dismiss()
                 onBuild(target)
@@ -108,9 +108,11 @@ struct DayPlanSheet: View {
 
     private var why: String {
         switch plan {
-        case .lift(let target, let setsLeft) where setsLeft > 0:
+        case .lift(let target, _, true):
+            String(localized: "\(target.displayName) has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle while the diet phase is a steep calorie deficit. The value is a muscle name.")
+        case .lift(let target, let setsLeft, _) where setsLeft > 0:
             String(localized: "\(target.displayName) has recovered since you last trained it, and it's \(setsLeft) hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle. First value is a muscle name, second is hard sets left this week.")
-        case .lift(let target, _):
+        case .lift(let target, _, _):
             String(localized: "\(target.displayName) is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle once its weekly sets are met. The value is a muscle name.")
         case .easyCardio:
             String(localized: "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.", comment: "Today's plan sheet — why easy cardio today")

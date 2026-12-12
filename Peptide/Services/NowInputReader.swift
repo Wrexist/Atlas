@@ -115,6 +115,8 @@ enum NowInputReader {
         let cardio = dataStore.recentRunsAndRides
         let easyRun = cardio.flatMap { RunPlanEngine.suggestion(from: $0, now: now) }
         let runsKey = cardio.map { DayPlanCache.digest(cardioKey($0, easyRun: easyRun)) }
+        let isDeload = isDeloadWeek(dataStore: dataStore, history: history, now: now)
+        let inCut = dataStore.profile.dietPhase?.isSteepDeficit(atKg: dataStore.profile.bodyMetrics.weightKg) ?? false
         let basis = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
@@ -122,6 +124,8 @@ enum NowInputReader {
             readiness.map { "\($0)" } ?? "off",
             experienceRaw ?? "-",
             unit.rawValue,
+            isDeload ? "deload" : "-",
+            inCut ? "cut" : "-",
         ].joined(separator: "|")
         // Health's runs land a moment after launch: until then today's
         // plan holds rather than flicking to plain cardio and back, and a
@@ -143,7 +147,9 @@ enum NowInputReader {
             experience: ProgramRequest.experience(fromRaw: experienceRaw),
             hasHistory: !history.isEmpty,
             easyRun: easyRun,
-            unit: unit
+            unit: unit,
+            isDeload: isDeload,
+            inCut: inCut
         )
         DayPlanCache(day: day, basis: basis, runs: runsKey, plan: plan).save()
         return plan
@@ -154,6 +160,13 @@ enum NowInputReader {
     private static func cardioKey(_ cardio: [ImportedCardioWorkout], easyRun: RunPlanEngine.Suggestion?) -> String {
         let workouts = cardio.map { "\($0.id):\($0.activity.rawValue):\($0.end.timeIntervalSinceReferenceDate):\($0.duration)" }
         return ([RunPlanEngine.planKey(easyRun)] + workouts).joined(separator: "|")
+    }
+
+    /// This week's deload, planned or earned, as the session builder
+    /// applies it, unless the user turned it down.
+    private static func isDeloadWeek(dataStore: DataStore, history: [WorkoutSession], now: Date) -> Bool {
+        guard !WorkoutSessionService.shared.isDeloadDeclined else { return false }
+        return DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
     }
 
     /// Next week's planned deload, as Train's note reads it, on this
