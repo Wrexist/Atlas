@@ -163,7 +163,7 @@ final class DeepLinkRouterTests: XCTestCase {
     }
 
     func test_tabHosts_withLibraryOpen_closeItSoTheSwitchIsVisible() {
-        for host in ["weekly/current", "today", "train", "meals", "habits"] {
+        for host in ["weekly/current", "today", "train", "meals", "habits", "biology"] {
             let state = AppState()
             state.showLibrary = true
             DeepLinkRouter.route(XCTUnwrapURL("peptidex://\(host)"), appState: state)
@@ -182,6 +182,12 @@ final class DeepLinkRouterTests: XCTestCase {
         let (handled, state) = route("peptidex://habits")
         XCTAssertTrue(handled)
         XCTAssertEqual(state.selectedTab, .habits)
+    }
+
+    func test_biologyHost_selectsBiology() {
+        let (handled, state) = route("peptidex://biology")
+        XCTAssertTrue(handled)
+        XCTAssertEqual(state.selectedTab, .biology)
     }
 
     func test_proHost_proUser_isHandledWithoutPaywall() {

@@ -166,6 +166,11 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             RoutineQuickLog.drainPendingHabits(into: store)
             NowWidgetDoneProcessor.drainPendingMeals(into: store)
             store.reconcileDoseLiveActivities()
+            // Health delivers new active energy in the background only to
+            // an observer registered during launch.
+            if store.profile.healthConnected {
+                ActivityRingsPublisher.shared.startBackgroundUpdates()
+            }
         }
         return true
     }
