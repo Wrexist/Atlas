@@ -45,6 +45,9 @@ enum NowInputEngine {
         /// What to train with no routine to start. Only offered on a
         /// training day.
         var dayPlan: DayPlanEngine.Plan?
+        /// A run or ride in Health today. It counts as today's training,
+        /// though the workout reminder still asks for a gym session.
+        var cardioToday = false
         /// The shift that starts today, and the travel to it.
         var todayShift: WorkSchedule.Shift?
         var commuteMinutes = 0
@@ -97,7 +100,7 @@ enum NowInputEngine {
                 ? nil
                 : NowActionEngine.Morning(weighIn: minute(.weighIn), breakfast: minute(.breakfast)),
             isTrainingDay: checklist.isTrainingDay,
-            trainedToday: checklist.trainedToday,
+            trainedToday: checklist.trainedToday || sources.cardioToday,
             workoutActive: sources.workoutActive,
             workoutMinute: minute(.workout),
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,

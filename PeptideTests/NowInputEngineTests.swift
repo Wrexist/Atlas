@@ -97,6 +97,16 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertTrue(result.isTrainingDay)
     }
 
+    func test_runOrRideToday_countsAsTrained() {
+        var input = sources(checklist())
+        input.cardioToday = true
+        XCTAssertTrue(NowInputEngine.input(input).trainedToday)
+    }
+
+    func test_noRunOrRideToday_leavesTheDayUntrained() {
+        XCTAssertFalse(NowInputEngine.input(sources(checklist())).trainedToday)
+    }
+
     func test_noWeightToday_isNotWeighedIn() {
         XCTAssertFalse(NowInputEngine.input(sources(checklist())).weighedIn)
     }
