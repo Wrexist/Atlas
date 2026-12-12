@@ -581,6 +581,56 @@
         }
       }
     },
+    "Back after a break: a little lighter this week.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: lite lättare den här veckan."
+          }
+        }
+      }
+    },
+    "Back after a break: lighter, with fewer sets.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: lättare, med färre set."
+          }
+        }
+      }
+    },
+    "Back after a break: normal suggestions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: vanliga förslag"
+          }
+        }
+      }
+    },
+    "Back after a break: suggestions lowered 15%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: förslagen sänkta 15%"
+          }
+        }
+      }
+    },
+    "Back after a break: suggestions lowered 5%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: förslagen sänkta 5%"
+          }
+        }
+      }
+    },
     "Bedtime before days off: %lld of %lld nights": {
       "localizations": {
         "sv": {

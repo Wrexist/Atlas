@@ -826,8 +826,9 @@ final class WorkoutSessionServiceTests: XCTestCase {
     }
 
     /// Bench, squat and deadlift at the same load for three weeks before
-    /// `now`'s week: three stalled lifts, enough for `DeloadEngine` to call
-    /// a deload. `deloadLastWeek` adds a lighter deload session after them.
+    /// `now`'s week (or before last week's deload): three stalled lifts,
+    /// enough for `DeloadEngine` to call a deload. `deloadLastWeek` adds a
+    /// lighter deload session after them.
     private func logStalledBlock(before now: Date, deloadLastWeek: Bool) throws {
         let calendar = Calendar.current
         let thisWeek = try XCTUnwrap(calendar.dateInterval(of: .weekOfYear, for: now)).start
@@ -842,7 +843,9 @@ final class WorkoutSessionServiceTests: XCTestCase {
             session.adjustment = adjustment
             repo.upsertWorkoutSession(session)
         }
-        for weeksAgo in [4, 3, 2] {
+        // Without a deload the block runs up to last week, so no two-week
+        // gap starts a return ramp.
+        for weeksAgo in deloadLastWeek ? [4, 3, 2] : [3, 2, 1] {
             try logged(weeksAgo: weeksAgo, kg: 100, reps: 8, adjustment: nil)
         }
         if deloadLastWeek {
@@ -931,6 +934,40 @@ final class WorkoutSessionServiceTests: XCTestCase {
         service.useNormalSuggestions(true)
         XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.weightKg), [85, 85],
                        "A normal day takes the double step")
+    }
+
+    func test_threeWeeksOff_firstWorkoutBackRunsLighterWithFewerSets() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([SetEntry(index: 1, weightKg: 100, reps: 8, completed: true)], weeksAgo: 3, before: now)
+
+        let session = service.startWorkout(routine: Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 3, targetReps: 8),
+        ]), now: now)
+
+        XCTAssertEqual(service.returnRamp, ReturnRampEngine.Ramp(step: .firstWeek, daysOff: 21))
+        XCTAssertEqual(session.adjustment, .returnFirstWeek)
+        XCTAssertEqual(session.exercises[0].sets.map(\.weightKg), [85, 85],
+                       "85 % of the last load (100) on the step, two of three sets")
+    }
+
+    func test_useNormalInFirstWeekBack_restoresTheTrimmedSets() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([SetEntry(index: 1, weightKg: 100, reps: 8, completed: true)], weeksAgo: 3, before: now)
+        service.startWorkout(routine: Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 3, targetReps: 8),
+        ]), now: now)
+
+        service.useNormalSuggestions(true)
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.weightKg), [102.5, 102.5, 102.5],
+                       "All three sets back, at the normal load")
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.index), [1, 2, 3])
     }
 
     func test_sessionAfterADeloadWeek_progressesFromTheLastNormalSession() throws {
