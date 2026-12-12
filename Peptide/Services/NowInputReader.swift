@@ -50,7 +50,7 @@ enum NowInputReader {
                 Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
             },
             lighterDay: lighter,
-            dayPlan: checklist.isTrainingDay && routine == nil && lighter == nil && !checklist.trainedToday && !cardioToday
+            dayPlan: checklist.isTrainingDay && routine == nil && lighter == nil && !checklist.trainedToday
                 ? dayPlan(dataStore: dataStore, now: now)
                 : nil,
             cardioToday: cardioToday,
