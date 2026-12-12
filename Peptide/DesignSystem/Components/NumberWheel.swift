@@ -19,6 +19,8 @@ struct NumberWheel<Value: Hashable>: View {
     @ScaledMetric(relativeTo: .title2) private var rowHeight: CGFloat = NumberWheelMetrics.rowHeight
     @State private var centred: Value?
     @State private var phase: ScrollPhase = .idle
+    /// A finger moved the wheel since it last came to rest.
+    @State private var fingerTurned = false
 
     /// `alignment` lets two wheels read as one number: whole units
     /// trailing, the fraction leading, meeting in the middle.
@@ -73,8 +75,14 @@ struct NumberWheel<Value: Hashable>: View {
         }
         .onScrollPhaseChange { old, new in
             phase = new
+            if new == .interacting { fingerTurned = true }
             guard new == .idle else { return }
-            if old == .animating {
+            // A finger's turn can end in a snap the scroll view reports as
+            // animating; the row it lands on is still the finger's choice.
+            if fingerTurned {
+                fingerTurned = false
+                if let value = centred, value != selection { selection = value }
+            } else if old == .animating {
                 // A programmatic turn can come to rest a row short; the
                 // selection it was turning to wins.
                 if centred != selection { centred = selection }
