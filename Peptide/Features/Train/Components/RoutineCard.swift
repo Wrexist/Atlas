@@ -10,8 +10,8 @@ struct RoutineSummary: Identifiable, Hashable {
     let exerciseNames: [String]
     let totalSets: Int
     let estimatedMinutes: Int
-    /// Every head the routine's exercises work, drawn on the card's body
-    /// figure: prime movers orange, assisting muscles blue.
+    /// Every head the routine's exercises work, prime movers and
+    /// assisting muscles; the card's figure lights the prime movers.
     let highlights: [AnatomicalMuscle: MuscleHighlight]
     let side: ExerciseAnatomyEngine.Side
 
@@ -85,11 +85,12 @@ struct RoutineCard: View {
             let frame = Self.bodyFrame(tileAspect: geo.size.width / max(geo.size.height, 1))
             let width = geo.size.width / frame.width
             let height = geo.size.height / frame.height
+            // Prime movers only: across a whole routine the assisting wash
+            // covers the torso like a shirt and hides what the day trains.
             MuscleMapView(
-                highlights: summary.highlights,
+                highlights: summary.highlights.filter { $0.value == .primary },
                 orientation: summary.side == .front ? .front : .back,
                 primaryColor: AppColor.trainingPrimaryMuscleTint,
-                secondaryColor: AppColor.trainingSecondaryMuscleTint,
                 identifiesOnTap: false
             )
             .frame(width: width, height: height)
