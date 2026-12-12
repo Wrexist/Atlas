@@ -272,13 +272,14 @@ private func unitLabel(_ kind: ActivityRingKind, moveUnit: ActivityRingsSnapshot
     }
 }
 
-/// Grouped below `threshold` ("1 385"), compact from it ("1,4 tn",
-/// "12 tn"), so a long figure keeps the size of its neighbours instead
-/// of shrinking to fit its column.
+/// Grouped below `threshold` ("1 385"), compact from it ("1,4K",
+/// "12K"), so a long figure keeps the size of its neighbours instead
+/// of shrinking to fit its column. A decimal only below 10 000:
+/// "12,4K" is as wide as the figure it replaces.
 private func compactFigure(_ value: Int, from threshold: Int) -> String {
-    value < threshold
-        ? value.formatted()
-        : value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+    guard value >= threshold else { return value.formatted() }
+    let decimals = value < 10_000 ? 0...1 : 0...0
+    return value.formatted(.number.notation(.compactName).precision(.fractionLength(decimals)))
 }
 
 private extension ActivityRingsSnapshot {
