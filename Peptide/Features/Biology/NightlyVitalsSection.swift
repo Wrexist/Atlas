@@ -233,13 +233,15 @@ private struct VitalRangeBar: View {
                     .frame(height: height * 0.5)
                 if let band = bandFraction {
                     Capsule()
-                        .fill(AppColor.success.opacity(0.5))
+                        .fill(AppColor.success.opacity(0.7))
                         .frame(width: width * (band.upperBound - band.lowerBound), height: height * 0.5)
                         .offset(x: width * band.lowerBound)
                 }
                 Circle()
                     .fill(dotColor)
-                    .overlay(Circle().strokeBorder(AppColor.textPrimary.opacity(0.15), lineWidth: 1))
+                    // A ring in the card's colour parts the dot from the band it
+                    // sits on, now that the band is firm enough to read.
+                    .overlay(Circle().strokeBorder(AppColor.surfaceElevated, lineWidth: 2))
                     .frame(width: height, height: height)
                     .offset(x: (width - height) * (settled ? dotFraction : 0.5))
             }

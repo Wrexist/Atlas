@@ -23,7 +23,7 @@ struct BiomarkerSparkline: View {
     /// The glance language: the line in the card's colour over a faint
     /// wash of it, which fades to nothing at the floor so the wash reads
     /// as the line's shadow, not as a second fill. No glow.
-    private static let washOpacity = 0.12
+    private static let washOpacity = 0.2
 
     var body: some View {
         GeometryReader { geo in
