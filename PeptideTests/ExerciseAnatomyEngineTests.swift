@@ -69,6 +69,21 @@ final class ExerciseAnatomyEngineTests: XCTestCase {
         XCTAssertEqual(lit[.biceps], .secondary)
     }
 
+    func test_routineHighlights_primaryInAnyExerciseWinsOverAssisting() throws {
+        let bench = try exercise("Barbell_Bench_Press_-_Medium_Grip")
+        let press = try exercise("Seated_Dumbbell_Press")
+        XCTAssertEqual(ExerciseAnatomyEngine.highlights(for: bench)[.deltAnterior], .secondary)
+        for order in [[bench, press], [press, bench]] {
+            let lit = ExerciseAnatomyEngine.highlights(for: order)
+            XCTAssertEqual(lit[.deltAnterior], .primary)
+            XCTAssertEqual(lit[.pecSternal], .primary)
+        }
+    }
+
+    func test_routineHighlights_emptyRoutineLightsNothing() {
+        XCTAssertTrue(ExerciseAnatomyEngine.highlights(for: [Exercise]()).isEmpty)
+    }
+
     func test_names_deduplicateHeadsAndSplitByTier() throws {
         let lit = ExerciseAnatomyEngine.highlights(for: try exercise("Barbell_Squat"))
         XCTAssertEqual(ExerciseAnatomyEngine.names(in: lit, tier: .primary), ["Quads"])

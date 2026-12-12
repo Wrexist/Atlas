@@ -45,6 +45,12 @@ final class RoutineStore {
         // No builder is open yet this launch, so a draft still listed was
         // left behind by one the app was killed in.
         if firstLoad, !untitledDrafts.isEmpty { discardAbandonedDrafts() }
+        #if DEBUG
+        if firstLoad, routines.isEmpty, RoutinesFixture.isRequested {
+            add(RoutinesFixture.routines())
+            return
+        }
+        #endif
         DataStore.current?.pushTrainingCatalogToWatch()
     }
 

@@ -55,6 +55,20 @@ enum ExerciseAnatomyEngine {
         return map
     }
 
+    /// The heads a whole routine lights: a head is primary when any of its
+    /// exercises drives it, secondary when it only ever assists. So a push
+    /// day reads chest, shoulders and triceps, and a full-body day lights
+    /// the whole figure.
+    static func highlights(for exercises: [Exercise]) -> [AnatomicalMuscle: MuscleHighlight] {
+        var map: [AnatomicalMuscle: MuscleHighlight] = [:]
+        for exercise in exercises {
+            for (muscle, highlight) in highlights(for: exercise) where map[muscle] != .primary {
+                map[muscle] = highlight
+            }
+        }
+        return map
+    }
+
     /// The side of the body that carries most of the stimulus. Front wins a
     /// tie, and an empty map shows the front.
     static func preferredSide(for highlights: [AnatomicalMuscle: MuscleHighlight]) -> Side {
