@@ -389,6 +389,7 @@ final class DataStore {
                 await self?.refreshWatchVitals()
                 await self?.refreshTodayWake(now: Date())
                 await self?.refreshHealthTraining(now: Date())
+                self?.scheduleRecentRunsRefresh()
             }
         }
 
@@ -2832,6 +2833,7 @@ final class DataStore {
         ActivityRingsPublisher.shared.startBackgroundUpdates()
         await ActivityRingsPublisher.shared.refresh()
         await refreshWatchVitals()
+        scheduleRecentRunsRefresh()
         return true
     }
 
@@ -4085,8 +4087,7 @@ final class DataStore {
         // Outside the throttle: one small read, and a Watch workout saved a
         // minute after the last open should quiet the reminder now.
         Task { await refreshHealthTraining(now: now) }
-        recentRunsTask?.cancel()
-        recentRunsTask = Task { await refreshRecentRuns() }
+        scheduleRecentRunsRefresh()
         if let last = lastHealthRefresh,
            now.timeIntervalSince(last) < Self.healthRefreshInterval,
            Calendar.current.isDate(last, inSameDayAs: now) { return }
@@ -4117,7 +4118,12 @@ final class DataStore {
     }
 
     /// Outside the throttle too: a run saved a minute ago should plan
-    /// today's easy run now.
+    /// today's easy run now. Cancels the read still in flight.
+    private func scheduleRecentRunsRefresh() {
+        recentRunsTask?.cancel()
+        recentRunsTask = Task { await refreshRecentRuns() }
+    }
+
     private func refreshRecentRuns() async {
         let runs: [ImportedCardioWorkout]
         if profile.healthConnected {

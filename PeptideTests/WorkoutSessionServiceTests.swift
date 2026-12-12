@@ -589,6 +589,31 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertEqual(service.activeSession?.exercises.first?.note, "Seat height 4, backrest 2")
     }
 
+    func test_exerciseNote_clearedInTheNewestWorkout_staysCleared() throws {
+        try logBenchWorkout(note: "Seat height 4")
+        try logBenchWorkout(note: "")
+
+        _ = service.startWorkout()
+        service.addExercise(bench())
+
+        XCTAssertNil(service.activeSession?.exercises.first?.note,
+                     "A note cleared last time must not come back from an older workout")
+        XCTAssertNil(service.previousNote(forExerciseID: bench().id))
+    }
+
+    /// Logs one completed set of bench with `note` written over the one
+    /// carried in, and finishes the workout.
+    private func logBenchWorkout(note: String) throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.updateNote(note, inExerciseEntryID: entryID)
+        var set = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        set.completed = true
+        service.updateSet(set, inExerciseEntryID: entryID)
+        _ = service.finishWorkout()
+    }
+
     func test_exerciseNote_blankClearsIt() throws {
         _ = service.startWorkout()
         service.addExercise(bench())

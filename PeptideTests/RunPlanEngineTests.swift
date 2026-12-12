@@ -205,6 +205,34 @@ final class RunPlanEngineTests: XCTestCase {
         XCTAssertEqual(plan?.recent.first?.paceSecondsPerKm, 300)
     }
 
+    func test_planKey_correctedRun_changesTheKey() {
+        let runs = [
+            run(daysAgo: 1, km: 5, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 7, paceSecondsPerKm: 330),
+        ]
+        var corrected = runs
+        corrected[0] = ImportedCardioWorkout(
+            id: runs[0].id,
+            activity: .running,
+            start: runs[0].start,
+            end: runs[0].end,
+            duration: runs[0].duration,
+            distanceMeters: 5400,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Apple Watch"
+        )
+
+        XCTAssertEqual(RunPlanEngine.planKey(suggestion(runs)), RunPlanEngine.planKey(suggestion(runs)))
+        XCTAssertNotEqual(RunPlanEngine.planKey(suggestion(runs)), RunPlanEngine.planKey(suggestion(corrected)),
+                          "A run Health corrects in place keeps its start, so the key must read its distance")
+    }
+
+    func test_planKey_noSuggestion_readsNone() {
+        XCTAssertEqual(RunPlanEngine.planKey(nil), "none")
+    }
+
     func test_paceLabel_readsMinutesAndSeconds() {
         XCTAssertEqual(RunPlanEngine.paceLabel(secondsPerKm: 330, unit: .metric), "5:30")
         XCTAssertEqual(RunPlanEngine.paceLabel(secondsPerKm: 305, unit: .metric), "5:05")

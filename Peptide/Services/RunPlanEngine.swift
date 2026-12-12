@@ -74,6 +74,17 @@ enum RunPlanEngine {
             .sorted { $0.date > $1.date }
     }
 
+    /// What a cached plan's easy run was worked out from: the suggestion's
+    /// distance, pace and the runs "Why?" lists, or "none". A run Health
+    /// corrects, adds or removes changes it, so the plan follows.
+    static func planKey(_ suggestion: Suggestion?) -> String {
+        guard let suggestion else { return "none" }
+        let recent = suggestion.recent.map { run in
+            "\(run.date.timeIntervalSinceReferenceDate):\(run.meters):\(run.seconds)"
+        }
+        return (["\(suggestion.km)", "\(suggestion.paceSecondsPerKm)"] + recent).joined(separator: "|")
+    }
+
     /// "5:30", per kilometre or, in imperial, per mile.
     static func paceLabel(secondsPerKm: Int, unit: MeasurementUnit) -> String {
         let seconds = unit == .metric ? secondsPerKm : Int((Double(secondsPerKm) * metersPerMile / 1000).rounded())

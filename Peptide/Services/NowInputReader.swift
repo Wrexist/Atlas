@@ -102,10 +102,8 @@ enum NowInputReader {
         let experienceRaw = UserDefaults.standard.string(forKey: "experienceLevel")
         let day = Calendar.current.startOfDay(for: now)
         let unit = dataStore.profile.bodyMetrics.unit
-        let runsKey = dataStore.recentRuns.map { (workouts: [ImportedCardioWorkout]) -> String in
-            let runs = RunPlanEngine.runs(from: workouts, now: now)
-            return "\(runs.count):" + (runs.first.map { String($0.date.timeIntervalSinceReferenceDate) } ?? "-")
-        }
+        let easyRun = dataStore.recentRuns.map { RunPlanEngine.suggestion(from: $0, now: now) }
+        let runsKey = easyRun.map(RunPlanEngine.planKey)
         let basis = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
@@ -130,7 +128,7 @@ enum NowInputReader {
             states: states,
             experience: ProgramRequest.experience(fromRaw: experienceRaw),
             hasHistory: !history.isEmpty,
-            easyRun: dataStore.recentRuns.flatMap { RunPlanEngine.suggestion(from: $0, now: now) },
+            easyRun: easyRun.flatMap { $0 },
             unit: unit
         )
         DayPlanCache(day: day, basis: basis, runs: runsKey, plan: plan).save()
@@ -264,7 +262,7 @@ private struct DayPlanCache: Codable {
     /// workout, a new readiness read, another experience level or unit
     /// plans again.
     let basis: String
-    /// The runs read from Health, by count and newest start: a new run
+    /// The easy run's `RunPlanEngine.planKey`: a new or corrected run
     /// plans again. Nil when worked out before Health's runs were read.
     let runs: String?
     let plan: DayPlanEngine.Plan?
