@@ -34,7 +34,6 @@ struct HeroMetricTrio: View {
     /// Width of the ring row, measured so the rings shrink to fit on
     /// small phones instead of clipping. Zero until first layout.
     @State private var rowWidth: CGFloat = 0
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let maxRingDiameter: CGFloat = 96
     private static let strokeRatio: CGFloat = 9 / 96
@@ -113,9 +112,6 @@ struct HeroMetricTrio: View {
         Double(order) * AppAnimation.sectionDelay * 2
     }
 
-    /// How far a ring drifts over the card as the phone tips.
-    private static let parallaxDepth: CGFloat = 3
-
     private func ringTile(_ kind: HeroMetricKind, value: HeroMetricValue, order: Int) -> some View {
         let delay = Self.appearDelay(order: order)
         return Button {
@@ -170,9 +166,7 @@ struct HeroMetricTrio: View {
         .accessibilityHint("Opens Train")
     }
 
-    /// One column: the ring with its glyph over the number, and the name
-    /// in a pill washed with the ring's colour. `tint` is nil for a ring
-    /// with nothing in it yet, which takes the neutral ink instead.
+    /// One column in the shared glance tile, sized to the row.
     private func tile<Number: View>(
         progress: Double,
         gradient: [Color],
@@ -183,52 +177,18 @@ struct HeroMetricTrio: View {
         celebrates: Bool,
         @ViewBuilder number: @escaping () -> Number
     ) -> some View {
-        VStack(spacing: Spacing.sm) {
-            MetricRing(
-                progress: progress,
-                diameter: ringDiameter,
-                strokeWidth: ringStrokeWidth,
-                gradient: gradient,
-                appearAnimated: true,
-                celebrateAtCompletion: celebrates,
-                raised: true,
-                appearDelay: delay,
-                glows: true
-            ) {
-                VStack(spacing: Spacing.xxs) {
-                    // At accessibility sizes the number needs the whole
-                    // inside of the ring; the pill already names it.
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        Image(systemName: icon)
-                            .font(AppFont.scaled(16, weight: .semibold))
-                            .foregroundStyle(tint ?? AppColor.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                    number()
-                        .font(AppFont.scaled(20, weight: .semibold, in: capped(at: Self.numberSizeCap)))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .monospacedDigit()
-                }
-            }
-            .tiltParallax(depth: Self.parallaxDepth)
-
-            GlancePill(label: label, tint: tint, sizeCap: Self.labelSizeCap, fillsWidth: true)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-    }
-
-    /// The ring and its column are a fixed size, so past these text sizes
-    /// the number would clip to "78…" and the pill to "Tränin…" even at
-    /// their minimum scale. `AppFont.scaled` reads the app's text size, not
-    /// the view's `dynamicTypeSize`, so the cap is passed in directly.
-    private static let numberSizeCap = DynamicTypeSize.accessibility1
-    /// The pill names stay at the default size: past it the longest name
-    /// shrinks to fit while "Sömn" grows, and the row stops matching.
-    private static let labelSizeCap = DynamicTypeSize.large
-
-    private func capped(at cap: DynamicTypeSize) -> DynamicTypeSize {
-        min(dynamicTypeSize, cap)
+        GlanceRingTile(
+            progress: progress,
+            diameter: ringDiameter,
+            strokeWidth: ringStrokeWidth,
+            gradient: gradient,
+            tint: tint,
+            icon: icon,
+            label: label,
+            delay: delay,
+            celebrates: celebrates,
+            number: number
+        )
     }
 
     // MARK: - Footer

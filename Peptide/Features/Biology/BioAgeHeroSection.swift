@@ -65,6 +65,8 @@ struct BioAgeHeroSection: View {
                     }
                 }
                 .padding(.top, Spacing.sm)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("bio-age-hero")
             case .locked?:
                 EmptyView()
             case .needsAge?, .building(_, _)?:
@@ -120,6 +122,7 @@ struct BioAgeHeroSection: View {
                 .dynamicTypeSize(...Self.centreTypeSizeLimit)
         }
         .frame(height: Self.dialSize)
+        .accessibilityElement(children: .contain)
         // The arc opens at the bottom: below its bound labels the square
         // frame is empty, so the caption is pulled up into that band.
         .padding(.bottom, -Self.dialOpenBand)
@@ -167,6 +170,11 @@ struct BioAgeHeroSection: View {
     private func unlockedCentre(estimate: BiologicalAgeEngine.Estimate) -> some View {
         let shown = displayedAge ?? estimate.biologicalAge
         return VStack(spacing: Spacing.xxs) {
+            // The glance glyph over the number, as on Today's rings.
+            Image(systemName: "hourglass")
+                .font(AppFont.scaled(16, weight: .semibold, in: centreTypeSize))
+                .foregroundStyle(tint(for: estimate))
+                .accessibilityHidden(true)
             Text(BioAgeFormat.age(shown))
                 .font(AppFont.scaled(56, weight: .light, relativeTo: .largeTitle, in: centreTypeSize))
                 .foregroundStyle(tint(for: estimate))
@@ -381,8 +389,11 @@ struct BioAgeHeroSection: View {
         .foregroundStyle(badgeTint)
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.sm)
+        // Washed like the glance pills, so the verdict reads as one chip.
         .background {
-            Capsule().strokeBorder(badgeTint.opacity(0.45), lineWidth: 1)
+            Capsule()
+                .fill(badgeTint.opacity(0.14))
+                .overlay { Capsule().strokeBorder(badgeTint.opacity(0.32), lineWidth: 0.5) }
         }
         .accessibilityElement(children: .combine)
     }

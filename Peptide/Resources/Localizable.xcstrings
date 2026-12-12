@@ -65064,6 +65064,56 @@
           }
         }
       }
+    },
+    "Goal %@ a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål %@ per dag"
+          }
+        }
+      }
+    },
+    "Exercise today, %lld of %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning i dag, %1$lld av %2$lld minuter"
+          }
+        }
+      }
+    },
+    "Exercise today, no data yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning i dag, ingen data än"
+          }
+        }
+      }
+    },
+    "Stand hours today, %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ståtimmar i dag, %1$lld av %2$lld"
+          }
+        }
+      }
+    },
+    "Active days, %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiva dagar, %1$lld av %2$lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
