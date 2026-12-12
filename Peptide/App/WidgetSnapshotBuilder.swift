@@ -27,6 +27,7 @@ enum WidgetSnapshotBuilder {
         workouts: [WorkoutSession] = [],
         activeWorkout: WorkoutSession? = nil,
         unit: MeasurementUnit = .metric,
+        dayPlan: WidgetDayPlan? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> WidgetData {
@@ -99,7 +100,31 @@ enum WidgetSnapshotBuilder {
             activeWorkoutPausedSeconds: running?.focus?.pausedSeconds ?? 0,
             activeWorkoutPausedAt: running?.focus?.pausedAt,
             trainingDaysThisWeek: trainingFields.trainingDays,
-            measurementUnit: unit.rawValue
+            measurementUnit: unit.rawValue,
+            dayPlan: dayPlan
+        )
+    }
+
+    /// The meal and workout times of the Now line's input, for the
+    /// widgets' Smart Stack relevance: the counted meals at their planned
+    /// minutes, those inside a running fast marked, and the workout
+    /// while today is a training day still to train.
+    static func dayPlan(from input: NowActionEngine.Input, on now: Date = Date(), calendar: Calendar = .current) -> WidgetDayPlan {
+        let meals = TodayChecklistEngine.countableMeals
+            .filter(input.countedMeals.contains)
+            .compactMap { meal -> WidgetDayPlan.Meal? in
+                guard let minute = input.mealMinutes[meal] else { return nil }
+                return WidgetDayPlan.Meal(
+                    minute: minute,
+                    logged: input.loggedMeals.contains(meal),
+                    fasted: input.fastWindow?.contains(minute) == true
+                )
+            }
+            .sorted { $0.minute < $1.minute }
+        return WidgetDayPlan(
+            day: calendar.startOfDay(for: now),
+            meals: meals,
+            workoutMinute: input.isTrainingDay && !input.trainedToday ? input.workoutMinute : nil
         )
     }
 

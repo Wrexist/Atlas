@@ -3602,6 +3602,10 @@ final class DataStore {
     /// The payload last written to the App Group container.
     @ObservationIgnored private var lastWidgetData: WidgetData?
     @ObservationIgnored private var widgetWorkouts: [WorkoutSession]?
+    /// Today's meal and workout times from the last widget update, which
+    /// the Watch push carries too: its complications rotate on the same
+    /// times without the Now input being read twice.
+    @ObservationIgnored private var widgetDayPlan: WidgetDayPlan?
 
     /// Last recovery + sleep glance pushed to the Watch. HealthKit is
     /// async-only and `updateWatchData()` is sync, so the snapshot is
@@ -3755,6 +3759,16 @@ final class DataStore {
         return hasAnything ? snapshot : nil
     }
 
+    /// Republishes the Now widget, and the other widgets and the Watch
+    /// when the day plan moved, after a source outside `DataStore`
+    /// changed: the reminder times, the evening close, a fast, the fridge.
+    func refreshDayPlanSurfaces() {
+        let plan = NowWidgetPublisher.shared.refresh(from: self).map { WidgetSnapshotBuilder.dayPlan(from: $0) }
+        guard plan != widgetDayPlan else { return }
+        updateWidgetData()
+        updateWatchData()
+    }
+
     private func updateWidgetData() {
         #if DEBUG
         widgetUpdateCountForTesting += 1
@@ -3762,7 +3776,7 @@ final class DataStore {
         // Ahead of the redundancy check: the Now plan reads the evening
         // close, the reminder times and the fridge too, so it can move
         // while this payload stays the same.
-        NowWidgetPublisher.shared.refresh(from: self)
+        widgetDayPlan = NowWidgetPublisher.shared.refresh(from: self).map { WidgetSnapshotBuilder.dayPlan(from: $0) }
         RoutineQuickLog.publishHabits(activeHabits)
         let data = WidgetSnapshotBuilder.build(
             today: todayEntries,
@@ -3772,7 +3786,8 @@ final class DataStore {
             breakdown: LifestyleDataLogic.mealsByCategory(in: profile, for: Date()),
             workouts: recentWidgetWorkouts(),
             activeWorkout: WorkoutSessionService.shared.activeSession,
-            unit: profile.bodyMetrics.unit
+            unit: profile.bodyMetrics.unit,
+            dayPlan: widgetDayPlan
         )
         if let lastWidgetData, data.isRedundant(after: lastWidgetData) { return }
         // Remembered only once written: a failed write must not make the
@@ -3847,7 +3862,8 @@ final class DataStore {
             workout: watchWorkout,
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
             hapticsEnabled: profile.hapticFeedbackEnabled,
-            biologicalAge: watchBiologicalAge
+            biologicalAge: watchBiologicalAge,
+            dayPlan: widgetDayPlan
         )
     }
 

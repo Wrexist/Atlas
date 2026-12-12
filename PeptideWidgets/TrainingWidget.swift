@@ -27,6 +27,8 @@ struct TrainingEntry: TimelineEntry {
     let lastDurationMinutes: Int
     /// The payload couldn't be read: the views draw redacted, not empty.
     var isUnavailable = false
+    /// Up the Smart Stack before the planned workout and during one.
+    var relevance: TimelineEntryRelevance?
 
     var isActive: Bool { clockStart != nil }
 
@@ -127,8 +129,13 @@ struct TrainingTimelineProvider: TimelineProvider {
         // WidgetKit may run the reload late; this entry moves today's
         // dot along at midnight, and on a new week resets the week's
         // figures, regardless.
-        if payload.isLoaded {
+        if case .loaded(let data) = payload {
             entries.append(entry(from: payload, at: WidgetData.nextMidnight(after: now)))
+            // An entry where the window before the planned workout opens,
+            // so the Smart Stack can rotate Training up on time.
+            entries += WidgetRelevanceEngine.trainingStarts(data.dayPlan, after: now)
+                .map { entry(from: payload, at: $0) }
+            entries.sort { $0.date < $1.date }
         }
         // A running workout's timer ticks on its own; the reload is only
         // there to catch the finish, so it stays cheap either way.
@@ -160,7 +167,10 @@ struct TrainingTimelineProvider: TimelineProvider {
             lastWorkoutDay: last?.day,
             lastSets: last?.setCount ?? 0,
             lastVolume: data.volumeInUserUnit(last?.volumeKg ?? 0),
-            lastDurationMinutes: last?.durationMinutes ?? 0
+            lastDurationMinutes: last?.durationMinutes ?? 0,
+            relevance: WidgetRelevanceEngine
+                .training(data.dayPlan, workoutActive: data.workoutInProgress, at: date)
+                .timelineRelevance
         )
     }
 }
