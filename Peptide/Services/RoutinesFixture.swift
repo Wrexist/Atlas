@@ -3,7 +3,7 @@ import Foundation
 
 /// Screenshot runs only. Fills an empty routine library with a spread of
 /// routines (full body, one muscle, a split day, abs) so the list's body
-/// figures can be checked side by side.
+/// figures can be checked side by side. Held in memory, never saved.
 enum RoutinesFixture {
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains("--routines-fixture")
