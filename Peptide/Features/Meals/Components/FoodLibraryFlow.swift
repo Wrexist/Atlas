@@ -1236,6 +1236,7 @@ struct FoodLibraryFlow: View {
                 .padding(.bottom, Spacing.xxxxl)
             }
             .scrollIndicators(.hidden)
+            .holdsStillWhilePortionWheelTurns()
         } else {
             EmptyView()
         }

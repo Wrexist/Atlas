@@ -71,7 +71,7 @@ actor BarcodeScanHistory {
     /// cleaner than a custom Codable on the enum.
     struct PortionRecord: Codable, Equatable, Sendable {
         enum Mode: String, Codable, Sendable {
-            case grams, servings, wholePackage
+            case grams, servings, wholePackage, packages
         }
         var mode: Mode
         var amount: Double?           // nil for .wholePackage
@@ -87,6 +87,9 @@ actor BarcodeScanHistory {
             case .wholePackage:
                 self.mode = .wholePackage
                 self.amount = nil
+            case .packages(let n):
+                self.mode = .packages
+                self.amount = n
             }
         }
 
@@ -95,6 +98,7 @@ actor BarcodeScanHistory {
             case .grams:        return .grams(amount ?? 100)
             case .servings:     return .servings(amount ?? 1)
             case .wholePackage: return .wholePackage
+            case .packages:     return .ofPackages(amount ?? 1)
             }
         }
     }

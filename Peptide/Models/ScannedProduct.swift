@@ -103,6 +103,9 @@ extension ScannedProduct {
         case servings(Double)
         /// The entire package. Requires `packageGrams` upstream.
         case wholePackage
+        /// A count of packages other than one (half a bar, two cans).
+        /// One package stays `.wholePackage`; see `ofPackages(_:)`.
+        case packages(Double)
     }
 
     /// Macros rounded to the integer shape `MealEntry`
@@ -132,6 +135,7 @@ extension ScannedProduct {
         case .grams(let g):       return g
         case .servings(let s):    return servingGrams.map { $0 * s }
         case .wholePackage:       return packageGrams
+        case .packages(let n):    return packageGrams.map { $0 * n }
         }
     }
 
@@ -198,6 +202,21 @@ extension ScannedProduct.Portion {
     var isGrams: Bool {
         if case .grams = self { return true }
         return false
+    }
+
+    /// Packages counted, or nil for a gram or serving portion.
+    var packageCount: Double? {
+        switch self {
+        case .wholePackage: 1
+        case .packages(let n): n
+        case .grams, .servings: nil
+        }
+    }
+
+    /// A package count as a portion: exactly one is `.wholePackage`, so
+    /// history and recipes saved before counts existed still match.
+    static func ofPackages(_ count: Double) -> Self {
+        count == 1 ? .wholePackage : .packages(count)
     }
 }
 
