@@ -237,4 +237,22 @@ final class ScannedProductTests: XCTestCase {
         let decoded = try JSONDecoder().decode(ScannedProduct.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(decoded.isDrink)
     }
+
+    // MARK: - Portion math: package counts
+
+    func test_packageCount_scalesPackageWeight() {
+        XCTAssertEqual(cokeLike().grams(for: .packages(2)), 660)
+        XCTAssertEqual(cokeLike().loggable(for: .packages(0.5))?.calories, 69)
+    }
+
+    func test_ofPackages_one_isWholePackage() {
+        XCTAssertEqual(ScannedProduct.Portion.ofPackages(1), .wholePackage)
+        XCTAssertEqual(ScannedProduct.Portion.ofPackages(1.5), .packages(1.5))
+        XCTAssertEqual(ScannedProduct.Portion.wholePackage.packageCount, 1)
+        XCTAssertNil(ScannedProduct.Portion.servings(1).packageCount)
+    }
+
+    func test_packageCount_withoutPackageWeight_isNotLoggable() {
+        XCTAssertNil(bulkRiceLike().loggable(for: .packages(2)))
+    }
 }

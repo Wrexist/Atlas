@@ -102,6 +102,66 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The barcode amount wheel on a scanned Greek yoghurt: tap the
+    /// amount to open it, scroll it, halves with −/+, then packages and
+    /// grams with the wheel still open, and a hold to open it again.
+    func test_capturePortionWheel() {
+        let variants: [(name: String, appearance: String, args: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["meals": "Måltider", "log": "Logga mat", "scan": "Skanna streckkod",
+              "serving": "Portion", "package": "Förpackning", "grams": "Gram"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["meals": "Meals", "log": "Log food", "scan": "Scan barcode",
+              "serving": "Serving", "package": "Package", "grams": "Grams"]),
+        ]
+        for variant in variants {
+            let label = { (key: String) in variant.labels[key] ?? key }
+            launch(appearance: variant.appearance, extraArguments: ["--barcode-food-fixture"] + variant.args)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let mealsTab = app.tabBars.buttons[label("meals")]
+            XCTAssertTrue(mealsTab.waitForExistence(timeout: 10))
+            mealsTab.tap()
+            let logFood = app.buttons[label("log")].firstMatch
+            XCTAssertTrue(logFood.waitForExistence(timeout: 10))
+            logFood.tap()
+            let scanBarcode = app.buttons[label("scan")].firstMatch
+            XCTAssertTrue(scanBarcode.waitForExistence(timeout: 5))
+            scanBarcode.tap()
+            XCTAssertTrue(app.staticTexts["Grekisk yoghurt 10 %"].waitForExistence(timeout: 10))
+
+            app.buttons[label("serving")].firstMatch.tap()
+            let amount = app.descendants(matching: .any)["portion-amount"].firstMatch
+            XCTAssertTrue(amount.waitForExistence(timeout: 5))
+            capture(named: "wheel-\(variant.name)-01-closed")
+            amount.tap()
+            let wheel = app.descendants(matching: .any)["portion-wheel"].firstMatch
+            XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-02-open")
+            wheel.swipeUp()
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "wheel-\(variant.name)-03-scrolled")
+            XCTAssertNotEqual(wheel.value as? String, "1", "Dragging the wheel must turn it, not the page")
+            app.buttons[label("package")].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-04-package")
+            app.buttons["portion-more"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "wheel-\(variant.name)-05-package-half")
+            app.buttons[label("grams")].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-06-grams")
+            amount.tap()
+            XCTAssertTrue(wheel.waitForNonExistence(timeout: 5))
+            capture(named: "wheel-\(variant.name)-07-grams-closed")
+            amount.press(forDuration: 0.6)
+            XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-08-hold")
+        }
+    }
+
     func test_captureTableScan() {
         captureTableScan(appearance: "dark")
     }
@@ -515,6 +575,44 @@ final class ScreenshotTests: XCTestCase {
 
     /// The set picker on a plate-loaded bar: wheels, a plate step up from
     /// 60 kg, and the keyboard fallback.
+    /// Probe: does a swipe on the workout set picker's reps wheel turn it?
+    func test_probeSetPickerWheelSwipe() {
+        launch(appearance: "dark")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        app.dismissOverlaysIfNeeded()
+        let train = app.tabBars.buttons["Train"]
+        XCTAssertTrue(train.waitForExistence(timeout: 10))
+        train.tap()
+        app.dismissOverlaysIfNeeded()
+        discardLeftoverWorkout()
+        let start = app.buttons["Empty workout"]
+        reveal(start)
+        start.tap()
+        let add = app.buttons["Add exercise"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Barbell Bench Press - Medium Grip")
+        let exercise = app.staticTexts[Self.benchDisplay].firstMatch
+        XCTAssertTrue(exercise.waitForExistence(timeout: 10))
+        exercise.tap()
+        app.buttons["Add (1)"].tap()
+        replaceField("workout-reps-1", with: "8")
+        let reps = app.buttons["workout-reps-1"]
+        reveal(reps)
+        reps.tap()
+        let wheel = app.descendants(matching: .any)["set-picker-reps-wheel"].firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+        capture(named: "probe-01-before")
+        let before = wheel.value as? String
+        wheel.swipeUp()
+        Thread.sleep(forTimeInterval: 1.5)
+        capture(named: "probe-02-after")
+        XCTAssertNotEqual(wheel.value as? String, before, "Set picker wheel did not turn on a swipe")
+    }
+
     func test_captureSetPicker() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance)

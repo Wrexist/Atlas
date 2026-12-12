@@ -428,6 +428,7 @@ struct BarcodeScanFlow: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .holdsStillWhilePortionWheelTurns()
             // Matches the photo scanner: the primary action reserves its own
             // space instead of sitting at the end of the scroll. The two
             // scanners are the same journey and were drifting apart.
