@@ -453,16 +453,6 @@
         }
       }
     },
-    "Connect Health in Atlas to show your rings": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koppla Hälsa i Atlas för att visa dina ringar"
-          }
-        }
-      }
-    },
     "Done": {
       "localizations": {
         "sv": {
@@ -1279,6 +1269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta nu"
+          }
+        }
+      }
+    },
+    "Tap to open Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att öppna Atlas"
           }
         }
       }

@@ -179,7 +179,7 @@ struct ActivityRing: View {
                     .fill(tint)
                     .frame(width: lineWidth, height: lineWidth)
                     .shadow(
-                        color: .black.opacity(0.6),
+                        color: renderingMode == .fullColor ? .black.opacity(0.6) : .clear,
                         radius: lineWidth * 0.22,
                         x: ahead.width * lineWidth * 0.22,
                         y: ahead.height * lineWidth * 0.22
@@ -255,7 +255,7 @@ struct ActivityRingStack: View {
 /// like the figure. Just the unit when Health has no goal for the ring.
 private func goalSuffix(_ kind: ActivityRingKind, goal: Int, moveUnit: ActivityRingsSnapshot.MoveUnit) -> Text {
     guard goal > 0 else { return unitLabel(kind, moveUnit: moveUnit) }
-    let figure = goal.formatted()
+    let figure = compactFigure(goal, from: 10_000)
     return switch kind {
     case .move where moveUnit == .kilocalories: Text("/\(figure) kcal")
     case .move, .exercise: Text("/\(figure) min")
@@ -272,16 +272,27 @@ private func unitLabel(_ kind: ActivityRingKind, moveUnit: ActivityRingsSnapshot
     }
 }
 
+/// Grouped below `threshold` ("1 385"), compact from it ("1,4 tn",
+/// "12 tn"), so a long figure keeps the size of its neighbours instead
+/// of shrinking to fit its column.
+private func compactFigure(_ value: Int, from threshold: Int) -> String {
+    value < threshold
+        ? value.formatted()
+        : value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+}
+
 private extension ActivityRingsSnapshot {
     func value(_ kind: ActivityRingKind) -> Int { Int(ring(kind).value) }
     func goal(_ kind: ActivityRingKind) -> Int { Int(ring(kind).goal) }
 
-    /// The figure as every widget size shows it: grouped like the goal
-    /// ("1 385"), and compact from five digits ("12 tn"), which would
-    /// otherwise shrink one column below its neighbours.
-    func figure(_ kind: ActivityRingKind) -> String {
-        let value = value(kind)
-        return value < 10_000 ? value.formatted() : value.formatted(.number.notation(.compactName))
+    /// The medium widget has room for four digits; the small widget's
+    /// thirds and the lock screen's text column compact from 1 000.
+    func figure(_ kind: ActivityRingKind, compactFrom threshold: Int = 10_000) -> String {
+        compactFigure(value(kind), from: threshold)
+    }
+
+    func goalFigure(_ kind: ActivityRingKind, compactFrom threshold: Int = 10_000) -> String {
+        compactFigure(goal(kind), from: threshold)
     }
 }
 
@@ -296,17 +307,19 @@ private func spokenSummary(_ rings: ActivityRingsSnapshot?) -> Text {
     return Text("\(move), \(exercise), \(stand)")
 }
 
-/// The empty state's words: the whole sentence where there is room,
-/// "Connect Health" beside the small and lock-screen rings.
+/// The empty state: "Connect Health", and in the medium widget a
+/// second line saying where.
 private struct ConnectHealthPrompt: View {
-    var short = false
+    var showsHint = false
 
     var body: some View {
-        Group {
-            if short {
-                Text("Connect Health")
-            } else {
-                Text("Connect Health in Atlas to show your rings")
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Connect Health")
+                .font(showsHint ? .headline : .footnote.weight(.semibold))
+            if showsHint {
+                Text("Tap to open Atlas")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(WidgetPalette.quiet)
             }
         }
         .lineLimit(2)
@@ -331,7 +344,7 @@ struct SmallActivityRingsView: View {
                 HStack(spacing: 2) {
                     ForEach(ActivityRingKind.allCases, id: \.self) { kind in
                         VStack(spacing: 0) {
-                            Text(verbatim: rings.figure(kind))
+                            Text(verbatim: rings.figure(kind, compactFrom: 1_000))
                                 .font(.system(.callout, design: .rounded, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(kind.tint)
@@ -345,7 +358,7 @@ struct SmallActivityRingsView: View {
                                     .widgetAccentable()
                                 unitLabel(kind, moveUnit: rings.moveUnit)
                                     .font(.caption2.weight(.medium))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(WidgetPalette.quiet)
                             }
                         }
                         .lineLimit(1)
@@ -358,9 +371,8 @@ struct SmallActivityRingsView: View {
             } else {
                 // Same height as the figures, so the rings don't move
                 // when the data arrives.
-                ConnectHealthPrompt(short: true)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                ConnectHealthPrompt()
+                    .foregroundStyle(WidgetPalette.quiet)
                     .frame(height: Self.figuresHeight)
             }
         }
@@ -394,9 +406,7 @@ struct MediumActivityRingsView: View {
             } else {
                 // Where the figures would start, so the empty state
                 // keeps the layout's left edge.
-                ConnectHealthPrompt()
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+                ConnectHealthPrompt(showsHint: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -423,7 +433,7 @@ private struct RingRow: View {
             .font(.caption2.weight(.semibold))
             .textCase(.uppercase)
             .tracking(0.5)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(WidgetPalette.quiet)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(verbatim: rings.figure(kind))
                     .font(.system(.title3, design: .rounded, weight: .bold))
@@ -433,7 +443,7 @@ private struct RingRow: View {
                 goalSuffix(kind, goal: rings.goal(kind), moveUnit: rings.moveUnit)
                     .font(.footnote.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(WidgetPalette.quiet)
             }
         }
         .lineLimit(1)
@@ -471,11 +481,10 @@ struct RectangularActivityRingsView: View {
                             // No unit: the glyph says which ring, and
                             // "1 385/600 kcal" doesn't fit beside the rings.
                             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                                Text(verbatim: rings.figure(kind))
+                                Text(verbatim: rings.figure(kind, compactFrom: 1_000))
                                     .font(.headline)
-                                // A five-digit figure needs the room.
-                                if rings.goal(kind) > 0, rings.value(kind) < 10_000 {
-                                    Text(verbatim: "/\(rings.goal(kind).formatted())")
+                                if rings.goal(kind) > 0 {
+                                    Text(verbatim: "/\(rings.goalFigure(kind, compactFrom: 1_000))")
                                         .font(.caption)
                                 }
                             }
@@ -486,8 +495,7 @@ struct RectangularActivityRingsView: View {
                     }
                 }
             } else {
-                ConnectHealthPrompt(short: true)
-                    .font(.headline)
+                ConnectHealthPrompt()
             }
             Spacer(minLength: 0)
         }

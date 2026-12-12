@@ -63,6 +63,11 @@ enum WidgetPalette {
     static let exercise = dynamic(light: 0x3F8F12, dark: 0x9CF02E)
     static let stand = dynamic(light: 0x068FA3, dark: 0x1EEAEF)
 
+    /// Secondary text that stays readable on the light card's tint:
+    /// `.secondary` measured about 3.4:1 there, under the 4.5:1 small
+    /// text needs.
+    static let quiet = adaptive(light: .black.opacity(0.62), dark: .white.opacity(0.6))
+
     /// Track behind a ring or bar fill.
     static let track = Color.primary.opacity(0.10)
 
