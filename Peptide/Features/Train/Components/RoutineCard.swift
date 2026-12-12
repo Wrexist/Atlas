@@ -96,10 +96,16 @@ struct RoutineCard: View {
             .offset(x: -frame.minX * width, y: -frame.minY * height)
         }
         .clipped()
+        // No tile behind the body: the figure stands free on the card, and
+        // the shins fade out instead of ending on a hard crop line.
+        .mask {
+            LinearGradient(
+                stops: [.init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
         .drawingGroup()
         .frame(width: Self.figureSize.width, height: Self.figureSize.height)
-        .background(AppColor.textPrimary.opacity(0.06), in: RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous).stroke(AppColor.glassBorder))
         .accessibilityHidden(true)
     }
 
