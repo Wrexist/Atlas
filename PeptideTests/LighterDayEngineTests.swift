@@ -12,12 +12,18 @@ final class LighterDayEngineTests: XCTestCase {
         commute: Int = 0,
         asleep: Int? = nil,
         energy: Int? = nil,
+        feel: ReadinessEngine.Feel = .none,
         readiness: ReadinessEngine.Assessment = .unknown
     ) -> LighterDayEngine.Reason? {
-        LighterDayEngine.reason(
-            yesterday: yesterday, commuteMinutes: commute, asleepMinutes: asleep, energy: energy, readiness: readiness
+        var feel = feel
+        feel.energy = energy ?? feel.energy
+        return LighterDayEngine.reason(
+            yesterday: yesterday, commuteMinutes: commute, asleepMinutes: asleep, feel: feel, readiness: readiness
         )
     }
+
+    private let mild = ReadinessEngine.Assessment(level: .normal, reason: .typical, mildSignal: true)
+    private let lowHRV = ReadinessEngine.Assessment(level: .low, reason: .hrvBelowBaseline)
 
     func test_usualDay_isNotLighter() {
         XCTAssertNil(reason(yesterday: shift(8, 17), commute: 30, asleep: 7 * 60, energy: 4))
@@ -76,10 +82,46 @@ final class LighterDayEngineTests: XCTestCase {
         XCTAssertNil(reason(asleep: 0))
     }
 
-    func test_lowCheckInEnergy_isLowEnergy() {
-        XCTAssertEqual(reason(energy: 2), .lowEnergy)
-        XCTAssertEqual(reason(energy: 1), .lowEnergy)
-        XCTAssertNil(reason(energy: 3))
+    func test_lowCheckInEnergyWithMildSign_isLowEnergy() {
+        XCTAssertEqual(reason(energy: 2, readiness: mild), .lowEnergy)
+        XCTAssertEqual(reason(energy: 1, readiness: mild), .lowEnergy)
+        XCTAssertNil(reason(energy: 3, readiness: mild))
+    }
+
+    // MARK: - Check-in and effort
+
+    func test_lowCheckInAlone_noLighterDay() {
+        XCTAssertNil(reason(energy: 1))
+        XCTAssertNil(reason(feel: ReadinessEngine.Feel(sleepQuality: 2, recovery: 1)))
+    }
+
+    func test_lowCheckInPlusLowHRV_lighterDay() {
+        XCTAssertEqual(reason(feel: ReadinessEngine.Feel(recovery: 2), readiness: lowHRV), .lowRecovery)
+    }
+
+    func test_lowCheckInPlusMildSign_lighterDay() {
+        XCTAssertEqual(reason(feel: ReadinessEngine.Feel(sleepQuality: 2), readiness: mild), .lowRecovery)
+    }
+
+    func test_lowCheckInPlusHardSessions_noLighterDay() {
+        let feel = ReadinessEngine.Feel(recovery: 1, lastEffort: 5, effortBefore: 5)
+        XCTAssertEqual(ReadinessEngine.subjectiveSignals(feel), 2)
+        XCTAssertNil(reason(feel: feel), "two subjective signals and nothing from Health")
+    }
+
+    func test_hardSessionsPlusMildSign_lighterDay() {
+        XCTAssertEqual(reason(feel: ReadinessEngine.Feel(lastEffort: 5, effortBefore: 4), readiness: mild), .lowRecovery)
+    }
+
+    func test_mildSignAlone_noLighterDay() {
+        XCTAssertNil(reason(readiness: mild))
+        XCTAssertNil(reason(feel: ReadinessEngine.Feel(energy: 3, sleepQuality: 3, recovery: 3), readiness: mild))
+    }
+
+    func test_oneHardSession_isNotASignal() {
+        XCTAssertEqual(ReadinessEngine.subjectiveSignals(ReadinessEngine.Feel(lastEffort: 5, effortBefore: 3)), 0)
+        XCTAssertEqual(ReadinessEngine.subjectiveSignals(ReadinessEngine.Feel(lastEffort: 4, effortBefore: 5)), 0)
+        XCTAssertEqual(ReadinessEngine.subjectiveSignals(ReadinessEngine.Feel(lastEffort: 5)), 0, "missing effort is neutral")
     }
 
     func test_lateShiftAndShortNight_namesTheShift() {

@@ -143,7 +143,7 @@ final class WorkoutSessionService {
         // restored workout keeps the one its sets were lowered for; the next
         // readiness refresh (Today, or the restore below) reads it properly.
         lighterDay = activeSession?.adjustment == .lowRecovery
-            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, energy: nil, readiness: readiness) ?? .lowRecovery
+            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, readiness: readiness) ?? .lowRecovery
             : nil
         // A background relaunch on a locked device couldn't read Health.
         NotificationCenter.default.addObserver(

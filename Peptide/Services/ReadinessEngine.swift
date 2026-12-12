@@ -24,9 +24,38 @@ enum ReadinessEngine {
     struct Assessment: Codable, Equatable, Sendable {
         let level: Level
         let reason: Reason
+        /// On a normal day, an objective hint too small to change the day
+        /// alone: one overnight vital out of range, or a night between
+        /// short and rested. With a low check-in or hard sessions it makes
+        /// a lighter day. Optional so readings saved before it still load.
+        var mildSignal: Bool?
 
         static let unknown = Assessment(level: .normal, reason: .noData)
     }
+
+    /// How the user says they feel: today's check-in and the effort of
+    /// the last two workouts. Subjective, so it never lightens a day on
+    /// its own. Nil fields are missing data and count as neutral.
+    struct Feel: Equatable, Sendable {
+        var energy: Int?
+        var sleepQuality: Int?
+        var recovery: Int?
+        /// `perceivedEffort` of the latest workout, finished yesterday.
+        var lastEffort: Int?
+        /// `perceivedEffort` of the workout before it.
+        var effortBefore: Int?
+
+        static let none = Feel()
+
+        var isLowEnergy: Bool { energy.map { $0 <= ReadinessEngine.lowCheckIn } ?? false }
+    }
+
+    /// A check-in answer at or below this, on its 1-5 scale, is low.
+    static let lowCheckIn = 2
+    /// The latest workout at this effort, after one at `hardEffortBefore`
+    /// or more, is a run of hard sessions.
+    static let hardEffort = 5
+    static let hardEffortBefore = 4
 
     /// HRV this far under baseline is a recovery deficit, not day-to-day noise.
     static let lowHRVRatio = 0.85
@@ -61,7 +90,34 @@ enum ReadinessEngine {
            inputs.strainSignals.isEmpty {
             return Assessment(level: .ready, reason: .hrvAboveBaseline)
         }
-        return Assessment(level: .normal, reason: .typical)
+        let shortOfRested = sleep.map { $0 < restedSleepHours(target: inputs.sleepTargetHours) } ?? false
+        let mild = inputs.strainSignals.count == 1 || shortOfRested
+        return Assessment(level: .normal, reason: .typical, mildSignal: mild ? true : nil)
+    }
+
+    /// Subjective signals in `feel`, 0 to 2: a low check-in (energy, sleep
+    /// quality or recovery) and a run of hard sessions count one each.
+    static func subjectiveSignals(_ feel: Feel) -> Int {
+        let checkIn = [feel.energy, feel.sleepQuality, feel.recovery].contains { ($0 ?? Int.max) <= lowCheckIn }
+        let hardRun = (feel.lastEffort ?? 0) >= hardEffort && (feel.effortBefore ?? 0) >= hardEffortBefore
+        return (checkIn ? 1 : 0) + (hardRun ? 1 : 0)
+    }
+
+    /// Today's check-in and the efforts of the latest workout, when it
+    /// finished yesterday, and the one before it. `history` is newest first.
+    static func feel(checkIn: OutcomeEntry?, history: [WorkoutSession], now: Date, calendar: Calendar) -> Feel {
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        let finished = history.filter { $0.finishedAt.map { $0 < calendar.startOfDay(for: now) } ?? false }
+        let latest = finished.first.flatMap { session in
+            session.finishedAt.map { calendar.isDate($0, inSameDayAs: yesterday) } == true ? session : nil
+        }
+        return Feel(
+            energy: checkIn?.energy,
+            sleepQuality: checkIn?.sleepQuality,
+            recovery: checkIn?.recovery,
+            lastEffort: latest?.perceivedEffort,
+            effortBefore: latest == nil ? nil : finished.dropFirst().first?.perceivedEffort
+        )
     }
 
     /// An assessment that came from real Health data, and when.

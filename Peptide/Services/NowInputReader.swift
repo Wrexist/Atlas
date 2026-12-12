@@ -346,8 +346,9 @@ enum NowInputReader {
     }
 
     /// Why today's workout should be short and light: yesterday's shift
-    /// ran late, last night was short, Health says recovery is low, or
-    /// today's check-in says low energy. The Now card, the session builder
+    /// ran late, last night was short, Health says recovery is low, or a
+    /// mild sign in Health that today's check-in or the last workouts'
+    /// effort backs up. The Now card, the session builder
     /// and the workout's lowered loads all read it here. Nil when the user
     /// turned "Adapt to recovery" off.
     static func lighterDay(
@@ -364,7 +365,12 @@ enum NowInputReader {
             yesterday: work?.shift(on: yesterday, calendar: calendar),
             commuteMinutes: work?.commuteMinutes ?? 0,
             asleepMinutes: night.map { Int($0.asleep / 60) },
-            energy: dataStore.outcome(for: now)?.energy,
+            feel: ReadinessEngine.feel(
+                checkIn: dataStore.outcome(for: now),
+                history: dataStore.finishedWorkoutHistory(),
+                now: now,
+                calendar: calendar
+            ),
             readiness: readiness ?? WorkoutSessionService.shared.readiness
         )
     }
