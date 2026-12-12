@@ -8,6 +8,8 @@ import Foundation
 /// `--why-fixture` leaves only a lighter day's workout on the Now card,
 /// at a pinned noon, for its "Why?". `--day-done-fixture` leaves nothing
 /// today, so the done row names tomorrow's routine.
+/// `--builder-note-fixture` gives the first exercise a builder shows a
+/// saved machine setting.
 enum DayPlanFixture {
     static var isRequested: Bool {
         isScreenshotRun(with: "--day-plan-fixture")
@@ -20,6 +22,12 @@ enum DayPlanFixture {
     static var isDayDoneRequested: Bool {
         isScreenshotRun(with: "--day-done-fixture")
     }
+
+    static var isBuilderNoteRequested: Bool {
+        isScreenshotRun(with: "--builder-note-fixture")
+    }
+
+    static let machineNote = "Seat 4, backrest 2"
 
     static let tomorrow: TrainingWhyEngine.Tomorrow = .routine("Legs")
 
