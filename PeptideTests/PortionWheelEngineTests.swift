@@ -3,17 +3,17 @@ import XCTest
 
 final class PortionWheelEngineTests: XCTestCase {
 
-    func test_countValues_areQuartersFromAQuarterToTen() {
+    func test_countValues_areQuartersFromAQuarterToTwenty() {
         let values = PortionWheelEngine.countValues(including: 1)
         XCTAssertEqual(values.first, 0.25)
-        XCTAssertEqual(values.last, 10)
-        XCTAssertEqual(values.count, 40)
+        XCTAssertEqual(values.last, 20)
+        XCTAssertEqual(values.count, 80)
         XCTAssertTrue(values.contains(1.75))
     }
 
     func test_countValues_keepAnOffGridCurrentAmount() {
-        XCTAssertTrue(PortionWheelEngine.countValues(including: 15).contains(15))
-        XCTAssertEqual(PortionWheelEngine.countValues(including: 15).last, 15)
+        let values = PortionWheelEngine.countValues(including: 0.1)
+        XCTAssertEqual(Array(values.prefix(2)), [0.1, 0.25])
     }
 
     func test_gramValues_keepAnExactlyTypedAmount_inOrder() {
@@ -35,6 +35,7 @@ final class PortionWheelEngineTests: XCTestCase {
     func test_nudged_staysInRange() {
         XCTAssertEqual(PortionWheelEngine.nudged(0.5, up: false), 0.25)
         XCTAssertEqual(PortionWheelEngine.nudged(0.25, up: false), 0.25)
-        XCTAssertEqual(PortionWheelEngine.nudged(10, up: true), 10)
+        XCTAssertEqual(PortionWheelEngine.nudged(15, up: true), 15.5)
+        XCTAssertEqual(PortionWheelEngine.nudged(20, up: true), 20)
     }
 }

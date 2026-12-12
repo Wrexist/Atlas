@@ -5,7 +5,8 @@ import Foundation
 /// (123 g typed exactly, 15 pieces from search) joins the list, so opening the wheel never
 /// changes the amount by itself.
 enum PortionWheelEngine {
-    static let countRange: ClosedRange<Double> = 0.25...10
+    /// Up to 20, the most pieces smart food search reads ("15 st").
+    static let countRange: ClosedRange<Double> = 0.25...20
     static let countStep: Double = 0.25
     /// The step of the −/+ buttons beside a count: halves.
     static let countNudge: Double = 0.5
