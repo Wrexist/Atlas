@@ -40,12 +40,12 @@ struct BiomarkerListSection: View {
             // hyphenating the title.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
-                    HomeSectionHeader(title: "Biomarkers").fixedSize()
+                    HomeSectionHeader(title: "Biomarkers", marked: true).fixedSize()
                     Spacer(minLength: Spacing.sm)
                     editButton
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    HomeSectionHeader(title: "Biomarkers")
+                    HomeSectionHeader(title: "Biomarkers", marked: true)
                     editButton
                 }
             }

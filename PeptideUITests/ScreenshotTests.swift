@@ -1033,6 +1033,47 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Batch D of the glance refresh: the marked section headers on Today
+    /// and Meals, the lighter protein amber and training-load history bars
+    /// (checked in the sv-light run), and Profile's header on the glance
+    /// surface.
+    func test_captureConsistency() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String], meals: String, biology: String, profile: String)] = [
+            ("sv-dark", "dark", swedish, "Måltider", "Biologi", "Öppna profil"),
+            ("sv-light", "light", swedish, "Måltider", "Biologi", "Öppna profil"),
+            ("en-dark", "dark", [], "Meals", "Biology", "Open profile"),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("daily-plan", named: "cons-\(run.name)-01-today-headers")
+
+            let meals = app.tabBars.buttons[run.meals]
+            if meals.waitForExistence(timeout: 10) {
+                meals.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("macro-summary", named: "cons-\(run.name)-02-meals-protein")
+                captureCard("meals-diary", named: "cons-\(run.name)-03-meals-headers")
+            }
+
+            let biology = app.tabBars.buttons[run.biology]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("training-load", named: "cons-\(run.name)-04-training-load")
+            }
+
+            let profile = app.buttons[run.profile].firstMatch
+            if profile.waitForExistence(timeout: 5) {
+                profile.tap()
+                captureCard("profile-header", named: "cons-\(run.name)-05-profile-header")
+            }
+            app.terminate()
+        }
+    }
+
     /// Scrolls a card mid-screen, then attaches the screen and the card.
     private func captureCard(_ identifier: String, named name: String) {
         let card = app.descendants(matching: .any)[identifier].firstMatch

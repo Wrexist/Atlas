@@ -38,7 +38,7 @@ struct MealsSupplementsCard: View {
     private func list(_ rows: [SupplementEngine.Row]) -> some View {
         let taken = rows.filter(\.isTaken).count
         return VStack(alignment: .leading, spacing: Spacing.sm) {
-            HomeSectionHeader(title: "Supplements") {
+            HomeSectionHeader(title: "Supplements", marked: true) {
                 HStack(spacing: Spacing.md) {
                     Text("\(taken)/\(rows.count)")
                         .font(AppFont.scaled(16, weight: .semibold))

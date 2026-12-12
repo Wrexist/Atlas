@@ -17,9 +17,12 @@ struct HomeSectionHeader<Trailing: View>: View {
     /// One line under the title saying what the section draws on
     /// (Biology's cards use it).
     let subtitle: LocalizedStringKey?
-    /// An accent bar before the title, for the one section a screen leads
-    /// with.
+    /// An accent bar before the title. Every primary section on a tab's
+    /// root screen is marked; nested and sheet headers stay plain.
     let marked: Bool
+    /// Read with the heading, for a section whose state the title alone
+    /// doesn't say (Meals' diary reads its day and entry count).
+    let headingValue: Text?
     let trailing: () -> Trailing
 
     /// The bar's width; its height follows the title's line.
@@ -30,12 +33,14 @@ struct HomeSectionHeader<Trailing: View>: View {
         title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         marked: Bool = false,
+        headingValue: Text? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.eyebrow = eyebrow
         self.title = title
         self.subtitle = subtitle
         self.marked = marked
+        self.headingValue = headingValue
         self.trailing = trailing
     }
 
@@ -44,7 +49,10 @@ struct HomeSectionHeader<Trailing: View>: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if let eyebrow {
                     HStack(spacing: Spacing.sm) {
-                        AccentMarker()
+                        // A marked title carries the header's one accent.
+                        if !marked {
+                            AccentMarker()
+                        }
                         Text(eyebrow)
                             .font(AppFont.footnote.weight(.medium))
                             .foregroundStyle(AppColor.textSecondary)
@@ -63,6 +71,7 @@ struct HomeSectionHeader<Trailing: View>: View {
             // Header trait so VoiceOver's heading rotor can jump between
             // Today sections on the long merged scroll (Deep Audit II C15).
             .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(headingValue ?? Text(verbatim: ""))
             Spacer(minLength: 0)
             // Short counters and actions; the title wraps instead.
             trailing()

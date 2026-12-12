@@ -148,7 +148,7 @@ struct MealsContainerView: View {
     /// hints.
     private var planningTools: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            HomeSectionHeader(title: "Plan and cook")
+            HomeSectionHeader(title: "Plan and cook", marked: true)
             NavigationLink {
                 ShoppingListView()
             } label: {

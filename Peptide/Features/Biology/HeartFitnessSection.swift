@@ -14,7 +14,8 @@ struct HeartFitnessSection: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
                 title: "Heart and fitness",
-                subtitle: "Apple Watch, last three months"
+                subtitle: "Apple Watch, last three months",
+                marked: true
             )
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.lg) {

@@ -20,7 +20,8 @@ struct SleepInsightsSection: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
                 title: "Sleep and rhythm",
-                subtitle: "Last \(insights.nightCount) nights from Apple Health"
+                subtitle: "Last \(insights.nightCount) nights from Apple Health",
+                marked: true
             )
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
