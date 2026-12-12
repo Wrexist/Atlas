@@ -45,6 +45,12 @@ enum RunPlanEngine {
     /// mislabelled walk, not a pace to plan from.
     static let plausiblePace = 150...900
     static let metersPerMile = 1609.344
+    /// A single run longer than the longest of the last 30 days raised
+    /// overuse injury risk (HR 1.64 at +10–30 %), while week-to-week change
+    /// and ACWR did not (Frandsen et al. 2025, BJSM, n ≈ 5 200). So the
+    /// suggestion stays within 110 % of that run and the weekly sum is free.
+    static let longestRunWindowDays = 30
+    static let longestRunFactor = 1.10
 
     /// Nil with fewer than `minimumRuns` runs of at least 1 km in the
     /// last six weeks, on a day that already has a run, and on a day the
@@ -60,7 +66,7 @@ enum RunPlanEngine {
               !calendar.isDate(newest.date, inSameDayAs: now),
               !needsRunRest(runs, now: now, calendar: calendar)
         else { return nil }
-        let km = roundedKm(median(runs.map(\.km)))
+        let km = min(roundedKm(median(runs.map(\.km))), longestRunCap(runs, now: now, calendar: calendar))
         let pace = Int(median(fasterHalf(runs)).rounded()) + easyPaceOffsetSeconds
         return Suggestion(km: km, paceSecondsPerKm: pace, recent: Array(runs.prefix(recentCount)))
     }
@@ -83,6 +89,15 @@ enum RunPlanEngine {
             run.km > usualKm * longRunFactor
                 || Double(run.paceSecondsPerKm) < usualPace - Double(hardRunPaceMarginSeconds)
         }
+    }
+
+    /// 110 % of the longest run in the last 30 days, to a tenth of a
+    /// kilometre, never under the 3 km shortest easy run. With no run in
+    /// those 30 days that shortest run is the cap.
+    static func longestRunCap(_ runs: [Run], now: Date, calendar: Calendar = .current) -> Double {
+        let since = calendar.date(byAdding: .day, value: -longestRunWindowDays, to: now) ?? now
+        let longest = runs.filter { $0.date >= since }.map(\.km).max() ?? 0
+        return max((longest * longestRunFactor * 10).rounded() / 10, distanceRange.lowerBound)
     }
 
     /// The runs the suggestion reads, newest first.
