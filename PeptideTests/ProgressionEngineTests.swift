@@ -34,6 +34,35 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertEqual(suggestion, .init(weightKg: 22.5, reps: 8, reason: .addWeight))
     }
 
+    // MARK: - Effort on a back-off set
+
+    /// The effort chip rates only the last working set. Top sets at 100,
+    /// then a lighter back-off rated 0 reps left.
+    private func topSetsThenBackOff(backOffRPE: Double) -> [SetEntry] {
+        var history = sets([(100, 10), (100, 10), (90, 10)])
+        history[2].rpe = backOffRPE
+        return history
+    }
+
+    func test_backOffLastSetAtRPE10_unratedTopSets_holdsLoad() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: topSetsThenBackOff(backOffRPE: ProgressionEngine.rpe(repsInReserve: 0)),
+            repRange: 6...10, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .compound)
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 100, reps: 10, reason: .repeatLoad))
+    }
+
+    func test_ratedTopSet_winsOverTheBackOffsRating() {
+        var history = topSetsThenBackOff(backOffRPE: ProgressionEngine.rpe(repsInReserve: 0))
+        history[1].rpe = 8
+        let suggestion = ProgressionEngine.suggestion(
+            previous: history, repRange: 6...10, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .compound)
+        )
+        XCTAssertEqual(suggestion?.reason, .addWeight)
+    }
+
     // MARK: - Rule
 
     func test_everySetAtRangeCeiling_addsIncrementAndDropsToFloor() {
@@ -245,6 +274,17 @@ final class ProgressionEngineTests: XCTestCase {
 
     func test_setOverTargetButAGrind_keepsTheLoad() {
         XCTAssertNil(ProgressionEngine.nextSetLoad(after: logged(80, 10, rpe: 10), targetReps: 8, incrementKg: 2.5))
+    }
+
+    func test_isolationSetOverTargetAtZeroLeft_addsOneStep() {
+        XCTAssertEqual(ProgressionEngine.nextSetLoad(
+            after: logged(20, 14, rpe: 10), targetReps: 12, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .isolation)
+        ), 22.5, "Isolation work is meant to end near failure")
+        XCTAssertNil(ProgressionEngine.nextSetLoad(
+            after: logged(80, 10, rpe: 10), targetReps: 8, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .compound)
+        ))
     }
 
     func test_setOneRepOffTarget_keepsTheLoad() {

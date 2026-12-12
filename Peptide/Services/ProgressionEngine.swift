@@ -101,7 +101,11 @@ enum ProgressionEngine {
         guard let topWeight = working.map(\.weightKg).max() else { return nil }
         let topSets = working.filter { abs($0.weightKg - topWeight) < 0.01 }
         let fewestReps = topSets.map(\.reps).min() ?? 0
-        let hardestRPE = topSets.compactMap(\.rpe).max() ?? 0
+        let topRPE = topSets.compactMap(\.rpe).max()
+        // The effort answer is stored on the last working set only, which
+        // may be a lighter back-off. Unrated top sets take its rating, so a
+        // hard back-off still holds the load.
+        let hardestRPE = topRPE ?? working.last?.rpe ?? 0
 
         if topWeight <= 0 || incrementKg <= 0 {
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
@@ -216,8 +220,11 @@ enum ProgressionEngine {
     /// Mid-workout tuning from a set just logged: two or more reps short of
     /// the target drops the remaining sets one step, two or more over at a
     /// manageable effort adds one. Nil keeps the load.
-    /// `snapsToStep` lands the move on the rack's grid, as in `suggestion`.
-    static func nextSetLoad(after set: SetEntry, targetReps: Int, incrementKg: Double, snapsToStep: Bool = false) -> Double? {
+    /// `snapsToStep` lands the move on the rack's grid and `grindRPE` is
+    /// the mechanic's threshold, as in `suggestion`.
+    static func nextSetLoad(
+        after set: SetEntry, targetReps: Int, incrementKg: Double, snapsToStep: Bool = false, grindRPE: Double = grindRPE
+    ) -> Double? {
         guard incrementKg > 0, set.weightKg > 0, !set.isWarmup, set.supportsRepLogging else { return nil }
         if set.reps <= targetReps - inSessionRepMargin {
             let lighter = snapsToStep ? previousStep(below: set.weightKg, stepKg: incrementKg) : set.weightKg - incrementKg

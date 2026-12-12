@@ -814,6 +814,47 @@ final class WorkoutSessionServiceTests: XCTestCase {
         }
     }
 
+    // MARK: - Effort read
+
+    private static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// A Wednesday noon in UTC: mid-week in any time zone, so the
+    /// service's own calendar puts each history day in the same week.
+    private func wednesdayNoonUTC() throws -> Date {
+        try XCTUnwrap(Self.utc.date(from: DateComponents(year: 2026, month: 3, day: 11, hour: 12)))
+    }
+
+    /// Stores a finished bench workout `weeksAgo` weeks before `now`.
+    private func storeBench(_ sets: [SetEntry], weeksAgo: Int, before now: Date) throws {
+        let day = try XCTUnwrap(Self.utc.date(byAdding: .day, value: -7 * weeksAgo, to: now))
+        repo.upsertWorkoutSession(WorkoutSession(startedAt: day, finishedAt: day.addingTimeInterval(3600), exercises: [
+            WorkoutExerciseEntry(exerciseID: bench().id, index: 0, sets: sets),
+        ]))
+    }
+
+    func test_backOffLastSetAtRPE10_holdsTheTopLoad() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([
+            SetEntry(index: 1, weightKg: 100, reps: 10, completed: true),
+            SetEntry(index: 2, weightKg: 100, reps: 10, completed: true),
+            SetEntry(index: 3, weightKg: 90, reps: 10, rpe: ProgressionEngine.rpe(repsInReserve: 0), completed: true),
+        ], weeksAgo: 1, before: now)
+
+        _ = service.startWorkout(now: now)
+        service.addExercise(bench())
+
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        XCTAssertEqual(service.progression(for: entry), .init(weightKg: 100, reps: 10, reason: .repeatLoad),
+                       "No reps left on the back-off must hold the top sets' load")
+    }
+
     func test_sessionAfterADeloadWeek_progressesFromTheLastNormalSession() throws {
         let saved = DataStore.current
         DataStore.current = nil

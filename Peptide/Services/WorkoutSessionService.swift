@@ -1007,13 +1007,15 @@ final class WorkoutSessionService {
     /// The target is what the next set still prescribes, so a deload or
     /// today's suggestion counts, not the routine's usual reps.
     private func retunedSets(after set: SetEntry, in entry: WorkoutExerciseEntry) -> [SetEntry] {
+        let exercise = ExerciseLibrary.shared.lookup(id: entry.exerciseID)
         guard autoProgression, activeRoutine != nil,
               let next = entry.sets.first(where: { !$0.completed && !$0.isWarmup && $0.supportsRepLogging
                       && abs($0.weightKg - set.weightKg) < 0.01 }),
               let increment = incrementKg(forExerciseID: entry.exerciseID),
               let load = ProgressionEngine.nextSetLoad(
                   after: set, targetReps: next.reps, incrementKg: increment,
-                  snapsToStep: ExerciseLibrary.shared.lookup(id: entry.exerciseID)?.equipmentKind.loadStepKind != nil
+                  snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
+                  grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic)
               )
         else { return entry.sets }
         return ProgressionEngine.retuned(entry.sets, fromKg: set.weightKg, toKg: load)
