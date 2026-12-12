@@ -108,6 +108,12 @@ final class WidgetRelevanceEngineTests: XCTestCase {
         XCTAssertEqual(relevance.duration, 60 * 60)
     }
 
+    func test_nutritionFastedLunch_isSkippedTodayAndOpensTomorrow() {
+        let fasted = WidgetDayPlan(day: dec(1, 0), meals: [.init(minute: 12 * 60, logged: false, fasted: true)], workoutMinute: nil)
+        XCTAssertEqual(WidgetRelevanceEngine.nutrition(fasted, at: dec(1, 12), calendar: calendar), .none)
+        XCTAssertNotEqual(WidgetRelevanceEngine.nutrition(fasted, at: dec(2, 12), calendar: calendar), .none)
+    }
+
     func test_nutritionWithoutPlan_isNotRelevant() {
         XCTAssertEqual(WidgetRelevanceEngine.nutrition(nil, at: dec(1, 12), calendar: calendar), .none)
     }
@@ -142,7 +148,7 @@ final class WidgetRelevanceEngineTests: XCTestCase {
 
     // MARK: - Day plan
 
-    func test_dayPlan_keepsCountedMealsAndSkipsOnesInsideFast() {
+    func test_dayPlan_keepsCountedMealsAndMarksOnesInsideFast() {
         let input = NowActionEngine.Input(
             loggedMeals: [.breakfast],
             countedMeals: [.breakfast, .lunch, .dinner],
@@ -153,7 +159,11 @@ final class WidgetRelevanceEngineTests: XCTestCase {
         )
         let plan = WidgetSnapshotBuilder.dayPlan(from: input, on: dec(1, 9), calendar: calendar)
         XCTAssertEqual(plan.day, dec(1, 0))
-        XCTAssertEqual(plan.meals, [.init(minute: 7 * 60, logged: true), .init(minute: 18 * 60, logged: false)])
+        XCTAssertEqual(plan.meals, [
+            .init(minute: 7 * 60, logged: true),
+            .init(minute: 12 * 60, logged: false, fasted: true),
+            .init(minute: 18 * 60, logged: false),
+        ])
         XCTAssertEqual(plan.workoutMinute, 17 * 60)
     }
 

@@ -13,12 +13,15 @@ struct WidgetDayPlan: Codable, Equatable, Sendable {
         /// Planned minute of the day.
         let minute: Int
         let logged: Bool
+        /// Inside today's running fast: skipped today, kept for tomorrow.
+        var fasted = false
     }
 
     /// Start of the day the plan was made for.
     let day: Date
     /// The meals the user counts, in time order. One inside a running
-    /// fast is left out: the stack doesn't nudge someone fasting to eat.
+    /// fast is marked `fasted`: the stack doesn't nudge someone fasting
+    /// to eat today, and still opens that meal's window tomorrow.
     let meals: [Meal]
     /// Planned workout start as a minute of `day`; nil on a rest day or
     /// once today's workout is done.
@@ -127,7 +130,7 @@ enum WidgetRelevanceEngine {
         return days.flatMap { day -> [Range<Date>] in
             let isPlanDay = calendar.isDate(day, inSameDayAs: plan.day)
             return plan.meals
-                .filter { !(isPlanDay && $0.logged) }
+                .filter { !(isPlanDay && ($0.logged || $0.fasted)) }
                 .compactMap { meal in
                     time(meal.minute, on: day, calendar: calendar)
                         .map { window(around: $0, lead: mealLeadMinutes, trail: mealTrailMinutes) }

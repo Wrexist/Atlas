@@ -39,13 +39,15 @@ final class NowWidgetPublisher {
     }
 
     /// `refresh` once changes stop arriving, for sources that can change
-    /// several times in a row: the fridge, the routines, a workout.
+    /// several times in a row: the fridge, the routines, a workout. Goes
+    /// through `DataStore` so a moved meal or workout time also reaches
+    /// the other widgets' day plan and the Watch.
     func setNeedsRefresh(from dataStore: DataStore) {
         pendingRefresh?.cancel()
         pendingRefresh = Task {
             try? await Task.sleep(for: Self.refreshDelay)
             guard !Task.isCancelled else { return }
-            self.refresh(from: dataStore)
+            dataStore.refreshDayPlanSurfaces()
         }
     }
 

@@ -3759,6 +3759,16 @@ final class DataStore {
         return hasAnything ? snapshot : nil
     }
 
+    /// Republishes the Now widget, and the other widgets and the Watch
+    /// when the day plan moved, after a source outside `DataStore`
+    /// changed: the reminder times, the evening close, a fast, the fridge.
+    func refreshDayPlanSurfaces() {
+        let plan = NowWidgetPublisher.shared.refresh(from: self).map { WidgetSnapshotBuilder.dayPlan(from: $0) }
+        guard plan != widgetDayPlan else { return }
+        updateWidgetData()
+        updateWatchData()
+    }
+
     private func updateWidgetData() {
         #if DEBUG
         widgetUpdateCountForTesting += 1
