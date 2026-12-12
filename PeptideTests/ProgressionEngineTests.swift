@@ -63,6 +63,66 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertEqual(suggestion?.reason, .addWeight)
     }
 
+    // MARK: - Two steps after "3+ left"
+
+    func test_threePlusLeft_compoundAtTopOfRange_addsTwoSteps() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(100, 10), (100, 10)], rpe: ProgressionEngine.rpe(repsInReserve: 3)),
+            repRange: 6...10, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .compound),
+            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: .compound, adjustment: nil)
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 105, reps: 6, reason: .addWeight))
+    }
+
+    func test_threePlusLeft_onARackStep_addsTwoGridSteps() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(14.5, 10)], rpe: ProgressionEngine.rpe(repsInReserve: 3)),
+            repRange: 6...10, incrementKg: 2.5, snapsToStep: true, allowsDoubleStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 17.5)
+    }
+
+    func test_threePlusLeft_isolation_addsOneStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(20, 12), (20, 12)], rpe: ProgressionEngine.rpe(repsInReserve: 3)),
+            repRange: 8...12, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .isolation),
+            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: .isolation, adjustment: nil)
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 22.5, reps: 8, reason: .addWeight))
+    }
+
+    func test_doubleStep_neverOnADeloadOrLowRecoveryDay() {
+        XCTAssertFalse(ProgressionEngine.allowsDoubleStep(for: .compound, adjustment: .deload))
+        XCTAssertFalse(ProgressionEngine.allowsDoubleStep(for: .compound, adjustment: .lowRecovery))
+        XCTAssertTrue(ProgressionEngine.allowsDoubleStep(for: .compound, adjustment: nil))
+    }
+
+    func test_twoLeft_compound_addsOneStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(100, 10)], rpe: ProgressionEngine.rpe(repsInReserve: 2)),
+            repRange: 6...10, incrementKg: 2.5, allowsDoubleStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 102.5)
+    }
+
+    func test_threePlusLeftOnlyOnABackOff_addsOneStep() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: topSetsThenBackOff(backOffRPE: ProgressionEngine.rpe(repsInReserve: 3)),
+            repRange: 6...10, incrementKg: 2.5, allowsDoubleStep: true
+        )
+        XCTAssertEqual(suggestion?.weightKg, 102.5, "An easy back-off says nothing about the top sets")
+    }
+
+    func test_threePlusLeft_shortOfTheCeiling_addsARepNotWeight() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(100, 8)], rpe: ProgressionEngine.rpe(repsInReserve: 3)),
+            repRange: 6...10, incrementKg: 2.5, allowsDoubleStep: true
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 100, reps: 9, reason: .addRep))
+    }
+
     // MARK: - Rule
 
     func test_everySetAtRangeCeiling_addsIncrementAndDropsToFloor() {

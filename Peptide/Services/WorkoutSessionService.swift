@@ -979,7 +979,8 @@ final class WorkoutSessionService {
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
             incrementKg: increment,
             snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
-            grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic)
+            grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic),
+            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: exercise?.mechanic, adjustment: adjustment)
         ) else { return nil }
         guard let adjustment, let increment else { return suggestion }
         return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)

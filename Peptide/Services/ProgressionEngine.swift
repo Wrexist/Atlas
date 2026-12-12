@@ -84,15 +84,30 @@ enum ProgressionEngine {
         }
     }
 
+    /// "3 or more reps left": the answer that lets a lift climb two steps.
+    static let easyRPE = rpe(repsInReserve: 3)
+
+    /// Whether an easy session may add two load steps instead of one.
+    /// RIR-based autoregulation moves a lift further when sets end with
+    /// plenty in reserve (Helms et al. 2016; Graham & Cleather 2021). Only
+    /// compounds, whose step is small next to their load, and never on a
+    /// day that lowers the target (a deload or a low-recovery day).
+    static func allowsDoubleStep(for mechanic: Exercise.Mechanic?, adjustment: Adjustment?) -> Bool {
+        mechanic == .compound && adjustment == nil
+    }
+
     /// `snapsToStep` is for kit that only comes in multiples of the step
     /// (a dumbbell rack, a pin stack): adding weight lands on the next
     /// multiple, so a load logged off the grid moves to a real one.
+    /// `allowsDoubleStep` lets a session whose top sets were rated
+    /// `easyRPE` or easier climb two steps; never more.
     static func suggestion(
         previous: [SetEntry],
         repRange: ClosedRange<Int>,
         incrementKg: Double?,
         snapsToStep: Bool = false,
-        grindRPE: Double = grindRPE
+        grindRPE: Double = grindRPE,
+        allowsDoubleStep: Bool = false
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
         let working = previous.filter {
@@ -104,14 +119,18 @@ enum ProgressionEngine {
         let topRPE = topSets.compactMap(\.rpe).max()
         // The effort answer is stored on the last working set only, which
         // may be a lighter back-off. Unrated top sets take its rating, so a
-        // hard back-off still holds the load.
+        // hard back-off still holds the load; an easy one never earns the
+        // double step, which needs the top sets themselves rated easy.
         let hardestRPE = topRPE ?? working.last?.rpe ?? 0
 
         if topWeight <= 0 || incrementKg <= 0 {
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
         }
         if fewestReps >= repRange.upperBound && hardestRPE < grindRPE {
-            let next = snapsToStep ? nextStep(above: topWeight, stepKg: incrementKg) : topWeight + incrementKg
+            let steps = allowsDoubleStep && topRPE.map({ $0 <= easyRPE }) == true ? 2.0 : 1.0
+            let next = snapsToStep
+                ? nextStep(above: topWeight, stepKg: incrementKg) + (steps - 1) * incrementKg
+                : topWeight + steps * incrementKg
             return Suggestion(
                 weightKg: SetEntryLimits.clampWeightKg(next),
                 reps: repRange.lowerBound,

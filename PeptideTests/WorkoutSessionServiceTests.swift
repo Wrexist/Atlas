@@ -814,7 +814,7 @@ final class WorkoutSessionServiceTests: XCTestCase {
         }
     }
 
-    // MARK: - Effort read
+    // MARK: - Effort read and the double step
 
     private static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -853,6 +853,48 @@ final class WorkoutSessionServiceTests: XCTestCase {
         let entry = try XCTUnwrap(service.activeSession?.exercises.first)
         XCTAssertEqual(service.progression(for: entry), .init(weightKg: 100, reps: 10, reason: .repeatLoad),
                        "No reps left on the back-off must hold the top sets' load")
+    }
+
+    func test_threePlusLeftOnACompoundAtTheTop_addsTwoSteps() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([
+            SetEntry(index: 1, weightKg: 100, reps: 10, completed: true),
+            SetEntry(index: 2, weightKg: 100, reps: 10, rpe: ProgressionEngine.rpe(repsInReserve: 3), completed: true),
+        ], weeksAgo: 1, before: now)
+
+        _ = service.startWorkout(now: now)
+        service.addExercise(bench())
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.first?.weightKg, 105)
+    }
+
+    func test_deloadWeek_afterThreePlusLeft_takesNoDoubleStep() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        // Four rising weeks after a baseline call a deload; the last was easy.
+        for (weeksAgo, kg) in [(5, 60.0), (4, 65.0), (3, 70.0), (2, 75.0)] {
+            try storeBench([SetEntry(index: 1, weightKg: kg, reps: 8, completed: true)], weeksAgo: weeksAgo, before: now)
+        }
+        try storeBench([
+            SetEntry(index: 1, weightKg: 80, reps: 8, rpe: ProgressionEngine.rpe(repsInReserve: 3), completed: true),
+        ], weeksAgo: 1, before: now)
+
+        let session = service.startWorkout(routine: Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 2, targetReps: 8),
+        ]), now: now)
+
+        XCTAssertEqual(service.activeAdjustment, .deload)
+        XCTAssertEqual(session.exercises[0].sets.map(\.weightKg), [75, 75],
+                       "Lowered from one step up (82.5), not two (85)")
+
+        service.useNormalSuggestions(true)
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.weightKg), [85, 85],
+                       "A normal day takes the double step")
     }
 
     func test_sessionAfterADeloadWeek_progressesFromTheLastNormalSession() throws {
