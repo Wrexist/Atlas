@@ -211,7 +211,7 @@ enum AppColor {
     /// opacity sat on a white card as a heavy grey slab. Firms up under
     /// Increase Contrast.
     static let chartHistory = Color.adaptive(
-        light: Color(hex: 0x6E6D67).opacity(0.22),
+        light: Color(hex: 0x6E6D67).opacity(0.32),
         dark: Color(hex: 0x888888).opacity(0.35),
         highContrastLight: Color(hex: 0x52514C).opacity(0.35),
         highContrastDark: Color(hex: 0xADADAD).opacity(0.35)

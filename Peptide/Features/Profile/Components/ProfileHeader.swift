@@ -57,7 +57,7 @@ struct ProfileHeader: View {
                 ProfileStat(value: daysLogged, label: "Days logged", index: 1)
                     .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 260)
+            .frame(maxWidth: 300)
         }
         .frame(maxWidth: .infinity)
         .overlay(alignment: .topTrailing) {
@@ -161,7 +161,8 @@ private struct ProfileStat: View {
             .font(AppFont.title2)
             .monospacedDigit()
             .foregroundStyle(AppColor.textPrimary)
-            GlancePill(label: label, tint: value > 0 ? AppColor.accentPrimary : nil)
+            GlancePill(label: label, tint: value > 0 ? AppColor.accentPrimary : nil, fillsWidth: true)
+                .padding(.horizontal, Spacing.xs)
         }
         .accessibilityElement(children: .combine)
     }
