@@ -59,6 +59,9 @@ struct NowCard: View {
         .padding(.vertical, Spacing.md)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .appAnimation(AppAnimation.springSmooth, value: actions)
+        // A plain stack hands its identifier down to every row and
+        // overrides theirs, so "why-button" would read "today-now-card".
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("today-now-card")
     }
 

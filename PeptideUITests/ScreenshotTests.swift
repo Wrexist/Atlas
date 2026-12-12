@@ -483,7 +483,7 @@ final class ScreenshotTests: XCTestCase {
             let row = app.buttons
                 .matching(NSPredicate(format: "label CONTAINS 'Train ' OR label CONTAINS 'Easy cardio'"))
                 .firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card; the workout row leaves it at 22:00")
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
             reveal(row)
             capture(named: "dayplan-today-\(run.name)")
             row.tap()
@@ -516,7 +516,11 @@ final class ScreenshotTests: XCTestCase {
             launch(appearance: run.appearance, extraArguments: ["--why-fixture"] + run.arguments)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
-            let why = app.buttons.matching(identifier: "why-button").firstMatch
+            // The label backs up the identifier, which a parent's
+            // identifier would override.
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
             XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
             reveal(why)
             capture(named: "why-lighter-row-\(run.name)")
@@ -542,7 +546,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Train '")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card; the workout row leaves it at 22:00")
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
             reveal(row)
             row.tap()
             let build = app.buttons["Build the session"].firstMatch
