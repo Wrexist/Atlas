@@ -622,6 +622,11 @@ final class WorkoutSessionService {
             reps: prev?.reps ?? 8,
             measurement: prev?.measurement
         )
+        // The effort answer was about the last set. Adding one after it
+        // makes the answer stale, so the strip asks again at the new end.
+        if let last = session.exercises[idx].sets.indices.last, !session.exercises[idx].sets[last].isWarmup {
+            session.exercises[idx].sets[last].rpe = nil
+        }
         session.exercises[idx].sets.append(next)
         persist(session)
     }
@@ -689,7 +694,10 @@ final class WorkoutSessionService {
         if set.completed && session.exercises[exIdx].sets[setIdx].completedAt == nil {
             updated.completedAt = now
         } else if !set.completed {
+            // The effort answer belongs to the logged set; an unticked set
+            // must not hand it to the next completion.
             updated.completedAt = nil
+            updated.rpe = nil
         }
         session.exercises[exIdx].sets[setIdx] = updated
         // Completing a set moves the pending sets (carry-forward, in-session
@@ -906,7 +914,8 @@ final class WorkoutSessionService {
             previous: progressionBaselineSets(forExerciseID: id),
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
             incrementKg: increment,
-            snapsToStep: exercise?.equipmentKind.loadStepKind != nil
+            snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
+            grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic)
         ) else { return nil }
         guard let adjustment, let increment else { return suggestion }
         return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)

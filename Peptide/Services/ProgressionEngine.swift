@@ -37,6 +37,22 @@ enum ProgressionEngine {
     /// At or above this RPE the last session was a grind, so the load holds.
     static let grindRPE = 9.5
 
+    /// Isolation work is meant to end at or near failure (0–2 reps left),
+    /// so only a compound taken to failure holds its load.
+    static func grindRPE(for mechanic: Exercise.Mechanic?) -> Double {
+        mechanic == .isolation ? .infinity : grindRPE
+    }
+
+    /// The reps-left answers the workout offers after an exercise's last
+    /// set; the last one means "that many or more".
+    static let repsInReserveOptions = [0, 1, 2, 3]
+
+    /// Reps left in reserve as RPE (10 − reps left). "3 or more" stores 7,
+    /// read as "7 or easier": nothing treats it as exact.
+    static func rpe(repsInReserve: Int) -> Double {
+        Double(10 - min(max(repsInReserve, 0), repsInReserveOptions.last ?? 3))
+    }
+
     /// A routine's fixed target, otherwise the usual hypertrophy ranges:
     /// compounds progress from fewer reps than isolation work.
     static func repRange(targetReps: Int?, mechanic: Exercise.Mechanic?) -> ClosedRange<Int> {
@@ -75,7 +91,8 @@ enum ProgressionEngine {
         previous: [SetEntry],
         repRange: ClosedRange<Int>,
         incrementKg: Double?,
-        snapsToStep: Bool = false
+        snapsToStep: Bool = false,
+        grindRPE: Double = grindRPE
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
         let working = previous.filter {

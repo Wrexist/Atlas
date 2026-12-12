@@ -395,6 +395,26 @@
         }
       }
     },
+    "%lld or more reps left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld eller fler reps kvar"
+          }
+        }
+      }
+    },
+    "%lld reps left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reps kvar"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -477,6 +497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Watch, senaste tre månaderna"
+          }
+        }
+      }
+    },
+    "Ask about effort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om ansträngning"
           }
         }
       }
@@ -1030,6 +1060,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Återhämtningen är stabil – håll dagens pass kort och lätt."
+          }
+        }
+      }
+    },
+    "Reps left on each exercise's last set, so progression knows how hard it was": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps kvar på sista setet per övning, så att progressionen vet hur tungt det var"
+          }
+        }
+      }
+    },
+    "Reps left on the last set?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps kvar på sista setet?"
           }
         }
       }

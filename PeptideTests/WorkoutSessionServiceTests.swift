@@ -1080,6 +1080,43 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertEqual(sets.map(\.weightKg), [planned + 20, planned + 20])
     }
 
+    func test_uncheckingARatedSet_clearsItsEffort() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.addSet(toExerciseID: entryID)
+        let first = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+
+        var rated = first
+        rated.completed = true
+        rated.rpe = 10
+        service.updateSet(rated, inExerciseEntryID: entryID)
+        var unchecked = try XCTUnwrap(service.currentSet(id: first.id, inExerciseEntryID: entryID))
+        unchecked.completed = false
+        service.updateSet(unchecked, inExerciseEntryID: entryID)
+
+        XCTAssertNil(service.currentSet(id: first.id, inExerciseEntryID: entryID)?.rpe)
+    }
+
+    func test_addingASetAfterARatedOne_clearsTheStaleEffort() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.addSet(toExerciseID: entryID)
+        let first = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        var rated = first
+        rated.completed = true
+        rated.rpe = 10
+        service.updateSet(rated, inExerciseEntryID: entryID)
+
+        service.addSet(toExerciseID: entryID)
+
+        let sets = try XCTUnwrap(service.activeSession?.exercises.first?.sets)
+        XCTAssertEqual(sets.count, 2)
+        XCTAssertNil(sets[0].rpe, "A middle set must not keep the answer about the old last set")
+        XCTAssertTrue(sets[0].completed)
+    }
+
     func test_startWorkout_routineListingAnExerciseTwice_keepsEachSlotsTarget() {
         let saved = DataStore.current
         DataStore.current = nil
