@@ -109,10 +109,10 @@ struct RoutineCard: View {
     /// (1% down) to mid-shin (73.5%), as wide as the tile's shape allows,
     /// centred on the body's midline.
     private static func bodyFrame(tileAspect: CGFloat) -> CGRect {
-        let top = 0.01
-        let height = 0.725
+        let top: CGFloat = 0.01
+        let height: CGFloat = 0.725
         let width = min(1, tileAspect * height / TrainingAnatomy.aspect)
-        let midline = TrainingAnatomy.mirrorAxis / 1024
+        let midline = CGFloat(TrainingAnatomy.mirrorAxis / 1024)
         return CGRect(x: min(max(midline - width / 2, 0), 1 - width), y: top, width: width, height: height)
     }
 
