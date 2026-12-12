@@ -4146,8 +4146,8 @@ final class DataStore {
     private func refreshTodayWake(now: Date) async {
         guard profile.healthConnected else { return }
         let calendar = Calendar.current
-        let segments = await HealthKitService.shared.sleepSegments(nights: 1)
-        let night = NowInputEngine.night(endingOn: now, nights: SleepScoreEngine.nights(from: segments, calendar: calendar), calendar: calendar)
+        let segments = await HealthKitService.shared.recentSleepSegments()
+        let night = NowInputEngine.night(endingOn: now, segments: segments, now: now, calendar: calendar)
         guard night != todayNight else { return }
         todayNight = night
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)

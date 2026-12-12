@@ -335,15 +335,17 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(result.breakfast, 8 * 60 + 30)
     }
 
-    func test_wake_isTheNightEndingToday() {
-        func night(endingOn day: Date, hour: Int) -> SleepScoreEngine.Night {
+    func test_nightEndingToday_isLastNightAsReadinessReadsIt() {
+        func segment(endingOn day: Date, hour: Int, hours: Double) -> SleepScoreEngine.Segment {
             let end = calendar.date(byAdding: .hour, value: hour, to: day) ?? day
-            return SleepScoreEngine.Night(start: end.addingTimeInterval(-8 * 3600), end: end, deep: 0, core: 8 * 3600, rem: 0, unspecified: 0, awake: 0)
+            return SleepScoreEngine.Segment(stage: .core, start: end.addingTimeInterval(-hours * 3600), end: end, source: "watch")
         }
-        let nights = [night(endingOn: lastNight, hour: 7), night(endingOn: today, hour: 10)]
-        let wake = NowInputEngine.wake(on: today, nights: nights, calendar: calendar)
-        XCTAssertEqual(wake, calendar.date(byAdding: .hour, value: 10, to: today))
-        XCTAssertNil(NowInputEngine.wake(on: today, nights: Array(nights.prefix(1)), calendar: calendar))
+        let segments = [segment(endingOn: lastNight, hour: 7, hours: 8), segment(endingOn: today, hour: 7, hours: 7), segment(endingOn: today, hour: 14, hours: 1)]
+        let now = calendar.date(byAdding: .hour, value: 15, to: today) ?? today
+        let night = NowInputEngine.night(endingOn: today, segments: segments, now: now, calendar: calendar)
+        XCTAssertEqual(night, SleepScoreEngine.lastNight(from: segments, now: now))
+        XCTAssertEqual(night?.end, calendar.date(byAdding: .hour, value: 7, to: today), "the nap after waking is not the night")
+        XCTAssertNil(NowInputEngine.night(endingOn: today, segments: Array(segments.prefix(1)), now: now, calendar: calendar))
     }
 
     // MARK: - Lighter day

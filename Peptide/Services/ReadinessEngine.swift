@@ -34,7 +34,9 @@ enum ReadinessEngine {
     /// Resting heart rate moves less than HRV, so a smaller rise counts.
     static let highRHRRatio = 1.07
     static let shortSleepHours = 6.0
-    static let restedSleepHours = 7.0
+    /// A night within this of the sleep target counts as rested: 7 h on
+    /// the default 8 h target.
+    static let restedSleepMargin = 1.0
     /// Overnight vitals outside their range at once that make a low day.
     /// One alone is too often a warm bedroom.
     static let strainSignalsForLow = 2
@@ -55,7 +57,8 @@ enum ReadinessEngine {
         if inputs.strainSignals.count >= strainSignalsForLow {
             return Assessment(level: .low, reason: .vitalsOutsideRange)
         }
-        if let hrv, hrv >= highHRVRatio, (sleep ?? restedSleepHours) >= restedSleepHours, inputs.strainSignals.isEmpty {
+        if let hrv, hrv >= highHRVRatio, sleep.map({ $0 >= restedSleepHours(target: inputs.sleepTargetHours) }) ?? true,
+           inputs.strainSignals.isEmpty {
             return Assessment(level: .ready, reason: .hrvAboveBaseline)
         }
         return Assessment(level: .normal, reason: .typical)
@@ -76,6 +79,12 @@ enum ReadinessEngine {
             return fresh
         }
         return last.assessment
+    }
+
+    /// Sleep that counts as rested against the user's target, never
+    /// below a short night.
+    static func restedSleepHours(target: Double) -> Double {
+        max(shortSleepHours, target - restedSleepMargin)
     }
 
     private static func ratio(_ recent: Double?, to baseline: Double?) -> Double? {

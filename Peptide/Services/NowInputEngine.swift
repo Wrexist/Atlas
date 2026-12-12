@@ -173,15 +173,11 @@ enum NowInputEngine {
         return leave >= 0 ? leave : nil
     }
 
-    /// When the user woke on `day`: the end of the night that ended on it.
-    static func wake(on day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Date? {
-        night(endingOn: day, nights: nights, calendar: calendar)?.end
-    }
-
-    /// The night that ended on `day`: its end is the wake, its length
-    /// says whether it was a short one.
-    static func night(endingOn day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> SleepScoreEngine.Night? {
-        nights.last { calendar.isDate($0.end, inSameDayAs: day) }
+    /// Last night, as readiness and the Recovery % read it
+    /// (`SleepScoreEngine.lastNight`), when it ended on `day`: its end is
+    /// the wake, its length says whether it was a short one.
+    static func night(endingOn day: Date, segments: [SleepScoreEngine.Segment], now: Date, calendar: Calendar) -> SleepScoreEngine.Night? {
+        SleepScoreEngine.lastNight(from: segments, now: now).flatMap { calendar.isDate($0.end, inSameDayAs: day) ? $0 : nil }
     }
 
     /// The close whose bedtime row shows now: tonight's, or after

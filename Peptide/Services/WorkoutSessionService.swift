@@ -1191,7 +1191,8 @@ final class WorkoutSessionService {
             setReadiness(readiness)
             return
         }
-        let fresh = await Self.todaysReadiness()
+        let target = RecoveryScoreEngine.sleepTargetHours(DataStore.current?.profile.workSchedule)
+        let fresh = await Self.todaysReadiness(sleepTargetHours: target)
         let now = Date()
         if fresh.reason != .noData {
             lastReadiness = ReadinessEngine.Reading(assessment: fresh, measuredAt: now)
@@ -1225,8 +1226,9 @@ final class WorkoutSessionService {
         defaults.set(data, forKey: lastReadinessKey)
     }
 
-    /// Same windows as the Today screen's Recovery %, so both agree.
-    private static func todaysReadiness() async -> ReadinessEngine.Assessment {
+    /// Same windows and sleep target as the Today screen's Recovery %, so
+    /// both agree.
+    private static func todaysReadiness(sleepTargetHours: Double) async -> ReadinessEngine.Assessment {
         let kit = HealthKitService.shared
         async let recentHRV = kit.averageHRV(days: 3)
         async let baseHRV = kit.averageHRV(days: 30)
@@ -1240,6 +1242,7 @@ final class WorkoutSessionService {
             recentRHR: await recentRHR,
             baselineRHR: await baseRHR,
             lastSleepHours: await sleepHours,
+            sleepTargetHours: sleepTargetHours,
             strainSignals: await vitals?.strainSignals ?? []
         ))
     }

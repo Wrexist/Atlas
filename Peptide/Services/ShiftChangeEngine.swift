@@ -32,7 +32,7 @@ enum ShiftChangeEngine {
         recentWorkdays(schedule: schedule, now: now, calendar: calendar).filter { workday in
             let (day, shift) = workday
             let leave = shift.start - schedule.commuteMinutes
-            let wake = NowInputEngine.wake(on: day, nights: nights, calendar: calendar)
+            let wake = (nights.last { calendar.isDate($0.end, inSameDayAs: day) }?.end)
                 .map { NowActionEngine.minuteOfDay($0, calendar: calendar) }
             // A night shift starts after the day's sleep; only a leave
             // time the day's wake can pass counts.
