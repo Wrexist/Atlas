@@ -29,6 +29,10 @@ enum ReadinessEngine {
         /// short and rested. With a low check-in or hard sessions it makes
         /// a lighter day. Optional so readings saved before it still load.
         var mildSignal: Bool?
+        /// With a low HRV: whether resting heart rate is also
+        /// `nightShiftRestingRiseBpm` or more over baseline. Nil without
+        /// resting heart rate data.
+        var restingHeartRateRose: Bool?
 
         static let unknown = Assessment(level: .normal, reason: .noData)
     }
@@ -66,6 +70,9 @@ enum ReadinessEngine {
     /// A night within this of the sleep target counts as rested: 7 h on
     /// the default 8 h target.
     static let restedSleepMargin = 1.0
+    /// Resting heart rate this far over baseline backs up a low HRV after
+    /// a night shift, when HRV alone runs low from the shift itself.
+    static let nightShiftRestingRiseBpm = 5.0
     /// Overnight vitals outside their range at once that make a low day.
     /// One alone is too often a warm bedroom.
     static let strainSignalsForLow = 2
@@ -80,7 +87,10 @@ enum ReadinessEngine {
         // heart rate or sleep to weigh it against, the day stays unknown.
         if hrv == nil, rhr == nil, sleep == nil, inputs.strainSignals.count < strainSignalsForLow { return .unknown }
 
-        if let hrv, hrv < lowHRVRatio { return Assessment(level: .low, reason: .hrvBelowBaseline) }
+        if let hrv, hrv < lowHRVRatio {
+            let rose = restingRise(inputs).map { $0 >= nightShiftRestingRiseBpm }
+            return Assessment(level: .low, reason: .hrvBelowBaseline, restingHeartRateRose: rose)
+        }
         if let rhr, rhr > highRHRRatio { return Assessment(level: .low, reason: .restingHeartRateAboveBaseline) }
         if let sleep, sleep < shortSleepHours { return Assessment(level: .low, reason: .shortSleep) }
         if inputs.strainSignals.count >= strainSignalsForLow {
@@ -141,6 +151,11 @@ enum ReadinessEngine {
     /// below a short night.
     static func restedSleepHours(target: Double) -> Double {
         max(shortSleepHours, target - restedSleepMargin)
+    }
+
+    private static func restingRise(_ inputs: RecoveryScoreEngine.Inputs) -> Double? {
+        guard let recent = inputs.recentRHR, let baseline = inputs.baselineRHR, recent > 0, baseline > 0 else { return nil }
+        return recent - baseline
     }
 
     private static func ratio(_ recent: Double?, to baseline: Double?) -> Double? {

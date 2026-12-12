@@ -368,6 +368,7 @@ enum NowInputReader {
         guard dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true else { return nil }
         let work = dataStore.profile.workSchedule?.planning(.training)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        let dayBefore = calendar.date(byAdding: .day, value: -2, to: now) ?? now
         let night = dataStore.todayNight.flatMap { calendar.isDate($0.end, inSameDayAs: now) ? $0 : nil }
         return LighterDayEngine.reason(
             yesterday: work?.shift(on: yesterday, calendar: calendar),
@@ -379,7 +380,8 @@ enum NowInputReader {
                 now: now,
                 calendar: calendar
             ),
-            readiness: readiness ?? WorkoutSessionService.shared.readiness
+            readiness: readiness ?? WorkoutSessionService.shared.readiness,
+            afterNightShift: LighterDayEngine.isAfterNightShift(dayBefore: work?.shift(on: dayBefore, calendar: calendar))
         )
     }
 

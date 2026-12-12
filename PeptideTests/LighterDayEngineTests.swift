@@ -128,6 +128,42 @@ final class LighterDayEngineTests: XCTestCase {
         XCTAssertEqual(reason(yesterday: shift(15, 23), asleep: 4 * 60, energy: 1), .lateShift)
     }
 
+    // MARK: - After a night shift
+
+    private func afterNight(feel: ReadinessEngine.Feel = .none, asleep: Int? = nil, _ readiness: ReadinessEngine.Assessment) -> LighterDayEngine.Reason? {
+        LighterDayEngine.reason(
+            yesterday: nil, commuteMinutes: 0, asleepMinutes: asleep, feel: feel, readiness: readiness, afterNightShift: true
+        )
+    }
+
+    func test_postNightShiftLowHRVOnly_noLighterDay() {
+        XCTAssertNil(afterNight(lowHRV))
+        XCTAssertNil(afterNight(ReadinessEngine.Assessment(level: .low, reason: .hrvBelowBaseline, restingHeartRateRose: false)))
+        XCTAssertNil(afterNight(feel: ReadinessEngine.Feel(recovery: 1), lowHRV), "a low check-in doesn't back it up either")
+    }
+
+    func test_postNightShiftLowHRVAndRestingRise_lighterDay() {
+        let backed = ReadinessEngine.Assessment(level: .low, reason: .hrvBelowBaseline, restingHeartRateRose: true)
+        XCTAssertEqual(afterNight(backed), .lowRecovery)
+    }
+
+    func test_postNightShiftLowHRVAndShortNight_lighterDay() {
+        XCTAssertEqual(afterNight(asleep: 5 * 60, lowHRV), .shortSleep)
+    }
+
+    func test_postNightShiftHighRestingHeartRate_stillCounts() {
+        XCTAssertEqual(afterNight(ReadinessEngine.Assessment(level: .low, reason: .restingHeartRateAboveBaseline)), .lowRecovery)
+    }
+
+    func test_nightShiftEndingYesterday_isAfterNightShift() {
+        XCTAssertTrue(LighterDayEngine.isAfterNightShift(dayBefore: shift(22, 6)))
+        XCTAssertFalse(LighterDayEngine.isAfterNightShift(dayBefore: shift(14, 22)))
+    }
+
+    func test_nightShiftEndingThisMorning_isALateShift() {
+        XCTAssertEqual(LighterDayEngine.reason(yesterday: shift(22, 6), commuteMinutes: 0, asleepMinutes: nil, readiness: lowHRV), .lateShift)
+    }
+
     // MARK: - Session builder length
 
     func test_lighterDay_buildsTheShortestLength() {

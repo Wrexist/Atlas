@@ -191,4 +191,10 @@ final class ReadinessEngineTests: XCTestCase {
         XCTAssertNil(feel.lastEffort)
         XCTAssertNil(feel.effortBefore)
     }
+
+    func test_lowHRV_notesARestingRiseOfFiveBeats() {
+        XCTAssertEqual(assess(hrv: 45, rhr: 60, sleep: 8).restingHeartRateRose, true)
+        XCTAssertEqual(assess(hrv: 45, rhr: 58, sleep: 8).restingHeartRateRose, false)
+        XCTAssertNil(assess(hrv: 45, sleep: 8).restingHeartRateRose)
+    }
 }

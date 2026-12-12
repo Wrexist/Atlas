@@ -26,12 +26,15 @@ enum LighterDayEngine {
     /// night that ended today; zero means Health had no asleep data.
     /// `readiness` is today's assessment from Health; a low one counts
     /// alone, a mild sign only with at least one signal from `feel`.
+    /// `afterNightShift` (see `isAfterNightShift`) takes a low HRV alone
+    /// off that list: the shift itself lowers it.
     static func reason(
         yesterday: WorkSchedule.Shift?,
         commuteMinutes: Int,
         asleepMinutes: Int?,
         feel: ReadinessEngine.Feel = .none,
-        readiness: ReadinessEngine.Assessment = .unknown
+        readiness: ReadinessEngine.Assessment = .unknown,
+        afterNightShift: Bool = false
     ) -> Reason? {
         if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute {
             return .lateShift
@@ -39,12 +42,28 @@ enum LighterDayEngine {
         if let asleep = asleepMinutes, asleep > 0, asleep < shortSleepMinutes {
             return .shortSleep
         }
-        if readiness.level == .low {
+        if readiness.level == .low, !(afterNightShift && isHRVAlone(readiness)) {
             return readiness.reason == .shortSleep ? .shortSleep : .lowRecovery
         }
         if readiness.mildSignal == true, ReadinessEngine.subjectiveSignals(feel) > 0 {
             return feel.isLowEnergy ? .lowEnergy : .lowRecovery
         }
         return nil
+    }
+
+    /// Whether a night shift ended the morning before: the next readings
+    /// still carry it. One that ended this morning needs no check here: it
+    /// gets home past `lateHomeMinute`, so `reason` returns `.lateShift`
+    /// before it reads readiness.
+    static func isAfterNightShift(dayBefore: WorkSchedule.Shift?) -> Bool {
+        dayBefore?.isOvernight ?? false
+    }
+
+    /// A low HRV with no resting heart rate rise of 5 bpm to back it up.
+    /// No resting heart rate reading counts as HRV alone too: nothing
+    /// backs the low HRV up. A short night already made the day lighter
+    /// before this is asked.
+    private static func isHRVAlone(_ readiness: ReadinessEngine.Assessment) -> Bool {
+        readiness.reason == .hrvBelowBaseline && readiness.restingHeartRateRose != true
     }
 }
