@@ -531,6 +531,58 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The rest or walk row after two nights of higher resting heart
+    /// rate and wrist temperature, and the Why sheet its tap opens, in
+    /// light, dark and the largest text size. `--illness-rest-fixture`
+    /// leaves only that row, at noon.
+    func test_captureIllnessRest() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--illness-rest-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rest or take an easy walk'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No rest or walk row on the Now card")
+            reveal(row)
+            capture(named: "illness-rest-row-\(run.name)")
+            row.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The row's tap didn't open the Why sheet")
+            capture(named: "illness-rest-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The "Why?" sheet under a lighter-day row after resting heart rate
+    /// and wrist temperature rose together overnight, in light, dark and the
+    /// largest text size. `--illness-fixture` leaves only that workout, at
+    /// noon.
+    func test_captureIllnessWhy() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--illness-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            capture(named: "illness-row-\(run.name)")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "illness-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// The session builder's first exercise with its saved machine
     /// setting under it, reached from Today's plan, in light, dark and the
     /// largest text size. `--builder-note-fixture` gives the first built

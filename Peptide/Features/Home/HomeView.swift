@@ -1701,6 +1701,9 @@ struct HomeView: View {
             showCheckIn = true
         case .dose(_, let entryID):
             selectedEntry = dataStore.todayEntries.first { $0.id == entryID }
+        case .workout(_, .illnessRest?):
+            // A rest or walk day has no session to build.
+            showWhy(kind)
         case .workout(_, _?):
             // A lighter day opens the session builder, which offers the
             // short length itself.

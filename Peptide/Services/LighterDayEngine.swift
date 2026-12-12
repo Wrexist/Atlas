@@ -11,6 +11,11 @@ import Foundation
 enum LighterDayEngine {
     enum Reason: Equatable, Sendable {
         case lateShift, shortSleep, lowRecovery, lowEnergy
+        /// At least two overnight signals up on the user's baseline
+        /// (`IllnessWatchEngine`), named in `Signal.allCases` order.
+        case illness([IllnessWatchEngine.Signal])
+        /// The same, two nights in a row: a rest or walk day.
+        case illnessRest([IllnessWatchEngine.Signal])
     }
 
     /// Home after this, commute included, was a late shift.
@@ -27,7 +32,9 @@ enum LighterDayEngine {
     /// `readiness` is today's assessment from Health; a low one counts
     /// alone, a mild sign only with at least one signal from `feel`.
     /// `afterNightShift` (see `isAfterNightShift`) takes a low HRV alone
-    /// off that list: the shift itself lowers it.
+    /// off that list: the shift itself lowers it. Signals rising together
+    /// overnight (`readiness.illness`) come straight after a late shift,
+    /// which already moved the night they would be read from.
     static func reason(
         yesterday: WorkSchedule.Shift?,
         commuteMinutes: Int,
@@ -38,6 +45,9 @@ enum LighterDayEngine {
     ) -> Reason? {
         if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute {
             return .lateShift
+        }
+        if let watch = IllnessWatchEngine.watch(readiness.illness, afterNightShift: afterNightShift) {
+            return watch.twoNights ? .illnessRest(watch.signals) : .illness(watch.signals)
         }
         if let asleep = asleepMinutes, asleep > 0, asleep < shortSleepMinutes {
             return .shortSleep

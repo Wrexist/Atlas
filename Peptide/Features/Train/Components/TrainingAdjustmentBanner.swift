@@ -96,6 +96,7 @@ struct TrainingAdjustmentBanner: View {
         case .lateShift: return String(localized: "Your shift ran late yesterday.")
         case .lowEnergy: return String(localized: "Your check-in says low energy today.")
         case .shortSleep: return String(localized: "You slept under \(Int(ReadinessEngine.shortSleepHours)) hours last night.")
+        case .illness, .illnessRest: return String(localized: "Your overnight readings are higher than usual.")
         case .lowRecovery, nil: break
         }
         switch readiness {

@@ -179,4 +179,58 @@ final class LighterDayEngineTests: XCTestCase {
     func test_usualDayWithoutWork_keepsTheSavedLength() {
         XCTAssertNil(WorkFit.today(schedule: nil, lighterDay: nil, options: [30, 45, 60, 75]))
     }
+
+    // MARK: - Illness watch
+
+    private func illnessReadiness(last: Set<IllnessWatchEngine.Signal>, before: Set<IllnessWatchEngine.Signal> = []) -> ReadinessEngine.Assessment {
+        var readiness = ReadinessEngine.Assessment(level: .normal, reason: .typical)
+        readiness.illness = IllnessWatchEngine.Nights(lastNight: last, nightBefore: before)
+        return readiness
+    }
+
+    func test_rhrAndTempUp_lighterDayIllness() {
+        let readiness = illnessReadiness(last: [.wristTemperature, .restingHeartRate])
+
+        XCTAssertEqual(reason(asleep: 8 * 60, readiness: readiness), .illness([.restingHeartRate, .wristTemperature]))
+    }
+
+    func test_onlyRhrUp_noIllness() {
+        XCTAssertNil(reason(asleep: 8 * 60, readiness: illnessReadiness(last: [.restingHeartRate])))
+    }
+
+    func test_twoNights_restOrWalk() {
+        let readiness = illnessReadiness(last: [.restingHeartRate, .respiratoryRate], before: [.restingHeartRate, .wristTemperature])
+
+        XCTAssertEqual(reason(readiness: readiness), .illnessRest([.restingHeartRate, .respiratoryRate]))
+    }
+
+    func test_illnessAfterNightShiftWithoutTemperature_isNotIllness() {
+        let result = LighterDayEngine.reason(
+            yesterday: nil, commuteMinutes: 0, asleepMinutes: 8 * 60,
+            readiness: illnessReadiness(last: [.restingHeartRate, .respiratoryRate]), afterNightShift: true
+        )
+
+        XCTAssertNil(result)
+    }
+
+    func test_illnessAfterNightShiftWithTemperature_isIllness() {
+        let result = LighterDayEngine.reason(
+            yesterday: nil, commuteMinutes: 0, asleepMinutes: 8 * 60,
+            readiness: illnessReadiness(last: [.restingHeartRate, .wristTemperature]), afterNightShift: true
+        )
+
+        XCTAssertEqual(result, .illness([.restingHeartRate, .wristTemperature]))
+    }
+
+    func test_lateShiftAndIllness_staysLateShift() {
+        let readiness = illnessReadiness(last: [.restingHeartRate, .wristTemperature])
+
+        XCTAssertEqual(reason(yesterday: shift(14, 22), commute: 20, readiness: readiness), .lateShift)
+    }
+
+    func test_illnessBeforeShortSleep() {
+        let readiness = illnessReadiness(last: [.restingHeartRate, .wristTemperature])
+
+        XCTAssertEqual(reason(asleep: 4 * 60, readiness: readiness), .illness([.restingHeartRate, .wristTemperature]))
+    }
 }

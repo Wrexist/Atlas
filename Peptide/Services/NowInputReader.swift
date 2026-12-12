@@ -78,6 +78,8 @@ enum NowInputReader {
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
         if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }
+        if DayPlanFixture.isIllnessRequested { return DayPlanFixture.illnessDay }
+        if DayPlanFixture.isIllnessRestRequested { return DayPlanFixture.illnessRestDay }
         if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
         #endif
         return result

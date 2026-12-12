@@ -33,6 +33,9 @@ enum ReadinessEngine {
         /// `nightShiftRestingRiseBpm` or more over baseline. Nil without
         /// resting heart rate data.
         var restingHeartRateRose: Bool?
+        /// Overnight signals up together last night and the night before
+        /// (`IllnessWatchEngine`). Nil when fewer than two rose last night.
+        var illness: IllnessWatchEngine.Nights?
 
         static let unknown = Assessment(level: .normal, reason: .noData)
     }

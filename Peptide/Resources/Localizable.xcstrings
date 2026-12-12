@@ -661,6 +661,16 @@
         }
       }
     },
+    "breathing rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "andningsfrekvens"
+          }
+        }
+      }
+    },
     "Build the session": {
       "localizations": {
         "sv": {
@@ -820,6 +830,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hjärta och kondition"
+          }
+        }
+      }
+    },
+    "Higher overnight readings two nights in a row": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre nattvärden två nätter i rad"
+          }
+        }
+      }
+    },
+    "Higher overnight readings: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre nattvärden: %lld min, lättare"
           }
         }
       }
@@ -986,7 +1016,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lite energi i dag, så det här passet är %lld minuter. Kör lätta vikter."
+            "value": "Lite energi idag, så det här passet är %lld minuter. Kör lätta vikter."
           }
         }
       }
@@ -996,7 +1026,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lite energi i dag: %lld min, lättare"
+            "value": "Lite energi idag: %lld min, lättare"
           }
         }
       }
@@ -1254,12 +1284,42 @@
         }
       }
     },
+    "Rest or take an easy walk": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vila eller ta en lugn promenad"
+          }
+        }
+      }
+    },
+    "Rest or take an easy walk today, as planned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vila eller ta en lugn promenad idag, som planerat."
+          }
+        }
+      }
+    },
     "Rested, %lld sets under this week's target": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Utvilad, %lld set under veckans mål"
+          }
+        }
+      }
+    },
+    "resting heart rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vilopuls"
           }
         }
       }
@@ -8511,12 +8571,42 @@
         }
       }
     },
+    "wrist temperature": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "handledstemperatur"
+          }
+        }
+      }
+    },
     "You picked %@ in last night's close, so the morning starts without a choice to make.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Du valde %@ när du avslutade dagen igår kväll, så morgonen börjar utan något val att göra."
+          }
+        }
+      }
+    },
+    "Your %@ are higher than usual: take it easy today. %lld easy minutes or a day off, whichever feels right.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina värden för %1$@ är högre än vanligt: ta det lugnt idag. %2$lld lugna minuter eller en ledig dag, det som känns bäst."
+          }
+        }
+      }
+    },
+    "Your %@ have been higher than usual two nights in a row: rest or take an easy walk today. Training can wait until they settle.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina värden för %@ har varit högre än vanligt två nätter i rad: vila eller ta en lugn promenad idag. Träningen kan vänta tills de har lagt sig."
           }
         }
       }
@@ -10191,7 +10281,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Långt jobbpass i dag, så det här passet är kortare. Kör lätta vikter."
+            "value": "Långt jobbpass idag, så det här passet är kortare. Kör lätta vikter."
           }
         }
       }
@@ -12951,6 +13041,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ditt normala %@"
+          }
+        }
+      }
+    },
+    "Your overnight readings are higher than usual, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden är högre än vanligt, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Your overnight readings are higher than usual.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden är högre än vanligt."
+          }
+        }
+      }
+    },
+    "Your overnight readings have been higher two nights in a row. Rest or walk today, or keep it to %lld easy minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden har varit högre två nätter i rad. Vila eller promenera idag, eller håll det till %lld lugna minuter."
           }
         }
       }

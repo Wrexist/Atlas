@@ -1236,15 +1236,18 @@ final class WorkoutSessionService {
         async let baseRHR = kit.averageRestingHeartRate(days: 30)
         async let sleepHours = kit.lastNightSleepHours()
         async let vitals = kit.nightlyVitals()
-        return ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
+        let nightly = await vitals
+        var assessment = ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
             recentHRV: await recentHRV,
             baselineHRV: await baseHRV,
             recentRHR: await recentRHR,
             baselineRHR: await baseRHR,
             lastSleepHours: await sleepHours,
             sleepTargetHours: sleepTargetHours,
-            strainSignals: await vitals?.strainSignals ?? []
+            strainSignals: nightly?.strainSignals ?? []
         ))
+        assessment.illness = IllnessWatchEngine.nights(nightly)
+        return assessment
     }
 
     /// Moves sets still at the old suggestion to the new one when the
