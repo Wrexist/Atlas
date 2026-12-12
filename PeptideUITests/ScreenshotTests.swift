@@ -102,6 +102,65 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The barcode amount wheel on a scanned Greek yoghurt: tap the
+    /// amount to open it, scroll it, halves with −/+, then packages and
+    /// grams with the wheel still open, and a hold to open it again.
+    func test_capturePortionWheel() {
+        let variants: [(name: String, appearance: String, args: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["meals": "Måltider", "log": "Logga mat", "scan": "Skanna streckkod",
+              "serving": "Portion", "package": "Förpackning", "grams": "Gram"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["meals": "Meals", "log": "Log food", "scan": "Scan barcode",
+              "serving": "Serving", "package": "Package", "grams": "Grams"]),
+        ]
+        for variant in variants {
+            let label = { (key: String) in variant.labels[key] ?? key }
+            launch(appearance: variant.appearance, extraArguments: ["--barcode-food-fixture"] + variant.args)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let mealsTab = app.tabBars.buttons[label("meals")]
+            XCTAssertTrue(mealsTab.waitForExistence(timeout: 10))
+            mealsTab.tap()
+            let logFood = app.buttons[label("log")].firstMatch
+            XCTAssertTrue(logFood.waitForExistence(timeout: 10))
+            logFood.tap()
+            let scanBarcode = app.buttons[label("scan")].firstMatch
+            XCTAssertTrue(scanBarcode.waitForExistence(timeout: 5))
+            scanBarcode.tap()
+            XCTAssertTrue(app.staticTexts["Grekisk yoghurt 10 %"].waitForExistence(timeout: 10))
+
+            app.buttons[label("serving")].firstMatch.tap()
+            let amount = app.descendants(matching: .any)["portion-amount"].firstMatch
+            XCTAssertTrue(amount.waitForExistence(timeout: 5))
+            capture(named: "wheel-\(variant.name)-01-closed")
+            amount.tap()
+            let wheel = app.descendants(matching: .any)["portion-wheel"].firstMatch
+            XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-02-open")
+            wheel.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "wheel-\(variant.name)-03-scrolled")
+            app.buttons[label("package")].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-04-package")
+            app.buttons["portion-more"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "wheel-\(variant.name)-05-package-half")
+            app.buttons[label("grams")].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-06-grams")
+            amount.tap()
+            XCTAssertTrue(wheel.waitForNonExistence(timeout: 5))
+            capture(named: "wheel-\(variant.name)-07-grams-closed")
+            amount.press(forDuration: 0.6)
+            XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "wheel-\(variant.name)-08-hold")
+        }
+    }
+
     func test_captureTableScan() {
         captureTableScan(appearance: "dark")
     }

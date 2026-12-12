@@ -171,4 +171,10 @@ final class BarcodeScanHistoryTests: XCTestCase {
         let restored = BarcodeScanHistory.PortionRecord(original).toPortion()
         XCTAssertEqual(restored, original)
     }
+
+    func test_portionRecord_roundTrips_packageCount() {
+        let original: ScannedProduct.Portion = .packages(2.5)
+        let restored = BarcodeScanHistory.PortionRecord(original).toPortion()
+        XCTAssertEqual(restored, original)
+    }
 }

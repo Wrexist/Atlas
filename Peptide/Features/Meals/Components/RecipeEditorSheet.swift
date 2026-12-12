@@ -281,6 +281,8 @@ struct RecipeEditorSheet: View {
             return s == 1 ? String(localized: "1 serving")
                 : String(localized: "\(s.formatted(.number.precision(.fractionLength(0...1)))) servings")
         case .wholePackage:    return String(localized: "Whole package")
+        case .packages(let n):
+            return String(localized: "\(n.formatted(.number.precision(.fractionLength(0...2)))) packages")
         }
     }
 
@@ -493,6 +495,8 @@ struct RecipeComponentEditorSheet: View {
             }
         case .wholePackage:
             Text("Whole package")
+        case .packages(let n):
+            Text("\(n.formatted(.number.precision(.fractionLength(0...2)))) packages")
         }
     }
 

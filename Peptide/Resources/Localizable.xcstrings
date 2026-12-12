@@ -65158,6 +65158,96 @@
           }
         }
       }
+    },
+    "%@ whole package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hela förpackningen"
+          }
+        }
+      }
+    },
+    "%@ packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ förpackningar"
+          }
+        }
+      }
+    },
+    "servings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "portioner"
+          }
+        }
+      }
+    },
+    "packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förpackningar"
+          }
+        }
+      }
+    },
+    "Packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förpackningar"
+          }
+        }
+      }
+    },
+    "Half more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En halv till"
+          }
+        }
+      }
+    },
+    "Half less": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En halv mindre"
+          }
+        }
+      }
+    },
+    "Hides the wheel": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Döljer hjulet"
+          }
+        }
+      }
+    },
+    "Opens a wheel to scroll the amount": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar ett hjul för att rulla fram mängden"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
