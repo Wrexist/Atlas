@@ -167,13 +167,13 @@ struct ActivityRing: View {
     private func lap(to end: Double) -> some View {
         GeometryReader { proxy in
             let radius = (min(proxy.size.width, proxy.size.height) - lineWidth) / 2
-            let angle = Angle(degrees: end * 360 - 90)
+            let angle = CGFloat(Angle(degrees: end * 360 - 90).radians)
             let tip = CGPoint(
-                x: proxy.size.width / 2 + radius * cos(angle.radians),
-                y: proxy.size.height / 2 + radius * sin(angle.radians)
+                x: proxy.size.width / 2 + radius * cos(angle),
+                y: proxy.size.height / 2 + radius * sin(angle)
             )
             // Direction of travel at the tip, clockwise.
-            let ahead = CGSize(width: -sin(angle.radians), height: cos(angle.radians))
+            let ahead = CGSize(width: -sin(angle), height: cos(angle))
             ZStack {
                 Circle()
                     .fill(tint)
