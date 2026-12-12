@@ -22,7 +22,7 @@ enum NowInputReader {
         // The rotation reads the whole history: only on a training day.
         let routine = checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil
         let lighter = lighterDay(dataStore: dataStore, now: now)
-        return NowInputEngine.input(NowInputEngine.Sources(
+        let result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
             proteinTargetG: profile.nutritionTargets?.proteinG,
@@ -65,6 +65,10 @@ enum NowInputReader {
             ),
             fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current)
         ))
+        #if DEBUG
+        if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
+        #endif
+        return result
     }
 
     /// What was logged in the last eight days, the span recovery and the

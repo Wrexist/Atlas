@@ -410,6 +410,33 @@ final class ScreenshotTests: XCTestCase {
         captureAllTabs(prefix: "xxxl")
     }
 
+    /// Today's plan on the Now card, then its Why sheet, in light, dark
+    /// and the largest text size. `--day-plan-fixture` makes today a
+    /// training day with no routine to start, so the card plans the day.
+    func test_captureDayPlan() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-plan-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            // The row combines its texts into one label: "Next, Train chest, At 17:00".
+            let row = app.buttons
+                .matching(NSPredicate(format: "label CONTAINS 'Train ' OR label CONTAINS 'Easy cardio'"))
+                .firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card; the workout row leaves it at 22:00")
+            reveal(row)
+            capture(named: "dayplan-today-\(run.name)")
+            row.tap()
+            XCTAssertTrue(app.buttons["Build the session"].firstMatch.waitForExistence(timeout: 5))
+            capture(named: "dayplan-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// A fresh install's first screen. The saved-page key is pinned to 0
     /// so a page left over from another run cannot resume onboarding
     /// mid-flow.
