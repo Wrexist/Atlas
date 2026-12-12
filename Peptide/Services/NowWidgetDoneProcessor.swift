@@ -48,6 +48,9 @@ enum NowWidgetDoneProcessor {
             }
             return true
         case .prepBox:
+            // Logged in Atlas or from a reminder since the widget offered
+            // it: a second meal would also use up a box.
+            if store.mealEntries(for: press.pressedAt).contains(where: { $0.category == category }) { return true }
             guard let entry = NotificationDelegate.eatPrepBox(as: category, dataStore: store) else {
                 await NotificationDelegate.reportNoBox()
                 return false
