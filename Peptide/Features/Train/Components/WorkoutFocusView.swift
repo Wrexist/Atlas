@@ -20,6 +20,9 @@ struct WorkoutFocusView: View {
     /// Set by a swap: until the new lift's first set is logged (or the user
     /// moves on), the swap pill offers to take it back.
     @State private var undoOffer: UndoOffer?
+    /// Set by the kit toggle, so the next tap goes back to the exact lift
+    /// it came from (an EZ curl returns to the EZ curl, not the barbell).
+    @State private var kitReturn: KitReturn?
     /// The screen's height without the keyboard, so raising the decimal
     /// pad never resizes the artwork under the user's finger.
     @State private var availableHeight: CGFloat = 0
@@ -213,15 +216,89 @@ struct WorkoutFocusView: View {
         let at = Date()
     }
 
+    private struct KitReturn {
+        let entryID: UUID
+        let fromID: String
+        let toID: String
+    }
+
     /// The pills don't shrink, so at accessibility sizes they stack: side
-    /// by side they run past the screen edge.
+    /// by side they run past the screen edge. A narrow phone keeps Swap
+    /// and How to side by side and puts the kit switch under them.
+    @ViewBuilder
     private func exerciseActions(_ entry: WorkoutExerciseEntry) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: Spacing.sm))
-        return layout {
-            swapControl(entry)
-            howToButton
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                swapControl(entry)
+                howToButton
+                kitToggle(entry)
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.sm) {
+                    swapControl(entry)
+                    howToButton
+                    kitToggle(entry)
+                }
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    HStack(spacing: Spacing.sm) {
+                        swapControl(entry)
+                        howToButton
+                    }
+                    kitToggle(entry)
+                }
+            }
+        }
+    }
+
+    // MARK: - Bar or dumbbells
+
+    /// The twin on the other kit: the lift the toggle came from, else the
+    /// listed pair. None while that twin still has sets of its own to do
+    /// further down the workout, so one lift never shows up twice.
+    private func kitTarget(for entry: WorkoutExerciseEntry) -> Exercise? {
+        let returning = kitReturn.flatMap { $0.entryID == entry.id && $0.toID == entry.exerciseID ? $0.fromID : nil }
+        guard let id = returning ?? ExerciseKitVariantEngine.counterpart(of: entry.exerciseID),
+              let target = library.lookup(id: id) else { return nil }
+        let plannedElsewhere = session.exercises.contains { other in
+            other.id != entry.id && other.exerciseID == id && other.sets.contains { !$0.completed && !$0.isWarmup }
+        }
+        return plannedElsewhere ? nil : target
+    }
+
+    @ViewBuilder
+    private func kitToggle(_ entry: WorkoutExerciseEntry) -> some View {
+        if let exercise, let target = kitTarget(for: entry),
+           entry.sets.contains(where: { !$0.completed && !$0.isWarmup }) {
+            let isOnDumbbells = exercise.equipmentKind == .dumbbell
+            let bar = isOnDumbbells ? target.equipmentKind : exercise.equipmentKind
+            let dumbbells = isOnDumbbells ? exercise.equipmentKind : target.equipmentKind
+            if bar.bar != nil, dumbbells == .dumbbell {
+                ExerciseKitToggle(bar: bar, isOnDumbbells: isOnDumbbells) {
+                    switchKit(entry, to: target)
+                }
+            }
+        }
+    }
+
+    /// Straight back, before a set of the new lift is logged, restores the
+    /// workout exactly as it was; after that it's an ordinary swap, so the
+    /// logged sets stay with the kit they were done on.
+    private func switchKit(_ entry: WorkoutExerciseEntry, to target: Exercise) {
+        let isGoingBack = kitReturn.map {
+            $0.entryID == entry.id && $0.toID == entry.exerciseID && $0.fromID == target.id
+        } ?? false
+        AppAnimation.with(AppAnimation.springSnappy) {
+            undoOffer = nil
+            if isGoingBack, service.canUndoSwap {
+                service.undoSwap()
+                kitReturn = nil
+            } else {
+                service.swapExercise(entryID: entry.id, to: target)
+                kitReturn = service.activeSession?.selectedExercise.map {
+                    KitReturn(entryID: $0.id, fromID: entry.exerciseID, toID: target.id)
+                }
+            }
         }
     }
 
@@ -306,6 +383,7 @@ struct WorkoutFocusView: View {
         Haptics.impact(.medium)
         let replacedName = library.displayName(for: entry.exerciseID)
         AppAnimation.with(AppAnimation.springSnappy) {
+            kitReturn = nil
             service.swapExercise(entryID: entry.id, to: exercise)
             undoOffer = service.activeSession?.selectedExercise.map {
                 UndoOffer(entryID: $0.id, replacedID: entry.exerciseID, replacedName: replacedName)
