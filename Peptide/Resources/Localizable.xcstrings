@@ -1025,6 +1025,16 @@
         }
       }
     },
+    "Switches this exercise between the bar and dumbbells": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Växlar övningen mellan stång och hantlar"
+          }
+        }
+      }
+    },
     "That habit isn't in Atlas anymore.": {
       "comment": "When the habit picked for a control or Shortcut was deleted",
       "localizations": {

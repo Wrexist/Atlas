@@ -513,6 +513,66 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The bar | dumbbells switch on the workout card: bench press on the
+    /// bar, one tap to dumbbell bench, one tap back.
+    func test_captureKitToggle() {
+        let runs: [(name: String, appearance: String, extra: [String], words: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], [
+                "Train": "Träning", "Empty workout": "Tomt pass", "Add exercise": "Lägg till övning",
+                "Add (1)": "Lägg till (1)", "Add set": "Lägg till set",
+                "search": "Bänkpress med skivstång", "bench": "Bänkpress med skivstång (medelbrett grepp)",
+            ]),
+            ("en-light", "light", [], [
+                "Train": "Train", "Empty workout": "Empty workout", "Add exercise": "Add exercise",
+                "Add (1)": "Add (1)", "Add set": "Add set",
+                "search": "Barbell Bench Press", "bench": "Barbell Bench Press - Medium Grip",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons[run.words["Train"]!]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let start = app.buttons[run.words["Empty workout"]!]
+            reveal(start)
+            start.tap()
+            let add = app.buttons[run.words["Add exercise"]!].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText(run.words["search"]!)
+            let exercise = app.staticTexts[run.words["bench"]!].firstMatch
+            XCTAssertTrue(exercise.waitForExistence(timeout: 10))
+            exercise.tap()
+            let commit = app.buttons[run.words["Add (1)"]!]
+            XCTAssertTrue(commit.waitForExistence(timeout: 5))
+            commit.tap()
+            let addSet = app.buttons[run.words["Add set"]!]
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            for _ in 0..<2 { reveal(addSet); addSet.tap() }
+            replaceField("workout-weight-1", with: "60")
+            replaceField("workout-reps-1", with: "8")
+            let toggle = app.buttons["workout-kit-toggle"]
+            reveal(toggle)
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "kit-\(run.name)-01-bar")
+            toggle.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "kit-\(run.name)-02-dumbbells")
+            toggle.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "kit-\(run.name)-03-back")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
     /// The set picker on a plate-loaded bar: wheels, a plate step up from
     /// 60 kg, and the keyboard fallback.
     func test_captureSetPicker() {
