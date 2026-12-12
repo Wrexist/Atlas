@@ -64,6 +64,9 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// with the weekly target. Nil until switched (reads as on), so older
     /// profiles decode unchanged.
     var weeklySetTargetsEnabled: Bool?
+    /// Whether Today's Now card plans an empty training day (the muscle to
+    /// train, or easy cardio). Nil until switched (reads as on).
+    var dayPlanEnabled: Bool?
 
     init(
         daysPerWeek: Int = 3,
@@ -90,6 +93,8 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     var stepGoal: Int { StepGoalEngine.goal(stored: dailyStepGoal) }
 
     var showsWeeklySetTargets: Bool { weeklySetTargetsEnabled ?? true }
+
+    var plansDay: Bool { dayPlanEnabled ?? true }
 
     /// Plates available in `unit`, in that unit.
     func plates(for unit: MeasurementUnit) -> [Double] {

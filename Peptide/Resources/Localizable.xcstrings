@@ -112,6 +112,16 @@
         }
       }
     },
+    "%@ has recovered since you last trained it, and it's %lld hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ har återhämtat sig sedan du tränade det sist och ligger %2$lld tunga set under veckans mål. Fler set i veckan ger mer tillväxt, med mindre vinst efter ungefär 10 till 20. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
     "%@ is already done today.": {
       "comment": "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.",
       "localizations": {
@@ -129,6 +139,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ är redan loggad i dag."
+          }
+        }
+      }
+    },
+    "%@ is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är din mest utvilade stora muskel, och veckans set är redan gjorda. Ett pass för den nu håller volymen jämn över veckan. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
           }
         }
       }
@@ -405,6 +425,16 @@
         }
       }
     },
+    "A routine you plan yourself always comes first. Turn this off in Settings → Training.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En rutin du själv planerar går alltid först. Stäng av det här under Inställningar → Träning."
+          }
+        }
+      }
+    },
     "Add food": {
       "localizations": {
         "sv": {
@@ -491,6 +521,16 @@
         }
       }
     },
+    "Build the session": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygg passet"
+          }
+        }
+      }
+    },
     "Checked off %@.": {
       "comment": "Siri reply after marking supplements taken. The value lists the supplements.",
       "localizations": {
@@ -563,12 +603,32 @@
         }
       }
     },
+    "Easy cardio, %lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn kondition, %lld min"
+          }
+        }
+      }
+    },
     "Energy is low, so keep today's session short and easy.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Energin är låg, så håll dagens pass kort och lätt."
+          }
+        }
+      }
+    },
+    "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla stora muskler behöver fortfarande vila efter dina senaste pass. Lugn kondition, där du fortfarande kan prata, bygger kondition utan att bromsa deras återhämtning. Cykel eller promenad är skonsammast för benen."
           }
         }
       }
@@ -852,6 +912,16 @@
         }
       }
     },
+    "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milanović m.fl. 2015, kondition. Lundberg m.fl. 2022, kondition och muskeltillväxt."
+          }
+        }
+      }
+    },
     "More %@": {
       "localizations": {
         "sv": {
@@ -894,12 +964,32 @@
         }
       }
     },
+    "On a training day with no routine, suggest the muscle to train or easy cardio": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Föreslår muskel att träna eller lugn kondition en träningsdag utan rutin"
+          }
+        }
+      }
+    },
     "Opens the exact amount": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Öppnar exakt mängd"
+          }
+        }
+      }
+    },
+    "Pelland et al. 2024, weekly volume. Refalo et al. 2023, reps before failure.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelland m.fl. 2024, veckovolym. Refalo m.fl. 2023, reps före failure."
           }
         }
       }
@@ -960,6 +1050,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilodag idag. En promenad håller den hög."
+          }
+        }
+      }
+    },
+    "Rested, %lld sets under this week's target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utvilad, %lld set under veckans mål"
           }
         }
       }
@@ -1042,6 +1142,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det finns ingen vanlig %@ än. Logga den i Atlas några gånger först."
+          }
+        }
+      }
+    },
+    "Today's plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens plan"
+          }
+        }
+      }
+    },
+    "Train %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träna %@"
           }
         }
       }
@@ -8121,6 +8241,16 @@
         }
       }
     },
+    "Your big muscles are still recovering": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stora musklerna återhämtar sig fortfarande"
+          }
+        }
+      }
+    },
     "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
       "localizations": {
         "sv": {
@@ -12501,6 +12631,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Antalet minimidagar minskar aldrig. En gång i månaden täcks en missad dag automatiskt för dina sviter."
+          }
+        }
+      }
+    },
+    "Your most rested big muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din mest utvilade stora muskel"
           }
         }
       }

@@ -11,7 +11,7 @@ import Foundation
 enum SessionBuilderEngine {
 
     /// A trainable muscle as the user thinks of it; groups the map's heads.
-    enum Target: String, CaseIterable, Sendable {
+    enum Target: String, CaseIterable, Codable, Sendable {
         case chest, back, shoulders, rearDelts, biceps, triceps
         case quads, hamstrings, glutes, calves, abs
         case traps, lowerBack, forearms, adductors, obliques
@@ -232,15 +232,19 @@ enum SessionBuilderEngine {
     }
 
     /// "Pick for me": the most recovered muscle furthest from its weekly
-    /// target. Nil only when every muscle should rest.
-    static func smartFocus(states: [Target: State], experience: Exercise.Level) -> Target? {
+    /// target, out of `candidates`. Nil only when every one should rest.
+    static func smartFocus(
+        states: [Target: State],
+        experience: Exercise.Level,
+        among candidates: [Target] = Target.allCases
+    ) -> Target? {
         let target = MuscleVolumeTargets.weeklySets(for: experience).lowerBound
         func score(_ candidate: Target) -> Double {
             guard let state = states[candidate] else { return 1 }
             let gap = MuscleVolumeTargets.remainingSets(done: state.weeklySets, experience: experience) / target
             return 0.5 * state.recovery.fraction + 0.5 * gap
         }
-        return Target.allCases
+        return candidates
             .filter { states[$0]?.recovery.status != .rest }
             .max { score($0) < score($1) }
     }
