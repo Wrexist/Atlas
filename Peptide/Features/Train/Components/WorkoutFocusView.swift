@@ -343,6 +343,8 @@ struct WorkoutFocusView: View {
                     exerciseActions(entry)
                 }
             }
+            ExerciseNoteField(note: entry.note ?? "") { service.updateNote($0, inExerciseEntryID: entry.id) }
+                .id(entry.id)
             if let letter = session.supersetLetter(for: entry.id) {
                 Label(supersetCaption(letter: letter, entryID: entry.id), systemImage: "link")
                     .font(AppFont.caption2.weight(.semibold))

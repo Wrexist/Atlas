@@ -217,7 +217,13 @@ final class WorkoutSessionService {
             RoutineSeedEngine.sessionExercises(for: routine) { exerciseID in
                 lastCompletedSet(forExerciseID: exerciseID)
             }
-            .map { entry in progressed(entry, routine: routine, adjustment: proposedAdjustment) }
+            .map { entry in
+                var entry = entry
+                // The routine's own note for the slot wins: it is what the
+                // user wrote into the plan. Otherwise the last workout's note.
+                entry.note = entry.note ?? previousNote(forExerciseID: entry.exerciseID)
+                return progressed(entry, routine: routine, adjustment: proposedAdjustment)
+            }
         } ?? []
 
         let session = WorkoutSession(
@@ -486,7 +492,8 @@ final class WorkoutSessionService {
                 weightKg: seed?.weightKg ?? 0,
                 reps: seed?.reps ?? 8,
                 measurement: seed?.measurement
-            )]
+            )],
+            note: previousNote(forExerciseID: exercise.id)
         ), routine: nil, adjustment: activeAdjustment)
         session.exercises.append(entry)
         session.adjustment = appliedAdjustment(activeAdjustment, to: session.exercises, routine: activeRoutine)
@@ -538,6 +545,7 @@ final class WorkoutSessionService {
                 SetEntry(id: pending[offset].id, index: offset + 1, weightKg: seed?.weightKg ?? fallbackKg,
                          reps: target ?? seed?.reps ?? pending[offset].reps, measurement: seed?.measurement)
             },
+            note: previousNote(forExerciseID: exercise.id),
             restSeconds: old.restSeconds,
             // The logged sets were done in the superset and the rest of
             // its rounds go on with the new lift, so both stay in it.
@@ -666,6 +674,23 @@ final class WorkoutSessionService {
             entry.sets[i].index = i + 1
         }
     }
+
+    /// Saves the exercise's note (a seat height, a backrest, a grip). Empty
+    /// clears it. Finished workouts carry it into the next session of the
+    /// same exercise; see `previousNote`.
+    func updateNote(_ note: String, inExerciseEntryID entryID: UUID) {
+        guard var session = activeSession,
+              let idx = session.exercises.firstIndex(where: { $0.id == entryID })
+        else { return }
+        let trimmed = String(note.prefix(Self.exerciseNoteLimit)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let stored = trimmed.isEmpty ? nil : trimmed
+        guard session.exercises[idx].note != stored else { return }
+        session.exercises[idx].note = stored
+        persist(session)
+    }
+
+    /// The exercise note's cap, matching the model's documented ~280.
+    static let exerciseNoteLimit = 280
 
     /// The set as the session holds it now. Row bindings read through
     /// this rather than a render-time copy: a weight committed on focus
@@ -841,12 +866,26 @@ final class WorkoutSessionService {
         return sets
     }
 
+    /// The newest note written on an exercise in a finished workout: a
+    /// seat height, a backrest or a grip, so it is there again next time without
+    /// retyping. Filled in the same pass as `previousSessionSets`.
+    func previousNote(forExerciseID id: String) -> String? {
+        _ = previousSetsByExercise()
+        return previousNoteCache?[id]
+    }
+
     private func previousSetsByExercise() -> [String: [SetEntry]] {
         if let cached = previousSetCache { return cached }
         var byExercise: [String: [SetEntry]] = [:]
         var baseline: [String: [SetEntry]] = [:]
+        var notes: [String: String] = [:]
         // Newest first, so each exercise keeps its most recent session.
         for session in SwiftDataRepository.shared.loadWorkoutSessions() where session.finishedAt != nil {
+            for entry in session.exercises where notes[entry.exerciseID] == nil {
+                if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+                    notes[entry.exerciseID] = note
+                }
+            }
             for exerciseID in Set(session.exercises.map(\.exerciseID)) {
                 let completed = Self.completedSets(of: exerciseID, in: session)
                 guard !completed.isEmpty else { continue }
@@ -856,6 +895,7 @@ final class WorkoutSessionService {
         }
         previousSetCache = byExercise
         baselineSetCache = baseline
+        previousNoteCache = notes
         return byExercise
     }
 
@@ -1287,11 +1327,15 @@ final class WorkoutSessionService {
     /// `[exerciseID: sets progression builds on]`, filled with
     /// `previousSetCache`; see `progressionBaselineSets`.
     @ObservationIgnored private var baselineSetCache: [String: [SetEntry]]?
+    /// `[exerciseID: newest note]`, filled with `previousSetCache`; see
+    /// `previousNote`.
+    @ObservationIgnored private var previousNoteCache: [String: String]?
 
     /// Called whenever stored history changes under an active workout.
     func invalidatePreviousSetCache() {
         previousSetCache = nil
         baselineSetCache = nil
+        previousNoteCache = nil
     }
 
     private func persist(_ value: WorkoutSession) {

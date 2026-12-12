@@ -573,6 +573,32 @@ final class WorkoutSessionServiceTests: XCTestCase {
         _ = service.finishWorkout()
     }
 
+    func test_exerciseNote_comesBackInTheNextWorkout() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.updateNote("Seat height 4, backrest 2", inExerciseEntryID: entryID)
+        var set = try XCTUnwrap(service.activeSession?.exercises.first?.sets.first)
+        set.completed = true
+        service.updateSet(set, inExerciseEntryID: entryID)
+        _ = service.finishWorkout()
+
+        _ = service.startWorkout()
+        service.addExercise(bench())
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.note, "Seat height 4, backrest 2")
+    }
+
+    func test_exerciseNote_blankClearsIt() throws {
+        _ = service.startWorkout()
+        service.addExercise(bench())
+        let entryID = try XCTUnwrap(service.activeSession?.exercises.first?.id)
+        service.updateNote("Wide grip", inExerciseEntryID: entryID)
+        service.updateNote("   ", inExerciseEntryID: entryID)
+
+        XCTAssertNil(service.activeSession?.exercises.first?.note)
+    }
+
     func test_previousSessionSets_ignoreTheActiveSessionsOwnEdits() {
         logBenchWorkout(weightKg: 80, reps: 5)
 

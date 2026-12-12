@@ -1124,6 +1124,16 @@
         }
       }
     },
+    "Setting, e.g. seat height 4": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inställning, t.ex. sitshöjd 4"
+          }
+        }
+      }
+    },
     "Short night, so this one is %lld minutes. Keep the loads easy.": {
       "localizations": {
         "sv": {
