@@ -3,8 +3,9 @@ import SwiftUI
 import WidgetKit
 
 /// Control Center, Lock Screen and Action button controls — one per
-/// `QuickAction`. Water logs in place without opening Atlas; the rest
-/// open the app straight into the scanner, a workout or weight entry.
+/// `QuickAction`, plus the usual meal, supplements and a habit. Water,
+/// meal, supplements and habit log in place without opening Atlas; the
+/// rest open the app straight into the scanner, a workout or weight entry.
 struct LogWaterControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.peptidesai.app.control.logWater") {
@@ -40,6 +41,49 @@ struct LogUsualMealControl: ControlWidget {
         }
         .displayName("Log my usual meal")
         .description("Logs the breakfast, lunch or dinner you usually have now, without opening Atlas.")
+    }
+}
+
+/// Checks off the supplements due now in the day plan: the moment the
+/// press falls in, never an earlier one left open.
+struct SupplementsTakenControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.peptidesai.app.control.supplementsTaken") {
+            ControlWidgetButton(action: MarkSupplementsTakenControlIntent()) {
+                Label {
+                    Text("Supplements taken")
+                } icon: {
+                    Image(systemName: "pills.fill")
+                }
+                .controlWidgetActionHint("Check off your supplements")
+            }
+        }
+        .displayName("Supplements taken")
+        .description("Checks off the supplements due now, without opening Atlas.")
+    }
+}
+
+/// Marks the habit picked when the control is added done for today, as
+/// its reminder's Done does.
+struct HabitDoneControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        AppIntentControlConfiguration(kind: HabitControlCatalog.controlKind, intent: SelectHabitControlIntent.self) { configuration in
+            ControlWidgetButton(action: MarkHabitDoneControlIntent(habit: configuration.habit)) {
+                Label {
+                    if let habit = configuration.habit {
+                        Text(habit.name)
+                    } else {
+                        Text("Habit done")
+                    }
+                } icon: {
+                    Image(systemName: configuration.habit?.symbol ?? "checkmark.circle.fill")
+                }
+                .controlWidgetActionHint("Mark the habit done")
+            }
+        }
+        .displayName("Habit done")
+        .description("Marks a habit you pick done for today, without opening Atlas.")
+        .promptsForUserConfiguration()
     }
 }
 

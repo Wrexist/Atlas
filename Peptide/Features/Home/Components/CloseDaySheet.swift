@@ -20,6 +20,9 @@ struct CloseDaySheet: View {
     /// Tonight's bedtime when no close was made yet: a full night before
     /// tomorrow's shift, else the last one picked.
     let defaultBedtime: Int
+    /// Set when a short week moved `defaultBedtime` earlier, for the line
+    /// that says why.
+    let catchUp: SleepDebtBedtimeEngine.Adjustment?
     /// Tomorrow's work, which the workout, box and bedtime plan around.
     let tomorrowShift: WorkSchedule.Shift?
     /// Tomorrow in clock order: leaving, meals, the workout, home.
@@ -68,6 +71,9 @@ struct CloseDaySheet: View {
                 }
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     section("Bed tonight") { bedtimeChips }
+                    if let catchUp, bedtime == catchUp.bedtime {
+                        catchUpLine(catchUp)
+                    }
                     Toggle(isOn: $remindsAtBedtime) {
                         Text("Remind me 30 min before")
                             .font(AppFont.subheadline)
@@ -241,6 +247,14 @@ struct CloseDaySheet: View {
                 bedtime = minute
             }
         }
+    }
+
+    private func catchUpLine(_ catchUp: SleepDebtBedtimeEngine.Adjustment) -> some View {
+        Text("\(catchUp.minutesEarlier) min earlier: you're \(Int((catchUp.debt / 3600).rounded())) h short on sleep this past week", comment: "Close-the-day line under the bedtime chips when a short week moved the suggestion earlier, e.g. 30 min earlier: you're 3 h short on sleep this past week")
+            .font(AppFont.footnote)
+            .foregroundStyle(AppColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("close-day-sleep-debt")
     }
 
     /// The last close's answers when there is one, else tomorrow's

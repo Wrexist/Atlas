@@ -423,6 +423,36 @@
         }
       }
     },
+    "Check off your supplements": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bocka av dina tillskott"
+          }
+        }
+      }
+    },
+    "Checks off the supplements due now, without opening Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockar av tillskotten som är på tur nu, utan att öppna Atlas."
+          }
+        }
+      }
+    },
+    "Choose a habit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en vana"
+          }
+        }
+      }
+    },
     "Complete set": {
       "localizations": {
         "sv": {
@@ -653,6 +683,27 @@
         }
       }
     },
+    "Habit": {
+      "comment": "App Intents — type name for one habit entity",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vana"
+          }
+        }
+      }
+    },
+    "Habit done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vana klar"
+          }
+        }
+      }
+    },
     "High": {
       "localizations": {
         "sv": {
@@ -849,6 +900,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låg"
+          }
+        }
+      }
+    },
+    "Mark habit done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera vana klar"
+          }
+        }
+      }
+    },
+    "Mark the habit done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera vanan klar"
+          }
+        }
+      }
+    },
+    "Marks a habit you pick done for today, without opening Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerar en vana du väljer som klar för i dag, utan att öppna Atlas."
           }
         }
       }
@@ -1259,6 +1340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Startar ett pass i Atlas."
+          }
+        }
+      }
+    },
+    "Supplements taken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillskott tagna"
           }
         }
       }

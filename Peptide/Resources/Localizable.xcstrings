@@ -91,12 +91,34 @@
         }
       }
     },
+    "%@ done for today.": {
+      "comment": "After marking a habit done from a control or Shortcut. The value is the habit's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ klar för i dag."
+          }
+        }
+      }
+    },
     "%@ e1RM": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ e1RM"
+          }
+        }
+      }
+    },
+    "%@ is already done today.": {
+      "comment": "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är redan klar i dag."
           }
         }
       }
@@ -332,6 +354,17 @@
         }
       }
     },
+    "%@: %lld of %lld today.": {
+      "comment": "After adding one to a counted habit from a control or Shortcut: habit name, today's count, the goal.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld av %3$lld i dag."
+          }
+        }
+      }
+    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
@@ -448,12 +481,43 @@
         }
       }
     },
+    "Checked off %@.": {
+      "comment": "Siri reply after marking supplements taken. The value lists the supplements.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockade av %@."
+          }
+        }
+      }
+    },
+    "Checks off the supplements due now in your day plan. Earlier ones left open and ones already taken stay as they are.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockar av tillskotten som är på tur nu i din dagsplan. Tidigare som lämnats öppna och redan tagna lämnas som de är."
+          }
+        }
+      }
+    },
     "Choose a food. You can change the amount afterwards.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Välj ett livsmedel. Du kan ändra mängden efteråt."
+          }
+        }
+      }
+    },
+    "Choose a habit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en vana"
           }
         }
       }
@@ -504,6 +568,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bra dag att vila. Drick vatten och prioritera sömn."
+          }
+        }
+      }
+    },
+    "Habit": {
+      "comment": "App Intents — type name for one habit entity",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vana"
           }
         }
       }
@@ -684,6 +759,36 @@
         }
       }
     },
+    "Mark habit done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera vana klar"
+          }
+        }
+      }
+    },
+    "Mark supplements taken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera tillskott tagna"
+          }
+        }
+      }
+    },
+    "Marks a habit done for today, or adds one to a counted habit. A habit already done stays done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerar en vana som klar för i dag, eller lägger till en på en vana du räknar. En vana som redan är klar förblir klar."
+          }
+        }
+      }
+    },
     "Max reminders per day": {
       "localizations": {
         "sv": {
@@ -720,6 +825,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ny tid att se över"
+          }
+        }
+      }
+    },
+    "No supplements are due right now.": {
+      "comment": "Shown when the Supplements taken control found nothing due",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga tillskott är på tur just nu."
           }
         }
       }
@@ -840,6 +956,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lär sig fortfarande"
+          }
+        }
+      }
+    },
+    "Supplements taken": {
+      "comment": "Notification title after the Supplements taken control checked supplements off",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillskott tagna"
+          }
+        }
+      }
+    },
+    "That habit isn't in Atlas anymore.": {
+      "comment": "When the habit picked for a control or Shortcut was deleted",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den vanan finns inte längre i Atlas."
           }
         }
       }
@@ -12349,6 +12487,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din sömn, dina måltider och pass från de senaste fyra veckorna"
+          }
+        }
+      }
+    },
+    "Your supplements for now are already checked off.": {
+      "comment": "Shown when the Supplements taken control found the current moment's supplements already taken",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina tillskott för nu är redan avbockade."
           }
         }
       }
@@ -64850,6 +64999,68 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coachen ser dina mål och din plan, ditt genomsnittliga intag och proteindagar från de senaste 7 dagarna, din vikttrend och beräknade underhållsnivå, och vad som finns i ditt kylskåp, inte dina enskilda måltider."
+          }
+        }
+      }
+    },
+    "Same as last week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as last week"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma som förra veckan"
+          }
+        }
+      }
+    },
+    "Last week's dishes planned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last week's dishes planned"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckans rätter planerade"
+          }
+        }
+      }
+    },
+    "%lld min earlier: you're %lld h short on sleep this past week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min tidigare: du har sovit %lld h för lite senaste veckan"
+          }
+        }
+      }
+    },
+    "After a short week, closing the day suggests up to 30 min earlier": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en vecka med för lite sömn föreslår dagsavslutet upp till 30 min tidigare"
+          }
+        }
+      }
+    },
+    "Catch up on short nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta igen korta nätter"
           }
         }
       }

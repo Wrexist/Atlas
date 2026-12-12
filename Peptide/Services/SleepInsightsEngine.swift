@@ -61,7 +61,6 @@ enum SleepInsightsEngine {
         let asleep = recent.map(\.asleep)
         let awake = recent.reduce(0) { $0 + $1.awake }
         let totalAsleep = asleep.reduce(0, +)
-        let target = targetHours * 3600
 
         // Bedtimes straddle midnight, so they are averaged as minutes
         // after noon; wake times rarely do, so midnight is their pivot.
@@ -77,11 +76,18 @@ enum SleepInsightsEngine {
             averageWake: mean(wakes),
             bedtimeSpread: standardDeviation(bedtimes),
             wakeSpread: standardDeviation(wakes),
-            sleepDebt: asleep.suffix(debtWindow).reduce(0) { $0 + max(0, target - $1) },
+            sleepDebt: sleepDebt(asleep: Array(asleep.suffix(debtWindow)), targetHours: targetHours),
             latestScore: recent.last.map { SleepScoreEngine.score($0, targetHours: targetHours) } ?? 0,
             regularity: SleepRegularityEngine.index(nights: recent, calendar: calendar),
             targetHours: targetHours
         )
+    }
+
+    /// The shortfall of each night's sleep against `targetHours`, summed;
+    /// a long night doesn't cancel a short one.
+    static func sleepDebt(asleep: [TimeInterval], targetHours: Double) -> TimeInterval {
+        let target = targetHours * 3600
+        return asleep.reduce(0) { $0 + max(0, target - $1) }
     }
 
     /// The wall-clock time `minutesAfterMidnight` names on `day`. Set by

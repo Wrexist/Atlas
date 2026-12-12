@@ -142,6 +142,12 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingUsualMealStore.applyInProcess = {
                 _ = await QuickActionRouter.drainPendingUsualMeal(into: IntentDataStore.resolve())?.value
             }
+            PendingSupplementsTakenStore.applyInProcess = {
+                _ = await RoutineQuickLog.drainPendingSupplements(into: IntentDataStore.resolve())?.value
+            }
+            PendingHabitDoneStore.applyInProcess = {
+                _ = await RoutineQuickLog.drainPendingHabits(into: IntentDataStore.resolve())?.value
+            }
             registerDoseWindowCloseTask()
             registerDayRolloverTask()
             workoutActionToken = WorkoutActivityActionProcessor.startObserving()
@@ -153,6 +159,8 @@ final class AtlasAppDelegate: NSObject, UIApplicationDelegate {
             PendingDoseLogProcessor.drain(into: store)
             QuickActionRouter.drainPendingWater(into: store)
             QuickActionRouter.drainPendingUsualMeal(into: store)
+            RoutineQuickLog.drainPendingSupplements(into: store)
+            RoutineQuickLog.drainPendingHabits(into: store)
             store.reconcileDoseLiveActivities()
             // Health delivers new active energy in the background only to
             // an observer registered during launch.

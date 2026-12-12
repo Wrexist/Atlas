@@ -46,6 +46,9 @@ struct HomeView: View {
     /// derived models; `checkInSleep` is the Health part, fetched apart.
     @State private var weeklyCheckIn: WeeklyCheckIn?
     @State private var checkInSleep: [(date: Date, value: Double)] = []
+    /// The last week's nights from Health, so closing the day can move
+    /// bedtime earlier after a short week without waiting on a read.
+    @State private var recentNights: [SleepScoreEngine.Night] = []
     /// Drives the cycle-completion sheet (Plan A). Set when a user's
     /// active protocol has passed its cycle end and they haven't
     /// already dismissed past the threshold. Cleared via the four
@@ -330,6 +333,17 @@ struct HomeView: View {
         refreshWeeklyCheckIn()
     }
 
+    private func refreshRecentNights() async {
+        guard dataStore.profile.healthConnected else {
+            recentNights = []
+            return
+        }
+        // One night more than the window, so the oldest night the debt
+        // counts is read whole rather than cut at the fetch's start.
+        let segments = await HealthKitService.shared.sleepSegments(nights: SleepInsightsEngine.debtWindow + 1)
+        recentNights = SleepScoreEngine.nights(from: segments, calendar: .current)
+    }
+
     /// Rebuilds everything that depends on the clock rather than the store —
     /// the derived models (day rollover, the time-of-day next meal and
     /// coaching copy) and the HealthKit-backed rings, which can move without
@@ -340,6 +354,7 @@ struct HomeView: View {
         Task { await refreshHealthRange() }
         Task { await refreshSteps() }
         Task { await refreshCheckInSleep() }
+        Task { await refreshRecentNights() }
     }
 
     /// Nil without a Health connection, or when Health has no step data
@@ -867,6 +882,7 @@ struct HomeView: View {
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
                 Task { await refreshCheckInSleep() }
+                Task { await refreshRecentNights() }
             }
             .onChange(of: notificationService.lastReport.droppedProtocolIDs) { _, _ in
                 notificationBannerDismissed = false
@@ -1578,23 +1594,41 @@ struct HomeView: View {
         // The bedtime the user set, else what they usually do before this
         // kind of day, else the last pick: a full night before work only
         // ever moves it earlier.
-        let usualBedtime = sleepWork.flatMap { work in
+        let plannedBedtime = sleepWork.flatMap { work in
             work.bedtimeMinutes
                 ?? work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
-        } ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+        }
+        let usualBedtime = plannedBedtime ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+        let bedtime = WorkScheduleEngine.bedtime(
+            before: sleepWork == nil ? nil : tomorrowShift,
+            commute: work?.commuteMinutes ?? 0,
+            latest: usualBedtime,
+            sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
+            morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
+        ) ?? usualBedtime
+        // A short week moves it earlier too, but only from a bedtime the
+        // user set or Atlas learned: one built on last night's pick would
+        // ratchet earlier every evening.
+        let catchUp = SleepDebtBedtimeEngine.isEnabled && plannedBedtime != nil
+            ? SleepDebtBedtimeEngine.adjusted(
+                bedtime: bedtime,
+                debt: SleepDebtBedtimeEngine.debt(
+                    nights: recentNights,
+                    targetHours: RecoveryScoreEngine.sleepTargetHours(work),
+                    now: now,
+                    calendar: calendar
+                ),
+                tonight: WorkScheduleEngine.blocks(on: calendar.startOfDay(for: now), schedule: work, calendar: calendar)
+            )
+            : nil
         return CloseDaySheet(
             closedOn: now,
             routines: routines,
             tomorrowIsTrainingDay: trainingTomorrow,
             boxes: freshBoxes(on: calendar.date(byAdding: .hour, value: 12, to: tomorrow) ?? tomorrow),
             initial: EveningClose.closed(on: now),
-            defaultBedtime: WorkScheduleEngine.bedtime(
-                before: sleepWork == nil ? nil : tomorrowShift,
-                commute: work?.commuteMinutes ?? 0,
-                latest: usualBedtime,
-                sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
-                morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
-            ) ?? usualBedtime,
+            defaultBedtime: catchUp?.bedtime ?? bedtime,
+            catchUp: catchUp,
             tomorrowShift: tomorrowShift,
             tomorrowPlan: TomorrowPlanEngine.items(
                 reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),

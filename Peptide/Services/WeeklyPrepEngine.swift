@@ -91,6 +91,37 @@ enum WeeklyPrepEngine {
         return plans.filter { $0.weekStart >= earliest }
     }
 
+    /// Last week's dishes at last week's servings, to plan again in one
+    /// tap: "last week" is the ISO week before the one holding `now`.
+    /// Dishes no longer in `recipes` are left out. Nil when there is
+    /// nothing to offer: this week is already prepped (or shows last
+    /// weekend's prep), its shopping or prep has started, last week had
+    /// no plan or none of its dishes are left, or this week already holds
+    /// the same dishes. Sits beside the
+    /// suggestion, which keeps steering away from repeats.
+    static func lastWeekDishes(
+        for now: Date,
+        in plans: [PrepWeek],
+        recipes: [String: LibraryRecipe],
+        calendar: Calendar
+    ) -> [PrepDish]? {
+        let current = plan(for: now, in: plans, calendar: calendar)
+        let start = weekStart(for: now, calendar: calendar)
+        guard current.preppedAt == nil, current.bought.isEmpty, current.doneTasks.isEmpty,
+              let previousStart = isoCalendar(calendar).date(byAdding: .day, value: -7, to: start),
+              let previous = savedPlan(startingAt: previousStart, in: plans, calendar: calendar)
+        else { return nil }
+        let dishes = previous.dishes
+            .filter { recipes[$0.recipeID] != nil }
+            .prefix(dishesPerWeek)
+            .map { dish -> PrepDish in
+                let servings = min(servingRange.upperBound, max(servingRange.lowerBound, dish.servings))
+                return PrepDish(recipeID: dish.recipeID, servings: servings)
+            }
+        guard !dishes.isEmpty, Set(dishes) != Set(current.dishes) else { return nil }
+        return dishes
+    }
+
     // MARK: - Suggestion
 
     /// Where a dish's protein comes from, so a week doesn't get two

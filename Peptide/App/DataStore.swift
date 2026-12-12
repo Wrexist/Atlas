@@ -3766,6 +3766,7 @@ final class DataStore {
         // close, the reminder times and the fridge too, so it can move
         // while this payload stays the same.
         NowWidgetPublisher.shared.refresh(from: self)
+        RoutineQuickLog.publishHabits(activeHabits)
         let data = WidgetSnapshotBuilder.build(
             today: todayEntries,
             hasActiveProtocol: !activeProtocols.isEmpty,
