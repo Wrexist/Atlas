@@ -417,6 +417,63 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// What the "Supplements taken" control did, quietly: the control
+    /// itself shows nothing after a press.
+    static func reportSupplementsTaken(_ result: RoutineQuickLog.SupplementsResult) async {
+        switch result {
+        case .taken(let names):
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "Supplements taken", comment: "Notification title after the Supplements taken control checked supplements off"),
+                body: names.formatted(.list(type: .and)),
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        case .alreadyTaken:
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "Your supplements for now are already checked off.", comment: "Shown when the Supplements taken control found the current moment's supplements already taken"),
+                body: "",
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        case .nothingDue:
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "No supplements are due right now.", comment: "Shown when the Supplements taken control found nothing due"),
+                body: "",
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        }
+    }
+
+    /// What a "Habit done" control press did.
+    static func reportHabitDone(_ result: RoutineQuickLog.HabitResult) async {
+        await postNotice(
+            id: "habit-done",
+            title: String(localized: habitDoneMessage(result)),
+            body: "",
+            deeplink: "peptidex://habits",
+            sound: nil
+        )
+    }
+
+    /// One sentence for a "Habit done" outcome, shared by the control's
+    /// notice and the Shortcuts action's reply.
+    static func habitDoneMessage(_ result: RoutineQuickLog.HabitResult) -> LocalizedStringResource {
+        switch result {
+        case .done(let name):
+            LocalizedStringResource("\(name) done for today.", comment: "After marking a habit done from a control or Shortcut. The value is the habit's name.")
+        case .counted(let name, let value, let target):
+            LocalizedStringResource("\(name): \(value) of \(target) today.", comment: "After adding one to a counted habit from a control or Shortcut: habit name, today's count, the goal.")
+        case .alreadyDone(let name):
+            LocalizedStringResource("\(name) is already done today.", comment: "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.")
+        case .missing:
+            LocalizedStringResource("That habit isn't in Atlas anymore.", comment: "When the habit picked for a control or Shortcut was deleted")
+        }
+    }
+
     /// An immediate local notice reporting the outcome of an action taken
     /// from a notification, which otherwise completes without a trace.
     private static func postNotice(

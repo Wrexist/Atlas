@@ -26,6 +26,8 @@ struct ControlsBundle: WidgetBundle {
         ScanMealControl()
         LogWaterControl()
         LogUsualMealControl()
+        SupplementsTakenControl()
+        HabitDoneControl()
         StartWorkoutControl()
         LogWeightControl()
     }
