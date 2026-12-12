@@ -91,6 +91,19 @@ enum CardioWorkoutEngine {
         return distance.formatted(style)
     }
 
+    /// A planned distance, which is rounded already: "8 km", "5.5 km",
+    /// never "8.00 km".
+    static func plannedDistanceLabel(km: Double, unit: MeasurementUnit, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard let distance = distance(meters: km * 1000, unit: unit) else { return nil }
+        let style = Measurement<UnitLength>.FormatStyle(
+            width: .abbreviated,
+            locale: locale,
+            usage: .asProvided,
+            numberFormatStyle: FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(0...1))
+        )
+        return distance.formatted(style)
+    }
+
     /// "1h 5m", rounded to the minute — the recap's format, so Health and
     /// Atlas rows side by side in history read alike.
     static func durationLabel(_ seconds: TimeInterval) -> String {

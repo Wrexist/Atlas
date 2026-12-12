@@ -101,16 +101,27 @@ enum NowInputReader {
         let readiness = (preferences?.adaptsToRecovery ?? true) ? WorkoutSessionService.shared.readiness.level : nil
         let experienceRaw = UserDefaults.standard.string(forKey: "experienceLevel")
         let day = Calendar.current.startOfDay(for: now)
+        let unit = dataStore.profile.bodyMetrics.unit
+        let runsKey = dataStore.recentRuns.map { (workouts: [ImportedCardioWorkout]) -> String in
+            let runs = RunPlanEngine.runs(from: workouts, now: now)
+            return "\(runs.count):" + (runs.first.map { String($0.date.timeIntervalSinceReferenceDate) } ?? "-")
+        }
         let basis = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
             recentWorkFingerprint(history, now: now),
             readiness.map { "\($0)" } ?? "off",
             experienceRaw ?? "-",
+            unit.rawValue,
         ].joined(separator: "|")
-        if let cached = DayPlanCache.load(), cached.day == day, cached.basis == basis {
+        // Health's runs land a moment after launch: until then today's
+        // plan holds rather than flicking to plain cardio and back, and a
+        // first plan of the day waits for them.
+        let cached = DayPlanCache.load()
+        if let cached, cached.day == day, cached.basis == basis, runsKey == nil || cached.runs == runsKey {
             return cached.plan
         }
+        if runsKey == nil, dataStore.profile.healthConnected, cached?.day != day { return nil }
         let states = SessionBuilderEngine.states(
             recovery: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, now: now),
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library, now: now)
@@ -118,9 +129,11 @@ enum NowInputReader {
         let plan = DayPlanEngine.plan(
             states: states,
             experience: ProgramRequest.experience(fromRaw: experienceRaw),
-            hasHistory: !history.isEmpty
+            hasHistory: !history.isEmpty,
+            easyRun: dataStore.recentRuns.flatMap { RunPlanEngine.suggestion(from: $0, now: now) },
+            unit: unit
         )
-        DayPlanCache(day: day, basis: basis, plan: plan).save()
+        DayPlanCache(day: day, basis: basis, runs: runsKey, plan: plan).save()
         return plan
     }
 
@@ -248,9 +261,12 @@ enum NowInputReader {
 private struct DayPlanCache: Codable {
     let day: Date
     /// What the plan was worked out from: a finished, edited or deleted
-    /// workout, a new readiness read or another experience level plans
-    /// again.
+    /// workout, a new readiness read, another experience level or unit
+    /// plans again.
     let basis: String
+    /// The runs read from Health, by count and newest start: a new run
+    /// plans again. Nil when worked out before Health's runs were read.
+    let runs: String?
     let plan: DayPlanEngine.Plan?
 
     private static let key = "atlas.dayPlan.today"

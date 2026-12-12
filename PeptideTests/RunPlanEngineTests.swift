@@ -1,0 +1,217 @@
+import XCTest
+@testable import Peptide
+
+/// The easy run sized from recent Health runs: the median distance, the
+/// median pace plus 30 s/km, and only runs that say something.
+final class RunPlanEngineTests: XCTestCase {
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// 2026-12-12 08:00 UTC.
+    private var now: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 8))!
+    }
+
+    private func run(
+        daysAgo: Int,
+        km: Double,
+        paceSecondsPerKm: Double,
+        activity: CardioActivity = .running,
+        hoursAgo: Int = 0
+    ) -> ImportedCardioWorkout {
+        let start = calendar.date(byAdding: .day, value: -daysAgo, to: now)!.addingTimeInterval(TimeInterval(-hoursAgo * 3600))
+        let seconds = km * paceSecondsPerKm
+        return ImportedCardioWorkout(
+            id: UUID(),
+            activity: activity,
+            start: start,
+            end: start.addingTimeInterval(seconds),
+            duration: seconds,
+            distanceMeters: km * 1000,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Apple Watch"
+        )
+    }
+
+    private func suggestion(_ workouts: [ImportedCardioWorkout]) -> RunPlanEngine.Suggestion? {
+        RunPlanEngine.suggestion(from: workouts, now: now, calendar: calendar)
+    }
+
+    func test_fewerThanThreeRuns_suggestsNothing() {
+        XCTAssertNil(suggestion([run(daysAgo: 1, km: 8, paceSecondsPerKm: 330), run(daysAgo: 3, km: 6, paceSecondsPerKm: 330)]))
+    }
+
+    func test_threeRuns_takesTheMedianDistance() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 5, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 10, paceSecondsPerKm: 330),
+            run(daysAgo: 5, km: 7, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 7)
+    }
+
+    func test_evenCount_averagesTheTwoMiddleRuns() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 5, paceSecondsPerKm: 300),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 310),
+            run(daysAgo: 3, km: 8, paceSecondsPerKm: 320),
+            run(daysAgo: 4, km: 11, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 7)
+        XCTAssertEqual(plan?.paceSecondsPerKm, 315 + 30)
+    }
+
+    func test_distance_roundsToTheNearestHalfKilometre() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 6.7, paceSecondsPerKm: 330),
+            run(daysAgo: 2, km: 6.8, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6.9, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 7)
+
+        let lower = suggestion([
+            run(daysAgo: 1, km: 6.2, paceSecondsPerKm: 330),
+            run(daysAgo: 2, km: 6.6, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6.7, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(lower?.km, 6.5)
+    }
+
+    func test_shortUsualRuns_areRaisedToThreeKilometres() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 1.5, paceSecondsPerKm: 330),
+            run(daysAgo: 2, km: 2, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 2.2, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 3)
+    }
+
+    func test_longUsualRuns_areCappedAtTwelveKilometres() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 18, paceSecondsPerKm: 330),
+            run(daysAgo: 2, km: 21, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 16, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 12)
+    }
+
+    func test_easyPace_isTheMedianPlusThirtySeconds() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 8, paceSecondsPerKm: 290),
+            run(daysAgo: 2, km: 8, paceSecondsPerKm: 300),
+            run(daysAgo: 3, km: 8, paceSecondsPerKm: 360),
+        ])
+        XCTAssertEqual(plan?.paceSecondsPerKm, 330)
+    }
+
+    func test_runEarlierToday_suggestsNothing() {
+        let plan = suggestion([
+            run(daysAgo: 0, km: 6, paceSecondsPerKm: 330, hoursAgo: 2),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan, "Today already has its run")
+    }
+
+    func test_runLateYesterday_stillSuggests() {
+        let plan = suggestion([
+            run(daysAgo: 0, km: 6, paceSecondsPerKm: 330, hoursAgo: 9),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 6)
+    }
+
+    func test_implausiblePace_isIgnored() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 6, paceSecondsPerKm: 120),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 1000),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan, "A car ride and a walk aren't runs to size from")
+    }
+
+    func test_zeroDurationRun_isIgnored() {
+        let start = calendar.date(byAdding: .day, value: -1, to: now)!
+        let instant = ImportedCardioWorkout(
+            id: UUID(),
+            activity: .running,
+            start: start,
+            end: start,
+            duration: 0,
+            distanceMeters: 6000,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Apple Watch"
+        )
+        let plan = suggestion([
+            instant,
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan)
+    }
+
+    func test_runDatedInTheFuture_isIgnored() {
+        let plan = suggestion([
+            run(daysAgo: -2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan)
+    }
+
+    func test_runsUnderOneKilometre_areIgnored() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 0.6, paceSecondsPerKm: 240),
+            run(daysAgo: 2, km: 0.8, paceSecondsPerKm: 240),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan, "Two real runs are too few")
+    }
+
+    func test_runsOlderThanSixWeeks_areIgnored() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 10, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 43, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan)
+    }
+
+    func test_otherActivities_areIgnored() {
+        let plan = suggestion([
+            run(daysAgo: 1, km: 20, paceSecondsPerKm: 120, activity: .cycling),
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 330),
+        ])
+        XCTAssertNil(plan)
+    }
+
+    func test_recent_isTheLastThreeRunsNewestFirst() {
+        let plan = suggestion([
+            run(daysAgo: 9, km: 9, paceSecondsPerKm: 330),
+            run(daysAgo: 1, km: 5, paceSecondsPerKm: 300),
+            run(daysAgo: 6, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 3, km: 6, paceSecondsPerKm: 320),
+        ])
+        XCTAssertEqual(plan?.recent.map(\.km), [5, 6, 8])
+        XCTAssertEqual(plan?.recent.first?.paceSecondsPerKm, 300)
+    }
+
+    func test_paceLabel_readsMinutesAndSeconds() {
+        XCTAssertEqual(RunPlanEngine.paceLabel(secondsPerKm: 330, unit: .metric), "5:30")
+        XCTAssertEqual(RunPlanEngine.paceLabel(secondsPerKm: 305, unit: .metric), "5:05")
+    }
+
+    func test_paceLabel_imperial_readsPerMile() {
+        // 330 s/km × 1.609344 = 531 s = 8:51 /mi.
+        XCTAssertEqual(RunPlanEngine.paceLabel(secondsPerKm: 330, unit: .imperial), "8:51")
+    }
+}

@@ -59,6 +59,24 @@ final class DayPlanEngineTests: XCTestCase {
         XCTAssertEqual(plan, .easyCardio(minutes: DayPlanEngine.easyCardioMinutes))
     }
 
+    func test_plan_everyBigMuscleResting_withRunsToRead_suggestsTheEasyRun() {
+        let resting = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.3)) })
+        let run = RunPlanEngine.Suggestion(km: 7, paceSecondsPerKm: 360, recent: [])
+        let plan = DayPlanEngine.plan(states: states(resting), experience: .intermediate, hasHistory: true, easyRun: run, unit: .imperial)
+        XCTAssertEqual(plan, .easyRun(km: 7, paceSecondsPerKm: 360, unit: .imperial))
+    }
+
+    func test_plan_recoveredMuscle_beatsTheEasyRun() {
+        let run = RunPlanEngine.Suggestion(km: 7, paceSecondsPerKm: 360, recent: [])
+        let plan = DayPlanEngine.plan(
+            states: states([.quads: state(fraction: 1, weeklySets: 4)]),
+            experience: .beginner,
+            hasHistory: true,
+            easyRun: run
+        )
+        XCTAssertEqual(plan, .lift(.quads, setsLeft: 6))
+    }
+
     func test_plan_weeklyTargetMet_picksTheMostRestedWithNoSetsLeft() {
         var partlyRecovered = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.8, weeklySets: 12)) })
         partlyRecovered[.glutes] = state(fraction: 1, weeklySets: 14)

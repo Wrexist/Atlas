@@ -948,7 +948,7 @@ struct HomeView: View {
             // The builder opens once this sheet is gone: Train presenting
             // its sheet while this one still dismisses would be dropped.
             .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
-                DayPlanSheet(plan: item.plan) { target in
+                DayPlanSheet(plan: item.plan, runs: item.runs) { target in
                     dayPlanBuildFocus = target
                 }
             }
@@ -1698,7 +1698,12 @@ struct HomeView: View {
             appState.pendingSessionBuilder = true
             appState.selectedTab = .train
         case .dayPlan(let plan):
-            dayPlanSheet = DayPlanItem(plan: plan)
+            // The runs are read once, here, so the sheet lists the ones
+            // the card was sized from even if Health updates under it.
+            dayPlanSheet = DayPlanItem(
+                plan: plan,
+                runs: RunPlanEngine.suggestion(from: dataStore.recentRuns ?? [], now: .now)?.recent ?? []
+            )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
             // "Plan today's workout", or a routine since deleted or
@@ -2382,4 +2387,6 @@ private struct CloseDayPrompt: Identifiable {
 private struct DayPlanItem: Identifiable {
     let id = UUID()
     let plan: DayPlanEngine.Plan
+    /// The runs an easy run was sized from, newest first.
+    let runs: [RunPlanEngine.Run]
 }

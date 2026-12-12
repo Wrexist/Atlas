@@ -13,6 +13,10 @@ enum DayPlanEngine {
         /// 0 once it's met.
         case lift(SessionBuilderEngine.Target, setsLeft: Int)
         case easyCardio(minutes: Int)
+        /// Easy cardio for a runner: their usual distance at a slower,
+        /// conversational pace, from `RunPlanEngine`. `unit` is the
+        /// user's distance unit, for the title.
+        case easyRun(km: Double, paceSecondsPerKm: Int, unit: MeasurementUnit)
     }
 
     typealias Target = SessionBuilderEngine.Target
@@ -27,14 +31,18 @@ enum DayPlanEngine {
 
     /// Nil with no training history: there's nothing to tell recovery
     /// or the weekly gap from yet, and "Plan today's workout" stays.
+    /// With an easy run to suggest, the cardio day is that run.
     static func plan(
         states: [Target: SessionBuilderEngine.State],
         experience: Exercise.Level,
-        hasHistory: Bool
+        hasHistory: Bool,
+        easyRun: RunPlanEngine.Suggestion? = nil,
+        unit: MeasurementUnit = .metric
     ) -> Plan? {
         guard hasHistory else { return nil }
         guard let focus = SessionBuilderEngine.smartFocus(states: states, experience: experience, among: leadTargets) else {
-            return .easyCardio(minutes: easyCardioMinutes)
+            guard let run = easyRun else { return .easyCardio(minutes: easyCardioMinutes) }
+            return .easyRun(km: run.km, paceSecondsPerKm: run.paceSecondsPerKm, unit: unit)
         }
         let done = states[focus]?.weeklySets ?? 0
         let left = MuscleVolumeTargets.remainingSets(done: done, experience: experience)

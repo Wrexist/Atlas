@@ -61,6 +61,17 @@ final class DataStore {
         didSet { revision &+= 1 }
     }
 
+    /// Runs from Apple Health over `RunPlanEngine`'s window, with the
+    /// types the user picked laid over them, so Today's plan can size an
+    /// easy run. In memory only: Health stays the only copy. Nil until the
+    /// first read; empty without Health.
+    private(set) var recentRuns: [ImportedCardioWorkout]? {
+        didSet { revision &+= 1 }
+    }
+    /// One read at a time: an older read finishing last would put back
+    /// runs a newer one had already replaced.
+    @ObservationIgnored private var recentRunsTask: Task<Void, Never>?
+
     /// Whether `day` has a gym workout that lives only in Health.
     func trainedInHealth(on day: Date, calendar: Calendar = .current) -> Bool {
         healthTrainedDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
@@ -4074,6 +4085,8 @@ final class DataStore {
         // Outside the throttle: one small read, and a Watch workout saved a
         // minute after the last open should quiet the reminder now.
         Task { await refreshHealthTraining(now: now) }
+        recentRunsTask?.cancel()
+        recentRunsTask = Task { await refreshRecentRuns() }
         if let last = lastHealthRefresh,
            now.timeIntervalSince(last) < Self.healthRefreshInterval,
            Calendar.current.isDate(last, inSameDayAs: now) { return }
@@ -4101,6 +4114,24 @@ final class DataStore {
         healthTrainedDay = day
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)
         await DailyReminderScheduler.reconcile(dataStore: self)
+    }
+
+    /// Outside the throttle too: a run saved a minute ago should plan
+    /// today's easy run now.
+    private func refreshRecentRuns() async {
+        let runs: [ImportedCardioWorkout]
+        if profile.healthConnected {
+            let workouts = await HealthKitService.shared.externalWorkouts(days: RunPlanEngine.windowDays)
+            // Health may have been turned off, or a newer read started,
+            // while this one waited.
+            guard !Task.isCancelled, profile.healthConnected else { return }
+            runs = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: workouts).filter { $0.activity == .running }
+        } else {
+            runs = []
+        }
+        guard runs != recentRuns else { return }
+        recentRuns = runs
+        NowWidgetPublisher.shared.setNeedsRefresh(from: self)
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's

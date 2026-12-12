@@ -187,6 +187,8 @@ extension NowActionEngine.Kind {
             String(localized: "Train \(target.displayName.localizedLowercase)", comment: "Today Now card — today's plan names the muscle to train. The value is a muscle, e.g. chest.")
         case .dayPlan(.easyCardio(let minutes)):
             String(localized: "Easy cardio, \(minutes) min", comment: "Today Now card — today's plan is easy, conversational cardio. The value is minutes.")
+        case .dayPlan(.easyRun(let km, _, let unit)):
+            String(localized: "Easy run, \(CardioWorkoutEngine.plannedDistanceLabel(km: km, unit: unit) ?? "")", comment: "Today Now card — today's plan is an easy run. The value is a distance, e.g. 8 km.")
         case .protein(let grams, _):
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
         case .water:
@@ -232,6 +234,10 @@ extension NowActionEngine.Kind {
             String(localized: "Your most rested big muscle", comment: "Today Now card — why today's plan picked this muscle, once its weekly sets are met")
         case .dayPlan(.easyCardio):
             String(localized: "Your big muscles are still recovering", comment: "Today Now card — why today's plan is easy cardio")
+        case .dayPlan(.easyRun(_, let pace, .imperial)):
+            String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .imperial)) per mile, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per mile, e.g. 8:50.")
+        case .dayPlan(.easyRun(_, let pace, .metric)):
+            String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .metric)) per km, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per kilometre, e.g. 5:30.")
         case .closeDay:
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
         case .bedtime:
@@ -263,6 +269,7 @@ extension NowActionEngine.Kind {
         case .workout:                  "dumbbell.fill"
         case .dayPlan(.lift):           "dumbbell.fill"
         case .dayPlan(.easyCardio):     "figure.outdoor.cycle"
+        case .dayPlan(.easyRun):        "figure.run"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"
