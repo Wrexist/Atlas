@@ -29,7 +29,8 @@ struct MealsRecipeShelf: View {
         let favorites = self.favorites
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HomeSectionHeader(
-                title: favorites.isEmpty ? "Picked for now" : "Your favorites"
+                title: favorites.isEmpty ? "Picked for now" : "Your favorites",
+                marked: true
             ) {
                 NavigationLink {
                     RecipeLibraryView()

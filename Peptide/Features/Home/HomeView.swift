@@ -1171,7 +1171,7 @@ struct HomeView: View {
     private var dosesSection: some View {
         if showsDoseSection, let plan = derived.plan, isViewingToday || plan.hasAny {
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: isViewingToday ? "Today's doses" : "Doses") {
+                HomeSectionHeader(title: isViewingToday ? "Today's doses" : "Doses", marked: true) {
                     Button {
                         Haptics.impact(.light)
                         appState.pendingProtocolList = true
@@ -1251,7 +1251,7 @@ struct HomeView: View {
             // Headed like every other Today section, so the grid reads as
             // its own group rather than a stray card.
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: "Overview")
+                HomeSectionHeader(title: "Overview", marked: true)
                 overviewCard(overview, proxy: proxy)
             }
             .scrollReveal()
@@ -1289,7 +1289,7 @@ struct HomeView: View {
     private var momentumSection: some View {
         if GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) {
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: "Your goal")
+                HomeSectionHeader(title: "Your goal", marked: true)
 
                 Button {
                     Haptics.impact(.light)

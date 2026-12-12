@@ -17,7 +17,8 @@ struct NightlyVitalsSection: View {
                 title: "Last night",
                 subtitle: summary.isLastNight
                     ? "Apple Watch vitals against your normal"
-                    : "The night before, against your normal"
+                    : "The night before, against your normal",
+                marked: true
             )
             GlassCard {
                 VStack(alignment: .leading, spacing: Spacing.lg) {

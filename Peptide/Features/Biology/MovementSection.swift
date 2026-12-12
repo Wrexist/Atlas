@@ -22,7 +22,7 @@ struct MovementSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HomeSectionHeader(title: "Movement", subtitle: "Apple Watch, last 7 days")
+            HomeSectionHeader(title: "Movement", subtitle: "Apple Watch, last 7 days", marked: true)
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 rings
                     .frame(minWidth: 0, maxWidth: .infinity)

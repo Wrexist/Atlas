@@ -45,7 +45,7 @@ enum WidgetPalette {
     static let over = dynamic(light: 0x9A6B00, dark: 0xFFB800)
 
     /// `AppColor.macroProtein`, `.macroCarbs`, `.macroFat`.
-    static let protein = dynamic(light: 0x955B07, dark: WatchPalette.protein)
+    static let protein = dynamic(light: 0x9A5E08, dark: WatchPalette.protein)
     static let carbs = dynamic(light: 0x6D4FC2, dark: 0xA78BFA)
     static let fat = dynamic(light: 0x9E4055, dark: 0xE8899F)
 
