@@ -44,7 +44,7 @@ struct StatTile: View {
     var surface: Surface = .inset
     var layout: Layout = .stacked
     /// Grows to the height its row offers, so tiles side by side in a
-    /// `Grid` end on one line.
+    /// row (an HStack fixed to its ideal height) end on one line.
     var fillsHeight = false
     var accessibilityLabel: String?
     var action: (() -> Void)?

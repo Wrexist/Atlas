@@ -189,23 +189,26 @@ struct SleepInsightsSection: View {
             Array(specs[$0..<min($0 + columnCount, specs.count)])
         }
         return VStack(spacing: Spacing.sm) {
-            // A Grid, not a LazyVGrid, so both tiles on a row share its
-            // height and the pair never ends on a ragged edge.
-            Grid(horizontalSpacing: Spacing.sm, verticalSpacing: Spacing.sm) {
-                ForEach(rows.indices, id: \.self) { row in
-                    GridRow {
-                        ForEach(rows[row]) { spec in
-                            StatTile(
-                                label: spec.label,
-                                value: spec.value,
-                                icon: spec.icon,
-                                tint: AppColor.accentPrimary,
-                                footnote: spec.footnote,
-                                fillsHeight: true
-                            )
-                        }
+            // Each row is a fixed-height HStack, so both tiles on it
+            // stretch to the taller one and the pair never ends on a
+            // ragged edge (a LazyVGrid sizes every cell alone).
+            ForEach(rows.indices, id: \.self) { row in
+                HStack(alignment: .top, spacing: Spacing.sm) {
+                    ForEach(rows[row]) { spec in
+                        StatTile(
+                            label: spec.label,
+                            value: spec.value,
+                            icon: spec.icon,
+                            tint: AppColor.accentPrimary,
+                            footnote: spec.footnote,
+                            fillsHeight: true
+                        )
+                    }
+                    if rows[row].count < columnCount {
+                        Color.clear.frame(maxWidth: .infinity)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
             // Full width under the pair, so two columns never leave one
             // tile hanging alone on its row.
