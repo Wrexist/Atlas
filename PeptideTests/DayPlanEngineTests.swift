@@ -102,7 +102,7 @@ final class DayPlanEngineTests: XCTestCase {
         XCTAssertEqual(plan, .lift(.quads, setsLeft: 6, inCut: true))
     }
 
-    func test_plan_inCut_recoveringMuscleBeatsTheEasyRun() {
+    func test_plan_inCut_stillPicksTheLiftOverTheEasyRun() {
         let recovering = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.3)) })
             .merging([.back: state(fraction: 0.75, weeklySets: 12)]) { _, new in new }
         let run = RunPlanEngine.Suggestion(km: 7, paceSecondsPerKm: 360, recent: [])

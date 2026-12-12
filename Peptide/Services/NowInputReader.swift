@@ -73,8 +73,8 @@ enum NowInputReader {
         return result
     }
 
-    /// A run or ride in Health today: the day's training is done, so the
-    /// plan doesn't offer cardio again on top of it.
+    /// A run or ride in Health today, so the plan doesn't offer cardio
+    /// again on top of it.
     private static func ranOrRodeToday(dataStore: DataStore, now: Date) -> Bool {
         (dataStore.recentRunsAndRides ?? []).contains { Calendar.current.isDate($0.start, inSameDayAs: now) }
     }
@@ -127,10 +127,10 @@ enum NowInputReader {
             isDeload ? "deload" : "-",
             inCut ? "cut" : "-",
         ].joined(separator: "|")
-        // Health's runs land a moment after launch: until then today's
-        // plan holds rather than flicking to plain cardio and back, and a
-        // first plan of the day waits for them. An easy run's figures
-        // aren't cached, so it waits for them too.
+        // Health's runs land a moment after launch: until then a cached
+        // lift or cardio plan holds rather than flicking, and a first plan
+        // of the day waits for them. An easy run's distance and pace stay
+        // out of UserDefaults, so a cached easy run waits for them too.
         let cached = DayPlanCache.load()
         if let cached, cached.day == day, cached.basis == basis, runsKey == nil || cached.runs == runsKey {
             guard cached.isEasyRun else { return cached.plan }

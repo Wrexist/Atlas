@@ -35,8 +35,8 @@ enum DayPlanEngine {
     /// Nil in a deload week too: the session builder already makes that
     /// week's workouts light, and a plan chasing the weekly sets would
     /// pull the other way. With an easy run to suggest, the cardio day is
-    /// that run. In a cut a rested muscle still leads over cardio, as
-    /// strength work is what keeps muscle in a deficit.
+    /// that run. In a cut the lift is marked, so its Why says strength
+    /// work keeps muscle and there's no need to chase extra sets.
     static func plan(
         states: [Target: SessionBuilderEngine.State],
         experience: Exercise.Level,

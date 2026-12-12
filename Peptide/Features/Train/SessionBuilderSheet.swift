@@ -828,8 +828,10 @@ struct SessionBuilderSheet: View {
         isDeload = sessionService.upcomingDeload() != nil
         // "Adapt to recovery" off leaves the muscles' windows alone too.
         let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
+        // Runs and rides tire the legs here too, as in Today's plan.
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
-                                                 readiness: adapts ? sessionService.readiness.level : nil)
+                                                 readiness: adapts ? sessionService.readiness.level : nil,
+                                                 cardio: dataStore.recentRunsAndRides ?? [])
         states = SessionBuilderEngine.states(
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)

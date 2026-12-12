@@ -66,6 +66,19 @@ final class DietPhaseTests: XCTestCase {
         XCTAssertFalse(phase(.lose, 50).slowsMuscleGain(atKg: nil, goalRaw: "buildMuscle"))
     }
 
+    func test_isSteepDeficit_fastCut_isSteep() {
+        XCTAssertTrue(phase(.lose, 60).isSteepDeficit(atKg: 80))
+    }
+
+    func test_isSteepDeficit_bigBodyAtHalfPercent_isSteepOnKcal() {
+        XCTAssertTrue(phase(.lose, 50).isSteepDeficit(atKg: 120))
+    }
+
+    func test_isSteepDeficit_gentleCutOrGaining_isNotSteep() {
+        XCTAssertFalse(phase(.lose, 50).isSteepDeficit(atKg: 80))
+        XCTAssertFalse(phase(.gain, 100).isSteepDeficit(atKg: 80))
+    }
+
     // MARK: - Calories from the rate
 
     func test_recommendedTargets_losingHalfPercent_subtractsTheWeeklyDeficit() throws {
