@@ -94,11 +94,22 @@ enum HabitTimeEngine {
         let firstPerDay = Dictionary(grouping: ticks) { calendar.startOfDay(for: $0) }.values.compactMap { $0.min() }
         let minutes = firstPerDay.map { calendar.component(.hour, from: $0) * 60 + calendar.component(.minute, from: $0) }
         guard minutes.count >= WorkLearningEngine.minimumMealDays,
-              let middle = WorkLearningEngine.median(minutes)
+              let middle = circularMedian(minutes)
         else { return nil }
         let steady = minutes.filter { LearnedTimeEngine.distance($0, middle) <= steadyMinutes }.count
         guard steady * 4 >= minutes.count * 3 else { return nil }
         return Int((Double(middle) / 5).rounded()) * 5 % dayMinutes
+    }
+
+    /// The median the short way round midnight: every tick unwrapped
+    /// next to the one closest to all the others, so 23:55 and 00:05
+    /// meet at midnight instead of noon.
+    private static func circularMedian(_ minutes: [Int]) -> Int? {
+        let spread = { (anchor: Int) in minutes.reduce(0) { $0 + LearnedTimeEngine.distance($1, anchor) } }
+        guard let anchor = minutes.min(by: { spread($0) < spread($1) }),
+              let middle = WorkLearningEngine.median(minutes.map { anchor + signedOffset(from: anchor, to: $0) })
+        else { return nil }
+        return (middle % dayMinutes + dayMinutes) % dayMinutes
     }
 
     private static let dayMinutes = 24 * 60

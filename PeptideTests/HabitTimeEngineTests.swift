@@ -52,6 +52,11 @@ final class HabitTimeEngineTests: XCTestCase {
         )
     }
 
+    func test_usualMinute_ticksEitherSideOfMidnight_learnsMidnight() {
+        let ticks = [december(1, 23, 55), december(2, 23, 55), december(4, 0, 5), december(5, 0, 5)]
+        XCTAssertEqual(HabitTimeEngine.usualMinute(ticks, calendar: calendar), 0)
+    }
+
     func test_tooFewTicks_keepsOwnTime() {
         let read = habit(at: 20)
         let result = starts(read, ticks(read, on: [5, 6, 12], at: 19, 45))
