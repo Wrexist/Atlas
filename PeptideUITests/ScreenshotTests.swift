@@ -139,9 +139,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(wheel.waitForExistence(timeout: 5))
             Thread.sleep(forTimeInterval: 0.6)
             capture(named: "wheel-\(variant.name)-02-open")
-            // Drag on the wheel itself, from below the band to above it.
-            wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-                .press(forDuration: 0.05, thenDragTo: wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+            wheel.swipeUp()
             Thread.sleep(forTimeInterval: 1.2)
             XCTAssertNotEqual(wheel.value as? String, "1", "Dragging the wheel must turn it, not the page")
             capture(named: "wheel-\(variant.name)-03-scrolled")

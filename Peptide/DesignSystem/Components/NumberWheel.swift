@@ -54,6 +54,9 @@ struct NumberWheel<Value: Hashable>: View {
             .onAppear { proxy.scrollTo(selection, anchor: .center) }
         }
         .scrollIndicators(.hidden)
+        // A page that holds still around an open wheel disables scrolling
+        // for everything inside it; the wheel sets it back so it turns.
+        .environment(\.isScrollEnabled, true)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $centred, anchor: .center)
         // Two rows of margin above and below let the first and last

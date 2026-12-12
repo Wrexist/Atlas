@@ -48,6 +48,7 @@ struct PortionPicker: View {
             detail
         }
         .appAnimation(AppAnimation.springSnappy, value: wheelOpen)
+        .preference(key: PortionWheelOpenKey.self, value: wheelOpen)
     }
 
     private var modes: [Mode] {
@@ -333,5 +334,31 @@ private struct PortionWheel: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             .accessibilityIdentifier("portion-wheel")
+    }
+}
+
+/// True while a portion wheel is open somewhere below.
+private struct PortionWheelOpenKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+private struct HoldsStillWhilePortionWheelTurns: ViewModifier {
+    @State private var wheelOpen = false
+
+    func body(content: Content) -> some View {
+        content
+            .scrollDisabled(wheelOpen)
+            .onPreferenceChange(PortionWheelOpenKey.self) { wheelOpen = $0 }
+    }
+}
+
+extension View {
+    /// For the page scroll that holds a `PortionPicker`: while its wheel is
+    /// open the page stands still, so a drag on the wheel can only turn the
+    /// wheel. A wheel inside a scrolling page otherwise loses the drag to
+    /// the page.
+    func holdsStillWhilePortionWheelTurns() -> some View {
+        modifier(HoldsStillWhilePortionWheelTurns())
     }
 }
