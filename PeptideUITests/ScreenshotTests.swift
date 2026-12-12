@@ -520,7 +520,7 @@ final class ScreenshotTests: XCTestCase {
             ("en-light", "light", [], [
                 "Train": "Train", "Empty workout": "Empty workout", "Add exercise": "Add exercise",
                 "Add (1)": "Add (1)", "Add set": "Add set",
-                "search": "Barbell Bench Press", "bench": "Barbell Bench Press - Medium Grip",
+                "search": "Barbell Bench Press", "bench": "Barbell Bench Press (Medium Grip)",
             ]),
             ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], [
                 "Train": "Träning", "Empty workout": "Tomt pass", "Add exercise": "Lägg till övning",
