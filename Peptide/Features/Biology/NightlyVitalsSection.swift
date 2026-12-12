@@ -233,7 +233,7 @@ private struct VitalRangeBar: View {
                     .frame(height: height * 0.5)
                 if let band = bandFraction {
                     Capsule()
-                        .fill(AppColor.success.opacity(0.35))
+                        .fill(AppColor.success.opacity(0.5))
                         .frame(width: width * (band.upperBound - band.lowerBound), height: height * 0.5)
                         .offset(x: width * band.lowerBound)
                 }

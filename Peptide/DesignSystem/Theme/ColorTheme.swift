@@ -199,8 +199,8 @@ enum AppColor {
     /// than a surface colour: `surfaceElevated` is near-identical to the
     /// light cards it sits on, so the track vanished in light mode.
     static let track = Color.adaptive(
-        light: Color.black.opacity(0.08),
-        dark: Color.white.opacity(0.08),
+        light: Color.black.opacity(0.09),
+        dark: Color.white.opacity(0.12),
         highContrastLight: Color.black.opacity(0.2),
         highContrastDark: Color.white.opacity(0.2)
     )
