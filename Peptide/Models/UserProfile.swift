@@ -587,7 +587,7 @@ struct UserProfile: Codable, Sendable {
     /// `BiologyConfig.default` cleanly.
     var biologyConfig: BiologyConfig
     /// Today screen arrangement — section order and hidden sections
-    /// from the "Edit Today" sheet. Defaults so profiles decoded
+    /// from the "Edit today" sheet. Defaults so profiles decoded
     /// without this field land on `TodayLayout.default`.
     var todayLayout: TodayLayout
     /// Training preferences (days/week, equipment access, plate

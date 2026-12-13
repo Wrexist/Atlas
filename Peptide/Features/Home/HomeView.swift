@@ -1458,7 +1458,7 @@ struct HomeView: View {
         }
     }
 
-    /// Opens "Edit Today". Sits at the end of the scroll — the place a
+    /// Opens "Edit today". Sits at the end of the scroll — the place a
     /// user who wants a different Today has just reached. Until it's
     /// first tapped, a line above it says where the sections that now
     /// start off went, so a returning user isn't left hunting for them.
@@ -1468,7 +1468,7 @@ struct HomeView: View {
                 Haptics.impact(.light)
                 showEditToday = true
             } label: {
-                Label("Edit Today", systemImage: "slider.horizontal.3")
+                Label("Edit today", systemImage: "slider.horizontal.3")
                     .font(AppFont.chipText)
                     .foregroundStyle(AppColor.textSecondary)
                     .padding(.horizontal, Spacing.lg)

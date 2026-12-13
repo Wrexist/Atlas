@@ -59,7 +59,7 @@ struct EditTodaySheet: View {
             .listStyle(.insetGrouped)
             .glassFormStyle()
             .environment(\.editMode, $editMode)
-            .navigationTitle("Edit Today")
+            .navigationTitle("Edit today")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

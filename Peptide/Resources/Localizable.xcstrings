@@ -50515,12 +50515,12 @@
         }
       }
     },
-    "Edit Today": {
+    "Edit today": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redigera Idag"
+            "value": "Redigera idag"
           }
         }
       }
