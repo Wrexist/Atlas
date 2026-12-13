@@ -1036,7 +1036,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sent jobbpass i går, så det här passet är %lld minuter. Kör lätta vikter."
+            "value": "Sent skift igår, så det här passet är %lld minuter. Kör lätta vikter."
           }
         }
       }
@@ -10459,7 +10459,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Långt jobbpass idag, så det här passet är kortare. Kör lätta vikter."
+            "value": "Långt skift idag, så det här passet är kortare. Kör lätta vikter."
           }
         }
       }
@@ -66160,7 +66160,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 min före, med sömnen som blir kvar före nästa pass"
+            "value": "30 min före, med sömnen som blir kvar före nästa skift"
           }
         }
       }
