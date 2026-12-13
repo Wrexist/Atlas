@@ -5,6 +5,9 @@ import SwiftUI
 /// and Sunday reminders hold until the day picked; dose reminders keep
 /// ringing. Opened from Settings → Reminders and the evening close.
 struct RoutinePauseSheet: View {
+    /// Set from the evening close, where the pause is for a day ahead:
+    /// today is left out of it.
+    var startsTomorrow = false
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @State private var reason: RoutinePause.Reason = .sick
@@ -83,11 +86,17 @@ struct RoutinePauseSheet: View {
             GlassChip("Until I turn it back on", isSelected: untilTurnedOn) {
                 untilTurnedOn.toggle()
             }
-            Text("Reminders come back \(Self.dayLabel(returnDay)) by themselves.")
+            returnLine
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var returnLine: Text {
+        startsTomorrow
+            ? Text("Starts tomorrow. Reminders come back on \(Self.dayLabel(returnDay)).")
+            : Text("Reminders come back \(Self.dayLabel(returnDay)) by themselves.")
     }
 
     private func runningCard(_ pause: RoutinePause) -> some View {
@@ -123,7 +132,7 @@ struct RoutinePauseSheet: View {
         } else {
             PrimaryCTAButton(title: "Pause reminders", icon: "pause.fill") {
                 Haptics.success()
-                dataStore.startPause(reason, days: chosenDays)
+                dataStore.startPause(reason, days: chosenDays, startsTomorrow: startsTomorrow)
                 dismiss()
             }
             .accessibilityIdentifier("pause-start")
@@ -135,8 +144,7 @@ struct RoutinePauseSheet: View {
     private var chosenDays: Int { untilTurnedOn ? PauseEngine.maxDays : days }
 
     private var returnDay: Date {
-        let today = Calendar.current.startOfDay(for: Date())
-        return Calendar.current.date(byAdding: .day, value: chosenDays, to: today) ?? today
+        PauseEngine.resumeDay(startsTomorrow: startsTomorrow, days: chosenDays, now: Date(), calendar: .current)
     }
 
     /// "Thu 10 Dec".

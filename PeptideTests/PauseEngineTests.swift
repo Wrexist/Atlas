@@ -103,6 +103,24 @@ final class PauseEngineTests: XCTestCase {
         XCTAssertEqual(second.dayKeys, [key(1), key(2), key(7)])
     }
 
+    func test_startTomorrow_oneDay_coversOnlyTomorrow() {
+        let started = PauseEngine.start(.sick, days: 1, startsTomorrow: true, now: date(7, hour: 21, minute: 30), previous: nil, calendar: calendar)
+        XCTAssertEqual(started.dayKeys, [key(8)])
+        XCTAssertEqual(started.start, date(8, hour: 0))
+        XCTAssertEqual(started.resumeAt, date(9, hour: 0))
+        XCTAssertEqual(PauseEngine.heldUntil(.daily, pause: started, now: date(7, hour: 21, minute: 30)), date(9, hour: 0))
+    }
+
+    func test_startTomorrow_leavesTodayOutOfDayKeys() {
+        let started = PauseEngine.start(.travel, days: PauseEngine.defaultDays, startsTomorrow: true, now: date(7, hour: 21), previous: nil, calendar: calendar)
+        XCTAssertEqual(started.dayKeys, [key(8), key(9), key(10)])
+        XCTAssertEqual(started.resumeAt, date(11, hour: 0))
+        XCTAssertEqual(
+            PauseEngine.resumeDay(startsTomorrow: true, days: PauseEngine.defaultDays, now: date(7, hour: 21), calendar: calendar),
+            started.resumeAt
+        )
+    }
+
     func test_end_early_keepsTodayAndFreesLaterDays() {
         let ended = PauseEngine.end(pause(), now: date(8, hour: 10), calendar: calendar)
         XCTAssertEqual(ended.dayKeys, [key(7), key(8)])

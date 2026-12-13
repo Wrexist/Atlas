@@ -25,7 +25,9 @@ enum NowInputReader {
         let cardioToday = ranOrRodeToday(dataStore: dataStore, now: now)
         let trainingSchedule = profile.workSchedule?.planning(.training)
         let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: .current)
-        let routinesDue = NowInputEngine.showsRoutines() && dataStore.activePause == nil
+        // A pause set for tomorrow leaves tonight's routines on the card.
+        let pausedToday = TodayChecklistEngine.isPaused(now, profile: profile, calendar: .current)
+        let routinesDue = NowInputEngine.showsRoutines() && !pausedToday
         let result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,

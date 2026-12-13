@@ -119,7 +119,7 @@ struct CloseDaySheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickDefaults)
-        .sheet(isPresented: $showsPause) { RoutinePauseSheet() }
+        .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
         .liquidGlassPresentation(detents: [.medium, .large])
     }
 
