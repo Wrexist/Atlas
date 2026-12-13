@@ -107,11 +107,9 @@ struct WeeklySummaryHeroCard: View {
 
                     HStack(spacing: Spacing.xs) {
                         Text("Read full recap")
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .tracking(0.4)
-                            .textCase(.uppercase)
-                        Image(systemName: "arrow.right")
-                            .font(AppFont.scaled(11, weight: .semibold))
+                            .font(AppFont.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.right")
+                            .font(AppFont.footnote.weight(.semibold))
                     }
                     .foregroundStyle(accent)
                     .padding(.top, Spacing.xs)
