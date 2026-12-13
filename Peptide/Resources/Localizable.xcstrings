@@ -5213,6 +5213,17 @@
         }
       }
     },
+    "%lld of %lld calories. On target. %lld grams protein, %lld grams carbs, %lld grams fat.": {
+      "comment": "Siri readout — calorie totals within 5% of the target plus macro line.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld kalorier. Du är i mål. %lld gram protein, %lld gram kolhydrater, %lld gram fett."
+          }
+        }
+      }
+    },
     "%lld of %lld days of data collected": {
       "localizations": {
         "sv": {
