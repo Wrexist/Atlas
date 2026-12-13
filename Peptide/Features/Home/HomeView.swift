@@ -1930,6 +1930,7 @@ struct HomeView: View {
             || completionPrompt != nil || quickLogAction != nil || heroDetailKind != nil
             || showCheckIn || showWeightSheet || showSupplements || showQuickLogSheet
             || closeDayPrompt != nil || showProgramStart || showWorkHours
+            || dayPlanSheet != nil || milestoneReview != nil
     }
 
     private func closeSheets() {
@@ -1950,6 +1951,12 @@ struct HomeView: View {
         closeDayPrompt = nil
         showProgramStart = false
         showWorkHours = false
+        // The route goes elsewhere, so the plan's builder doesn't open
+        // on top of it once the Why sheet closes.
+        dayPlanBuildFocus = nil
+        dayPlanBuildMinutes = nil
+        dayPlanSheet = nil
+        milestoneReview = nil
     }
 
     private func startQuickLog(_ action: QuickLogAction) {
