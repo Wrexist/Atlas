@@ -722,6 +722,16 @@
         }
       }
     },
+    "completed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "klar"
+          }
+        }
+      }
+    },
     "Done button in the widget": {
       "comment": "Settings → Reminders: toggle for the Done button in the Now widget",
       "localizations": {
@@ -46713,16 +46723,6 @@
         }
       }
     },
-    "completed today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "klar idag"
-          }
-        }
-      }
-    },
     "day": {
       "localizations": {
         "sv": {
@@ -58466,16 +58466,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nollställ antal"
-          }
-        }
-      }
-    },
-    "%lld of %lld today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av %lld idag"
           }
         }
       }
