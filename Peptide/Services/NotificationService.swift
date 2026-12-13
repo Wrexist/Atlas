@@ -170,6 +170,12 @@ final class NotificationService {
         return content
     }
 
+    /// Cancels a pending `scheduleOneShot(id:...)` request and leaves a
+    /// delivered one in Notification Center.
+    nonisolated static func cancelPendingOneShot(id: String) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["\(adHocIDPrefix)\(id)"])
+    }
+
     /// Cancels a request previously scheduled via `scheduleOneShot(id:...)`,
     /// and clears it from Notification Center if it already fired — a
     /// "Rest's up" alert for a finished or discarded workout is stale.

@@ -165,6 +165,26 @@ final class FastingStore {
         syncDailyReminders()
     }
 
+    /// Which delivered alerts still tell the truth: the open fast is past
+    /// the moment each rang. Opening Atlas mid-fast must not clear the
+    /// "Fast complete" the user keeps on the lock screen to end the fast
+    /// from when they eat; an ended fast or a goal moved later does.
+    nonisolated static func deliveredAlertsStillTrue(for fast: FastSession?, now: Date) -> (complete: Bool, overrun: Bool) {
+        guard let fast, fast.isActive, fast.remindsAtEnd else { return (false, false) }
+        return (
+            complete: fast.targetEnd <= now,
+            overrun: fast.targetEnd.addingTimeInterval(overrunNudgeDelay) <= now
+        )
+    }
+
+    private static func withdraw(_ id: String, keepingDelivered: Bool) {
+        if keepingDelivered {
+            NotificationService.cancelPendingOneShot(id: id)
+        } else {
+            NotificationService.cancelOneShot(id: id)
+        }
+    }
+
     // MARK: - Internals
 
     static let reminderID = "atlas.fasting.end"
@@ -189,7 +209,7 @@ final class FastingStore {
 
     /// How long past the goal a still-running fast gets its "did you eat?"
     /// nudge, so one left running by mistake can be ended at the real time.
-    static let overrunNudgeDelay: TimeInterval = 4 * 3600
+    nonisolated static let overrunNudgeDelay: TimeInterval = 4 * 3600
 
     private func save(_ fast: FastSession) {
         repository.upsertFast(fast)
@@ -217,8 +237,9 @@ final class FastingStore {
     /// One reminder slot, rescheduled from scratch on every change so an
     /// edited start time or a cancelled fast never leaves a stale buzz.
     func syncReminder(now: Date = Date()) {
-        NotificationService.cancelOneShot(id: Self.reminderID)
-        NotificationService.cancelOneShot(id: Self.overrunReminderID)
+        let kept = Self.deliveredAlertsStillTrue(for: active, now: now)
+        Self.withdraw(Self.reminderID, keepingDelivered: kept.complete)
+        Self.withdraw(Self.overrunReminderID, keepingDelivered: kept.overrun)
         guard let fast = active, fast.remindsAtEnd else { return }
         let remaining = FastingEngine.remaining(fast, at: now)
         if remaining > 0 {
