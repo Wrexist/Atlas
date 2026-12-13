@@ -37,6 +37,16 @@ final class DailyReminderSchedulerTests: XCTestCase {
         )
     }
 
+    func test_isWorkoutUnderway_sessionRunningToday_coversOnlyTodaysWorkoutReminder() {
+        let now = Date()
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+
+        XCTAssertTrue(DailyReminderScheduler.isWorkoutUnderway(.workout, on: now, running: true, calendar: calendar))
+        XCTAssertFalse(DailyReminderScheduler.isWorkoutUnderway(.workout, on: tomorrow, running: true, calendar: calendar))
+        XCTAssertFalse(DailyReminderScheduler.isWorkoutUnderway(.lunch, on: now, running: true, calendar: calendar))
+        XCTAssertFalse(DailyReminderScheduler.isWorkoutUnderway(.workout, on: now, running: false, calendar: calendar))
+    }
+
     func test_remindedAt_putOffRingingAfterMidnight_isTheOriginalDay() {
         let original = calendar.date(from: DateComponents(year: 2026, month: 10, day: 19, hour: 23, minute: 15)) ?? Date()
         let putOffRing = original.addingTimeInterval(LaterReminderEngine.hour)

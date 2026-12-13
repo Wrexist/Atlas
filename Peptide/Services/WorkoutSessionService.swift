@@ -248,6 +248,8 @@ final class WorkoutSessionService {
         SwiftDataRepository.shared.upsertWorkoutSession(session)
         WorkoutLiveActivityService.shared.start(session)
         DataStore.current?.refreshTrainingGlanceables()
+        // Drops today's "Training day" reminder before the phone locks.
+        replanRemindersInBackground()
         AppLog.training.info("Workout started (id: \(session.id, privacy: .public))")
         Task { await refreshReadiness() }
         return session
