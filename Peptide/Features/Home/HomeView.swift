@@ -76,6 +76,8 @@ struct HomeView: View {
     @State private var dayPlanBuildMinutes: Int?
     /// "Not today" toast, with Undo.
     @State private var showSkipToast = false
+    @AppStorage(WelcomeBackEngine.enabledKey) private var welcomeBackEnabled = true
+    @AppStorage(WelcomeBackEngine.dismissedKey) private var welcomeBackDismissedAt: Double = 0
     @State private var skipToastID = 0
     /// Bevel-style hero metric trio snapshot. Loaded async on first
     /// appear + on each .active scene transition so the rings reflect
@@ -187,6 +189,8 @@ struct HomeView: View {
         var now: NowActionEngine.Input?
         /// Tomorrow's likely training, once nothing is left today.
         var tomorrow: TrainingWhyEngine.Tomorrow?
+        /// Days missed before today, for the welcome-back line.
+        var missedDays: [Date] = []
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -328,7 +332,8 @@ struct HomeView: View {
             checklist: checklist,
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
             now: nowInput,
-            tomorrow: tomorrow
+            tomorrow: tomorrow,
+            missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : []
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -565,6 +570,9 @@ struct HomeView: View {
                 onAction: handleNowAction,
                 pause: dataStore.activePause,
                 onEndPause: { dataStore.endPause() },
+                missedDays: shownMissedDays,
+                onCountAsPaused: { reason in dataStore.backfillPause(reason, days: derived.missedDays) },
+                onDismissWelcomeBack: { welcomeBackDismissedAt = Date().timeIntervalSince1970 },
                 onWhy: showWhy,
                 tomorrow: derived.tomorrow
             )
@@ -2013,6 +2021,14 @@ struct HomeView: View {
             isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
+    }
+
+    /// The welcome-back line's days, unless it is switched off or "Not
+    /// now" hid it within the day.
+    private var shownMissedDays: [Date] {
+        let dismissedAt = welcomeBackDismissedAt > 0 ? Date(timeIntervalSince1970: welcomeBackDismissedAt) : nil
+        guard welcomeBackEnabled, !WelcomeBackEngine.isDismissed(at: Date(), dismissedAt: dismissedAt) else { return [] }
+        return derived.missedDays
     }
 
     private func openPlannedBuilder() {

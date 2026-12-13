@@ -9,6 +9,11 @@ struct NowCard: View {
     /// A running pause, shown as one calm line on top that ends it.
     var pause: RoutinePause? = nil
     var onEndPause: () -> Void = {}
+    /// Whole days missed before today, offered on top to count as paused;
+    /// empty hides the line.
+    var missedDays: [Date] = []
+    var onCountAsPaused: (RoutinePause.Reason) -> Void = { _ in }
+    var onDismissWelcomeBack: () -> Void = {}
     /// Opens the "Why?" sheet for a training row whose tap starts or
     /// builds the workout. Nil hides the button.
     var onWhy: ((NowActionEngine.Kind) -> Void)? = nil
@@ -41,6 +46,10 @@ struct NowCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if let pause {
                 PauseStatusLine(pause: pause, onEnd: onEndPause)
+                Divider().overlay(AppColor.glassBorder)
+            } else if !missedDays.isEmpty {
+                WelcomeBackLine(days: missedDays.count, onPause: onCountAsPaused, onDismiss: onDismissWelcomeBack)
+                    .transition(.contentAppear)
                 Divider().overlay(AppColor.glassBorder)
             }
             if let first = actions.first {

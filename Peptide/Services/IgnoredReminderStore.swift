@@ -102,6 +102,7 @@ final class IgnoredReminderStore {
             settings: settings,
             log: log,
             logs: logs(dataStore: dataStore, now: now),
+            pausedDayKeys: dataStore.pausedDayKeys,
             now: now,
             calendar: .current
         )

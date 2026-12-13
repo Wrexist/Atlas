@@ -525,6 +525,16 @@
         }
       }
     },
+    "After two or more days away, Today offers to count them as paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter två dagar eller fler borta erbjuder Idag att räkna dem som paus"
+          }
+        }
+      }
+    },
     "After work": {
       "localizations": {
         "en": {
@@ -718,6 +728,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj en vana"
+          }
+        }
+      }
+    },
+    "Count as paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna som paus"
+          }
+        }
+      }
+    },
+    "Count the last %lld days as paused? Streaks and your minimum day skip them.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna de senaste %lld dagarna som paus? Sviterna och minimidagen hoppar över dem."
           }
         }
       }
@@ -1200,6 +1230,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nu-rad"
+          }
+        }
+      }
+    },
+    "Offer to pause missed days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbjud paus för missade dagar"
           }
         }
       }
@@ -8607,6 +8647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Båda verkar på GHS-R1a. GHRP-2 höjer ACTH till 350% av utgångsvärdet och ökar kortisol. Att lägga till Ipamorelin ger ingen ytterligare nytta på receptornivå."
+          }
+        }
+      }
+    },
+    "Welcome back": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka"
           }
         }
       }

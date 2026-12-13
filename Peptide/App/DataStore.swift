@@ -2308,6 +2308,41 @@ final class DataStore {
         pauseChanged()
     }
 
+    /// Counts `days`, missed with nothing logged, as paused after the
+    /// fact. A day already counted toward the minimum day stays as it is.
+    func backfillPause(_ reason: RoutinePause.Reason, days: [Date], now: Date = Date()) {
+        guard let pause = PauseEngine.backfill(
+            reason,
+            days: days,
+            met: profile.minimumDay?.metDayKeys ?? [],
+            now: now,
+            previous: profile.routinePause,
+            calendar: .current
+        ) else { return }
+        profile.routinePause = pause
+        pauseChanged()
+    }
+
+    /// The days missed before today that the Now card offers to count as
+    /// paused (see `WelcomeBackEngine`).
+    func welcomeBackDays(now: Date = Date()) -> [Date] {
+        let calendar = Calendar.current
+        let since = calendar.date(byAdding: .day, value: -WelcomeBackEngine.lookbackDays, to: calendar.startOfDay(for: now)) ?? now
+        var logged: [Date] = profile.mealHistory.map(\.date)
+        logged += profile.habitEntries.map(\.date)
+        logged += profile.weightHistory.map(\.date)
+        logged += profile.outcomeHistory.map(\.date)
+        logged += entries.filter(\.completed).map { $0.actualTime ?? $0.date }
+        logged += finishedWorkoutHistory().map(\.dayAnchor)
+        return WelcomeBackEngine.missedDays(
+            activeDays: logged.filter { $0 >= since && $0 <= now },
+            pausedDayKeys: pausedDayKeys,
+            pauseRunning: activePause != nil,
+            now: now,
+            calendar: calendar
+        )
+    }
+
     private func pauseChanged() {
         // The streaks read the paused days; profile edits don't bump the
         // cache version on their own.
