@@ -102,13 +102,13 @@ struct RoutinePauseSheet: View {
     private var returnLine: Text {
         startsTomorrow
             ? Text("Starts tomorrow. Reminders come back on \(Self.dayLabel(returnDay)).")
-            : Text("Reminders come back \(Self.dayLabel(returnDay)) by themselves.")
+            : Text("Reminders come back on \(Self.dayLabel(returnDay)).")
     }
 
     private func runningCard(_ pause: RoutinePause) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Label {
-                Text("Paused until \(Self.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+                Text("Paused, back on \(Self.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
             } icon: {
                 Image(systemName: pause.reason.systemImage)
                     .foregroundStyle(AppColor.textSecondary)
@@ -177,7 +177,7 @@ extension RoutinePause.Reason {
     }
 }
 
-/// "Paused until Thu 10 Dec · End": one calm line while a pause runs, on
+/// "Paused, back on Thu 10 Dec · End": one calm line while a pause runs, on
 /// Today's Now card and in Settings. Only "End" ends the pause, so a tap
 /// that starts a scroll across the line doesn't.
 struct PauseStatusLine: View {
@@ -190,7 +190,7 @@ struct PauseStatusLine: View {
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .accessibilityHidden(true)
-            Text("Paused until \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+            Text("Paused, back on \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
             Text(verbatim: "·")

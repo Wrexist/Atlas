@@ -279,7 +279,7 @@ private struct DailyReminderRow: View {
 }
 
 /// Pause for sickness, travel or time off. While one runs, the calm
-/// "Paused until …" line ends it in one tap.
+/// "Paused, back on …" line ends it in one tap.
 private struct PauseRemindersRow: View {
     @Environment(DataStore.self) private var dataStore
     @State private var showsSheet = false

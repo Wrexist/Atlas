@@ -64069,26 +64069,6 @@
         }
       }
     },
-    "Reminders come back %@ by themselves.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Påminnelserna kommer tillbaka av sig själva %@."
-          }
-        }
-      }
-    },
-    "Paused until %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausad till %@"
-          }
-        }
-      }
-    },
     "Reminders come back by themselves that morning. Dose reminders keep ringing.": {
       "localizations": {
         "sv": {
@@ -66552,6 +66532,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Börjar imorgon. Påminnelserna kommer tillbaka på %@."
+          }
+        }
+      }
+    },
+    "Reminders come back on %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna kommer tillbaka på %@."
+          }
+        }
+      }
+    },
+    "Paused, back on %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausad, tillbaka %@"
           }
         }
       }

@@ -119,7 +119,7 @@ enum PauseEngine {
         return now < pause.resumeAt
     }
 
-    /// The day the reminders come back, for "Paused until Thu 10 Dec".
+    /// The day the reminders come back, for "Paused, back on Thu 10 Dec".
     static func returnDay(of pause: RoutinePause, calendar: Calendar) -> Date {
         calendar.startOfDay(for: pause.resumeAt)
     }
