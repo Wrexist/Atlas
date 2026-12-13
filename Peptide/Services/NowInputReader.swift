@@ -25,6 +25,7 @@ enum NowInputReader {
         let cardioToday = ranOrRodeToday(dataStore: dataStore, now: now)
         let trainingSchedule = profile.workSchedule?.planning(.training)
         let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: .current)
+        let routinesDue = NowInputEngine.showsRoutines() && dataStore.activePause == nil
         let result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
@@ -73,7 +74,9 @@ enum NowInputReader {
                 workday: !trainingWork.isEmpty,
                 planned: reminders.slot(.workout).hour * 60 + reminders.slot(.workout).minute
             ),
-            workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences)
+            workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences),
+            openSupplements: routinesDue ? openSupplements(dataStore: dataStore, now: now) : [],
+            openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : []
         ))
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
@@ -83,6 +86,42 @@ enum NowInputReader {
         if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
         #endif
         return result
+    }
+
+    /// Today's supplements with a time, not taken yet, at the time each
+    /// rings today. A pre-workout one waits on a day without training,
+    /// as its reminder does.
+    private static func openSupplements(dataStore: DataStore, now: Date) -> [NowActionEngine.OpenSupplement] {
+        let calendar = Calendar.current
+        let open = SupplementEngine.rows(RoutineQuickLog.supplementsAsTheyRing(in: dataStore, on: now, calendar: calendar), on: now, calendar: calendar)
+            .filter { !$0.isTaken && $0.supplement.minuteOfDay != nil }
+            .map(\.supplement)
+        let trainingOff = open.contains { $0.moment == .preWorkout }
+            && DailyReminderScheduler.isTrainingOffToday(now, dataStore: dataStore, calendar: calendar)
+        return open
+            .filter { !(trainingOff && $0.moment == .preWorkout) }
+            .compactMap { supplement in
+                supplement.minuteOfDay.map { NowActionEngine.OpenSupplement(id: supplement.id, name: supplement.name, minute: $0) }
+            }
+    }
+
+    /// Today's habits with a reminder time, due and not done yet, at the
+    /// time their reminder starts from (the user's, or the learned one).
+    private static func openHabits(dataStore: DataStore, now: Date) -> [NowActionEngine.OpenHabit] {
+        let calendar = Calendar.current
+        let entries = dataStore.profile.habitEntries
+        let work = dataStore.profile.workSchedule
+        let isWorkday = work.map { WorkLearningEngine.isWorkday(now, schedule: $0, calendar: calendar) } ?? false
+        return dataStore.activeHabits.compactMap { habit -> NowActionEngine.OpenHabit? in
+            guard let planned = habit.reminderMinute(calendar: calendar),
+                  habit.schedule.isDue(on: now, calendar: calendar),
+                  !HabitReminderEngine.isDone(habit, on: now, entries: entries, calendar: calendar)
+            else { return nil }
+            let minute = HabitTimeEngine.starts(
+                for: habit, planned: planned, entries: entries, schedule: work, now: now, calendar: calendar
+            ).minute(workday: isWorkday)
+            return NowActionEngine.OpenHabit(id: habit.id, name: habit.name, minute: minute, isCountable: habit.isCountable)
+        }
     }
 
     /// A run or ride in Health today, so the plan doesn't offer cardio

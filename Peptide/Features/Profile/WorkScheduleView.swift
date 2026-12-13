@@ -19,6 +19,8 @@ struct WorkScheduleView: View {
     /// as if it were saved, and it is saved when the finger lifts.
     @State private var dragging: RingDrag?
     @AppStorage(SleepDebtBedtimeEngine.enabledKey) private var catchesUpSleep = true
+    /// The same switch as the close sheet's "Remind me 30 min before".
+    @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
 
     private struct RingDrag: Equatable {
         let handle: DayRingDragEngine.Handle
@@ -373,6 +375,17 @@ struct WorkScheduleView: View {
                     isOn: $catchesUpSleep
                 )
                 .accessibilityIdentifier("work-sleep-catch-up")
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "bell",
+                    title: "Remind me at bedtime",
+                    subtitle: "30 min before, with the sleep left before your next shift",
+                    isOn: $remindsAtBedtime
+                )
+                .accessibilityIdentifier("work-bedtime-reminder")
+                .onChange(of: remindsAtBedtime) {
+                    Task { await BedtimeReminderScheduler.reconcile(dataStore: dataStore) }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

@@ -1659,18 +1659,10 @@ struct HomeView: View {
             )
         ) { close in
             close.save()
-            Task { await BedtimeReminderScheduler.reconcile(close: close) }
-            // A rest day picked for tomorrow drops its workout reminder.
+            // A rest day picked for tomorrow drops its workout reminder;
+            // tonight's bedtime reminder is planned with the daily ones.
             Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
         }
-    }
-
-    /// Tapping the bedtime row takes it off the card.
-    private func acknowledgeBedtime() {
-        let now = Date()
-        guard var close = NowInputEngine.bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
-        close.bedtimeAcknowledged = true
-        close.save()
     }
 
     /// The routine suggested for `day`: the same pick, from the same
@@ -1732,13 +1724,44 @@ struct HomeView: View {
         case .closeDay:
             closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
         case .bedtime:
-            acknowledgeBedtime()
+            // Off the card, and the reminder still to ring goes with it.
+            BedtimeReminderScheduler.goingToBed()
         case .deloadAhead:
             // Train carries the same heads-up with the week card.
             appState.selectedTab = .train
         case .milestone(let day):
             milestoneReview = MilestoneReviewSheet.Prompt(day: day)
+        case .supplements(let ids, _, _):
+            takeSupplements(ids)
+        case .habit(_, _, true):
+            // A count needs a number: Habits takes it.
+            appState.selectedTab = .habits
+        case .habit(let id, _, false):
+            tickHabit(id)
         }
+    }
+
+    /// Checks off the supplements the row named, as their reminder's Done does.
+    private func takeSupplements(_ ids: [UUID]) {
+        let now = Date()
+        for supplement in dataStore.profile.supplements
+        where ids.contains(supplement.id) && !SupplementEngine.isTaken(supplement, on: now, calendar: .current) {
+            dataStore.toggleSupplement(id: supplement.id, on: now)
+        }
+        Haptics.success()
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    /// Ticks the row's yes/no habit off for today, never un-ticking one
+    /// done since the row was built.
+    private func tickHabit(_ id: UUID) {
+        let now = Date()
+        guard let habit = dataStore.activeHabits.first(where: { $0.id == id }),
+              !HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: now).isCompletedToday
+        else { return }
+        dataStore.toggleHabitEntry(habitId: id, on: now)
+        Haptics.success()
+        Task { await dataStore.rescheduleHabitReminders() }
     }
 
     /// The welcome line's days off while the return ramp eases the loads.

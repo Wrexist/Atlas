@@ -65889,6 +65889,182 @@
           }
         }
       }
+    },
+    "Quiet notifications for things that can wait": {
+      "comment": "Settings → Reminders: toggle that delivers low-priority notifications without sound",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tysta notiser för sånt som kan vänta"
+          }
+        }
+      }
+    },
+    "Fridge dates and the weekly recap arrive silently. Medication always rings.": {
+      "comment": "Settings → Reminders: subtitle of the quiet notifications toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin ringer alltid."
+          }
+        }
+      }
+    },
+    "Remind again after 30 min": {
+      "comment": "Protocol detail: per-protocol toggle for a second dose reminder",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn igen efter 30 min"
+          }
+        }
+      }
+    },
+    "Once more if the dose isn't logged by then": {
+      "comment": "Protocol detail: subtitle of the second dose reminder toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En gång till om dosen inte är loggad då"
+          }
+        }
+      }
+    },
+    "Not logged yet": {
+      "comment": "Subtitle of the second dose reminder, 30 minutes after a dose that isn't logged",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte loggad än"
+          }
+        }
+      }
+    },
+    "Remind me at bedtime": {
+      "comment": "Settings → Work & sleep: toggle for the bedtime reminder",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn vid läggdags"
+          }
+        }
+      }
+    },
+    "30 min before, with the sleep left before your next shift": {
+      "comment": "Settings → Work & sleep: subtitle of the bedtime reminder toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 min före, med sömnen som blir kvar före nästa pass"
+          }
+        }
+      }
+    },
+    "15 min more": {
+      "comment": "Bedtime reminder action — rings again in 15 minutes, once. Keep it very short.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 min till"
+          }
+        }
+      }
+    },
+    "Going to bed": {
+      "comment": "Bedtime reminder action — the user is going to bed now. Keep it very short.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger mig nu"
+          }
+        }
+      }
+    },
+    "Time for bed": {
+      "comment": "Title of the bedtime reminder put off by 15 minutes",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dags att lägga sig"
+          }
+        }
+      }
+    },
+    "Bed at %@ gives %@ of sleep before you wake at %@.": {
+      "comment": "Bedtime reminder body: the bedtime, the sleep it gives, and tomorrow's wake-up time, e.g. Bed at 22:30 gives 7 h 15 min of sleep before you wake at 05:45.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger du dig %1$@ blir det %2$@ sömn före väckningen %3$@."
+          }
+        }
+      }
+    },
+    "Bed now gives %@ of sleep before you wake at %@.": {
+      "comment": "Body of the put-off bedtime reminder: the sleep left, and tomorrow's wake-up time, e.g. Bed now gives 7 h of sleep before you wake at 05:45.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger du dig nu blir det %1$@ sömn före väckningen %2$@."
+          }
+        }
+      }
+    },
+    "Habits and supplements in Now": {
+      "comment": "Settings → Reminders: toggle that lets a due habit or supplement be the Now item",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanor och tillskott i Nu"
+          }
+        }
+      }
+    },
+    "Show one in Now when its time comes, after meals and doses": {
+      "comment": "Settings → Reminders: subtitle of the habits and supplements in Now toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa en i Nu när det är dags, efter måltider och doser"
+          }
+        }
+      }
+    },
+    "Take your supplements": {
+      "comment": "Today Now card — several supplements due at this time of day",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta dina tillskott"
+          }
+        }
+      }
+    },
+    "Log it in Habits": {
+      "comment": "Today Now card — detail under a habit with a daily count, which a tap opens Habits to log",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga den i Vanor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

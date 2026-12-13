@@ -135,6 +135,7 @@ enum WeeklySummaryNotificationScheduler {
         content.title = String(localized: "Your week in Atlas")
         content.body = notificationBody(for: profile)
         content.sound = .default
+        NotificationUrgency.canWait.apply(to: content)
         content.userInfo = ["deeplink": "peptidex://weekly/current"]
         content.threadIdentifier = identifier
         content.categoryIdentifier = categoryID

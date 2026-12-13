@@ -57,7 +57,7 @@ enum NowWidgetDoneProcessor {
             }
             await NotificationDelegate.reportBoxEaten(entry)
             return true
-        case .water, .dose:
+        case .water, .dose, .supplements, .habit:
             return true
         }
     }

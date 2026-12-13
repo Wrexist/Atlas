@@ -80,8 +80,8 @@ enum RoutineQuickLog {
 
     /// The supplements with each time moved to where its reminder rings
     /// that day, so a press when work pulled breakfast earlier finds the
-    /// breakfast ones due.
-    private static func supplementsAsTheyRing(in store: DataStore, on day: Date, calendar: Calendar) -> [Supplement] {
+    /// breakfast ones due. The Now row reads them the same way.
+    static func supplementsAsTheyRing(in store: DataStore, on day: Date, calendar: Calendar) -> [Supplement] {
         let profile = store.profile
         let times = SupplementPlanEngine.Times(
             settings: DailyReminderSettings.load(training: profile.trainingPreferences),

@@ -135,6 +135,8 @@ private extension NowWidgetSnapshot.DoneAction {
         case .prepBox: Text("Logs the prep box as eaten")
         case .water: Text("Logs a glass of water")
         case .dose: Text("Logs the dose as taken")
+        case .supplements: Text("Marks the supplements taken")
+        case .habit: Text("Marks the habit done")
         }
     }
 }

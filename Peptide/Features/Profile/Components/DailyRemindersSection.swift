@@ -11,6 +11,8 @@ struct DailyRemindersSection: View {
     @State private var settings = DailyReminderSettings.defaults(training: nil)
     @State private var permissionDenied = false
     @AppStorage(NowWidgetDoneEngine.settingKey) private var widgetDoneButton = true
+    @AppStorage(NotificationUrgency.quietSettingKey) private var quietCanWait = true
+    @AppStorage(NowInputEngine.routinesSettingKey) private var routinesInNow = true
 
     var body: some View {
         GlassCard {
@@ -42,6 +44,16 @@ struct DailyRemindersSection: View {
                 PauseRemindersRow()
                 DailyCapRow(cap: dailyCap)
 
+                SettingsToggleRow(
+                    icon: "bell.slash",
+                    title: "Quiet notifications for things that can wait",
+                    subtitle: "Fridge dates and the weekly recap arrive silently. Medication always rings.",
+                    isOn: $quietCanWait
+                )
+                .onChange(of: quietCanWait) {
+                    Task { await replanQuietReminders() }
+                }
+
                 Divider().overlay(AppColor.glassBorder)
 
                 // The widget's Done does what a reminder's action does,
@@ -54,6 +66,18 @@ struct DailyRemindersSection: View {
                 )
                 .onChange(of: widgetDoneButton) {
                     NowWidgetPublisher.shared.refresh(from: dataStore)
+                }
+
+                SettingsToggleRow(
+                    icon: "checklist",
+                    title: "Habits and supplements in Now",
+                    subtitle: "Show one in Now when its time comes, after meals and doses",
+                    isOn: $routinesInNow
+                )
+                // Today's Now card and the widget plan by it, as by the
+                // reminder times.
+                .onChange(of: routinesInNow) {
+                    NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
                 }
 
                 // Every notification switch lives in this one card; protocol
@@ -131,6 +155,16 @@ struct DailyRemindersSection: View {
         preferences.daysPerWeek = toggled.daysPerWeek
         dataStore.updateTrainingPreferences(preferences)
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    /// Re-plans the pending reminders that can wait, so the switch holds
+    /// for ones already scheduled, the fasting nudge included. The pause
+    /// notice is left alone: a re-plan would also clear one already
+    /// delivered.
+    private func replanQuietReminders() async {
+        await FridgeStore.shared.reconcileReminders()
+        await WeeklySummaryNotificationScheduler.reconcile(dataStore: dataStore, isPro: StoreService.shared.isProUser)
+        FastingStore.shared.syncReminder()
     }
 
     /// Re-plans supplements and habits, the reminders the cap moves.
