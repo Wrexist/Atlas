@@ -306,7 +306,7 @@ final class NotificationService {
             }
 
             for (slot, peptides) in grouped {
-                guard let (hour, minute) = parseTime(slot.time) else {
+                guard let (hour, minute) = Self.parseTime(slot.time) else {
                     if invalidTimesSet.insert(slot.time).inserted {
                         AppLog.notifications.error("Skipping invalid time \"\(slot.time, privacy: .public)\" for protocol \(proto.id.uuidString, privacy: .public)")
                     }
@@ -361,10 +361,15 @@ final class NotificationService {
         let kept = Array(pendingRequests.prefix(doseLimit))
         let dropped = Array(pendingRequests.dropFirst(doseLimit))
         let droppedProtocolIDs = Set(dropped.map(\.protocolID))
-        budgetCounts[.dose] = kept.count
+        // Second rings take only the room the doses themselves leave.
+        let followUps = Array(
+            followUpRequests(for: protocols, loggedSlots: loggedSlots, now: now, calendar: calendar)
+                .prefix(max(0, doseLimit - kept.count))
+        )
+        budgetCounts[.dose] = kept.count + followUps.count
         let preserved = owned.subtracting(evictOverBudget(budgetCounts, among: Array(owned)))
 
-        let newIDs = Set(kept.map(\.request.identifier))
+        let newIDs = Set((kept + followUps).map(\.request.identifier))
         // Snoozes, habit / daily / ad-hoc reminders, the trial reminder and
         // the Sunday recap share the pending pool but belong to other
         // schedulers; the set-diff must never sweep them.
@@ -373,7 +378,7 @@ final class NotificationService {
         if !toRemove.isEmpty {
             center.removePendingNotificationRequests(withIdentifiers: Array(toRemove))
         }
-        for entry in kept {
+        for entry in kept + followUps {
             center.add(entry.request)
         }
 
@@ -846,8 +851,8 @@ final class NotificationService {
         return formatter
     }()
 
-    private func parseTime(_ timeString: String) -> (Int, Int)? {
-        guard let date = Self.timeFormatter.date(from: timeString) else { return nil }
+    private static func parseTime(_ timeString: String) -> (Int, Int)? {
+        guard let date = timeFormatter.date(from: timeString) else { return nil }
         let calendar = Calendar.current
         return (calendar.component(.hour, from: date), calendar.component(.minute, from: date))
     }
@@ -898,6 +903,91 @@ final class NotificationService {
             "deeplink": "peptidex://today",
         ]
         return content
+    }
+
+    /// The extra rings of `DoseFollowUpEngine` for every protocol that
+    /// opts in, soonest first. Each carries its dose's content and slot,
+    /// so "Mark as taken" logs that dose and logging it withdraws the
+    /// delivered ring (see `clearReminders`).
+    private func followUpRequests(
+        for protocols: [PeptideProtocol],
+        loggedSlots: Set<String>,
+        now: Date,
+        calendar: Calendar
+    ) -> [PendingRequest] {
+        protocols
+            .filter { $0.status == .active && DoseFollowUpEngine.isEnabled(for: $0.id) }
+            .flatMap { proto -> [PendingRequest] in
+                let slots = Self.doseSlots(for: proto, now: now, calendar: calendar)
+                let fireDates = DoseFollowUpEngine.fireDates(doseTimes: Array(slots.keys), now: now) {
+                    loggedSlots.contains(Self.doseSlotKey(protocolID: proto.id, date: $0, calendar: calendar))
+                }
+                return fireDates.compactMap { fireDate -> PendingRequest? in
+                    let doseTime = fireDate.addingTimeInterval(-TimeInterval(DoseFollowUpEngine.delayMinutes * 60))
+                    guard let peptides = slots[doseTime] else { return nil }
+                    return followUpRequest(proto: proto, peptides: peptides, doseTime: doseTime, fireDate: fireDate, calendar: calendar)
+                }
+            }
+            .sorted { $0.nextFireDate < $1.nextFireDate }
+    }
+
+    private func followUpRequest(
+        proto: PeptideProtocol,
+        peptides: [Peptide],
+        doseTime: Date,
+        fireDate: Date,
+        calendar: Calendar
+    ) -> PendingRequest {
+        let content = makeContent(
+            proto: proto,
+            peptides: peptides,
+            hour: calendar.component(.hour, from: doseTime),
+            minute: calendar.component(.minute, from: doseTime)
+        )
+        content.subtitle = String(localized: "Not logged yet", comment: "Subtitle of the second dose reminder, 30 minutes after a dose that isn't logged")
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate),
+            repeats: false
+        )
+        let id = "\(proto.id)-again-\(Self.isoDayFormatter.string(from: fireDate))"
+        return PendingRequest(
+            request: UNNotificationRequest(identifier: id, content: content, trigger: trigger),
+            protocolID: proto.id,
+            nextFireDate: fireDate
+        )
+    }
+
+    /// Every dose time of `proto` today and tomorrow with the peptides due
+    /// then, as the reminders above plan them: weekly days and
+    /// every-N-days dates, on-cycle days only.
+    static func doseSlots(for proto: PeptideProtocol, now: Date, calendar: Calendar) -> [Date: [Peptide]] {
+        let today = calendar.startOfDay(for: now)
+        var slots: [Date: [Peptide]] = [:]
+        for offset in 0...1 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: calendar) else { continue }
+            for peptide in proto.peptides {
+                let schedule = proto.schedule(for: peptide.id)
+                guard isDoseDay(day, schedule: schedule, protocolStart: proto.startDate, calendar: calendar) else { continue }
+                for time in schedule.preferredTimes {
+                    guard let (hour, minute) = parseTime(time),
+                          let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day),
+                          slots[date]?.contains(where: { $0.id == peptide.id }) != true
+                    else { continue }
+                    slots[date, default: []].append(peptide)
+                }
+            }
+        }
+        return slots
+    }
+
+    private static func isDoseDay(_ day: Date, schedule: ProtocolSchedule, protocolStart: Date, calendar: Calendar) -> Bool {
+        if schedule.isInterval {
+            return firstIntervalDay(schedule, protocolStart: protocolStart, onOrAfter: day, calendar: calendar)
+                .map { calendar.isDate($0, inSameDayAs: day) } ?? false
+        }
+        let weekday = calendar.component(.weekday, from: day)
+        return schedule.daysOfWeek.contains(weekday == 1 ? 7 : weekday - 1)
     }
 
     /// First dose day of an every-N-days schedule on or after `today`.
@@ -953,7 +1043,7 @@ final class NotificationService {
                 guard let day = calendar.date(byAdding: .day, value: occurrence * n, to: firstActive),
                       CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: calendar) else { continue }
                 for timeString in schedule.preferredTimes {
-                    guard let (hour, minute) = parseTime(timeString) else {
+                    guard let (hour, minute) = Self.parseTime(timeString) else {
                         if invalidTimes.insert(timeString).inserted {
                             AppLog.notifications.error("Skipping invalid time \"\(timeString, privacy: .public)\" for protocol \(proto.id.uuidString, privacy: .public)")
                         }
@@ -1025,7 +1115,7 @@ final class NotificationService {
             let isoWeekday = weekday == 1 ? 7 : weekday - 1
 
             for (slot, peptides) in grouped where slot.day == isoWeekday {
-                guard let (hour, minute) = parseTime(slot.time) else {
+                guard let (hour, minute) = Self.parseTime(slot.time) else {
                     if invalidTimes.insert(slot.time).inserted {
                         AppLog.notifications.error("Skipping invalid time \"\(slot.time, privacy: .public)\" for protocol \(proto.id.uuidString, privacy: .public)")
                     }

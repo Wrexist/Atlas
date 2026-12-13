@@ -14,6 +14,7 @@ struct ProtocolDetailView: View {
     @State private var schedulingPeptide: Peptide?
     @State private var editingEntry: ProtocolEntry?
     @State private var pendingUnlog: ProtocolEntry?
+    @State private var remindsAgain = false
 
     private var liveProtocol: PeptideProtocol {
         dataStore.protocols.first { $0.id == protocol_.id } ?? protocol_
@@ -43,6 +44,19 @@ struct ProtocolDetailView: View {
     /// Week and days-left only mean something during an active on-cycle;
     /// a wash-out counts down to the next cycle, and a paused or completed
     /// protocol shows what was logged instead.
+    /// Saved per protocol on this device; re-plans the dose reminders so
+    /// the second ring is added or withdrawn right away.
+    private var remindsAgainBinding: Binding<Bool> {
+        Binding(
+            get: { remindsAgain },
+            set: { isOn in
+                remindsAgain = isOn
+                DoseFollowUpEngine.setEnabled(isOn, for: protocol_.id)
+                dataStore.rescheduleNotificationsIfEnabled()
+            }
+        )
+    }
+
     private var statsRow: some View {
         HStack(spacing: Spacing.lg) {
             if let washout = activeWashout {
@@ -213,6 +227,18 @@ struct ProtocolDetailView: View {
                                 label: String(localized: "Cycle"),
                                 value: "\(formattedDate(liveProtocol.currentCycleStartDay)) – \(formattedDate(liveProtocol.endDate))"
                             )
+                        }
+
+                        if dataStore.profile.doseRemindersEnabled, liveProtocol.status == .active {
+                            Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
+
+                            SettingsToggleRow(
+                                icon: "bell.badge",
+                                title: "Remind again after 30 min",
+                                subtitle: "Once more if the dose isn't logged by then",
+                                isOn: remindsAgainBinding
+                            )
+                            .task { remindsAgain = DoseFollowUpEngine.isEnabled(for: protocol_.id) }
                         }
                     }
                 }

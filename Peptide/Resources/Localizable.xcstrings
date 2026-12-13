@@ -65911,6 +65911,39 @@
           }
         }
       }
+    },
+    "Remind again after 30 min": {
+      "comment": "Protocol detail: per-protocol toggle for a second dose reminder",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn igen efter 30 min"
+          }
+        }
+      }
+    },
+    "Once more if the dose isn't logged by then": {
+      "comment": "Protocol detail: subtitle of the second dose reminder toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En gång till om dosen inte är loggad då"
+          }
+        }
+      }
+    },
+    "Not logged yet": {
+      "comment": "Subtitle of the second dose reminder, 30 minutes after a dose that isn't logged",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte loggad än"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
