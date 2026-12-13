@@ -168,7 +168,6 @@ enum FastingEngine {
         return next.startHour * 3600 - elapsed(fast, at: now)
     }
 
-    /// An ended fast that lasted at least its target.
     /// When the earliest of `meals` with calories was eaten during the
     /// open `fast`, or nil when none was. A drink of water or black coffee
     /// (0 kcal) doesn't break a fast, and a meal planned for later hasn't
@@ -181,6 +180,7 @@ enum FastingEngine {
             .min()
     }
 
+    /// An ended fast that lasted at least its target.
     static func metGoal(_ fast: FastSession) -> Bool {
         guard let endedAt = fast.endedAt else { return false }
         return endedAt.timeIntervalSince(fast.startedAt) >= fast.targetHours * 3600
