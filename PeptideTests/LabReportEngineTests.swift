@@ -52,6 +52,10 @@ final class LabReportEngineTests: XCTestCase {
 
     // MARK: - Name matching
 
+    func test_match_swedishTriglycerid_mapsToTriglycerides() {
+        XCTAssertEqual(LabReportEngine.panel(named: "P-Triglycerid"), .triglycerides)
+    }
+
     func test_panelNamed_matchesWordOrderCasePunctuationAndSpecimenPrefix() {
         XCTAssertEqual(LabReportEngine.panel(named: "Testosterone, Total"), .totalTestosterone)
         XCTAssertEqual(LabReportEngine.panel(named: "TOTAL TESTOSTERONE (serum)"), .totalTestosterone)
