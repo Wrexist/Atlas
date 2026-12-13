@@ -1215,6 +1215,29 @@ final class DataStoreTests: XCTestCase {
                        "A protocol synced in from another device must get one weekly reminder per scheduled day")
     }
 
+    func test_dayRollover_withDoseRemindersOn_refillsDoseReminders() async {
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Daily",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: Array(1...7), timesPerDay: 1, preferredTimes: ["6:15 AM"]),
+            cycleLengthWeeks: 4,
+            startDate: Date(),
+            status: .active,
+            notes: ""
+        )
+        store.addProtocol(proto)
+        store.profile.doseRemindersEnabled = true
+        store.flushPendingSave()
+        NotificationService.shared.cancelProtocolReminders()
+        XCTAssertEqual(NotificationService.shared.requestedCount, 0)
+
+        for task in store.handleDayRollover() { await task.value }
+
+        XCTAssertGreaterThan(NotificationService.shared.requestedCount, 0,
+                             "The refresh after midnight must refill reminders without Atlas being opened")
+    }
+
     func test_scheduledID_sameDoseSlot_isIdenticalOnEveryDevice() {
         let protocolId = UUID()
         let peptideId = UUID()

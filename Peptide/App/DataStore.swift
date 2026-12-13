@@ -4144,19 +4144,35 @@ final class DataStore {
     /// What the background refresh after midnight runs: the activation
     /// path, then a Watch push, which a rest day's activation (nothing
     /// generated to save, Health unreadable while locked) wouldn't send.
-    /// Returns the Live Activity requests the caller must await before
-    /// letting the app be suspended.
+    /// Returns the Live Activity and reminder requests the caller must
+    /// await before letting the app be suspended.
     func handleDayRollover(now: Date = Date()) -> [Task<Void, Never>] {
         handleAppActivation(now: now)
         updateWatchData()
-        return reconcileDoseLiveActivities() + replanIfPauseJustEnded(now: now)
+        return reconcileDoseLiveActivities() + [refillReminders(now: now)]
     }
 
-    /// A pause that ended at midnight held the reminders as one-shots; the
-    /// refresh after it brings their repeats back before Atlas is opened.
-    private func replanIfPauseJustEnded(now: Date) -> [Task<Void, Never>] {
-        guard PauseEngine.justEnded(profile.routinePause, now: now) else { return [] }
-        return [Task { await replanPausedReminders() }]
+    /// Bedtime, fridge, prep-box and dose second rings each keep only the
+    /// next ring or two, and a pause holds repeats as one-shots: all of
+    /// them refill only on a re-plan. Running one after midnight keeps
+    /// them ringing on a day Atlas isn't opened. A pause that just ended
+    /// also brings back the weekly recap it held; otherwise the recap is
+    /// left to the activation path, which reads a fresh Pro status first.
+    private func refillReminders(now: Date) -> Task<Void, Never> {
+        let pauseJustEnded = PauseEngine.justEnded(profile.routinePause, now: now)
+        return Task {
+            // A cold background launch starts with an empty tracker.
+            await NotificationService.shared.reconcilePendingState()
+            if pauseJustEnded {
+                await replanPausedReminders()
+            } else {
+                await DailyReminderScheduler.reconcile(dataStore: self)
+                await rescheduleHabitReminders()
+                await FridgeStore.shared.reconcileReminders()
+                await WeeklyPrepStore.shared.reconcileReminders()
+            }
+            rescheduleNotificationsIfEnabled()
+        }
     }
 
     /// Write access can be withdrawn in Settings at any time; a toggle
