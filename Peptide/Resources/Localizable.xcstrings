@@ -782,6 +782,16 @@
         }
       }
     },
+    "Body fat percentage, from Apple Health or your own log. Read it alongside your weight trend for body-composition context.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppsfett i procent, från Apple Hälsa eller din egen logg. Läs det tillsammans med din vikttrend för att se kroppssammansättningen."
+          }
+        }
+      }
+    },
     "breathing rate": {
       "localizations": {
         "sv": {
@@ -1535,6 +1545,16 @@
         }
       }
     },
+    "Resting blood pressure, from Apple Health or your own log. A helpful baseline before a training or diet change.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viloblodtryck, från Apple Hälsa eller din egen logg. En bra utgångspunkt före en ändring i träning eller kost."
+          }
+        }
+      }
+    },
     "resting heart rate": {
       "localizations": {
         "sv": {
@@ -1784,6 +1804,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "VO2 max"
+          }
+        }
+      }
+    },
+    "Waist circumference. Often shows body-composition changes sooner than weight does, such as after a training or diet change.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midjemått. Visar ofta förändringar i kroppssammansättningen tidigare än vikten, till exempel efter en ändring i träning eller kost."
           }
         }
       }
@@ -16833,16 +16863,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kroppsfett"
-          }
-        }
-      }
-    },
-    "Body fat percentage. Manual log; correlate with weight trend for body-comp context.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kroppsfettprocent. Loggas manuellt; jämför med vikttrenden för att förstå kroppssammansättningen."
           }
         }
       }
@@ -36227,16 +36247,6 @@
         }
       }
     },
-    "Resting blood pressure. Manual log; helpful baseline before a new protocol.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blodtryck i vila. Loggas manuellt; en bra baslinje före ett nytt protokoll."
-          }
-        }
-      }
-    },
     "Resting heart rate": {
       "localizations": {
         "sv": {
@@ -43787,16 +43797,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Midja"
-          }
-        }
-      }
-    },
-    "Waist circumference. Often more sensitive than weight for body-comp shifts on a recomp protocol.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Midjemått. Ofta känsligare än vikten för förändringar i kroppssammansättningen under ett protokoll för omformning."
           }
         }
       }
