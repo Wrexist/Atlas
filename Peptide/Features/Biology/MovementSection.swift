@@ -85,7 +85,7 @@ struct MovementSection: View {
             gradient: Self.gradient,
             tint: (minutes ?? 0) > 0 ? AppColor.accentPrimary : nil,
             icon: "figure.run",
-            label: "Exercise minutes",
+            label: "Training",
             celebrates: true
         ) {
             if let minutes {
