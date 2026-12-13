@@ -36,6 +36,10 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber {
     /// The latest queued load / save / delete. Each waits for the one
     /// before it, so a save never races the launch load or an older save.
     @ObservationIgnored private var pendingIO: Task<Void, Never>?
+    @ObservationIgnored private var isUploading = false
+
+    /// How long an unsent crash report is worth another try.
+    static let uploadRetryWindow: TimeInterval = 7 * 24 * 3600
 
     /// Records stored on disk. Carries a typed kind so the UI can
     /// label "Crash" vs "Hang" vs "Diagnostic" without re-parsing
@@ -50,6 +54,9 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber {
         /// upload can deserialize without re-doing extraction work
         /// on every crash path.
         let payloadJSON: Data
+        /// True while a diagnostic still has to reach the proxy; nil once
+        /// it did, for metrics, and for records saved before retries.
+        var awaitsUpload: Bool?
 
         enum Kind: String, Codable, Sendable {
             case metric       // daily MXMetricPayload (perf, disk, energy)
@@ -91,6 +98,9 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber {
     func startCollecting() {
         MXMetricManager.shared.add(self)
         AppLog.diagnostics.info("MetricKit subscription registered")
+        // Once the stored records are loaded: MetricKit delivers each
+        // payload once, often at launch on a bad connection.
+        enqueueIO { service in service.uploadPending() }
     }
 
     // MARK: - MXMetricManagerSubscriber
@@ -106,28 +116,68 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber {
 
     nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
         let captured = payloads.map { (Date(), $0.jsonRepresentation()) }
-        for (_, json) in captured {
-            CrashReportUploader.send(diagnosticPayloadJSON: json)
-        }
         Task { @MainActor in
             for (received, json) in captured {
-                self.ingest(payloadJSON: json, kind: .diagnostic, receivedAt: received)
+                self.ingest(payloadJSON: json, kind: .diagnostic, receivedAt: received, awaitsUpload: true)
             }
+            self.uploadPending()
         }
+    }
+
+    // MARK: - Upload
+
+    /// The diagnostics still to send, newest first: received within the
+    /// retry window and not yet taken by the proxy. Internal for tests.
+    static func awaitingUpload(_ records: [Record], now: Date) -> [Record] {
+        records.filter { record in
+            record.kind == .diagnostic
+                && record.awaitsUpload == true
+                && now.timeIntervalSince(record.receivedAt) < uploadRetryWindow
+        }
+    }
+
+    /// Sends every diagnostic still waiting, one at a time. One that
+    /// fails stays queued for the next launch.
+    func uploadPending(now: Date = Date()) {
+        guard !isUploading else { return }
+        let due = Self.awaitingUpload(records, now: now)
+        guard !due.isEmpty else { return }
+        isUploading = true
+        Task {
+            for record in due {
+                let outcome = await CrashReportUploader.upload(diagnosticPayloadJSON: record.payloadJSON)
+                if outcome != .failed { markUploaded(record.id) }
+            }
+            isUploading = false
+        }
+    }
+
+    private func markUploaded(_ id: UUID) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records[index].awaitsUpload = nil
+        persist()
     }
 
     // MARK: - Persistence
 
     /// Inserts a new record, evicts the oldest of its kind if over
     /// the cap, and queues the bounded list for disk. Public for tests.
-    func ingest(payloadJSON: Data, kind: Record.Kind, receivedAt: Date) {
+    func ingest(payloadJSON: Data, kind: Record.Kind, receivedAt: Date, awaitsUpload: Bool = false) {
         let record = Record(
             id: UUID(),
             receivedAt: receivedAt,
             kind: kind,
-            payloadJSON: payloadJSON
+            payloadJSON: payloadJSON,
+            awaitsUpload: awaitsUpload ? true : nil
         )
         records = Self.capped([record] + records)
+        persist()
+        AppLog.diagnostics.info(
+            "Captured \(kind.rawValue, privacy: .public) payload, \(self.records.count, privacy: .public) total"
+        )
+    }
+
+    private func persist() {
         enqueueIO { [persistenceURL] service in
             // Snapshot when the write runs, after any pending load merged.
             let snapshot = service.records
@@ -135,9 +185,6 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber {
                 Self.write(snapshot, to: persistenceURL)
             }.value
         }
-        AppLog.diagnostics.info(
-            "Captured \(kind.rawValue, privacy: .public) payload, \(self.records.count, privacy: .public) total"
-        )
     }
 
     /// Wipes the on-disk store and the in-memory cache. Used by
