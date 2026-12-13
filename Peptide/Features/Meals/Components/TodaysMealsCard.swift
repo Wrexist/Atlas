@@ -330,19 +330,7 @@ struct MealEntryRow: View {
                     size: tileSize
                 )
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    AnyLayout(isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-                                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))) {
-                        Text(entry.name)
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .lineLimit(isStacked ? nil : 2)
-                        if !isStacked { Spacer(minLength: 0) }
-                        Text("\(entry.calories) kcal")
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(AppColor.textPrimary)
-                            .fixedSize()
-                    }
+                    titleRow
                     metaLine
                     // At large Dynamic Type sizes three read-outs overflow
                     // one line; stack them rather than truncating the grams.
@@ -351,10 +339,6 @@ struct MealEntryRow: View {
                         VStack(alignment: .leading, spacing: Spacing.xs) { macroChips }
                     }
                 }
-                // The column takes its full height at the width it gets,
-                // so a two-line name pushes the row taller instead of the
-                // macros spilling over the next row.
-                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, Spacing.sm)
             .padding(.horizontal, Spacing.sm)
@@ -387,6 +371,41 @@ struct MealEntryRow: View {
         .accessibilityHint("Opens the entry to edit or delete it.")
         .accessibilityAction(named: Text("Log again"), onLogAgain)
         .accessibilityAction(named: Text("Delete"), onDelete)
+    }
+
+    /// The name and the calories. Plain stacks rather than an `AnyLayout`
+    /// with a Spacer: that measured a two-line name as one line, so the
+    /// row came out short and its macros spilled over the next row.
+    @ViewBuilder
+    private var titleRow: some View {
+        if isStacked {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                nameText
+                caloriesText
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                nameText
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                caloriesText
+            }
+        }
+    }
+
+    private var nameText: some View {
+        Text(entry.name)
+            .font(AppFont.scaled(13, weight: .semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var caloriesText: some View {
+        Text("\(entry.calories) kcal")
+            .font(AppFont.scaled(13, weight: .semibold))
+            .monospacedDigit()
+            .foregroundStyle(AppColor.textPrimary)
+            .fixedSize()
     }
 
     /// How much and when, after how it was logged: "3 pcs · 180 g · 12:19".
