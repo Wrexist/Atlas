@@ -51,7 +51,7 @@ function scanReq({ ip = '10.9.0.1', installId = INSTALL_ID, metered = true, enti
   if (metered) headers['x-atlas-scan-metered'] = '1';
   if (installId) headers['x-atlas-install-id'] = installId;
   if (entitlement) headers['x-atlas-entitlement'] = entitlement;
-  return { method: 'POST', headers, socket: {}, body: { mode: 'photo', image: 'AAAA' } };
+  return { method: 'POST', headers, socket: {}, body: { mode: 'photo', image: '/9j/AAAA' } };
 }
 
 function makeRes() {

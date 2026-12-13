@@ -77,7 +77,7 @@ function makeRes() {
   };
 }
 
-const photoBody = { mode: 'photo', image: 'AAAA', locale: 'sv_SE', currency: 'SEK' };
+const photoBody = { mode: 'photo', image: '/9j/AAAA', locale: 'sv_SE', currency: 'SEK' };
 
 test('test_photoScan_returnsStructuredResult_andPinsServerPrompt', async (t) => {
   setEnv(t, BASE_ENV);
@@ -112,6 +112,17 @@ test('test_unknownModeOrMissingProduct_isRejectedBeforeUpstream', async (t) => {
     const res = makeRes();
     await handler(makeReq('10.1.0.2', body), res);
     assert.equal(res.statusCode, 400);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('test_photoModeWithNonJpegImage_isRejected400BeforeUpstream', async (t) => {
+  setEnv(t, BASE_ENV);
+  const calls = stubUpstream(t, {});
+  for (const image of ['iVBORw0KGgoAAAANSUhEUg==', '/9j/<script>']) {
+    const res = makeRes();
+    await handler(makeReq('10.1.0.3', { ...photoBody, image }), res);
+    assert.equal(res.statusCode, 400, image);
   }
   assert.equal(calls.length, 0);
 });
