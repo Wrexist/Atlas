@@ -44,8 +44,9 @@ actor BarcodeProductCache {
         try? fileManager.createDirectory(at: self.directory, withIntermediateDirectories: true)
     }
 
-    /// Returns the cached product when present and within TTL. Treats
-    /// any I/O or decoding error as a cache miss — the caller refetches.
+    /// Returns the cached product when present and within TTL, or read
+    /// off its package by Atlas AI at any age. Treats any I/O or decoding
+    /// error as a cache miss — the caller refetches.
     /// `markingUsed` moves a re-scanned product to the front of
     /// `recent` and the back of the eviction queue; background reads
     /// such as the Spotlight reindex leave recency alone.
@@ -53,9 +54,9 @@ actor BarcodeProductCache {
         let url = fileURL(for: barcode)
         guard let attrs = try? fileManager.attributesOfItem(atPath: url.path),
               let written = attrs[.creationDate] as? Date,
-              Date().timeIntervalSince(written) <= ttl,
               let data = try? Data(contentsOf: url),
-              let product = try? Self.decoder.decode(ScannedProduct.self, from: data)
+              let product = try? Self.decoder.decode(ScannedProduct.self, from: data),
+              isLive(product, written: written, now: Date())
         else {
             return nil
         }
@@ -81,28 +82,28 @@ actor BarcodeProductCache {
     /// scanned" row above the live viewfinder so users can re-log
     /// without re-aiming the camera.
     ///
-    /// Pre-filters candidates by TTL using only the directory listing's
-    /// creation dates so stale entries are skipped without opening
-    /// the file. Cuts a sweep of N `Data(contentsOf:)` reads down to
-    /// only the live entries actually returned.
+    /// Stops opening files once `limit` live entries are found.
     func recent(limit: Int) -> [ScannedProduct] {
         guard limit > 0 else { return [] }
         let now = Date()
-        let ttl = self.ttl
-        let liveEntries = entriesByDescendingModifiedDate()
-            .filter { now.timeIntervalSince($0.written) <= ttl }
-
         var out: [ScannedProduct] = []
-        out.reserveCapacity(min(limit, liveEntries.count))
-        for entry in liveEntries {
+        for entry in entriesByDescendingModifiedDate() {
             guard out.count < limit else { break }
             guard
                 let data = try? Data(contentsOf: entry.url),
-                let product = try? Self.decoder.decode(ScannedProduct.self, from: data)
+                let product = try? Self.decoder.decode(ScannedProduct.self, from: data),
+                isLive(product, written: entry.written, now: now)
             else { continue }
             out.append(product)
         }
         return out
+    }
+
+    /// Within the TTL, or a paid Atlas AI package read: Open Food Facts
+    /// has no record to refresh it from, so expiring it would turn the
+    /// barcode back into "not found" and charge another read.
+    private func isLive(_ product: ScannedProduct, written: Date, now: Date) -> Bool {
+        product.readFromPackage == true || now.timeIntervalSince(written) <= ttl
     }
 
     /// Removes every cached entry. Used by tests and by a future

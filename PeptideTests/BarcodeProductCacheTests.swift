@@ -97,6 +97,19 @@ final class BarcodeProductCacheTests: XCTestCase {
         XCTAssertNil(read)
     }
 
+    func test_read_packageReadByAI_isKeptPastTTL() async {
+        let cache = makeCache(ttl: -1)
+        var read = sample()
+        read.readFromPackage = true
+        await cache.write(read)
+
+        let cached = await cache.read(barcode: read.barcode)
+        let recent = await cache.recent(limit: 5)
+
+        XCTAssertEqual(cached?.readFromPackage, true)
+        XCTAssertEqual(recent.map(\.barcode), [read.barcode])
+    }
+
     func test_read_returnsEntry_withinTTL() async {
         let cache = makeCache(ttl: 60 * 60)
         await cache.write(sample())
