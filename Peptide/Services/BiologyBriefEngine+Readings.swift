@@ -153,7 +153,7 @@ extension BiologyBriefEngine {
             "latest night's sleep score \(sleep.latestScore)/100",
         ]
         if let regularity = sleep.regularity { parts.append("sleep regularity index \(regularity)/100") }
-        if sleep.sleepDebt >= 3600 { parts.append("sleep debt \(hoursAndMinutes(sleep.sleepDebt)) over the last 7 nights") }
+        if let debt = sleep.sleepDebt, debt >= 3600 { parts.append("sleep debt \(hoursAndMinutes(debt)) over the last 7 nights") }
         var line = "Sleep: " + parts.joined(separator: ", ") + "."
         if let daylight { line += " " + daylightLine(daylight) }
         return line

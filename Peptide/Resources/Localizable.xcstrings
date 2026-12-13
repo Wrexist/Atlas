@@ -1605,6 +1605,16 @@
         }
       }
     },
+    "Sleep score %lld, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng %1$lld, %2$@"
+          }
+        }
+      }
+    },
     "Sleep: %lld of %lld nights": {
       "localizations": {
         "sv": {

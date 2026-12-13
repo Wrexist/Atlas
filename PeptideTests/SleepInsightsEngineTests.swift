@@ -35,8 +35,10 @@ final class SleepInsightsEngineTests: XCTestCase {
         )
     }
 
+    /// Read the morning after the newest night, as the Biology tab would.
     private func insights(_ nights: [SleepScoreEngine.Night], target: Double = 8) -> SleepInsightsEngine.Insights? {
-        SleepInsightsEngine.insights(nights: nights, targetHours: target, calendar: utc)
+        let now = (nights.last?.end ?? dayZero).addingTimeInterval(3600)
+        return SleepInsightsEngine.insights(nights: nights, targetHours: target, now: now, calendar: utc)
     }
 
     func test_insights_fewerThanThreeNights_returnsNil() {
@@ -76,12 +78,37 @@ final class SleepInsightsEngineTests: XCTestCase {
     func test_insights_sleepDebt_countsOnlyLastSevenShortNights() throws {
         // Ten nights of 7 h against an 8 h target: only the last seven count.
         let result = try XCTUnwrap(insights((0..<10).map { night(day: $0, hours: 7) }))
-        XCTAssertEqual(result.sleepDebt, 7 * 3600, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(result.sleepDebt), 7 * 3600, accuracy: 1)
     }
 
     func test_insights_nightsOverTarget_carryNoDebt() throws {
         let result = try XCTUnwrap(insights((0..<5).map { night(day: $0, hours: 9) }))
         XCTAssertEqual(result.sleepDebt, 0)
+    }
+
+    func test_sleepDebt_gapInRecordedNights_usesCalendarWeek() throws {
+        // Watch off on days 6-9: the last seven recorded nights reach back
+        // to two short nights eleven days ago, but only the past week counts.
+        let nights = ((0...5).map { night(day: $0, hours: 6) }) + ((10...14).map { night(day: $0, hours: 7) })
+
+        let result = try XCTUnwrap(insights(nights))
+
+        XCTAssertEqual(try XCTUnwrap(result.sleepDebt), 5 * 3600, accuracy: 1)
+    }
+
+    func test_sleepDebt_tooFewNightsInTheWeek_isNil() throws {
+        let nights = ((0...5).map { night(day: $0, hours: 7) }) + [night(day: 12, hours: 7)]
+
+        XCTAssertNil(try XCTUnwrap(insights(nights)).sleepDebt)
+    }
+
+    func test_insights_latestNightOld_reportsDate() throws {
+        let nights = (0..<5).map { night(day: $0) }
+        let fourDaysLater = dayZero.addingTimeInterval(8 * 86_400)
+
+        let result = try XCTUnwrap(SleepInsightsEngine.insights(nights: nights, targetHours: 8, now: fourDaysLater, calendar: utc))
+
+        XCTAssertEqual(result.latestNightEnd, nights[4].end)
     }
 
     func test_insights_noStagedNights_hasNoStageShares() throws {
