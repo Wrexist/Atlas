@@ -66555,6 +66555,16 @@
           }
         }
       }
+    },
+    "Moved to the freezer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flyttad till frysen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

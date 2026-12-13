@@ -490,7 +490,7 @@ struct FridgeView: View {
             }
         }
         if item.place != .freezer {
-            Button { move(item, to: .freezer) } label: { Label("Move to freezer", systemImage: "snowflake") }
+            Button { moveToFreezer(item) } label: { Label("Move to freezer", systemImage: "snowflake") }
         }
         Button { addToShoppingList(product, keepingUndo: false) } label: {
             Label("Add to shopping list", systemImage: "cart.badge.plus")
@@ -692,16 +692,17 @@ struct FridgeView: View {
         dismissToast()
     }
 
-    private func move(_ item: FridgeItem, to place: FridgePlace) {
+    /// Undo brings back the use-by day the freezer date replaced.
+    private func moveToFreezer(_ item: FridgeItem) {
         var moved = item
-        moved.place = place
-        if place == .freezer {
-            moved.expiresOn = FridgeEngine.freezerExpiry(
-                from: item.expiresOn, product: store.product(for: item), now: .now, calendar: calendar
-            )
-        }
+        moved.place = .freezer
+        moved.expiresOn = FridgeEngine.freezerExpiry(
+            from: item.expiresOn, product: store.product(for: item), now: .now, calendar: calendar
+        )
         AppAnimation.with(AppAnimation.springSnappy) { store.update(moved) }
+        undoBaseline = store.items
         Haptics.impact(.light)
+        show("Moved to the freezer", undo: [item])
     }
 
     private static func putInMessage(_ count: Int) -> LocalizedStringResource {
