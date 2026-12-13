@@ -20,8 +20,17 @@ struct MealScanFlow: View {
     /// time of day for a photo taken today.
     private let initialCategory: MealCategory?
 
-    init(initialCategory: MealCategory? = nil, onClose: @escaping () -> Void, logDay: Date = Date()) {
+    /// Opened from "Type or dictate": goes straight to the words sheet.
+    private let startsWithWords: Bool
+
+    init(
+        initialCategory: MealCategory? = nil,
+        startsWithWords: Bool = false,
+        onClose: @escaping () -> Void,
+        logDay: Date = Date()
+    ) {
         self.initialCategory = initialCategory
+        self.startsWithWords = startsWithWords
         self.onClose = onClose
         self.logDay = logDay
         _category = State(initialValue: initialCategory ?? MealCategory.auto(for: Date()))
@@ -86,6 +95,13 @@ struct MealScanFlow: View {
     /// Set only for a photo just taken with the LiDAR camera.
     @State private var photoScale: PhotoScale?
     @State private var mealText = ""
+    @State private var openedWords = false
+    /// "Add more" on the review: words for what the photo or the first
+    /// description missed, read and appended to the items.
+    @State private var isAddingWords = false
+    @State private var addText = ""
+    @State private var isReadingAddition = false
+    @State private var additionError: String?
     /// The description behind the current analysis, so a failed
     /// "Describe a meal" retries the text rather than asking for a photo.
     @State private var describedMeal: String?
@@ -185,7 +201,13 @@ struct MealScanFlow: View {
         .interactiveDismissDisabled(
             phase == .analyzing || phase == .review || phase == .saving || phase == .logged || phase == .saveError
         )
-        .task { loadDraft() }
+        .task {
+            loadDraft()
+            // The words sheet goes up once this sheet has landed; a
+            // presentation started mid-transition is dropped.
+            guard startsWithWords, (try? await Task.sleep(for: AppAnimation.sheetDismissDelay)) != nil else { return }
+            openWordsIfAsked()
+        }
         // Debounced: every keystroke and stepper tap changes the draft, and
         // each save JSON-encodes the photo on the main actor. Close, the
         // scene going inactive and disappearing still save at once.
@@ -244,6 +266,18 @@ struct MealScanFlow: View {
                 phase = .analyzing
                 inFlightTask?.cancel()
                 inFlightTask = Task { await runAnalysis(describing: text) }
+            }
+            .liquidGlassPresentation()
+        }
+        .sheet(isPresented: $isAddingWords) {
+            MealDescriptionSheet(
+                text: $addText,
+                title: "Add more food",
+                placeholder: "A Coke"
+            ) { text in
+                isAddingWords = false
+                inFlightTask?.cancel()
+                inFlightTask = Task { await addDescribed(text) }
             }
             .liquidGlassPresentation()
         }
@@ -307,6 +341,14 @@ struct MealScanFlow: View {
         case .library: isShowingLibrary = true
         case .words:   isDescribing = true
         }
+    }
+
+    /// Once per sheet, and never over an unfinished scan the user should
+    /// see first.
+    private func openWordsIfAsked() {
+        guard startsWithWords, !openedWords, phase == .pickImage, recovery == nil, draftError == nil else { return }
+        openedWords = true
+        openImageSource(.words)
     }
 
     /// The proxy is the authority on free scans: its count survives a
@@ -639,6 +681,8 @@ struct MealScanFlow: View {
                     )
                 }
 
+                addWordsRow
+
                 MealScanTotalsCard(
                     calories: totalCalories,
                     proteinG: totalProtein,
@@ -679,11 +723,99 @@ struct MealScanFlow: View {
             GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
                 confirm()
             }
-            .disabled(includedItems.isEmpty || hasLogged)
+            .disabled(includedItems.isEmpty || hasLogged || isReadingAddition)
             .accessibilityIdentifier("meal-scan-log")
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.sm)
             }
+        }
+    }
+
+    /// What the photo or the first description missed, said or typed:
+    /// "and a Coke". Read the same way and added under the found items.
+    private var addWordsRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Button {
+                Haptics.impact(.soft)
+                additionError = nil
+                refreshScansRemaining()
+                guard scansRemaining != 0 else {
+                    showScanLimitPaywall = !storeService.isProUser
+                    return
+                }
+                addText = ""
+                isAddingWords = true
+            } label: {
+                HStack(spacing: Spacing.sm) {
+                    if isReadingAddition {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "mic.fill")
+                            .accessibilityHidden(true)
+                    }
+                    Text(isReadingAddition ? "Reading…" : "Type or dictate more food")
+                    Spacer(minLength: 0)
+                }
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .padding(.horizontal, Spacing.lg)
+                .frame(minHeight: Spacing.minimumHitTarget)
+                .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+                // A quiet accent edge so it reads as a control on the light
+                // page, not a footer.
+                .overlay {
+                    RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
+                        .strokeBorder(AppColor.accentPrimary.opacity(0.4), lineWidth: 1)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isReadingAddition || hasLogged)
+            .accessibilityIdentifier("meal-scan-add-words")
+            if let additionError {
+                Text(additionError)
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Reads the added words like a described meal and appends what it
+    /// found, grounded the same way, without touching the items already
+    /// reviewed.
+    private func addDescribed(_ text: String) async {
+        isReadingAddition = true
+        additionError = nil
+        defer { isReadingAddition = false }
+        do {
+            let result = try await MealScannerService.shared.describeMeal(
+                text, corrections: ScanCorrectionMemory.shared.recent, metered: true)
+            if !storeService.isProUser {
+                MealScanQuota.recordSuccessfulScan()
+                refreshScansRemaining()
+            }
+            try Task.checkCancellation()
+            let myFoods = dataStore.profile.customFoods
+            let grounded = await FoodGrounding.ground(result.items, myFoods: myFoods)
+            let drinkFlags = result.items.map {
+                result.insight.kind == .drink || FoodGrounding.match($0, in: myFoods)?.isDrink == true
+            }
+            try Task.checkCancellation()
+            items.append(contentsOf: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) })
+            Haptics.success()
+            _ = persistDraft()
+        } catch MealScannerService.ScanError.scanAllowanceSpent {
+            MealScanQuota.recordAllowanceExhausted()
+            refreshScansRemaining()
+            additionError = MealScannerService.ScanError.scanAllowanceSpent.localizedDescription
+            showScanLimitPaywall = !storeService.isProUser
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError) else { return }
+            additionError = (error as? MealScannerService.ScanError)?.describedMealDescription
+                ?? (error as? LocalizedError)?.errorDescription
+                ?? String(localized: "Couldn't read that. Check your connection and try again.")
+            Haptics.error()
         }
     }
 

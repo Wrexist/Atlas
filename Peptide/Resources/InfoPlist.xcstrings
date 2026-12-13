@@ -51,6 +51,16 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas använder mikrofonen bara medan du trycker på Diktera för att säga vad du åt. Atlas spelar inte in eller sparar ljudet."
+          }
+        }
+      }
+    },
     "NSMotionUsageDescription": {
       "localizations": {
         "sv": {
@@ -67,6 +77,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atlas sparar delningsbilder och videor i ditt bildbibliotek bara när du väljer Spara i Bilder, och sparar ett foto av ett bord bara när du slår på Spara original. Atlas läser inte ditt bildbibliotek."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas gör om det du säger till text när du trycker på Diktera för att beskriva en måltid, på enheten när det går och annars via Apples taligenkänning. Texten fungerar sedan som skriven text."
           }
         }
       }

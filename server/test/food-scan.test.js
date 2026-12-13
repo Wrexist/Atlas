@@ -168,6 +168,7 @@ test('test_mealMode_sendsTheUsersWords_withMealTask', () => {
   const request = buildFoodScanRequest({ mode: 'meal', text: '  två ägg och en macka med ost  ' });
   assert.match(request.messages[0].content[0].text, /in their words:\ntvå ägg och en macka med ost$/);
   assert.match(request.system, /described in words what they ate/);
+  assert.match(request.system, /split a menu or combo into its parts/);
   assert.equal(buildFoodScanRequest({ mode: 'meal', text: '   ' }), null);
 });
 
