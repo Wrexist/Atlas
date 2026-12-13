@@ -357,6 +357,19 @@ final class WorkoutFocusServiceTests: XCTestCase {
         XCTAssertEqual(session.focus?.rest?.targetSetID, entry.sets[1].id)
     }
 
+    func test_completeNextSet_withOpenWarmup_ticksTheWarmupFirst() throws {
+        let entry = start(sets: 3)
+        var warmup = entry.sets[0]
+        warmup.isWarmup = true
+        service.updateSet(warmup, inExerciseEntryID: entry.id)
+
+        service.completeNextSet()
+
+        let sets = try XCTUnwrap(service.activeSession?.exercises[0].sets)
+        XCTAssertEqual(sets.map(\.completed), [true, false, false])
+        XCTAssertNil(service.activeSession?.focus?.rest, "a warm-up starts no rest")
+    }
+
     func test_completeNextSet_duringRest_ticksTheSetTheRestLeadsTo() throws {
         start()
         service.completeNextSet()
