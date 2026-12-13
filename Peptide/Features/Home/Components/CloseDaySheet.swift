@@ -31,6 +31,9 @@ struct CloseDaySheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(DataStore.self) private var dataStore
+    /// One icon row height so taller symbols (fork, dumbbell) don't push
+    /// their times below the shorter ones.
+    @ScaledMetric(relativeTo: .subheadline) private var timelineIconHeight: CGFloat = 22
     @State private var routineID: UUID?
     @State private var showsPause = false
     @State private var isRestDay = false
@@ -180,6 +183,7 @@ struct CloseDaySheet: View {
                         Image(systemName: Self.symbol(item.kind))
                             .font(AppFont.subheadline)
                             .foregroundStyle(item.kind == .workout ? AppColor.accentPrimary : AppColor.textSecondary)
+                            .frame(height: timelineIconHeight)
                         Text(verbatim: WorkScheduleEngine.clock(item.minute))
                             .font(AppFont.subheadline)
                             .monospacedDigit()
