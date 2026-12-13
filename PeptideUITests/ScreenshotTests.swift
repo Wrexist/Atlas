@@ -1871,6 +1871,32 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The weekly fiber line under the Meals tab's diary, in
+    /// Swedish dark, English light and the largest text size.
+    /// `--fiber-line-fixture` reads the last week as 17 g a day.
+    func test_captureFiberLine() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--fiber-line-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let line = app.staticTexts
+                .matching(NSPredicate(format: "label CONTAINS '17 g a day' OR label CONTAINS '17 g/dag'"))
+                .firstMatch
+            XCTAssertTrue(findByScrolling(line), "No weekly fiber line under the diary")
+            capture(named: "fiber-line-\(variant.name)")
+            app.terminate()
+        }
+    }
+
     /// The fridge from `--fridge-fixture`: compact rows with their quick
     /// actions, the past-use-by list with "Throw out all", the "Use some"
     /// sheet, and the toast after throwing everything out.

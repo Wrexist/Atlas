@@ -112,4 +112,41 @@ enum MicronutrientEngine {
             return average < nutrient.dailyReference * lowShare
         })
     }
+
+    // MARK: - Weekly fiber
+
+    /// Fewest of the last seven days that must be fully logged before the
+    /// weekly fiber average says anything.
+    static let minFiberDays = 5
+    /// A weekly average under this many grams a day reads as low. Higher
+    /// intakes, about 25 to 29 g, went with the lowest risk across the
+    /// cohorts in Reynolds et al. 2019 (Lancet).
+    static let lowFiberG = 25.0
+    /// The weekly line shows on one day, then rests this many days.
+    static let fiberLineRestDays = 7
+
+    /// The average fiber a day across `days` (one array of meals per day),
+    /// when it is under `lowFiberG`. Only days with a full day's calories
+    /// where every meal states its fiber count, and at least
+    /// `minFiberDays` of them, so a gap in the labels never reads as a
+    /// gap in the diet.
+    static func lowWeeklyFiber(_ days: [[MealEntry]]) -> Double? {
+        let totals = days.compactMap { meals -> Double? in
+            guard meals.reduce(0, { $0 + $1.calories }) >= AdaptiveTDEEEngine.minLoggedDayKcal else { return nil }
+            let fiber = meals.map(\.fiberG)
+            guard fiber.allSatisfy({ $0 != nil }) else { return nil }
+            return fiber.compactMap { $0 }.reduce(0, +)
+        }
+        guard totals.count >= minFiberDays else { return nil }
+        let average = totals.reduce(0, +) / Double(totals.count)
+        return average < lowFiberG ? average : nil
+    }
+
+    /// Whether the weekly fiber line may show today: never shown, shown
+    /// earlier today, or last shown `fiberLineRestDays` or more days ago.
+    static func fiberLineDue(shownOn: Date?, now: Date, calendar: Calendar) -> Bool {
+        guard let shownOn else { return true }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: shownOn), to: calendar.startOfDay(for: now)).day ?? 0
+        return days == 0 || days >= fiberLineRestDays
+    }
 }

@@ -27,6 +27,9 @@ enum NutritionCoachEngine {
         var phase: DietPhase?
         /// Whether the saved targets move with the estimate.
         var targetsFollowEstimate = false
+        /// The window's fiber average a day, when low
+        /// (`MicronutrientEngine.lowWeeklyFiber`).
+        var lowFiberG: Double?
     }
 
     static let weightWindowDays = 14
@@ -81,7 +84,10 @@ enum NutritionCoachEngine {
             weightSpanDays: weightTrend?.span,
             expenditure: expenditure,
             phase: profile.dietPhase,
-            targetsFollowEstimate: targetsFollowEstimate
+            targetsFollowEstimate: targetsFollowEstimate,
+            lowFiberG: MicronutrientEngine.lowWeeklyFiber(window.map {
+                LifestyleDataLogic.mealEntries(in: profile, for: $0, calendar: calendar)
+            })
         )
     }
 
@@ -105,6 +111,9 @@ enum NutritionCoachEngine {
         }
         if let targets = summary.targets, summary.loggedDays > 0 {
             lines.append("Protein target (\(targets.proteinG) g) reached on \(summary.proteinDaysHit) of \(summary.loggedDays) logged days.")
+        }
+        if let fiber = summary.lowFiberG {
+            lines.append("Fiber: \(Int(fiber.rounded())) g a day on fully logged days, under \(Int(MicronutrientEngine.lowFiberG)) g.")
         }
         if let phase = summary.phase {
             lines.append(phaseLine(phase))
