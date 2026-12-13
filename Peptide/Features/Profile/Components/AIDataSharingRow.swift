@@ -10,17 +10,19 @@ struct AIDataSharingRow: View {
     var body: some View {
         if consentedAt != nil {
             HStack(spacing: Spacing.md) {
-                IconTile("hand.raised.fill", size: 36)
+                Image(systemName: "hand.raised.fill")
+                    .font(AppFont.scaled(13))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: settingsIconColumnWidth)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text("AI data sharing")
                         .font(AppFont.subheadline)
-                        .fontWeight(.semibold)
                         .foregroundStyle(AppColor.textPrimary)
                     Text("On. AI features send what you give them to Claude, by Anthropic.")
                         .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textSecondary)
+                        .foregroundStyle(AppColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -32,7 +34,6 @@ struct AIDataSharingRow: View {
                 }
                 .accessibilityLabel("Turn off AI data sharing")
             }
-            .padding(.vertical, Spacing.xs)
             .transition(.opacity)
         }
     }
