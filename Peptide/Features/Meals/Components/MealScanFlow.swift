@@ -1244,17 +1244,7 @@ struct MealScanFlow: View {
                           waterMillilitres: item.waterMillilitres)
             }
         }
-        keepPhoto()
         savePending()
-    }
-
-    /// The diary shows the photographed plate on a meal logged as one
-    /// entry. Separate rows from one photo keep their own food artwork:
-    /// the whole plate on the side-salad row would say the wrong thing.
-    private func keepPhoto() {
-        guard pendingEntries.count == 1, items.count == 1 || combinesItems,
-              let draftPhoto, let photo = UIImage(data: draftPhoto) else { return }
-        MealPhotoStore.shared.save(photo, for: pendingEntries.map(\.id))
     }
 
     private func savePending() {

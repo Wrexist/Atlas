@@ -1929,9 +1929,7 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// Logging food in words: the diary with a scanned meal's own photo
-    /// and name-matched artwork (`--meal-photo-fixture`), "Type or
-    /// dictate" in Log food, the words sheet with its Dictate row, and
+    /// Logging food in words: "Type or dictate" in Log food, the words sheet with its Dictate row, and
     /// "Add food by text or voice" on a scan review with its sheet, in
     /// Swedish dark, English light and at the largest accessibility size.
     func test_captureTypeOrDictate() {
@@ -1942,20 +1940,12 @@ final class ScreenshotTests: XCTestCase {
         ]
         for variant in variants {
             func label(_ en: String, _ sv: String) -> String { variant.sv ? sv : en }
-            launch(appearance: variant.appearance, extraArguments: ["--meal-photo-fixture"] + variant.arguments)
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
             let meals = app.tabBars.buttons.element(boundBy: 2)
             XCTAssertTrue(meals.waitForExistence(timeout: 10))
             meals.tap()
-            let deal = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Cheeseburg")).firstMatch
-            if findByScrolling(deal) {
-                drag(by: app.windows.firstMatch.frame.midY - deal.frame.midY)
-                Thread.sleep(forTimeInterval: 1)
-                capture(named: "words-\(variant.name)-01-diary")
-            }
-            app.swipeDown()
-            app.swipeDown()
             let logFood = app.buttons[label("Log food", "Logga mat")].firstMatch
             XCTAssertTrue(findByScrolling(logFood), "Log food not found")
             logFood.tap()

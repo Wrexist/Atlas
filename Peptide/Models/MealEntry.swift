@@ -200,14 +200,6 @@ extension MealEntry {
         return sourceID
     }
 
-    /// What the meal held, the most calories first, so its picture shows
-    /// the burger of a meal deal rather than its dip.
-    var foodNamesBySize: [String] {
-        (components ?? [])
-            .sorted { ($0.macros?.calories ?? 0) > ($1.macros?.calories ?? 0) }
-            .map(\.name)
-    }
-
     /// The packshot of the My Foods entry this meal was logged from.
     func pictureURL(in customFoods: [CustomFood]) -> URL? {
         guard source == .custom, let sourceID else { return nil }
