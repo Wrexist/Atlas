@@ -48,6 +48,15 @@ enum WeeklyPrepEngine {
     /// on cooks for the week after, and the week is free to plan it.
     static let weekendStartDay = 4
 
+    /// Monday of the week a prep made now feeds: this one, or from Friday
+    /// the next.
+    static func fedWeekStart(for now: Date, calendar: Calendar) -> Date {
+        let iso = isoCalendar(calendar)
+        let start = weekStart(for: now, calendar: calendar)
+        guard let weekend = iso.date(byAdding: .day, value: weekendStartDay, to: start), now >= weekend else { return start }
+        return iso.date(byAdding: .day, value: 7, to: start) ?? start
+    }
+
     /// Last week's plan when it was prepped from its Friday on, shown from
     /// Monday to Thursday of the week those boxes feed, so Sunday's prep
     /// reads as this week's rather than as lost. From Friday the week is
@@ -495,26 +504,37 @@ enum WeeklyPrepEngine {
     // MARK: - Reminder
 
     static let reminderHour = 18
+    static let morningHour = 8
 
-    /// The evening before the soonest fridge eat-by still ahead, with the
-    /// batches due that day. Frozen boxes don't need one.
+    /// The evening before the soonest fridge eat-by still ahead, or that
+    /// morning when the evening is gone, with the batches due that day.
+    /// Frozen boxes don't need one.
     static func nextReminder(
         for batches: [PrepBoxBatch],
         recipes: [String: LibraryRecipe],
         now: Date,
         calendar: Calendar
-    ) -> (fireDate: Date, recipeIDs: [String])? {
+    ) -> (fireDate: Date, eatBy: Date, recipeIDs: [String])? {
         let due = Dictionary(grouping: batches.filter { !$0.isFrozen }) {
             eatBy($0, fridgeDays: recipes[$0.recipeID]?.fridgeDays, calendar: calendar)
         }
         for day in due.keys.sorted() {
-            guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
-                  let fireDate = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: dayBefore),
-                  fireDate > now
-            else { continue }
+            guard let fireDate = reminderDate(for: day, now: now, calendar: calendar) else { continue }
             var seen: Set<String> = []
             let ids = (due[day] ?? []).map(\.recipeID).sorted().filter { seen.insert($0).inserted }
-            return (fireDate, ids)
+            return (fireDate, day, ids)
+        }
+        return nil
+    }
+
+    private static func reminderDate(for day: Date, now: Date, calendar: Calendar) -> Date? {
+        if let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
+           let evening = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: dayBefore),
+           evening > now {
+            return evening
+        }
+        if let morning = calendar.date(bySettingHour: morningHour, minute: 0, second: 0, of: day), morning > now {
+            return morning
         }
         return nil
     }

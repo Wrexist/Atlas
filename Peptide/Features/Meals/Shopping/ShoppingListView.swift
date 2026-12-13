@@ -403,7 +403,7 @@ struct ShoppingListView: View {
         let product = FridgeProduct(
             name: row.name,
             pantryKey: row.pantryKey,
-            amount: row.quantity.grams > 0 || row.quantity.millilitres > 0 ? row.quantityText : nil,
+            amount: ShoppingListEngine.fridgeAmount(row.quantity),
             place: place
         )
         let saved = fridge.products.first { FridgeStore.isSame($0, product) }
@@ -435,6 +435,7 @@ struct ShoppingListView: View {
                 if let before { fridge.restore(products: before.products, items: before.items) }
             case .removed(let entries):
                 store.putBack(entries)
+                prep.setBought(Self.openPrepKeys(entries), false)
             }
         }
         Haptics.selection()

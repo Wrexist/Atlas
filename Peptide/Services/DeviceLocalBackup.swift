@@ -32,6 +32,8 @@ struct DeviceLocalBackup: Codable, Sendable {
     @MainActor
     static func current() -> DeviceLocalBackup {
         let fridge = FridgeStore.shared
+        // A fridge still unread since a locked launch would back up empty.
+        fridge.reloadIfUnreadable()
         let prep = WeeklyPrepStore.shared
         let equipment = EquipmentProfileStore.shared
         return DeviceLocalBackup(
@@ -59,6 +61,8 @@ struct DeviceLocalBackup: Codable, Sendable {
         }
         if fridgeProducts != nil || fridgeItems != nil {
             let fridge = FridgeStore.shared
+            // Merged against what is really in, not a locked launch's empty stand-in.
+            fridge.reloadIfUnreadable()
             fridge.restore(
                 products: Self.merged(fridge.products, fridgeProducts ?? [], replacing: replacing, by: \.id),
                 items: Self.merged(fridge.items, fridgeItems ?? [], replacing: replacing, by: \.id)

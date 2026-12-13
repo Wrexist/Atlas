@@ -33,7 +33,7 @@ struct MealsRecipeShelf: View {
                 marked: true
             ) {
                 NavigationLink {
-                    RecipeLibraryView()
+                    RecipeLibraryView(logDay: logDay)
                 } label: {
                     Text("See all")
                         .font(AppFont.subheadline.weight(.semibold))
@@ -124,6 +124,9 @@ private struct RecipeShelfCard: View {
 
     @Environment(DataStore.self) private var dataStore
     @Environment(\.locale) private var locale
+    /// The log button's circle is fixed, so its glyph stops growing at
+    /// the largest non-accessibility size rather than outgrowing it.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var justLogged = false
 
     private static let width: CGFloat = 196
@@ -195,7 +198,7 @@ private struct RecipeShelfCard: View {
             }
         } label: {
             Image(systemName: justLogged ? "checkmark" : "plus")
-                .font(AppFont.scaled(13, weight: .bold))
+                .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                 // Logged reads as done in the one accent: the accent fill
                 // with the ink made for it.
                 .foregroundStyle(justLogged ? AppColor.onAccent : AppColor.accentInkOnWash)

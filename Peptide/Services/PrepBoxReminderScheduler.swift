@@ -2,7 +2,8 @@ import Foundation
 import UserNotifications
 
 /// "Eat by tomorrow" for meal-prep boxes: the evening before the soonest
-/// fridge box's eat-by day. One pending request, replaced whenever the
+/// fridge box's eat-by day, or "eat today" that morning when the evening
+/// has gone. One pending request, replaced whenever the
 /// boxes change, so it takes one of iOS's 64 slots (reserved in
 /// `NotificationService.isOwnedByAnotherScheduler`). Never asks for
 /// permission: without it the colours on the Weekly prep screen do the job.
@@ -30,7 +31,9 @@ enum PrepBoxReminderScheduler {
         let locale = Locale.current
         let names = reminder.recipeIDs.compactMap { recipes[$0]?.displayName(locale: locale) }
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Meal prep boxes to eat by tomorrow", comment: "Notification title the evening before meal-prep boxes expire")
+        content.title = calendar.isDate(reminder.fireDate, inSameDayAs: reminder.eatBy)
+            ? String(localized: "Meal prep boxes to eat today", comment: "Notification title the morning meal-prep boxes expire")
+            : String(localized: "Meal prep boxes to eat by tomorrow", comment: "Notification title the evening before meal-prep boxes expire")
         content.body = ListFormatter.localizedString(byJoining: names)
         // Keeps its sound: a box forgotten in Notification Center spoils.
         content.sound = .default

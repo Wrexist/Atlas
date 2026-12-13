@@ -237,6 +237,18 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertEqual(reminder?.useBy, date(day: 30, hour: 0))
     }
 
+    func test_nextReminder_leavesTheFreezerOut() {
+        let peas = FridgeProduct(name: "Ärtor")
+        let milk = FridgeProduct(name: "Mjölk")
+        let frozen = FridgeItem(productID: peas.id, place: .freezer, expiresOn: date(day: 31, hour: 0), addedAt: date())
+        let fresh = item(milk, expiresOn: date(day: 5, month: 11, hour: 0))
+
+        let reminder = FridgeEngine.nextReminder(for: [frozen, fresh], now: date(), calendar: calendar)
+
+        XCTAssertEqual(reminder?.itemIDs, [fresh.id])
+        XCTAssertNil(FridgeEngine.nextReminder(for: [frozen], now: date(), calendar: calendar))
+    }
+
     func test_nextReminder_skipsDaysAlreadyGone() {
         let milk = FridgeProduct(name: "Mjölk")
         let items = [item(milk, expiresOn: date(day: 28, hour: 0))]

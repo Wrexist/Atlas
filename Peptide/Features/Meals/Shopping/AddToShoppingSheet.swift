@@ -9,15 +9,28 @@ struct AddToShoppingSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var store = ShoppingListStore.shared
-    @State private var pantry = PantryStore.shared
-    @State private var picked: Set<String> = []
+    @State private var picked: Set<String>
+    /// Worked out once when the sheet opens rather than per row on every
+    /// tick: matching each food to a recipe ingredient is fuzzy and slow.
+    private let statuses: [String: Status]
 
     private enum Status { case onList, atHome, new }
 
-    private func status(of mention: FoodMentionEngine.Mention) -> Status {
+    init(mentions: [FoodMentionEngine.Mention], onAdded: @escaping () -> Void) {
+        self.mentions = mentions
+        self.onAdded = onAdded
+        let statuses = Dictionary(
+            mentions.map { ($0.id, Self.status(of: $0, entries: ShoppingListStore.shared.entries, pantry: PantryStore.shared)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        self.statuses = statuses
+        _picked = State(initialValue: Set(mentions.filter { statuses[$0.id] == .new }.map(\.id)))
+    }
+
+    private static func status(of mention: FoodMentionEngine.Mention, entries: [ShoppingEntry], pantry: PantryStore) -> Status {
         let key = ShoppingListEngine.pantryKey(for: mention.name, ingredients: RecipeLibraryEngine.allIngredients)
         let name = ShoppingListEngine.normalizedName(mention.name)
-        let onList = store.entries.contains { entry in
+        let onList = entries.contains { entry in
             !entry.isChecked && (key != nil ? entry.pantryKey == key : ShoppingListEngine.normalizedName(entry.name) == name)
         }
         if onList { return .onList }
@@ -59,15 +72,12 @@ struct AddToShoppingSheet: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .onAppear {
-                picked = Set(mentions.filter { status(of: $0) == .new }.map(\.id))
-            }
         }
     }
 
     private func row(_ mention: FoodMentionEngine.Mention) -> some View {
         let isPicked = picked.contains(mention.id)
-        let status = status(of: mention)
+        let status = statuses[mention.id] ?? .new
         return Button {
             AppAnimation.with(AppAnimation.springSnappy) {
                 if picked.remove(mention.id) == nil { picked.insert(mention.id) }

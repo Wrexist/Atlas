@@ -378,4 +378,94 @@ final class FridgeStoreTests: XCTestCase {
         XCTAssertEqual(store.items.first?.count, 2)
         XCTAssertEqual(store.items.first?.openLeft, 300)
     }
+
+    // MARK: - Locked device
+
+    private var contentsURL: URL { directory.appendingPathComponent("fridge.json") }
+
+    /// A store opened while the phone is locked: fridge.json is there but
+    /// every read fails until `isLocked` is set to false.
+    private final class Lock {
+        var isLocked = true
+    }
+
+    private func lockedStore(_ lock: Lock) -> FridgeStore {
+        FridgeStore(directory: directory, read: { url in
+            if lock.isLocked { throw CocoaError(.fileReadNoPermission) }
+            return try Data(contentsOf: url)
+        })
+    }
+
+    func test_fileUnreadableWhileLocked_isNotLoaded() {
+        FridgeStore(directory: directory).add(FridgeProduct(name: "Mjölk"), count: 2, now: date(), calendar: calendar)
+
+        let store = lockedStore(Lock())
+
+        XCTAssertFalse(store.isLoaded)
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
+    func test_changeWhileFileUnreadable_neverOverwritesTheFile() throws {
+        FridgeStore(directory: directory).add(FridgeProduct(name: "Mjölk"), count: 2, now: date(), calendar: calendar)
+        let saved = try Data(contentsOf: contentsURL)
+        let store = lockedStore(Lock())
+
+        store.add(FridgeProduct(name: "Ägg"), now: date(), calendar: calendar)
+        store.remove(store.items.map(\.id))
+
+        XCTAssertEqual(try Data(contentsOf: contentsURL), saved)
+    }
+
+    func test_reloadAfterUnlock_readsTheRealFridge() {
+        FridgeStore(directory: directory).add(FridgeProduct(name: "Mjölk"), count: 2, now: date(), calendar: calendar)
+        let lock = Lock()
+        let store = lockedStore(lock)
+
+        lock.isLocked = false
+        store.reloadIfUnreadable()
+
+        XCTAssertTrue(store.isLoaded)
+        XCTAssertEqual(store.items.first?.count, 2)
+        XCTAssertEqual(store.products.map(\.name), ["Mjölk"])
+    }
+
+    func test_firstChangeAfterUnlock_keepsWhatWasAlreadyIn() {
+        FridgeStore(directory: directory).add(FridgeProduct(name: "Mjölk"), now: date(), calendar: calendar)
+        let lock = Lock()
+        let store = lockedStore(lock)
+
+        lock.isLocked = false
+        store.add(FridgeProduct(name: "Ägg"), now: date(), calendar: calendar)
+
+        let reopened = FridgeStore(directory: directory)
+        XCTAssertEqual(Set(reopened.products.map(\.name)), ["Mjölk", "Ägg"])
+        XCTAssertEqual(reopened.items.count, 2)
+    }
+
+    func test_noFileYet_loadsEmptyAndSaves() {
+        let store = FridgeStore(directory: directory, read: { _ in throw CocoaError(.fileReadNoPermission) })
+
+        XCTAssertTrue(store.isLoaded)
+        store.add(FridgeProduct(name: "Mjölk"), now: date(), calendar: calendar)
+        XCTAssertEqual(FridgeStore(directory: directory).items.count, 1)
+    }
+
+    func test_fileWithOneDamagedItem_keepsTheRestAndSetsTheFileAside() throws {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Mjölk"), now: date(), calendar: calendar)
+        store.add(FridgeProduct(name: "Ägg"), now: date(), calendar: calendar)
+        let saved = try Data(contentsOf: contentsURL)
+        var contents = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        var items = try XCTUnwrap(contents["items"] as? [[String: Any]])
+        items[0]["id"] = "not-a-uuid"
+        contents["items"] = items
+        let damaged = try JSONSerialization.data(withJSONObject: contents)
+        try damaged.write(to: contentsURL)
+
+        let reopened = FridgeStore(directory: directory)
+
+        XCTAssertEqual(reopened.products.count, 2)
+        XCTAssertEqual(reopened.items.map(\.id), [store.items[1].id])
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("fridge.corrupt.json")), damaged)
+    }
 }

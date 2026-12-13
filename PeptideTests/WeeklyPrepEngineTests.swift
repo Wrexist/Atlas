@@ -108,6 +108,24 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(WeeklyPrepEngine.weekNumber(for: date(), calendar: calendar), 44)
     }
 
+    func test_fedWeekStart_beforeFriday_isThisWeek() {
+        XCTAssertEqual(
+            WeeklyPrepEngine.fedWeekStart(for: date(day: 29, month: 10, hour: 23), calendar: calendar),
+            calendar.date(from: DateComponents(year: 2026, month: 10, day: 26))
+        )
+    }
+
+    func test_fedWeekStart_fromFriday_isNextWeek() {
+        XCTAssertEqual(
+            WeeklyPrepEngine.fedWeekStart(for: date(day: 30, month: 10, hour: 0), calendar: calendar),
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))
+        )
+        XCTAssertEqual(
+            WeeklyPrepEngine.fedWeekStart(for: date(day: 1, month: 11, hour: 20), calendar: calendar),
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))
+        )
+    }
+
     func test_weekStart_sunday_staysInSameISOWeek() {
         let sunday = date(day: 1, month: 11, hour: 20)
         XCTAssertEqual(
@@ -541,6 +559,19 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(reminder?.fireDate, date(day: 3, month: 11, hour: 18))
         XCTAssertEqual(reminder?.recipeIDs, ["a"])
     }
+
+    func test_nextReminder_afterTheEveningBefore_fallsBackToThatMorning() {
+        let dish = recipe("a", ingredients: [ingredient("rice")], fridgeDays: 3)
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 1, month: 11), frozenAt: nil, count: 2)
+
+        let reminder = WeeklyPrepEngine.nextReminder(
+            for: [fridge], recipes: byID([dish]), now: date(day: 3, month: 11, hour: 20), calendar: calendar
+        )
+
+        XCTAssertEqual(reminder?.fireDate, date(day: 4, month: 11, hour: 8))
+        XCTAssertEqual(reminder?.eatBy, calendar.startOfDay(for: date(day: 4, month: 11)))
+        XCTAssertEqual(reminder?.recipeIDs, ["a"])
+    }
 }
 
 @MainActor
@@ -587,6 +618,26 @@ final class WeeklyPrepStoreTests: XCTestCase {
     private func scratchDefaults() -> (UserDefaults, String) {
         let suite = "WeeklyPrepStoreTests-\(UUID().uuidString)"
         return (UserDefaults(suiteName: suite)!, suite)
+    }
+
+    func test_stateWithOneDamagedBox_keepsThePlanAndSetsTheBlobAside() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let plans = store.plans
+        let saved = try XCTUnwrap(defaults.data(forKey: "weeklyPrep.state"))
+        var state = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        var boxes = try XCTUnwrap(state["boxes"] as? [[String: Any]])
+        boxes[0]["id"] = "not-a-uuid"
+        state["boxes"] = boxes
+        let damaged = try JSONSerialization.data(withJSONObject: state)
+        defaults.set(damaged, forKey: "weeklyPrep.state")
+
+        let relaunched = WeeklyPrepStore(defaults: defaults, library: [recipe()])
+
+        XCTAssertEqual(relaunched.plans, plans)
+        XCTAssertTrue(relaunched.boxes.isEmpty)
+        XCTAssertEqual(defaults.data(forKey: WeeklyPrepStore.corruptKey), damaged)
     }
 
     func test_deletingMealEatenFromBox_givesTheBoxBack() throws {
