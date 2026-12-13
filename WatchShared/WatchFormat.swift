@@ -25,6 +25,15 @@ enum WatchFormat {
         }
     }
 
+    /// "5 minutes ago", counted from `reference`. A complication draws a
+    /// timeline built ahead of time, so counting from the clock at render
+    /// would give every future entry the same age.
+    static func relative(_ date: Date, to reference: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.dateTimeStyle = .named
+        return formatter.localizedString(for: date, relativeTo: reference)
+    }
+
     /// Clock pattern for an elapsed workout: hours appear once there are any.
     static func elapsedPattern(seconds: Int) -> Duration.TimeFormatStyle.Pattern {
         seconds >= 3600 ? .hourMinuteSecond : .minuteSecond

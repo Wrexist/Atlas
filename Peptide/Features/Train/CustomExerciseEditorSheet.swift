@@ -14,11 +14,11 @@ struct CustomExerciseEditorSheet: View {
 
     @State private var name = ""
     @State private var primaryMuscle = Self.defaultMuscle
-    @State private var secondaryMuscles: Set<MuscleGroup> = []
+    @State private var secondaryMuscles: Set<String> = []
     @State private var equipment = Self.defaultEquipment
     @FocusState private var nameFocused: Bool
 
-    private static let defaultMuscle = MuscleGroup.chest
+    private static let defaultMuscle = "chest"
     private static let defaultEquipment = EquipmentKind.bodyweight
 
     init(onSave: @escaping (CustomExercise) -> Void) {
@@ -53,8 +53,8 @@ struct CustomExerciseEditorSheet: View {
 
                 Section("Primary muscle") {
                     Picker("Primary muscle", selection: $primaryMuscle) {
-                        ForEach(MuscleGroup.allCases) { group in
-                            Text(group.displayName).tag(group)
+                        ForEach(MuscleGroup.customExerciseMuscles, id: \.self) { muscle in
+                            Text(MuscleGroup.displayName(forRawMuscle: muscle)).tag(muscle)
                         }
                     }
                     .pickerStyle(.menu)
@@ -73,13 +73,13 @@ struct CustomExerciseEditorSheet: View {
                 Section("Supporting muscles (optional)") {
                     // The primary muscle isn't offered: commit drops it, so
                     // its switch would show on and do nothing.
-                    ForEach(MuscleGroup.allCases.filter { $0 != primaryMuscle }) { group in
-                        Toggle(group.displayName,
+                    ForEach(MuscleGroup.customExerciseMuscles.filter { $0 != primaryMuscle }, id: \.self) { muscle in
+                        Toggle(MuscleGroup.displayName(forRawMuscle: muscle),
                                isOn: Binding(
-                                get: { secondaryMuscles.contains(group) },
+                                get: { secondaryMuscles.contains(muscle) },
                                 set: { isOn in
-                                    if isOn { secondaryMuscles.insert(group) }
-                                    else { secondaryMuscles.remove(group) }
+                                    if isOn { secondaryMuscles.insert(muscle) }
+                                    else { secondaryMuscles.remove(muscle) }
                                 }
                                ))
                     }
@@ -109,10 +109,10 @@ struct CustomExerciseEditorSheet: View {
         let custom = CustomExercise(
             id: "\(CustomExercise.idPrefix)\(UUID().uuidString)",
             name: trimmed,
-            primaryMuscles: [primaryMuscle.rawValue],
-            secondaryMuscles: secondaryMuscles
-                .filter { $0 != primaryMuscle }
-                .map(\.rawValue),
+            primaryMuscles: [primaryMuscle],
+            // In list order, so the stored order doesn't depend on a Set's.
+            secondaryMuscles: MuscleGroup.customExerciseMuscles
+                .filter { $0 != primaryMuscle && secondaryMuscles.contains($0) },
             equipment: equipment.rawValue,
             instructions: [],
             createdAt: Date()

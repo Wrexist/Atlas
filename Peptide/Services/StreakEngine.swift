@@ -18,7 +18,13 @@ import Foundation
 ///   weekday protocol has legitimate off days — and doesn't extend the
 ///   streak either. Up to `emptyDayTolerance` in a row are forgiven;
 ///   the next one ends the streak.
+/// - A day with no entries on which no active protocol had a dose due
+///   (a weekly protocol's off days, a planned wash-out) is neutral: it
+///   neither extends the streak nor counts toward the bye tolerance.
 /// - A day covered by a redeemed streak freeze counts as completed.
+/// - A day a pause covered (sick, travel, time off) without a taken dose
+///   is passed over: it neither extends nor breaks the streak, and isn't
+///   a bye toward the tolerance, as the other streaks treat it.
 /// - Today is allowed to be un-logged without breaking anything: a user
 ///   opening the app at 09:00 hasn't necessarily dosed yet, so the walk
 ///   starts at yesterday.
@@ -36,8 +42,10 @@ enum StreakEngine {
     /// How a single day scores against the streak.
     private enum DayVerdict {
         case extends
+        case neutral
         case bye
         case breaks
+        case paused
     }
 
     // MARK: - Public API
@@ -46,10 +54,14 @@ enum StreakEngine {
     ///
     /// `entriesByDay` is keyed by `calendar.startOfDay(for:)` and must
     /// already be filtered to active protocols — see
-    /// `activeEntriesByDay(entries:protocols:calendar:)`.
+    /// `activeEntriesByDay(entries:protocols:calendar:)`. `isDoseDay`
+    /// says whether anything was scheduled on a day — see
+    /// `doseDays(protocols:calendar:)`.
     static func currentStreak(
         entriesByDay: [Date: [ProtocolEntry]],
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String> = [],
+        isDoseDay: (Date) -> Bool = { _ in true },
         today: Date = Date(),
         calendar: Calendar = .current
     ) -> Int {
@@ -66,18 +78,25 @@ enum StreakEngine {
         var streak = 0
         var consecutiveEmptyDays = 0
 
-        var dayOffset = startOffset
-        while let date = calendar.date(byAdding: .day, value: -dayOffset, to: todayStart), date >= earliest {
-            dayOffset += 1
-            switch verdict(for: date, in: entriesByDay, frozenDayKeys: frozenDayKeys, calendar: calendar) {
+        // Re-anchored each step, as in `bestStreak`: where DST starts at
+        // midnight a day's start is 01:00, and stepping by days from it
+        // would keep that wall time and miss every earlier key.
+        var cursor = calendar.date(byAdding: .day, value: -startOffset, to: todayStart).map { calendar.startOfDay(for: $0) }
+        while let date = cursor, date >= earliest {
+            cursor = calendar.date(byAdding: .day, value: -1, to: date).map { calendar.startOfDay(for: $0) }
+            switch verdict(for: date, in: entriesByDay, frozenDayKeys: frozenDayKeys, pausedDayKeys: pausedDayKeys, isDoseDay: isDoseDay, calendar: calendar) {
             case .extends:
                 consecutiveEmptyDays = 0
                 streak += 1
+            case .neutral:
+                continue
             case .bye:
                 consecutiveEmptyDays += 1
                 if consecutiveEmptyDays > emptyDayTolerance { return streak }
             case .breaks:
                 return streak
+            case .paused:
+                break
             }
         }
 
@@ -91,6 +110,8 @@ enum StreakEngine {
     static func bestStreak(
         entriesByDay: [Date: [ProtocolEntry]],
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String> = [],
+        isDoseDay: (Date) -> Bool = { _ in true },
         today: Date = Date(),
         calendar: Calendar = .current
     ) -> Int {
@@ -103,11 +124,13 @@ enum StreakEngine {
         var day = calendar.startOfDay(for: earliest)
 
         while day <= todayStart {
-            switch verdict(for: day, in: entriesByDay, frozenDayKeys: frozenDayKeys, calendar: calendar) {
+            switch verdict(for: day, in: entriesByDay, frozenDayKeys: frozenDayKeys, pausedDayKeys: pausedDayKeys, isDoseDay: isDoseDay, calendar: calendar) {
             case .extends:
                 consecutiveEmptyDays = 0
                 current += 1
                 best = max(best, current)
+            case .neutral:
+                break
             case .bye:
                 consecutiveEmptyDays += 1
                 if consecutiveEmptyDays > emptyDayTolerance {
@@ -117,6 +140,8 @@ enum StreakEngine {
             case .breaks:
                 current = 0
                 consecutiveEmptyDays = 0
+            case .paused:
+                break
             }
 
             // Re-normalise: where DST starts at midnight, start of day is
@@ -142,12 +167,24 @@ enum StreakEngine {
         return Dictionary(grouping: active) { calendar.startOfDay(for: $0.date) }
     }
 
+    /// Whether any active protocol had a dose due on a day, for the
+    /// streak functions' `isDoseDay`.
+    static func doseDays(
+        protocols: [PeptideProtocol],
+        calendar: Calendar = .current
+    ) -> (Date) -> Bool {
+        let active = protocols.filter { $0.status == .active }
+        return { day in active.contains { $0.hasDoseDue(on: day, calendar: calendar) } }
+    }
+
     // MARK: - Private
 
     private static func verdict(
         for date: Date,
         in entriesByDay: [Date: [ProtocolEntry]],
         frozenDayKeys: Set<String>,
+        pausedDayKeys: Set<String>,
+        isDoseDay: (Date) -> Bool,
         calendar: Calendar
     ) -> DayVerdict {
         // A redeemed freeze shields the day whether it was empty or
@@ -157,7 +194,9 @@ enum StreakEngine {
         }
 
         let dayEntries = entriesByDay[date] ?? []
-        if dayEntries.isEmpty { return .bye }
-        return dayEntries.contains(where: \.completed) ? .extends : .breaks
+        if dayEntries.contains(where: \.completed) { return .extends }
+        if !pausedDayKeys.isEmpty, pausedDayKeys.contains(DayKey.compact(date, calendar: calendar)) { return .paused }
+        if dayEntries.isEmpty { return isDoseDay(date) ? .bye : .neutral }
+        return .breaks
     }
 }

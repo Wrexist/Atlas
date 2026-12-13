@@ -35,7 +35,8 @@ enum FoodMentionEngine {
         let swedish = LibraryRecipe.isSwedish(locale)
         for (food, term) in rankedTerms where !seen.contains(food.id) {
             let termWords = term.split(separator: " ").map(String.init)
-            guard let start = firstMatch(of: termWords, in: words, taken: taken) else { continue }
+            let inflects = swedish && !englishTerms.contains(term)
+            guard let start = firstMatch(of: termWords, in: words, taken: taken, swedishForms: inflects) else { continue }
             for index in start..<(start + termWords.count) { taken[index] = true }
             seen.insert(food.id)
             found.append((start, Mention(
@@ -60,29 +61,44 @@ enum FoodMentionEngine {
         .flatMap { food in food.terms.map { (food, $0) } }
         .sorted { $0.1.count > $1.1.count }
 
-    private static func firstMatch(of term: [String], in words: [String], taken: [Bool]) -> Int? {
+    private static func firstMatch(of term: [String], in words: [String], taken: [Bool], swedishForms: Bool) -> Int? {
         guard !term.isEmpty, words.count >= term.count else { return nil }
         for start in 0...(words.count - term.count) {
             let matched = term.indices.allSatisfy { offset in
                 let index = start + offset
                 guard !taken[index] else { return false }
                 let isLast = offset == term.count - 1
-                return isLast ? wordMatches(words[index], term[offset]) : words[index] == term[offset]
+                return isLast ? wordMatches(words[index], term[offset], swedishForms: swedishForms) : words[index] == term[offset]
             }
             if matched { return start }
         }
         return nil
     }
 
-    /// The word itself, with a Swedish ending ("laxen", "räkorna"), or a
-    /// compound ending in it ("matlagningsgrädde").
-    private static func wordMatches(_ word: String, _ term: String) -> Bool {
-        if word == term { return true }
+    /// The word itself or its plural. For a Swedish term in a Swedish
+    /// answer also a Swedish ending ("laxen", "räkorna") or a compound
+    /// ending in it ("matlagningsgrädde"); in English those rules read
+    /// "risen" as rice and "pineapple" as apples.
+    private static func wordMatches(_ word: String, _ term: String, swedishForms: Bool) -> Bool {
+        if word == term || word == term + "s" { return true }
+        guard swedishForms else { return false }
         if word.hasPrefix(term), word.count - term.count <= 4, endings.contains(String(word.dropFirst(term.count))) {
             return true
         }
         return term.count >= 5 && word.hasSuffix(term)
     }
+
+    /// Terms that are English words only, which take no Swedish forms.
+    private static let englishTerms: Set<String> = [
+        "chicken breast", "chicken", "chicken thigh", "turkey", "minced beef", "ground beef", "mince", "beef",
+        "steak", "pork", "salmon", "cod", "pollock", "tuna", "shrimp", "prawns", "mackerel", "sardines", "eggs",
+        "egg", "quark", "cottage cheese", "greek yogurt", "yogurt", "milk", "cheese", "cream", "crème fraîche",
+        "butter", "protein powder", "rice", "potatoes", "potato", "sweet potato", "bread", "crispbread", "oats",
+        "oatmeal", "lentils", "chickpeas", "spinach", "kale", "bell pepper", "tomatoes", "cucumber", "carrots",
+        "onion", "garlic", "avocado", "salad", "lettuce", "mushrooms", "courgette", "frozen vegetables",
+        "frozen berries", "blueberries", "raspberries", "apples", "apple", "oranges", "lemon", "nuts", "walnuts",
+        "almonds", "seeds", "olive oil", "dark chocolate", "creatine", "omega 3", "fish oil", "vitamin d",
+    ]
 
     private static let linkingWords: Set<String> = ["of", "av"]
 
@@ -189,7 +205,7 @@ enum FoodMentionEngine {
         Food(id: "dark-chocolate", sv: "Mörk choklad", en: "Dark chocolate", terms: ["mörk choklad", "dark chocolate"]),
         Food(id: "hummus", sv: "Hummus", en: "Hummus", terms: ["hummus"]),
         Food(id: "creatine", sv: "Kreatin", en: "Creatine", terms: ["kreatin", "creatine"]),
-        Food(id: "omega-3", sv: "Omega-3", en: "Omega-3", terms: ["fiskolja", "omega", "fish oil"]),
+        Food(id: "omega-3", sv: "Omega-3", en: "Omega-3", terms: ["fiskolja", "omega 3", "fish oil"]),
         Food(id: "vitamin-d", sv: "D-vitamin", en: "Vitamin D", terms: ["d vitamin", "vitamin d"]),
         Food(id: "magnesium", sv: "Magnesium", en: "Magnesium", terms: ["magnesium"]),
     ]

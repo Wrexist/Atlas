@@ -43,9 +43,9 @@ struct MealsContainerView: View {
     /// When the app last left the foreground, so a past day browsed
     /// before then gives way to today on a later return.
     @State private var backgroundedAt: Date?
-    /// The calendar day the diary was drawn for. The days below derive
-    /// from `Date()` while rendering, so a midnight that leaves the offset
-    /// at 0 still has to redraw them, or yesterday keeps showing as today.
+    /// The calendar day the diary is drawn for. Every day below derives
+    /// from it rather than from `Date()`, so a midnight redraws them
+    /// without re-keying the views that own the open log sheets.
     @State private var today = Calendar.current.startOfDay(for: .now)
     #if DEBUG
     @State private var fixtureRecipe = RecipeFixture.recipe
@@ -55,17 +55,16 @@ struct MealsContainerView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.lg) {
-                    HomeMealsSection(dayOffset: $mealDayOffset, diaryUndo: diaryUndo)
-                    MealsSupplementsCard(day: LifestyleDataLogic.mealDay(offset: mealDayOffset))
+                    HomeMealsSection(today: today, dayOffset: $mealDayOffset, diaryUndo: diaryUndo)
+                    MealsSupplementsCard(day: viewedDay)
                         .scrollReveal()
-                    MealsRecipeShelf(logDay: LifestyleDataLogic.mealDay(offset: mealDayOffset))
+                    MealsRecipeShelf(logDay: viewedDay)
                         .scrollReveal()
                     FastingCard()
                         .scrollReveal()
                     planningTools
                         .scrollReveal()
                 }
-                .id(today)
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.top, Spacing.lg)
                 .padding(.bottom, Spacing.xxxxl)
@@ -134,6 +133,10 @@ struct MealsContainerView: View {
             mealDayOffset = 0
             today = Calendar.current.startOfDay(for: .now)
         }
+    }
+
+    private var viewedDay: Date {
+        LifestyleDataLogic.mealDay(offset: mealDayOffset, from: today)
     }
 
     private func consumePendingFridge() {
@@ -236,7 +239,7 @@ struct MealsContainerView: View {
             NutritionCoachEngine.summary(
                 of: profile,
                 expenditure: dataStore.expenditureEstimate(),
-                targetsFollowEstimate: dataStore.adaptiveTargetsSetting.isEnabled
+                targetsFollowEstimate: dataStore.targetsFollowEstimate
             ),
             unit: profile.bodyMetrics.unit
         )

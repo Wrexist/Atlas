@@ -342,7 +342,7 @@ enum SessionBuilderEngine {
             (sets, targets, assembled) = (grown, grownTargets, candidate)
         }
 
-        var routine = fitted(assembled.routine, minutes: request.minutes)
+        var routine = fitted(assembled.routine, minutes: request.minutes, owners: assembled.owners, focus: request.focus)
         // Named after fitting, so a companion trimmed out of a short session
         // isn't promised in the subtitle.
         let kept = Set(routine.exercises.compactMap { assembled.owners[$0.id] })
@@ -654,20 +654,27 @@ enum SessionBuilderEngine {
     }
 
     /// Trims sets from the back, then whole exercises, until the session
-    /// fits. A superset partner left alone becomes a straight set.
-    private static func fitted(_ routine: Routine, minutes: Int) -> Routine {
+    /// fits. Companions give way first at each step, so a focus sequenced
+    /// last (trunk work closes the session) keeps its volume. A superset
+    /// partner left alone becomes a straight set.
+    private static func fitted(_ routine: Routine, minutes: Int, owners: [UUID: Target], focus: Target) -> Routine {
         var routine = routine
         let budget = minutes * 60
+        func isCompanion(_ slot: RoutineExercise) -> Bool { owners[slot.id] != focus }
+        func trimmable(_ slot: RoutineExercise) -> Bool { slot.targetSets > ProgramGeneratorEngine.minimumSets }
         while ProgramGeneratorEngine.plannedSeconds(for: routine) > budget, routine.exercises.count > 1 {
-            if let index = routine.exercises.lastIndex(where: { $0.targetSets > ProgramGeneratorEngine.minimumSets }) {
+            if let index = routine.exercises.lastIndex(where: { isCompanion($0) && trimmable($0) })
+                ?? routine.exercises.lastIndex(where: trimmable) {
                 routine.exercises[index].targetSets -= 1
                 continue
             }
-            let dropped = routine.exercises.removeLast()
+            let index = routine.exercises.lastIndex(where: isCompanion) ?? routine.exercises.count - 1
+            let dropped = routine.exercises.remove(at: index)
             if let group = dropped.supersetGroup,
                let partner = routine.exercises.firstIndex(where: { $0.supersetGroup == group }) {
                 routine.exercises[partner].supersetGroup = nil
             }
+            for i in routine.exercises.indices { routine.exercises[i].index = i }
         }
         return routine
     }

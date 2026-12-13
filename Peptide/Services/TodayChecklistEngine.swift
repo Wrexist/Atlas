@@ -33,8 +33,8 @@ enum TodayChecklistEngine {
         /// a gap, unless the user counts them.
         var goals: DailyChecklistGoals = .default
         /// False for a user who neither set a water goal nor logged water
-        /// in the past week, so Today's goal ring doesn't wait on a goal
-        /// they don't track.
+        /// in the past week, so Today's goal ring and the checklist don't
+        /// wait on a goal they don't track.
         var tracksWater = true
         /// Rows another Today card already shows — the Training card, the
         /// Steps card — so the checklist doesn't ask the same question
@@ -47,7 +47,9 @@ enum TodayChecklistEngine {
         /// The rows this day has, in display order.
         var items: [Item] {
             TodayChecklistEngine.ordered(
-                Item.allCases.filter { ($0 != .steps || steps != nil) && !coveredElsewhere.contains($0) },
+                Item.allCases.filter {
+                    ($0 != .steps || steps != nil) && ($0 != .water || tracksWater) && !coveredElsewhere.contains($0)
+                },
                 by: usualMinutes
             )
         }

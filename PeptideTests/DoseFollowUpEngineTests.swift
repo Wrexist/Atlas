@@ -21,6 +21,22 @@ final class DoseFollowUpEngineTests: XCTestCase {
         return defaults
     }
 
+    // MARK: - Snooze
+
+    func test_followUpIDOfDoseReminder_snoozedAtDelivery_matchesThePlannedSecondRing() {
+        let protocolID = UUID()
+        let info: [AnyHashable: Any] = ["protocolId": protocolID.uuidString, "hour": 8, "minute": 0]
+
+        let id = NotificationService.followUpID(ofDoseReminder: info, deliveredAt: dec15(8), calendar: calendar)
+
+        XCTAssertEqual(id, NotificationService.followUpID(protocolID: protocolID, doseTime: dec15(8), calendar: calendar))
+    }
+
+    func test_followUpIDOfDoseReminder_notADoseReminder_isNil() {
+        let info: [AnyHashable: Any] = ["habitId": UUID().uuidString]
+        XCTAssertNil(NotificationService.followUpID(ofDoseReminder: info, deliveredAt: dec15(8), calendar: calendar))
+    }
+
     // MARK: - Fire dates
 
     func test_doseNotLogged_ringsThirtyMinutesAfter() {

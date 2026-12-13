@@ -31,6 +31,9 @@ struct CloseDaySheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(DataStore.self) private var dataStore
+    /// One icon row height so taller symbols (fork, dumbbell) don't push
+    /// their times below the shorter ones.
+    @ScaledMetric(relativeTo: .subheadline) private var timelineIconHeight: CGFloat = 22
     @State private var routineID: UUID?
     @State private var showsPause = false
     @State private var isRestDay = false
@@ -119,7 +122,8 @@ struct CloseDaySheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickDefaults)
-        .sheet(isPresented: $showsPause) { RoutinePauseSheet() }
+        .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
+        .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
         .liquidGlassPresentation(detents: [.medium, .large])
     }
 
@@ -179,6 +183,7 @@ struct CloseDaySheet: View {
                         Image(systemName: Self.symbol(item.kind))
                             .font(AppFont.subheadline)
                             .foregroundStyle(item.kind == .workout ? AppColor.accentPrimary : AppColor.textSecondary)
+                            .frame(height: timelineIconHeight)
                         Text(verbatim: WorkScheduleEngine.clock(item.minute))
                             .font(AppFont.subheadline)
                             .monospacedDigit()
@@ -325,6 +330,16 @@ struct CloseDaySheet: View {
             boxID = boxes.first?.id
             bedtime = defaultBedtime
         }
+    }
+
+    /// A pause started from this sheet's own row makes tomorrow rest, as
+    /// a paused day is.
+    private func restIfTomorrowPaused() {
+        let calendar = Calendar.current
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: closedOn)),
+              TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+        else { return }
+        isRestDay = true
     }
 
     private func save() {

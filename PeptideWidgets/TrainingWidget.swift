@@ -562,7 +562,7 @@ struct TrainingWidgetView: View {
 }
 
 struct TrainingWidget: Widget {
-    let kind = "TrainingWidget"
+    let kind = WidgetData.trainingWidgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TrainingTimelineProvider()) { entry in

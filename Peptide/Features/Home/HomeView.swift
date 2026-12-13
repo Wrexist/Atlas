@@ -104,6 +104,10 @@ struct HomeView: View {
     @State private var prepBoxToastMessage: LocalizedStringResource = ""
     @State private var prepBoxToastID = 0
     @State private var lastHabitTap: HabitTapUndo?
+    /// The Now card's supplement or habit tick, until its toast's Undo goes.
+    @State private var routineTick: RoutineTick?
+    @State private var showRoutineTickToast = false
+    @State private var routineTickToastID = 0
     /// The first successful range build of a HomeView only fills an
     /// empty snapshot — that's a launch, not a sync worth announcing.
     @State private var hasLoadedHealthRange = false
@@ -738,7 +742,7 @@ struct HomeView: View {
                     goalRaw: dataStore.profile.primaryGoal,
                     savedPhase: dataStore.profile.dietPhase,
                     expenditure: dataStore.expenditureEstimate(),
-                    adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
+                    adaptive: dataStore.adaptiveTargetsSetting,
                     checklistGoals: dataStore.profile.checklistGoalsOrDefault,
                     onSave: { targets, adaptive, goals, phase in
                         dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals, dietPhase: phase)
@@ -812,6 +816,13 @@ struct HomeView: View {
                         presentationID: waterToastID
                     )
                     HabitTapUndoToast(lastTap: $lastHabitTap)
+                    SyncToast(
+                        isShowing: $showRoutineTickToast,
+                        message: routineTick?.message ?? "",
+                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                        action: .init(label: "Undo", perform: undoRoutineTick),
+                        presentationID: routineTickToastID
+                    )
                     SyncToast(
                         isShowing: $showPrepBoxToast,
                         message: prepBoxToastMessage,
@@ -983,7 +994,10 @@ struct HomeView: View {
                     runs: item.runs,
                     welcomeBack: item.welcomeBack,
                     onNotToday: skipTodaysTraining,
-                    onShortVersion: { dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes },
+                    onShortVersion: {
+                        dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes
+                        dayPlanBuildFocus = Self.shortVersionFocus(item.reason)
+                    },
                     onBuild: { target in dayPlanBuildFocus = target }
                 )
             }
@@ -1225,8 +1239,9 @@ struct HomeView: View {
                         appState.showLibrary = true
                     } label: {
                         Text("Manage")
-                            .font(AppFont.chipText)
-                            .foregroundStyle(AppColor.accentLight)
+                            .font(AppFont.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppColor.accentPrimary)
                     }
                     .minimumHitArea()
                     .accessibilityLabel("Manage protocols")
@@ -1271,6 +1286,7 @@ struct HomeView: View {
             HomeMovementSection(
                 summary: derived.workoutSummary,
                 isTrainingDay: derived.checklist?.isTrainingDay ?? true,
+                trainedInHealth: isViewingToday && dataStore.trainedInHealth(on: selectedDay),
                 isPastDay: !isViewingToday
             )
         }
@@ -1442,7 +1458,7 @@ struct HomeView: View {
         }
     }
 
-    /// Opens "Edit Today". Sits at the end of the scroll — the place a
+    /// Opens "Edit today". Sits at the end of the scroll — the place a
     /// user who wants a different Today has just reached. Until it's
     /// first tapped, a line above it says where the sections that now
     /// start off went, so a returning user isn't left hunting for them.
@@ -1452,7 +1468,7 @@ struct HomeView: View {
                 Haptics.impact(.light)
                 showEditToday = true
             } label: {
-                Label("Edit Today", systemImage: "slider.horizontal.3")
+                Label("Edit today", systemImage: "slider.horizontal.3")
                     .font(AppFont.chipText)
                     .foregroundStyle(AppColor.textSecondary)
                     .padding(.horizontal, Spacing.lg)
@@ -1737,9 +1753,12 @@ struct HomeView: View {
             )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
-            // "Plan today's workout", or a routine since deleted or
-            // emptied, only opens Train.
-            if sessionService.activeSession == nil,
+            // "Plan today's workout" opens the session builder, as the
+            // lighter-day row does; a routine since deleted or emptied
+            // only opens Train.
+            if shown == nil {
+                appState.pendingSessionBuilder = true
+            } else if sessionService.activeSession == nil,
                let id = shown?.id,
                let routine = RoutineStore.shared.routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
                 RoutineStore.shared.startWorkout(from: routine)
@@ -1767,19 +1786,24 @@ struct HomeView: View {
         }
     }
 
-    /// Checks off the supplements the row named, as their reminder's Done does.
+    /// Checks off the supplements the row named, as their reminder's Done
+    /// does. A toast offers Undo for the ones this tap checked off.
     private func takeSupplements(_ ids: [UUID]) {
         let now = Date()
-        for supplement in dataStore.profile.supplements
-        where ids.contains(supplement.id) && !SupplementEngine.isTaken(supplement, on: now, calendar: .current) {
-            dataStore.toggleSupplement(id: supplement.id, on: now)
+        let taken = dataStore.profile.supplements
+            .filter { ids.contains($0.id) && !SupplementEngine.isTaken($0, on: now, calendar: .current) }
+            .map(\.id)
+        for id in taken {
+            dataStore.toggleSupplement(id: id, on: now)
         }
         Haptics.success()
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+        guard !taken.isEmpty else { return }
+        showRoutineTick(RoutineTick(kind: .supplements(taken), day: now, message: "Supplements taken"))
     }
 
     /// Ticks the row's yes/no habit off for today, never un-ticking one
-    /// done since the row was built.
+    /// done since the row was built. A toast offers Undo.
     private func tickHabit(_ id: UUID) {
         let now = Date()
         guard let habit = dataStore.activeHabits.first(where: { $0.id == id }),
@@ -1788,6 +1812,38 @@ struct HomeView: View {
         dataStore.toggleHabitEntry(habitId: id, on: now)
         Haptics.success()
         Task { await dataStore.rescheduleHabitReminders() }
+        showRoutineTick(RoutineTick(
+            kind: .habit(id),
+            day: now,
+            message: LocalizedStringResource("Checked off \(habit.name)", comment: "Toast after ticking a habit from Today's Now card, e.g. Checked off Read")
+        ))
+    }
+
+    private func showRoutineTick(_ tick: RoutineTick) {
+        routineTick = tick
+        routineTickToastID += 1
+        showRoutineTickToast = true
+    }
+
+    /// Takes the Now card's last tick back, on the day it was made.
+    private func undoRoutineTick() {
+        guard let tick = routineTick else { return }
+        routineTick = nil
+        switch tick.kind {
+        case .supplements(let ids):
+            for supplement in dataStore.profile.supplements
+            where ids.contains(supplement.id) && SupplementEngine.isTaken(supplement, on: tick.day, calendar: .current) {
+                dataStore.toggleSupplement(id: supplement.id, on: tick.day)
+            }
+            Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+        case .habit(let id):
+            guard let habit = dataStore.activeHabits.first(where: { $0.id == id }),
+                  HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: tick.day).isCompletedToday
+            else { return }
+            dataStore.toggleHabitEntry(habitId: id, on: tick.day)
+            Task { await dataStore.rescheduleHabitReminders() }
+        }
+        Haptics.impact(.light)
     }
 
     /// The return ramp easing the loads, for the welcome line.
@@ -1930,6 +1986,7 @@ struct HomeView: View {
             || completionPrompt != nil || quickLogAction != nil || heroDetailKind != nil
             || showCheckIn || showWeightSheet || showSupplements || showQuickLogSheet
             || closeDayPrompt != nil || showProgramStart || showWorkHours
+            || dayPlanSheet != nil || milestoneReview != nil
     }
 
     private func closeSheets() {
@@ -1950,6 +2007,12 @@ struct HomeView: View {
         closeDayPrompt = nil
         showProgramStart = false
         showWorkHours = false
+        // The route goes elsewhere, so the plan's builder doesn't open
+        // on top of it once the Why sheet closes.
+        dayPlanBuildFocus = nil
+        dayPlanBuildMinutes = nil
+        dayPlanSheet = nil
+        milestoneReview = nil
     }
 
     private func startQuickLog(_ action: QuickLogAction) {
@@ -2030,6 +2093,15 @@ struct HomeView: View {
         let dismissedAt = welcomeBackDismissedAt > 0 ? Date(timeIntervalSince1970: welcomeBackDismissedAt) : nil
         guard welcomeBackEnabled, !WelcomeBackEngine.isDismissed(at: Date(), dismissedAt: dismissedAt) else { return [] }
         return derived.missedDays
+    }
+
+    /// The muscle a short version keeps: the plan's, or the one the
+    /// routine was picked for. Nil leaves the builder to pick.
+    private static func shortVersionFocus(_ reason: TrainingWhyEngine.Reason) -> SessionBuilderEngine.Target? {
+        switch reason {
+        case .plan(.lift(let target, _, _)), .routine(_, .behind(let target, _)): target
+        case .plan, .routine, .lighter: nil
+        }
     }
 
     private func openPlannedBuilder() {
@@ -2491,6 +2563,18 @@ struct HomeView: View {
 private struct CloseDayPrompt: Identifiable {
     let id = UUID()
     let sheet: CloseDaySheet
+}
+
+/// A supplement or habit tick from the Now card, kept for its Undo.
+private struct RoutineTick {
+    enum Kind {
+        case supplements([UUID])
+        case habit(UUID)
+    }
+
+    let kind: Kind
+    let day: Date
+    let message: LocalizedStringResource
 }
 
 /// A training row's "Why?" as a sheet item.

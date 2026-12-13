@@ -398,6 +398,25 @@ def specifier_mismatches(name: str, catalog: dict) -> list[str]:
     return errors
 
 
+# The catalog writes "idag"/"igår" and "den här veckan"; the spaced and
+# "denna" forms keep creeping back in with new strings.
+SV_STYLE = re.compile(r"\b[Ii] (?:dag|går)\b|\b[Dd]enna (?:vecka|dag)\b")
+
+
+def swedish_style_slips(name: str, catalog: dict) -> list[str]:
+    errors = []
+    for key, entry in catalog.get("strings", {}).items():
+        loc = (entry.get("localizations") or {}).get("sv")
+        if not loc:
+            continue
+        for value, subs in rendered_forms(loc):
+            forms = [value] + [f for s in (subs or {}).values()
+                               for f, _ in rendered_forms(s)]
+            if any(SV_STYLE.search(f) for f in forms):
+                errors.append(f"  {name} {key!r} → {value!r}")
+    return errors
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-coverage", type=float, default=0.0,
@@ -463,6 +482,13 @@ def main() -> int:
     if mismatches:
         print(f"\n{len(mismatches)} translation(s) don't match their key's format specifiers:")
         print("\n".join(mismatches))
+        failed = True
+
+    slips = [e for name, c in catalogs.items() for e in swedish_style_slips(name, c)]
+    if slips:
+        print(f"\n{len(slips)} Swedish value(s) use 'i dag'/'i går'/'denna' "
+              "(write 'idag', 'igår', 'den här veckan'):")
+        print("\n".join(slips))
         failed = True
 
     if pct < args.min_coverage:

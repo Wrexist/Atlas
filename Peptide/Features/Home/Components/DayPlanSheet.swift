@@ -126,7 +126,7 @@ struct DayPlanSheet: View {
                     choiceCaption(Text("Not today makes it a rest day and quiets today's workout reminder."))
                 }
                 if shortVersion != nil {
-                    choiceCaption(Text("Short builds the same session in \(SessionBuilderEngine.shortVersionMinutes) minutes."))
+                    choiceCaption(Text("Short builds a \(SessionBuilderEngine.shortVersionMinutes)-minute session."))
                 }
             }
         }
@@ -294,7 +294,7 @@ struct DayPlanSheet: View {
     private func routineWhy(_ name: String, fit: TrainingWhyEngine.RoutineFit) -> String {
         switch fit {
         case .behind(let target, let setsLeft):
-            String(localized: "\(name) fits today: it trains \(target.displayName.localizedLowercase), which is rested and \(setsLeft) hard sets short of this week's target.", comment: "Now card Why sheet — why the next routine fits. First value is the routine's name, second a muscle, e.g. chest, third the hard sets left this week.")
+            String(localized: "\(name) fits today: it trains the \(target.displayName.localizedLowercase) muscle group, which is rested and \(setsLeft) hard sets short of this week's target.", comment: "Now card Why sheet — why the next routine fits. First value is the routine's name, second a lowercased muscle group, e.g. shoulders, third the hard sets left this week.")
         case .planned:
             String(localized: "You picked \(name) in last night's close, so the morning starts without a choice to make.", comment: "Now card Why sheet — why the routine picked in the evening close. The value is the routine's name.")
         case .rotation:
@@ -305,11 +305,11 @@ struct DayPlanSheet: View {
     private func planWhy(_ plan: DayPlanEngine.Plan) -> String {
         switch plan {
         case .lift(let target, _, true):
-            String(localized: "\(target.displayName) has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle while the diet phase is a steep calorie deficit. The value is a muscle name.")
+            String(localized: "The \(target.displayName.localizedLowercase) muscle group has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle while the diet phase is a steep calorie deficit. The value is a lowercased muscle group, e.g. shoulders.")
         case .lift(let target, let setsLeft, _) where setsLeft > 0:
-            String(localized: "\(target.displayName) has recovered since you last trained it, and it's \(setsLeft) hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle. First value is a muscle name, second is hard sets left this week.")
+            String(localized: "The \(target.displayName.localizedLowercase) muscle group has recovered since you last trained it, and it's \(setsLeft) hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle. First value is a lowercased muscle group, e.g. shoulders, second is hard sets left this week.")
         case .lift(let target, _, _):
-            String(localized: "\(target.displayName) is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle once its weekly sets are met. The value is a muscle name.")
+            String(localized: "The \(target.displayName.localizedLowercase) muscle group is your most rested, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle once its weekly sets are met. The value is a lowercased muscle group, e.g. shoulders.")
         case .easyCardio:
             String(localized: "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.", comment: "Today's plan sheet — why easy cardio today")
         case .easyRun:

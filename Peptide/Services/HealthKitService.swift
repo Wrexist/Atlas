@@ -27,8 +27,9 @@ final class HealthKitService {
     private var nightlyVitalsCache: (day: Date, loaded: Date, task: Task<NightlyVitalsEngine.Summary?, Never>)?
     /// Effort scores of workouts that ended over a day ago, by workout:
     /// Biology reads two months of workouts on every visit, and their
-    /// ratings rarely change once the day is over.
-    private var settledEfforts: [UUID: Double] = [:]
+    /// ratings rarely change once the day is over. A nil value is a
+    /// settled workout with no rating.
+    private var settledEfforts: [UUID: Double?] = [:]
     /// Each observer query fires once as it starts, with nothing new.
     private var observingSince: Date?
     private static let initialFireSeconds: TimeInterval = 2
@@ -135,8 +136,9 @@ final class HealthKitService {
     }
 
     /// Posts `.healthSamplesDidChange` whenever those types change.
-    /// Idempotent. Foreground only: the app has no background-delivery
-    /// entitlement, and activation re-reads everything anyway.
+    /// Idempotent. Foreground-scoped: these observers don't enable
+    /// background delivery, since activation re-reads everything anyway.
+    /// Background wakes are `observeActivityInBackground`'s job.
     func startObservingSampleChanges() {
         guard isAvailable, observerQueries.isEmpty else { return }
         observingSince = Date()
@@ -757,13 +759,15 @@ final class HealthKitService {
         }
     }
 
-    /// Body fat per day, in percent (Health's fraction × 100).
+    /// Body fat per day, in percent (Health's fraction × 100). The day's
+    /// last reading, as weight and the body curve take it, so the tile
+    /// and the curve agree on a day with two smart-scale readings.
     func dailyBodyFatPercent(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyAverage(type: .bodyFatPercentage, unit: .percent(), days: days).map { (date: $0.date, value: $0.value * 100) }
+        await dailyLatest(type: .bodyFatPercentage, unit: .percent(), days: days).map { (date: $0.date, value: $0.value * 100) }
     }
 
     func dailyWaistCentimeters(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyAverage(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
+        await dailyLatest(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
     }
 
     /// Waist or body-fat readings since `start`, in cm / %, for the
@@ -796,6 +800,10 @@ final class HealthKitService {
 
     private func dailyAverage(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [(date: Date, value: Double)] {
         await dailyQuantity(type: type, unit: unit, days: days, options: .discreteAverage, extract: { $0.averageQuantity() })
+    }
+
+    private func dailyLatest(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(type: type, unit: unit, days: days, options: .mostRecent, extract: { $0.mostRecentQuantity() })
     }
 
     // MARK: - Nightly vitals summary
@@ -1152,7 +1160,10 @@ final class HealthKitService {
         var loads: [TrainingLoadEngine.Workout] = []
         for workout in workouts {
             let effort = await effort(for: workout)
-            if let effort, workout.endDate < settledBefore { settledEfforts[workout.uuid] = effort }
+            // A settled workout without a rating is cached too, or every
+            // refresh re-ran both effort queries for it. `.some` keeps a
+            // nil effort from removing the key instead.
+            if workout.endDate < settledBefore { settledEfforts[workout.uuid] = .some(effort) }
             loads.append(TrainingLoadEngine.Workout(start: workout.startDate, minutes: workout.duration / 60, effort: effort))
         }
         return loads

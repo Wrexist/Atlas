@@ -181,10 +181,10 @@ struct WeeklyCheckInCard: View {
             if let nutrition = checkIn.nutrition {
                 MetricRow(
                     symbol: "flame.fill",
-                    tint: AppColor.streak,
+                    tint: AppColor.macroCalories,
                     title: String(localized: "Calories"),
                     value: String(localized: "\(nutrition.averageKcal) kcal a day"),
-                    detail: adherenceDetail(nutrition.kcalAdherence, loggedDays: nutrition.loggedDays),
+                    detail: adherenceDetail(nutrition.kcalAdherence, nutrition: nutrition),
                     progress: nutrition.kcalAdherence,
                     revealed: revealed
                 )
@@ -193,7 +193,7 @@ struct WeeklyCheckInCard: View {
                     tint: AppColor.macroProtein,
                     title: String(localized: "Protein"),
                     value: String(localized: "\(nutrition.averageProteinG) g a day"),
-                    detail: adherenceDetail(nutrition.proteinAdherence, loggedDays: nutrition.loggedDays),
+                    detail: adherenceDetail(nutrition.proteinAdherence, nutrition: nutrition),
                     progress: nutrition.proteinAdherence,
                     revealed: revealed
                 )
@@ -365,8 +365,8 @@ struct WeeklyCheckInCard: View {
         return "\(summary), \(paceText(pace))"
     }
 
-    private func adherenceDetail(_ adherence: Double?, loggedDays: Int) -> String {
-        guard let adherence else { return String(localized: "Logged \(loggedDays) of 7 days") }
+    private func adherenceDetail(_ adherence: Double?, nutrition: WeeklyCheckIn.Nutrition) -> String {
+        guard let adherence else { return String(localized: "Logged \(nutrition.loggedDays) of \(nutrition.countedDays) days") }
         return String(localized: "On target \(percent(adherence)) of logged days")
     }
 

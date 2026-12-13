@@ -143,6 +143,24 @@ final class OpenFoodFactsServiceTests: XCTestCase {
         XCTAssertEqual(product.nameMissing, true)
     }
 
+    func test_refreshed_namelessRecordOverAINamedCache_keepsTheAIName() async throws {
+        MockURLProtocol.handler = { request in
+            (Self.ok(for: request), Data(Fixtures.brandOnly.utf8))
+        }
+        let fresh = try await service.fetch(barcode: "1111111111111")
+        let identified = ScannedProduct(
+            barcode: fresh.barcode, name: "Oat drink", brand: fresh.brand, imageURL: nil,
+            servingSizeText: nil, servingGrams: nil, packageGrams: nil, per100g: fresh.per100g,
+            nutriScore: nil, novaGroup: nil, fetchedAt: fresh.fetchedAt, nameMissing: false
+        )
+        let cachedNamed = try XCTUnwrap(SmartFoodLogic.record(fresh, namedAs: identified))
+
+        let refreshed = OpenFoodFactsService.refreshed(fresh, over: cachedNamed)
+
+        XCTAssertEqual(refreshed.name, "Oat drink")
+        XCTAssertEqual(refreshed.nameMissing, false)
+    }
+
     func test_bestName_skipsBlankNames() {
         XCTAssertEqual(OpenFoodFactsService.bestName(among: [nil, "  ", "Loka Päron", "Loka"]), "Loka Päron")
         XCTAssertNil(OpenFoodFactsService.bestName(among: [nil, ""]))

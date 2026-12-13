@@ -29,6 +29,13 @@ struct CustomPeptideForm: View {
         !trimmedName.isEmpty
     }
 
+    private var hasChanges: Bool {
+        category != .recovery
+            || [name, abbreviation, dosageRange, frequency, notes].contains {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -52,7 +59,7 @@ struct CustomPeptideForm: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
                         .foregroundStyle(AppColor.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -62,6 +69,7 @@ struct CustomPeptideForm: View {
                         .disabled(!canSave)
                 }
             }
+            .interactiveDismissDisabled(hasChanges)
         }
     }
 
@@ -118,8 +126,8 @@ struct CustomPeptideForm: View {
                 fieldLabel("Dosage range (optional)")
                 styledTextField("e.g., 200-300 mcg", label: "Dosage range", text: $dosageRange)
 
-                fieldLabel("Frequency")
-                styledTextField("e.g., 1x daily (optional)", label: "Frequency", text: $frequency)
+                fieldLabel("Frequency (optional)")
+                styledTextField("e.g., 1x daily", label: "Frequency", text: $frequency)
             }
         }
     }

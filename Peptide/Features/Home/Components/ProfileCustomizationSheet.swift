@@ -7,6 +7,7 @@ import SwiftUI
 /// the stacks they've created (with one-tap navigation back to the Protocols
 /// tab), preview unlocked achievements, and tweak app-wide preferences.
 struct ProfileCustomizationSheet: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(DataStore.self) private var dataStore
     @Environment(AppState.self) private var appState
@@ -140,12 +141,12 @@ struct ProfileCustomizationSheet: View {
                     isShowingPhotoSourceMenu = true
                 } label: {
                     Image(systemName: "camera.fill")
-                        .font(AppFont.scaled(13, weight: .semibold))
-                        .foregroundStyle(AppColor.background)
+                        .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
+                        .foregroundStyle(AppColor.onAccent)
                         .frame(width: 32, height: 32)
                         .background {
                             Circle()
-                                .fill(AppColor.accentPrimary)
+                                .fill(AppColor.accentFill)
                                 .overlay {
                                     Circle().strokeBorder(AppColor.background, lineWidth: 2)
                                 }
@@ -178,6 +179,7 @@ struct ProfileCustomizationSheet: View {
                     .background {
                         Capsule().fill(AppColor.accentPrimary.opacity(0.2))
                     }
+                    .minimumHitArea()
                 }
                 .disabled(isProcessingPhoto)
 
@@ -188,12 +190,13 @@ struct ProfileCustomizationSheet: View {
                         Label("Remove", systemImage: "trash")
                             .font(AppFont.subheadline)
                             .fontWeight(.semibold)
-                            .foregroundStyle(AppColor.destructive)
+                            .foregroundStyle(AppColor.destructiveInk)
                             .padding(.horizontal, Spacing.lg)
                             .padding(.vertical, Spacing.sm)
                             .background {
                                 Capsule().fill(AppColor.destructive.opacity(0.15))
                             }
+                            .minimumHitArea()
                     }
                 }
             }

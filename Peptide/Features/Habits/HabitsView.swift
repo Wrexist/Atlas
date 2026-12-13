@@ -61,6 +61,7 @@ struct HabitsView: View {
         let habits: [Habit]
         let entries: [HabitEntry]
         let frozenDayKeys: Set<String>
+        let pausedDayKeys: Set<String>
         let day: Date
     }
 
@@ -142,6 +143,7 @@ struct HabitsView: View {
                 habits: habits,
                 entries: dataStore.profile.habitEntries,
                 frozenDayKeys: dataStore.profile.streakFreezeDays,
+                pausedDayKeys: dataStore.pausedDayKeys,
                 day: day
             )) {
                 rebuildRows()
@@ -260,7 +262,8 @@ struct HabitsView: View {
             )
             let weekly = HabitsService.weeklyProgress(for: habit, entries: entries)
             let days = HabitsService.heatmap(
-                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays, dayCount: 182
+                for: habit, entries: entries, frozenDayKeys: dataStore.profile.streakFreezeDays,
+                pausedDayKeys: dataStore.pausedDayKeys, dayCount: 182
             )
             let columns = HabitsService.heatmapColumns(from: days)
             return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)

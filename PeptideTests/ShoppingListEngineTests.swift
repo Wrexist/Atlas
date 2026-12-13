@@ -326,6 +326,22 @@ final class ShoppingListStoreTests: XCTestCase {
         XCTAssertEqual(relaunched.entries, store.entries)
     }
 
+    func test_listWithOneDamagedEntry_keepsTheRestAndSetsTheBlobAside() throws {
+        let (store, defaults) = makeStore()
+        store.addTyped("mjölk")
+        store.addTyped("ägg")
+        let saved = try XCTUnwrap(defaults.data(forKey: "shoppingList.entries.v1"))
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [[String: Any]])
+        entries[0]["id"] = "not-a-uuid"
+        let damaged = try JSONSerialization.data(withJSONObject: entries)
+        defaults.set(damaged, forKey: "shoppingList.entries.v1")
+
+        let relaunched = ShoppingListStore(defaults: defaults)
+
+        XCTAssertEqual(relaunched.entries, [store.entries[1]])
+        XCTAssertEqual(defaults.data(forKey: ShoppingListStore.corruptKey), damaged)
+    }
+
     func test_deleteAll_leavesNothingForTheNextLaunch() {
         let (store, defaults) = makeStore()
         store.addTyped("mjölk")
@@ -356,6 +372,16 @@ final class ShoppingListHomeTests: XCTestCase {
         XCTAssertEqual(ShoppingListEngine.homePlace(for: .frozen), .freezer)
         XCTAssertEqual(ShoppingListEngine.homePlace(for: .dryGoods), .pantry)
         XCTAssertNil(ShoppingListEngine.homePlace(for: .household))
+    }
+
+    func test_fridgeAmount_withPieces_isTheAmountPerPiece() {
+        XCTAssertEqual(ShoppingListEngine.fridgeAmount(ShoppingQuantity(grams: 450, pieces: 3)), "150 g")
+        XCTAssertEqual(ShoppingListEngine.fridgeAmount(ShoppingQuantity(grams: 400)), "400 g")
+    }
+
+    func test_fridgeAmount_withBothWeightAndVolumeOrNeither_isNil() {
+        XCTAssertNil(ShoppingListEngine.fridgeAmount(ShoppingQuantity(grams: 500, millilitres: 200)))
+        XCTAssertNil(ShoppingListEngine.fridgeAmount(ShoppingQuantity(pieces: 3)))
     }
 
     func test_useBy_prefersWhatTheSameProductKeptLastTime() {

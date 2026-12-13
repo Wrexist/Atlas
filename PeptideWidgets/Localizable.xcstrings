@@ -493,6 +493,17 @@
         }
       }
     },
+    "Done: %@": {
+      "comment": "Lock-screen inline Now widget after its item was marked done. Value: the item, such as Log lunch.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar: %@"
+          }
+        }
+      }
+    },
     "Doses": {
       "localizations": {
         "sv": {
@@ -984,7 +995,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markerar en vana du väljer som klar för i dag, utan att öppna Atlas."
+            "value": "Markerar en vana du väljer som klar för idag, utan att öppna Atlas."
           }
         }
       }

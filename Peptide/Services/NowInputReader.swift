@@ -25,7 +25,9 @@ enum NowInputReader {
         let cardioToday = ranOrRodeToday(dataStore: dataStore, now: now)
         let trainingSchedule = profile.workSchedule?.planning(.training)
         let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: .current)
-        let routinesDue = NowInputEngine.showsRoutines() && dataStore.activePause == nil
+        // A pause set for tomorrow leaves tonight's routines on the card.
+        let pausedToday = TodayChecklistEngine.isPaused(now, profile: profile, calendar: .current)
+        let routinesDue = NowInputEngine.showsRoutines() && !pausedToday
         let result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
@@ -78,7 +80,8 @@ enum NowInputReader {
             ),
             workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences),
             openSupplements: routinesDue ? openSupplements(dataStore: dataStore, now: now) : [],
-            openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : []
+            openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : [],
+            isPaused: pausedToday
         ))
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
@@ -272,6 +275,13 @@ enum NowInputReader {
         #if DEBUG
         if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.tomorrow }
         #endif
+        // Refreshed on every store change: the history, recovery and
+        // deload reads below are skipped while today's training is still
+        // open or tomorrow is rest, which `TrainingWhyEngine.tomorrow`
+        // would turn down anyway.
+        guard checklist.trainedToday || !checklist.isTrainingDay,
+              tomorrowIsTrainingDay(dataStore: dataStore, now: now)
+        else { return nil }
         let calendar = Calendar.current
         let ahead = calendar.date(byAdding: .day, value: 1, to: now) ?? now
         let history = dataStore.finishedWorkoutHistory()
@@ -279,7 +289,7 @@ enum NowInputReader {
         return TrainingWhyEngine.tomorrow(
             todayDone: checklist.trainedToday,
             todayIsTrainingDay: checklist.isTrainingDay,
-            tomorrowIsTrainingDay: tomorrowIsTrainingDay(dataStore: dataStore, now: now),
+            tomorrowIsTrainingDay: true,
             routine: tomorrowsRoutine(history: history, now: now)?.name,
             states: library.isLoaded
                 ? muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], now: ahead)

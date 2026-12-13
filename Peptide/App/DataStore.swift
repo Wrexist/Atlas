@@ -450,7 +450,7 @@ final class DataStore {
 
     /// True while an in-memory change hasn't been committed: a debounced
     /// save is pending, or the last one failed and left state dirty.
-    private var hasUnsavedChanges: Bool {
+    var hasUnsavedChanges: Bool {
         pendingSaveTask != nil || protocolsNeedSave || entriesNeedSave || profileNeedsSave
             || !pendingProtocolDeletions.isEmpty || !pendingEntryDeletions.isEmpty
     }
@@ -477,6 +477,11 @@ final class DataStore {
         protocols = []
         entries = []
         profile = .fresh
+        // The blank profile is no edit of the user's. Left dirty with no
+        // save pending, it would hold off every CloudKit import refresh
+        // while the new account's rows arrive.
+        profileNeedsSave = false
+        persistedProfile = nil
         // The library file is gone when the previous account's
         // device-local records were removed with it.
         if let stored = Self.readCustomPeptides() {
@@ -1236,7 +1241,9 @@ final class DataStore {
         if let cached = _currentStreak, cached.version == cacheVersion { return cached.value }
         let streak = StreakEngine.currentStreak(
             entriesByDay: activeEntriesByDay,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys,
+            isDoseDay: StreakEngine.doseDays(protocols: protocols)
         )
         _currentStreak = (cacheVersion, streak)
         return streak
@@ -1283,7 +1290,9 @@ final class DataStore {
         if let cached = _bestStreak, cached.version == cacheVersion { return cached.value }
         let best = StreakEngine.bestStreak(
             entriesByDay: activeEntriesByDay,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys,
+            isDoseDay: StreakEngine.doseDays(protocols: protocols)
         )
         _bestStreak = (cacheVersion, best)
         return best
@@ -1395,7 +1404,8 @@ final class DataStore {
         let result = InsightEngine.topCategory(of: InsightEngine.generateInsights(
             from: entries,
             protocols: protocols,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys
         ))
         _topInsightCategory = (cacheVersion, result)
         return result
@@ -1634,7 +1644,8 @@ final class DataStore {
             AdaptiveTDEEEngine.shouldFollow(
                 current: current,
                 followed: setting.followedTargets,
-                next: next
+                next: next,
+                declinedCalories: setting.lastAutomaticChange?.declinedCalories
             )
         else { return }
         updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(
@@ -1652,6 +1663,14 @@ final class DataStore {
         let setting = adaptiveTargetsSetting
         guard profile.nutritionTargets == setting.followedTargets else { return nil }
         return setting.unacknowledgedChange
+    }
+
+    /// Whether the saved targets move with the expenditure estimate: the
+    /// switch is on and they are still the recommendation it follows.
+    var targetsFollowEstimate: Bool {
+        let setting = adaptiveTargetsSetting
+        return setting.isEnabled && profile.nutritionTargets != nil
+            && setting.followedTargets == profile.nutritionTargets
     }
 
     /// Undo on the Meals note for an automatic target update.
@@ -2320,9 +2339,12 @@ final class DataStore {
     }
 
     /// Pauses the routine reminders from now for `days` days (at most
-    /// 14). Dose reminders keep ringing.
-    func startPause(_ reason: RoutinePause.Reason, days: Int, now: Date = Date()) {
-        profile.routinePause = PauseEngine.start(reason, days: days, now: now, previous: profile.routinePause, calendar: .current)
+    /// 14), from today or, with `startsTomorrow`, from tomorrow. Dose
+    /// reminders keep ringing.
+    func startPause(_ reason: RoutinePause.Reason, days: Int, startsTomorrow: Bool = false, now: Date = Date()) {
+        profile.routinePause = PauseEngine.start(
+            reason, days: days, startsTomorrow: startsTomorrow, now: now, previous: profile.routinePause, calendar: .current
+        )
         pauseChanged()
     }
 
@@ -2365,6 +2387,14 @@ final class DataStore {
         func newest<Dates: Sequence>(_ dates: Dates) -> Date? where Dates.Element == Date {
             dates.lazy.filter { $0 >= since && $0 < today }.max()
         }
+        // Supplement days are dashed keys, which sort as the days do.
+        let sinceKey = SupplementEngine.dayKey(for: since, calendar: calendar)
+        let todayKey = SupplementEngine.dayKey(for: today, calendar: calendar)
+        let newestSupplementDay = profile.supplements
+            .flatMap(\.takenDays)
+            .filter { $0 >= sinceKey && $0 < todayKey }
+            .max()
+            .flatMap { DayKey.date(dashed: $0, calendar: calendar) }
         let newestPerHistory = [
             newest(profile.mealHistory.lazy.map(\.date)),
             newest(profile.habitEntries.lazy.map(\.date)),
@@ -2372,6 +2402,9 @@ final class DataStore {
             newest(profile.outcomeHistory.lazy.map(\.date)),
             newest(entries.lazy.filter(\.completed).map { $0.actualTime ?? $0.date }),
             newest(finishedWorkoutHistory().lazy.map(\.dayAnchor)),
+            newest(profile.dailyConsumption.values.lazy.filter { $0.waterOz > 0 }.map(\.date)),
+            newest(FastingStore.shared.sessions.lazy.compactMap { $0.endedAt }),
+            newestSupplementDay,
         ]
         return WelcomeBackEngine.missedDays(
             activeDays: newestPerHistory.compactMap { $0 },
@@ -3262,6 +3295,20 @@ final class DataStore {
         return MomentumEngine.snapshot(score: profile.atlasScore, todayEarned: earnedToday)
     }
 
+    /// Longest running day streak across active habits, with the same
+    /// freeze and pause days Habits and Progress count, so Siri reads the
+    /// streak the app shows. Weekly habits count weeks, so they stay out.
+    var currentHabitStreak: Int {
+        activeHabits
+            .filter { !$0.schedule.countsStreakInWeeks }
+            .map {
+                HabitsService.summary(
+                    for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays, pausedDayKeys: pausedDayKeys
+                ).currentStreak
+            }
+            .max() ?? 0
+    }
+
     /// Best all-time day streak across active habits — feeds the habit-streak
     /// achievements (which unlock once, so the all-time best is what counts).
     /// Weekly habits count weeks, so they stay out of this day count.
@@ -3895,7 +3942,9 @@ final class DataStore {
         // next identical payload look like a no-op.
         guard PersistenceService.shared.updateWidgetData(data) else { return }
         lastWidgetData = data
-        WidgetCenter.shared.reloadAllTimelines()
+        for kind in WidgetData.readerKinds {
+            WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        }
     }
 
     /// Newest-first and bounded: 30 sessions covers the current week plus
@@ -4078,9 +4127,11 @@ final class DataStore {
         // Off-days (weekly schedules, every-N-days, washout) generate nothing.
         // Appending an empty list still fires `entries`' didSet, which would
         // mark the history dirty and run a full save on every activation.
-        let generated = activeProtocols
-            .filter { !existingProtocolIds.contains($0.id) }
-            .flatMap { Self.generateTodayEntries(for: $0) }
+        let generated = droppingSlotsLoggedElsewhere(
+            activeProtocols
+                .filter { !existingProtocolIds.contains($0.id) }
+                .flatMap { Self.generateTodayEntries(for: $0) }
+        )
         guard !generated.isEmpty else { return }
         entries.append(contentsOf: generated)
         save()
@@ -4109,6 +4160,10 @@ final class DataStore {
         // Meals or doses logged on another device, or before a new day's
         // ledger, would otherwise wait for the next local edit to count.
         accrueMomentumIfNeeded()
+        // A new day's ledger dirties the profile without saving. Left
+        // that way, every CloudKit import refresh this session would wait
+        // for a save that never comes.
+        if profileNeedsSave && pendingSaveTask == nil && !isAwaitingCloudAccountDecision { save() }
         forgiveMissedDayIfNeeded(now: now)
         // Today, the widget and the Watch read the saved targets, so they
         // follow the estimate without waiting for the Meals view to appear.
@@ -4133,19 +4188,35 @@ final class DataStore {
     /// What the background refresh after midnight runs: the activation
     /// path, then a Watch push, which a rest day's activation (nothing
     /// generated to save, Health unreadable while locked) wouldn't send.
-    /// Returns the Live Activity requests the caller must await before
-    /// letting the app be suspended.
+    /// Returns the Live Activity and reminder requests the caller must
+    /// await before letting the app be suspended.
     func handleDayRollover(now: Date = Date()) -> [Task<Void, Never>] {
         handleAppActivation(now: now)
         updateWatchData()
-        return reconcileDoseLiveActivities() + replanIfPauseJustEnded(now: now)
+        return reconcileDoseLiveActivities() + [refillReminders(now: now)]
     }
 
-    /// A pause that ended at midnight held the reminders as one-shots; the
-    /// refresh after it brings their repeats back before Atlas is opened.
-    private func replanIfPauseJustEnded(now: Date) -> [Task<Void, Never>] {
-        guard PauseEngine.justEnded(profile.routinePause, now: now) else { return [] }
-        return [Task { await replanPausedReminders() }]
+    /// Bedtime, fridge, prep-box and dose second rings each keep only the
+    /// next ring or two, and a pause holds repeats as one-shots: all of
+    /// them refill only on a re-plan. Running one after midnight keeps
+    /// them ringing on a day Atlas isn't opened. A pause that just ended
+    /// also brings back the weekly recap it held; otherwise the recap is
+    /// left to the activation path, which reads a fresh Pro status first.
+    private func refillReminders(now: Date) -> Task<Void, Never> {
+        let pauseJustEnded = PauseEngine.justEnded(profile.routinePause, now: now)
+        return Task {
+            // A cold background launch starts with an empty tracker.
+            await NotificationService.shared.reconcilePendingState()
+            if pauseJustEnded {
+                await replanPausedReminders()
+            } else {
+                await DailyReminderScheduler.reconcile(dataStore: self)
+                await rescheduleHabitReminders()
+                await FridgeStore.shared.reconcileReminders()
+                await WeeklyPrepStore.shared.reconcileReminders()
+            }
+            rescheduleNotificationsIfEnabled()
+        }
     }
 
     /// Write access can be withdrawn in Settings at any time; a toggle

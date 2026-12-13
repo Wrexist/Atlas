@@ -33,6 +33,20 @@ final class CommunityStackServiceTests: XCTestCase {
         }
     }
 
+    /// Template descriptions are bundled data the localization lint
+    /// cannot see; a reworded one would ship English-only in Swedish.
+    func test_bundledTemplateDescriptions_everyOne_hasSwedishEntry() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "sv", ofType: "lproj"))
+        let swedish = try XCTUnwrap(Bundle(path: path))
+        let marker = "\u{1}missing"
+
+        let missing = CommunityStackService.shared.stacks.map(\.description).filter {
+            swedish.localizedString(forKey: $0, value: marker, table: nil) == marker
+        }
+
+        XCTAssertTrue(missing.isEmpty, "No Swedish entry for: \(missing.sorted())")
+    }
+
     func testForkPreservesAttribution() {
         let stack = makeStack()
         let service = CommunityStackService.makeForTesting(stacks: [stack])

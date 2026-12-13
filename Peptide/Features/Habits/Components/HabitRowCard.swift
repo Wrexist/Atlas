@@ -41,7 +41,7 @@ struct HabitRowCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(habit.name). \(todayStatus). \(streakLabel), \(totalDaysLabel).")
+        .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(.isButton)
         // The combined card swallows `todayButton`, so expose its toggle
         // as a custom action or VoiceOver can only open the editor.
@@ -132,6 +132,14 @@ struct HabitRowCard: View {
         habit.schedule.countsStreakInWeeks
             ? String(localized: "\(summary.currentStreak) week streak")
             : String(localized: "\(summary.currentStreak) day streak")
+    }
+
+    /// The streak only once there is one, as the detail line shows it.
+    private var accessibilityText: String {
+        var parts = [habit.name, todayStatus]
+        if summary.currentStreak > 0 { parts.append(streakLabel) }
+        parts.append(totalDaysLabel)
+        return parts.joined(separator: ". ") + "."
     }
 
     private var totalDaysLabel: String {

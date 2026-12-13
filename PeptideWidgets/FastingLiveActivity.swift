@@ -116,7 +116,7 @@ private enum FastingActivityStyle {
     static func subtitle(for state: FastingActivityAttributes.ContentState) -> LocalizedStringKey {
         switch state.status() {
         case .fasting:
-            "Goal at \(state.targetEnd.formatted(date: .omitted, time: .shortened))"
+            "Goal at \(state.window.goalLabel(relativeTo: Date()))"
         case .goalReached:
             "Goal reached · keep going or end your fast"
         case .ended:

@@ -8,6 +8,9 @@ struct FridgeCookCard: View {
     let suggestions: [FridgeEngine.Suggestion]
 
     @Environment(\.locale) private var locale
+    /// The plan button's circle is fixed, so its glyph stops growing at
+    /// the largest non-accessibility size rather than outgrowing it.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var prep = WeeklyPrepStore.shared
     @State private var addedID: String?
 
@@ -88,7 +91,7 @@ struct FridgeCookCard: View {
         } label: {
             Image(systemName: isPlanned ? "checkmark" : "shippingbox.fill")
                 .contentTransition(.symbolEffect(.replace))
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(isPlanned ? AppColor.success : AppColor.accentLight)
                 .frame(width: 36, height: 36)
                 .glassControl(.circle)

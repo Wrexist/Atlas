@@ -8,7 +8,7 @@ import SwiftData
 @MainActor
 final class BackupHealthWeightImportTests: XCTestCase {
 
-    func test_replace_backupWithHealthWeighIns_keepsThemOffTheSyncedColumn() throws {
+    func test_replace_backupWithHealthWeighIns_keepsThemOffTheSyncedColumn() async throws {
         SwiftDataRepository.shared.configureForTesting()
         let dataStore = DataStore(seedSampleData: false)
         let repo = SwiftDataRepository.shared
@@ -25,7 +25,7 @@ final class BackupHealthWeightImportTests: XCTestCase {
             healthWeightIDs: [scale.id]
         )
 
-        _ = try BackupImportService.apply(backup, strategy: .replace, into: dataStore)
+        _ = try await BackupImportService.apply(backup, strategy: .replace, into: dataStore)
 
         XCTAssertTrue(repo.isHealthWeightImport(scale.id))
         XCTAssertFalse(repo.isHealthWeightImport(logged.id))

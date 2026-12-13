@@ -4,8 +4,8 @@ import SwiftUI
 /// replace a scanned food's nutrition, or to add a food to a logged meal.
 struct ReplaceScannedFoodSheet: View {
     enum Purpose: Equatable {
-        /// Keeps the portion; only the nutrition changes.
-        case replace(grams: Double)
+        /// Keeps the portion, in mL for a drink; only the nutrition changes.
+        case replace(grams: Double, isDrink: Bool)
         /// Adds the food at a label serving, or 100 g.
         case add
     }
@@ -23,8 +23,8 @@ struct ReplaceScannedFoodSheet: View {
     @State private var retry = 0
     @State private var candidates: [SmartFoodSearchEngine.Candidate] = []
 
-    init(grams: Double, onReplace: @escaping (ScannedProduct) -> Void) {
-        self.init(purpose: .replace(grams: grams)) { product, _ in onReplace(product) }
+    init(grams: Double, isDrink: Bool = false, onReplace: @escaping (ScannedProduct) -> Void) {
+        self.init(purpose: .replace(grams: grams, isDrink: isDrink)) { product, _ in onReplace(product) }
     }
 
     init(purpose: Purpose, onReplace: @escaping (ScannedProduct, Double) -> Void) {
@@ -36,12 +36,21 @@ struct ReplaceScannedFoodSheet: View {
 
     private func grams(for product: ScannedProduct?) -> Double {
         switch purpose {
-        case .replace(let grams): grams
+        case .replace(let grams, _): grams
         case .add:
             // "200 g kyckling" adds 200 g; else a label serving or 100 g.
             product.flatMap { item in
                 SmartFoodSearchEngine.portion(for: smartQuery, product: item).flatMap { item.grams(for: $0) }
             } ?? product.map { MealFoodEditEngine.defaultGrams(for: $0) } ?? 100
+        }
+    }
+
+    /// Whether the amount reads in mL: the scanned drink being replaced,
+    /// or a drink being added.
+    private func amountIsDrink(_ product: ScannedProduct?) -> Bool {
+        switch purpose {
+        case .replace(_, let isDrink): isDrink
+        case .add: product?.isDrink == true
         }
     }
 
@@ -60,9 +69,7 @@ struct ReplaceScannedFoodSheet: View {
         NavigationStack {
             List {
                 Section {
-                    (isAdding
-                     ? Text("Choose a food. You can change the amount afterwards.")
-                     : Text("Choose the correct food. Your current \(gramsText(grams(for: nil))) g portion stays the same; nutrition is replaced."))
+                    intro
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .listRowBackground(Color.clear)
@@ -103,11 +110,26 @@ struct ReplaceScannedFoodSheet: View {
         }
     }
 
+    private var intro: Text {
+        if isAdding { return Text("Choose a food. You can change the amount afterwards.") }
+        let amount = gramsText(grams(for: nil))
+        return amountIsDrink(nil)
+            ? Text("Choose the correct food. Your current \(amount) mL portion stays the same; nutrition is replaced.")
+            : Text("Choose the correct food. Your current \(amount) g portion stays the same; nutrition is replaced.")
+    }
+
+    private func chosenAmount(_ selected: ScannedProduct, calories: Int) -> Text {
+        let amount = gramsText(grams(for: selected))
+        return amountIsDrink(selected)
+            ? Text("\(selected.name) · \(calories) kcal for \(amount) mL")
+            : Text("\(selected.name) · \(calories) kcal for \(amount) g")
+    }
+
     @ViewBuilder
     private var footer: some View {
         if let selected, selected.hasNutrition, let meal = selected.loggable(for: .grams(grams(for: selected))) {
             VStack(spacing: Spacing.sm) {
-                Text("\(selected.name) · \(meal.calories) kcal for \(gramsText(grams(for: selected))) g")
+                chosenAmount(selected, calories: meal.calories)
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
@@ -160,7 +182,7 @@ struct ReplaceScannedFoodSheet: View {
                             .font(AppFont.subheadline.weight(.semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
-                        Text("per 100 g")
+                        (product.isDrink == true ? Text("per 100 mL") : Text("per 100 g"))
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textTertiary)
                     }

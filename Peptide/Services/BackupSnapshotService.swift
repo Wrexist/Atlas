@@ -37,11 +37,15 @@ enum BackupSnapshotService {
     /// the import path — a failed snapshot shouldn't block the
     /// import, just remove the safety net).
     ///
+    /// The stores are read here on the main actor; the encode and write
+    /// run detached, as the daily restore point does, so years of
+    /// history don't freeze the restore screen.
+    ///
     /// `now` names the file and stamps the backup. File names have
     /// one-second resolution, so tests inject distinct instants rather
     /// than sleeping between writes.
     @discardableResult
-    static func snapshotCurrentState(dataStore: DataStore, now: Date = Date()) -> URL? {
+    static func snapshotCurrentState(dataStore: DataStore, now: Date = Date()) async -> URL? {
         guard let directory = snapshotDirectory() else { return nil }
 
         let timestamp = Int(now.timeIntervalSince1970)
@@ -51,25 +55,31 @@ enum BackupSnapshotService {
 
         // The full v2 shape: a Replace import can delete training rows
         // the backup didn't carry, so the safety net must capture them.
-        guard let data = ExportService.shared.encodeFullBackup(
-            AppBackup.current(from: dataStore, exportDate: now)
-        ) else { return nil }
+        let service = ExportService.shared
+        let backup = AppBackup.current(from: dataStore, exportDate: now)
+        let written = await Task.detached(priority: .userInitiated) {
+            guard let data = service.encodeFullBackup(backup) else { return false }
+            return write(data, to: url)
+        }.value
+        guard written else { return nil }
+        prune()
+        return url
+    }
 
+    /// Complete protection: a snapshot is a full copy of the user's
+    /// data, and it is only ever written and read from the foreground
+    /// import / restore UI — never by a widget or a background task — so
+    /// it has no reason to be readable while the device is locked.
+    nonisolated private static func write(_ data: Data, to url: URL) -> Bool {
         do {
-            // Complete protection: a snapshot is a full copy of the user's
-            // data, and it is only ever written and read from the
-            // foreground import / restore UI — never by a widget or a
-            // background task — so it has no reason to be readable while
-            // the device is locked.
             try data.write(to: url, options: [.atomic, .completeFileProtection])
             PersistenceService.excludeFromBackup(url)
-            prune()
-            return url
+            return true
         } catch {
             AppLog.persistence.error(
                 "BackupSnapshot write failed: \(error.localizedDescription, privacy: .public)"
             )
-            return nil
+            return false
         }
     }
 

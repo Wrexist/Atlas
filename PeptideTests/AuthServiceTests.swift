@@ -143,10 +143,11 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertTrue(SwiftDataRepository.shared.loadProtocols().isEmpty)
     }
 
-    func test_deleteAllData_removesBackupSnapshotsAndExports() {
+    func test_deleteAllData_removesBackupSnapshotsAndExports() async {
         SwiftDataRepository.shared.configureForTesting()
         let store = DataStore(seedSampleData: true)
-        XCTAssertNotNil(BackupSnapshotService.snapshotCurrentState(dataStore: store))
+        let snapshot = await BackupSnapshotService.snapshotCurrentState(dataStore: store)
+        XCTAssertNotNil(snapshot)
         let export = ExportService.shared.writeCSV("a,b", filename: "erase-test.csv")
         XCTAssertNotNil(export)
 

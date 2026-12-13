@@ -86,7 +86,7 @@ struct HealthFacts: Codable, Equatable, Sendable {
             case .autoimmune:            String(localized: "Autoimmune disease", comment: "Health fact toggle")
             case .kidneyDisease:         String(localized: "Kidney disease", comment: "Health fact toggle")
             case .liverDisease:          String(localized: "Liver disease", comment: "Health fact toggle")
-            case .ironOverload:          String(localized: "Haemochromatosis or iron overload", comment: "Health fact toggle")
+            case .ironOverload:          String(localized: "Hemochromatosis or iron overload", comment: "Health fact toggle")
             }
         }
 

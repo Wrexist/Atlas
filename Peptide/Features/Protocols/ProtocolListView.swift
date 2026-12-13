@@ -15,6 +15,9 @@ struct ProtocolListView: View {
     // desyncing navigation state once a stack/library route was pushed.
     @State private var path = NavigationPath()
     @State private var sharingProtocol: PeptideProtocol?
+    /// Walks every check-in against every entry, so it's built once per
+    /// data change rather than on each body pass.
+    @State private var outcomeHeadline: OutcomeCorrelationEngine.DimensionCorrelation?
     /// Shared with every ProtocolSection so a card's push grows out of
     /// the card itself. The sections are separate views, so the id has to
     /// travel down rather than being declared where the rows are.
@@ -71,10 +74,7 @@ struct ProtocolListView: View {
                             // Self-silencing: the engine returns nil
                             // until both dosing and off days have
                             // enough check-ins and a real delta.
-                            if let headline = OutcomeCorrelationEngine.headline(
-                                outcomes: dataStore.profile.outcomeHistory,
-                                entries: dataStore.entries
-                            ) {
+                            if let headline = outcomeHeadline {
                                 OutcomeCorrelationCard(
                                     headline: headline,
                                     sampleSize: dataStore.profile.outcomeHistory.count
@@ -186,6 +186,12 @@ struct ProtocolListView: View {
                     .liquidGlassPresentation()
             }
             .onAppear { consumePendingDeepLink() }
+            .task(id: dataStore.revision) {
+                outcomeHeadline = OutcomeCorrelationEngine.headline(
+                    outcomes: dataStore.profile.outcomeHistory,
+                    entries: dataStore.entries
+                )
+            }
             .onChange(of: appState.pendingProtocolDeepLink) { _, _ in
                 consumePendingDeepLink()
             }

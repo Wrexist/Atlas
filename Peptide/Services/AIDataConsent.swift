@@ -12,7 +12,8 @@ import Foundation
 /// needs its own grant on top of the general one: consent given to the
 /// research chat covers neither summary.
 enum AIDataConsent {
-    private static let key = "aiDataSharingConsentAt"
+    /// Public so a settings row can observe it with `@AppStorage`.
+    static let key = "aiDataSharingConsentAt"
     /// Versioned like the Biology key: v2 added what is in the fridge.
     private static let coachSummaryKey = "aiCoachSummaryConsentAt.v2"
     private static let retiredCoachSummaryKeys = ["aiCoachSummaryConsentAt"]

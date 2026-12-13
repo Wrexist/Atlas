@@ -89,11 +89,15 @@ final class RoutineStore {
     }
 
     /// Appends already-built routines — a generated program's days — below
-    /// the existing library, in the order given.
+    /// the existing library, in the order given, each under a name no
+    /// other routine has.
     func add(_ newRoutines: [Routine]) {
         var sortIndex = nextSortIndex
+        var taken = Set(routines.map(\.name))
         for routine in newRoutines {
             var stored = RoutineEditEngine.normalized(routine)
+            stored.name = RoutineEditEngine.uniqueName(stored.name, avoiding: taken)
+            taken.insert(stored.name)
             stored.sortIndex = sortIndex
             stored.updatedAt = Date()
             repository.upsertRoutine(stored)
@@ -104,13 +108,19 @@ final class RoutineStore {
 
     /// Persists an edited routine and re-sorts the library around it.
     /// The builder's own edits come through here on every keystroke-free
-    /// commit (add exercise, change targets, reorder slots).
+    /// commit (add exercise, change targets, reorder slots), several at
+    /// once from a multi-pick, so the edit is adopted in memory rather
+    /// than re-read, and the Watch catalog goes out once they settle.
     func save(_ routine: Routine) {
         var updated = routine
         updated.updatedAt = Date()
         if updated.sortIndex == nil { updated.sortIndex = nextSortIndex }
         repository.upsertRoutine(updated)
-        load()
+        var library = routines.filter { $0.id != updated.id }
+        library.append(updated)
+        // The store's own order: sortIndex, then most recently edited.
+        routines = library.sorted { ($0.sortIndex ?? 0, $1.updatedAt) < ($1.sortIndex ?? 0, $0.updatedAt) }
+        scheduleCatalogPush()
     }
 
     func rename(id: UUID, to name: String) {
@@ -164,6 +174,19 @@ final class RoutineStore {
 
     private var nextSortIndex: Int {
         (routines.compactMap(\.sortIndex).max() ?? routines.count - 1) + 1
+    }
+
+    @ObservationIgnored private var catalogPush: Task<Void, Never>?
+
+    /// Builds and sends the Watch's routine catalog once a burst of saves
+    /// has settled, rather than once per save.
+    private func scheduleCatalogPush() {
+        catalogPush?.cancel()
+        catalogPush = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            DataStore.current?.pushTrainingCatalogToWatch()
+        }
     }
 
     /// Writes an already-ordered list's order back and adopts it as the

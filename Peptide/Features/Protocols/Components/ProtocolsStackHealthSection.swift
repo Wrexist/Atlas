@@ -113,6 +113,21 @@ struct ProtocolsStackHealthSection: View {
         guard let source = dataStore.activeProtocols.first(where: { $0.id == result.sourceProtocolId })
         else { return }
 
+        // Check the protocol cap before touching the source: once the
+        // source is updated the moved peptides are gone from it, so a
+        // blocked spin-off would lose them.
+        let spinOffCount = result.moves.filter {
+            if case .createStack = $0.destination { return true }
+            return false
+        }.count
+        if spinOffCount > 0,
+           StoreService.shared.requiresPro(
+               activeProtocolCount: dataStore.activeProtocols.count + spinOffCount - 1
+           ) {
+            showPaywall = true
+            return
+        }
+
         dataStore.updateProtocol(
             id: source.id,
             name: source.name,
@@ -124,7 +139,6 @@ struct ProtocolsStackHealthSection: View {
             notes: source.notes
         )
 
-        var deferredPaywall = false
         for move in result.moves {
             switch move.destination {
             case .discard:
@@ -137,13 +151,8 @@ struct ProtocolsStackHealthSection: View {
                     dose: source.dose(for: move.peptide.id)
                 )
             case .createStack:
-                if StoreService.shared.requiresPro(activeProtocolCount: dataStore.activeProtocols.count) {
-                    deferredPaywall = true
-                    continue
-                }
                 dataStore.addProtocol(ProtocolAdjustmentEngine.spinOff(move.peptide, from: source))
             }
         }
-        if deferredPaywall { showPaywall = true }
     }
 }

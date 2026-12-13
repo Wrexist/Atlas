@@ -30,31 +30,48 @@ enum PauseEngine {
 
     /// A pause covering today and the following days, `days` in all
     /// (clamped to 1...`maxDays`), with reminders back at the midnight
-    /// after. Days covered by earlier pauses stay covered; days a pause
-    /// running now had planned after today are replaced by this one.
+    /// after. `startsTomorrow` leaves today out, for a sick or away day
+    /// ahead picked at the evening close: the days run from tomorrow,
+    /// though reminders are held from now, as a repeat can't wait out
+    /// tonight. Days covered by earlier pauses stay covered; days a pause
+    /// running now had planned from the first day on are replaced.
     static func start(
         _ reason: RoutinePause.Reason,
         days: Int,
+        startsTomorrow: Bool = false,
         now: Date,
         previous: RoutinePause?,
         calendar: Calendar
     ) -> RoutinePause {
         let length = min(max(days, 1), maxDays)
-        let today = calendar.startOfDay(for: now)
-        let todayKey = DayKey.compact(today, calendar: calendar)
+        let first = firstDay(startsTomorrow: startsTomorrow, now: now, calendar: calendar)
+        let firstKey = DayKey.compact(first, calendar: calendar)
         let covered = (0..<length).compactMap { offset in
-            calendar.date(byAdding: .day, value: offset, to: today).map { DayKey.compact($0, calendar: calendar) }
+            calendar.date(byAdding: .day, value: offset, to: first).map { DayKey.compact($0, calendar: calendar) }
         }
-        let earlier = (previous?.dayKeys ?? []).filter { $0 < todayKey }
-        let resume = calendar.date(byAdding: .day, value: length, to: today).map { calendar.startOfDay(for: $0) }
-            ?? today.addingTimeInterval(TimeInterval(length) * 86_400)
+        let earlier = (previous?.dayKeys ?? []).filter { $0 < firstKey }
         return RoutinePause(
             reason: reason,
-            start: now,
-            resumeAt: resume,
+            start: startsTomorrow ? first : now,
+            resumeAt: resumeDay(startsTomorrow: startsTomorrow, days: length, now: now, calendar: calendar),
             dayKeys: earlier.union(covered),
             updatedAt: now
         )
+    }
+
+    /// The first day back for a pause of `days` (clamped like `start`)
+    /// turned on now, for the sheet's "Reminders come back on …".
+    static func resumeDay(startsTomorrow: Bool, days: Int, now: Date, calendar: Calendar) -> Date {
+        let length = min(max(days, 1), maxDays)
+        let first = firstDay(startsTomorrow: startsTomorrow, now: now, calendar: calendar)
+        return calendar.date(byAdding: .day, value: length, to: first).map { calendar.startOfDay(for: $0) }
+            ?? first.addingTimeInterval(TimeInterval(length) * 86_400)
+    }
+
+    private static func firstDay(startsTomorrow: Bool, now: Date, calendar: Calendar) -> Date {
+        let today = calendar.startOfDay(for: now)
+        guard startsTomorrow else { return today }
+        return calendar.date(byAdding: .day, value: 1, to: today).map { calendar.startOfDay(for: $0) } ?? today
     }
 
     /// A pause after the fact over `days`, the whole days just missed,
@@ -84,12 +101,14 @@ enum PauseEngine {
         )
     }
 
-    /// Ends the pause now. Reminders come back from this moment; today
-    /// stays a paused day, as it began as one, and later days are freed.
+    /// Ends the pause now. Reminders come back from this moment and later
+    /// days are freed. Today stays a paused day when the pause ran over a
+    /// midnight into it; one started today, as by mistake, frees it too.
     static func end(_ pause: RoutinePause, now: Date, calendar: Calendar) -> RoutinePause {
         let todayKey = DayKey.compact(now, calendar: calendar)
+        let startedToday = calendar.isDate(pause.start, inSameDayAs: now)
         var ended = pause
-        ended.dayKeys = pause.dayKeys.filter { $0 <= todayKey }
+        ended.dayKeys = pause.dayKeys.filter { $0 < todayKey || ($0 == todayKey && !startedToday) }
         ended.resumeAt = min(pause.resumeAt, now)
         ended.updatedAt = now
         return ended
@@ -100,7 +119,7 @@ enum PauseEngine {
         return now < pause.resumeAt
     }
 
-    /// The day the reminders come back, for "Paused until Thu 10 Dec".
+    /// The day the reminders come back, for "Paused, back on Thu 10 Dec".
     static func returnDay(of pause: RoutinePause, calendar: Calendar) -> Date {
         calendar.startOfDay(for: pause.resumeAt)
     }

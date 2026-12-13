@@ -32,9 +32,21 @@ extension WorkoutSession {
               let target = exercises.first(where: { $0.id == targetID })
         else { return false }
         return SupersetOrder.continuesRound(
-            sourceID: source.id, sourceGroup: source.supersetGroup, sourceCompleted: source.completedWorkingSets.count,
-            targetID: target.id, targetGroup: target.supersetGroup, targetCompleted: target.completedWorkingSets.count
+            sourceID: source.id, sourceGroup: source.supersetGroup, sourceCompleted: roundProgress(of: source),
+            targetID: target.id, targetGroup: target.supersetGroup, targetCompleted: roundProgress(of: target)
         )
+    }
+
+    /// Working sets `entry` has done in its superset's rounds. A lift
+    /// swapped in mid-exercise carries on the rounds of the entry it split
+    /// from, so that entry's logged sets count too.
+    private func roundProgress(of entry: WorkoutExerciseEntry, depth: Int = 0) -> Int {
+        let own = entry.completedWorkingSets.count
+        guard depth < exercises.count,
+              let sourceID = entry.swappedFromEntryID,
+              let source = exercises.first(where: { $0.id == sourceID && $0.supersetGroup == entry.supersetGroup })
+        else { return own }
+        return own + roundProgress(of: source, depth: depth + 1)
     }
 
     /// The exercise below `entryID` in the workout, if any.

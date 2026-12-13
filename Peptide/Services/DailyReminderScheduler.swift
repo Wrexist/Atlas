@@ -30,6 +30,14 @@ enum DailyReminderScheduler {
     /// logging cancels it for.
     nonisolated static let remindedAtKey = "laterRemindedAt"
 
+    /// When the reminder behind a delivered notification first rang: a
+    /// put-off's original delivery, `deliveredAt` otherwise. Its day is
+    /// the one a Done or Log my usual tapped on it logs, so an "In 1 h"
+    /// that rings after midnight still ticks off the reminder's own day.
+    nonisolated static func remindedAt(in userInfo: [AnyHashable: Any], deliveredAt: Date) -> Date {
+        (userInfo[remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? deliveredAt
+    }
+
     private static var inFlight: Task<Void, Never>?
 
     /// Runs after any reconcile already in flight: interleaved remove and
@@ -91,6 +99,7 @@ enum DailyReminderScheduler {
         // what they leave of the pending budget (see `ReminderBudgetEngine`).
         var budgetCounts = NotificationService.budgetCounts(others)
         let fast = FastingStore.shared.active
+        let workoutRunning = WorkoutSessionService.shared.activeSession != nil
         let planned = DailyReminderEngine.plan(
             settings: settings,
             trainingWeekdays: trainingWeekdays,
@@ -101,7 +110,9 @@ enum DailyReminderScheduler {
             heldUntil: PauseEngine.heldUntil(.daily, pause: profile.routinePause, now: Date()),
             pickedTrainingDays: pickedTrainingDays(from: today, calendar: calendar)
         ) { kind, day in
-            isInsideFast(kind, at: day, fast: fast) || isAlreadyDone(
+            isInsideFast(kind, at: day, fast: fast)
+                || isWorkoutUnderway(kind, on: day, running: workoutRunning, calendar: calendar)
+                || isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
                 plannedRest: EveningClose.plannedRest(for: day, calendar: calendar),
                 calendar: calendar
@@ -206,6 +217,8 @@ enum DailyReminderScheduler {
     /// the foreground banner checks again at delivery.
     static func isAlreadyDone(requestID: String, on day: Date, dataStore: DataStore, calendar: Calendar = .current) -> Bool {
         guard let reminderKind = Self.kind(forRequestID: requestID) else { return false }
+        let running = WorkoutSessionService.shared.activeSession != nil
+        if isWorkoutUnderway(reminderKind, on: day, running: running, calendar: calendar) { return true }
         let trainedDays = dataStore.hasTrained(on: day, calendar: calendar) ? [day] : []
         let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
         return isAlreadyDone(
@@ -213,6 +226,13 @@ enum DailyReminderScheduler {
             plannedRest: EveningClose.plannedRest(for: day, calendar: calendar),
             calendar: calendar
         )
+    }
+
+    /// A workout already running covers today's "Training day" reminder:
+    /// it must not ring between sets. Only today: the session says nothing
+    /// about tomorrow's.
+    nonisolated static func isWorkoutUnderway(_ kind: DailyReminderKind, on day: Date, running: Bool, calendar: Calendar) -> Bool {
+        kind == .workout && running && calendar.isDateInToday(day)
     }
 
     /// Whether the day containing `day` has no workout left in it: a

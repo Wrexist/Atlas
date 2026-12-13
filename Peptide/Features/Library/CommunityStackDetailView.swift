@@ -183,7 +183,7 @@ struct CommunityStackDetailView: View {
                 Label("About this protocol", systemImage: "text.alignleft")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text(stack.description)
+                Text(stack.localizedDescription)
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .lineSpacing(3)

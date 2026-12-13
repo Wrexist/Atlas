@@ -109,10 +109,14 @@ struct WeeklyPrepView: View {
 
     // MARK: - Header
 
+    /// From Friday a prep cooks for the week after, so the header names
+    /// that week.
     private func header(plan: PrepWeek, now: Date) -> some View {
-        HomeSectionHeader(
-            eyebrow: "Week \(WeeklyPrepEngine.weekNumber(for: now, calendar: calendar))",
-            title: "This week's boxes"
+        let fedWeek = WeeklyPrepEngine.fedWeekStart(for: now, calendar: calendar)
+        let feedsNextWeek = fedWeek != WeeklyPrepEngine.weekStart(for: now, calendar: calendar)
+        return HomeSectionHeader(
+            eyebrow: "Week \(WeeklyPrepEngine.weekNumber(for: fedWeek, calendar: calendar))",
+            title: feedsNextWeek ? "Next week's boxes" : "This week's boxes"
         ) {
             if !plan.dishes.isEmpty && plan.preppedAt == nil {
                 capsuleButton("Suggest again", systemImage: "wand.and.stars", action: suggest)
@@ -164,22 +168,26 @@ struct WeeklyPrepView: View {
 
     /// The workdays of the week the boxes feed against the boxes planned,
     /// so a busy week gets a lunch box for every shift. From Friday a prep
-    /// cooks for the week after (`WeeklyPrepEngine.weekendStartDay`).
+    /// cooks for the week after (`WeeklyPrepEngine.fedWeekStart`).
     @ViewBuilder
     private func workdaysNote(plan: PrepWeek, now: Date) -> some View {
-        let thisWeek = WeeklyPrepEngine.weekStart(for: now, calendar: calendar)
-        let weekend = calendar.date(byAdding: .day, value: WeeklyPrepEngine.weekendStartDay, to: thisWeek) ?? thisWeek
-        let fedWeek = now >= weekend ? calendar.date(byAdding: .day, value: 7, to: thisWeek) ?? thisWeek : thisWeek
+        let fedWeek = WeeklyPrepEngine.fedWeekStart(for: now, calendar: calendar)
+        let feedsNextWeek = fedWeek != WeeklyPrepEngine.weekStart(for: now, calendar: calendar)
         let workdays = WorkScheduleEngine.workdays(
             inWeekStarting: fedWeek, schedule: dataStore.profile.workSchedule?.planning(.prep), calendar: calendar
         )
         let boxes = plan.dishes.reduce(0) { $0 + $1.servings }
         if workdays > 0, !plan.dishes.isEmpty {
             Label {
-                if boxes >= workdays {
+                switch (feedsNextWeek, boxes >= workdays) {
+                case (false, true):
                     Text("\(workdays) workdays this week, and \(boxes) boxes cover a lunch for each.")
-                } else {
+                case (false, false):
                     Text("\(workdays) workdays this week but \(boxes) boxes. Add servings to cover every lunch.")
+                case (true, true):
+                    Text("\(workdays) workdays next week, and \(boxes) boxes cover a lunch for each.")
+                case (true, false):
+                    Text("\(workdays) workdays next week but \(boxes) boxes. Add servings to cover every lunch.")
                 }
             } icon: {
                 Image(systemName: "briefcase.fill")

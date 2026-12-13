@@ -164,6 +164,14 @@ enum ProgressionEngine {
         let hardestRPE = topRPE ?? working.last?.rpe ?? 0
 
         if topWeight <= 0 || incrementKg <= 0 {
+            // The load can't move, so reps climb, but a routine's fixed
+            // target and a set taken to failure hold them as they do a load.
+            if repRange.lowerBound == repRange.upperBound {
+                return Suggestion(weightKg: topWeight, reps: repRange.lowerBound, reason: .repeatLoad)
+            }
+            if hardestRPE >= grindRPE {
+                return Suggestion(weightKg: topWeight, reps: fewestReps, reason: .repeatLoad)
+            }
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
         }
         if fewestReps >= repRange.upperBound && hardestRPE < grindRPE {

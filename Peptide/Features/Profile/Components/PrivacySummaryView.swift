@@ -77,8 +77,7 @@ struct PrivacySummaryView: View {
                 ))
                 if aiConsentGranted {
                     GlassButton(title: "Turn off AI data sharing", style: .secondary, isFullWidth: true) {
-                        AIDataConsent.revoke()
-                        disableWeeklyRecap()
+                        AIDataSharingRow.turnOff(dataStore: dataStore)
                         Haptics.success()
                         aiConsentGranted = false
                     }
@@ -91,18 +90,6 @@ struct PrivacySummaryView: View {
                 }
             }
             .appAnimation(AppAnimation.springSmooth, value: aiConsentGranted)
-        }
-    }
-
-    private func disableWeeklyRecap() {
-        guard dataStore.profile.weeklySummaryEnabled else { return }
-        dataStore.profile.weeklySummaryEnabled = false
-        dataStore.persistProfile()
-        Task { @MainActor in
-            await WeeklySummaryNotificationScheduler.reconcile(
-                dataStore: dataStore,
-                isPro: StoreService.shared.isProUser
-            )
         }
     }
 

@@ -80,6 +80,18 @@ enum RoutineEditEngine {
         return base
     }
 
+    /// `name`, numbered ("Chest 2") when the library already holds it, so
+    /// a program created twice or a built workout saved again doesn't add
+    /// routines the user can't tell apart.
+    static func uniqueName(_ name: String, avoiding taken: Set<String>) -> String {
+        guard taken.contains(name) else { return name }
+        for suffix in 2...99 {
+            let candidate = fitted(name) { "\($0) \(suffix)" }
+            if !taken.contains(candidate) { return candidate }
+        }
+        return name
+    }
+
     /// Shortens the name, not the suffix, so a long name's copy keeps
     /// its "copy N" and can't collapse back onto the original.
     private static func fitted(_ name: String, _ decorate: (String) -> String) -> String {

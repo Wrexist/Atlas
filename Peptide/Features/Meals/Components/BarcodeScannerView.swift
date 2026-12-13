@@ -51,7 +51,10 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
             // VisionKit's text names its own types ("ScanningUnavailable"),
             // so the user gets app copy and the detail goes to the log.
             AppLog.diagnostics.error("Barcode scanner failed to start: \(error.localizedDescription, privacy: .public)")
-            onError(String(localized: "The camera couldn't start. Close and reopen the scanner, or type the code."))
+            // Reported after this update: the handler changes the parent's
+            // state, which SwiftUI doesn't allow during a view update.
+            let message = String(localized: "The camera couldn't start. Close and reopen the scanner, or type the code.")
+            Task { @MainActor in onError(message) }
         }
     }
 

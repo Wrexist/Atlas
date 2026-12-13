@@ -199,7 +199,7 @@ final class OpenFoodFactsService: Sendable {
                 // test ever decoupled the singleton lifecycle.
                 Task.detached {
                     do {
-                        try await self.refreshInBackground(barcode: normalized)
+                        try await self.refreshInBackground(barcode: normalized, cached: cached)
                     } catch {
                         // Background refresh failures used to disappear
                         // silently. Surface them to Console.app so a
@@ -467,9 +467,16 @@ final class OpenFoodFactsService: Sendable {
         "ml": 1, "cl": 10, "dl": 100, "l": 1000,
     ]
 
-    private func refreshInBackground(barcode: String) async throws {
+    private func refreshInBackground(barcode: String, cached: ScannedProduct) async throws {
         let fresh = try await fetchFromNetwork(barcode: barcode)
-        await cache.write(fresh)
+        await cache.write(Self.refreshed(fresh, over: cached))
+    }
+
+    /// The record a background refresh files: the fresh one, keeping a
+    /// name Atlas AI gave the cached copy while the database still has
+    /// none, or "Recently scanned" flips back to "Unknown product".
+    static func refreshed(_ fresh: ScannedProduct, over cached: ScannedProduct) -> ScannedProduct {
+        SmartFoodLogic.record(fresh, namedAs: cached) ?? fresh
     }
 
     // MARK: - Internals

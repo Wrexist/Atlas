@@ -41,7 +41,6 @@ struct WeeklySummaryToggleRow: View {
                         label(isPro: true)
                     }
                     .tint(AppColor.accentPrimary)
-                    .padding(.vertical, Spacing.xs)
 
                     if dataStore.profile.weeklySummaryEnabled && notificationsDenied {
                         NotificationsDeniedRow()
@@ -59,7 +58,6 @@ struct WeeklySummaryToggleRow: View {
                             .foregroundStyle(AppColor.textTertiary)
                             .accessibilityHidden(true)
                     }
-                    .padding(.vertical, Spacing.xs)
                     .contentShape(.rect)
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.98))
@@ -84,14 +82,16 @@ struct WeeklySummaryToggleRow: View {
 
     private func label(isPro: Bool) -> some View {
         HStack(spacing: Spacing.md) {
-            IconTile("sparkles", size: 36)
+            Image(systemName: "sparkles")
+                .font(AppFont.scaled(13))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: settingsIconColumnWidth)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.xs) {
                     Text("Weekly recap")
                         .font(AppFont.subheadline)
-                        .fontWeight(.semibold)
                         .foregroundStyle(AppColor.textPrimary)
                     if !isPro {
                         ProBadge()
@@ -99,7 +99,7 @@ struct WeeklySummaryToggleRow: View {
                 }
                 subtitle(isPro: isPro)
                     .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textSecondary)
+                    .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .appAnimation(AppAnimation.fadeIn, value: dataStore.profile.weeklySummaryEnabled)

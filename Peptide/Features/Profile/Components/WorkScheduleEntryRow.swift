@@ -3,6 +3,10 @@ import SwiftUI
 /// Settings' drill-in to work and sleep, laid out like the other entry
 /// rows, its subtitle saying whether Atlas plans around work.
 struct WorkScheduleEntryRow: View {
+    /// Shared with Profile's row to the same screen, so one destination
+    /// reads as one feature.
+    static let symbol = "briefcase.fill"
+
     @Environment(DataStore.self) private var dataStore
 
     var body: some View {
@@ -11,7 +15,7 @@ struct WorkScheduleEntryRow: View {
                 WorkScheduleView()
             } label: {
                 HStack(spacing: Spacing.md) {
-                    Image(systemName: "briefcase.fill")
+                    Image(systemName: Self.symbol)
                         .font(AppFont.scaled(13))
                         .foregroundStyle(AppColor.textSecondary)
                         .frame(width: settingsIconColumnWidth)

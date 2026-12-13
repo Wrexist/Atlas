@@ -248,6 +248,12 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(nil, lighter: .lowEnergy)))
     }
 
+    func test_paused_noWeighInRow() {
+        var input = day(checkedIn: true)
+        input.isPaused = true
+        XCTAssertFalse(kinds(input, at(7, 30)).contains { if case .weighIn = $0 { return true } else { return false } })
+    }
+
     // MARK: - Fasting
 
     func test_fast_holdsMealsBeforeItsTarget() {
@@ -267,6 +273,26 @@ final class NowActionEngineTests: XCTestCase {
         var input = day(checkedIn: true, weighedIn: true)
         input.fastWindow = at(20)..<(24 * 60)
         XCTAssertTrue(kinds(input, at(8)).contains(.meal(.breakfast, box: nil, beforeDose: false)))
+    }
+
+    func test_fastStartedAfterLunchTime_noEatNowAt14() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
+        input.fastWindow = at(13)..<(24 * 60)
+        let result = kinds(input, at(14))
+        XCTAssertFalse(result.contains(.eatNow(box: nil)))
+        XCTAssertFalse(result.contains(.meal(.lunch, box: nil, beforeDose: false)))
+    }
+
+    func test_fastTargetPassed_mealPlannedInsideItComesBack() {
+        var input = day(logged: [.breakfast], checkedIn: true, weighedIn: true)
+        input.fastWindow = 0..<at(13)
+        XCTAssertTrue(kinds(input, at(13, 5)).contains(.meal(.lunch, box: nil, beforeDose: false)))
+    }
+
+    func test_fastHoldingTheLeaveMinute_noEatBeforeLeaving() {
+        var input = leaving(at: at(13, 30))
+        input.fastWindow = 0..<at(15)
+        XCTAssertFalse(kinds(input, at(13)).contains(.beforeLeaving(box: nil, leaveMinute: at(13, 30))))
     }
 
     func test_fastAllDay_holdsTheProteinRow() {

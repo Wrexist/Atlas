@@ -175,3 +175,7 @@ test('test_system_yearlessPrintedDate_resolvesToTheNearestYear', () => {
   const { system } = buildFridgeScanRequest({ image: JPEG });
   assert.match(system, /no year, use the year that puts it closest to today/);
 });
+
+test('test_fridgeScanPrompt_forbidsEmoji', () => {
+  assert.match(buildFridgeScanRequest({ image: JPEG }).system, /Never use emoji/);
+});

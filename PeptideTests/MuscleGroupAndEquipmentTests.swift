@@ -216,4 +216,13 @@ final class MuscleGroupAndEquipmentTests: XCTestCase {
         XCTAssertEqual(EquipmentKind.fromRaw("BARBELL"),  .barbell)
         XCTAssertEqual(EquipmentKind.fromRaw("Dumbbell"), .dumbbell)
     }
+
+    func test_equipmentProfile_accessKinds_addsBodyweightAndMachinesWhenTicked() {
+        let home = EquipmentProfile(kinds: [.dumbbell, .band], accessories: [], machines: [])
+        XCTAssertEqual(home.accessKinds, [.dumbbell, .band, .bodyweight])
+
+        let gym = EquipmentProfile.standard(for: .gym)
+        XCTAssertTrue(gym.accessKinds.contains(.machine))
+        XCTAssertTrue(gym.accessKinds.isSuperset(of: gym.kinds))
+    }
 }

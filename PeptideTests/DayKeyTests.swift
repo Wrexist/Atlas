@@ -30,6 +30,13 @@ final class DayKeyTests: XCTestCase {
         XCTAssertEqual(DayKey.unpadded(earlyMorning, calendar: tokyo), "2026-10-23")
     }
 
+    func test_dashedKey_roundTripsToItsDay() throws {
+        let stockholm = try calendar("Europe/Stockholm")
+        let day = try date(stockholm, month: 3, day: 7, hour: 0)
+        XCTAssertEqual(DayKey.date(dashed: DayKey.dashed(day, calendar: stockholm), calendar: stockholm), day)
+        XCTAssertNil(DayKey.date(dashed: "20260307", calendar: stockholm))
+    }
+
     func test_featureKeys_matchTheirPersistedFormats() throws {
         let utc = try calendar("UTC")
         let day = try date(utc, month: 3, day: 7, hour: 9)

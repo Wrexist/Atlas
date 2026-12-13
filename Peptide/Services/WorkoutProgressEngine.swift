@@ -98,11 +98,13 @@ enum WorkoutProgressEngine {
     /// A set that arrives already ticked counts only when it was ticked
     /// just now (a Watch adding and logging it in one go), so an undone
     /// delete putting back a set logged earlier isn't rewarded twice.
+    /// A logged warm-up turned into a working set was ticked earlier, so
+    /// it isn't news either.
     static func newlyCompleted(
         before: WorkoutSession, after: WorkoutSession, now: Date = Date()
     ) -> (entry: WorkoutExerciseEntry, set: SetEntry)? {
         guard before.id == after.id else { return nil }
-        let wasDone = Set(before.exercises.flatMap(\.completedWorkingSets).map(\.id))
+        let wasDone = Set(before.exercises.flatMap(\.sets).filter(\.completed).map(\.id))
         let existed = Set(before.exercises.flatMap(\.sets).map(\.id))
         let fresh = after.exercises.flatMap { entry in
             entry.completedWorkingSets

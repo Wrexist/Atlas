@@ -578,7 +578,7 @@ struct NextDoseWidgetView: View {
 /// Kind strings stay as shipped so widgets already on a home screen keep
 /// working; only what the gallery shows changed.
 struct NextDoseWidget: Widget {
-    let kind = "NextDoseWidget"
+    let kind = WidgetData.nextDoseWidgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: DoseTimelineProvider()) { entry in
@@ -593,7 +593,7 @@ struct NextDoseWidget: Widget {
 }
 
 struct ComplianceWidget: Widget {
-    let kind = "ComplianceWidget"
+    let kind = WidgetData.complianceWidgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: DoseTimelineProvider()) { entry in

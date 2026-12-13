@@ -76,6 +76,12 @@ final class ExerciseKitVariantTests: XCTestCase {
         XCTAssertNil(Engine.kitSwitch(for: "Standing_Military_Press", taken: ["Standing_Dumbbell_Press"], lookup: { self.byID[$0] }))
     }
 
+    func test_kitSwitch_whenTheKitRulesOutTheTwin_isNil() {
+        let dumbbellsOnly = EquipmentProfile(access: [.dumbbell])
+        XCTAssertNil(Engine.kitSwitch(for: "Dumbbell_Bicep_Curl", taken: [], lookup: { self.byID[$0] },
+                                      allows: dumbbellsOnly.allows))
+    }
+
     func test_kitSwitch_forALiftWithoutATwin_isNil() {
         XCTAssertNil(Engine.kitSwitch(for: "Barbell_Deadlift", taken: [], lookup: { self.byID[$0] }))
     }
