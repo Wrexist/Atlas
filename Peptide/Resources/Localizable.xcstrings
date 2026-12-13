@@ -66545,6 +66545,16 @@
           }
         }
       }
+    },
+    "Copy missing meals from %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiera saknade måltider från %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
