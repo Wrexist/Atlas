@@ -236,11 +236,14 @@ extension TrainingWhyEngine.Tomorrow {
 
 extension NowActionEngine.Kind {
     /// A training row whose tap starts or builds the workout, so its
-    /// reason sits behind a separate "Why?". The day plan's own tap
-    /// already explains it.
+    /// reason sits behind a separate "Why?". The day plan's and a rest or
+    /// walk day's own tap already explain it.
     var hasWhy: Bool {
-        if case .workout(let routine, let lighter) = self { return routine != nil || lighter != nil }
-        return false
+        switch self {
+        case .workout(_, .illnessRest?): false
+        case .workout(let routine, let lighter): routine != nil || lighter != nil
+        default: false
+        }
     }
 
     var title: String {
@@ -265,6 +268,8 @@ extension NowActionEngine.Kind {
             String(localized: "Log dinner", comment: "Today Now card")
         case .dose(let name, _):
             String(localized: "Take \(name)", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
+        case .workout(_, .illnessRest?):
+            String(localized: "Rest or take an easy walk", comment: "Today Now card — a rest or walk day after two nights of higher overnight readings")
         case .workout(_, _?):
             String(localized: "Plan a short workout", comment: "Today Now card — a lighter day after a late shift, a short night or low energy")
         case .workout(let routine?, _):
@@ -353,6 +358,7 @@ extension NowActionEngine.Kind {
         case .meal(.lunch, _, _, _):     "sun.max.fill"
         case .meal:                     "moon.stars.fill"
         case .dose:                     "pills.fill"
+        case .workout(_, .illnessRest?): "figure.walk"
         case .workout(_, _?):           "figure.cooldown"
         case .workout:                  "dumbbell.fill"
         case .dayPlan(.lift):           "dumbbell.fill"
@@ -380,6 +386,10 @@ extension LighterDayEngine.Reason {
             String(localized: "Low recovery: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when HRV, resting heart rate or overnight vitals say recovery is low. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy today: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .illness:
+            String(localized: "Higher overnight readings: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when resting heart rate, wrist temperature or breathing rate rose together last night. The value is minutes.")
+        case .illnessRest:
+            String(localized: "Higher overnight readings two nights in a row", comment: "Today Now card — detail under Rest or take an easy walk")
         }
     }
 }

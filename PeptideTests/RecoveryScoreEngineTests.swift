@@ -211,8 +211,44 @@ final class RecoveryScoreEngineTests: XCTestCase {
         schedule.sleepMinutes = 450
         XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 7.5)
         schedule.sleepMinutes = 360
-        XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 7, "never below 7 h")
+        XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 6.5, "never below 6.5 h")
         schedule.adapts.remove(.bedtime)
         XCTAssertEqual(RecoveryScoreEngine.sleepTargetHours(schedule), 8, "bedtime not planned by the schedule")
+    }
+
+    private func learnedSchedule(sleepMinutes: Int, nights: Int) -> WorkSchedule {
+        var schedule = WorkSchedule.starter()
+        schedule.isEnabled = true
+        schedule.learned = WorkSchedule.Learned(
+            sleepMinutes: sleepMinutes,
+            morningMinutes: nil,
+            workdayTimes: [:],
+            nights: nights,
+            learnedAt: Date(timeIntervalSince1970: 0)
+        )
+        return schedule
+    }
+
+    func test_learnedTargetSevenHours_bothEnginesSameScore() {
+        let target = RecoveryScoreEngine.sleepTargetHours(learnedSchedule(sleepMinutes: 420, nights: 30))
+        XCTAssertEqual(target, 7.25, accuracy: 0.001, "30 nights of 7 h against 10 of the 8 h default")
+        let inputs = RecoveryScoreEngine.Inputs(
+            recentHRV: 66, baselineHRV: 60,
+            lastSleepHours: target,
+            sleepTargetHours: target
+        )
+        XCTAssertEqual(RecoveryScoreEngine.score(inputs: inputs)?.components.sleep, 1, "a full night for the Recovery %")
+        XCTAssertEqual(ReadinessEngine.assess(inputs).level, .ready, "and a rested night for the workout")
+    }
+
+    func test_threeNightsOnly_targetStaysNearEight() {
+        let target = RecoveryScoreEngine.sleepTargetHours(learnedSchedule(sleepMinutes: 360, nights: 3))
+        XCTAssertEqual(target, 98.0 / 13, accuracy: 0.001)
+        XCTAssertGreaterThan(target, 7.5)
+    }
+
+    func test_learnedTarget_staysInsideRange() {
+        XCTAssertEqual(RecoveryScoreEngine.learnedSleepTarget(needHours: 5, nights: 1000), 6.5)
+        XCTAssertEqual(RecoveryScoreEngine.learnedSleepTarget(needHours: 11, nights: 1000), 9.5)
     }
 }

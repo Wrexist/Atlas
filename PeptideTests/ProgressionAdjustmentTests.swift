@@ -7,7 +7,7 @@ final class ProgressionAdjustmentTests: XCTestCase {
         _ kg: Double, reps: Int, _ adjustment: ProgressionEngine.Adjustment, step: Double = 2.5
     ) -> ProgressionEngine.Suggestion {
         ProgressionEngine.adjusted(
-            .init(weightKg: kg, reps: reps, reason: .addWeight), for: adjustment, incrementKg: step
+            .init(weightKg: kg, reps: reps, reason: .addWeight), for: adjustment, incrementKg: step, lastKg: kg
         )
     }
 

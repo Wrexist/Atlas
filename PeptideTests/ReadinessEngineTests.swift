@@ -143,7 +143,10 @@ final class ReadinessEngineTests: XCTestCase {
 
     func test_oneVitalOutOfRange_isNotLowButBlocksReady() {
         XCTAssertEqual(assess(hrv: 66, sleep: 8, strain: []).level, .ready)
-        XCTAssertEqual(assess(hrv: 66, sleep: 8, strain: [.respiratoryRate]), .init(level: .normal, reason: .typical))
+        XCTAssertEqual(
+            assess(hrv: 66, sleep: 8, strain: [.respiratoryRate]),
+            .init(level: .normal, reason: .typical, mildSignal: true)
+        )
     }
 
     func test_lowHRV_staysTheReasonOverVitals() {
@@ -152,5 +155,46 @@ final class ReadinessEngineTests: XCTestCase {
 
     func test_oneVitalOutOfRange_withNoOtherData_staysUnknown() {
         XCTAssertEqual(ReadinessEngine.assess(RecoveryScoreEngine.Inputs(strainSignals: [.respiratoryRate])), .unknown)
+    }
+
+    // MARK: - Mild signs and how the user feels
+
+    func test_nightBetweenShortAndRested_isAMildSign() {
+        XCTAssertEqual(assess(sleep: 6.5).mildSignal, true)
+        XCTAssertNil(assess(sleep: 7.5).mildSignal)
+    }
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        return calendar
+    }
+
+    private func session(finished day: Int, hour: Int = 18, effort: Int?) -> WorkoutSession {
+        let end = utc.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour)) ?? Date()
+        return WorkoutSession(startedAt: end.addingTimeInterval(-3600), finishedAt: end, perceivedEffort: effort)
+    }
+
+    func test_feel_readsYesterdaysWorkoutAndTheOneBefore() {
+        let now = utc.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9)) ?? Date()
+        let history = [session(finished: 9, effort: 5), session(finished: 7, effort: 4)]
+        let feel = ReadinessEngine.feel(checkIn: nil, history: history, now: now, calendar: utc)
+        XCTAssertEqual(feel.lastEffort, 5)
+        XCTAssertEqual(feel.effortBefore, 4)
+        XCTAssertEqual(ReadinessEngine.subjectiveSignals(feel), 1)
+    }
+
+    func test_feel_ignoresAnOlderLatestWorkout() {
+        let now = utc.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9)) ?? Date()
+        let history = [session(finished: 8, effort: 5), session(finished: 7, effort: 5)]
+        let feel = ReadinessEngine.feel(checkIn: nil, history: history, now: now, calendar: utc)
+        XCTAssertNil(feel.lastEffort)
+        XCTAssertNil(feel.effortBefore)
+    }
+
+    func test_lowHRV_notesARestingRiseOfFiveBeats() {
+        XCTAssertEqual(assess(hrv: 45, rhr: 60, sleep: 8).restingHeartRateRose, true)
+        XCTAssertEqual(assess(hrv: 45, rhr: 58, sleep: 8).restingHeartRateRose, false)
+        XCTAssertNil(assess(hrv: 45, sleep: 8).restingHeartRateRose)
     }
 }

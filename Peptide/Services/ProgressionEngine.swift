@@ -21,7 +21,8 @@ enum ProgressionEngine {
         let weightKg: Double
         let reps: Int
         let reason: Reason
-        /// Set when today's readiness or a deload week lowered the target.
+        /// Set when today's readiness, a deload week or the first weeks
+        /// back after a break lowered the target.
         var adjustment: Adjustment?
     }
 
@@ -32,6 +33,30 @@ enum ProgressionEngine {
         /// Deload week: the same lighter load and a third fewer reps,
         /// about 60% of the usual volume without dropping sets.
         case deload
+        /// First week back after 14+ days off: 85% load, two thirds of
+        /// the sets (`ReturnRampEngine`).
+        case returnFirstWeek
+        /// Second week back: 95% load, every set.
+        case returnSecondWeek
+
+        /// How far the adjustment lowers a session's volume, so two that
+        /// fall on one day never stack: the lighter one applies. The first
+        /// week back (85% × 2/3 sets ≈ 57%) sits under a deload (90% × 2/3
+        /// reps = 60%), which sits under low recovery (90%), then the
+        /// second week back (95%).
+        var lightness: Int {
+            switch self {
+            case .returnSecondWeek: 1
+            case .lowRecovery: 2
+            case .deload: 3
+            case .returnFirstWeek: 4
+            }
+        }
+    }
+
+    /// The lighter of the adjustments that apply today; nil when none does.
+    static func lightest(_ adjustments: [Adjustment?]) -> Adjustment? {
+        adjustments.compactMap { $0 }.max { $0.lightness < $1.lightness }
     }
 
     /// At or above this RPE the last session was a grind, so the load holds.
@@ -110,9 +135,7 @@ enum ProgressionEngine {
         allowsDoubleStep: Bool = false
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
-        let working = previous.filter {
-            $0.completed && !$0.isWarmup && $0.reps > 0 && $0.supportsRepLogging
-        }
+        let working = workingSets(previous)
         guard let topWeight = working.map(\.weightKg).max() else { return nil }
         let topSets = working.filter { abs($0.weightKg - topWeight) < 0.01 }
         let fewestReps = topSets.map(\.reps).min() ?? 0
@@ -143,6 +166,15 @@ enum ProgressionEngine {
         }
         let reps = min(max(fewestReps + 1, repRange.lowerBound), repRange.upperBound)
         return Suggestion(weightKg: topWeight, reps: reps, reason: reps == fewestReps + 1 ? .addRep : .reachRange)
+    }
+
+    private static func workingSets(_ sets: [SetEntry]) -> [SetEntry] {
+        sets.filter { $0.completed && !$0.isWarmup && $0.reps > 0 && $0.supportsRepLogging }
+    }
+
+    /// The heaviest working set logged in `sets`; nil without one.
+    static func topWorkingKg(_ sets: [SetEntry]) -> Double? {
+        workingSets(sets).map(\.weightKg).max()
     }
 
     /// The next multiple of `stepKg` above `weightKg`. The tolerance keeps
@@ -184,24 +216,41 @@ enum ProgressionEngine {
     static let deloadRepFactor = 2.0 / 3.0
 
     /// Lowers a suggestion for `adjustment`, landing the load on a step the
-    /// equipment can make. Bodyweight work keeps its load.
-    static func adjusted(_ suggestion: Suggestion, for adjustment: Adjustment, incrementKg: Double) -> Suggestion {
+    /// equipment can make. Bodyweight work keeps its load. A return ramp
+    /// scales `lastKg`, the last session's top working load, because the
+    /// break undid the progress the suggestion builds on; the others scale
+    /// the suggestion's own load.
+    static func adjusted(_ suggestion: Suggestion, for adjustment: Adjustment, incrementKg: Double, lastKg: Double) -> Suggestion {
         let reps = adjustment == .deload
             ? max(1, Int((Double(suggestion.reps) * deloadRepFactor).rounded()))
             : suggestion.reps
+        let base: Double
+        switch adjustment {
+        case .returnFirstWeek, .returnSecondWeek: base = lastKg
+        case .lowRecovery, .deload: base = suggestion.weightKg
+        }
         return Suggestion(
-            weightKg: reducedLoad(suggestion.weightKg, stepKg: incrementKg),
+            weightKg: reducedLoad(base, stepKg: incrementKg, factor: loadFactor(for: adjustment)),
             reps: reps,
             reason: suggestion.reason,
             adjustment: adjustment
         )
     }
 
-    /// About 10% lighter, rounded to the nearest step; at least one step
-    /// down so the change is visible, and never down to nothing.
-    static func reducedLoad(_ weightKg: Double, stepKg: Double) -> Double {
+    static func loadFactor(for adjustment: Adjustment) -> Double {
+        switch adjustment {
+        case .lowRecovery, .deload: reducedLoadFactor
+        case .returnFirstWeek: ReturnRampEngine.firstWeekLoadFactor
+        case .returnSecondWeek: ReturnRampEngine.secondWeekLoadFactor
+        }
+    }
+
+    /// `factor` of the load (about 10% lighter by default), rounded to the
+    /// nearest step; at least one step down so the change is visible, and
+    /// never down to nothing.
+    static func reducedLoad(_ weightKg: Double, stepKg: Double, factor: Double = reducedLoadFactor) -> Double {
         guard weightKg > 0, stepKg > 0 else { return weightKg }
-        let rounded = (weightKg * reducedLoadFactor / stepKg).rounded() * stepKg
+        let rounded = (weightKg * factor / stepKg).rounded() * stepKg
         if rounded > 0, rounded < weightKg - 0.01 { return rounded }
         let oneStepDown = weightKg - stepKg
         return oneStepDown > 0 ? oneStepDown : weightKg

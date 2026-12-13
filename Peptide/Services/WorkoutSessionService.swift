@@ -81,6 +81,10 @@ final class WorkoutSessionService {
     /// Why this week calls for a deload, read from finished workouts when
     /// a workout starts.
     private(set) var deload: DeloadEngine.Reason?
+    /// The first weeks back after a break from lifting, read from finished
+    /// workouts when a workout starts. Kept readable for a "Welcome back"
+    /// line.
+    private(set) var returnRamp: ReturnRampEngine.Ramp?
     /// The workout the user switched back to normal suggestions for.
     private(set) var normalSuggestionsSessionID: UUID? = UserDefaults.standard
         .string(forKey: WorkoutSessionService.normalSuggestionsKey).flatMap(UUID.init(uuidString:))
@@ -139,7 +143,7 @@ final class WorkoutSessionService {
         // restored workout keeps the one its sets were lowered for; the next
         // readiness refresh (Today, or the restore below) reads it properly.
         lighterDay = activeSession?.adjustment == .lowRecovery
-            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, energy: nil, readiness: readiness) ?? .lowRecovery
+            ? LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, readiness: readiness) ?? .lowRecovery
             : nil
         // A background relaunch on a locked device couldn't read Health.
         NotificationCenter.default.addObserver(
@@ -169,6 +173,7 @@ final class WorkoutSessionService {
             self.closeStaleOrphans()
             if let session = self.activeSession {
                 self.deload = self.dueDeload(now: session.startedAt, sessionID: session.id)
+                self.returnRamp = self.dueReturnRamp(now: session.startedAt, excluding: session.id)
                 await self.refreshReadiness()
             }
         }
@@ -208,6 +213,7 @@ final class WorkoutSessionService {
         cancelFinishAttempt()
         invalidatePreviousSetCache()
         deload = dueDeload(now: now, sessionID: nil)
+        returnRamp = dueReturnRamp(now: now, excluding: nil)
         // Today's shift, sleep and check-in, in case the last read was
         // yesterday's; the readiness refresh after the start re-reads Health.
         lighterDay = DataStore.current.flatMap { NowInputReader.lighterDay(dataStore: $0, readiness: readiness, now: now) }
@@ -222,7 +228,7 @@ final class WorkoutSessionService {
                 // The routine's own note for the slot wins: it is what the
                 // user wrote into the plan. Otherwise the last workout's note.
                 entry.note = entry.note ?? previousNote(forExerciseID: entry.exerciseID)
-                return progressed(entry, routine: routine, adjustment: proposedAdjustment)
+                return returnTrimmed(progressed(entry, routine: routine, adjustment: proposedAdjustment), routine: routine)
             }
         } ?? []
 
@@ -975,16 +981,21 @@ final class WorkoutSessionService {
         return seedRoutine?.sessionID == session.id ? seedRoutine?.routine : nil
     }
 
+    /// The target reps of the entry's slot, or of the lift it was swapped from.
+    private func targetReps(for entry: WorkoutExerciseEntry, in routine: Routine?) -> Int? {
+        guard routine != nil else { return nil }
+        return swappedTargets[entry.id] ?? slot(for: entry, in: routine)?.targetReps
+    }
+
     /// The slot this entry was seeded from. Entries take their slot's
     /// position, so a routine listing one exercise twice keeps each slot's
     /// own target; an entry moved since falls back to the first match.
-    private func targetReps(for entry: WorkoutExerciseEntry, in routine: Routine?) -> Int? {
+    private func slot(for entry: WorkoutExerciseEntry, in routine: Routine?) -> RoutineExercise? {
         guard let slots = routine?.exercises.sorted(by: { $0.index < $1.index }) else { return nil }
-        if let swapped = swappedTargets[entry.id] { return swapped }
         if slots.indices.contains(entry.index), slots[entry.index].exerciseID == entry.exerciseID {
-            return slots[entry.index].targetReps
+            return slots[entry.index]
         }
-        return slots.first(where: { $0.exerciseID == entry.exerciseID })?.targetReps
+        return slots.first(where: { $0.exerciseID == entry.exerciseID })
     }
 
     private func progression(
@@ -992,16 +1003,17 @@ final class WorkoutSessionService {
     ) -> ProgressionEngine.Suggestion? {
         let exercise = ExerciseLibrary.shared.lookup(id: id)
         let increment = incrementKg(forExerciseID: id)
+        let previous = progressionBaselineSets(forExerciseID: id)
         guard let suggestion = ProgressionEngine.suggestion(
-            previous: progressionBaselineSets(forExerciseID: id),
+            previous: previous,
             repRange: ProgressionEngine.repRange(targetReps: target, mechanic: exercise?.mechanic),
             incrementKg: increment,
             snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
             grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic),
             allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: exercise?.mechanic, adjustment: adjustment)
         ) else { return nil }
-        guard let adjustment, let increment else { return suggestion }
-        return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment)
+        guard let adjustment, let increment, let lastKg = ProgressionEngine.topWorkingKg(previous) else { return suggestion }
+        return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment, lastKg: lastKg)
     }
 
     /// The exercise's smallest load jump in kilograms, from its equipment,
@@ -1057,6 +1069,17 @@ final class WorkoutSessionService {
         return seeded
     }
 
+    /// The first week back runs two thirds of the sets, on exercises the
+    /// ramp lowers (auto-progression on, with history to seed from).
+    private func returnTrimmed(_ entry: WorkoutExerciseEntry, routine: Routine?) -> WorkoutExerciseEntry {
+        guard proposedAdjustment == .returnFirstWeek, autoProgression,
+              progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: nil) != nil
+        else { return entry }
+        var trimmed = entry
+        trimmed.sets = ReturnRampEngine.trimmed(entry.sets)
+        return trimmed
+    }
+
     /// The adjustment to record on a session: only one that lowered its
     /// seeded sets. With auto-progression off, or no exercise with history
     /// to seed from, the user lifts their own loads, so history mustn't
@@ -1091,6 +1114,15 @@ final class WorkoutSessionService {
         )
     }
 
+    /// The return ramp a workout at `now` falls in. `excluding` leaves out
+    /// the workout it is for, so its own sets never end the break.
+    private func dueReturnRamp(now: Date, excluding sessionID: UUID?) -> ReturnRampEngine.Ramp? {
+        let days = SwiftDataRepository.shared.loadWorkoutSessions()
+            .filter { $0.finishedAt != nil && $0.id != sessionID }
+            .map(\.dayAnchor)
+        return ReturnRampEngine.ramp(workoutDays: days, now: now, calendar: .current)
+    }
+
     /// The deload the next workout started would apply, after a decline.
     func upcomingDeload(now: Date = Date()) -> DeloadEngine.Reason? {
         dueDeload(now: now, sessionID: nil)
@@ -1101,13 +1133,17 @@ final class WorkoutSessionService {
         DeloadEngine.isDeclined(deloadDecline, for: nil, now: Date(), calendar: .current)
     }
 
-    /// What today's suggestions would be lowered for. A due deload outranks
-    /// a lighter day, being the lighter of the two. A lighter day covers low
-    /// readiness too, so the loads drop on the same days the Now card and
-    /// the session builder go short, and not when "Adapt to recovery" is off.
+    /// What today's suggestions would be lowered for: the lightest of a due
+    /// deload, a lighter day and the return ramp, so they never stack. A
+    /// lighter day covers low readiness too, so the loads drop on the same
+    /// days the Now card and the session builder go short, and not when
+    /// "Adapt to recovery" is off.
     var proposedAdjustment: ProgressionEngine.Adjustment? {
-        if deload != nil { return .deload }
-        return lighterDay != nil ? .lowRecovery : nil
+        ProgressionEngine.lightest([
+            deload == nil ? nil : ProgressionEngine.Adjustment.deload,
+            lighterDay == nil ? nil : ProgressionEngine.Adjustment.lowRecovery,
+            returnRamp?.step.adjustment,
+        ])
     }
 
     /// The adjustment the active workout's suggestions carry, after the
@@ -1155,7 +1191,8 @@ final class WorkoutSessionService {
             setReadiness(readiness)
             return
         }
-        let fresh = await Self.todaysReadiness()
+        let target = RecoveryScoreEngine.sleepTargetHours(DataStore.current?.profile.workSchedule)
+        let fresh = await Self.todaysReadiness(sleepTargetHours: target)
         let now = Date()
         if fresh.reason != .noData {
             lastReadiness = ReadinessEngine.Reading(assessment: fresh, measuredAt: now)
@@ -1189,8 +1226,9 @@ final class WorkoutSessionService {
         defaults.set(data, forKey: lastReadinessKey)
     }
 
-    /// Same windows as the Today screen's Recovery %, so both agree.
-    private static func todaysReadiness() async -> ReadinessEngine.Assessment {
+    /// Same windows and sleep target as the Today screen's Recovery %, so
+    /// both agree.
+    private static func todaysReadiness(sleepTargetHours: Double) async -> ReadinessEngine.Assessment {
         let kit = HealthKitService.shared
         async let recentHRV = kit.averageHRV(days: 3)
         async let baseHRV = kit.averageHRV(days: 30)
@@ -1198,18 +1236,24 @@ final class WorkoutSessionService {
         async let baseRHR = kit.averageRestingHeartRate(days: 30)
         async let sleepHours = kit.lastNightSleepHours()
         async let vitals = kit.nightlyVitals()
-        return ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
+        let nightly = await vitals
+        var assessment = ReadinessEngine.assess(RecoveryScoreEngine.Inputs(
             recentHRV: await recentHRV,
             baselineHRV: await baseHRV,
             recentRHR: await recentRHR,
             baselineRHR: await baseRHR,
             lastSleepHours: await sleepHours,
-            strainSignals: await vitals?.strainSignals ?? []
+            sleepTargetHours: sleepTargetHours,
+            strainSignals: nightly?.strainSignals ?? []
         ))
+        assessment.illness = IllnessWatchEngine.nights(nightly)
+        return assessment
     }
 
     /// Moves sets still at the old suggestion to the new one when the
     /// adjustment changes, the way starting the workout seeded them.
+    /// Leaving the first week back puts its dropped sets back on the
+    /// exercises still as trimmed, and coming back to it trims them again.
     /// The new adjustment is recorded on the session when it lowered a set,
     /// so history knows which workouts were deliberately light.
     private func reseedUntouchedSets(from old: ProgressionEngine.Adjustment?) {
@@ -1224,7 +1268,16 @@ final class WorkoutSessionService {
             guard let before = progression(for: entry.exerciseID, targetReps: target, adjustment: old),
                   let after = progression(for: entry.exerciseID, targetReps: target, adjustment: new)
             else { continue }
-            session.exercises[idx].sets = ProgressionEngine.reseed(from: before, to: after, in: entry.sets)
+            var sets = entry.sets
+            if let routineSlot = slot(for: entry, in: routine) {
+                let target = RoutineSeedEngine.clampedSets(routineSlot)
+                if old == .returnFirstWeek, new == nil {
+                    sets = ReturnRampEngine.restored(sets, to: target, seeded: before)
+                } else if new == .returnFirstWeek, old != .returnFirstWeek {
+                    sets = ReturnRampEngine.retrimmed(sets, from: target, seeded: before)
+                }
+            }
+            session.exercises[idx].sets = ProgressionEngine.reseed(from: before, to: after, in: sets)
         }
         persist(session)
     }

@@ -58,6 +58,13 @@ enum NowInputEngine {
         var milestoneDay: Int?
         /// The minutes today the open fast runs; nil without one.
         var fastWindow: Range<Int>?
+        /// The time of day chosen in Training; nil before onboarding.
+        var trainingTimeOfDay: PreferredTimeOfDay?
+        /// The usual workout time learned for today's kind of day, once
+        /// it may replace the reminder's time.
+        var learnedWorkoutMinute: Int?
+        /// Whether the user set the workout reminder's time themselves.
+        var workoutReminderIsOwn = false
     }
 
     /// A shift this long or longer needs lunch brought from home.
@@ -79,6 +86,19 @@ enum NowInputEngine {
             let planned = slot.hour * 60 + slot.minute
             return WorkScheduleEngine.minute(for: planned, rule: WorkScheduleEngine.rule(for: kind), blocks: kind == .workout ? sources.trainingWork : sources.work, tuning: sources.tuning[kind] ?? WorkScheduleEngine.Tuning()) ?? planned
         }
+        let workoutPlanned = plannedWorkoutMinute(
+            timeOfDay: sources.trainingTimeOfDay,
+            learned: sources.learnedWorkoutMinute,
+            reminder: sources.reminders.slot(.workout),
+            reminderIsOwn: sources.workoutReminderIsOwn
+        )
+        // The usual time is already in the plan, below the user's own times.
+        var workoutTuning = sources.tuning[.workout] ?? WorkScheduleEngine.Tuning()
+        workoutTuning.preferred = nil
+        workoutTuning.preferredOff = nil
+        let workoutMinute = WorkScheduleEngine.minute(
+            for: workoutPlanned, rule: .training, blocks: sources.trainingWork, tuning: workoutTuning
+        ) ?? workoutPlanned
         let morning = morningMinutes(
             weighIn: minute(.weighIn),
             breakfast: minute(.breakfast),
@@ -102,7 +122,7 @@ enum NowInputEngine {
             isTrainingDay: checklist.isTrainingDay,
             trainedToday: checklist.trainedToday,
             workoutActive: sources.workoutActive,
-            workoutMinute: minute(.workout),
+            workoutMinute: workoutMinute,
             nextRoutine: checklist.isTrainingDay ? sources.routine : nil,
             lighterDay: sources.lighterDay,
             dayPlan: checklist.isTrainingDay ? plan(sources.dayPlan, cardioToday: sources.cardioToday) : nil,
@@ -120,6 +140,21 @@ enum NowInputEngine {
             deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil,
             milestoneDay: sources.milestoneDay
         )
+    }
+
+    /// When today's workout is planned, before work moves it: a workout
+    /// reminder time the user set, else the time of day chosen in Training,
+    /// else the usual time learned from the user's workouts, else the
+    /// reminder's starting time, 17:00 without a time of day.
+    static func plannedWorkoutMinute(
+        timeOfDay: PreferredTimeOfDay?,
+        learned: Int?,
+        reminder: DailyReminderSettings.Slot,
+        reminderIsOwn: Bool
+    ) -> Int {
+        let reminderMinute = reminder.hour * 60 + reminder.minute
+        if reminderIsOwn { return reminderMinute }
+        return timeOfDay?.workoutMinute ?? learned ?? reminderMinute
     }
 
     /// Whether `now` is a training day with no other one after it this
@@ -173,15 +208,11 @@ enum NowInputEngine {
         return leave >= 0 ? leave : nil
     }
 
-    /// When the user woke on `day`: the end of the night that ended on it.
-    static func wake(on day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> Date? {
-        night(endingOn: day, nights: nights, calendar: calendar)?.end
-    }
-
-    /// The night that ended on `day`: its end is the wake, its length
-    /// says whether it was a short one.
-    static func night(endingOn day: Date, nights: [SleepScoreEngine.Night], calendar: Calendar) -> SleepScoreEngine.Night? {
-        nights.last { calendar.isDate($0.end, inSameDayAs: day) }
+    /// Last night, as readiness and the Recovery % read it
+    /// (`SleepScoreEngine.lastNight`), when it ended on `day`: its end is
+    /// the wake, its length says whether it was a short one.
+    static func night(endingOn day: Date, segments: [SleepScoreEngine.Segment], now: Date, calendar: Calendar) -> SleepScoreEngine.Night? {
+        SleepScoreEngine.lastNight(from: segments, now: now).flatMap { calendar.isDate($0.end, inSameDayAs: day) ? $0 : nil }
     }
 
     /// The close whose bedtime row shows now: tonight's, or after

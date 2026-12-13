@@ -30,6 +30,18 @@ enum DayPlanEngine {
     /// muscles' recovery.
     static let easyCardioMinutes = 30
 
+    /// The muscles that make a leg day.
+    static let legTargets: Set<Target> = [.quads, .hamstrings, .glutes]
+
+    /// Whether tomorrow's likely training loads the legs: the routine's
+    /// main muscles when there is one, else the day plan's lift. Today's
+    /// easy run then stays short (`RunPlanEngine.beforeLegDay`).
+    static func trainsLegs(routineTargets: Set<Target>?, plan: Plan?) -> Bool {
+        if let routineTargets { return !routineTargets.isDisjoint(with: legTargets) }
+        guard case .lift(let target, _, _)? = plan else { return false }
+        return legTargets.contains(target)
+    }
+
     /// Nil with no training history: there's nothing to tell recovery
     /// or the weekly gap from yet, and "Plan today's workout" stays.
     /// Nil in a deload week too: the session builder already makes that
@@ -37,6 +49,11 @@ enum DayPlanEngine {
     /// pull the other way. With an easy run to suggest, the cardio day is
     /// that run. In a cut the lift is marked, so its Why says strength
     /// work keeps muscle and there's no need to chase extra sets.
+    ///
+    /// A day with a lift to do is a lift day: no run is planned before it,
+    /// as endurance work first blunts the lift (Huiberts et al. 2024,
+    /// Sports Med). A run already in Health today leaves the lift in place
+    /// (`NowInputEngine.plan`).
     static func plan(
         states: [Target: SessionBuilderEngine.State],
         experience: Exercise.Level,

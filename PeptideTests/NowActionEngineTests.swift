@@ -202,6 +202,15 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertEqual(kinds(input, at(16)).first, .workout(nil, lighter: .lowEnergy))
     }
 
+    func test_restOrWalkRow_hasNoSeparateWhy() {
+        XCTAssertFalse(NowActionEngine.Kind.workout(nil, lighter: .illnessRest([.restingHeartRate, .wristTemperature])).hasWhy,
+                       "Tapping a rest or walk row already opens the Why")
+        XCTAssertFalse(NowActionEngine.Kind.workout(Self.pushA, lighter: .illnessRest([.restingHeartRate])).hasWhy)
+        XCTAssertTrue(NowActionEngine.Kind.workout(nil, lighter: .illness([.restingHeartRate, .wristTemperature])).hasWhy)
+        XCTAssertTrue(NowActionEngine.Kind.workout(Self.pushA).hasWhy)
+        XCTAssertFalse(NowActionEngine.Kind.workout(nil).hasWhy)
+    }
+
     func test_restDay_noWorkout() {
         let input = day(logged: [.breakfast, .lunch], checkedIn: true, weighedIn: true, trainingDay: false)
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(Self.pushA)))

@@ -101,6 +101,50 @@ final class RunPlanEngineTests: XCTestCase {
         XCTAssertEqual(plan?.km, 12)
     }
 
+    func test_longestRunEightKm_capsSuggestionAtEightPointEight() {
+        let plan = suggestion([
+            run(daysAgo: 2, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 33, km: 12, paceSecondsPerKm: 330),
+            run(daysAgo: 35, km: 12, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 8.8, "Older long runs don't lift the cap past 110 % of this month's longest")
+    }
+
+    func test_noRunsIn30Days_suggestsThreeKm() {
+        let plan = suggestion([
+            run(daysAgo: 31, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 35, km: 8, paceSecondsPerKm: 330),
+            run(daysAgo: 40, km: 8, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 3)
+    }
+
+    func test_usualRunWellUnderLongest_isNotCapped() {
+        let plan = suggestion([
+            run(daysAgo: 2, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 6, paceSecondsPerKm: 330),
+            run(daysAgo: 6, km: 10, paceSecondsPerKm: 330),
+        ])
+        XCTAssertEqual(plan?.km, 6)
+    }
+
+    func test_legsLikelyTomorrow_noHardRunToday() throws {
+        let usual = try XCTUnwrap(suggestion([
+            run(daysAgo: 2, km: 10, paceSecondsPerKm: 330),
+            run(daysAgo: 4, km: 10, paceSecondsPerKm: 330),
+            run(daysAgo: 6, km: 10, paceSecondsPerKm: 330),
+        ]))
+        let short = RunPlanEngine.beforeLegDay(usual)
+        XCTAssertEqual(short.km, 7, "At 6:00 /km, 7 km is the longest half kilometre under 45 minutes")
+        XCTAssertLessThan(short.km * Double(short.paceSecondsPerKm), Double(RunPlanEngine.beforeLegDayMaxSeconds))
+        XCTAssertEqual(short.paceSecondsPerKm, usual.paceSecondsPerKm, "Still the easy pace, never a hard one")
+    }
+
+    func test_beforeLegDay_shortRun_isLeftAsItIs() {
+        let run = RunPlanEngine.Suggestion(km: 5, paceSecondsPerKm: 360, recent: [])
+        XCTAssertEqual(RunPlanEngine.beforeLegDay(run), run)
+    }
+
     func test_easyPace_isTheFasterHalfsMedianPlusThirtySeconds() {
         let plan = suggestion([
             run(daysAgo: 1, km: 8, paceSecondsPerKm: 290),

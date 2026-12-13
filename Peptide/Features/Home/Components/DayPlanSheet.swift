@@ -8,6 +8,9 @@ struct DayPlanSheet: View {
     let reason: TrainingWhyEngine.Reason
     /// The newest runs an easy run was sized from, newest first.
     var runs: [RunPlanEngine.Run] = []
+    /// Days off before the return ramp now easing the loads; nil hides
+    /// the welcome line.
+    var welcomeBackDays: Int?
     /// Opens the session builder with the muscle picked. Nil hides the
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
@@ -31,6 +34,12 @@ struct DayPlanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let welcomeBackDays {
+                    Text("Welcome back after \(welcomeBackDays) days: loads start a little lighter and build back up. Your muscles remember.")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if case .plan(let plan) = reason {
                     planFooter(plan)
                 }
@@ -148,7 +157,26 @@ struct DayPlanSheet: View {
             String(localized: "Low recovery: a short, easy session today. Your HRV, resting heart rate or overnight vitals are off your usual, so \(minutes) minutes at easy loads keeps you moving while your body catches up.", comment: "Now card Why sheet — why a lighter workout when Health says recovery is low. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy: a short, easy session today. Your check-in says energy is low, so \(minutes) minutes at easy loads keeps the habit without pushing through it.", comment: "Now card Why sheet — why a lighter workout after a low-energy check-in. The value is minutes.")
+        case .illness(let signals):
+            String(localized: "Your \(phrase(signals)) are higher than usual: take it easy today. \(minutes) easy minutes or a day off, whichever feels right.", comment: "Now card Why sheet — why a lighter workout when two or three overnight readings rose together. First value is a list, e.g. resting heart rate and wrist temperature; second is minutes.")
+        case .illnessRest(let signals):
+            String(localized: "Your \(phrase(signals)) have been higher than usual two nights in a row: rest or take an easy walk today. Training can wait until they settle.", comment: "Now card Why sheet — why a rest or walk day after two nights of higher overnight readings. The value is a list, e.g. resting heart rate and wrist temperature.")
         }
+    }
+
+    /// The readings that rose, as one list: "resting heart rate and wrist temperature".
+    private func phrase(_ signals: [IllnessWatchEngine.Signal]) -> String {
+        signals.map { signal -> String in
+            switch signal {
+            case .restingHeartRate:
+                String(localized: "resting heart rate", comment: "Now card Why sheet — one reading in a list of those that rose overnight")
+            case .wristTemperature:
+                String(localized: "wrist temperature", comment: "Now card Why sheet — one reading in a list of those that rose overnight")
+            case .respiratoryRate:
+                String(localized: "breathing rate", comment: "Now card Why sheet — one reading in a list of those that rose overnight")
+            }
+        }
+        .formatted(.list(type: .and))
     }
 
     private func routineWhy(_ name: String, fit: TrainingWhyEngine.RoutineFit) -> String {

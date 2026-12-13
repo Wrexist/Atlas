@@ -531,6 +531,85 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The rest or walk row after two nights of higher resting heart
+    /// rate and wrist temperature, and the Why sheet its tap opens, in
+    /// light, dark and the largest text size. `--illness-rest-fixture`
+    /// leaves only that row, at noon.
+    func test_captureIllnessRest() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--illness-rest-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rest or take an easy walk'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No rest or walk row on the Now card")
+            reveal(row)
+            capture(named: "illness-rest-row-\(run.name)")
+            row.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The row's tap didn't open the Why sheet")
+            capture(named: "illness-rest-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The "Why?" sheet under a lighter-day row after resting heart rate
+    /// and wrist temperature rose together overnight, in light, dark and the
+    /// largest text size. `--illness-fixture` leaves only that workout, at
+    /// noon.
+    func test_captureIllnessWhy() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--illness-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            capture(named: "illness-row-\(run.name)")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "illness-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The "Why?" sheet under a lighter-day row with the welcome line of
+    /// the first weeks back, in light, dark and the largest text size.
+    /// `--welcome-back-fixture` reads as 18 days off.
+    func test_captureWelcomeBackWhy() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--why-fixture", "--welcome-back-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            why.tap()
+            let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Welcome back after 18 days'")).firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "No welcome line in the Why sheet")
+            reveal(line)
+            capture(named: "welcome-back-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// The session builder's first exercise with its saved machine
     /// setting under it, reached from Today's plan, in light, dark and the
     /// largest text size. `--builder-note-fixture` gives the first built
@@ -1788,6 +1867,32 @@ final class ScreenshotTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1.5)
                 capture(named: "shopping-\(variant.name)-04-finish")
             }
+            app.terminate()
+        }
+    }
+
+    /// The weekly fiber line under the Meals tab's diary, in
+    /// Swedish dark, English light and the largest text size.
+    /// `--fiber-line-fixture` reads the last week as 17 g a day.
+    func test_captureFiberLine() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--fiber-line-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            let line = app.staticTexts
+                .matching(NSPredicate(format: "label CONTAINS '17 g a day' OR label CONTAINS '17 g/dag'"))
+                .firstMatch
+            XCTAssertTrue(findByScrolling(line), "No weekly fiber line under the diary")
+            capture(named: "fiber-line-\(variant.name)")
             app.terminate()
         }
     }

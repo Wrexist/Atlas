@@ -272,6 +272,53 @@ final class SessionBuilderEngineTests: XCTestCase {
         }
     }
 
+    func test_chestFourteenRemaining_sessionCapsAtTen() {
+        var session = request(focus: .chest, companions: [], minutes: 90)
+        session.experience = .expert
+        session.states[.chest] = state(fraction: 1, weeklySets: 2)
+        let plan = Engine.build(session, catalog: catalog)
+        let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+        XCTAssertLessThanOrEqual(effective[.chest] ?? 0, Engine.maxEffectiveSetsPerSession)
+        XCTAssertGreaterThanOrEqual(effective[.chest] ?? 0, 8, "The focus still gets a full session")
+        XCTAssertFalse(plan.others.isEmpty, "The time past the cap goes to other muscles")
+    }
+
+    func test_build_everyMuscleStaysWithinTenEffectiveSets() {
+        for focus in Engine.Target.allCases {
+            var session = request(focus: focus, companions: [], minutes: 90)
+            session.experience = .expert
+            let plan = Engine.build(session, catalog: catalog)
+            let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+            for (target, sets) in effective {
+                XCTAssertLessThanOrEqual(sets, Engine.maxEffectiveSetsPerSession, "\(focus): \(target)")
+            }
+        }
+    }
+
+    func test_build_pickedCompanions_startWithinTenEffectiveSets() {
+        for focus in Engine.Target.allCases {
+            var session = request(focus: focus, companions: focus.companions, minutes: 90)
+            session.experience = .expert
+            let plan = Engine.build(session, catalog: catalog)
+            XCTAssertFalse(plan.routine.exercises.isEmpty, "\(focus): the focus stays in")
+            XCTAssertTrue(plan.routine.exercises.allSatisfy { $0.targetSets >= 1 }, "\(focus)")
+            let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+            for (target, sets) in effective {
+                XCTAssertLessThanOrEqual(sets, Engine.maxEffectiveSetsPerSession, "\(focus): \(target)")
+            }
+        }
+    }
+
+    func test_effectiveSets_supportingWorkCountsHalf() throws {
+        let bench = try XCTUnwrap(catalog.first { Engine.targets(of: $0) == [.chest] && Engine.supportingTargets(of: $0).contains(.triceps) })
+        let routine = Routine(name: "Test", exercises: [
+            RoutineExercise(exerciseID: bench.id, index: 0, targetSets: 4, targetReps: 8),
+        ])
+        let effective = Engine.effectiveSets(routine, owners: [:], exercises: byID)
+        XCTAssertEqual(effective[.chest], 4)
+        XCTAssertEqual(effective[.triceps], 2)
+    }
+
     func test_build_restingMuscleIsNeverAddedToFill() {
         var session = request(focus: .abs, companions: [], minutes: 75)
         session.states[.quads] = state(fraction: 0.3)
