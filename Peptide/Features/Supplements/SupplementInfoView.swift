@@ -89,9 +89,9 @@ struct SupplementInfoView: View {
         HStack(alignment: .center, spacing: Spacing.lg) {
             Image(systemName: entry.symbol)
                 .font(AppFont.scaled(24, weight: .semibold, relativeTo: .title2, in: min(dynamicTypeSize, .xxxLarge)))
-                .foregroundStyle(AppColor.accentLight)
+                .foregroundStyle(AppColor.textSecondary)
                 .frame(width: 64, height: 64)
-                .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
+                .background(Circle().fill(AppColor.surfaceSecondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 EvidenceMeter(evidence: entry.evidence)

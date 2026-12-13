@@ -77,7 +77,7 @@ struct EditTodaySheet: View {
                     .fill(AppColor.surfaceElevated)
                 Image(systemName: section.systemImage)
                     .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-                    .foregroundStyle(AppColor.accentLight)
+                    .foregroundStyle(AppColor.textSecondary)
             }
             .frame(width: 32, height: 32)
 

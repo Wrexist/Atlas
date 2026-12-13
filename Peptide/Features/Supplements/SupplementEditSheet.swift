@@ -133,12 +133,12 @@ struct SupplementEditSheet: View {
     private var medallion: some View {
         Image(systemName: supplement.symbol)
             .font(AppFont.scaled(32, weight: .semibold, relativeTo: .title1, in: min(dynamicTypeSize, .xxxLarge)))
-            .foregroundStyle(AppColor.accentLight)
+            .foregroundStyle(AppColor.textSecondary)
             .frame(width: 88, height: 88)
             .background {
                 Circle()
-                    .fill(AppColor.accentPrimary.opacity(0.12))
-                    .overlay { Circle().strokeBorder(AppColor.accentPrimary.opacity(0.5), lineWidth: 1.5) }
+                    .fill(AppColor.surfaceSecondary)
+                    .overlay { Circle().strokeBorder(AppColor.glassBorder, lineWidth: 1.5) }
             }
             .accessibilityHidden(true)
     }

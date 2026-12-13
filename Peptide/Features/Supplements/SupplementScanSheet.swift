@@ -164,9 +164,9 @@ struct SupplementScanSheet: View {
             HStack(spacing: Spacing.md) {
                 Image(systemName: supplement.symbol)
                     .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-                    .foregroundStyle(AppColor.accentLight)
+                    .foregroundStyle(AppColor.textSecondary)
                     .frame(width: 56, height: 56)
-                    .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
+                    .background(Circle().fill(AppColor.surfaceSecondary))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(supplement.name)
