@@ -41,6 +41,11 @@
   "Sänk dig så långt som möjligt.",
   "Pausa en sekund och vänd sedan rörelsen tillbaka till startpositionen."
  ],
+ "Advanced_Tuck_Front_Lever": [
+  "Häng i stången och lyft upp till tuck front lever.",
+  "Öppna höfterna så att ryggen är platt och vågrät och knäna under höfterna, ungefär rät vinkel i höften.",
+  "Håll den angivna tiden med raka armar."
+ ],
  "Air_Bike": [
   "Lägg dig plant på golvet med ländryggen pressad mot underlaget. För den här övningen placerar du händerna vid sidan av huvudet. Var dock noga med att inte belasta nacken när du utför den. Lyft nu axlarna till crunchposition.",
   "Lyft knäna så att låren är vinkelräta mot golvet och underbenen parallella med golvet. Detta är din startposition.",
@@ -141,6 +146,16 @@
   "Pressa skivstången ut framför huvudet genom att sträcka armbågarna. Håll armarna parallella med golvet under hela rörelsen.",
   "Återgå till startpositionen och upprepa tills setet är klart."
  ],
+ "Archer_Inverted_Row": [
+  "Ligg under en stång i höfthöjd med brett grepp, kroppen rak och hälarna i golvet.",
+  "Dra bröstet mot ena handen medan den andra armen hålls nästan rak och glider längs stången.",
+  "Sänk dig kontrollerat och byt sida. Varje sida räknas som en repetition."
+ ],
+ "Archer_Push-Up": [
+  "Ställ dig i armhävningsposition med händerna ungefär dubbel axelbredd isär och fingrarna utåt.",
+  "Sänk bröstet mot ena handen medan den andra armen hålls rak och glider ut åt sidan.",
+  "Pressa upp och byt sida. Varje sida räknas som en repetition."
+ ],
  "Arm_Circles": [
   "Stå upp och sträck ut armarna rakt åt sidorna. Armarna ska vara parallella med golvet och vinkelräta (90 grader) mot överkroppen. Detta är din startposition.",
   "Börja långsamt göra cirklar på cirka 1 foot i diameter med varje utsträckt arm. Andas normalt medan du utför rörelsen.",
@@ -157,6 +172,11 @@
   "Lägg dig på en plan bänk med en hantel i varje hand och handflatorna vända mot taket. Tips: Armarna ska vara parallella med golvet och bredvid låren. Håll armbågarna lätt böjda för att undvika skador. Detta är din startposition.",
   "För hantlarna i en halvcirkel från utgångsläget till ovanför huvudet. Hela rörelsen ska ske med armarna parallella med golvet. Andas in under den här delen av rörelsen.",
   "Vänd rörelsen och för tillbaka vikten till startpositionen medan du andas ut."
+ ],
+ "Assisted_Pistol_Squat": [
+  "Stå på ett ben bredvid en stolpe eller dörrkarm och håll lätt i den med ena handen. Håll det andra benet rakt fram.",
+  "Sätt dig så djupt du kan på det stående benet och ta bara så mycket hjälp av handen som behövs.",
+  "Res dig genom hela foten. Gör klart setet och byt sedan ben."
  ],
  "Atlas_Stone_Trainer": [
   "Den här tränaren är effektiv för att bygga styrka för atlasstenar om du inte har tillgång till stenar, och den görs oftast av stångändar eller tunga rör.",
@@ -959,6 +979,16 @@
   "Sätt dig på kanten av en stol och greppa ryggstödet.",
   "Sträck ut armarna, håll ryggen rak och dra överkroppen framåt så att du känner en stretch. Håll i 20–30 sekunder."
  ],
+ "Chest-To-Bar_Pull-Up": [
+  "Häng i stången med raka armar, händerna på axelbredd och kroppen spänd.",
+  "Dra så snabbt du kan, armbågarna ned och bakåt, tills nedre delen av bröstet nuddar stången.",
+  "Sänk dig kontrollerat till raka armar och upprepa."
+ ],
+ "Chest-To-Wall_Handstand": [
+  "Värm upp handlederna. Sätt händerna i golvet en kort bit från en vägg och gå upp med fötterna på väggen.",
+  "Gå in med händerna tills bröstet är mot väggen och kroppen nästan lodrät: armarna raka, axlarna upptryckta, revbenen indragna.",
+  "Håll den angivna tiden, gå sedan ut med händerna och kliv ner."
+ ],
  "Chest_And_Front_Of_Shoulder_Stretch": [
   "Börja stående med benen ihop och håll i en träningsstång eller ett kvastskaft.",
   "Greppa stången något bredare än axelbredd och håll den framför dig med handflatorna nedåt.",
@@ -1318,12 +1348,22 @@
   "Börja med att släppa dig ner från den första lådan, landa och hoppa samtidigt ifrån med båda fötterna.",
   "Studsa upp genom att driva uppåt och framåt så kraftfullt som möjligt och använd armarna och full utsträckning av kroppen för att hoppa upp på den högre lådan. Låt även här benen ta upp landningen."
  ],
+ "Diamond_Push-Up": [
+  "Ställ dig i armhävningsposition med händerna ihop under bröstet så att tummar och pekfingrar bildar en diamant.",
+  "Håll kroppen rak och sänk bröstet mot händerna med armbågarna nära kroppen.",
+  "Pressa upp till raka armar och upprepa."
+ ],
  "Dip_Machine": [
   "Sätt dig stadigt i en dipsmaskin, välj vikt och greppa handtagen ordentligt.",
   "Håll armbågarna intill sidorna för att lägga fokus på tricepsen. Armbågarna ska vara böjda i 90 graders vinkel.",
   "Spänn tricepsen och sträck ut armarna nedåt medan du andas ut. Tips: I botten av rörelsen, behåll en liten böj i armarna för att hålla spänningen i tricepsen.",
   "Låt nu armarna långsamt komma tillbaka upp till startpositionen medan du andas in.",
   "Upprepa i det rekommenderade antalet repetitioner."
+ ],
+ "Dip_Support_Hold": [
+  "Greppa dipstången och hoppa eller pressa upp tills armarna är raka.",
+  "Tryck ner axlarna från öronen, håll armbågarna raka och kroppen stilla.",
+  "Håll den angivna tiden och kliv sedan ner."
  ],
  "Dips_-_Chest_Version": [
   "Till den här övningen behöver du tillgång till parallella stänger. För att komma i startposition håller du upp kroppen på raka armar (låsta) ovanför stängerna.",
@@ -1704,6 +1744,11 @@
   "Skippa genom att utföra ett steg-hopp-mönster: höger-höger-steg, vänster-vänster-steg och så vidare, växelvis fram och tillbaka.",
   "Utför snabba skips genom att hålla nära kontakt med marken och minimera tiden i luften, och rör dig så snabbt som möjligt."
  ],
+ "Feet-Elevated_Inverted_Row": [
+  "Ställ en stång i ungefär höfthöjd och lägg hälarna på en bänk eller låda så att kroppen är vågrät under stången.",
+  "Håll kroppen rak och dra bröstet mot stången, armbågarna cirka 45 grader ut från kroppen.",
+  "Sänk dig kontrollerat tills armarna är raka och upprepa."
+ ],
  "Finger_Curls": [
   "Håll en skivstång med båda händerna och handflatorna uppåt, med händerna ungefär på axelbredd.",
   "Placera fötterna plant i golvet, något bredare än axelbredd. Detta är din startposition.",
@@ -1786,6 +1831,11 @@
   "När du landar går du direkt ner i knäböj igen och hoppar på nytt.",
   "Upprepa för rekommenderat antal repetitioner."
  ],
+ "Freestanding_Handstand": [
+  "Värm upp handlederna och öva först på att ta dig ur genom att vrida åt sidan.",
+  "Sparka upp till handstående med raka armar och rak kropp och balansera med fingrarna och handlovarna.",
+  "Håll så länge du kan vara rak och logga ditt längsta håll. Gå ner innan formen bryts."
+ ],
  "Frog_Hops": [
   "Stå med händerna bakom huvudet och gå ner i knäböj med upprätt bål och huvudet uppe. Detta är din startposition.",
   "Hoppa flera feet framåt utan att hoppa onödigt högt. När fötterna når marken tar du upp stöten med benen och hoppar igen. Upprepa 5-10 gånger."
@@ -1851,6 +1901,11 @@
  "Front_Leg_Raises": [
   "Stå bredvid en stol eller annat stöd och håll i med ena handen.",
   "Sving benet framåt med rakt ben. Fortsätt svingen nedåt och för benet så långt bakåt som din rörlighet tillåter. Upprepa 5-10 gånger och byt sedan ben."
+ ],
+ "Front_Lever": [
+  "Häng i stången med raka armar.",
+  "Lyft hela kroppen tills den är vågrät med benen ihop och raka, och pressa stången mot höfterna.",
+  "Håll den angivna tiden i en rak linje från axlar till tår."
  ],
  "Front_Plate_Raise": [
   "Stå rak och håll en viktskiva med båda händerna i klockan 3- och 9-läget. Handflatorna ska vara vända mot varandra och armarna utsträckta med en lätt böj i armbågarna, och skivan ska vara nere vid midjan framför dig så långt ner det går. Tips: Armarna behåller denna position genom hela övningen. Detta är din startposition.",
@@ -2059,6 +2114,11 @@
   "Håll axlarna i golvet och tryck ifrån med hälarna för att lyfta höfterna, och pressa upp mot bandet så högt du kan.",
   "Pausa i toppen av rörelsen och återgå till startpositionen."
  ],
+ "Hollow_Body_Hold": [
+  "Ligg på rygg och tryck ländryggen mot golvet.",
+  "Lyft raka ben, huvud och skulderblad från golvet och sträck armarna över huvudet, som en flack banan.",
+  "Håll den angivna tiden utan att ländryggen släpper från golvet."
+ ],
  "Hug_A_Ball": [
   "Sätt dig på golvet.",
   "Grensla en pilatesboll mellan benen och sänk höfterna mot golvet.",
@@ -2187,6 +2247,11 @@
   "Andas ut och curla vikten utåt och uppåt medan du håller underarmarna i linje med de laterala deltamusklerna. Fortsätt tills hantlarna är i axelhöjd och ute vid sidan av deltamusklerna. Tips: Slutläget ska likna en dubbel bicepspose.",
   "Efter en sekunds kontraktion i toppen andas du in och sänker långsamt vikterna tillbaka till startpositionen längs samma bana som på vägen upp.",
   "Upprepa önskat antal repetitioner."
+ ],
+ "Incline_Inverted_Row": [
+  "Ställ en stång i ungefär brösthöjd. Greppa den på axelbredd och gå fram med fötterna tills kroppen lutar bakåt cirka 45 grader med raka armar.",
+  "Håll kroppen rak från huvud till hälar och dra bröstet mot stången medan du pressar ihop skulderbladen.",
+  "Sänk dig kontrollerat tills armarna är raka och upprepa."
  ],
  "Incline_Push-Up": [
   "Ställ dig vänd mot en bänk eller en stadig upphöjd yta. Placera händerna på kanten, något bredare än axelbrett.",
@@ -2499,6 +2564,11 @@
   "Ställ in stången på rätt höjd i en squatställning. Ställ dig på knä bakom stången; det kan vara skönt att lägga en matta under knäna. Gå in under stången och placera den över axlarnas baksida. Skulderbladen ska vara indragna och stången ligga tätt mot ryggen. Lyft av vikten.",
   "Titta framåt och sätt dig bakåt med rumpan tills du nuddar vaderna.",
   "Vänd på rörelsen och res överkroppen till upprätt läge igen."
+ ],
+ "L-Sit": [
+  "Pressa upp till raka armar på parallettes, dipstång eller golvet.",
+  "Lyft båda benen rakt fram i höfthöjd med tårna sträckta och knäna raka. Tryck ner axlarna.",
+  "Håll den angivna tiden."
  ],
  "Landmine_180s": [
   "Placera en stång i en landmine eller förankra den ordentligt i ett hörn. Lasta stången med lämplig vikt.",
@@ -2974,6 +3044,26 @@
   "Upprepa rörelsen för angivet antal repetitioner.",
   "När du är klar lägger du tillbaka stången i stället."
  ],
+ "Negative_Dip": [
+  "Börja högst upp i dipstången med raka armar och axlarna nedtryckta.",
+  "Sänk dig långsamt, på ungefär fem sekunder, tills axlarna är strax under armbågarna.",
+  "Kliv eller hoppa tillbaka upp och upprepa."
+ ],
+ "Negative_Pull-Up": [
+  "Kliv eller hoppa upp så att hakan är över stången, händerna strax utanför axelbredd och handflatorna framåt.",
+  "Sänk dig långsamt, på ungefär fem sekunder, tills armarna är raka. Håll axlarna nere och kroppen spänd.",
+  "Sätt ner fötterna, kliv upp igen och upprepa."
+ ],
+ "Nordic_Curl": [
+  "Ställ dig på knä på en matta med hälarna fast och kroppen rak från knän till huvud.",
+  "Sänk dig långsamt mot golvet och bromsa med baksida lår.",
+  "Innan bröstet nuddar golvet, dra dig tillbaka upp till knästående med baksida lår och upprepa."
+ ],
+ "Nordic_Curl_Negative": [
+  "Ställ dig på knä på en matta med hälarna fast under en bänk, stång eller partner. Håll kroppen rak från knän till huvud.",
+  "Fall framåt så långsamt du kan, på fyra till fem sekunder, och bromsa med baksida lår.",
+  "Ta emot med händerna, tryck dig tillbaka upp till knästående och upprepa."
+ ],
  "Oblique_Crunches": [
   "Lägg dig plant på golvet med ländryggen pressad mot underlaget. Till den här övningen lägger du ena handen bredvid huvudet och den andra ut åt sidan mot golvet.",
   "Se till att fötterna är upphöjda och vilar på en plan yta.",
@@ -3146,6 +3236,16 @@
   "Sänk långsamt hanteln tillbaka till startpositionen medan du andas in.",
   "Upprepa för rekommenderat antal repetitioner.",
   "Byt arm och upprepa övningen."
+ ],
+ "One-Leg_Front_Lever": [
+  "Häng i stången och lyft upp till avancerad tuck front lever.",
+  "Sträck ut ena benet i linje med kroppen medan det andra är kvar indraget.",
+  "Håll den angivna tiden och byt ben varje set."
+ ],
+ "One-Leg_L-Sit": [
+  "Pressa upp till raka armar på parallettes, dipstång eller golvet och lyft upp till tuck L-sit.",
+  "Sträck ut ena benet rakt fram i höfthöjd medan det andra är kvar indraget.",
+  "Håll den angivna tiden och byt rakt ben varje set."
  ],
  "One-Legged_Cable_Kickback": [
   "Haka fast en fotledsmanschett i läder i en låg kabeltrissa och fäst sedan manschetten runt fotleden.",
@@ -3348,6 +3448,11 @@
   "Vänd rörelsen genom att sträcka armbågarna och pressa dig tillbaka upp till startpositionen.",
   "Upprepa för önskat antal repetitioner."
  ],
+ "Partial_Pistol_Squat": [
+  "Stå på ett ben framför en stol eller bänk med det andra benet rakt fram.",
+  "Sätt dig kontrollerat tills du nuddar sitsen lätt, utan att vila på den.",
+  "Res dig utan hjälp. Gör klart setet och byt sedan ben."
+ ],
  "Pelvic_Tilt_Into_Bridge": [
   "Lägg dig på rygg med fötterna i golvet och hälarna rakt under knäna.",
   "Lyft bara svanskotan mot taket för att stretcha ländryggen. (Lyft inte hela ryggraden än.) Dra in magen.",
@@ -3377,6 +3482,11 @@
  "Piriformis-SMR": [
   "Sitt med sätet ovanpå en foamroller. Böj knäna och korsa sedan ena benet så att fotleden vilar på knät. Detta är din startposition.",
   "Flytta över vikten till det korsade benets sida och rulla över sätet tills du känner spänning i övre delen av sätesmuskeln. Du kan förstärka stretchen genom att dra det böjda knät mot bröstet med ena handen. Håll positionen i 10–30 sekunder och byt sedan sida."
+ ],
+ "Pistol_Squat": [
+  "Stå på ett ben med det andra benet rakt fram och armarna framåt för balansen.",
+  "Sätt dig hela vägen ner på det stående benet med hälen i golvet och det fria benet ovanför golvet.",
+  "Res dig utan hjälp. Gör klart setet och byt sedan ben."
  ],
  "Plank": [
   "Lägg dig på mage på golvet och bär upp kroppsvikten på tårna och underarmarna. Armarna är böjda och rakt under axlarna.",
@@ -3521,6 +3631,11 @@
   "Placera släden på ett lämpligt underlag och lasta den med lämplig vikt. Släden ska ge tillräckligt motstånd för att kräva ansträngning, men inte vara så tung att du bromsas upp märkbart.",
   "Du kan använda de höga eller de låga handtagen i den här övningen. Placera händerna på handtagen med raka armar och luta dig in mot släden.",
   "Håll en bra hållning och pressa ifrån mot marken med korta, växelvisa steg. Rör dig så snabbt du kan en kort sträcka."
+ ],
+ "Pseudo_Planche_Push-Up": [
+  "Ställ dig i armhävningsposition med fingrarna utåt och händerna bredvid nedre revbenen.",
+  "Luta axlarna fram förbi händerna och behåll lutningen genom hela repetitionen.",
+  "Sänk bröstet mot golvet med armbågarna nära kroppen, pressa upp och upprepa."
  ],
  "Pull_Through": [
   "Stå några fot framför ett lågt kabeldrag med ett rep eller handtag fäst. Vänd ryggen mot maskinen, stå grensle över kabeln med fötterna brett isär.",
@@ -5004,6 +5119,16 @@
   "När du har övat in övningen kan du försöka hålla längre än 20 sekunder. Tips: Du kan gradvis arbeta dig upp till 40–60 sekunder.",
   "Upprepa för rekommenderat antal set."
  ],
+ "Straddle_Front_Lever": [
+  "Häng i stången med raka armar.",
+  "Lyft den raka kroppen tills den är vågrät med benen brett isär och pressa stången mot höfterna.",
+  "Håll den angivna tiden utan att höfterna sjunker."
+ ],
+ "Straddle_L-Sit": [
+  "Sitt på golvet med raka ben brett isär och händerna i golvet mellan låren.",
+  "Pressa hårt ner, luta dig lite framåt och lyft höfter och ben från golvet.",
+  "Håll den angivna tiden med raka knän."
+ ],
  "Straight-Arm_Dumbbell_Pullover": [
   "Ställ en hantel stående på en plan bänk.",
   "Se till att hanteln står stadigt längst upp på bänken och lägg dig sedan tvärs över bänken (så att överkroppen bildar ett kors med bänken) med bara axlarna mot bänken. Höften ska vara lägre än bänken och benen böjda med fötterna stadigt i golvet. Huvudet hänger också utanför bänken.",
@@ -5218,6 +5343,26 @@
   "Håll ländryggen pressad mot golvet och lyft långsamt överkroppen. Kom ihåg att andas ut under denna del av övningen.",
   "Sänk långsamt överkroppen tillbaka till startpositionen medan du andas in.",
   "Upprepa för rekommenderat antal repetitioner."
+ ],
+ "Tuck_Front_Lever": [
+  "Häng i en stång med raka armar och händerna på axelbredd.",
+  "Pressa stången ned mot höfterna med raka armar och lyft ryggen tills den är vågrät, knäna indragna mot bröstet.",
+  "Håll den angivna tiden med platt rygg och raka armar."
+ ],
+ "Tuck_Front_Lever_Row": [
+  "Häng i stången och lyft upp till tuck front lever: knäna mot bröstet, ryggen platt och vågrät, armarna raka.",
+  "Behåll tucken och dra stången mot höfterna med armbågarna bakåt.",
+  "Sänk tillbaka till raka armar utan att tappa höfterna och upprepa."
+ ],
+ "Tuck_Hollow_Hold": [
+  "Ligg på rygg, tryck ländryggen mot golvet och dra knäna mot bröstet.",
+  "Lyft huvudet och skulderbladen från golvet och sträck händerna mot fötterna.",
+  "Håll den angivna tiden utan att ländryggen släpper från golvet."
+ ],
+ "Tuck_L-Sit": [
+  "Sitt mellan två parallettes, en dipstång eller två stabila stolar och pressa upp till raka armar.",
+  "Lyft höfterna och dra knäna mot bröstet så att fötterna lämnar golvet. Tryck ner axlarna.",
+  "Håll den angivna tiden."
  ],
  "Two-Arm_Dumbbell_Preacher_Curl": [
   "Ta en hantel i varje hand och lägg överarmarna över scottbänken eller en lutande bänk. Hantlarna ska hållas i axelhöjd. Detta är din startposition.",
