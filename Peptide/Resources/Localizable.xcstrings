@@ -8581,6 +8581,16 @@
         }
       }
     },
+    "Welcome back. After being sick, your first two sessions start a little lighter. Raise the weight yourself if it feels easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka. Efter sjukdom börjar de två första passen lite lättare. Höj vikten själv om det känns lätt."
+          }
+        }
+      }
+    },
     "Why: %@": {
       "localizations": {
         "sv": {

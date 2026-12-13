@@ -66,20 +66,21 @@ enum TrainingWhyEngine {
         return .behind(first.target, setsLeft: first.setsLeft)
     }
 
-    /// Days off before the first weeks back, while the return ramp
-    /// lowers the loads, for a "Welcome back" line under the reason. Nil
-    /// without a ramp, with progression off (the loads then stay as they
-    /// are), and for easy cardio or a rest or walk day, which have no
-    /// loads to ease.
-    static func welcomeBackDays(
+    /// The return ramp lowering the loads in the first sessions back,
+    /// after a break or a sick pause, for a "Welcome back" line under the
+    /// reason. Nil without a ramp, with progression off (the loads then
+    /// stay as they are), and for easy cardio or a rest or walk day, which
+    /// have no loads to ease.
+    static func welcomeBack(
         workoutDays: [Date],
+        pause: RoutinePause? = nil,
         autoProgression: Bool,
         reason: Reason,
         now: Date,
         calendar: Calendar
-    ) -> Int? {
+    ) -> ReturnRampEngine.Ramp? {
         guard autoProgression, hasLoads(reason) else { return nil }
-        return ReturnRampEngine.ramp(workoutDays: workoutDays, now: now, calendar: calendar)?.daysOff
+        return ReturnRampEngine.ramp(workoutDays: workoutDays, pause: pause, now: now, calendar: calendar)
     }
 
     private static func hasLoads(_ reason: Reason) -> Bool {

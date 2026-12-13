@@ -957,7 +957,7 @@ struct HomeView: View {
             // The builder opens once this sheet is gone: Train presenting
             // its sheet while this one still dismisses would be dropped.
             .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
-                DayPlanSheet(reason: item.reason, runs: item.runs, welcomeBackDays: item.welcomeBackDays) { target in
+                DayPlanSheet(reason: item.reason, runs: item.runs, welcomeBack: item.welcomeBack) { target in
                     dayPlanBuildFocus = target
                 }
             }
@@ -1707,7 +1707,7 @@ struct HomeView: View {
             dayPlanSheet = DayPlanItem(
                 reason: .plan(plan),
                 runs: RunPlanEngine.suggestion(from: dataStore.recentRunsAndRides ?? [], now: .now)?.recent ?? [],
-                welcomeBackDays: welcomeBackDays(for: .plan(plan))
+                welcomeBack: welcomeBack(for: .plan(plan))
             )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
@@ -1764,13 +1764,14 @@ struct HomeView: View {
         Task { await dataStore.rescheduleHabitReminders() }
     }
 
-    /// The welcome line's days off while the return ramp eases the loads.
-    private func welcomeBackDays(for reason: TrainingWhyEngine.Reason) -> Int? {
+    /// The return ramp easing the loads, for the welcome line.
+    private func welcomeBack(for reason: TrainingWhyEngine.Reason) -> ReturnRampEngine.Ramp? {
         #if DEBUG
-        if let days = DayPlanFixture.welcomeBackDays { return days }
+        if let days = DayPlanFixture.welcomeBackDays { return ReturnRampEngine.Ramp(step: .firstWeek, daysOff: days) }
         #endif
-        return TrainingWhyEngine.welcomeBackDays(
+        return TrainingWhyEngine.welcomeBack(
             workoutDays: dataStore.finishedWorkoutHistory().map(\.dayAnchor),
+            pause: dataStore.profile.routinePause,
             autoProgression: dataStore.profile.trainingPreferences?.autoProgression ?? true,
             reason: reason,
             now: .now,
@@ -1781,7 +1782,7 @@ struct HomeView: View {
     /// A lighter-day or routine row's reason, read once at the tap.
     private func showWhy(_ kind: NowActionEngine.Kind) {
         guard let reason = NowInputReader.why(for: kind, dataStore: dataStore) else { return }
-        dayPlanSheet = DayPlanItem(reason: reason, runs: [], welcomeBackDays: welcomeBackDays(for: reason))
+        dayPlanSheet = DayPlanItem(reason: reason, runs: [], welcomeBack: welcomeBack(for: reason))
     }
 
     /// The row named a prep box, so the tap eats it, with Undo, instead
@@ -2446,5 +2447,5 @@ private struct DayPlanItem: Identifiable {
     /// The runs an easy run was sized from, newest first.
     let runs: [RunPlanEngine.Run]
     /// Read once at the tap, like the runs.
-    var welcomeBackDays: Int?
+    var welcomeBack: ReturnRampEngine.Ramp?
 }

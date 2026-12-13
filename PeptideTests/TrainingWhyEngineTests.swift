@@ -182,7 +182,15 @@ final class TrainingWhyEngineTests: XCTestCase {
     }
 
     private func welcome(_ workoutDays: [Date], autoProgression: Bool = true, reason: TrainingWhyEngine.Reason = .lighter(.shortSleep)) -> Int? {
-        TrainingWhyEngine.welcomeBackDays(workoutDays: workoutDays, autoProgression: autoProgression, reason: reason, now: noon, calendar: utc)
+        TrainingWhyEngine.welcomeBack(workoutDays: workoutDays, autoProgression: autoProgression, reason: reason, now: noon, calendar: utc)?.daysOff
+    }
+
+    func test_afterSickPause_welcomeLineIsForIllness() {
+        let pause = PauseEngine.start(.sick, days: 5, now: daysAgo(6), previous: nil, calendar: utc)
+        let ramp = TrainingWhyEngine.welcomeBack(
+            workoutDays: [daysAgo(8)], pause: pause, autoProgression: true, reason: .lighter(.shortSleep), now: noon, calendar: utc
+        )
+        XCTAssertEqual(ramp?.afterIllness, true)
     }
 
     func test_rampActive_whyShowsWelcomeBack() {

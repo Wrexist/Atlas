@@ -4,7 +4,10 @@ import Foundation
 /// or more without a finished workout, week 1 runs at 85 % of the last
 /// working load with two thirds of the sets, week 2 at 95 %, then normal
 /// progression. A pause the user turned on is days without a workout too,
-/// so it counts the same way. Pure, so every rule is pinned by a test.
+/// so it counts the same way. A sick pause of 3 days or more eases the
+/// next two sessions too, however short the gap: at 95 %, or the first
+/// week's 85 % after a week or more sick. Pure, so every rule is pinned by
+/// a test.
 ///
 /// After a 10-week break, untrained adults lost strength and size but in
 /// the first 5 weeks back regained faster than new trainees, level with
@@ -25,8 +28,12 @@ enum ReturnRampEngine {
     struct Ramp: Equatable, Sendable {
         let step: Step
         /// Whole days between the last workout before the break and the
-        /// first one back, or today while the break still runs.
+        /// first one back, or today while the break still runs. After a
+        /// sick pause, the days it covered.
         let daysOff: Int
+        /// The ramp comes from a sick pause rather than days without a
+        /// workout.
+        var afterIllness = false
     }
 
     static let minimumGapDays = 14
@@ -38,6 +45,40 @@ enum ReturnRampEngine {
     static let secondWeekLoadFactor = 0.95
     static let setFactor = 2.0 / 3.0
     static let minimumSets = 2
+    /// A sick pause this long or longer eases the sessions after it.
+    static let minimumSickDays = 3
+    /// From a week sick, those sessions take the first week's step.
+    static let longSickDays = 7
+    /// How many sessions back a sick pause eases.
+    static let sessionsAfterIllness = 2
+
+    /// The ramp a workout at `now` falls in: the break's, or the sick
+    /// pause's (`afterIllness`) when it is the gentler of the two. A first
+    /// week after a long break is already the gentlest step.
+    static func ramp(workoutDays: [Date], pause: RoutinePause?, now: Date, calendar: Calendar) -> Ramp? {
+        let gap = ramp(workoutDays: workoutDays, now: now, calendar: calendar)
+        if gap?.step == .firstWeek { return gap }
+        return afterIllness(pause: pause, workoutDays: workoutDays, now: now, calendar: calendar) ?? gap
+    }
+
+    /// The ramp after a sick pause of `minimumSickDays` or more, for the
+    /// first `sessionsAfterIllness` workout days from the day it ended
+    /// (or while it still runs). Nil for any other pause or once those
+    /// sessions are done, so the loads come back over two sessions instead
+    /// of all at once.
+    static func afterIllness(pause: RoutinePause?, workoutDays: [Date], now: Date, calendar: Calendar) -> Ramp? {
+        guard let pause, pause.reason == .sick else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let firstSick = calendar.startOfDay(for: pause.start)
+        // Ended early, the pause keeps today; otherwise it ends at midnight.
+        let lastSick = calendar.startOfDay(for: pause.resumeAt.addingTimeInterval(-1))
+        let sickDays = dayCount(from: firstSick, to: lastSick, calendar: calendar) + 1
+        guard sickDays >= minimumSickDays, firstSick <= today else { return nil }
+        let firstBack = calendar.startOfDay(for: pause.resumeAt)
+        let back = Set(workoutDays.map { calendar.startOfDay(for: $0) }).filter { $0 >= firstBack && $0 <= today }
+        guard back.count < sessionsAfterIllness else { return nil }
+        return Ramp(step: sickDays >= longSickDays ? .firstWeek : .secondWeek, daysOff: sickDays, afterIllness: true)
+    }
 
     /// The ramp a workout at `now` falls in, read from the days of the
     /// user's finished workouts. Nil without any workout before (nothing

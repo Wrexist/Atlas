@@ -8,9 +8,8 @@ struct DayPlanSheet: View {
     let reason: TrainingWhyEngine.Reason
     /// The newest runs an easy run was sized from, newest first.
     var runs: [RunPlanEngine.Run] = []
-    /// Days off before the return ramp now easing the loads; nil hides
-    /// the welcome line.
-    var welcomeBackDays: Int?
+    /// The return ramp now easing the loads; nil hides the welcome line.
+    var welcomeBack: ReturnRampEngine.Ramp?
     /// Opens the session builder with the muscle picked. Nil hides the
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
@@ -34,8 +33,8 @@ struct DayPlanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let welcomeBackDays {
-                    Text("Welcome back after \(welcomeBackDays) days: loads start a little lighter and build back up. Your muscles remember.")
+                if let welcomeBack {
+                    Text(welcomeLine(welcomeBack))
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -120,6 +119,14 @@ struct DayPlanSheet: View {
             String(localized: "\(label) /km", comment: "Today's plan sheet — a past run's pace in minutes and seconds per kilometre, e.g. 5:30 /km.")
         case .imperial:
             String(localized: "\(label) /mi", comment: "Today's plan sheet — a past run's pace in minutes and seconds per mile, e.g. 8:50 /mi.")
+        }
+    }
+
+    private func welcomeLine(_ ramp: ReturnRampEngine.Ramp) -> String {
+        if ramp.afterIllness {
+            String(localized: "Welcome back. After being sick, your first two sessions start a little lighter. Raise the weight yourself if it feels easy.", comment: "Today's plan sheet — under the reason, while the first two sessions after a sick pause are lowered")
+        } else {
+            String(localized: "Welcome back after \(ramp.daysOff) days: loads start a little lighter and build back up. Your muscles remember.", comment: "Today's plan sheet — under the reason, while the return ramp lowers the loads. The value is days off.")
         }
     }
 
