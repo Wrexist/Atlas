@@ -1740,9 +1740,12 @@ struct HomeView: View {
             )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
-            // "Plan today's workout", or a routine since deleted or
-            // emptied, only opens Train.
-            if sessionService.activeSession == nil,
+            // "Plan today's workout" opens the session builder, as the
+            // lighter-day row does; a routine since deleted or emptied
+            // only opens Train.
+            if shown == nil {
+                appState.pendingSessionBuilder = true
+            } else if sessionService.activeSession == nil,
                let id = shown?.id,
                let routine = RoutineStore.shared.routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
                 RoutineStore.shared.startWorkout(from: routine)
