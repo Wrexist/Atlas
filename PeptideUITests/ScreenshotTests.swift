@@ -2095,6 +2095,66 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Barcodes after a meal photo, from `--package-scan-fixture`: the
+    /// review's "Scan package barcodes" row, the package found and matched
+    /// to the scan's yoghurt, the plate with it ticked, and the review row
+    /// "From the package" with the scan's grams kept, in Swedish dark,
+    /// English light and at the largest accessibility size.
+    func test_capturePackageScan() {
+        let variants: [(name: String, appearance: String, arguments: [String], sv: Bool)] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], true),
+            ("en-light", "light", [], false),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], false),
+        ]
+        for variant in variants {
+            func label(_ en: String, _ sv: String) -> String { variant.sv ? sv : en }
+            launch(appearance: variant.appearance,
+                   extraArguments: ["--food-review-fixture", "--package-scan-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let logFood = app.buttons[label("Log food", "Logga mat")].firstMatch
+            XCTAssertTrue(findByScrolling(logFood), "Log food not found")
+            logFood.tap()
+            let scan = app.buttons[label("Scan meal photo", "Skanna måltidsfoto")].firstMatch
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            scan.tap()
+            let resume = app.buttons[label("Resume review", "Fortsätt granskningen")].firstMatch
+            XCTAssertTrue(resume.waitForExistence(timeout: 10))
+            resume.tap()
+            let packages = app.buttons["meal-scan-packages"].firstMatch
+            XCTAssertTrue(packages.waitForExistence(timeout: 10), "Scan package barcodes missing from the review")
+            for _ in 0..<6 where !packages.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-01-review-row")
+            packages.tap()
+            let digits = app.descendants(matching: .any)["package-scan-digits"].firstMatch
+            XCTAssertTrue(digits.waitForExistence(timeout: 10), "Package scan sheet did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-02-sheet")
+            digits.tap()
+            digits.typeText("7300000000011")
+            app.buttons["package-scan-look-up"].firstMatch.tap()
+            let use = app.buttons["package-scan-use"].firstMatch
+            XCTAssertTrue(use.waitForExistence(timeout: 10), "Package was not found")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-03-found")
+            use.tap()
+            XCTAssertTrue(app.staticTexts[label("From the package", "Från förpackningen")].firstMatch
+                .waitForExistence(timeout: 5), "The plate did not mark the yoghurt as from the package")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-04-plate")
+            app.buttons["package-scan-done"].firstMatch.tap()
+            let packaged = app.staticTexts["Grekisk yoghurt 10 %"].firstMatch
+            Thread.sleep(forTimeInterval: 1)
+            for _ in 0..<6 where !(packaged.exists && packaged.isHittable) { app.swipeDown() }
+            capture(named: "packages-\(variant.name)-05-review-matched")
+            app.terminate()
+        }
+    }
+
     /// The shopping list mid-trip from `--shopping-list-fixture`: its tile
     /// on Meals, the aisles in store order, then the basket and "At home
     /// already" at the bottom, in Swedish dark, English light and at the
