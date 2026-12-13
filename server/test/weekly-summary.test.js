@@ -214,6 +214,21 @@ test('sections with nothing to report never reach the model', async (t) => {
   assert.equal(sent.nutrition.avgCalories, 2100);
 });
 
+test('uncounted nutrition days reach the model only when there are some', async (t) => {
+  setEnv(t, BASE_ENV);
+  const upstream = stubUpstream(t);
+  const nutrition = { avgCalories: 2100, mealLoggingDays: 4 };
+  await handler(makeReq('10.1.0.41', {
+    aggregate: { weekStart: '2026-06-01', nutrition: { ...nutrition, uncountedDays: 3 } },
+  }), makeRes());
+  await handler(makeReq('10.1.0.42', {
+    aggregate: { weekStart: '2026-06-01', nutrition: { ...nutrition, uncountedDays: 0 } },
+  }), makeRes());
+
+  assert.equal(promptAggregate(upstream[0]).nutrition.uncountedDays, 3);
+  assert.equal(promptAggregate(upstream[1]).nutrition.uncountedDays, undefined);
+});
+
 test('an aggregate without compliance is accepted', async (t) => {
   setEnv(t, BASE_ENV);
   stubUpstream(t);

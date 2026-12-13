@@ -268,6 +268,28 @@ final class WeeklySummaryEngineTests: XCTestCase {
         )
         XCTAssertEqual(agg2?.nutrition?.avgCalories, 2100)
         XCTAssertEqual(agg2?.nutrition?.mealLoggingDays, 2)
+        XCTAssertNil(agg2?.nutrition?.uncountedDays)
+
+        // A day marked incomplete leaves the average and is counted apart.
+        let day2 = calendar.date(byAdding: .day, value: 2, to: weekMonday)!
+        profile.dailyConsumption[consumptionKey(for: day2)] = DailyConsumption(
+            date: calendar.startOfDay(for: day2),
+            caloriesKcal: 600, proteinG: 30, carbsG: 60, fatG: 20, waterOz: 16
+        )
+        profile.incompleteDays = [DayKey.compact(day2, calendar: calendar)]
+        let agg3 = WeeklySummaryEngine.build(
+            profile: profile, protocols: [], entries: entries, referenceDate: day2
+        )
+        XCTAssertEqual(agg3?.nutrition?.avgCalories, 2100)
+        XCTAssertEqual(agg3?.nutrition?.mealLoggingDays, 2)
+        XCTAssertEqual(agg3?.nutrition?.uncountedDays, 1)
+
+        // A day still ahead isn't counted as uncounted yet (a pause stores
+        // its coming days too).
+        let agg4 = WeeklySummaryEngine.build(
+            profile: profile, protocols: [], entries: entries, referenceDate: weekMonday
+        )
+        XCTAssertNil(agg4?.nutrition?.uncountedDays)
     }
 
     // MARK: - Biometrics

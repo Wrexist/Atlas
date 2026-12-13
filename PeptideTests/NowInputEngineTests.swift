@@ -159,6 +159,68 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan)
     }
 
+    // MARK: - Dive day
+
+    private func workout(_ activity: CardioActivity, endingAt hour: Int, dayOffset: Int = 0) -> ImportedCardioWorkout {
+        let day = calendar.date(byAdding: .day, value: dayOffset, to: today) ?? today
+        let end = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+        return ImportedCardioWorkout(
+            id: UUID(),
+            activity: activity,
+            start: end.addingTimeInterval(-45 * 60),
+            end: end,
+            duration: 45 * 60,
+            distanceMeters: nil,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Depth"
+        )
+    }
+
+    private func at(_ hour: Int) -> Date {
+        calendar.date(bySettingHour: hour, minute: 0, second: 0, of: today) ?? today
+    }
+
+    func test_diveEndedToday_isDivedToday() {
+        XCTAssertTrue(NowInputEngine.divedToday([workout(.diving, endingAt: 10)], now: at(14), calendar: calendar))
+    }
+
+    func test_swimToday_isNotDivedToday() {
+        XCTAssertFalse(NowInputEngine.divedToday([workout(.swimming, endingAt: 10)], now: at(14), calendar: calendar))
+    }
+
+    func test_diveYesterday_isNotDivedToday() {
+        XCTAssertFalse(NowInputEngine.divedToday([workout(.diving, endingAt: 18, dayOffset: -1)], now: at(14), calendar: calendar))
+    }
+
+    func test_diveStillGoing_isNotDivedTodayYet() {
+        XCTAssertFalse(NowInputEngine.divedToday([workout(.diving, endingAt: 16)], now: at(14), calendar: calendar))
+    }
+
+    func test_divedToday_turnsALiftIntoRestOrWalk() {
+        XCTAssertEqual(NowInputEngine.plan(.lift(.quads, setsLeft: 6), cardioToday: false, divedToday: true), .afterDive)
+    }
+
+    func test_divedToday_countsEasyCardioAsDone() {
+        XCTAssertEqual(NowInputEngine.plan(.easyCardio(minutes: 30), cardioToday: false, divedToday: true), .afterDive)
+    }
+
+    func test_divedToday_replacesTheRoutineAndLighterDay() {
+        var input = sources(checklist())
+        input.lighterDay = .shortSleep
+        input.divedToday = true
+        let result = NowInputEngine.input(input)
+        XCTAssertNil(result.nextRoutine)
+        XCTAssertNil(result.lighterDay)
+        XCTAssertEqual(result.dayPlan, .afterDive)
+    }
+
+    func test_divedOnARestDay_plansNothing() {
+        var input = sources(checklist(trainingDay: false))
+        input.divedToday = true
+        XCTAssertNil(NowInputEngine.input(input).dayPlan)
+    }
+
     func test_noWeightToday_isNotWeighedIn() {
         XCTAssertFalse(NowInputEngine.input(sources(checklist())).weighedIn)
     }

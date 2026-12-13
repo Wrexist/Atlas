@@ -33,6 +33,19 @@ final class ProfileMergeRebaseTests: XCTestCase {
         XCTAssertEqual(merged.streakFreezeDays, ["2026-11-01", "2026-11-10", "2026-11-12"])
     }
 
+    func test_rebasing_oneDeviceUnmarksIncompleteDay_otherMarksAnother_keepsBoth() {
+        var baseline = UserProfile.fresh
+        baseline.incompleteDays = ["20261201"]
+        var local = baseline
+        local.incompleteDays.remove("20261201")
+        var remote = baseline
+        remote.incompleteDays.insert("20261205")
+
+        let merged = ProfileMergeEngine.rebasing(local: local, baseline: baseline, remote: remote)
+
+        XCTAssertEqual(merged.incompleteDays, ["20261205"])
+    }
+
     func test_rebasing_twoDevicesLogLegacyWorkouts_keepsBoth() {
         let baseline = UserProfile.fresh
         let date = Date(timeIntervalSince1970: 1_700_000_000)

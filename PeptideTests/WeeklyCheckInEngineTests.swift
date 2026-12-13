@@ -153,6 +153,45 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertEqual(nutrition.averageKcal, 1800)
     }
 
+    func test_nutrition_uncountedDays_areLeftOutAndCounted() throws {
+        let uncounted: Set<String> = [DayKey.compact(day(-3), calendar: calendar), DayKey.compact(day(-2), calendar: calendar)]
+        let checkIn = WeeklyCheckInEngine.build(
+            weights: [],
+            consumption: [eat(-3, kcal: 600, protein: 30), eat(-2, kcal: 700, protein: 40), eat(-1, kcal: 2000, protein: 160)],
+            targets: targets,
+            goalRaw: nil,
+            workoutDates: [],
+            plannedWorkoutsPerWeek: nil,
+            sleepHours: [],
+            uncountedIntakeDays: uncounted,
+            now: now,
+            calendar: calendar
+        )
+        let nutrition = try XCTUnwrap(checkIn?.nutrition)
+        XCTAssertEqual(nutrition.loggedDays, 1)
+        XCTAssertEqual(nutrition.averageKcal, 2000)
+        XCTAssertEqual(nutrition.uncountedDays, 2)
+    }
+
+    func test_weight_weighInsWhileSettling_areLeftOut() throws {
+        let settling = Set([-2, -1].map { DayKey.compact(day($0), calendar: calendar) })
+        let checkIn = WeeklyCheckInEngine.build(
+            weights: flatThreeWeeks + [weigh(-1, 83.0)],
+            consumption: [],
+            targets: nil,
+            goalRaw: nil,
+            workoutDates: [],
+            plannedWorkoutsPerWeek: nil,
+            sleepHours: [],
+            uncountedWeighInDays: settling,
+            now: now,
+            calendar: calendar
+        )
+        let filtered = try XCTUnwrap(checkIn?.weight)
+        let plain = try XCTUnwrap(build(weights: flatThreeWeeks.filter { $0.date < day(-2) })?.weight)
+        XCTAssertEqual(filtered, plain)
+    }
+
     func test_nutrition_partialToday_isLeftOut() throws {
         let nutrition = try XCTUnwrap(build(
             consumption: [eat(-2, kcal: 2000, protein: 150), eat(-1, kcal: 2000, protein: 150), eat(0, kcal: 400, protein: 20)],

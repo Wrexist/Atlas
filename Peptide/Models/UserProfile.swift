@@ -536,6 +536,10 @@ struct UserProfile: Codable, Sendable {
     /// local `DayKey.compact` strings ("yyyyMMdd") so they match the
     /// engines' day keys in any time zone.
     var streakFreezeDays: Set<String>
+    /// Days the user marked "something's missing" in the diary (local
+    /// `DayKey.compact`). Their intake stays out of the expenditure
+    /// estimate and the weekly numbers (`UncountedDaysEngine`).
+    var incompleteDays: Set<String>
     /// Saved recipes — named combinations of one or more foods.
     /// Lets the user one-tap-log a composite meal ("breakfast
     /// bowl") that would otherwise require several separate
@@ -687,6 +691,7 @@ struct UserProfile: Codable, Sendable {
         labHistory: [LabValue] = [],
         lastKnownTimezoneIdentifier: String? = nil,
         streakFreezeDays: Set<String> = [],
+        incompleteDays: Set<String> = [],
         recipes: [Recipe] = [],
         protocolNotes: [ProtocolNote] = [],
         weeklySummaryEnabled: Bool = false,
@@ -743,6 +748,7 @@ struct UserProfile: Codable, Sendable {
         self.labHistory = labHistory
         self.lastKnownTimezoneIdentifier = lastKnownTimezoneIdentifier
         self.streakFreezeDays = streakFreezeDays
+        self.incompleteDays = incompleteDays
         self.recipes = recipes
         self.protocolNotes = protocolNotes
         self.weeklySummaryEnabled = weeklySummaryEnabled
@@ -808,6 +814,9 @@ struct UserProfile: Codable, Sendable {
         lastKnownTimezoneIdentifier = try container.decodeIfPresent(String.self, forKey: .lastKnownTimezoneIdentifier)
         streakFreezeDays = Set(
             try container.decodeIfPresent([String].self, forKey: .streakFreezeDays) ?? []
+        )
+        incompleteDays = Set(
+            try container.decodeIfPresent([String].self, forKey: .incompleteDays) ?? []
         )
         recipes = try container.decodeIfPresent([Recipe].self, forKey: .recipes) ?? []
         protocolNotes = try container.decodeIfPresent([ProtocolNote].self, forKey: .protocolNotes) ?? []

@@ -265,6 +265,12 @@ final class SessionBuilderEngineTests: XCTestCase {
         }
     }
 
+    func test_build_shortVersion_fitsItsTwentyMinutes() {
+        let routine = build(focus: .chest, companions: [.triceps], minutes: Engine.shortVersionMinutes)
+        XCTAssertFalse(routine.exercises.isEmpty)
+        XCTAssertLessThanOrEqual(ProgramGeneratorEngine.plannedSeconds(for: routine), Engine.shortVersionMinutes * 60)
+    }
+
     func test_build_noExerciseGetsMoreThanFiveSets() {
         for focus in Engine.Target.allCases {
             let routine = build(focus: focus, companions: [], minutes: 75)

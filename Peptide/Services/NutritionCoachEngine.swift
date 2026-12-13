@@ -30,6 +30,9 @@ enum NutritionCoachEngine {
         /// The window's fiber average a day, when low
         /// (`MicronutrientEngine.lowWeeklyFiber`).
         var lowFiberG: Double?
+        /// Window days left out: paused or marked incomplete
+        /// (`UncountedDaysEngine`).
+        var uncountedDays = 0
     }
 
     static let weightWindowDays = 14
@@ -46,7 +49,9 @@ enum NutritionCoachEngine {
         // The `days` complete days before today. Today's log is still
         // partial, so a lunchtime breakfast would read as a full day and
         // pull the averages down (as AdaptiveTDEEEngine also avoids).
-        let window = (0..<max(days, 0)).compactMap { calendar.date(byAdding: .day, value: -($0 + 1), to: today) }
+        let fullWindow = (0..<max(days, 0)).compactMap { calendar.date(byAdding: .day, value: -($0 + 1), to: today) }
+        let uncounted = UncountedDaysEngine.intakeDayKeys(of: profile)
+        let window = fullWindow.filter { !UncountedDaysEngine.contains(uncounted, $0, calendar: calendar) }
         let logged = window
             .map { LifestyleDataLogic.consumption(in: profile, for: $0, calendar: calendar) }
             .filter { $0.caloriesKcal > 0 }
@@ -62,8 +67,10 @@ enum NutritionCoachEngine {
         } ?? 0
 
         let weightCutoff = calendar.date(byAdding: .day, value: -weightWindowDays, to: today) ?? today
+        let settling = UncountedDaysEngine.weighInDayKeys(of: profile, calendar: calendar)
         let weights = profile.weightHistory
             .filter { $0.date >= weightCutoff && $0.date <= now }
+            .filter { !UncountedDaysEngine.contains(settling, $0.date, calendar: calendar) }
             .sorted { $0.date < $1.date }
         let weightTrend: (change: Double, span: Int)? = {
             guard let first = weights.first, let last = weights.last, weights.count >= 2 else { return nil }
@@ -87,7 +94,8 @@ enum NutritionCoachEngine {
             targetsFollowEstimate: targetsFollowEstimate,
             lowFiberG: MicronutrientEngine.lowWeeklyFiber(window.map {
                 LifestyleDataLogic.mealEntries(in: profile, for: $0, calendar: calendar)
-            })
+            }),
+            uncountedDays: fullWindow.count - window.count
         )
     }
 
@@ -101,6 +109,9 @@ enum NutritionCoachEngine {
             lines.append("Daily targets: not set.")
         }
         lines.append("Days with food logged: \(summary.loggedDays) of \(summary.days).")
+        if summary.uncountedDays > 0 {
+            lines.append("Days left out of these numbers (paused or marked incomplete by the user): \(summary.uncountedDays).")
+        }
         if let calories = summary.averageCalories,
            let protein = summary.averageProteinG,
            let carbs = summary.averageCarbsG,

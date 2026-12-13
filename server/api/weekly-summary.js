@@ -45,6 +45,7 @@ const SYSTEM_PROMPT = [
   "• Check-in averages (energyAvg, sleepQualityAvg, recoveryAvg, moodAvg, focusAvg) are 1-5 self-ratings, not hours or percentages. sleepQualityAvg is how well the user rated their sleep, not hours slept.",
   "• compositeDelta is the change in the average 1-5 check-in score versus the previous week. Mention it only when it is at least 0.2 either way, and then in words (up or down), never as a raw number. A smaller value, including 0, may mean there was no earlier week to compare with, so say nothing about it.",
   "• bodyThisWeek, when present, holds up to 4 short lines from Apple Health on how the user's body did this week, each already set against the user's own usual. Mention them in at most two sentences, as information only: never diagnose, never advise, and never call a value good, bad, worrying or healthy. A line marked steady is within ordinary week-to-week variation. A recovery pattern is a pattern in the user's own data, not proof: say \"tended to\" or \"alongside\", never \"caused\".",
+  "• nutrition.uncountedDays, when present, is how many days the user paused or marked as incomplete. They are already left out of the nutrition averages: never call them missed or off-target, and mention them at most once, plainly.",
   "• Write in the language named after the aggregate.",
   "• Never use emoji.",
   "",
@@ -152,6 +153,8 @@ function sanitiseAggregate(agg) {
       proteinAvgG: asInt(n.proteinAvgG) ?? 0,
       proteinTargetG: asInt(n.proteinTargetG) ?? 0,
     };
+    const uncounted = asInt(n.uncountedDays);
+    if (uncounted > 0 && uncounted <= 7) clean.nutrition.uncountedDays = uncounted;
   }
 
   const b = agg.biometrics;

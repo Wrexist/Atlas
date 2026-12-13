@@ -140,11 +140,17 @@ enum AdaptiveTDEEEngine {
     /// Smallest adaptive move worth rewriting the user's saved target for.
     static let minTargetUpdateKcal = 50
 
+    /// `uncountedIntakeDays` and `uncountedWeighInDays` are day keys
+    /// (`DayKey.compact`) left out of the intake average and the weight
+    /// trend (see `UncountedDaysEngine`): a day marked incomplete or
+    /// paused, and the weigh-ins a pause still carries water into.
     static func estimate(
         weights: [WeightEntry],
         intake: [DailyConsumption],
         formulaTDEE: Double?,
         asOf now: Date,
+        uncountedIntakeDays: Set<String> = [],
+        uncountedWeighInDays: Set<String> = [],
         calendar: Calendar = .current
     ) -> Estimate? {
         let today = calendar.startOfDay(for: now)
@@ -156,9 +162,11 @@ enum AdaptiveTDEEEngine {
             .filter {
                 let day = calendar.startOfDay(for: $0.date)
                 return day >= windowStart && day < today && $0.caloriesKcal >= minLoggedDayKcal
+                    && !UncountedDaysEngine.contains(uncountedIntakeDays, day, calendar: calendar)
             }
             .map(\.caloriesKcal)
-        let weighIns = dailyWeighIns(weights, from: windowStart, through: today, calendar: calendar)
+        let counted = weights.filter { !UncountedDaysEngine.contains(uncountedWeighInDays, $0.date, calendar: calendar) }
+        let weighIns = dailyWeighIns(counted, from: windowStart, through: today, calendar: calendar)
 
         guard
             loggedKcal.count >= minIntakeDays,

@@ -66265,6 +66265,286 @@
           }
         }
       }
+    },
+    "%lld days not counted: paused or incomplete": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day not counted: paused or incomplete"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days not counted: paused or incomplete"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dag räknas inte: pausad eller ofullständig"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagar räknas inte: pausade eller ofullständiga"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A day you mark as incomplete stays out of the expenditure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En dag du markerar som ofullständig räknas inte i förbrukningen"
+          }
+        }
+      }
+    },
+    "After two or more days away, Today offers to count them as paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter två dagar eller fler borta erbjuder Idag att räkna dem som paus"
+          }
+        }
+      }
+    },
+    "Ask about incomplete days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om ofullständiga dagar"
+          }
+        }
+      }
+    },
+    "Count as paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna som paus"
+          }
+        }
+      }
+    },
+    "Day options": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Val för dagen"
+          }
+        }
+      }
+    },
+    "Likely tomorrow: rest or an easy walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: vila eller en lugn promenad."
+          }
+        }
+      }
+    },
+    "Mark as complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som komplett"
+          }
+        }
+      }
+    },
+    "Mark as incomplete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som ofullständig"
+          }
+        }
+      }
+    },
+    "No, something's missing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nej, något saknas"
+          }
+        }
+      }
+    },
+    "Not complete, doesn't count toward expenditure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte komplett, räknas inte i förbrukningen"
+          }
+        }
+      }
+    },
+    "Not today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag"
+          }
+        }
+      }
+    },
+    "Offer to pause missed days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbjud paus för missade dagar"
+          }
+        }
+      }
+    },
+    "Rest day today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilodag idag"
+          }
+        }
+      }
+    },
+    "Short version: %lld minutes. Every set counts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort version: %lld minuter. Varje set räknas."
+          }
+        }
+      }
+    },
+    "Welcome back": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka"
+          }
+        }
+      }
+    },
+    "Welcome back. After being sick, your first two sessions start a little lighter. Raise the weight yourself if it feels easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka. Efter sjukdom börjar de två första passen lite lättare. Höj vikten själv om det känns lätt."
+          }
+        }
+      }
+    },
+    "You dived today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du dök idag"
+          }
+        }
+      }
+    },
+    "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du dök idag. Tunga lyft får vänta till i morgon. Dyket räknas som dagens kondition."
+          }
+        }
+      }
+    },
+    "Short, %lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort, %lld min"
+          }
+        }
+      }
+    },
+    "Not today makes it a rest day and quiets today's workout reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag gör dagen till vilodag och tystar dagens träningspåminnelse."
+          }
+        }
+      }
+    },
+    "Short builds the same session in %lld minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort bygger samma pass på %lld minuter."
+          }
+        }
+      }
+    },
+    "Count the last %lld days as paused? Your streaks stay safe.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna de senaste %lld dagarna som paus? Dina sviter är säkra."
+          }
+        }
+      }
+    },
+    "Is today's log complete?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Är dagens loggning komplett?"
+          }
+        }
+      }
+    },
+    "If not, today stays out of your calorie estimate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om inte, räknas dagen inte in i förbrukningen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

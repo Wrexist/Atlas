@@ -289,6 +289,10 @@ enum SessionBuilderEngine {
     /// remaining sets for another day.
     static let maxEffectiveSetsPerSession = 10.0
 
+    /// "Short version" from the plan's Why: a session for a day with
+    /// only a few minutes, where some sets beat none.
+    static let shortVersionMinutes = 20
+
     static func build(_ request: Request, catalog: [Exercise]) -> Plan {
         let pool = Pool(profile: request.equipment, experience: request.experience, catalog: catalog)
         // A focus the kit can't train gets no session at all, rather than a

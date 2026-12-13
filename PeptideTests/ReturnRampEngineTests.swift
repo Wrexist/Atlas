@@ -124,4 +124,51 @@ final class ReturnRampEngineTests: XCTestCase {
         XCTAssertEqual(ProgressionEngine.lightest([nil, .lowRecovery, .returnSecondWeek]), .lowRecovery)
         XCTAssertNil(ProgressionEngine.lightest([nil, nil]))
     }
+
+    // MARK: - After a sick pause
+
+    private func sickPause(days: Int, from start: Int, reason: RoutinePause.Reason = .sick) -> RoutinePause {
+        PauseEngine.start(reason, days: days, now: day(start), previous: nil, calendar: calendar)
+    }
+
+    private func ramp(_ offsets: [Int], pause: RoutinePause?, at today: Int = 0) -> ReturnRampEngine.Ramp? {
+        ReturnRampEngine.ramp(workoutDays: offsets.map(day), pause: pause, now: day(today), calendar: calendar)
+    }
+
+    func test_fiveDaysSick_firstSessionBackAt95Percent() {
+        let result = ramp([-8], pause: sickPause(days: 5, from: -6))
+        XCTAssertEqual(result, ReturnRampEngine.Ramp(step: .secondWeek, daysOff: 5, afterIllness: true))
+    }
+
+    func test_weekSick_firstSessionsBackTakeTheFirstWeekStep() {
+        XCTAssertEqual(ramp([-10], pause: sickPause(days: 8, from: -9))?.step, .firstWeek)
+    }
+
+    func test_sickPause_secondSessionBackStillEased() {
+        XCTAssertEqual(ramp([-8, -1], pause: sickPause(days: 5, from: -6))?.afterIllness, true)
+    }
+
+    func test_sickPause_thirdSessionBackIsNormal() {
+        XCTAssertNil(ramp([-8, -1, 0], pause: sickPause(days: 5, from: -6), at: 1))
+    }
+
+    func test_twoDaysSick_noRamp() {
+        XCTAssertNil(ramp([-5], pause: sickPause(days: 2, from: -3)))
+    }
+
+    func test_travelPause_noIllnessRamp() {
+        XCTAssertNil(ramp([-8], pause: sickPause(days: 5, from: -6, reason: .travel)))
+    }
+
+    func test_sickPauseEndedEarly_countsTheDaysItCovered() {
+        let ended = PauseEngine.end(sickPause(days: 7, from: -3), now: day(-1), calendar: calendar)
+        let result = ramp([-5], pause: ended)
+        XCTAssertEqual(result?.daysOff, 3)
+        XCTAssertEqual(result?.step, .secondWeek)
+    }
+
+    func test_longBreakAndSickPause_breakFirstWeekWins() {
+        let result = ramp([-30], pause: sickPause(days: 5, from: -6))
+        XCTAssertEqual(result, ReturnRampEngine.Ramp(step: .firstWeek, daysOff: 30))
+    }
 }

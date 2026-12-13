@@ -8,13 +8,22 @@ struct DayPlanSheet: View {
     let reason: TrainingWhyEngine.Reason
     /// The newest runs an easy run was sized from, newest first.
     var runs: [RunPlanEngine.Run] = []
-    /// Days off before the return ramp now easing the loads; nil hides
-    /// the welcome line.
-    var welcomeBackDays: Int?
+    /// The return ramp now easing the loads; nil hides the welcome line.
+    var welcomeBack: ReturnRampEngine.Ramp?
+    /// Lets today's workout go as a rest day. Nil hides the button, as
+    /// does a row that asks for no training.
+    var onNotToday: (() -> Void)?
+    /// Opens the session builder at the short version's length. Nil hides
+    /// the button, as does a row with no session to shorten.
+    var onShortVersion: (() -> Void)?
     /// Opens the session builder with the muscle picked. Nil hides the
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var contentHeight: CGFloat = 0
+    @State private var chromeHeight: CGFloat = 0
+    @State private var expanded = false
 
     var body: some View {
         ScrollView {
@@ -34,27 +43,122 @@ struct DayPlanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let welcomeBackDays {
-                    Text("Welcome back after \(welcomeBackDays) days: loads start a little lighter and build back up. Your muscles remember.")
+                if let welcomeBack {
+                    Text(welcomeLine(welcomeBack))
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if case .plan(let plan) = reason {
-                    planFooter(plan)
+                // At accessibility sizes the two choices scroll with the
+                // reason, so the pinned footer is one button and the
+                // reason keeps the sheet.
+                if dynamicTypeSize.isAccessibilitySize {
+                    dayChoices
+                }
+                if case .plan(let plan) = reason, let cited = sources(plan) {
+                    planFooter(plan, sources: cited)
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
             .padding(.bottom, Spacing.lg)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        // Inside the pinned footer's inset, so the bottom inset counts
+        // the footer as well as the home indicator.
+        .onGeometryChange(for: CGFloat.self) {
+            $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
+        } action: { chromeHeight = $0 }
         .pinnedFooter(fadeHeight: Spacing.md) {
-            footerButton
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.top, Spacing.lg)
-                .padding(.bottom, Spacing.md)
+            VStack(spacing: Spacing.sm) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    dayChoices
+                }
+                footerButton
+            }
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.top, Spacing.lg)
+            .padding(.bottom, Spacing.md)
         }
-        .liquidGlassPresentation(detents: [.medium, .large])
+        .liquidGlassPresentation()
+        // Set(_:) rather than a literal: before the first measurement both
+        // entries are .large, and a duplicate in a Set literal traps.
+        .presentationDetents(
+            Set<PresentationDetent>(dynamicTypeSize.isAccessibilitySize ? [.large] : [fittedDetent, .large]),
+            selection: detentSelection
+        )
+    }
+
+    /// A detent the height of the reason and its buttons, so a short one
+    /// (a dive day) doesn't open on a half-empty sheet; one past the
+    /// screen is capped at large by the system.
+    private var fittedDetent: PresentationDetent {
+        contentHeight > 0 ? .height(contentHeight + chromeHeight) : .large
+    }
+
+    /// Opens on the fitted detent once measured; accessibility sizes open
+    /// large, where the reason has room above the buttons.
+    private var detentSelection: Binding<PresentationDetent> {
+        Binding(
+            get: { expanded || dynamicTypeSize.isAccessibilitySize ? .large : fittedDetent },
+            set: { expanded = $0 == .large && fittedDetent != .large }
+        )
+    }
+
+    /// Two quiet ways out of the planned session: let it go today, or do
+    /// a short one. Side by side while both titles fit at full size,
+    /// stacked otherwise, so neither shrinks nor breaks mid-word.
+    @ViewBuilder
+    private var dayChoices: some View {
+        let notToday = TrainingWhyEngine.offersNotToday(reason) ? onNotToday : nil
+        let shortVersion = TrainingWhyEngine.offersShortVersion(reason) ? onShortVersion : nil
+        if notToday != nil || shortVersion != nil {
+            VStack(spacing: Spacing.xs) {
+                ViewThatFits(in: .horizontal) {
+                    EqualWidthRow(spacing: Spacing.sm) {
+                        choiceButtons(notToday: notToday, shortVersion: shortVersion)
+                    }
+                    VStack(spacing: Spacing.sm) {
+                        choiceButtons(notToday: notToday, shortVersion: shortVersion)
+                    }
+                }
+                if notToday != nil {
+                    choiceCaption(Text("Not today makes it a rest day and quiets today's workout reminder."))
+                }
+                if shortVersion != nil {
+                    choiceCaption(Text("Short builds the same session in \(SessionBuilderEngine.shortVersionMinutes) minutes."))
+                }
+            }
+        }
+    }
+
+    private func choiceCaption(_ text: Text) -> some View {
+        text
+            .font(AppFont.footnote)
+            .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func choiceButtons(notToday: (() -> Void)?, shortVersion: (() -> Void)?) -> some View {
+        if let notToday {
+            GlassButton(title: "Not today", icon: "moon.zzz", style: .secondary, fillsRow: true) {
+                dismiss()
+                notToday()
+            }
+        }
+        if let shortVersion {
+            GlassButton(
+                title: "Short, \(SessionBuilderEngine.shortVersionMinutes) min",
+                icon: "timer",
+                style: .secondary,
+                fillsRow: true
+            ) {
+                dismiss()
+                shortVersion()
+            }
+        }
     }
 
     @ViewBuilder
@@ -72,12 +176,12 @@ struct DayPlanSheet: View {
     }
 
     @ViewBuilder
-    private func planFooter(_ plan: DayPlanEngine.Plan) -> some View {
+    private func planFooter(_ plan: DayPlanEngine.Plan, sources cited: String) -> some View {
         if case .easyRun(_, _, let unit) = plan, !runs.isEmpty {
             recentRuns(unit: unit)
         }
         Label {
-            Text(sources(plan))
+            Text(cited)
         } icon: {
             Image(systemName: "book.closed")
                 .foregroundStyle(AppColor.textTertiary)
@@ -120,6 +224,14 @@ struct DayPlanSheet: View {
             String(localized: "\(label) /km", comment: "Today's plan sheet — a past run's pace in minutes and seconds per kilometre, e.g. 5:30 /km.")
         case .imperial:
             String(localized: "\(label) /mi", comment: "Today's plan sheet — a past run's pace in minutes and seconds per mile, e.g. 8:50 /mi.")
+        }
+    }
+
+    private func welcomeLine(_ ramp: ReturnRampEngine.Ramp) -> String {
+        if ramp.afterIllness {
+            String(localized: "Welcome back. After being sick, your first two sessions start a little lighter. Raise the weight yourself if it feels easy.", comment: "Today's plan sheet — under the reason, while the first two sessions after a sick pause are lowered")
+        } else {
+            String(localized: "Welcome back after \(ramp.daysOff) days: loads start a little lighter and build back up. Your muscles remember.", comment: "Today's plan sheet — under the reason, while the return ramp lowers the loads. The value is days off.")
         }
     }
 
@@ -202,10 +314,14 @@ struct DayPlanSheet: View {
             String(localized: "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.", comment: "Today's plan sheet — why easy cardio today")
         case .easyRun:
             String(localized: "Your big muscles are still recovering. An easy run at a pace you can talk at builds your aerobic base without costing recovery.", comment: "Today's plan sheet — why an easy run today")
+        case .afterDive:
+            String(localized: "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.", comment: "Today's plan sheet — why rest or an easy walk after a dive in Health today. Never give a number of hours.")
         }
     }
 
-    private func sources(_ plan: DayPlanEngine.Plan) -> String {
+    /// The studies behind the plan; nil after a dive, which rests on dive
+    /// guidance rather than a study to cite, and isn't the plan's pick.
+    private func sources(_ plan: DayPlanEngine.Plan) -> String? {
         switch plan {
         case .lift:
             String(localized: "Pelland et al. 2024, weekly volume. Refalo et al. 2023, reps before failure.", comment: "Today's plan sheet — the studies behind a muscle pick. Author names and years stay as they are.")
@@ -213,6 +329,43 @@ struct DayPlanSheet: View {
             String(localized: "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.", comment: "Today's plan sheet — the studies behind easy cardio. Author names and years stay as they are.")
         case .easyRun:
             String(localized: "Seiler 2010; Stöggl & Sperlich 2014", comment: "Today's plan sheet — the studies behind easy running. Author names and years stay as they are.")
+        case .afterDive:
+            nil
         }
+    }
+}
+
+/// Buttons side by side at equal width. Its ideal width is what the
+/// widest title needs in every column, so a `ViewThatFits` falls back to
+/// a stack before any title would have to shrink.
+private struct EqualWidthRow: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = proposal.width ?? idealWidth(subviews)
+        let column = columnWidth(width, count: subviews.count)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let column = columnWidth(bounds.width, count: subviews.count)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: column, height: bounds.height)
+            )
+        }
+    }
+
+    private func idealWidth(_ subviews: Subviews) -> CGFloat {
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return widest * CGFloat(subviews.count) + spacing * CGFloat(subviews.count - 1)
+    }
+
+    private func columnWidth(_ width: CGFloat, count: Int) -> CGFloat {
+        max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
     }
 }

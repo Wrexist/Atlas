@@ -67,6 +67,15 @@ final class IgnoredReminderEngineTests: XCTestCase {
 
     // MARK: - Which rings count
 
+    func test_ringsOnPausedDays_areLeftOut() {
+        let paused: Set<String> = [DayKey.compact(date(2, 12), calendar: calendar)]
+        let result = IgnoredReminderEngine.suggestion(
+            for: .weighIn, slot: sevenAM, log: log(days: 1...7), logs: [],
+            pausedDayKeys: paused, now: date(8, 6), calendar: calendar
+        )
+        XCTAssertNil(result, "Six rings left, one short of judging")
+    }
+
     func test_reminderOnlyFiveDaysOld_noSuggestion() {
         XCTAssertNil(suggestion(log(days: 3...7), logs: []))
     }

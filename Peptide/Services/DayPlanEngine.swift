@@ -18,6 +18,10 @@ enum DayPlanEngine {
         /// conversational pace, from `RunPlanEngine`. `unit` is the
         /// user's distance unit, for the title.
         case easyRun(km: Double, paceSecondsPerKm: Int, unit: MeasurementUnit)
+        /// A dive ended today: rest or an easy walk, no heavy lifting
+        /// until tomorrow, and the dive is the day's cardio. Set by
+        /// `NowInputEngine.plan`, never by `plan(states:)`.
+        case afterDive
     }
 
     typealias Target = SessionBuilderEngine.Target

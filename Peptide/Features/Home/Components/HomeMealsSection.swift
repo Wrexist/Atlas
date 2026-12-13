@@ -76,10 +76,19 @@ struct HomeMealsSection: View {
         // The Meals tab's one gap between cards: the shelf, fasting and
         // tools under this section already sit `Spacing.lg` apart.
         VStack(spacing: Spacing.lg) {
-            MealDaySwitcher(offset: $dayOffset)
-                .sectionAppear(index: 0)
-
             let dayEntries = dataStore.mealEntries(for: selectedDay)
+            let isIncomplete = dataStore.isIncompleteDay(selectedDay)
+
+            MealDaySwitcher(
+                offset: $dayOffset,
+                isIncomplete: dayEntries.isEmpty && !isIncomplete ? nil : isIncomplete,
+                onSetIncomplete: { incomplete in
+                    AppAnimation.with(AppAnimation.fadeIn) {
+                        dataStore.setIncompleteDay(incomplete, on: selectedDay)
+                    }
+                }
+            )
+            .sectionAppear(index: 0)
 
             if dataStore.profile.nutritionTargets == nil {
                 targetsPrompt
@@ -113,6 +122,15 @@ struct HomeMealsSection: View {
                 onRemoveWater: removeWater
             )
             .sectionAppear(index: 1)
+
+            if isIncomplete {
+                Label("Not complete, doesn't count toward expenditure", systemImage: "circle.dashed")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("meals-day-incomplete")
+            }
 
             // One row: the page's single call to action, with the rarely
             // used targets editor as a quiet square beside it rather than

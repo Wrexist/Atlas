@@ -9,9 +9,14 @@ import Foundation
 /// for its "Why?". Both pin the card's clock to noon.
 /// `--illness-fixture` does the same after a night of higher resting
 /// heart rate and wrist temperature, and `--illness-rest-fixture` after
-/// two such nights, for the rest or walk row.
+/// two such nights, for the rest or walk row. `--dive-fixture` leaves
+/// only the rest or walk row a dive today gives.
 /// `--welcome-back-fixture` adds the welcome line to any "Why?", as
-/// after 18 days off.
+/// after 18 days off. `--missed-days-fixture` puts the Now card's
+/// welcome-back line on top, as after the three days before today
+/// went unlogged.
+/// `--close-day-fixture` leaves only "Close the day" at 21:00, and its
+/// sheet asks whether everything was logged.
 /// `--day-done-fixture` leaves nothing today, so the done row names
 /// tomorrow's routine.
 /// `--builder-note-fixture` gives the first exercise a builder shows a
@@ -33,9 +38,24 @@ enum DayPlanFixture {
         isScreenshotRun(with: "--illness-rest-fixture")
     }
 
+    static var isDiveRequested: Bool {
+        isScreenshotRun(with: "--dive-fixture")
+    }
+
     /// The welcome line's days off in a `--welcome-back-fixture` run.
     static var welcomeBackDays: Int? {
         isScreenshotRun(with: "--welcome-back-fixture") ? 18 : nil
+    }
+
+    /// Three missed days before `now` in a `--missed-days-fixture` run.
+    static func missedDays(before now: Date) -> [Date]? {
+        guard isScreenshotRun(with: "--missed-days-fixture") else { return nil }
+        let today = Calendar.current.startOfDay(for: now)
+        return (1...3).reversed().compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: today) }
+    }
+
+    static var isCloseDayRequested: Bool {
+        isScreenshotRun(with: "--close-day-fixture")
     }
 
     static var isDayDoneRequested: Bool {
@@ -51,11 +71,13 @@ enum DayPlanFixture {
     static let tomorrow: TrainingWhyEngine.Tomorrow = .routine("Legs")
 
     /// The Now card's minute in a `--day-plan-fixture`, `--why-fixture`
-    /// or either illness fixture run. The training row leaves at 22:00,
+    /// or either illness or the dive fixture run. The training row leaves at 22:00,
     /// so a run in the evening, in any time zone, would otherwise find no
-    /// row to tap.
+    /// row to tap. A `--close-day-fixture` run sits at 21:00, when the
+    /// close row is due.
     static var pinnedMinute: Int? {
-        isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested ? 12 * 60 : nil
+        if isCloseDayRequested { return NowActionEngine.closeDayMinute }
+        return isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested || isDiveRequested ? 12 * 60 : nil
     }
 
     static func applied(to input: NowActionEngine.Input) -> NowActionEngine.Input {
@@ -79,6 +101,13 @@ enum DayPlanFixture {
         return input
     }
 
+    /// Only the day still to close, at 21:00.
+    static var closeDay: NowActionEngine.Input {
+        var input = dayDone
+        input.needsClose = true
+        return input
+    }
+
     /// Only a lighter day's workout, after a short night.
     static var lighterDay: NowActionEngine.Input {
         var input = dayDone
@@ -99,6 +128,14 @@ enum DayPlanFixture {
     static var illnessRestDay: NowActionEngine.Input {
         var input = lighterDay
         input.lighterDay = .illnessRest([.restingHeartRate, .wristTemperature])
+        return input
+    }
+
+    /// Only the rest or walk row, after a dive today.
+    static var diveDay: NowActionEngine.Input {
+        var input = dayDone
+        input.isTrainingDay = true
+        input.dayPlan = .afterDive
         return input
     }
 

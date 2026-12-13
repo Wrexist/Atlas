@@ -182,7 +182,34 @@ final class TrainingWhyEngineTests: XCTestCase {
     }
 
     private func welcome(_ workoutDays: [Date], autoProgression: Bool = true, reason: TrainingWhyEngine.Reason = .lighter(.shortSleep)) -> Int? {
-        TrainingWhyEngine.welcomeBackDays(workoutDays: workoutDays, autoProgression: autoProgression, reason: reason, now: noon, calendar: utc)
+        TrainingWhyEngine.welcomeBack(workoutDays: workoutDays, autoProgression: autoProgression, reason: reason, now: noon, calendar: utc)?.daysOff
+    }
+
+    func test_afterSickPause_welcomeLineIsForIllness() {
+        let pause = PauseEngine.start(.sick, days: 5, now: daysAgo(6), previous: nil, calendar: utc)
+        let ramp = TrainingWhyEngine.welcomeBack(
+            workoutDays: [daysAgo(8)], pause: pause, autoProgression: true, reason: .lighter(.shortSleep), now: noon, calendar: utc
+        )
+        XCTAssertEqual(ramp?.afterIllness, true)
+    }
+
+    func test_liftRoutineOrLighterDay_offersShortVersionAndNotToday() {
+        for reason: TrainingWhyEngine.Reason in [.plan(.lift(.chest, setsLeft: 4)), .routine(name: "Push A", fit: .planned), .lighter(.shortSleep)] {
+            XCTAssertTrue(TrainingWhyEngine.offersShortVersion(reason))
+            XCTAssertTrue(TrainingWhyEngine.offersNotToday(reason))
+        }
+    }
+
+    func test_easyCardio_offersNotTodayButNoShortVersion() {
+        XCTAssertFalse(TrainingWhyEngine.offersShortVersion(.plan(.easyCardio(minutes: 30))))
+        XCTAssertTrue(TrainingWhyEngine.offersNotToday(.plan(.easyCardio(minutes: 30))))
+    }
+
+    func test_restOrWalkDay_offersNeither() {
+        for reason: TrainingWhyEngine.Reason in [.plan(.afterDive), .lighter(.illnessRest([.restingHeartRate]))] {
+            XCTAssertFalse(TrainingWhyEngine.offersShortVersion(reason))
+            XCTAssertFalse(TrainingWhyEngine.offersNotToday(reason))
+        }
     }
 
     func test_rampActive_whyShowsWelcomeBack() {

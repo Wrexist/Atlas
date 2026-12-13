@@ -106,6 +106,8 @@ final class AppState {
     var pendingSessionBuilder = false
     /// The muscle Today's plan picked, preselected in that builder.
     var pendingSessionBuilderFocus: SessionBuilderEngine.Target?
+    /// The length Today's "Short version" asked that builder for.
+    var pendingSessionBuilderMinutes: Int?
     /// A glass the home-screen "Log water" shortcut logged; Today shows
     /// its confirmation with Undo and clears it.
     var pendingWaterToast: WaterGlassLog?

@@ -13,6 +13,7 @@ struct DailyRemindersSection: View {
     @AppStorage(NowWidgetDoneEngine.settingKey) private var widgetDoneButton = true
     @AppStorage(NotificationUrgency.quietSettingKey) private var quietCanWait = true
     @AppStorage(NowInputEngine.routinesSettingKey) private var routinesInNow = true
+    @AppStorage(WelcomeBackEngine.enabledKey) private var welcomeBack = true
 
     var body: some View {
         GlassCard {
@@ -42,6 +43,12 @@ struct DailyRemindersSection: View {
                 Divider().overlay(AppColor.glassBorder)
 
                 PauseRemindersRow()
+                SettingsToggleRow(
+                    icon: "arrow.uturn.backward.circle",
+                    title: "Offer to pause missed days",
+                    subtitle: "After two or more days away, Today offers to count them as paused",
+                    isOn: $welcomeBack
+                )
                 DailyCapRow(cap: dailyCap)
 
                 SettingsToggleRow(

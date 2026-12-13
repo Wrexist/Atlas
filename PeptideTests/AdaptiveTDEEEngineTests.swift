@@ -116,6 +116,42 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
         XCTAssertEqual(result?.kcal, 2_500)
     }
 
+    // MARK: - Uncounted days
+
+    private func keys(_ offsets: some Sequence<Int>) -> Set<String> {
+        Set(offsets.map { DayKey.compact(day($0), calendar: calendar) })
+    }
+
+    func test_incompleteDays_leaveIntakeAverage() {
+        let full = intake(-28 ... -6, kcal: 2_500) + intake(-2 ... -1, kcal: 2_500)
+        let partial = intake(-5 ... -3, kcal: 1_200)
+        let result = AdaptiveTDEEEngine.estimate(
+            weights: weights(fullWindowWeighIns) { _ in 80 },
+            intake: full + partial,
+            formulaTDEE: nil,
+            asOf: now,
+            uncountedIntakeDays: keys(-5 ... -3),
+            calendar: calendar
+        )
+        XCTAssertEqual(result?.intakeDays, 25)
+        XCTAssertEqual(result?.kcal, 2_500)
+    }
+
+    func test_weighInsAfterPause_leaveTrend() {
+        let steady = weights(-28 ... -3) { _ in 80 }
+        let watery = weights(-2 ... 0) { _ in 82 }
+        let result = AdaptiveTDEEEngine.estimate(
+            weights: steady + watery,
+            intake: intake(fullWindowIntake, kcal: 2_500),
+            formulaTDEE: nil,
+            asOf: now,
+            uncountedWeighInDays: keys(-2 ... 0),
+            calendar: calendar
+        )
+        XCTAssertEqual(result?.weightChangeKgPerWeek ?? .nan, 0, accuracy: 0.001)
+        XCTAssertEqual(result?.kcal, 2_500)
+    }
+
     // MARK: - Energy balance
 
     func test_steadyWeight_expenditureEqualsIntake() {
