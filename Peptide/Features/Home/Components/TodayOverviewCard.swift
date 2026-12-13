@@ -109,13 +109,21 @@ struct TodayOverviewCard: View {
             value: minimum.metThisWeek > 0 ? "\(minimum.shownThisWeek)/\(minimum.weeklyGoal)" : "—",
             icon: "checkmark.circle",
             tint: AppColor.accentPrimary,
-            footnote: minimumFootnote,
+            footnote: minimumTileFootnote,
             progress: minimum.weekProgress,
             layout: snapshot.calorieTarget == nil ? .stacked : .wide,
             accessibilityLabel: minimum.metThisWeek > 0
                 ? String(localized: "Minimum day, \(minimum.shownThisWeek) of \(minimum.weeklyGoal) days this week. \(minimumFootnote)")
                 : String(localized: "Minimum day. \(minimumFootnote)")
         )
+    }
+
+    /// "Done today" beside "1/5" reads as a fifth of today done, so on
+    /// that state the footnote names what the fraction counts.
+    private var minimumTileFootnote: String {
+        let minimum = snapshot.minimum
+        guard isToday, minimum.status == .doneToday else { return minimumFootnote }
+        return String(localized: "Done today · \(minimum.shownThisWeek) of \(minimum.weeklyGoal) this week")
     }
 
     private var minimumFootnote: String {
