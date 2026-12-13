@@ -49,7 +49,7 @@ struct ProgressionHint: View {
         if suggestion.adjustment != nil { return "arrow.down.circle.fill" }
         switch suggestion.reason {
         case .addWeight: return "arrow.up.circle.fill"
-        case .addRep, .reachRange: return "plus.circle.fill"
+        case .addRep, .addTwoReps, .reachRange: return "plus.circle.fill"
         case .repeatLoad: return "equal.circle.fill"
         }
     }
@@ -65,6 +65,7 @@ struct ProgressionHint: View {
         switch suggestion.reason {
         case .addWeight: return String(localized: "Every set hit its reps last time, so add weight.")
         case .addRep: return String(localized: "Same weight, one more rep than last time.")
+        case .addTwoReps: return String(localized: "Last time felt easy: same weight, two more reps.")
         case .reachRange: return String(localized: "Same weight, aim for the bottom of the rep range.")
         case .repeatLoad: return String(localized: "Repeat last time's weight until every set hits its reps.")
         }

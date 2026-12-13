@@ -93,6 +93,40 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertEqual(suggestion, .init(weightKg: 22.5, reps: 8, reason: .addWeight))
     }
 
+    // MARK: - Easy isolation sets
+
+    private func easyIsolation(_ pairs: [(Double, Int)], rir: Int = 3) -> ProgressionEngine.Suggestion? {
+        ProgressionEngine.suggestion(
+            previous: sets(pairs, rpe: ProgressionEngine.rpe(repsInReserve: rir)),
+            repRange: 8...12, incrementKg: 2.5,
+            grindRPE: ProgressionEngine.grindRPE(for: .isolation),
+            allowsRepJump: ProgressionEngine.allowsRepJump(for: .isolation, adjustment: nil)
+        )
+    }
+
+    func test_threePlusLeft_isolationShortOfCeiling_addsTwoReps() {
+        XCTAssertEqual(easyIsolation([(20, 9), (20, 9)]), .init(weightKg: 20, reps: 11, reason: .addTwoReps))
+    }
+
+    func test_threePlusLeft_isolationOneShortOfCeiling_stopsAtCeiling() {
+        XCTAssertEqual(easyIsolation([(20, 11), (20, 11)]), .init(weightKg: 20, reps: 12, reason: .addRep))
+    }
+
+    func test_twoLeft_isolation_addsOneRep() {
+        XCTAssertEqual(easyIsolation([(20, 9), (20, 9)], rir: 2), .init(weightKg: 20, reps: 10, reason: .addRep))
+    }
+
+    func test_threePlusLeft_isolationBelowFloor_buildsToFloor() {
+        XCTAssertEqual(easyIsolation([(20, 5), (20, 5)]), .init(weightKg: 20, reps: 8, reason: .reachRange))
+    }
+
+    func test_repJump_onlyIsolation_andNeverOnALighterDay() {
+        XCTAssertTrue(ProgressionEngine.allowsRepJump(for: .isolation, adjustment: nil))
+        XCTAssertFalse(ProgressionEngine.allowsRepJump(for: .compound, adjustment: nil))
+        XCTAssertFalse(ProgressionEngine.allowsRepJump(for: .isolation, adjustment: .deload))
+        XCTAssertFalse(ProgressionEngine.allowsRepJump(for: .isolation, adjustment: .lowRecovery))
+    }
+
     func test_doubleStep_neverOnADeloadOrLowRecoveryDay() {
         XCTAssertFalse(ProgressionEngine.allowsDoubleStep(for: .compound, adjustment: .deload))
         XCTAssertFalse(ProgressionEngine.allowsDoubleStep(for: .compound, adjustment: .lowRecovery))

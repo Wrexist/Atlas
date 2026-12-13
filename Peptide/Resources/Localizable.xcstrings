@@ -66765,6 +66765,16 @@
           }
         }
       }
+    },
+    "Last time felt easy: same weight, two more reps.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra gången kändes lätt: samma vikt, två reps mer."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
