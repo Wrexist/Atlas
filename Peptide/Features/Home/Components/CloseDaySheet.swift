@@ -119,6 +119,7 @@ struct CloseDaySheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickDefaults)
+        .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
         .liquidGlassPresentation(detents: [.medium, .large])
     }
@@ -325,6 +326,16 @@ struct CloseDaySheet: View {
             boxID = boxes.first?.id
             bedtime = defaultBedtime
         }
+    }
+
+    /// A pause started from this sheet's own row makes tomorrow rest, as
+    /// a paused day is.
+    private func restIfTomorrowPaused() {
+        let calendar = Calendar.current
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: closedOn)),
+              TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+        else { return }
+        isRestDay = true
     }
 
     private func save() {
