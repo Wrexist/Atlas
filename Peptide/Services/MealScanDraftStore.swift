@@ -25,6 +25,10 @@ struct MealScanDraft: Codable, Equatable {
 extension MealScanDraft {
     /// Only used by an explicit screenshot-mode launch; never sends a photo.
     static func reviewFixture() -> Self {
+        if PackageScanFixture.isRequested {
+            return Self(items: PackageScanFixture.scannedItems(), photo: nil, date: Date(), category: .breakfast,
+                        suggestedName: "Yogurt bowl", name: "Yogurt bowl", combine: false)
+        }
         let item = EditableFoodItem(from: .init(name: "Oats with berries", quantityLabel: "1 bowl",
             grams: 200, calories: 280, proteinG: 12, carbsG: 42, fatG: 7, confidence: 0.8))
         return Self(items: [item], photo: nil, date: Date(), category: .breakfast,
