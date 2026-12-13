@@ -286,11 +286,15 @@ struct CloseDaySheet: View {
     private func pickDefaults() {
         let marked = dataStore.isIncompleteDay(closedOn)
         loggedEverything = marked ? false : nil
-        asksIfComplete = asksAboutIncomplete && (marked || UncountedDaysEngine.asksIfComplete(
+        var asks = marked || UncountedDaysEngine.asksIfComplete(
             caloriesKcal: dataStore.consumption(for: closedOn).caloriesKcal,
             targetKcal: dataStore.profile.nutritionTargets?.calories,
             fasting: FastingStore.shared.active != nil
-        ))
+        )
+        #if DEBUG
+        if DayPlanFixture.isCloseDayRequested { asks = true }
+        #endif
+        asksIfComplete = asksAboutIncomplete && asks
         let ids = Set(routines.map(\.id))
         if let initial {
             isRestDay = initial.isRestDay

@@ -642,6 +642,72 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The everyday package, in light, dark and the largest text size: a
+    /// dive day's rest or walk row and its Why, the plan's Why with "Not
+    /// today" and the short version, the Now card's welcome-back line, and
+    /// Close the day asking whether everything was logged.
+    /// `--dive-fixture` leaves only the dive's row, `--missed-days-fixture`
+    /// three missed days, and `--close-day-fixture` only the close row at
+    /// 21:00 with the question asked.
+    func test_captureEverydayPackage() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--dive-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let dive = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rest or take an easy walk'")).firstMatch
+            XCTAssertTrue(dive.waitForExistence(timeout: 10), "No rest or walk row on the dive day's Now card")
+            reveal(dive)
+            capture(named: "everyday-dive-row-\(run.name)")
+            dive.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The dive row's tap didn't open the Why sheet")
+            let diveLine = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'You dived today.'")).firstMatch
+            reveal(diveLine)
+            capture(named: "everyday-dive-why-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--day-plan-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let plan = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Train '")).firstMatch
+            XCTAssertTrue(plan.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
+            reveal(plan)
+            plan.tap()
+            let notToday = app.buttons["Not today"].firstMatch
+            XCTAssertTrue(notToday.waitForExistence(timeout: 5), "No Not today in the plan's Why sheet")
+            reveal(notToday)
+            reveal(app.buttons["Short version, 20 min"].firstMatch)
+            capture(named: "everyday-plan-why-choices-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--day-done-fixture", "--missed-days-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let welcome = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Count the last 3 days as paused?'")).firstMatch
+            XCTAssertTrue(welcome.waitForExistence(timeout: 10), "No welcome-back line on the Now card")
+            reveal(welcome)
+            capture(named: "everyday-welcome-back-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Close the day'")).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let loggedAll = app.buttons["close-day-logged-all"].firstMatch
+            XCTAssertTrue(loggedAll.waitForExistence(timeout: 5), "Close the day didn't ask whether everything was logged")
+            reveal(loggedAll)
+            capture(named: "everyday-close-day-question-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// A fresh install's first screen. The saved-page key is pinned to 0
     /// so a page left over from another run cannot resume onboarding
     /// mid-flow.

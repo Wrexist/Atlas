@@ -2350,6 +2350,9 @@ final class DataStore {
     /// window instead of being copied. A met minimum day (steps alone can
     /// meet one) counts as covered, as backfilling never pauses it.
     func welcomeBackDays(now: Date = Date()) -> [Date] {
+        #if DEBUG
+        if let fixture = DayPlanFixture.missedDays(before: now) { return fixture }
+        #endif
         guard activePause == nil else { return [] }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)

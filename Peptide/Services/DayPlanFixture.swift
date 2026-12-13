@@ -12,7 +12,11 @@ import Foundation
 /// two such nights, for the rest or walk row. `--dive-fixture` leaves
 /// only the rest or walk row a dive today gives.
 /// `--welcome-back-fixture` adds the welcome line to any "Why?", as
-/// after 18 days off.
+/// after 18 days off. `--missed-days-fixture` puts the Now card's
+/// welcome-back line on top, as after the three days before today
+/// went unlogged.
+/// `--close-day-fixture` leaves only "Close the day" at 21:00, and its
+/// sheet asks whether everything was logged.
 /// `--day-done-fixture` leaves nothing today, so the done row names
 /// tomorrow's routine.
 /// `--builder-note-fixture` gives the first exercise a builder shows a
@@ -43,6 +47,17 @@ enum DayPlanFixture {
         isScreenshotRun(with: "--welcome-back-fixture") ? 18 : nil
     }
 
+    /// Three missed days before `now` in a `--missed-days-fixture` run.
+    static func missedDays(before now: Date) -> [Date]? {
+        guard isScreenshotRun(with: "--missed-days-fixture") else { return nil }
+        let today = Calendar.current.startOfDay(for: now)
+        return (1...3).reversed().compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: today) }
+    }
+
+    static var isCloseDayRequested: Bool {
+        isScreenshotRun(with: "--close-day-fixture")
+    }
+
     static var isDayDoneRequested: Bool {
         isScreenshotRun(with: "--day-done-fixture")
     }
@@ -58,9 +73,11 @@ enum DayPlanFixture {
     /// The Now card's minute in a `--day-plan-fixture`, `--why-fixture`
     /// or either illness or the dive fixture run. The training row leaves at 22:00,
     /// so a run in the evening, in any time zone, would otherwise find no
-    /// row to tap.
+    /// row to tap. A `--close-day-fixture` run sits at 21:00, when the
+    /// close row is due.
     static var pinnedMinute: Int? {
-        isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested || isDiveRequested ? 12 * 60 : nil
+        if isCloseDayRequested { return NowActionEngine.closeDayMinute }
+        return isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested || isDiveRequested ? 12 * 60 : nil
     }
 
     static func applied(to input: NowActionEngine.Input) -> NowActionEngine.Input {
@@ -81,6 +98,13 @@ enum DayPlanFixture {
         input.weighedIn = true
         input.countedMeals = []
         input.waterDone = true
+        return input
+    }
+
+    /// Only the day still to close, at 21:00.
+    static var closeDay: NowActionEngine.Input {
+        var input = dayDone
+        input.needsClose = true
         return input
     }
 
