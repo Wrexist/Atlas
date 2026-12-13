@@ -136,8 +136,9 @@ final class HealthKitService {
     }
 
     /// Posts `.healthSamplesDidChange` whenever those types change.
-    /// Idempotent. Foreground only: the app has no background-delivery
-    /// entitlement, and activation re-reads everything anyway.
+    /// Idempotent. Foreground-scoped: these observers don't enable
+    /// background delivery, since activation re-reads everything anyway.
+    /// Background wakes are `observeActivityInBackground`'s job.
     func startObservingSampleChanges() {
         guard isAvailable, observerQueries.isEmpty else { return }
         observingSince = Date()
