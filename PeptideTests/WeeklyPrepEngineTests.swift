@@ -772,4 +772,13 @@ final class WeeklyPrepStoreTests: XCTestCase {
         let soonest = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 26), frozenAt: nil, count: 2)
         XCTAssertNil(WeeklyPrepEngine.boxToEat(from: [soonest], plan: close(box: nil)))
     }
+
+    func test_deliveredReminderStale_onEatByDay_staysAndGoesTheDayAfter() throws {
+        let delivered = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 3, hour: 18)))
+        let eatByNoon = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 4, hour: 12)))
+        let dayAfter = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 5, hour: 9)))
+
+        XCTAssertFalse(WeeklyPrepEngine.isDeliveredReminderStale(deliveredAt: delivered, now: eatByNoon, calendar: calendar))
+        XCTAssertTrue(WeeklyPrepEngine.isDeliveredReminderStale(deliveredAt: delivered, now: dayAfter, calendar: calendar))
+    }
 }

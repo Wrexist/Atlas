@@ -322,4 +322,28 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertEqual(frozen, calendar.date(byAdding: .day, value: 90, to: date(hour: 0)))
         XCTAssertEqual(back, useBy)
     }
+
+    // MARK: - Delivered reminder
+
+    func test_deliveredReminderStale_useByDayPassed_isStale() {
+        XCTAssertTrue(FridgeEngine.isDeliveredReminderStale(
+            useBy: date(day: 29, hour: 0), itemIDs: nil, deliveredAt: date(day: 28, hour: 18),
+            items: [], now: date(day: 30, hour: 12), calendar: calendar
+        ))
+    }
+
+    func test_deliveredReminderStale_onUseByDayWithItemKept_staysDelivered() {
+        let kept = FridgeItem(productID: UUID(), place: .fridge, expiresOn: date(day: 29, hour: 0), addedAt: date())
+        XCTAssertFalse(FridgeEngine.isDeliveredReminderStale(
+            useBy: date(day: 29, hour: 0), itemIDs: [kept.id.uuidString], deliveredAt: date(day: 28, hour: 18),
+            items: [kept], now: date(day: 29, hour: 12), calendar: calendar
+        ))
+    }
+
+    func test_deliveredReminderStale_everyNamedItemUsedUp_isStale() {
+        XCTAssertTrue(FridgeEngine.isDeliveredReminderStale(
+            useBy: date(day: 29, hour: 0), itemIDs: [UUID().uuidString], deliveredAt: date(day: 28, hour: 18),
+            items: [], now: date(day: 29, hour: 12), calendar: calendar
+        ))
+    }
 }

@@ -496,6 +496,13 @@ enum WeeklyPrepEngine {
 
     static let reminderHour = 18
 
+    /// Whether a delivered "eat by tomorrow" has had its day: it rings the
+    /// evening before the eat-by day, so it is stale once that day ends.
+    static func isDeliveredReminderStale(deliveredAt: Date, now: Date, calendar: Calendar) -> Bool {
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) else { return false }
+        return deliveredAt < yesterday
+    }
+
     /// The evening before the soonest fridge eat-by still ahead, with the
     /// batches due that day. Frozen boxes don't need one.
     static func nextReminder(

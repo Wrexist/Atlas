@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// "Eat by tomorrow" for meal-prep boxes: the evening before the soonest
 /// fridge box's eat-by day. One pending request, replaced whenever the
@@ -18,6 +18,7 @@ enum PrepBoxReminderScheduler {
     static func reconcile(boxes: [PrepBoxBatch], recipes: [String: LibraryRecipe]) async {
         cancel()
         let calendar = Calendar.current
+        await withdrawStaleDelivery(calendar: calendar)
         guard await isAuthorised,
               let reminder = WeeklyPrepEngine.nextReminder(for: boxes, recipes: recipes, now: Date(), calendar: calendar),
               // Quiet through a pause; the next re-plan after it plans again.
@@ -52,6 +53,14 @@ enum PrepBoxReminderScheduler {
     static func cancel() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
         NotificationService.shared.trackExternalReminder(identifier, isPending: false)
+    }
+
+    private static func withdrawStaleDelivery(calendar: Calendar) async {
+        let center = UNUserNotificationCenter.current()
+        guard let delivered = await center.deliveredNotifications().first(where: { $0.request.identifier == identifier }),
+              WeeklyPrepEngine.isDeliveredReminderStale(deliveredAt: delivered.date, now: Date(), calendar: calendar)
+        else { return }
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 
     private static var isAuthorised: Bool {
