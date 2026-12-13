@@ -176,7 +176,7 @@ private struct VitalRow: View {
                 Spacer(minLength: Spacing.sm)
                 Text(VitalFormat.value(vital, unit: unit))
                     .font(AppFont.scaled(16, weight: .semibold))
-                    .foregroundStyle(vital.status.isOutOfRange ? AppColor.warning : AppColor.textPrimary)
+                    .foregroundStyle(isOutlier ? AppColor.warningInk : AppColor.textPrimary)
                     .monospacedDigit()
             }
             VitalRangeBar(vital: vital, settled: settled || reduceMotion)

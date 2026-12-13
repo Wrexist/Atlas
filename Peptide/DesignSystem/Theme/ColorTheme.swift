@@ -160,6 +160,10 @@ enum AppColor {
     /// light mode and a step lighter in dark.
     static let destructiveInk = Color(light: 0xB71C1C, dark: 0xFF6B6B)
     static let warning = Color(light: 0x9A6B00, dark: 0xFFB800)
+    /// Value ink on a `warning` wash (the out-of-range nightly vital).
+    /// The wash pulls the cream backdrop toward amber, so `warning` itself
+    /// drops under 4.5:1 as body text in light mode; dark already clears it.
+    static let warningInk = Color(light: 0x7A5400, dark: 0xFFB800)
     /// An ink, never a fill: it is `accentPrimary`, so `onAccent` on it
     /// drops below 3:1 in the dark scheme. Fill with `accentFill`.
     static var success: Color { ThemeManager.shared.theme.primary }
