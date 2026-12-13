@@ -85,8 +85,9 @@ enum ProgressionEngine {
         return mechanic == .compound ? 6...10 : 8...12
     }
 
-    /// The smallest jump the equipment usually allows, in kilograms. Zero
-    /// for bodyweight (progress by reps); nil where load isn't comparable
+    /// The smallest jump the equipment usually allows, in kilograms. For
+    /// bodyweight it's the added-load step of a weighted pull-up or dip;
+    /// nil where load isn't comparable
     /// session to session (bands, balls, rollers, loose plates, unknown
     /// kit). A plate-loaded bar moves by one of the user's lightest
     /// plates a side when `plates` (in `unit`) is given; dumbbells and
@@ -103,7 +104,9 @@ enum ProgressionEngine {
         case .dumbbell, .kettlebell, .machine, .cable:
             return equipment.loadStepKind.map { unit.kilograms(fromDisplayed: loadStep ?? $0.standardStep(for: unit)) }
         case .bodyweight:
-            return 0
+            // A belt or vest loads by the smallest common plate. Unloaded
+            // work still progresses by reps (`suggestion`).
+            return unit == .metric ? 2.5 : unit.kilograms(fromDisplayed: 5)
         case .band, .plate, .medicineBall, .swissBall, .foamRoller, .other:
             return nil
         }

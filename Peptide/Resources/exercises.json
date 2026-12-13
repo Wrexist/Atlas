@@ -169,6 +169,29 @@
     "id": "Advanced_Kettlebell_Windmill"
   },
   {
+    "name": "Advanced Tuck Front Lever",
+    "force": "static",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "abdominals",
+      "middle back",
+      "biceps"
+    ],
+    "instructions": [
+      "Hang from a bar and lift into a tuck front lever.",
+      "Open your hips so your back is flat and level and your knees are below your hips, about a right angle at the hip.",
+      "Hold for the set time with your arms locked."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Advanced_Tuck_Front_Lever"
+  },
+  {
     "name": "Air Bike",
     "force": "pull",
     "level": "beginner",
@@ -598,6 +621,50 @@
     "id": "Anti-Gravity_Press"
   },
   {
+    "name": "Archer Inverted Row",
+    "force": "pull",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lats"
+    ],
+    "instructions": [
+      "Lie under a bar at hip height and take a wide grip, body straight and heels on the floor.",
+      "Pull your chest toward one hand while the other arm stays almost straight and slides along the bar.",
+      "Lower yourself under control, then switch sides. Count each side as one rep."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Archer_Inverted_Row"
+  },
+  {
+    "name": "Archer Push-Up",
+    "force": "push",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "chest"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "instructions": [
+      "Get into a push-up position with your hands about twice shoulder width apart, fingers turned out.",
+      "Lower your chest toward one hand while the other arm stays straight and slides out to the side.",
+      "Press back up, then switch sides. Count each side as one rep."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Archer_Push-Up"
+  },
+  {
     "name": "Arm Circles",
     "force": "push",
     "level": "beginner",
@@ -670,6 +737,28 @@
       "Around_The_Worlds/1.jpg"
     ],
     "id": "Around_The_Worlds"
+  },
+  {
+    "name": "Assisted Pistol Squat",
+    "force": "push",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "instructions": [
+      "Stand on one leg next to a post or doorframe and hold it lightly with one hand. Hold the other leg out in front of you.",
+      "Sit down as deep as you can on the standing leg, using the hand only as much as you need.",
+      "Stand back up through the whole foot. Finish the set, then switch legs."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Assisted_Pistol_Squat"
   },
   {
     "name": "Atlas Stone Trainer",
@@ -3933,6 +4022,50 @@
     "id": "Chair_Upper_Body_Stretch"
   },
   {
+    "name": "Explosive Chest-to-Bar Pull-Up",
+    "force": "pull",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "middle back"
+    ],
+    "instructions": [
+      "Hang from the bar with straight arms, hands shoulder width apart and your body tight.",
+      "Pull as fast as you can, driving your elbows down and back until your lower chest touches the bar.",
+      "Lower yourself under control to a full hang and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Chest-To-Bar_Pull-Up"
+  },
+  {
+    "name": "Chest-to-Wall Handstand",
+    "force": "static",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "abdominals"
+    ],
+    "instructions": [
+      "Warm up your wrists. Put your hands on the floor a short step from a wall and walk your feet up the wall.",
+      "Walk your hands in until your chest faces the wall and your body is nearly vertical: arms locked, shoulders pushed up, ribs pulled in.",
+      "Hold for the set time, then walk your hands out and step down."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Chest-To-Wall_Handstand"
+  },
+  {
     "name": "Chest And Front Of Shoulder Stretch",
     "force": "static",
     "level": "beginner",
@@ -5406,6 +5539,28 @@
     "id": "Depth_Jump_Leap"
   },
   {
+    "name": "Diamond Push-Up",
+    "force": "push",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "instructions": [
+      "Get into a push-up position with your hands together under your chest, thumbs and index fingers forming a diamond.",
+      "Keep your body straight and lower your chest to your hands, elbows close to your body.",
+      "Press back up to straight arms and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Diamond_Push-Up"
+  },
+  {
     "name": "Dip Machine",
     "force": "push",
     "level": "beginner",
@@ -5431,6 +5586,28 @@
       "Dip_Machine/1.jpg"
     ],
     "id": "Dip_Machine"
+  },
+  {
+    "name": "Dip Support Hold",
+    "force": "static",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "instructions": [
+      "Grip the dip bars and jump or press up until your arms are straight.",
+      "Push your shoulders down away from your ears, keep your elbows locked and your body still.",
+      "Hold for the set time, then step down."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Dip_Support_Hold"
   },
   {
     "name": "Dips - Chest Version",
@@ -6997,6 +7174,28 @@
     "id": "Fast_Skipping"
   },
   {
+    "name": "Feet-Elevated Inverted Row",
+    "force": "pull",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lats"
+    ],
+    "instructions": [
+      "Set a bar at about hip height and put your heels on a bench or box so your body is level under the bar.",
+      "Keep your body straight and pull your chest to the bar, elbows at about 45 degrees from your body.",
+      "Lower yourself under control until your arms are straight and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Feet-Elevated_Inverted_Row"
+  },
+  {
     "name": "Finger Curls",
     "force": "pull",
     "level": "beginner",
@@ -7327,6 +7526,28 @@
     "id": "Freehand_Jump_Squat"
   },
   {
+    "name": "Freestanding Handstand",
+    "force": "static",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "abdominals"
+    ],
+    "instructions": [
+      "Warm up your wrists and practise bailing out by turning to the side first.",
+      "Kick up to a handstand with locked arms and a straight body, and balance with your fingers and the heels of your hands.",
+      "Hold as long as you can stay straight and log your longest hold. Come down before your form breaks."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Freestanding_Handstand"
+  },
+  {
     "name": "Frog Hops",
     "force": "push",
     "level": "intermediate",
@@ -7585,6 +7806,29 @@
       "Front_Leg_Raises/1.jpg"
     ],
     "id": "Front_Leg_Raises"
+  },
+  {
+    "name": "Front Lever",
+    "force": "static",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "abdominals",
+      "middle back",
+      "biceps"
+    ],
+    "instructions": [
+      "Hang from a bar with straight arms.",
+      "Lift your whole body until it is level, legs together and straight, pressing the bar toward your hips.",
+      "Hold for the set time in a straight line from shoulders to toes."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Front_Lever"
   },
   {
     "name": "Front Plate Raise",
@@ -8493,6 +8737,25 @@
     "id": "Hip_Lift_with_Band"
   },
   {
+    "name": "Hollow Body Hold",
+    "force": "static",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [],
+    "instructions": [
+      "Lie on your back and press your lower back into the floor.",
+      "Lift your straight legs, head and shoulder blades off the floor and reach your arms overhead, body like a shallow banana.",
+      "Hold for the set time without letting your lower back lift."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Hollow_Body_Hold"
+  },
+  {
     "name": "Hug A Ball",
     "force": "static",
     "level": "beginner",
@@ -8980,6 +9243,28 @@
       "Incline_Inner_Biceps_Curl/1.jpg"
     ],
     "id": "Incline_Inner_Biceps_Curl"
+  },
+  {
+    "name": "Incline Inverted Row",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "lats"
+    ],
+    "instructions": [
+      "Set a bar at about chest height. Hold it shoulder width apart and walk your feet forward until your body leans back at about 45 degrees with straight arms.",
+      "Keep your body straight from head to heels and pull your chest to the bar, squeezing your shoulder blades together.",
+      "Lower yourself under control until your arms are straight and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Incline_Inverted_Row"
   },
   {
     "name": "Incline Push-Up",
@@ -10379,6 +10664,28 @@
       "Kneeling_Squat/1.jpg"
     ],
     "id": "Kneeling_Squat"
+  },
+  {
+    "name": "L-Sit",
+    "force": "static",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quadriceps"
+    ],
+    "instructions": [
+      "Press up to straight arms on parallettes, dip bars or the floor.",
+      "Lift both legs straight out in front at hip height, toes pointed and knees locked. Push your shoulders down.",
+      "Hold for the set time."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "L-Sit"
   },
   {
     "name": "Landmine 180's",
@@ -12342,6 +12649,94 @@
     "id": "Neck_Press"
   },
   {
+    "name": "Negative Dip",
+    "force": "push",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "shoulders"
+    ],
+    "instructions": [
+      "Start at the top of the dip bars with straight arms and your shoulders pushed down.",
+      "Lower yourself slowly, taking about five seconds, until your shoulders are just below your elbows.",
+      "Step or jump back to the top and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Negative_Dip"
+  },
+  {
+    "name": "Negative Pull-Up",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "middle back"
+    ],
+    "instructions": [
+      "Step or jump up so your chin is over the bar, hands just outside shoulder width, palms facing away.",
+      "Lower yourself slowly, taking about five seconds, until your arms are straight. Keep your shoulders pulled down and your body tight.",
+      "Put your feet down, step back up and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Negative_Pull-Up"
+  },
+  {
+    "name": "Nordic Hamstring Curl",
+    "force": "pull",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "calves"
+    ],
+    "instructions": [
+      "Kneel on a pad with your heels anchored and your body straight from knees to head.",
+      "Lower yourself slowly toward the floor, resisting with your hamstrings.",
+      "Before your chest touches, pull yourself back up to kneeling with your hamstrings and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Nordic_Curl"
+  },
+  {
+    "name": "Nordic Hamstring Curl Negative",
+    "force": "pull",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "calves"
+    ],
+    "instructions": [
+      "Kneel on a pad with your heels anchored under a bench, bar or partner. Keep your body straight from knees to head.",
+      "Lean forward as slowly as you can, taking four to five seconds, resisting with your hamstrings.",
+      "Catch yourself with your hands, push back up to kneeling and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Nordic_Curl_Negative"
+  },
+  {
     "name": "Oblique Crunches",
     "force": "pull",
     "level": "beginner",
@@ -13046,6 +13441,51 @@
       "One-Arm_Side_Laterals/1.jpg"
     ],
     "id": "One-Arm_Side_Laterals"
+  },
+  {
+    "name": "One-Leg Front Lever",
+    "force": "static",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "abdominals",
+      "middle back",
+      "biceps"
+    ],
+    "instructions": [
+      "Hang from a bar and lift into an advanced tuck front lever.",
+      "Straighten one leg so it lines up with your body while the other stays tucked.",
+      "Hold for the set time, switching legs each set."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "One-Leg_Front_Lever"
+  },
+  {
+    "name": "One-Leg L-Sit",
+    "force": "static",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quadriceps"
+    ],
+    "instructions": [
+      "Press up to straight arms on parallettes, dip bars or the floor and lift into a tuck L-sit.",
+      "Straighten one leg out in front at hip height while the other stays tucked.",
+      "Hold for the set time, switching the straight leg each set."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "One-Leg_L-Sit"
   },
   {
     "name": "One-Legged Cable Kickback",
@@ -13790,6 +14230,28 @@
     "id": "Parallel_Bar_Dip"
   },
   {
+    "name": "Partial Pistol Squat",
+    "force": "push",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "instructions": [
+      "Stand on one leg in front of a chair or bench with the other leg held out in front of you.",
+      "Sit down under control until you lightly touch the seat, without resting on it.",
+      "Stand back up without help. Finish the set, then switch legs."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Partial_Pistol_Squat"
+  },
+  {
     "name": "Pelvic Tilt Into Bridge",
     "force": "static",
     "level": "intermediate",
@@ -13928,6 +14390,28 @@
       "Piriformis-SMR/1.jpg"
     ],
     "id": "Piriformis-SMR"
+  },
+  {
+    "name": "Pistol Squat",
+    "force": "push",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "instructions": [
+      "Stand on one leg with the other leg straight out in front and your arms forward for balance.",
+      "Sit all the way down on the standing leg, keeping the heel on the floor and the free leg off it.",
+      "Stand back up without help. Finish the set, then switch legs."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Pistol_Squat"
   },
   {
     "name": "Plank",
@@ -14481,6 +14965,28 @@
       "Prowler_Sprint/1.jpg"
     ],
     "id": "Prowler_Sprint"
+  },
+  {
+    "name": "Pseudo Planche Push-Up",
+    "force": "push",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "shoulders"
+    ],
+    "secondaryMuscles": [
+      "chest",
+      "triceps"
+    ],
+    "instructions": [
+      "Get into a push-up position with your fingers turned out and your hands beside your lower ribs.",
+      "Lean your shoulders forward past your hands and keep that lean through the whole rep.",
+      "Lower your chest toward the floor with elbows close to your body, press back up and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Pseudo_Planche_Push-Up"
   },
   {
     "name": "Pull Through",
@@ -20561,6 +21067,51 @@
     "id": "Stomach_Vacuum"
   },
   {
+    "name": "Straddle Front Lever",
+    "force": "static",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "abdominals",
+      "middle back",
+      "biceps"
+    ],
+    "instructions": [
+      "Hang from a bar with straight arms.",
+      "Lift your straight body until it is level with your legs spread wide, pressing the bar toward your hips.",
+      "Hold for the set time without your hips sagging."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Straddle_Front_Lever"
+  },
+  {
+    "name": "Straddle L-Sit",
+    "force": "static",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quadriceps"
+    ],
+    "instructions": [
+      "Sit on the floor with your legs straight and wide, hands on the floor between your thighs.",
+      "Press down hard, lean slightly forward and lift your hips and legs off the floor.",
+      "Hold for the set time with your knees locked."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Straddle_L-Sit"
+  },
+  {
     "name": "Straight-Arm Dumbbell Pullover",
     "force": "pull",
     "level": "intermediate",
@@ -21494,6 +22045,93 @@
       "Tuck_Crunch/1.jpg"
     ],
     "id": "Tuck_Crunch"
+  },
+  {
+    "name": "Tuck Front Lever",
+    "force": "static",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "abdominals",
+      "middle back",
+      "biceps"
+    ],
+    "instructions": [
+      "Hang from a bar with straight arms, hands shoulder width apart.",
+      "Pull the bar down toward your hips with straight arms and lift your back until it is level, knees tucked to your chest.",
+      "Hold for the set time with your back flat and arms locked."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Tuck_Front_Lever"
+  },
+  {
+    "name": "Tuck Front Lever Row",
+    "force": "pull",
+    "level": "expert",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "middle back",
+      "biceps",
+      "abdominals"
+    ],
+    "instructions": [
+      "Hang from the bar and lift into a tuck front lever: knees to chest, back flat and level, arms straight.",
+      "Keep the tuck and pull the bar toward your hips, driving your elbows back.",
+      "Lower back to straight arms without dropping your hips and repeat."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Tuck_Front_Lever_Row"
+  },
+  {
+    "name": "Tuck Hollow Body Hold",
+    "force": "static",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [],
+    "instructions": [
+      "Lie on your back, press your lower back into the floor and pull your knees in toward your chest.",
+      "Lift your head and shoulder blades off the floor and reach your hands toward your feet.",
+      "Hold for the set time without letting your lower back lift."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Tuck_Hollow_Hold"
+  },
+  {
+    "name": "Tuck L-Sit",
+    "force": "static",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "triceps",
+      "quadriceps"
+    ],
+    "instructions": [
+      "Sit between two parallettes, dip bars or two sturdy chairs and press down to straight arms.",
+      "Lift your hips and pull your knees to your chest so your feet leave the floor. Push your shoulders down.",
+      "Hold for the set time."
+    ],
+    "category": "strength",
+    "images": [],
+    "id": "Tuck_L-Sit"
   },
   {
     "name": "Two-Arm Dumbbell Preacher Curl",

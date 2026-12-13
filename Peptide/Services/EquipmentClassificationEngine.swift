@@ -125,6 +125,16 @@ enum EquipmentClassificationEngine {
     /// Needs the name doesn't mention, by dataset id.
     static let accessoryOverrides: [String: Set<EquipmentAccessory>] = [
         "Inverted_Row": [.rack],
+        "Incline_Inverted_Row": [.rack],
+        "Feet-Elevated_Inverted_Row": [.rack],
+        "Archer_Inverted_Row": [.rack],
+        // Lever work hangs from a bar the name never mentions.
+        "Tuck_Front_Lever": [.pullUpBar],
+        "Advanced_Tuck_Front_Lever": [.pullUpBar],
+        "One-Leg_Front_Lever": [.pullUpBar],
+        "Straddle_Front_Lever": [.pullUpBar],
+        "Front_Lever": [.pullUpBar],
+        "Tuck_Front_Lever_Row": [.pullUpBar],
         "Bodyweight_Mid_Row": [.pullUpBar],
         "Chain_Press": [.bench],
         "Chain_Handle_Extension": [.bench],
