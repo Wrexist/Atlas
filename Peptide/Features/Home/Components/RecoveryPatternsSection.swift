@@ -6,6 +6,7 @@ import SwiftUI
 /// as cause or advice. The parent shows it only when `load(meals:)`
 /// returns a result, so a user with no overnight HRV never sees it.
 struct RecoveryPatternsSection: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let result: RecoveryDriversEngine.Result
 
     var body: some View {
@@ -48,7 +49,7 @@ struct RecoveryPatternsSection: View {
     private func row(_ effect: RecoveryDriversEngine.Effect) -> some View {
         HStack(spacing: Spacing.md) {
             Image(systemName: Self.icon(effect.factor))
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.textSecondary)
                 .frame(width: 40, height: 40)
                 .background { Circle().fill(AppColor.textSecondary.opacity(0.15)) }

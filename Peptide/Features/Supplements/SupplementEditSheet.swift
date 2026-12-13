@@ -4,6 +4,7 @@ import SwiftUI
 /// is required; the time of day orders the Today rows and is what a
 /// reminder fires at.
 struct SupplementEditSheet: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let supplement: Supplement
     let isNew: Bool
     let times: SupplementPlanEngine.Times
@@ -131,7 +132,7 @@ struct SupplementEditSheet: View {
 
     private var medallion: some View {
         Image(systemName: supplement.symbol)
-            .font(AppFont.scaled(32, weight: .semibold, relativeTo: .title1))
+            .font(AppFont.scaled(32, weight: .semibold, relativeTo: .title1, in: min(dynamicTypeSize, .xxxLarge)))
             .foregroundStyle(AppColor.accentLight)
             .frame(width: 88, height: 88)
             .background {

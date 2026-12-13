@@ -5,6 +5,7 @@ import SwiftUI
 /// underneath. Self-contained so it can drop into the existing
 /// `ProtocolListView` scroll content without entangling its other cards.
 struct TrackCalendarSection: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(DataStore.self) private var dataStore
 
     let entries: [ProtocolEntry]
@@ -271,7 +272,7 @@ struct TrackCalendarSection: View {
             shiftMonth(by: direction)
         } label: {
             Image(systemName: icon)
-                .font(AppFont.scaled(11, weight: .bold))
+                .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.textSecondary)
                 .frame(width: 30, height: 30)
                 .background {

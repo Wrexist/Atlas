@@ -5,6 +5,7 @@ import SwiftUI
 /// reads what each serving holds. Either way the user checks the result
 /// before it joins the list.
 struct SupplementScanSheet: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -162,7 +163,7 @@ struct SupplementScanSheet: View {
         return VStack(alignment: .leading, spacing: Spacing.lg) {
             HStack(spacing: Spacing.md) {
                 Image(systemName: supplement.symbol)
-                    .font(AppFont.scaled(20, weight: .semibold))
+                    .font(AppFont.scaled(20, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.accentLight)
                     .frame(width: 56, height: 56)
                     .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))

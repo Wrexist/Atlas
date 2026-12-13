@@ -5,6 +5,7 @@ import SwiftUI
 /// buy. A meal-prep recipe goes into this week's prep in one tap, where
 /// the shopping list already skips what is at home.
 struct FridgeCookCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let suggestions: [FridgeEngine.Suggestion]
 
     @Environment(\.locale) private var locale
@@ -88,7 +89,7 @@ struct FridgeCookCard: View {
         } label: {
             Image(systemName: isPlanned ? "checkmark" : "shippingbox.fill")
                 .contentTransition(.symbolEffect(.replace))
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(isPlanned ? AppColor.success : AppColor.accentLight)
                 .frame(width: 36, height: 36)
                 .glassControl(.circle)

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ProtocolAlertDetailSheet: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let warning: ProtocolRecommendationEngine.Warning
     let peptideDatabase: [Peptide]
     /// Opens the protocol editor. Nil when no protocol can be adjusted for
@@ -63,7 +64,7 @@ struct ProtocolAlertDetailSheet: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(AppFont.scaled(13, weight: .semibold))
+                            .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                             .foregroundStyle(AppColor.textSecondary)
                             .frame(width: 30, height: 30)
                             .glassControl(.circle)
