@@ -293,6 +293,8 @@ enum VitalFormat {
             // differs from person to person.
             guard let median = vital.median else { return temperature(vital.value, unit: unit) }
             return signedDelta(vital.value - median, unit: unit)
+        case .oxygenSaturation:
+            return percent(vital.value)
         default:
             return number(vital.value, of: vital.metric) + " " + vital.metric.unitLabel
         }
@@ -305,8 +307,15 @@ enum VitalFormat {
             return "±" + half.formatted(.number.precision(.fractionLength(1))) + (unit == .imperial ? " °F" : " °C")
         }
         let lower = max(0, range.lowerBound)
-        let upper = vital.metric == .oxygenSaturation ? min(100, range.upperBound) : range.upperBound
-        return number(lower, of: vital.metric) + "–" + number(upper, of: vital.metric) + " " + vital.metric.unitLabel
+        if vital.metric == .oxygenSaturation {
+            return percent(lower) + "–" + percent(min(100, range.upperBound))
+        }
+        return number(lower, of: vital.metric) + "–" + number(range.upperBound, of: vital.metric) + " " + vital.metric.unitLabel
+    }
+
+    /// The locale places the sign: "96%" in English, "96 %" in Swedish.
+    private static func percent(_ value: Double) -> String {
+        (value / 100).formatted(.percent.precision(.fractionLength(0)))
     }
 
     private static func number(_ value: Double, of metric: NightlyVitalsEngine.Metric) -> String {
