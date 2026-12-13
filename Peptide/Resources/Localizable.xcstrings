@@ -343,6 +343,16 @@
         }
       }
     },
+    "%@, %lld of %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld av %3$lld minuter"
+          }
+        }
+      }
+    },
     "%@, per 100 milliliters:": {
       "localizations": {
         "sv": {
@@ -980,6 +990,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alla stora muskler behöver fortfarande vila efter dina senaste pass. Lugn kondition, där du fortfarande kan prata, bygger kondition utan att bromsa deras återhämtning. Cykel eller promenad är skonsammast för benen."
+          }
+        }
+      }
+    },
+    "Exercise minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsminuter"
           }
         }
       }
