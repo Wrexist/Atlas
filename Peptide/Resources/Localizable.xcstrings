@@ -1066,7 +1066,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åk"
+            "value": "Avfärd"
           }
         }
       }
@@ -1330,7 +1330,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pelland m.fl. 2024, veckovolym. Refalo m.fl. 2023, reps före failure."
+            "value": "Pelland m.fl. 2024, veckovolym. Refalo m.fl. 2023, reps kvar till utmattning."
           }
         }
       }
@@ -14704,7 +14704,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Efter 3 avfärdanden eller 7 dagar slutförs protokollet automatiskt."
+            "value": "Om du stänger frågan 3 gånger eller väntar 7 dagar avslutas protokollet automatiskt."
           }
         }
       }
@@ -25268,7 +25268,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haptisk feedback"
+            "value": "Haptik"
           }
         }
       }
@@ -62428,7 +62428,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brukar lägga mig"
+            "value": "Du brukar lägga dig"
           }
         }
       }
