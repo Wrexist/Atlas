@@ -1843,6 +1843,7 @@ final class DataStore {
             if undo {
                 guard candidate.mealHistory.contains(where: { $0.id == meal.id }) else { continue }
                 LifestyleDataLogic.unlogMealEntry(from: &candidate, id: meal.id)
+                MealPhotoStore.shared.remove(entryID: meal.id)
             } else {
                 guard !candidate.mealHistory.contains(where: { $0.id == meal.id }) else { continue }
                 LifestyleDataLogic.logMealEntry(into: &candidate, entry: meal)
@@ -1915,6 +1916,7 @@ final class DataStore {
         save()
         mirrorMealWater(removed, removing: true)
         TableMomentStore.shared.removeDish(id: id)
+        MealPhotoStore.shared.remove(entryID: id)
         WeeklyPrepStore.shared.returnBox(forMeal: id)
         if HealthSyncSettings.isNutritionEnabled {
             // Queued behind pending writes, so an Undo right after a copy
@@ -1931,6 +1933,7 @@ final class DataStore {
         guard !profile.mealHistory.contains(where: { $0.id == deleted.entry.id }) else { return }
         // Putting back a deleted meal isn't eating it again.
         insertMealEntry(deleted.entry)
+        MealPhotoStore.shared.restore(entryID: deleted.entry.id)
         if let box = deleted.prepBox {
             WeeklyPrepStore.shared.eatOne(box.id, loggedAs: deleted.entry.id)
         }

@@ -322,6 +322,7 @@ struct MealEntryRow: View {
                     name: entry.name,
                     imageURL: entry.pictureURL(in: dataStore.profile.customFoods),
                     barcode: entry.productBarcode,
+                    entryID: entry.id,
                     size: tileSize
                 )
                 VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -346,6 +347,10 @@ struct MealEntryRow: View {
                         VStack(alignment: .leading, spacing: Spacing.xs) { macroChips }
                     }
                 }
+                // The column takes its full height at the width it gets,
+                // so a two-line name pushes the row taller instead of the
+                // macros spilling over the next row.
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, Spacing.sm)
             .padding(.horizontal, Spacing.sm)
