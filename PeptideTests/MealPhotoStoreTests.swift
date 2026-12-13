@@ -58,6 +58,31 @@ final class MealPhotoStoreTests: XCTestCase {
         XCTAssertNil(afterRelaunch)
     }
 
+    func test_undoneDelete_getsItsPhotoBack() async {
+        let id = UUID()
+        let store = MealPhotoStore(directory: directory)
+        await store.keep(photo(), for: id)
+
+        store.remove(entryID: id)
+        store.restore(entryID: id)
+
+        let restored = await store.loadPhoto(for: id)
+        XCTAssertNotNil(restored)
+    }
+
+    func test_deletedPhoto_isGoneAfterARelaunch_evenWithoutUndo() async {
+        let id = UUID()
+        let store = MealPhotoStore(directory: directory)
+        await store.keep(photo(), for: id)
+        store.remove(entryID: id)
+
+        let reopened = MealPhotoStore(directory: directory)
+        reopened.restore(entryID: id)
+
+        let afterRelaunch = await reopened.loadPhoto(for: id)
+        XCTAssertNil(afterRelaunch)
+    }
+
     func test_deleteAll_erasesEveryPhoto() async {
         let id = UUID()
         let store = MealPhotoStore(directory: directory)

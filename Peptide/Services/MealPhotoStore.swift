@@ -26,6 +26,7 @@ final class MealPhotoStore {
 
     init(directory: URL? = MealPhotoStore.defaultDirectory) {
         self.directory = directory
+        emptyTrash()
     }
 
     nonisolated static var defaultDirectory: URL? {
@@ -80,14 +81,24 @@ final class MealPhotoStore {
         photos.setObject(stored, forKey: Self.key(entryID))
     }
 
-    /// Drops the photo of an entry that was deleted or undone: it is a
-    /// picture of the user's meal and must not outlive it.
+    /// Takes the photo off an entry that was deleted or undone. It waits
+    /// in the trash until the next launch, so a delete's Undo can put it
+    /// back; then it goes, since it is a picture of the user's meal and
+    /// must not outlive it.
     func remove(entryID: UUID) {
         if pending.contains(entryID) { removedWhilePending.insert(entryID) }
         photos.removeObject(forKey: Self.key(entryID))
         absent.insert(entryID)
-        guard let url = fileURL(entryID) else { return }
-        try? FileManager.default.removeItem(at: url)
+        guard let url = fileURL(entryID), let trash = trashURL(entryID) else { return }
+        try? FileManager.default.removeItem(at: trash)
+        try? FileManager.default.moveItem(at: url, to: trash)
+    }
+
+    /// The deleted entry came back (Undo), and so does its photo.
+    func restore(entryID: UUID) {
+        guard let url = fileURL(entryID), let trash = trashURL(entryID),
+              (try? FileManager.default.moveItem(at: trash, to: url)) != nil else { return }
+        absent.remove(entryID)
     }
 
     /// "Delete all data".
@@ -102,6 +113,19 @@ final class MealPhotoStore {
 
     private func fileURL(_ entryID: UUID) -> URL? {
         directory?.appendingPathComponent("meal-\(entryID.uuidString).png")
+    }
+
+    private func trashURL(_ entryID: UUID) -> URL? {
+        directory?.appendingPathComponent("trash-\(entryID.uuidString).png")
+    }
+
+    private func emptyTrash() {
+        guard let directory,
+              let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        else { return }
+        for file in files where file.lastPathComponent.hasPrefix("trash-") {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     private static func key(_ entryID: UUID) -> NSString {

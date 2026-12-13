@@ -1933,6 +1933,7 @@ final class DataStore {
         guard !profile.mealHistory.contains(where: { $0.id == deleted.entry.id }) else { return }
         // Putting back a deleted meal isn't eating it again.
         insertMealEntry(deleted.entry)
+        MealPhotoStore.shared.restore(entryID: deleted.entry.id)
         if let box = deleted.prepBox {
             WeeklyPrepStore.shared.eatOne(box.id, loggedAs: deleted.entry.id)
         }
