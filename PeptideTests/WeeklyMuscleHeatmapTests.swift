@@ -272,4 +272,26 @@ final class WeeklyMuscleHeatmapTests: XCTestCase {
 
         XCTAssertEqual(history.first?.name, "Barbell Bench Press (Medium Grip)")
     }
+
+    func test_customExerciseWithBicepsPrimary_lightsNoTricepsHead() {
+        let curl = CustomExercise(name: "Bayesian cable curl", primaryMuscles: ["biceps"],
+                                  secondaryMuscles: ["forearms"], equipment: "cable").asExercise()
+
+        let heads = WeeklyMuscleHeatmap.stimulusHeads(for: curl)
+
+        XCTAssertNotNil(heads.primary[.biceps])
+        XCTAssertNil(heads.primary[.tricepsLong])
+        XCTAssertNil(heads.primary[.tricepsLateral])
+        XCTAssertNil(heads.secondary[.tricepsLong])
+        XCTAssertNil(heads.secondary[.tricepsLateral])
+    }
+
+    func test_customExerciseMuscles_eachNameALitHeadOrAWholeBodyKind() {
+        let wholeBody: Set<String> = [MuscleGroup.fullBody.rawValue, MuscleGroup.cardioMobility.rawValue,
+                                      MuscleGroup.mobility.rawValue]
+        for muscle in MuscleGroup.customExerciseMuscles where !wholeBody.contains(muscle) {
+            XCTAssertNotNil(MuscleGroup.fromRaw(muscle), muscle)
+            XCTAssertFalse(AnatomicalMuscle.headWeights(forRawMuscle: muscle, exerciseName: "").isEmpty, muscle)
+        }
+    }
 }
