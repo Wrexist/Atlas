@@ -99,6 +99,8 @@ struct MealScanFlow: View {
     /// "Add more" on the review: words for what the photo or the first
     /// description missed, read and appended to the items.
     @State private var isAddingWords = false
+    /// "Scan packages": barcodes swap in exact label values per food.
+    @State private var isScanningPackages = false
     @State private var addText = ""
     @State private var isReadingAddition = false
     @State private var additionError: String?
@@ -280,6 +282,10 @@ struct MealScanFlow: View {
                 inFlightTask = Task { await addDescribed(text) }
             }
             .liquidGlassPresentation()
+        }
+        .sheet(isPresented: $isScanningPackages, onDismiss: { _ = persistDraft() }) {
+            PackageScanSheet(items: $items)
+                .liquidGlassPresentation()
         }
         .fullScreenCover(isPresented: $isShowingCamera) {
             Group {
@@ -681,6 +687,7 @@ struct MealScanFlow: View {
                     )
                 }
 
+                packageScanRow
                 addWordsRow
 
                 MealScanTotalsCard(
@@ -746,28 +753,8 @@ struct MealScanFlow: View {
                 addText = ""
                 isAddingWords = true
             } label: {
-                HStack(spacing: Spacing.sm) {
-                    if isReadingAddition {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: "mic.fill")
-                            .accessibilityHidden(true)
-                    }
-                    Text(isReadingAddition ? "Reading…" : "Type or dictate more food")
-                    Spacer(minLength: 0)
-                }
-                .font(AppFont.subheadline.weight(.semibold))
-                .foregroundStyle(AppColor.accentPrimary)
-                .padding(.horizontal, Spacing.lg)
-                .frame(minHeight: Spacing.minimumHitTarget)
-                .glassSurface(cornerRadius: Spacing.controlCornerRadius)
-                // A quiet accent edge so it reads as a control on the light
-                // page, not a footer.
-                .overlay {
-                    RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
-                        .strokeBorder(AppColor.accentPrimary.opacity(0.4), lineWidth: 1)
-                }
-                .contentShape(Rectangle())
+                reviewActionLabel(icon: "mic.fill", busy: isReadingAddition,
+                                  title: isReadingAddition ? "Reading…" : "Type or dictate more food")
             }
             .buttonStyle(.plain)
             .disabled(isReadingAddition || hasLogged)
@@ -779,6 +766,46 @@ struct MealScanFlow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// Barcodes of the packages used: exact label values per food, the
+    /// amount still the scan's. Free, like every barcode scan.
+    private var packageScanRow: some View {
+        Button {
+            Haptics.impact(.soft)
+            isScanningPackages = true
+        } label: {
+            reviewActionLabel(icon: "barcode.viewfinder", busy: false, title: "Scan package barcodes")
+        }
+        .buttonStyle(.plain)
+        .disabled(hasLogged)
+        .accessibilityHint("Exact values from each package; the amounts stay from the photo.")
+        .accessibilityIdentifier("meal-scan-packages")
+    }
+
+    private func reviewActionLabel(icon: String, busy: Bool, title: LocalizedStringKey) -> some View {
+        HStack(spacing: Spacing.sm) {
+            if busy {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: icon)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+            Spacer(minLength: 0)
+        }
+        .font(AppFont.subheadline.weight(.semibold))
+        .foregroundStyle(AppColor.accentPrimary)
+        .padding(.horizontal, Spacing.lg)
+        .frame(minHeight: Spacing.minimumHitTarget)
+        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+        // A quiet accent edge so it reads as a control on the light
+        // page, not a footer.
+        .overlay {
+            RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
+                .strokeBorder(AppColor.accentPrimary.opacity(0.4), lineWidth: 1)
+        }
+        .contentShape(Rectangle())
     }
 
     /// Reads the added words like a described meal and appends what it
@@ -1472,6 +1499,9 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     let originalPer100g: ScannedProduct.Nutriments
     var nutritionEdited = false
     var replacementSourceID: String?
+    /// Set when the values came from a package the person scanned after
+    /// the photo, so the row says so. The amount is still the scan's.
+    var packageBarcode: String?
     var replacementServingGrams: Double?
     var replacementServingLabel: String?
     var replacedName: String?
@@ -1692,6 +1722,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         per100g = originalPer100g
         answerIndex = nil
         replacementSourceID = nil
+        packageBarcode = nil
         replacementServingGrams = nil
         replacementServingLabel = nil
         replacementIsDrink = nil
@@ -1714,6 +1745,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         brand = product.brand
         per100g = product.per100g
         replacementSourceID = product.barcode
+        packageBarcode = nil
         replacementServingGrams = product.servingGrams
         replacementServingLabel = product.servingSizeText
         replacementIsDrink = product.isDrink
@@ -1853,7 +1885,12 @@ private struct FoodItemEditCard: View {
                         .foregroundStyle(AppColor.textTertiary)
                         .lineLimit(2)
                 }
-                if let verified = item.activeVerification {
+                if item.packageBarcode != nil {
+                    Label("From the package", systemImage: "barcode.viewfinder")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.success)
+                        .lineLimit(1)
+                } else if let verified = item.activeVerification {
                     Label(verified.displayName, systemImage: "checkmark.circle.fill")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.success)

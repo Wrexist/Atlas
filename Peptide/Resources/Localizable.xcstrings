@@ -68294,6 +68294,226 @@
           }
         }
       }
+    },
+    "Scan packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna förpackningar"
+          }
+        }
+      }
+    },
+    "Scan package barcodes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna förpackningarnas streckkoder"
+          }
+        }
+      }
+    },
+    "Exact values from each package; the amounts stay from the photo.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exakta värden från varje förpackning; mängderna kommer från fotot."
+          }
+        }
+      }
+    },
+    "Scan the barcode on each package you used. The package’s exact values replace the estimate; the amount stays what the photo showed.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna streckkoden på varje förpackning du använde. Förpackningens exakta värden ersätter uppskattningen; mängden är den som fotot visade."
+          }
+        }
+      }
+    },
+    "Hold the barcode inside the frame.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll streckkoden inom ramen."
+          }
+        }
+      }
+    },
+    "Looking up the package…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Söker efter förpackningen…"
+          }
+        }
+      }
+    },
+    "Scan another package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna en annan förpackning"
+          }
+        }
+      }
+    },
+    "Use package values": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd förpackningens värden"
+          }
+        }
+      }
+    },
+    "Open Food Facts has no complete nutrition for this product, so it can’t replace the estimate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Food Facts saknar fullständiga näringsvärden för den här produkten, så den kan inte ersätta uppskattningen."
+          }
+        }
+      }
+    },
+    "%lld kcal per 100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal per 100 ml"
+          }
+        }
+      }
+    },
+    "%lld kcal per 100 g": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal per 100 g"
+          }
+        }
+      }
+    },
+    "Replaces": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersätter"
+          }
+        }
+      }
+    },
+    "Add as a new food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till som nytt livsmedel"
+          }
+        }
+      }
+    },
+    "Adds %@ mL · %lld kcal. You can change the amount afterwards.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till %@ ml · %lld kcal. Du kan ändra mängden efteråt."
+          }
+        }
+      }
+    },
+    "Adds %@ g · %lld kcal. You can change the amount afterwards.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till %@ g · %lld kcal. Du kan ändra mängden efteråt."
+          }
+        }
+      }
+    },
+    "Keeps %@ mL from the photo · %lld kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåller %@ ml från fotot · %lld kcal"
+          }
+        }
+      }
+    },
+    "Keeps %@ g from the photo · %lld kcal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåller %@ g från fotot · %lld kcal"
+          }
+        }
+      }
+    },
+    "On the plate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På tallriken"
+          }
+        }
+      }
+    },
+    "From the package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från förpackningen"
+          }
+        }
+      }
+    },
+    "Estimate from the photo": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppskattat från fotot"
+          }
+        }
+      }
+    },
+    "That isn’t a product barcode. Scan the barcode on the package.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är ingen produktstreckkod. Skanna streckkoden på förpackningen."
+          }
+        }
+      }
+    },
+    "That package isn’t in Open Food Facts. Keep the estimate, or replace the row with another food.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förpackningen finns inte i Open Food Facts. Behåll uppskattningen, eller ersätt raden med ett annat livsmedel."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
