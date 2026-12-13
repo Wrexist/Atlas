@@ -1,0 +1,89 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "FD9AB6F9-5317-449C-AF4A-8ACE453B63E4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "why-lighter-xxxl-dark_0_90748B74-919E-4A3B-BBF3-181133B02C46.png",
+        "timestamp" : 1797121122.151
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "97C971A7-7178-45D5-972A-020FA225E201.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "why-lighter-row-xxxl-dark_0_B5570970-96E5-43CF-B04E-2B0D62770446.png",
+        "timestamp" : 1797121117.957
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "2EA00459-2B98-4FCF-BC93-A21353AF012C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "now-done-tomorrow-xxxl-dark_0_5264116C-D61D-4E01-B3F1-1B7301AE1C6A.png",
+        "timestamp" : 1797121095.193
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A8BF8423-0510-4969-93C0-0B844EA3E5D7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "why-lighter-dark_0_6CF5B53A-FABE-4FD3-A24E-2D3F4A71A8FC.png",
+        "timestamp" : 1797121075.738
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "9B1C5FEA-E159-4B78-AE35-8676B27C5ACE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "why-lighter-row-dark_0_F929782E-BE33-45FC-875E-5D6BE37034B8.png",
+        "timestamp" : 1797121071.938
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D9261BC3-AAF0-4FAE-B7EE-FB04E8F9FDB7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "now-done-tomorrow-dark_0_95BA6487-A335-4B19-BC7B-06A03C388874.png",
+        "timestamp" : 1797121052.716
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BBAED74C-1463-40A1-ABA7-9E6AB0049036.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "why-lighter-light_0_3E3BA3F9-84F9-46F3-ADC7-388C90F11183.png",
+        "timestamp" : 1797121031.562
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5113EBFA-6DF2-41AA-B546-7EF39EDF9383.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "why-lighter-row-light_0_D9FEAD87-94A5-46EF-9546-AD4848155535.png",
+        "timestamp" : 1797121027.824
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "278B613A-2400-4578-B25C-CD13C3F9D08F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "now-done-tomorrow-light_0_2A89C096-CA72-46EA-9695-FE7E212402E7.png",
+        "timestamp" : 1797121008.276
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureWhyAndTomorrow()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureWhyAndTomorrow"
+  }
+]
