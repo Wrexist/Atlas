@@ -253,6 +253,16 @@
         }
       }
     },
+    "%@ · step %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · steg %lld av %lld"
+          }
+        }
+      }
+    },
     "%@ — your week in one recap": {
       "localizations": {
         "sv": {
@@ -455,6 +465,36 @@
         }
       }
     },
+    "%lld steps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld steg"
+          }
+        }
+      }
+    },
+    "%lld × %lld reps": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld × %lld reps"
+          }
+        }
+      }
+    },
+    "%lld × %lld s": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld × %lld s"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -581,6 +621,16 @@
         }
       }
     },
+    "Atlas builds each session from your steps, recovery and the week's training.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas bygger varje pass från dina steg, din återhämtning och veckans träning."
+          }
+        }
+      }
+    },
     "Back after a break: a little lighter this week.": {
       "localizations": {
         "sv": {
@@ -661,6 +711,96 @@
         }
       }
     },
+    "Bodyweight skills, step by step: front lever, handstand, L-sit, more pull-ups.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppsviktsfärdigheter steg för steg: front lever, handstående, L-sit, fler pull-ups."
+          }
+        }
+      }
+    },
+    "Calisthenics": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calisthenics"
+          }
+        }
+      }
+    },
+    "Calisthenics only": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara calisthenics"
+          }
+        }
+      }
+    },
+    "Change goals and levels": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra mål och nivåer"
+          }
+        }
+      }
+    },
+    "Dip": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dips"
+          }
+        }
+      }
+    },
+    "Front lever": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front lever"
+          }
+        }
+      }
+    },
+    "Handstand": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handstående"
+          }
+        }
+      }
+    },
+    "Hollow body": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hollow body"
+          }
+        }
+      }
+    },
+    "L-sit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L-sit"
+          }
+        }
+      }
+    },
     "New step unlocked": {
       "localizations": {
         "sv": {
@@ -731,6 +871,36 @@
         }
       }
     },
+    "Next to the gym": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bredvid gymmet"
+          }
+        }
+      }
+    },
+    "Nordic curl": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordic curl"
+          }
+        }
+      }
+    },
+    "Not sure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vet inte"
+          }
+        }
+      }
+    },
     "Opens a wheel to set the seconds": {
       "localizations": {
         "sv": {
@@ -741,12 +911,92 @@
         }
       }
     },
+    "Options": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternativ"
+          }
+        }
+      }
+    },
+    "Pick the skills to work towards. Pull-ups, dips, rows, push-ups and core are always in.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj färdigheterna du vill nå. Pull-ups, dips, rodd, armhävningar och core ingår alltid."
+          }
+        }
+      }
+    },
+    "Pistol squat": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pistolknäböj"
+          }
+        }
+      }
+    },
+    "Placed from your workouts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placerad utifrån dina pass."
+          }
+        }
+      }
+    },
     "Previous: %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Förra: %@"
+          }
+        }
+      }
+    },
+    "Pull-up": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull-up"
+          }
+        }
+      }
+    },
+    "Push-up": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Armhävning"
+          }
+        }
+      }
+    },
+    "Resting a sore joint": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilar en öm led"
+          }
+        }
+      }
+    },
+    "Row": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rodd"
           }
         }
       }
@@ -771,6 +1021,16 @@
         }
       }
     },
+    "Start calisthenics": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta calisthenics"
+          }
+        }
+      }
+    },
     "Start hold": {
       "localizations": {
         "sv": {
@@ -791,6 +1051,16 @@
         }
       }
     },
+    "Tap the hardest step you can do at its target. Not sure: the first session is your test, and Atlas moves you after it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på det svåraste steget du klarar med målet. Vet du inte blir första passet ditt test, och Atlas flyttar dig efter det."
+          }
+        }
+      }
+    },
     "Target %lld sec": {
       "localizations": {
         "sv": {
@@ -807,6 +1077,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Målet nått"
+          }
+        }
+      }
+    },
+    "Turn off calisthenics": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng av calisthenics"
+          }
+        }
+      }
+    },
+    "Upper body and skills here; legs stay in your gym workouts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Överkropp och färdigheter här; benen tränar du på gymmet."
+          }
+        }
+      }
+    },
+    "Warm up your wrists for three minutes first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Värm upp handlederna i tre minuter först."
+          }
+        }
+      }
+    },
+    "What do you want to reach?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad vill du nå?"
+          }
+        }
+      }
+    },
+    "Where are you now?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var är du nu?"
+          }
+        }
+      }
+    },
+    "Whole body, three to four sessions a week, legs included.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
           }
         }
       }

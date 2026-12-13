@@ -28,6 +28,10 @@ struct Routine: Codable, Hashable, Identifiable, Sendable {
     /// became user-orderable. Nil means "never reordered", which sorts
     /// as 0 — the order the list had before this key existed.
     var sortIndex: Int?
+    /// Built by the calisthenics session builder: its bodyweight slots
+    /// carry the skill ladder's prescription, which progression keeps.
+    /// Optional for the same backup reason as `sortIndex`.
+    var calisthenics: Bool?
 
     init(
         id: UUID = UUID(),
@@ -36,7 +40,8 @@ struct Routine: Codable, Hashable, Identifiable, Sendable {
         exercises: [RoutineExercise] = [],
         defaultRestSeconds: Int? = nil,
         updatedAt: Date = Date(),
-        sortIndex: Int? = nil
+        sortIndex: Int? = nil,
+        calisthenics: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -45,6 +50,7 @@ struct Routine: Codable, Hashable, Identifiable, Sendable {
         self.defaultRestSeconds = defaultRestSeconds
         self.updatedAt = updatedAt
         self.sortIndex = sortIndex
+        self.calisthenics = calisthenics
     }
 }
 

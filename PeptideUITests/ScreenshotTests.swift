@@ -935,6 +935,73 @@ final class ScreenshotTests: XCTestCase {
     /// exercise, so it opens as a 20 s hold), the idle row, the count-up
     /// running, the logged hold, the seconds wheel and the "Hurt a joint"
     /// flag. Light, dark and the largest accessibility text size.
+    /// Calisthenics on Train: the invite card, the three intro pages, the
+    /// card after the intro, and every ladder in the skills sheet.
+    func test_captureCalisthenics() {
+        let runs: [(name: String, appearance: String, extra: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            turnOffCalisthenicsIfOn()
+
+            let invite = app.buttons["calisthenics-invite"]
+            reveal(invite)
+            capture(named: "cali-\(run.name)-01-invite")
+            invite.tap()
+            let next = app.buttons["calisthenics-intro-next"]
+            XCTAssertTrue(next.waitForExistence(timeout: 10))
+            capture(named: "cali-\(run.name)-02-goals")
+            next.tap()
+            capture(named: "cali-\(run.name)-03-levels")
+            next.tap()
+            capture(named: "cali-\(run.name)-04-layout")
+            next.tap()
+
+            let card = app.buttons["calisthenics-card"]
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            reveal(card)
+            capture(named: "cali-\(run.name)-05-card")
+            card.tap()
+            let start = app.buttons["calisthenics-skills-start"]
+            XCTAssertTrue(start.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "cali-\(run.name)-06-skills")
+            app.swipeUp()
+            capture(named: "cali-\(run.name)-07-strength")
+            start.tap()
+            let addSet = app.buttons["Add set"].firstMatch
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            capture(named: "cali-\(run.name)-08-workout")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
+    /// A previous run's intro may have stuck: turn it off from the sheet's
+    /// options so the invite card shows.
+    private func turnOffCalisthenicsIfOn() {
+        let card = app.buttons["calisthenics-card"]
+        guard card.waitForExistence(timeout: 3) else { return }
+        reveal(card)
+        card.tap()
+        let options = app.buttons["Options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let off = app.buttons["Turn off calisthenics"]
+        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        off.tap()
+    }
+
     func test_captureHoldLogging() {
         let runs: [(name: String, appearance: String, extra: [String])] = [
             ("light", "light", []),

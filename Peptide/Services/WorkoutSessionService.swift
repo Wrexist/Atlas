@@ -1085,12 +1085,21 @@ final class WorkoutSessionService {
     private func progressed(
         _ entry: WorkoutExerciseEntry, routine: Routine?, adjustment: ProgressionEngine.Adjustment?
     ) -> WorkoutExerciseEntry {
-        guard autoProgression,
+        guard autoProgression, !keepsLadderPrescription(entry, routine: routine),
               let suggestion = progression(for: entry.exerciseID, targetReps: targetReps(for: entry, in: routine), adjustment: adjustment)
         else { return entry }
         var seeded = entry
         seeded.sets = ProgressionEngine.apply(suggestion, to: entry.sets)
         return seeded
+    }
+
+    /// A calisthenics slot without load is set by its skill ladder, which
+    /// already grew it from the last session; adding a rep on top would
+    /// count the same progress twice. Loaded work (a weighted pull-up or
+    /// dip) still gains its plate here.
+    private func keepsLadderPrescription(_ entry: WorkoutExerciseEntry, routine: Routine?) -> Bool {
+        guard routine?.calisthenics == true else { return false }
+        return (ProgressionEngine.topWorkingKg(progressionBaselineSets(forExerciseID: entry.exerciseID)) ?? 0) <= 0
     }
 
     /// The first week back runs two thirds of the sets, on exercises the
