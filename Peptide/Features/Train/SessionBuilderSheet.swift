@@ -354,7 +354,7 @@ struct SessionBuilderSheet: View {
     private func statusCard(for target: Target) -> some View {
         let state = states[target]
         let goal = Int(MuscleVolumeTargets.weeklySets(for: profileRequest.experience).lowerBound)
-        let done = Int(state?.weeklySets ?? 0)
+        let done = Int((state?.weeklySets ?? 0).rounded())
         let fraction = goal > 0 ? min(1, CGFloat(done) / CGFloat(goal)) : 0
         return GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
