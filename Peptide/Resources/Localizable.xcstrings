@@ -66585,6 +66585,76 @@
           }
         }
       }
+    },
+    "Last week, dose adherence rose %lld points from the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan ökade dosföljsamheten med %lld procentenheter jämfört med veckan innan"
+          }
+        }
+      }
+    },
+    "Last week, HRV was up %lld ms on the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan var HRV %lld ms högre än veckan innan"
+          }
+        }
+      }
+    },
+    "Last week, HRV was down %lld ms on the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan var HRV %lld ms lägre än veckan innan"
+          }
+        }
+      }
+    },
+    "Last week your dose streak grew by %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last week your dose streak grew by %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last week your dose streak grew by %lld days"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Förra veckan växte din dossvit med %lld dag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Förra veckan växte din dossvit med %lld dagar"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

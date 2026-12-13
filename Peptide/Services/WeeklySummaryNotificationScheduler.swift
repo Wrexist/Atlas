@@ -107,10 +107,12 @@ enum WeeklySummaryNotificationScheduler {
     /// foreground during the week), not at Sunday-morning fire time, so
     /// describing a week still in progress would go stale the moment it
     /// actually finishes. Two already-final summaries are stable no matter
-    /// when this runs. See `WeeklySummaryEngine.changeHeadline`.
+    /// when this runs. The push lands on the last day of the week after
+    /// them, so the headline names them "last week" and "the week before".
+    /// See `WeeklySummaryEngine.changeHeadline`.
     static func notificationBody(for profile: UserProfile, now: Date = Date()) -> String {
         guard let (current, previous) = mostRecentSummaries(in: profile, now: now),
-              let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous)
+              let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous, framing: .lastWeek)
         else {
             return genericBody
         }
