@@ -8,16 +8,26 @@ struct DiveProfileCard: View {
     let profile: DiveEngine.Profile
     let unit: MeasurementUnit
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                figure(DiveEngine.depthLabel(profile.maxDepth, unit: unit), label: "Max depth")
-                figure(DiveEngine.depthLabel(profile.averageDepth, unit: unit), label: "Avg depth")
-                figure(DiveEngine.durationLabel(profile.timeUnderwater), label: "Underwater")
-                if let water = profile.coldestWater {
-                    figure(DiveEngine.temperatureLabel(water, unit: unit), label: "Water")
+            // Four across leaves no room at accessibility sizes, so the
+            // numbers fall into two columns, like the sheet's own stats.
+            if dynamicTypeSize.isAccessibilitySize {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: Spacing.md, alignment: .leading),
+                              GridItem(.flexible(), alignment: .leading)],
+                    alignment: .leading,
+                    spacing: Spacing.md
+                ) {
+                    figures
                 }
-                Spacer(minLength: 0)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                    figures
+                    Spacer(minLength: 0)
+                }
             }
             chart
                 .frame(height: 140)
@@ -26,6 +36,16 @@ struct DiveProfileCard: View {
         .padding(Spacing.md)
         .glassSurface(cornerRadius: Spacing.smallCornerRadius)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        figure(DiveEngine.depthLabel(profile.maxDepth, unit: unit), label: "Max depth")
+        figure(DiveEngine.depthLabel(profile.averageDepth, unit: unit), label: "Avg depth")
+        figure(DiveEngine.durationLabel(profile.timeUnderwater), label: "Underwater")
+        if let water = profile.coldestWater {
+            figure(DiveEngine.temperatureLabel(water, unit: unit), label: "Water")
+        }
     }
 
     private func figure(_ value: String, label: LocalizedStringKey) -> some View {
