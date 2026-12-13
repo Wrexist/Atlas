@@ -1253,9 +1253,9 @@ final class WorkoutSessionService {
     /// Moves sets still at the old suggestion to the new one when the
     /// adjustment changes, the way starting the workout seeded them.
     /// Leaving the first week back puts its dropped sets back on the
-    /// exercises still as trimmed. The new adjustment is recorded on the
-    /// session when it lowered a set, so history knows which workouts were
-    /// deliberately light.
+    /// exercises still as trimmed, and coming back to it trims them again.
+    /// The new adjustment is recorded on the session when it lowered a set,
+    /// so history knows which workouts were deliberately light.
     private func reseedUntouchedSets(from old: ProgressionEngine.Adjustment?) {
         let new = activeAdjustment
         guard old != new, var session = activeSession else { return }
@@ -1269,8 +1269,13 @@ final class WorkoutSessionService {
                   let after = progression(for: entry.exerciseID, targetReps: target, adjustment: new)
             else { continue }
             var sets = entry.sets
-            if old == .returnFirstWeek, new == nil, let routineSlot = slot(for: entry, in: routine) {
-                sets = ReturnRampEngine.restored(sets, to: RoutineSeedEngine.clampedSets(routineSlot), seeded: before)
+            if let routineSlot = slot(for: entry, in: routine) {
+                let target = RoutineSeedEngine.clampedSets(routineSlot)
+                if old == .returnFirstWeek, new == nil {
+                    sets = ReturnRampEngine.restored(sets, to: target, seeded: before)
+                } else if new == .returnFirstWeek, old != .returnFirstWeek {
+                    sets = ReturnRampEngine.retrimmed(sets, from: target, seeded: before)
+                }
             }
             session.exercises[idx].sets = ProgressionEngine.reseed(from: before, to: after, in: sets)
         }

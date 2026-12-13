@@ -295,6 +295,20 @@ final class SessionBuilderEngineTests: XCTestCase {
         }
     }
 
+    func test_build_pickedCompanions_startWithinTenEffectiveSets() {
+        for focus in Engine.Target.allCases {
+            var session = request(focus: focus, companions: focus.companions, minutes: 90)
+            session.experience = .expert
+            let plan = Engine.build(session, catalog: catalog)
+            XCTAssertFalse(plan.routine.exercises.isEmpty, "\(focus): the focus stays in")
+            XCTAssertTrue(plan.routine.exercises.allSatisfy { $0.targetSets >= 1 }, "\(focus)")
+            let effective = Engine.effectiveSets(plan.routine, owners: [:], exercises: byID)
+            for (target, sets) in effective {
+                XCTAssertLessThanOrEqual(sets, Engine.maxEffectiveSetsPerSession, "\(focus): \(target)")
+            }
+        }
+    }
+
     func test_effectiveSets_supportingWorkCountsHalf() throws {
         let bench = try XCTUnwrap(catalog.first { Engine.targets(of: $0) == [.chest] && Engine.supportingTargets(of: $0).contains(.triceps) })
         let routine = Routine(name: "Test", exercises: [

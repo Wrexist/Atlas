@@ -84,6 +84,21 @@ final class ReturnRampEngineTests: XCTestCase {
                        "Nothing to add when no set was dropped")
     }
 
+    func test_retrimmed_dropsRestoredSetsOnlyWhileUntouched() {
+        let seeded = ProgressionEngine.Suggestion(weightKg: 102.5, reps: 8, reason: .repeatLoad)
+        let restored = (1...3).map { SetEntry(index: $0, weightKg: 102.5, reps: 8) }
+        XCTAssertEqual(ReturnRampEngine.retrimmed(restored, from: 3, seeded: seeded).map(\.index), [1, 2])
+
+        var logged = restored
+        logged[0].completed = true
+        XCTAssertEqual(ReturnRampEngine.retrimmed(logged, from: 3, seeded: seeded), logged, "A logged set keeps the exercise as it is")
+        var edited = restored
+        edited[2].reps = 10
+        XCTAssertEqual(ReturnRampEngine.retrimmed(edited, from: 3, seeded: seeded), edited, "An edited set keeps the exercise as it is")
+        let added = restored + [SetEntry(index: 4, weightKg: 102.5, reps: 8)]
+        XCTAssertEqual(ReturnRampEngine.retrimmed(added, from: 3, seeded: seeded), added, "An added set keeps the exercise as it is")
+    }
+
     func test_setCount_twoThirdsButAtLeastTwo() {
         XCTAssertEqual(ReturnRampEngine.setCount(working: 3), 2)
         XCTAssertEqual(ReturnRampEngine.setCount(working: 4), 3)

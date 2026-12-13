@@ -300,7 +300,7 @@ enum SessionBuilderEngine {
         var targets = [request.focus] + request.companions
         var sets = Dictionary(uniqueKeysWithValues: targets.map { ($0, plannedSets(for: $0, in: request)) })
         var extras = fillCandidates(for: request).filter { !targets.contains($0) }
-        var assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        var assembled = trimmedToCap(targets: targets, sets: &sets, request: request, pool: pool)
         // Muscles a further set would take past `maxEffectiveSetsPerSession`.
         var full: Set<Target> = []
 
@@ -380,6 +380,32 @@ enum SessionBuilderEngine {
         return effectiveSets(candidate.routine, owners: candidate.owners, exercises: pool.byID).contains { target, sets in
             sets > max(maxEffectiveSetsPerSession, before[target] ?? 0)
         }
+    }
+
+    /// The picked muscles assembled within `maxEffectiveSetsPerSession`:
+    /// while one is past it, a set comes off the picked muscle whose
+    /// exercises feed it most, as growing never could take one back. Each
+    /// keeps at least a set, so the focus and every pick stay in.
+    private static func trimmedToCap(
+        targets: [Target], sets: inout [Target: Int], request: Request, pool: Pool
+    ) -> Assembled {
+        var assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        while true {
+            let totals = effectiveSets(assembled.routine, owners: assembled.owners, exercises: pool.byID)
+            guard let over = Target.allCases.first(where: { (totals[$0] ?? 0) > maxEffectiveSetsPerSession }) else { break }
+            let current = assembled
+            func share(of owner: Target) -> Double {
+                var routine = current.routine
+                routine.exercises.removeAll { current.owners[$0.id] != owner }
+                return effectiveSets(routine, owners: current.owners, exercises: pool.byID)[over] ?? 0
+            }
+            guard let owner = targets.filter({ (sets[$0] ?? 0) > 1 && share(of: $0) > 0 })
+                .max(by: { share(of: $0) < share(of: $1) })
+            else { break }
+            sets[owner, default: 0] -= 1
+            assembled = assemble(targets: targets, sets: sets, request: request, pool: pool)
+        }
+        return assembled
     }
 
     /// Muscles that may join to fill the time: the focus's own companions

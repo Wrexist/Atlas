@@ -970,6 +970,24 @@ final class WorkoutSessionServiceTests: XCTestCase {
         XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.index), [1, 2, 3])
     }
 
+    func test_useLighterAfterUseNormalInFirstWeekBack_trimsTheSetsAgain() throws {
+        let saved = DataStore.current
+        DataStore.current = nil
+        defer { DataStore.current = saved }
+        let now = try wednesdayNoonUTC()
+        try storeBench([SetEntry(index: 1, weightKg: 100, reps: 8, completed: true)], weeksAgo: 3, before: now)
+        service.startWorkout(routine: Routine(name: "Push", exercises: [
+            RoutineExercise(exerciseID: bench().id, index: 0, targetSets: 3, targetReps: 8),
+        ]), now: now)
+
+        service.useNormalSuggestions(true)
+        service.useNormalSuggestions(false)
+
+        XCTAssertEqual(service.activeSession?.exercises.first?.sets.map(\.weightKg), [85, 85],
+                       "Back to two of three sets, at the lighter load")
+        XCTAssertEqual(service.activeSession?.adjustment, .returnFirstWeek)
+    }
+
     func test_sessionAfterADeloadWeek_progressesFromTheLastNormalSession() throws {
         let saved = DataStore.current
         DataStore.current = nil

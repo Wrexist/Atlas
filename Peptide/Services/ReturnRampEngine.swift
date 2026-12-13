@@ -96,6 +96,18 @@ enum ReturnRampEngine {
         }
     }
 
+    /// Drops the sets `restored` put back when the first week's ramp comes
+    /// back on. Only an exercise left as it was restored: nothing logged,
+    /// `target` working sets, every one still at `seeded`.
+    static func retrimmed(_ sets: [SetEntry], from target: Int, seeded: ProgressionEngine.Suggestion) -> [SetEntry] {
+        let working = sets.filter { !$0.isWarmup && $0.supportsRepLogging }
+        guard working.count == target,
+              !sets.contains(where: \.completed),
+              working.allSatisfy({ $0.weightKg == seeded.weightKg && $0.reps == seeded.reps })
+        else { return sets }
+        return trimmed(sets)
+    }
+
     private static func dayCount(from start: Date, to end: Date, calendar: Calendar) -> Int {
         calendar.dateComponents([.day], from: start, to: end).day ?? 0
     }
