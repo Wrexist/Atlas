@@ -1960,6 +1960,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(field.waitForExistence(timeout: 10), "Words sheet did not open")
             Thread.sleep(forTimeInterval: 1)
             capture(named: "words-\(variant.name)-03-sheet")
+            // Focus on appear can be lost when the consent sheet closes first.
+            field.tap()
             field.typeText(label("Double cheeseburger medium meal with a Fanta", "Dubbel cheeseburgare mellanmeny med Fanta"))
             Thread.sleep(forTimeInterval: 0.5)
             capture(named: "words-\(variant.name)-04-typed")
