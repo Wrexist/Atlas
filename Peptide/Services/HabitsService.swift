@@ -231,6 +231,7 @@ enum HabitsService {
         for habit: Habit,
         entries: [HabitEntry],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         endDate: Date = Date(),
         dayCount: Int,
         calendar: Calendar = .current
@@ -252,16 +253,18 @@ enum HabitsService {
             let entry = entriesById[day]?.max { $0.value < $1.value }
             let value = entry?.value ?? 0
             let target = entry.map { entryTarget($0, habit: habit) } ?? 1
+            let dayKey = StreakFreezeService.dayKey(for: day, calendar: calendar)
             let status: HeatmapStatus
             if value >= target {
                 status = .completed
             } else if value > 0 {
                 status = .partial(min(1.0, Double(value) / Double(target)))
-            } else if !isDue || habit.schedule.countsStreakInWeeks {
-                // A times-per-week habit is never owed on a given day, so
-                // an un-ticked day is an off day, not a missed one.
+            } else if !isDue || habit.schedule.countsStreakInWeeks || pausedDayKeys.contains(dayKey) {
+                // A times-per-week habit is never owed on a given day, and
+                // a routine pause owes nothing, so an un-ticked day is an
+                // off day, not a missed one.
                 status = .notDue
-            } else if frozenDayKeys.contains(StreakFreezeService.dayKey(for: day, calendar: calendar)) {
+            } else if frozenDayKeys.contains(dayKey) {
                 status = .frozen
             } else {
                 status = .due

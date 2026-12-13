@@ -585,6 +585,17 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(days.map { $0.status }, [.completed, .notDue])
     }
 
+    func test_heatmap_pausedDueDay_isNotDue() {
+        let habit = makeHabit()
+        let paused: Set<String> = [StreakFreezeService.dayKey(for: october(20), calendar: mondayFirstUTC)]
+
+        let days = HabitsService.heatmap(
+            for: habit, entries: [], pausedDayKeys: paused, endDate: october(21), dayCount: 2, calendar: mondayFirstUTC
+        )
+
+        XCTAssertEqual(days.map { $0.status }, [.notDue, .due])
+    }
+
     func test_heatmap_frozenMissedDueDay_isFrozen() {
         let habit = makeHabit()
         let frozen: Set<String> = [StreakFreezeService.dayKey(for: october(20), calendar: mondayFirstUTC)]
