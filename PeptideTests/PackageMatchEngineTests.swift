@@ -215,6 +215,21 @@ final class PackageMatchEngineTests: XCTestCase {
         XCTAssertEqual(after.map(\.name), ["Kvarg"])
     }
 
+    func test_usePackage_withoutDrinkFlag_keepsTheRowsDrinkReading() {
+        var water = item("Sparkling water", calories: 0).markedAsDrink(true)
+        water.usePackage(product("Bubbelvatten", calories: 0))
+        XCTAssertEqual(water.isDrink, true)
+        XCTAssertNotNil(water.waterMillilitres)
+    }
+
+    func test_fridgeProductInLitres_isADrink() {
+        var milk = FridgeProduct(name: "Mellanmjölk", amount: "1 l")
+        milk.per100g = .init(calories: 46, proteinG: 3.5, carbsG: 4.8, fatG: 1.5, fiberG: nil, sugarsG: nil)
+        XCTAssertEqual(PackageMatchEngine.product(from: milk, now: Date(timeIntervalSince1970: 0))?.isDrink, true)
+        XCTAssertFalse(PackageMatchEngine.isLiquid("500 g"))
+        XCTAssertTrue(PackageMatchEngine.isLiquid("33 cl"))
+    }
+
     func test_draftWithoutPackageField_stillDecodes() throws {
         let encoded = try JSONEncoder().encode(item("Rice"))
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])

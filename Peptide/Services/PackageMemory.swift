@@ -40,6 +40,13 @@ final class PackageMemory {
         defaults.set(try? JSONEncoder().encode(entries), forKey: Self.storeKey)
     }
 
+    /// Belongs to whoever was signed in: cleared with the other device-only
+    /// scan records on erase or account switch.
+    func eraseAll() {
+        entries = []
+        defaults.removeObject(forKey: Self.storeKey)
+    }
+
     /// Swaps in a remembered package for each food that goes by a name it
     /// was scanned under before.
     func applied(to items: [EditableFoodItem]) -> [EditableFoodItem] {

@@ -85,8 +85,15 @@ extension PackageMatchEngine {
         return ScannedProduct(
             barcode: fridge.barcode ?? "fridge:\(fridge.id.uuidString)", name: fridge.name, brand: fridge.brand,
             imageURL: fridge.imageURL, servingSizeText: nil, servingGrams: nil, packageGrams: nil,
-            per100g: per100g, nutriScore: nil, novaGroup: nil, fetchedAt: now
+            per100g: per100g, nutriScore: nil, novaGroup: nil, fetchedAt: now,
+            isDrink: isLiquid(fridge.amount) ? true : nil
         )
+    }
+
+    /// "1 l", "33 cl", "500 ml": a printed amount in a liquid unit.
+    static func isLiquid(_ amount: String?) -> Bool {
+        guard let unit = amount?.lowercased().split(whereSeparator: { !$0.isLetter }).last else { return false }
+        return ["l", "dl", "cl", "ml"].contains(String(unit))
     }
 
     /// What is at home with complete label values, those that look like a
@@ -160,9 +167,13 @@ extension PackageMatchEngine {
 extension EditableFoodItem {
     /// Swaps in a scanned package's label values and keeps the amount the
     /// photo scan estimated.
+    /// A package that doesn't say whether it's a drink keeps the row's
+    /// reading, so a scanned drink still counts as water.
     mutating func usePackage(_ product: ScannedProduct) {
+        let wasDrink = isDrink
         replace(with: product)
         packageBarcode = product.barcode
+        if product.isDrink == nil { replacementIsDrink = wasDrink }
     }
 
     /// Still open to a package scan: no package yet, or only one the app
