@@ -551,12 +551,16 @@ enum HabitsService {
     ///
     /// `pendingDay` is a day still in progress: its due habits count once
     /// done but aren't missed yet, so a morning doesn't drag the rate down.
+    /// Streak-freeze and routine-pause days are treated the same way, so
+    /// the rate forgives the days the streak does.
     static func completionRate(
         habits: [Habit],
         entries: [HabitEntry],
         days: Int,
         endingOn endDate: Date = Date(),
         pendingDay: Date? = nil,
+        frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         calendar: Calendar = .current
     ) -> Double? {
         guard days > 0 else { return nil }
@@ -579,11 +583,14 @@ enum HabitsService {
         var done = 0
         for offset in 0..<days {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: end) else { continue }
-            let isPending = pendingDay.map { calendar.isDate(day, inSameDayAs: $0) } ?? false
+            let dayKey = StreakFreezeService.dayKey(for: day, calendar: calendar)
+            let isExcused = (pendingDay.map { calendar.isDate(day, inSameDayAs: $0) } ?? false)
+                || frozenDayKeys.contains(dayKey)
+                || pausedDayKeys.contains(dayKey)
             for habit in scheduled where habit.schedule.isDue(on: day, calendar: calendar) {
                 let isDone = bestEntry[ConsistencyKey(habitId: habit.id, day: day)]
                     .map { isComplete($0, habit: habit) } ?? false
-                if isPending && !isDone { continue }
+                if isExcused && !isDone { continue }
                 // Days before the habit existed aren't misses; a backfilled
                 // completion on one still counts, matching the heatmap.
                 if day < calendar.startOfDay(for: habit.createdAt) && !isDone { continue }

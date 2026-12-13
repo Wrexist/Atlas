@@ -344,6 +344,22 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(rate), 1.0, accuracy: 0.0001)
     }
 
+    func test_completionRate_pausedDays_excludedFromDenominator() throws {
+        let habit = makeHabit() // daily
+        let entries = [0, 1].map { HabitEntry(habitId: habit.id, date: day($0), value: 1) }
+        let paused: Set<String> = Set([2, 3].map { StreakFreezeService.dayKey(for: day($0)) })
+        let rate = HabitsService.completionRate(habits: [habit], entries: entries, days: 4, pausedDayKeys: paused)
+        XCTAssertEqual(try XCTUnwrap(rate), 1.0, accuracy: 0.0001)
+    }
+
+    func test_completionRate_frozenDay_excludedFromDenominator() throws {
+        let habit = makeHabit() // daily
+        let entries = [0, 2].map { HabitEntry(habitId: habit.id, date: day($0), value: 1) }
+        let frozen: Set<String> = [StreakFreezeService.dayKey(for: day(1))]
+        let rate = HabitsService.completionRate(habits: [habit], entries: entries, days: 3, frozenDayKeys: frozen)
+        XCTAssertEqual(try XCTUnwrap(rate), 1.0, accuracy: 0.0001)
+    }
+
     /// A morning with nothing logged yet: today's due habit isn't a miss,
     /// so the rate reflects only the finished days.
     func test_completionRate_pendingTodayNotYetDone_isNotCountedAsMissed() throws {
