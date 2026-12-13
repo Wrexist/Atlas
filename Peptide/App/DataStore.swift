@@ -1611,6 +1611,7 @@ final class DataStore {
             profile.incompleteDays.remove(key)
         }
         save()
+        refreshAdaptiveTargets()
     }
 
     /// Moves the saved targets with the adaptive estimate, MacroFactor-style,
@@ -2342,6 +2343,7 @@ final class DataStore {
         ) else { return }
         profile.routinePause = pause
         pauseChanged()
+        refreshAdaptiveTargets()
     }
 
     /// The days missed before today that the Now card offers to count as

@@ -103,6 +103,7 @@ enum WeeklySummaryEngine {
         let nutrition = computeNutrition(
             profile: profile,
             range: weekRange,
+            today: referenceDate,
             calendar: calendar
         )
 
@@ -220,6 +221,7 @@ enum WeeklySummaryEngine {
     private static func computeNutrition(
         profile: UserProfile,
         range: Range<Date>,
+        today: Date,
         calendar: Calendar
     ) -> WeeklyAggregate.Nutrition? {
         guard let targets = profile.nutritionTargets else { return nil }
@@ -236,7 +238,8 @@ enum WeeklySummaryEngine {
         var day = range.lowerBound
         while day < range.upperBound {
             if UncountedDaysEngine.contains(uncounted, day, calendar: calendar) {
-                uncountedDays += 1
+                // A pause stores its coming days too; only days gone by count.
+                if day <= today { uncountedDays += 1 }
                 day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
                 continue
             }
