@@ -24,6 +24,19 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             IgnoredReminderStore.shared.opened(requestID: requestID, deliveredAt: deliveredAt)
         }
 
+        // "Later" on an everyday reminder: one request per reminder, which
+        // logging that thing cancels (see `DailyReminderScheduler.putOff`).
+        if let choice = LaterReminderEngine.Choice(rawValue: action) {
+            let content = response.notification.request.content
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                await DailyReminderScheduler.putOff(
+                    content, requestID: requestID, deliveredAt: deliveredAt, choice: choice, dataStore: dataStore
+                )
+            }
+            return
+        }
+
         // Snooze handling: any of the three snooze action IDs
         // resolves to a duration through the service. Single
         // reschedule path keeps the durations + identifiers in
@@ -233,13 +246,22 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     ) {
         let identifier = notification.request.identifier
         let deliveredAt = notification.date
+        let info = notification.request.content.userInfo
+        let putOff = DailyReminderScheduler.PutOffSubject(
+            remindedAt: (info[DailyReminderScheduler.remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? deliveredAt,
+            supplementIDs: info["supplementIds"] as? [String] ?? [],
+            habitIDs: info["habitIds"] as? [String] ?? []
+        )
         let isRestEnd = identifier.hasPrefix(
             NotificationService.adHocIDPrefix + WorkoutSessionService.restNotificationPrefix
         )
         Task { @MainActor [appState, dataStore] in
             // A meal, weigh-in or workout logged in the app since the last
             // reconcile makes its reminder redundant: drop it and re-plan.
-            if DailyReminderScheduler.isAlreadyDone(requestID: identifier, on: deliveredAt, dataStore: dataStore) {
+            // A put-off reminder whose thing was logged since is dropped too.
+            let isPutOffDone = LaterReminderEngine.isPutOff(identifier)
+                && DailyReminderScheduler.isPutOffDone(identifier, subject: putOff, dataStore: dataStore)
+            if isPutOffDone || DailyReminderScheduler.isAlreadyDone(requestID: identifier, on: deliveredAt, dataStore: dataStore) {
                 completionHandler([])
                 await DailyReminderScheduler.reconcile(dataStore: dataStore)
                 return
@@ -298,7 +320,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// the tap, not the delivery: a reminder left in Notification Center
     /// overnight must not offer a box that went off since.
     @MainActor
-    private static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
+    static func eatPrepBox(as category: MealCategory?, dataStore: DataStore) -> MealEntry? {
         let locale = Locale(identifier: AppLanguage.current?.rawValue ?? "en")
         guard let entry = WeeklyPrepStore.shared.eatPlannedBox(as: category, into: dataStore, locale: locale) else { return nil }
         // A background action: iOS may suspend once the handler returns.
@@ -306,7 +328,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         return entry
     }
 
-    private static func reportBoxEaten(_ entry: MealEntry) async {
+    static func reportBoxEaten(_ entry: MealEntry) async {
         await postNotice(
             id: "prep-box-eaten",
             title: String(localized: "\(entry.category.displayName) logged", comment: "Notification title after 'Log my usual' copied a meal. The value is the meal slot, e.g. Lunch."),
@@ -317,7 +339,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// The box was eaten or went off since the reminder was planned.
-    private static func reportNoBox() async {
+    static func reportNoBox() async {
         await postNotice(
             id: "prep-box-empty",
             title: String(localized: "No prep box left", comment: "Notification title when 'Eat a prep box' found no good box in the fridge"),
@@ -328,7 +350,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// "Log my usual" ran from the lock screen, so confirm what it
     /// logged. Quiet: the user just asked for it.
-    private static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
+    static func reportRepeatedMeals(_ copies: [MealEntry], category: MealCategory) async {
         let names = copies.map(\.name).joined(separator: ", ")
         let calories = copies.reduce(0) { $0 + $1.calories }
         await postNotice(
@@ -342,7 +364,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     /// Yesterday had nothing in that slot, so the action logged nothing;
     /// without this the user would believe the meal is in.
-    private static func reportNothingToRepeat(_ category: MealCategory) async {
+    static func reportNothingToRepeat(_ category: MealCategory) async {
         await postNotice(
             id: "meal-repeat-empty",
             title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),
@@ -392,6 +414,63 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 body: "",
                 deeplink: "peptidex://meals"
             )
+        }
+    }
+
+    /// What the "Supplements taken" control did, quietly: the control
+    /// itself shows nothing after a press.
+    static func reportSupplementsTaken(_ result: RoutineQuickLog.SupplementsResult) async {
+        switch result {
+        case .taken(let names):
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "Supplements taken", comment: "Notification title after the Supplements taken control checked supplements off"),
+                body: names.formatted(.list(type: .and)),
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        case .alreadyTaken:
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "Your supplements for now are already checked off.", comment: "Shown when the Supplements taken control found the current moment's supplements already taken"),
+                body: "",
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        case .nothingDue:
+            await postNotice(
+                id: "supplements-taken",
+                title: String(localized: "No supplements are due right now.", comment: "Shown when the Supplements taken control found nothing due"),
+                body: "",
+                deeplink: "peptidex://today",
+                sound: nil
+            )
+        }
+    }
+
+    /// What a "Habit done" control press did.
+    static func reportHabitDone(_ result: RoutineQuickLog.HabitResult) async {
+        await postNotice(
+            id: "habit-done",
+            title: String(localized: habitDoneMessage(result)),
+            body: "",
+            deeplink: "peptidex://habits",
+            sound: nil
+        )
+    }
+
+    /// One sentence for a "Habit done" outcome, shared by the control's
+    /// notice and the Shortcuts action's reply.
+    static func habitDoneMessage(_ result: RoutineQuickLog.HabitResult) -> LocalizedStringResource {
+        switch result {
+        case .done(let name):
+            LocalizedStringResource("\(name) done for today.", comment: "After marking a habit done from a control or Shortcut. The value is the habit's name.")
+        case .counted(let name, let value, let target):
+            LocalizedStringResource("\(name): \(value) of \(target) today.", comment: "After adding one to a counted habit from a control or Shortcut: habit name, today's count, the goal.")
+        case .alreadyDone(let name):
+            LocalizedStringResource("\(name) is already done today.", comment: "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.")
+        case .missing:
+            LocalizedStringResource("That habit isn't in Atlas anymore.", comment: "When the habit picked for a control or Shortcut was deleted")
         }
     }
 

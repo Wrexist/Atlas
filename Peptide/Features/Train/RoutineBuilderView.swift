@@ -13,23 +13,28 @@ struct RoutineBuilderView: View {
 
     @State private var store = RoutineStore.shared
     @State private var library = ExerciseLibrary.shared
+    /// The last saved note on each exercise: a seat height or grip.
+    @State private var machineNotes: [String: String] = [:]
     @Environment(DataStore.self) private var dataStore
     @State private var addingExercise = false
     @State private var editingTargets: RoutineExercise?
+    /// The slot whose swap list is open.
+    @State private var swappingSlot: RoutineExercise?
+    @AppStorage("experienceLevel") private var storedExperience = "beginner"
     @State private var renaming = false
     @State private var nameDraft = ""
     /// The first-open naming prompt runs once per push, not on every appear.
     @State private var promptedForName = false
     @State private var pendingStart: Routine?
     @State private var confirmingDelete = false
-    /// The last swipe-removal, so its toast can put the exercises back
-    /// with their sets, reps and rest.
-    @State private var removal: Removal?
+    /// The last swipe-removal or swap, so its toast can put the exercises
+    /// back with their sets, reps and rest.
+    @State private var lastEdit: UndoableEdit?
     @State private var isUndoShowing = false
     @State private var undoToastID = 0
     @Environment(\.dismiss) private var dismiss
 
-    private struct Removal {
+    private struct UndoableEdit {
         let before: [RoutineExercise]
         let after: [RoutineExercise]
         let message: LocalizedStringResource
@@ -68,7 +73,7 @@ struct RoutineBuilderView: View {
         .overlay(alignment: .top) {
             SyncToast(
                 isShowing: $isUndoShowing,
-                message: removal?.message ?? "",
+                message: lastEdit?.message ?? "",
                 autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
                 action: .init(label: "Undo", perform: undoRemove),
                 presentationID: undoToastID
@@ -78,7 +83,7 @@ struct RoutineBuilderView: View {
         // A later edit makes the Undo stale, so the toast goes with it
         // rather than offering a button that does nothing.
         .onChange(of: routine?.exercises) { _, exercises in
-            guard let removal, isUndoShowing, Set(exercises ?? []) != Set(removal.after) else { return }
+            guard let lastEdit, isUndoShowing, Set(exercises ?? []) != Set(lastEdit.after) else { return }
             isUndoShowing = false
         }
         // An editable title: the editor role puts Rename in the title's own
@@ -98,11 +103,25 @@ struct RoutineBuilderView: View {
             }
         }
         .task { await library.load() }
+        .task(id: routine?.exercises.map(\.exerciseID)) {
+            machineNotes = WorkoutSessionService.shared.previousNotes(forExerciseIDs: routine?.exercises.map(\.exerciseID) ?? [])
+        }
         .onAppear(perform: promptForNameIfUntitled)
         .sheet(isPresented: $addingExercise) {
             ExercisePickerSheet(existingIDs: Set(routine?.exercises.map(\.exerciseID) ?? [])) { exercise in
                 add(exercise)
             }
+        }
+        .sheet(item: $swappingSlot) { slot in
+            ExerciseSwapSheet(
+                currentName: name(of: slot.exerciseID),
+                alternatives: alternatives(for: slot),
+                kitSwitch: ExerciseKitVariantEngine.kitSwitch(
+                    for: slot.exerciseID,
+                    taken: Set(routine?.exercises.map(\.exerciseID) ?? []),
+                    lookup: library.lookup(id:)
+                )
+            ) { exercise in swap(slot, to: exercise) }
         }
         .sheet(item: $editingTargets) { slot in
             RoutineTargetSheet(
@@ -199,6 +218,8 @@ struct RoutineBuilderView: View {
             Text(value)
                 .font(AppFont.scaled(24, weight: .medium))
                 .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
             Text(label)
                 .font(AppFont.scaled(11, weight: .semibold))
@@ -219,6 +240,7 @@ struct RoutineBuilderView: View {
                     exercise: library.lookup(id: slot.exerciseID),
                     name: name(of: slot.exerciseID),
                     detail: detail(of: slot.exerciseID),
+                    note: machineNotes[slot.exerciseID],
                     sets: slot.targetSets,
                     reps: slot.targetReps,
                     onEditTargets: { editingTargets = slot }
@@ -231,6 +253,23 @@ struct RoutineBuilderView: View {
                 ))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
+                // Swipe left for Swap beside Delete, as the session builder
+                // swipes to swap; long-press and VoiceOver get the same.
+                .swipeActions(edge: .trailing) {
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        remove(slotID: slot.id, in: routine)
+                    }
+                    Button("Swap", systemImage: "arrow.triangle.2.circlepath") {
+                        swappingSlot = slot
+                    }
+                    .tint(AppColor.accentPrimary)
+                }
+                .contextMenu {
+                    Button { swappingSlot = slot } label: {
+                        Label("Swap exercise", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+                .accessibilityAction(named: Text("Swap exercise")) { swappingSlot = slot }
             }
             .onMove { source, destination in
                 store.save(RoutineEditEngine.movingSlots(
@@ -305,6 +344,12 @@ struct RoutineBuilderView: View {
         store.save(RoutineEditEngine.appending(exerciseID: exercise.id, to: routine))
     }
 
+    private func remove(slotID: UUID, in routine: Routine) {
+        let ordered = routine.exercises.sorted { $0.index < $1.index }
+        guard let index = ordered.firstIndex(where: { $0.id == slotID }) else { return }
+        remove(at: IndexSet(integer: index), in: routine)
+    }
+
     private func remove(at offsets: IndexSet, in routine: Routine) {
         let ordered = routine.exercises.sorted { $0.index < $1.index }
         var updated = routine
@@ -315,7 +360,7 @@ struct RoutineBuilderView: View {
         store.save(updated)
         let removed = offsets.filter { ordered.indices.contains($0) }.map { ordered[$0] }
         guard !removed.isEmpty else { return }
-        removal = Removal(
+        lastEdit = UndoableEdit(
             before: routine.exercises,
             after: updated.exercises,
             message: removed.count == 1
@@ -332,14 +377,48 @@ struct RoutineBuilderView: View {
         isUndoShowing = true
     }
 
-    /// Puts the removed exercises back, unless the list has changed since,
+    /// The next-best lifts for a slot, ranked as in the session builder and
+    /// the workout: the user's kit and level, never one already planned.
+    private func alternatives(for slot: RoutineExercise) -> [SessionBuilderEngine.Alternative] {
+        SessionBuilderEngine.alternatives(
+            for: slot.exerciseID,
+            taken: Set(routine?.exercises.map(\.exerciseID) ?? []),
+            equipment: EquipmentProfileStore.shared.current,
+            experience: ProgramRequest(profile: dataStore.profile, experienceRaw: storedExperience).experience,
+            familiar: Set(dataStore.finishedWorkoutHistory().flatMap { $0.exercises.map(\.exerciseID) }),
+            catalog: library.bundled
+        )
+    }
+
+    /// Puts the pick in the slot with its sets, rest and superset kept,
+    /// and offers the same Undo toast as a removal.
+    private func swap(_ slot: RoutineExercise, to exercise: Exercise) {
+        guard let routine else { return }
+        let updated = SessionBuilderEngine.swapping(
+            slotID: slot.id, to: exercise.id, in: routine, catalog: library.bundled
+        )
+        Haptics.impact(.light)
+        AppAnimation.with(AppAnimation.springSnappy) { store.save(updated) }
+        lastEdit = UndoableEdit(
+            before: routine.exercises,
+            after: updated.exercises,
+            message: LocalizedStringResource(
+                "Swapped to \(name(of: exercise.id))",
+                comment: "Undo toast after swapping an exercise in a routine. The value is the new exercise name."
+            )
+        )
+        undoToastID += 1
+        isUndoShowing = true
+    }
+
+    /// Puts the removed or swapped exercises back, unless the list has changed since,
     /// so an Undo never writes over a later edit.
     private func undoRemove() {
-        // `removal` stays set so the toast keeps its text while it leaves;
+        // `lastEdit` stays set so the toast keeps its text while it leaves;
         // the Set check stops a second Undo.
-        guard let removal, var current = routine else { return }
-        guard Set(current.exercises) == Set(removal.after) else { return }
-        current.exercises = removal.before
+        guard let lastEdit, var current = routine else { return }
+        guard Set(current.exercises) == Set(lastEdit.after) else { return }
+        current.exercises = lastEdit.before
         store.save(current)
         Haptics.impact(.light)
     }
@@ -377,14 +456,28 @@ private struct RoutineSlotRow: View {
     let exercise: Exercise?
     let name: String
     let detail: String
+    /// The last saved machine setting; nil hides the line.
+    let note: String?
     let sets: Int
     let reps: Int
     let onEditTargets: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the picture goes and the target pill drops
+    /// under the name, so the name gets the full width instead of
+    /// breaking mid-word in a narrow column.
+    private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            ExerciseImageView(exercise: exercise)
-                .frame(width: 44, height: 44)
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        layout {
+            if !isStacked {
+                ExerciseImageView(exercise: exercise)
+                    .frame(width: 44, height: 44)
+            }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(name)
                     .font(AppFont.scaled(16, weight: .semibold))
@@ -394,10 +487,16 @@ private struct RoutineSlotRow: View {
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
                     .lineLimit(2)
+                if let note {
+                    Label(note, systemImage: "slider.horizontal.3")
+                        .font(AppFont.scaled(11))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(2)
+                }
             }
             .accessibilityElement(children: .combine)
 
-            Spacer(minLength: 0)
+            if !isStacked { Spacer(minLength: 0) }
 
             Button(action: onEditTargets) {
                 Text("\(sets) × \(reps)")
@@ -412,6 +511,7 @@ private struct RoutineSlotRow: View {
             .accessibilityLabel(Text("\(name) target: ^[\(sets) set](inflect: true) of ^[\(reps) rep](inflect: true)"))
             .accessibilityHint("Opens the set and rep picker")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
         .insetRowBackground()

@@ -252,6 +252,20 @@ final class ExerciseSwapTests: XCTestCase {
         XCTAssertEqual(service.activeSession?.exercises.first?.exerciseID, "Dumbbell_Bench_Press")
     }
 
+    func test_undoableSwap_namesTheReplacedLiftUntilASetIsLogged() throws {
+        startWorkout(sets: 3)
+        let entry = try XCTUnwrap(service.activeSession?.exercises.first)
+        XCTAssertNil(service.undoableSwap)
+        service.swapExercise(entryID: entry.id, to: try exercise("Dumbbell_Bench_Press"))
+
+        let swap = try XCTUnwrap(service.undoableSwap)
+        XCTAssertEqual(swap.replacedExerciseID, Self.bench)
+        XCTAssertEqual(swap.entryID, service.activeSession?.exercises.first?.id)
+
+        try logFirstOpenSet(of: swap.entryID)
+        XCTAssertNil(service.undoableSwap)
+    }
+
     func test_halfDoneSupersetMember_keepsTheNewLiftInTheRound() throws {
         startWorkout(sets: 3)
         let entries = try XCTUnwrap(service.activeSession?.exercises)

@@ -23,9 +23,10 @@ enum FridgeFixture {
         var items: [FridgeItem] = []
         func put(
             _ sv: String, _ en: String, key: String? = nil, amount: String? = nil, brand: String? = nil,
-            place: FridgePlace = .fridge, days: Int?, count: Int = 1, openLeft: Double? = nil
+            place: FridgePlace = .fridge, days: Int?, count: Int = 1, openLeft: Double? = nil, uses: [Double]? = nil
         ) {
-            let product = FridgeProduct(name: swedish ? sv : en, brand: brand, pantryKey: key, amount: amount, place: place)
+            var product = FridgeProduct(name: swedish ? sv : en, brand: brand, pantryKey: key, amount: amount, place: place)
+            product.recentUses = uses
             products.append(product)
             let expiresOn = days.flatMap { calendar.date(byAdding: .day, value: $0, to: now) }
                 .map { FridgeEngine.storedDay($0, calendar: calendar) }
@@ -37,7 +38,7 @@ enum FridgeFixture {
         put("Lök", "Onion", key: "onion", days: -8, count: 2)
         put("Oliver", "Olives", key: "olive", amount: "340 g", days: -8)
         put("Proteinpudding", "Protein pudding", amount: "200 g", days: -8)
-        put("Mellanmjölk", "Semi-skimmed milk", key: "milk", amount: "1 l", days: 1, openLeft: 300)
+        put("Mellanmjölk", "Semi-skimmed milk", key: "milk", amount: "1 l", days: 1, openLeft: 300, uses: [150, 200, 200])
         put("Kvarg", "Quark", key: "quark", amount: "500 g", days: 9, count: 2)
         put("Kycklingfilé", "Chicken breast", key: "chicken breast", amount: "1 kg", days: 3, openLeft: 600)
         put("Ägg", "Eggs", key: "egg", amount: "12 st", days: 14, openLeft: 7)

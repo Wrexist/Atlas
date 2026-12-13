@@ -222,6 +222,9 @@ struct WatchData: Codable, Equatable, Sendable {
     /// locked or still building, and from an older phone build; the Watch
     /// hides the row and the complication reads empty.
     let biologicalAge: WatchBiologicalAgeSnapshot?
+    /// Today's meal and workout times, for the complications' Smart
+    /// Stack relevance. Nil from an older phone build.
+    let dayPlan: WidgetDayPlan?
 
     var compliance: Double {
         totalToday > 0 ? Double(completedToday) / Double(totalToday) : 0
@@ -254,7 +257,8 @@ struct WatchData: Codable, Equatable, Sendable {
         trainingCatalog: WatchTrainingCatalog? = nil,
         syncedWorkoutIDs: [UUID]? = nil,
         accent: ThemeAccent? = nil,
-        biologicalAge: WatchBiologicalAgeSnapshot? = nil
+        biologicalAge: WatchBiologicalAgeSnapshot? = nil,
+        dayPlan: WidgetDayPlan? = nil
     ) {
         self.todayEntries = todayEntries
         self.completedToday = completedToday
@@ -283,6 +287,7 @@ struct WatchData: Codable, Equatable, Sendable {
         self.syncedWorkoutIDs = syncedWorkoutIDs
         self.accent = accent
         self.biologicalAge = biologicalAge
+        self.dayPlan = dayPlan
     }
 
     init(from decoder: Decoder) throws {
@@ -314,6 +319,7 @@ struct WatchData: Codable, Equatable, Sendable {
         syncedWorkoutIDs = try c.decodeIfPresent([UUID].self, forKey: .syncedWorkoutIDs)
         accent = try c.decodeIfPresent(ThemeAccent.self, forKey: .accent)
         biologicalAge = try c.decodeIfPresent(WatchBiologicalAgeSnapshot.self, forKey: .biologicalAge)
+        dayPlan = try c.decodeIfPresent(WidgetDayPlan.self, forKey: .dayPlan)
     }
 
     /// The same snapshot with a new dose list — what an optimistic Watch
@@ -445,6 +451,7 @@ struct WatchData: Codable, Equatable, Sendable {
         case trainingCatalog, syncedWorkoutIDs
         case accent
         case biologicalAge
+        case dayPlan
     }
 
     static let empty = WatchData(

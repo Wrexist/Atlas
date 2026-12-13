@@ -75,6 +75,31 @@ final class FridgeAmountEngineTests: XCTestCase {
         XCTAssertEqual(FridgeAmountEngine.quickAmounts(left: 1, package: .init(size: 6, unit: .piece)), [])
     }
 
+    // MARK: - Learning
+
+    func test_usual_needsTwoUsesThenIsTheRoundedMedian() {
+        XCTAssertNil(FridgeAmountEngine.usual(nil, unit: .gram))
+        XCTAssertNil(FridgeAmountEngine.usual([150], unit: .gram))
+        XCTAssertEqual(FridgeAmountEngine.usual([140, 160], unit: .gram), 150)
+        XCTAssertEqual(FridgeAmountEngine.usual([120, 152, 400], unit: .gram), 150, "one big use doesn't move it")
+        XCTAssertEqual(FridgeAmountEngine.usual([1, 2, 2], unit: .piece), 2)
+    }
+
+    func test_remembering_keepsOnlyTheNewestUses() {
+        let uses = (1...FridgeAmountEngine.usesKept).map(Double.init)
+        let next = FridgeAmountEngine.remembering(99, in: uses)
+        XCTAssertEqual(next.count, FridgeAmountEngine.usesKept)
+        XCTAssertEqual(next.last, 99)
+        XCTAssertEqual(next.first, 2)
+    }
+
+    func test_nearlyEmpty_isTheLastPackageUnderAFifth() {
+        XCTAssertTrue(FridgeAmountEngine.isNearlyEmpty(item(openLeft: 100), package: grams500))
+        XCTAssertFalse(FridgeAmountEngine.isNearlyEmpty(item(openLeft: 150), package: grams500))
+        XCTAssertFalse(FridgeAmountEngine.isNearlyEmpty(item(count: 2, openLeft: 50), package: grams500), "a whole one is still home")
+        XCTAssertFalse(FridgeAmountEngine.isNearlyEmpty(item(), package: grams500))
+    }
+
     // MARK: - Showing amounts
 
     func test_quantity_switchesToKiloAndLitreFromAThousand() {

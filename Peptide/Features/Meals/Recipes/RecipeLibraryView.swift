@@ -295,7 +295,8 @@ struct RecipeLibraryView: View {
             now: now,
             calendar: calendar,
             recentMealNames: RecipeLibraryEngine.recentMealNames(in: profile.mealHistory, now: now, calendar: calendar),
-            pantry: pantry.keys
+            pantry: pantry.keys,
+            expiring: FridgeStore.shared.expiringKeys(now: now)
         )
         let ranked = RecipeLibraryEngine.recommend(recipes, context: context)
         AppAnimation.with(AppAnimation.settle) { recommendations = ranked }

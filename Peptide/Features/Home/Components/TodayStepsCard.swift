@@ -14,7 +14,7 @@ struct TodayStepsCard: View {
 
     var body: some View {
         VStack(spacing: Spacing.sm) {
-            HomeSectionHeader(title: "Steps")
+            HomeSectionHeader(title: "Steps", marked: true)
 
             GlassCard {
                 HStack(spacing: Spacing.lg) {

@@ -31,7 +31,7 @@ struct TodayChecklistCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HomeSectionHeader(eyebrow: dayTitle.map { LocalizedStringKey($0) }, title: "Daily checklist") {
+            HomeSectionHeader(eyebrow: dayTitle.map { LocalizedStringKey($0) }, title: "Daily checklist", marked: true) {
                 Text("\(completedCount)/\(totalCount)")
                     .font(AppFont.scaled(16, weight: .semibold))
                     .monospacedDigit()

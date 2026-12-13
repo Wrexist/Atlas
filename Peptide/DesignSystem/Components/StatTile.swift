@@ -43,6 +43,9 @@ struct StatTile: View {
     var size: Size = .regular
     var surface: Surface = .inset
     var layout: Layout = .stacked
+    /// Grows to the height its row offers, so tiles side by side in a
+    /// row (an HStack fixed to its ideal height) end on one line.
+    var fillsHeight = false
     var accessibilityLabel: String?
     var action: (() -> Void)?
 
@@ -61,7 +64,11 @@ struct StatTile: View {
 
     private var tile: some View {
         content
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: fillsHeight ? .infinity : nil,
+                alignment: .topLeading
+            )
             .overlay(alignment: .topTrailing) {
                 // A tile that opens something says so, the way a list row
                 // does; otherwise it looks identical to a static readout.

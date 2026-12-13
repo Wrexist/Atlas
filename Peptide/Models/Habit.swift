@@ -28,6 +28,11 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
     /// reminder. Read it through `reminderClock`, never as an instant:
     /// see `Habit.reminderTime(hour:minute:)` for the encoding.
     var reminderTime: Date?
+    /// When the user last picked `reminderTime`. Only ticks after it
+    /// teach the reminder a new time, so a time just set by hand holds
+    /// until the user has done the habit a few more days (see
+    /// `HabitTimeEngine`). Nil for habits saved before it was kept.
+    var reminderSetAt: Date?
     var category: HabitCategory
     let createdAt: Date
     /// List order. Smaller values sort first.
@@ -45,6 +50,7 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
         schedule: HabitSchedule = .daily,
         targetValue: Int? = nil,
         reminderTime: Date? = nil,
+        reminderSetAt: Date? = nil,
         category: HabitCategory = .health,
         createdAt: Date = Date(),
         sortIndex: Int = 0,
@@ -57,6 +63,7 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
         self.schedule = schedule
         self.targetValue = targetValue
         self.reminderTime = reminderTime
+        self.reminderSetAt = reminderSetAt
         self.category = category
         self.createdAt = createdAt
         self.sortIndex = sortIndex
@@ -84,6 +91,11 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
             return (minutes / 60, minutes % 60)
         }
         return (calendar.component(.hour, from: reminderTime), calendar.component(.minute, from: reminderTime))
+    }
+
+    /// The reminder's wall-clock time as minutes after midnight.
+    func reminderMinute(calendar: Calendar = .current) -> Int? {
+        reminderClock(calendar: calendar).map { $0.hour * 60 + $0.minute }
     }
 
     /// True for habits with a numeric target (8 glasses, 10k steps).

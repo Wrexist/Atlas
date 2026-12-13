@@ -71,6 +71,26 @@
         }
       }
     },
+    "%@ /km": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ /km"
+          }
+        }
+      }
+    },
+    "%@ /mi": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ /mi"
+          }
+        }
+      }
+    },
     "%@ appear here once Apple Health is connected.": {
       "localizations": {
         "sv": {
@@ -91,6 +111,17 @@
         }
       }
     },
+    "%@ done for today.": {
+      "comment": "After marking a habit done from a control or Shortcut. The value is the habit's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ klar för i dag."
+          }
+        }
+      }
+    },
     "%@ e1RM": {
       "localizations": {
         "sv": {
@@ -101,12 +132,63 @@
         }
       }
     },
+    "%@ has recovered since you last trained it, and it's %lld hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ har återhämtat sig sedan du tränade det sist och ligger %2$lld tunga set under veckans mål. Fler set i veckan ger mer tillväxt, med mindre vinst efter ungefär 10 till 20. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
+    "%@ has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ har återhämtat sig sedan du tränade det sist. Du är i ett kaloriunderskott: styrketräning skyddar musklerna, så du behöver inte jaga fler set. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
+    "%@ is already done today.": {
+      "comment": "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är redan klar i dag."
+          }
+        }
+      }
+    },
     "%@ is already logged today.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ är redan loggad i dag."
+          }
+        }
+      }
+    },
+    "%@ is next in your rotation: it follows the routine you trained last, so each one gets its turn.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är näst på tur i ditt schema: den kommer efter rutinen du tränade sist, så alla får sin tur."
+          }
+        }
+      }
+    },
+    "%@ is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är din mest utvilade stora muskel, och veckans set är redan gjorda. Ett pass för den nu håller volymen jämn över veckan. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
           }
         }
       }
@@ -332,12 +414,43 @@
         }
       }
     },
+    "%@: %lld of %lld today.": {
+      "comment": "After adding one to a counted habit from a control or Shortcut: habit name, today's count, the goal.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld av %3$lld i dag."
+          }
+        }
+      }
+    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld av %2$lld dagar, %3$lld pausade"
+          }
+        }
+      }
+    },
+    "%lld or more reps left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld eller fler reps kvar"
+          }
+        }
+      }
+    },
+    "%lld reps left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reps kvar"
           }
         }
       }
@@ -362,6 +475,82 @@
         }
       }
     },
+    "A gentler pace protects muscle growth": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lugnare takt skyddar muskeltillväxten"
+          }
+        }
+      }
+    },
+    "A routine you plan yourself always comes first. Turn this off in Settings → Training.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En rutin du själv planerar går alltid först. Stäng av det här under Inställningar → Träning."
+          }
+        }
+      }
+    },
+    "About %@ per km, your easy pace": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %@ per km, ditt lugna tempo"
+          }
+        }
+      }
+    },
+    "About %@ per mile, your easy pace": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %@ per engelsk mil, ditt lugna tempo"
+          }
+        }
+      }
+    },
+    "Add food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till livsmedel"
+          }
+        }
+      }
+    },
+    "After work": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After work"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter jobbet"
+          }
+        }
+      }
+    },
+    "Amount of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mängd %@"
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -372,12 +561,72 @@
         }
       }
     },
+    "Ask about effort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om ansträngning"
+          }
+        }
+      }
+    },
     "Asks Apple Health for access to your overnight vitals, daylight, workout effort and moods": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus, ansträngning under pass och humör"
+          }
+        }
+      }
+    },
+    "Back after a break: a little lighter this week.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: lite lättare den här veckan."
+          }
+        }
+      }
+    },
+    "Back after a break: lighter, with fewer sets.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: lättare, med färre set."
+          }
+        }
+      }
+    },
+    "Back after a break: normal suggestions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: vanliga förslag"
+          }
+        }
+      }
+    },
+    "Back after a break: suggestions lowered 15%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: förslagen sänkta 15%"
+          }
+        }
+      }
+    },
+    "Back after a break: suggestions lowered 5%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka efter ett uppehåll: förslagen sänkta 5%"
           }
         }
       }
@@ -402,6 +651,88 @@
         }
       }
     },
+    "Best matches": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa träffar"
+          }
+        }
+      }
+    },
+    "breathing rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "andningsfrekvens"
+          }
+        }
+      }
+    },
+    "Build the session": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygg passet"
+          }
+        }
+      }
+    },
+    "Checked off %@.": {
+      "comment": "Siri reply after marking supplements taken. The value lists the supplements.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockade av %@."
+          }
+        }
+      }
+    },
+    "Checks off the supplements due now in your day plan. Earlier ones left open and ones already taken stay as they are.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockar av tillskotten som är på tur nu i din dagsplan. Tidigare som lämnats öppna och redan tagna lämnas som de är."
+          }
+        }
+      }
+    },
+    "Choose a food. You can change the amount afterwards.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett livsmedel. Du kan ändra mängden efteråt."
+          }
+        }
+      }
+    },
+    "Choose a habit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en vana"
+          }
+        }
+      }
+    },
+    "Done button in the widget": {
+      "comment": "Settings → Reminders: toggle for the Done button in the Now widget",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar-knapp i widgeten"
+          }
+        }
+      }
+    },
     "Drop in 1 min, last %lld workouts": {
       "localizations": {
         "sv": {
@@ -422,12 +753,62 @@
         }
       }
     },
+    "Easy cardio, %lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn kondition, %lld min"
+          }
+        }
+      }
+    },
+    "Easy run, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn löprunda, %@"
+          }
+        }
+      }
+    },
     "Energy is low, so keep today's session short and easy.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Energin är låg, så håll dagens pass kort och lätt."
+          }
+        }
+      }
+    },
+    "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla stora muskler behöver fortfarande vila efter dina senaste pass. Lugn kondition, där du fortfarande kan prata, bygger kondition utan att bromsa deras återhämtning. Cykel eller promenad är skonsammast för benen."
+          }
+        }
+      }
+    },
+    "Fiber has averaged %lld g a day this week. Vegetables, berries or whole-grain rice move you toward 25–30 g.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiber i snitt %lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot 25–30 g."
+          }
+        }
+      }
+    },
+    "From your earlier meals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från dina tidigare måltider"
           }
         }
       }
@@ -442,12 +823,59 @@
         }
       }
     },
+    "Habit": {
+      "comment": "App Intents — type name for one habit entity",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vana"
+          }
+        }
+      }
+    },
     "Heart and fitness": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Hjärta och kondition"
+          }
+        }
+      }
+    },
+    "Higher overnight readings two nights in a row": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre nattvärden två nätter i rad"
+          }
+        }
+      }
+    },
+    "Higher overnight readings: %lld min, lighter": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre nattvärden: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "In 1 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In 1 h"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om 1 h"
           }
         }
       }
@@ -502,6 +930,16 @@
         }
       }
     },
+    "Late shift yesterday: a short, easy session today. With less time to recover, %lld minutes at easy loads keeps the week going without adding to the tiredness.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent skift igår: ett kort, lugnt pass idag. Med mindre tid att återhämta dig håller %lld minuter med lätta vikter veckan igång utan att trötta ut dig mer."
+          }
+        }
+      }
+    },
     "Leave": {
       "localizations": {
         "sv": {
@@ -512,12 +950,33 @@
         }
       }
     },
+    "Less %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindre %@"
+          }
+        }
+      }
+    },
     "Let Atlas read your overnight vitals, daylight, workout effort and moods": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Låt Atlas läsa dina nattliga värden, dagsljus, ansträngning under pass och humör"
+          }
+        }
+      }
+    },
+    "Log a meal, water or a dose from the Now widget": {
+      "comment": "Settings → Reminders: subtitle of the Now widget's Done button toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga en måltid, vatten eller en dos direkt i Nu-widgeten"
           }
         }
       }
@@ -567,7 +1026,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lite energi i dag, så det här passet är %lld minuter. Kör lätta vikter."
+            "value": "Lite energi idag, så det här passet är %lld minuter. Kör lätta vikter."
           }
         }
       }
@@ -577,7 +1036,78 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lite energi i dag: %lld min, lättare"
+            "value": "Lite energi idag: %lld min, lättare"
+          }
+        }
+      }
+    },
+    "Low energy: a short, easy session today. Your check-in says energy is low, so %lld minutes at easy loads keeps the habit without pushing through it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låg energi: ett kort, lugnt pass idag. Din incheckning säger att energin är låg, så %lld minuter med lätta vikter håller vanan vid liv utan att du behöver pressa dig."
+          }
+        }
+      }
+    },
+    "Low recovery: a short, easy session today. Your HRV, resting heart rate or overnight vitals are off your usual, so %lld minutes at easy loads keeps you moving while your body catches up.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låg återhämtning: ett kort, lugnt pass idag. Din HRV, vilopuls eller dina nattvärden avviker från det vanliga, så %lld minuter med lätta vikter håller dig i rörelse medan kroppen hämtar sig."
+          }
+        }
+      }
+    },
+    "Macros update as you change the foods.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makron räknas om när du ändrar livsmedlen."
+          }
+        }
+      }
+    },
+    "Mark habit done": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera vana klar"
+          }
+        }
+      }
+    },
+    "Mark supplements taken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera tillskott tagna"
+          }
+        }
+      }
+    },
+    "Mark the Now item done": {
+      "comment": "Title of the Now widget's Done button intent",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera Nu-raden klar"
+          }
+        }
+      }
+    },
+    "Marks a habit done for today, or adds one to a counted habit. A habit already done stays done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markerar en vana som klar för i dag, eller lägger till en på en vana du räknar. En vana som redan är klar förblir klar."
           }
         }
       }
@@ -602,12 +1132,84 @@
         }
       }
     },
+    "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milanović m.fl. 2015, kondition. Lundberg m.fl. 2022, kondition och muskeltillväxt."
+          }
+        }
+      }
+    },
+    "More %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mer %@"
+          }
+        }
+      }
+    },
     "New time to check": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ny tid att se över"
+          }
+        }
+      }
+    },
+    "No supplements are due right now.": {
+      "comment": "Shown when the Supplements taken control found nothing due",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga tillskott är på tur just nu."
+          }
+        }
+      }
+    },
+    "Now item": {
+      "comment": "Parameter of the Now widget's Done button intent: the item it finishes",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu-rad"
+          }
+        }
+      }
+    },
+    "On a training day with no routine, suggest the muscle to train or easy cardio": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Föreslår muskel att träna eller lugn kondition en träningsdag utan rutin"
+          }
+        }
+      }
+    },
+    "Opens the exact amount": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar exakt mängd"
+          }
+        }
+      }
+    },
+    "Pelland et al. 2024, weekly volume. Refalo et al. 2023, reps before failure.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelland m.fl. 2024, veckovolym. Refalo m.fl. 2023, reps före failure."
           }
         }
       }
@@ -652,6 +1254,26 @@
         }
       }
     },
+    "Reps left on each exercise's last set, so progression knows how hard it was": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps kvar på sista setet per övning, så att progressionen vet hur tungt det var"
+          }
+        }
+      }
+    },
+    "Reps left on the last set?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps kvar på sista setet?"
+          }
+        }
+      }
+    },
     "Rest day today. A long nap or an earlier wind-down will pay back tomorrow.": {
       "localizations": {
         "sv": {
@@ -668,6 +1290,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilodag idag. En promenad håller den hög."
+          }
+        }
+      }
+    },
+    "Rest or take an easy walk": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vila eller ta en lugn promenad"
+          }
+        }
+      }
+    },
+    "Rest or take an easy walk today, as planned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vila eller ta en lugn promenad idag, som planerat."
+          }
+        }
+      }
+    },
+    "Rested, %lld sets under this week's target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utvilad, %lld set under veckans mål"
+          }
+        }
+      }
+    },
+    "resting heart rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vilopuls"
+          }
+        }
+      }
+    },
+    "Search, e.g. 200 g chicken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök, t.ex. 200 g kyckling"
+          }
+        }
+      }
+    },
+    "Seiler 2010; Stöggl & Sperlich 2014": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiler 2010; Stöggl & Sperlich 2014"
+          }
+        }
+      }
+    },
+    "Setting, e.g. seat height 4": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inställning, t.ex. sitshöjd 4"
           }
         }
       }
@@ -692,6 +1384,16 @@
         }
       }
     },
+    "Short night: a short, easy session today. Hard sets feel harder after little sleep, so %lld minutes at easy loads keeps the habit and leaves the heavy work for a rested day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort natt: ett kort, lugnt pass idag. Tunga set känns tyngre efter lite sömn, så %lld minuter med lätta vikter håller vanan vid liv och sparar det tunga till en utvilad dag."
+          }
+        }
+      }
+    },
     "Sleep: %lld of %lld nights": {
       "localizations": {
         "sv": {
@@ -712,12 +1414,64 @@
         }
       }
     },
+    "Supplements taken": {
+      "comment": "Notification title after the Supplements taken control checked supplements off",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillskott tagna"
+          }
+        }
+      }
+    },
+    "Switches this exercise between the bar and dumbbells": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Växlar övningen mellan stång och hantlar"
+          }
+        }
+      }
+    },
+    "That habit isn't in Atlas anymore.": {
+      "comment": "When the habit picked for a control or Shortcut was deleted",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den vanan finns inte längre i Atlas."
+          }
+        }
+      }
+    },
     "There's no usual %@ yet. Log it in Atlas a few times first.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Det finns ingen vanlig %@ än. Logga den i Atlas några gånger först."
+          }
+        }
+      }
+    },
+    "Today's plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens plan"
+          }
+        }
+      }
+    },
+    "Train %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träna %@"
           }
         }
       }
@@ -1459,6 +2213,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%@ fits today: it trains %@, which is rested and %lld hard sets short of this week's target.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ passar idag: den tränar %2$@, som är utvilad och har %3$lld tunga set kvar till veckans mål."
           }
         }
       }
@@ -6445,16 +7209,6 @@
         }
       }
     },
-    "1 item": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 objekt"
-          }
-        }
-      }
-    },
     "1 month": {
       "localizations": {
         "sv": {
@@ -7436,16 +8190,6 @@
         }
       }
     },
-    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, journalanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
-          }
-        }
-      }
-    },
     "Ask about your Biological Age…": {
       "localizations": {
         "sv": {
@@ -7813,6 +8557,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Båda verkar på GHS-R1a. GHRP-2 höjer ACTH till 350% av utgångsvärdet och ökar kortisol. Att lägga till Ipamorelin ger ingen ytterligare nytta på receptornivå."
+          }
+        }
+      }
+    },
+    "Welcome back after %lld days: loads start a little lighter and build back up. Your muscles remember.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka efter %lld dagar: vikterna börjar lite lättare och byggs upp igen. Musklerna minns."
+          }
+        }
+      }
+    },
+    "Why: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför: %@"
+          }
+        }
+      }
+    },
+    "Why?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varför?"
+          }
+        }
+      }
+    },
+    "wrist temperature": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "handledstemperatur"
+          }
+        }
+      }
+    },
+    "You picked %@ in last night's close, so the morning starts without a choice to make.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du valde %@ när du avslutade dagen igår kväll, så morgonen börjar utan något val att göra."
+          }
+        }
+      }
+    },
+    "Your %@ are higher than usual: take it easy today. %lld easy minutes or a day off, whichever feels right.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina värden för %1$@ är högre än vanligt: ta det lugnt idag. %2$lld lugna minuter eller en ledig dag, det som känns bäst."
+          }
+        }
+      }
+    },
+    "Your %@ have been higher than usual two nights in a row: rest or take an easy walk today. Training can wait until they settle.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina värden för %@ har varit högre än vanligt två nätter i rad: vila eller ta en lugn promenad idag. Träningen kan vänta tills de har lagt sig."
+          }
+        }
+      }
+    },
+    "Your big muscles are still recovering": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stora musklerna återhämtar sig fortfarande"
+          }
+        }
+      }
+    },
+    "Your big muscles are still recovering. An easy run at a pace you can talk at builds your aerobic base without costing recovery.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stora musklerna återhämtar sig fortfarande. En lugn löprunda i ett tempo där du kan prata bygger din aeroba bas utan att tära på återhämtningen."
+          }
+        }
+      }
+    },
+    "Your last runs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste löprundor"
           }
         }
       }
@@ -9457,7 +10301,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Långt jobbpass i dag, så det här passet är kortare. Kör lätta vikter."
+            "value": "Långt jobbpass idag, så det här passet är kortare. Kör lätta vikter."
           }
         }
       }
@@ -11869,16 +12713,6 @@
         }
       }
     },
-    "The coach sees your targets and plan, average intake and protein days from the last 7 days, and your weight trend and estimated maintenance — not your individual meals.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coachen ser dina mål och din plan, ditt genomsnittliga intag och proteindagar från de senaste 7 dagarna, samt din vikttrend och beräknade underhållsnivå, inte dina enskilda måltider."
-          }
-        }
-      }
-    },
     "The photos or PDF pages of the lab report you scan.": {
       "localizations": {
         "sv": {
@@ -12191,16 +13025,6 @@
         }
       }
     },
-    "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend."
-          }
-        }
-      }
-    },
     "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results.": {
       "localizations": {
         "sv": {
@@ -12221,12 +13045,52 @@
         }
       }
     },
+    "Your most rested big muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din mest utvilade stora muskel"
+          }
+        }
+      }
+    },
     "Your normal %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ditt normala %@"
+          }
+        }
+      }
+    },
+    "Your overnight readings are higher than usual, so this one is %lld minutes. Keep the loads easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden är högre än vanligt, så det här passet är %lld minuter. Kör lätta vikter."
+          }
+        }
+      }
+    },
+    "Your overnight readings are higher than usual.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden är högre än vanligt."
+          }
+        }
+      }
+    },
+    "Your overnight readings have been higher two nights in a row. Rest or walk today, or keep it to %lld easy minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden har varit högre två nätter i rad. Vila eller promenera idag, eller håll det till %lld lugna minuter."
           }
         }
       }
@@ -12257,6 +13121,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Din sömn, dina måltider och pass från de senaste fyra veckorna"
+          }
+        }
+      }
+    },
+    "Your supplements for now are already checked off.": {
+      "comment": "Shown when the Supplements taken control found the current moment's supplements already taken",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina tillskott för nu är redan avbockade."
           }
         }
       }
@@ -16699,16 +17574,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Byt profilbild"
-          }
-        }
-      }
-    },
-    "Changing a portion recalculates all meal macros from these foods, replacing manual macro edits.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om du ändrar en portion räknas alla måltidens makron om utifrån de här livsmedlen, och manuella makroändringar ersätts."
           }
         }
       }
@@ -26326,6 +27191,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lättare än %@-stången"
+          }
+        }
+      }
+    },
+    "Likely tomorrow: %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: %@."
+          }
+        }
+      }
+    },
+    "Likely tomorrow: easy cardio.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: lugn kondition."
           }
         }
       }
@@ -36328,16 +37213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sök övningar, muskler, utrustning"
-          }
-        }
-      }
-    },
-    "Search foods, brands, meals…": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sök livsmedel, varumärken, måltider…"
           }
         }
       }
@@ -64678,6 +65553,339 @@
           "stringUnit": {
             "state": "translated",
             "value": "Använde en: %@"
+          }
+        }
+      }
+    },
+    "Logged to %@, %lld taken from the fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggat till %@, %lld togs från kylskåpet"
+          }
+        }
+      }
+    },
+    "Also taken out of your fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togs också ur ditt kylskåp"
+          }
+        }
+      }
+    },
+    "Uses up the %@ before it goes off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar vara på %@ innan den går ut"
+          }
+        }
+      }
+    },
+    "Use up first: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ät upp först: %@"
+          }
+        }
+      }
+    },
+    "Usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din vanliga"
+          }
+        }
+      }
+    },
+    "Used %@, your usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använde %@, din vanliga mängd"
+          }
+        }
+      }
+    },
+    "%@\nIdea: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\nIdé: %@"
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Atlas fridge and when it goes off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend. Den innehåller också vad som finns i ditt kylskåp i Atlas och när det går ut."
+          }
+        }
+      }
+    },
+    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, journalanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
+          }
+        }
+      }
+    },
+    "The coach sees your targets and plan, average intake and protein days from the last 7 days, your weight trend and estimated maintenance, and what is in your fridge — not your individual meals.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coachen ser dina mål och din plan, ditt genomsnittliga intag och proteindagar från de senaste 7 dagarna, din vikttrend och beräknade underhållsnivå, och vad som finns i ditt kylskåp, inte dina enskilda måltider."
+          }
+        }
+      }
+    },
+    "Same as last week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as last week"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma som förra veckan"
+          }
+        }
+      }
+    },
+    "Last week's dishes planned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last week's dishes planned"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckans rätter planerade"
+          }
+        }
+      }
+    },
+    "%lld min earlier: you're %lld h short on sleep this past week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min tidigare: du har sovit %lld h för lite senaste veckan"
+          }
+        }
+      }
+    },
+    "After a short week, closing the day suggests up to 30 min earlier": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en vecka med för lite sömn föreslår dagsavslutet upp till 30 min tidigare"
+          }
+        }
+      }
+    },
+    "Catch up on short nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta igen korta nätter"
+          }
+        }
+      }
+    },
+    "Goal %@ a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål %@ per dag"
+          }
+        }
+      }
+    },
+    "Exercise today, %lld of %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning i dag, %1$lld av %2$lld minuter"
+          }
+        }
+      }
+    },
+    "Exercise today, no data yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning i dag, ingen data än"
+          }
+        }
+      }
+    },
+    "Stand hours today, %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ståtimmar i dag, %1$lld av %2$lld"
+          }
+        }
+      }
+    },
+    "Active days, %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiva dagar, %1$lld av %2$lld"
+          }
+        }
+      }
+    },
+    "%@ whole package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hela förpackningen"
+          }
+        }
+      }
+    },
+    "%@ packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ förpackningar"
+          }
+        }
+      }
+    },
+    "servings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "portioner"
+          }
+        }
+      }
+    },
+    "packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förpackningar"
+          }
+        }
+      }
+    },
+    "Packages": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förpackningar"
+          }
+        }
+      }
+    },
+    "Half more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En halv till"
+          }
+        }
+      }
+    },
+    "Half less": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En halv mindre"
+          }
+        }
+      }
+    },
+    "Hides the wheel": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Döljer hjulet"
+          }
+        }
+      }
+    },
+    "Opens a wheel to scroll the amount": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar ett hjul för att rulla fram mängden"
+          }
+        }
+      }
+    },
+    "serving": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "portion"
+          }
+        }
+      }
+    },
+    "package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förpackning"
+          }
+        }
+      }
+    },
+    "Swapped to %@": {
+      "comment": "Undo toast after swapping an exercise in a routine. The value is the new exercise name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bytte till %@"
           }
         }
       }

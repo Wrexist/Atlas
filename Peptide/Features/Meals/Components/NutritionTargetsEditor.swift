@@ -346,6 +346,11 @@ struct NutritionTargetsEditor: View {
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.warning)
                     .fixedSize(horizontal: false, vertical: true)
+            } else if phase.slowsMuscleGain(atKg: bodyMetrics.weightKg, goalRaw: goalRaw) {
+                Text("A gentler pace protects muscle growth")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

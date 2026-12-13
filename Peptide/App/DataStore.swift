@@ -61,6 +61,17 @@ final class DataStore {
         didSet { revision &+= 1 }
     }
 
+    /// Runs and rides from Apple Health over `RunPlanEngine`'s window,
+    /// with the types the user picked laid over them, so Today's plan can
+    /// size an easy run and count them as leg work. In memory only: Health
+    /// stays the only copy. Nil until the first read; empty without Health.
+    private(set) var recentRunsAndRides: [ImportedCardioWorkout]? {
+        didSet { revision &+= 1 }
+    }
+    /// One read at a time: an older read finishing last would put back
+    /// runs a newer one had already replaced.
+    @ObservationIgnored private var recentRunsTask: Task<Void, Never>?
+
     /// Whether `day` has a gym workout that lives only in Health.
     func trainedInHealth(on day: Date, calendar: Calendar = .current) -> Bool {
         healthTrainedDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
@@ -378,6 +389,7 @@ final class DataStore {
                 await self?.refreshWatchVitals()
                 await self?.refreshTodayWake(now: Date())
                 await self?.refreshHealthTraining(now: Date())
+                self?.scheduleRecentRunsRefresh()
             }
         }
 
@@ -2805,6 +2817,7 @@ final class DataStore {
             HealthSyncSettings.setConnected(false)
             profile.healthConnected = false
             save()
+            ActivityRingsPublisher.shared.stop()
             await refreshWatchVitals()
             return true
         }
@@ -2817,7 +2830,10 @@ final class DataStore {
         profile.healthConnected = true
         save()
         HealthKitService.shared.startObservingSampleChanges()
+        ActivityRingsPublisher.shared.startBackgroundUpdates()
+        await ActivityRingsPublisher.shared.refresh()
         await refreshWatchVitals()
+        scheduleRecentRunsRefresh()
         return true
     }
 
@@ -2887,7 +2903,12 @@ final class DataStore {
 
     func updateHabit(_ habit: Habit) {
         guard let idx = profile.habits.firstIndex(where: { $0.id == habit.id }) else { return }
-        let oldTarget = profile.habits[idx].targetValue
+        let old = profile.habits[idx]
+        let oldTarget = old.targetValue
+        var habit = habit
+        // A time picked by hand wins until the user has done the habit
+        // a few days since; an edit that keeps the time keeps the stamp.
+        habit.reminderSetAt = habit.reminderMinute() == old.reminderMinute() ? old.reminderSetAt : Date()
         profile.habits[idx] = habit
         if oldTarget != habit.targetValue {
             profile.habitEntries = HabitsService.restampingTargets(
@@ -3325,6 +3346,8 @@ final class DataStore {
     /// is already an explicit opt-in.
     func rescheduleHabitReminders() async {
         await NotificationService.shared.scheduleHabitReminders(for: activeHabits, entries: profile.habitEntries)
+        // A habit ticked off cancels its put-off reminder too.
+        await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
     }
 
     // MARK: - Persistence
@@ -3600,6 +3623,10 @@ final class DataStore {
     /// The payload last written to the App Group container.
     @ObservationIgnored private var lastWidgetData: WidgetData?
     @ObservationIgnored private var widgetWorkouts: [WorkoutSession]?
+    /// Today's meal and workout times from the last widget update, which
+    /// the Watch push carries too: its complications rotate on the same
+    /// times without the Now input being read twice.
+    @ObservationIgnored private var widgetDayPlan: WidgetDayPlan?
 
     /// Last recovery + sleep glance pushed to the Watch. HealthKit is
     /// async-only and `updateWatchData()` is sync, so the snapshot is
@@ -3753,6 +3780,16 @@ final class DataStore {
         return hasAnything ? snapshot : nil
     }
 
+    /// Republishes the Now widget, and the other widgets and the Watch
+    /// when the day plan moved, after a source outside `DataStore`
+    /// changed: the reminder times, the evening close, a fast, the fridge.
+    func refreshDayPlanSurfaces() {
+        let plan = NowWidgetPublisher.shared.refresh(from: self).map { WidgetSnapshotBuilder.dayPlan(from: $0) }
+        guard plan != widgetDayPlan else { return }
+        updateWidgetData()
+        updateWatchData()
+    }
+
     private func updateWidgetData() {
         #if DEBUG
         widgetUpdateCountForTesting += 1
@@ -3760,7 +3797,8 @@ final class DataStore {
         // Ahead of the redundancy check: the Now plan reads the evening
         // close, the reminder times and the fridge too, so it can move
         // while this payload stays the same.
-        NowWidgetPublisher.shared.refresh(from: self)
+        widgetDayPlan = NowWidgetPublisher.shared.refresh(from: self).map { WidgetSnapshotBuilder.dayPlan(from: $0) }
+        RoutineQuickLog.publishHabits(activeHabits)
         let data = WidgetSnapshotBuilder.build(
             today: todayEntries,
             hasActiveProtocol: !activeProtocols.isEmpty,
@@ -3769,7 +3807,8 @@ final class DataStore {
             breakdown: LifestyleDataLogic.mealsByCategory(in: profile, for: Date()),
             workouts: recentWidgetWorkouts(),
             activeWorkout: WorkoutSessionService.shared.activeSession,
-            unit: profile.bodyMetrics.unit
+            unit: profile.bodyMetrics.unit,
+            dayPlan: widgetDayPlan
         )
         if let lastWidgetData, data.isRedundant(after: lastWidgetData) { return }
         // Remembered only once written: a failed write must not make the
@@ -3844,7 +3883,8 @@ final class DataStore {
             workout: watchWorkout,
             training: WatchWorkoutSnapshotBuilder.training(from: recentWidgetWorkouts()),
             hapticsEnabled: profile.hapticFeedbackEnabled,
-            biologicalAge: watchBiologicalAge
+            biologicalAge: watchBiologicalAge,
+            dayPlan: widgetDayPlan
         )
     }
 
@@ -3998,7 +4038,12 @@ final class DataStore {
         // user has. A no-op within the same day (`isRedundant`).
         updateWidgetData()
         refreshHealthIfDue()
-        if profile.healthConnected { HealthKitService.shared.startObservingSampleChanges() }
+        if profile.healthConnected {
+            HealthKitService.shared.startObservingSampleChanges()
+            // Covers Health connected after this launch; idempotent.
+            ActivityRingsPublisher.shared.startBackgroundUpdates()
+            Task { await ActivityRingsPublisher.shared.refresh() }
+        }
         turnOffDeniedHealthWrites()
         // The unlock notification isn't delivered to a suspended app.
         retryUnreadableCustomPeptides()
@@ -4042,6 +4087,7 @@ final class DataStore {
         // Outside the throttle: one small read, and a Watch workout saved a
         // minute after the last open should quiet the reminder now.
         Task { await refreshHealthTraining(now: now) }
+        scheduleRecentRunsRefresh()
         if let last = lastHealthRefresh,
            now.timeIntervalSince(last) < Self.healthRefreshInterval,
            Calendar.current.isDate(last, inSameDayAs: now) { return }
@@ -4071,13 +4117,37 @@ final class DataStore {
         await DailyReminderScheduler.reconcile(dataStore: self)
     }
 
+    /// Outside the throttle too: a run saved a minute ago should plan
+    /// today's easy run now. Cancels the read still in flight.
+    private func scheduleRecentRunsRefresh() {
+        recentRunsTask?.cancel()
+        recentRunsTask = Task { await refreshRecentRuns() }
+    }
+
+    private func refreshRecentRuns() async {
+        let runs: [ImportedCardioWorkout]
+        if profile.healthConnected {
+            let workouts = await HealthKitService.shared.externalWorkouts(days: RunPlanEngine.windowDays)
+            // Health may have been turned off, or a newer read started,
+            // while this one waited.
+            guard !Task.isCancelled, profile.healthConnected else { return }
+            runs = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: workouts)
+                .filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
+        } else {
+            runs = []
+        }
+        guard runs != recentRunsAndRides else { return }
+        recentRunsAndRides = runs
+        NowWidgetPublisher.shared.setNeedsRefresh(from: self)
+    }
+
     /// Re-read with the other Health pulls: a brief wake at 3 is today's
     /// longest sleep only until the real night lands.
     private func refreshTodayWake(now: Date) async {
         guard profile.healthConnected else { return }
         let calendar = Calendar.current
-        let segments = await HealthKitService.shared.sleepSegments(nights: 1)
-        let night = NowInputEngine.night(endingOn: now, nights: SleepScoreEngine.nights(from: segments, calendar: calendar), calendar: calendar)
+        let segments = await HealthKitService.shared.recentSleepSegments()
+        let night = NowInputEngine.night(endingOn: now, segments: segments, now: now, calendar: calendar)
         guard night != todayNight else { return }
         todayNight = night
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)

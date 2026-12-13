@@ -20,13 +20,23 @@ struct FridgeUseSheet: View {
 
     private var left: Double { FridgeAmountEngine.left(item, package: package) }
 
-    /// Suggested amounts, plus one whole package while several are home.
+    /// The amount usually taken, when it has been learned and is less
+    /// than what is left.
+    private var usual: Double? {
+        FridgeAmountEngine.usual(product.recentUses, unit: package.unit)
+            .flatMap { $0 < left - FridgeAmountEngine.tolerance ? $0 : nil }
+    }
+
+    /// Suggested amounts, plus one whole package while several are home,
+    /// and the usual amount, which always keeps its tile.
     private var amounts: [Double] {
         var amounts = FridgeAmountEngine.quickAmounts(left: left, package: package)
         if item.count > 1, item.openLeft == nil, !amounts.contains(package.size), package.size < left {
             amounts.append(package.size)
         }
-        return Array(amounts.sorted().suffix(4))
+        guard let usual else { return Array(amounts.sorted().suffix(4)) }
+        let others = amounts.filter { abs($0 - usual) > FridgeAmountEngine.tolerance }
+        return (others.sorted().suffix(3) + [usual]).sorted()
     }
 
     /// A typed amount the item has; more than is left isn't one.
@@ -125,18 +135,30 @@ struct FridgeUseSheet: View {
             : AnyLayout(HStackLayout(spacing: Spacing.sm))
         return layout {
             ForEach(amounts, id: \.self) { amount in
+                let isUsual = amount == usual
                 Button { use(amount) } label: {
-                    Text(FridgeAmountText.quantity(amount, unit: package.unit))
-                        .font(AppFont.headline)
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: Self.controlHeight)
-                        .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+                    VStack(spacing: 0) {
+                        Text(FridgeAmountText.quantity(amount, unit: package.unit))
+                            .font(AppFont.headline)
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        if isUsual {
+                            Text("Usual")
+                                .font(AppFont.caption2)
+                                .foregroundStyle(AppColor.accentInkOnWash)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: Self.controlHeight)
+                    .glassSurface(cornerRadius: Spacing.controlCornerRadius)
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.95))
-                .accessibilityLabel(Text("Used \(FridgeAmountText.quantity(amount, unit: package.unit))"))
+                .accessibilityLabel(
+                    isUsual
+                        ? Text("Used \(FridgeAmountText.quantity(amount, unit: package.unit)), your usual")
+                        : Text("Used \(FridgeAmountText.quantity(amount, unit: package.unit))")
+                )
             }
         }
     }

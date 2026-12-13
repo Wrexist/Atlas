@@ -21,52 +21,54 @@ struct ProfileHeader: View {
     }
 
     var body: some View {
-        // The faint accent wash marks this card as the person's own,
+        // The glance wash and rim mark this card as the person's own,
         // distinct from the neutral data cards below it.
-        GlassCard(tinted: true) {
-            VStack(spacing: Spacing.lg) {
-                editableAvatar
+        VStack(spacing: Spacing.lg) {
+            editableAvatar
 
-                VStack(spacing: Spacing.xs) {
-                    nameLine
+            VStack(spacing: Spacing.xs) {
+                nameLine
 
-                    Text("Member since \(memberSince, format: .dateTime.month(.wide).year())")
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-
-                if !trimmedBio.isEmpty {
-                    Text(trimmedBio)
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Spacing.sm)
-                }
-
-                // Training and days only: protocols are a secondary feature
-                // and their count lives with the library, not the identity.
-                // Equal columns either side of a hairline, so the pair sits
-                // centred under the name instead of drifting left.
-                HStack(spacing: 0) {
-                    ProfileStat(value: workoutCount, label: "Workouts")
-                        .frame(maxWidth: .infinity)
-                    Rectangle()
-                        .fill(AppColor.glassBorder)
-                        .frame(width: 1, height: 32)
-                        .accessibilityHidden(true)
-                    ProfileStat(value: daysLogged, label: "Days logged")
-                        .frame(maxWidth: .infinity)
-                }
-                .frame(maxWidth: 260)
+                Text("Member since \(memberSince, format: .dateTime.month(.wide).year())")
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
             }
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .topTrailing) {
-                if let onEdit {
-                    GlassIconButton(icon: "pencil", accessibilityLabel: "Edit profile", size: 32, action: onEdit)
-                }
+
+            if !trimmedBio.isEmpty {
+                Text(trimmedBio)
+                    .font(AppFont.subheadline)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.sm)
+            }
+
+            // Training and days only: protocols are a secondary feature
+            // and their count lives with the library, not the identity.
+            // Equal columns either side of a hairline, so the pair sits
+            // centred under the name instead of drifting left.
+            HStack(spacing: 0) {
+                ProfileStat(value: workoutCount, label: "Workouts", index: 0)
+                    .frame(maxWidth: .infinity)
+                Rectangle()
+                    .fill(AppColor.glassBorder)
+                    .frame(width: 1, height: 32)
+                    .accessibilityHidden(true)
+                ProfileStat(value: daysLogged, label: "Days logged", index: 1)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: 300)
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {
+            if let onEdit {
+                GlassIconButton(icon: "pencil", accessibilityLabel: "Edit profile", size: 32, action: onEdit)
             }
         }
+        .padding(Spacing.cardPadding)
+        .glanceSurface()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("profile-header")
     }
 
     /// A missing name is an invitation to add one, not a placeholder.
@@ -142,20 +144,25 @@ struct ProfileHeader: View {
     }
 }
 
+/// A count rising into place over its name in a glance pill, like the
+/// ring heroes. The pill takes the accent once there is something to
+/// count, and the neutral ink before.
 private struct ProfileStat: View {
     let value: Int
     let label: LocalizedStringKey
+    /// Position in the row, so the counts land one after another.
+    let index: Int
 
     var body: some View {
-        VStack(spacing: Spacing.xxs) {
-            Text(value, format: .number)
-                .font(AppFont.title2)
-                .foregroundStyle(AppColor.textPrimary)
-                .contentTransition(.numericText())
-                .appAnimation(AppAnimation.springSnappy, value: value)
-            Text(label)
-                .font(AppFont.caption2)
-                .foregroundStyle(AppColor.textSecondary)
+        VStack(spacing: Spacing.xs) {
+            CountUpNumber(value: value, delay: Double(index) * AppAnimation.staggerDelay) {
+                Text($0, format: .number)
+            }
+            .font(AppFont.title2)
+            .monospacedDigit()
+            .foregroundStyle(AppColor.textPrimary)
+            GlancePill(label: label, tint: value > 0 ? AppColor.accentPrimary : nil, fillsWidth: true)
+                .padding(.horizontal, Spacing.xs)
         }
         .accessibilityElement(children: .combine)
     }

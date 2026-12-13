@@ -219,6 +219,26 @@ enum SupplementEngine {
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
     }
 
+    /// The minute `supplement` rings on `date`'s day, as `reminderPlan`
+    /// places it before merging: moved with its moment, then out of work.
+    /// Nil when it has no time or work leaves no room.
+    static func firedMinute(
+        _ supplement: Supplement,
+        on date: Date,
+        times: SupplementPlanEngine.Times?,
+        work: WorkSchedule?,
+        calendar: Calendar
+    ) -> Int? {
+        guard let minute = supplement.minuteOfDay else { return nil }
+        let day = calendar.startOfDay(for: date)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        let beforeWorkday = !WorkScheduleEngine.blocks(on: tomorrow, schedule: work?.planning(.bedtime), calendar: calendar).isEmpty
+        let group = Group(minuteOfDay: minute, joined: nil, supplements: [supplement])
+        return firingMinute(group, times: times, work: work, beforeWorkday: beforeWorkday, blocks: {
+            WorkScheduleEngine.blocks(on: day, schedule: $0, calendar: calendar)
+        })
+    }
+
     /// Supplements that ring together, at the minute they were merged to.
     private struct Group {
         let minuteOfDay: Int

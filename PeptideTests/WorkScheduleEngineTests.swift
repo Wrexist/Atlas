@@ -280,6 +280,32 @@ final class WorkScheduleEngineTests: XCTestCase {
         XCTAssertEqual(plan.first?.fireDate, october(19, 12))
     }
 
+    func test_firedMinute_fixedTimeAtWork_isTheBreak() {
+        let fixed = Supplement(name: "Creatine", minuteOfDay: minutes(10), reminderEnabled: true)
+
+        let minute = SupplementEngine.firedMinute(
+            fixed, on: october(19, 6), times: mealTimes, work: weekdays(shift(8, 17, breakAt: 12)), calendar: calendar
+        )
+
+        XCTAssertEqual(minute, minutes(12))
+    }
+
+    func test_firedMinute_dinnerOnAnEveningShift_movesWithDinner() {
+        let minute = SupplementEngine.firedMinute(
+            withDinner(), on: october(19, 6), times: mealTimes, work: weekdays(shift(14, 22)), calendar: calendar
+        )
+
+        XCTAssertEqual(minute, minutes(22, 15))
+    }
+
+    func test_firedMinute_dayOff_keepsItsTime() {
+        let minute = SupplementEngine.firedMinute(
+            withDinner(), on: october(24, 6), times: mealTimes, work: weekdays(shift(14, 22)), calendar: calendar
+        )
+
+        XCTAssertEqual(minute, minutes(18))
+    }
+
     func test_bedtimeSupplement_userBedtimeSet_ringsHalfAnHourBefore() {
         var schedule = weekdays(shift(8, 17))
         schedule.bedtimeMinutes = minutes(23)

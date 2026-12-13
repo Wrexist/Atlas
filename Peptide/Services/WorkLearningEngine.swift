@@ -16,7 +16,9 @@ enum WorkLearningEngine {
     /// Fewest days of one kind a meal or weigh-in was logged on before
     /// its time counts.
     static let minimumMealDays = 4
-    static let minimumWorkouts = 3
+    /// Fewest workouts on one kind of day before their time counts: the
+    /// Now card plans the day's workout on it.
+    static let minimumWorkouts = 5
 
     static let sleepRange = 360...600
     static let morningRange = 15...180

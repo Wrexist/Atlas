@@ -64,7 +64,7 @@ enum RoutineSeedEngine {
         for slot: RoutineExercise,
         previous: SetEntry?
     ) -> [SetEntry] {
-        let count = min(max(1, slot.targetSets), maxSeededSets)
+        let count = clampedSets(slot)
         let compatible = previous.flatMap { $0.supportsRepLogging ? $0 : nil }
         let weight = SetEntryLimits.clampWeightKg(compatible?.weightKg ?? 0)
         let reps = SetEntryLimits.clampReps(slot.targetReps)
@@ -114,7 +114,8 @@ enum RoutineSeedEngine {
         }
     }
 
-    private static func clampedSets(_ slot: RoutineExercise) -> Int {
+    /// The working sets a slot seeds.
+    static func clampedSets(_ slot: RoutineExercise) -> Int {
         min(max(1, slot.targetSets), maxSeededSets)
     }
 }

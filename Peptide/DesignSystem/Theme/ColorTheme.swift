@@ -151,14 +151,6 @@ enum AppColor {
     /// both schemes, which is why filled accent surfaces use this instead.
     static var accentFill: Color { ThemeManager.shared.theme.dark }
 
-    /// The shadowed corner of an accent hero card: `accentFill` pulled
-    /// toward black, so the fill reads as lit from one side. `onAccent`
-    /// clears AA on it in every theme, since it only ever gets darker.
-    static var accentDeep: Color { accentFill.mix(with: .black, by: 0.42) }
-    /// The lit corner of an accent hero card: halfway from `accentFill`
-    /// to the brand colour. Kept to a corner with no text over it.
-    static var accentSheen: Color { accentFill.mix(with: accentPrimary, by: 0.55) }
-
     // MARK: - Status
 
     static let destructive = Color(light: 0xD32F2F, dark: 0xFF4444)
@@ -207,10 +199,22 @@ enum AppColor {
     /// than a surface colour: `surfaceElevated` is near-identical to the
     /// light cards it sits on, so the track vanished in light mode.
     static let track = Color.adaptive(
-        light: Color.black.opacity(0.08),
-        dark: Color.white.opacity(0.08),
+        light: Color.black.opacity(0.09),
+        dark: Color.white.opacity(0.12),
         highContrastLight: Color.black.opacity(0.2),
         highContrastDark: Color.white.opacity(0.2)
+    )
+
+    /// Past periods in a history bar chart (Biology's training load): ink,
+    /// per the accent rule above, so the current bar alone takes colour.
+    /// Lighter in light mode, where tertiary ink at the dark scheme's
+    /// opacity sat on a white card as a heavy grey slab. Firms up under
+    /// Increase Contrast.
+    static let chartHistory = Color.adaptive(
+        light: Color(hex: 0x6E6D67).opacity(0.32),
+        dark: Color(hex: 0x888888).opacity(0.35),
+        highContrastLight: Color(hex: 0x52514C).opacity(0.35),
+        highContrastDark: Color(hex: 0xADADAD).opacity(0.35)
     )
 
     /// Light on a raised ring (`MetricRing(raised:)`): the sheen on the
@@ -319,8 +323,11 @@ enum AppColor {
     /// already use (`WatchPalette.calories`).
     static let macroCalories = Color(light: 0x077A55, dark: 0x10B981)
     static let macroCaloriesLight = Color(light: 0x1A9A6E, dark: 0x6EE7B7)
-    static let macroProtein = Color(light: 0x955B07, dark: 0xEF9F27)
-    static let macroProteinLight = Color(light: 0xB8791E, dark: 0xF5C56C)
+    /// The light half sits at the lightest amber that still sets protein
+    /// figures at 4.5:1, and its gradient stop at the lightest that clears
+    /// 3:1, so the Meals ring reads as amber on paper rather than brown.
+    static let macroProtein = Color(light: 0x9A5E08, dark: 0xEF9F27)
+    static let macroProteinLight = Color(light: 0xC27A1E, dark: 0xF5C56C)
     static let macroWater = Color(light: 0x1F6FC0, dark: 0x378ADD)
     static let macroWaterLight = Color(light: 0x3F8BD6, dark: 0x7CC5FF)
     /// Water blue as small *text* on its own 0.18 wash (the quick-add

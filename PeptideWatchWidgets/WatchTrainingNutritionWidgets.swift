@@ -34,6 +34,8 @@ struct WatchWorkoutEntry: TimelineEntry {
     /// False before the phone's first push: no count to show yet, which
     /// is not the same as "0 this week".
     var synced = true
+    /// Up the Smart Stack before the planned workout and during one.
+    var relevance: TimelineEntryRelevance?
 
     static let placeholder: WatchWorkoutEntry = {
         let bench = WatchWorkoutSnapshot.Exercise(
@@ -85,6 +87,10 @@ struct WatchWorkoutProvider: TimelineProvider {
         if let weekEnd = Calendar.current.dateInterval(of: .weekOfYear, for: now)?.end {
             entries.append(entry(at: weekEnd))
         }
+        // An entry where the window before the planned workout opens, so
+        // the Smart Stack can bring the complication up on time.
+        entries += WidgetRelevanceEngine.trainingStarts(WatchSnapshotFile.read()?.dayPlan, after: now)
+            .map { entry(at: $0) }
         let next = Calendar.current.date(byAdding: .minute, value: 30, to: now) ?? now
         completion(Timeline(entries: entries.sorted { $0.date < $1.date }, policy: .after(next)))
     }
@@ -95,11 +101,15 @@ struct WatchWorkoutProvider: TimelineProvider {
     private func entry(at date: Date) -> WatchWorkoutEntry {
         let data = WatchSnapshotFile.read()?.forDisplay(at: date)
         let offline = WatchSnapshotFile.readOfflineWorkout().flatMap { $0.isShown(at: date) ? $0.snapshot : nil }
+        let workout = offline ?? data?.workout
         return WatchWorkoutEntry(
             date: date,
-            workout: offline ?? data?.workout,
+            workout: workout,
             training: data?.training,
-            synced: data != nil
+            synced: data != nil,
+            relevance: WidgetRelevanceEngine
+                .training(data?.dayPlan, workoutActive: workout != nil, at: date)
+                .timelineRelevance
         )
     }
 }
@@ -306,6 +316,8 @@ struct WatchNutritionEntry: TimelineEntry {
     /// False before the phone's first push, so the face asks for a sync
     /// rather than a meal.
     var synced = true
+    /// Up the Smart Stack around a meal not yet logged.
+    var relevance: TimelineEntryRelevance?
 
     static let placeholder = WatchNutritionEntry(
         date: .now,
@@ -327,17 +339,28 @@ struct WatchNutritionProvider: TimelineProvider {
         completion(context.isPreview ? .placeholder : currentEntry())
     }
 
+    /// Between the two, an entry where each meal's window opens, so the
+    /// Smart Stack can bring the complication up on time.
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchNutritionEntry>) -> Void) {
+        let now = Date.now
         let calendar = Calendar.current
-        let current = currentEntry()
-        let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: .now) ?? .now)
-        let reset = WatchNutritionEntry(date: midnight, nutrition: current.nutrition?.emptied, synced: current.synced)
-        completion(Timeline(entries: [current, reset], policy: .atEnd))
+        let data = WatchSnapshotFile.read()
+        let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
+        let moments = ([now, midnight] + WidgetRelevanceEngine.nutritionStarts(data?.dayPlan, after: now)).sorted()
+        completion(Timeline(entries: moments.map { entry(data, at: $0) }, policy: .atEnd))
     }
 
     private func currentEntry() -> WatchNutritionEntry {
-        let data = WatchSnapshotFile.read()
-        return WatchNutritionEntry(date: .now, nutrition: data?.forDisplay(at: .now).nutrition, synced: data != nil)
+        entry(WatchSnapshotFile.read(), at: .now)
+    }
+
+    private func entry(_ data: WatchData?, at date: Date) -> WatchNutritionEntry {
+        WatchNutritionEntry(
+            date: date,
+            nutrition: data?.forDisplay(at: date).nutrition,
+            synced: data != nil,
+            relevance: WidgetRelevanceEngine.nutrition(data?.dayPlan, at: date).timelineRelevance
+        )
     }
 }
 

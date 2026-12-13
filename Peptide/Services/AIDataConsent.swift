@@ -13,7 +13,9 @@ import Foundation
 /// research chat covers neither summary.
 enum AIDataConsent {
     private static let key = "aiDataSharingConsentAt"
-    private static let coachSummaryKey = "aiCoachSummaryConsentAt"
+    /// Versioned like the Biology key: v2 added what is in the fridge.
+    private static let coachSummaryKey = "aiCoachSummaryConsentAt.v2"
+    private static let retiredCoachSummaryKeys = ["aiCoachSummaryConsentAt"]
     /// Versioned: when the Biology summary grows to carry new kinds of
     /// data, bump it so an earlier grant no longer covers the new contents
     /// and the disclosure is shown again.
@@ -65,5 +67,6 @@ enum AIDataConsent {
         UserDefaults.standard.removeObject(forKey: coachSummaryKey)
         UserDefaults.standard.removeObject(forKey: biologySummaryKey)
         retiredBiologySummaryKeys.forEach(UserDefaults.standard.removeObject(forKey:))
+        retiredCoachSummaryKeys.forEach(UserDefaults.standard.removeObject(forKey:))
     }
 }

@@ -57,7 +57,20 @@ final class WeeklyPrepStore {
         setDishes(dishes, now: context.now, calendar: context.calendar)
     }
 
-    /// Replaces the week's dishes, for Undo after "Suggest again".
+    /// Last week's dishes to plan again, when there are any to offer
+    /// (see `WeeklyPrepEngine.lastWeekDishes`).
+    func lastWeekDishes(now: Date = .now, calendar: Calendar = .current) -> [PrepDish]? {
+        WeeklyPrepEngine.lastWeekDishes(for: now, in: plans, recipes: recipes, calendar: calendar)
+    }
+
+    /// "Same as last week": this week gets last week's dishes and servings.
+    func repeatLastWeek(now: Date = .now, calendar: Calendar = .current) {
+        guard let dishes = lastWeekDishes(now: now, calendar: calendar) else { return }
+        setDishes(dishes, now: now, calendar: calendar)
+    }
+
+    /// Replaces the week's dishes, for Undo after "Suggest again" or
+    /// "Same as last week".
     func setDishes(_ dishes: [PrepDish], now: Date = .now, calendar: Calendar = .current) {
         update(now: now, calendar: calendar) { $0.dishes = dishes }
     }

@@ -24,6 +24,9 @@ struct FridgeView: View {
     @State private var toastTask: Task<Void, Never>?
     /// The rows as they were before "Used" / "Throw out", for the toast's Undo.
     @State private var undoItems: [FridgeItem] = []
+    /// The product as it was before a use taught it a new usual amount,
+    /// so Undo forgets the use too.
+    @State private var undoProduct: FridgeProduct?
     /// The product just used up, while the toast offers to put it on the
     /// shopping list.
     @State private var usedUp: FridgeProduct?
@@ -150,7 +153,7 @@ struct FridgeView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
             : AnyLayout(HStackLayout(spacing: Spacing.sm))
         return layout {
-            StatChip(icon: "basket.fill", text: Self.itemCount(total), tint: AppColor.accentLight)
+            StatChip(icon: "basket.fill", text: "\(total) at home", tint: AppColor.accentLight)
             if soon > 0 {
                 StatChip(icon: "clock.badge.exclamationmark.fill", text: "\(soon) to use soon", tint: AppColor.warning)
             }
@@ -341,11 +344,11 @@ struct FridgeView: View {
         let hintOnPlace = !swipeHintSeen && needsUse.isEmpty
         if !expired.isEmpty {
             // Beside the title it would squeeze the title to a word a line
-            // at accessibility sizes, so there it sits under the list.
+            // at accessibility sizes, so there it gets its own line under it.
             let throwAll = expired.count > 1 ? expired : []
             itemSection(
                 id: "expired", title: "Check or throw out", items: expired, products: products, now: now,
-                footer: dynamicTypeSize.isAccessibilitySize ? throwAll : [],
+                underTitle: dynamicTypeSize.isAccessibilitySize ? throwAll : [],
                 hint: hintOnExpired
             ) {
                 if !throwAll.isEmpty, !dynamicTypeSize.isAccessibilitySize {
@@ -375,12 +378,15 @@ struct FridgeView: View {
         items: [FridgeItem],
         products: [UUID: FridgeProduct],
         now: Date,
-        footer throwAll: [FridgeItem] = [],
+        underTitle throwAll: [FridgeItem] = [],
         hint: Bool = false,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HomeSectionHeader(title: title, trailing: trailing)
+            if !throwAll.isEmpty {
+                throwOutAllButton(throwAll)
+            }
             if hint, !dynamicTypeSize.isAccessibilitySize {
                 Text("Swipe right when used, left to throw out")
                     .font(AppFont.footnote)
@@ -388,10 +394,6 @@ struct FridgeView: View {
                     .transition(.opacity)
             }
             itemList(items, products: products, now: now, key: id)
-            if !throwAll.isEmpty {
-                throwOutAllButton(throwAll)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
         }
         .scrollReveal()
     }
@@ -463,6 +465,7 @@ struct FridgeView: View {
                             .accessibilityHidden(true)
                     }
                     .frame(minHeight: Spacing.minimumHitTarget)
+                    .padding(.vertical, Spacing.xs)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.98))
@@ -615,6 +618,14 @@ struct FridgeView: View {
 
     private func use(_ amount: Double, of item: FridgeItem, product: FridgeProduct, package: FridgeAmountEngine.Package) {
         let rest = FridgeAmountEngine.using(amount, of: item, package: package)
+        // A part, not the rest of it nor a whole package, is what the
+        // usual amount learns from.
+        let learns = rest != nil && abs(amount - package.size) > FridgeAmountEngine.tolerance
+        if learns {
+            var learned = product
+            learned.recentUses = FridgeAmountEngine.remembering(amount, in: product.recentUses)
+            store.update(learned)
+        }
         AppAnimation.with(AppAnimation.springSnappy) {
             if let rest {
                 store.update(rest)
@@ -628,6 +639,7 @@ struct FridgeView: View {
         if let rest {
             let left = FridgeAmountText.quantity(FridgeAmountEngine.left(rest, package: package), unit: package.unit)
             show("Used \(used): \(left) left", undo: [item])
+            if learns { undoProduct = product }
         } else {
             show("Used up: \(product.displayName)", undo: [item], usedUp: product)
         }
@@ -673,6 +685,7 @@ struct FridgeView: View {
     private func undoTakeOut() {
         guard !undoItems.isEmpty else { return }
         AppAnimation.with(AppAnimation.springSnappy) { store.putBack(undoItems) }
+        if let undoProduct { store.update(undoProduct) }
         Haptics.impact(.light)
         undoItems = []
         usedUp = nil
@@ -701,11 +714,6 @@ struct FridgeView: View {
         return "\(count) items thrown out"
     }
 
-    private static func itemCount(_ count: Int) -> LocalizedStringKey {
-        if count == 1 { return "1 item" }
-        return "\(count) items"
-    }
-
     /// A resource rather than a key so the same words reach VoiceOver:
     /// the toast appears at the foot of the screen, away from focus.
     private func show(
@@ -715,6 +723,7 @@ struct FridgeView: View {
         isLoss: Bool = false
     ) {
         undoItems = undo
+        undoProduct = nil
         self.usedUp = usedUp
         toastIsLoss = isLoss
         AppAnimation.with(AppAnimation.toast) { toast = message }
@@ -735,6 +744,7 @@ struct FridgeView: View {
     private func dismissToast() {
         toastTask?.cancel()
         undoItems = []
+        undoProduct = nil
         usedUp = nil
         AppAnimation.with(AppAnimation.toast) { toast = nil }
     }

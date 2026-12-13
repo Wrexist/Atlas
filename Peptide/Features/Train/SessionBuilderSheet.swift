@@ -6,6 +6,9 @@ import UIKit
 /// to your time and built only from the kit you have. The built workout
 /// shows how each exercise is done before you start.
 struct SessionBuilderSheet: View {
+    /// The muscle Today's plan picked, selected once the states load
+    /// unless it should rest after all.
+    var initialFocus: SessionBuilderEngine.Target? = nil
     /// Called with the built routine and whether the session should count
     /// toward it (the user saved it as a routine). The presenter starts the
     /// workout once this sheet is gone: starting it here would present the
@@ -32,6 +35,8 @@ struct SessionBuilderSheet: View {
     @State private var companions: [Target] = []
     @State private var resting: [Target] = []
     @State private var built: Built?
+    /// The last saved note on each built exercise: a seat height or grip.
+    @State private var machineNotes: [String: String] = [:]
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var isSaved = false
     @State private var showsEquipment = false
@@ -124,6 +129,9 @@ struct SessionBuilderSheet: View {
             // The fade is drawn above the footer instead (see `footer`).
             .pinnedFooter(fadeHeight: 0) { footer }
             .task { await load() }
+            .task(id: built?.routine.exercises.map(\.exerciseID)) {
+                machineNotes = sessionService.previousNotes(forExerciseIDs: built?.routine.exercises.map(\.exerciseID) ?? [])
+            }
             // A muscle tapped before recovery loaded gets its companions
             // again once it has, so resting ones drop out.
             .onChange(of: states) { if let focus { suggestCompanions(for: focus) } }
@@ -133,7 +141,12 @@ struct SessionBuilderSheet: View {
             .sheet(item: $swapSlot) { slot in
                 ExerciseSwapSheet(
                     currentName: library.displayName(for: slot.exerciseID),
-                    alternatives: alternatives(for: slot)
+                    alternatives: alternatives(for: slot),
+                    kitSwitch: ExerciseKitVariantEngine.kitSwitch(
+                        for: slot.exerciseID,
+                        taken: Set(built?.routine.exercises.map(\.exerciseID) ?? []),
+                        lookup: library.lookup(id:)
+                    )
                 ) { exercise in swap(slot, to: exercise) }
             }
             .sheet(item: $detailExercise) { exercise in
@@ -656,6 +669,12 @@ struct SessionBuilderSheet: View {
                             Text(detail(for: slot))
                                 .font(AppFont.scaled(13))
                                 .foregroundStyle(AppColor.textSecondary)
+                            if let note = machineNotes[slot.exerciseID] {
+                                Label(note, systemImage: "slider.horizontal.3")
+                                    .font(AppFont.scaled(13))
+                                    .foregroundStyle(AppColor.textSecondary)
+                                    .lineLimit(2)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
@@ -670,6 +689,7 @@ struct SessionBuilderSheet: View {
         .disabled(exercise == nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel(for: slot, number: number))
+        .accessibilityValue(Text(machineNotes[slot.exerciseID] ?? ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Shows how to do it"))
     }
@@ -825,12 +845,17 @@ struct SessionBuilderSheet: View {
         isDeload = sessionService.upcomingDeload() != nil
         // "Adapt to recovery" off leaves the muscles' windows alone too.
         let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
+        // Runs and rides tire the legs here too, as in Today's plan.
         recovery = MuscleRecoveryEngine.recovery(from: history, library: library,
-                                                 readiness: adapts ? sessionService.readiness.level : nil)
+                                                 readiness: adapts ? sessionService.readiness.level : nil,
+                                                 cardio: dataStore.recentRunsAndRides ?? [])
         states = SessionBuilderEngine.states(
             recovery: recovery,
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library)
         )
+        if focus == nil, let initialFocus, states[initialFocus]?.recovery.status != .rest {
+            suggestCompanions(for: initialFocus)
+        }
     }
 
     /// The length the session is built for: the saved one, unless today's
@@ -985,6 +1010,8 @@ private extension LighterDayEngine.Reason {
         case .shortSleep: Text("Short night, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowRecovery: Text("Recovery is low today, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowEnergy:  Text("Low energy today, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .illness:    Text("Your overnight readings are higher than usual, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .illnessRest: Text("Your overnight readings have been higher two nights in a row. Rest or walk today, or keep it to \(minutes) easy minutes.")
         }
     }
 }

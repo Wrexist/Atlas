@@ -60,7 +60,7 @@ struct HealthJournalCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(alignment: .firstTextBaseline) {
-                HomeSectionHeader(title: "Journal", subtitle: "Anything worth noting today?")
+                HomeSectionHeader(title: "Journal", subtitle: "Anything worth noting today?", marked: true)
                 if !store.entries.isEmpty || !healthFilledDays.isEmpty {
                     Button("See all") { showHistory = true }
                         .font(AppFont.subheadline)

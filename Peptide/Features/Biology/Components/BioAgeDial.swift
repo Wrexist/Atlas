@@ -4,7 +4,7 @@ import SwiftUI
 /// largest possible drift (`BiologicalAgeEngine.maxDriftYears`), with a
 /// bound label at each end and a marker at the user's estimated bio age.
 ///
-/// Two strokes, not one. The full sweep is a hairline track — the scale
+/// Two strokes, not one. The full sweep is a quiet track — the scale
 /// the number is read against. On top of it, from the younger bound up to
 /// the user's value, sits the accent arc: a progress stroke, the one place
 /// the craft rules sanction a gradient, because the fade *is* the reading.
@@ -31,6 +31,7 @@ struct BioAgeDial: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
     /// The pulse clock stops while the dial is scrolled out of view.
     @State private var isOnScreen = true
 
@@ -71,13 +72,17 @@ struct BioAgeDial: View {
         return (markerValue - lowerBound) / (upperBound - lowerBound)
     }
 
-    private var lineWidth: CGFloat { 3 }
+    /// Thick enough to read as the glance rings' family, thin enough that
+    /// the 280pt dial stays a scale rather than a donut.
+    private var lineWidth: CGFloat { 8 }
 
     var body: some View {
         ZStack {
             track
             if showsScale { chronologicalTick }
             if bioAge != nil {
+                progressArc
+                    .ringGlow(strokeWidth: lineWidth, colorScheme: colorScheme)
                 progressArc
                 if !reduceMotion { markerPulse }
                 marker
@@ -95,8 +100,10 @@ struct BioAgeDial: View {
     private var track: some View {
         Circle()
             .trim(from: trimStart, to: trimEnd)
+            // The dial sits on the page, not a card: a black groove vanished
+            // there, so the track is the quiet ink the week bars use.
             .stroke(
-                AppColor.glassBorder,
+                AppColor.textTertiary.opacity(0.35),
                 style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
             )
             .rotationEffect(.degrees(Self.arcRotation))
@@ -131,13 +138,13 @@ struct BioAgeDial: View {
 
     /// A disc at the head of the progress arc, ringed in the app
     /// background so it stays legible where it overlaps the track. A
-    /// neutral drop lifts it; emphasis never comes from a coloured glow.
+    /// neutral drop lifts it; the arc under it carries the glance glow.
     @ViewBuilder
     private var marker: some View {
         if let markerValue {
             Circle()
                 .fill(AppColor.accentLight)
-                .frame(width: 14, height: 14)
+                .frame(width: Self.markerSize, height: Self.markerSize)
                 .overlay {
                     Circle().strokeBorder(AppColor.background, lineWidth: 2)
                 }
@@ -160,7 +167,7 @@ struct BioAgeDial: View {
                     .truncatingRemainder(dividingBy: Self.pulsePeriod) / Self.pulsePeriod
                 Circle()
                     .strokeBorder(AppColor.accentLight, lineWidth: 1.5)
-                    .frame(width: 14, height: 14)
+                    .frame(width: Self.markerSize, height: Self.markerSize)
                     .scaleEffect(1 + phase * 1.6)
                     .opacity(0.6 * (1 - phase))
             }
@@ -170,6 +177,9 @@ struct BioAgeDial: View {
             .accessibilityHidden(true)
         }
     }
+
+    /// A cap wider than the stroke, so the head reads as a marker on it.
+    private static let markerSize: CGFloat = 18
 
     /// Seconds per pulse — slow enough to read as breathing, not alerting.
     private static let pulsePeriod: Double = 2.8

@@ -56,18 +56,18 @@ struct TodaysMealsCard: View {
             // of a cut; the rows animate their own inserts.
             .appAnimation(AppAnimation.springSnappy, value: entries.isEmpty)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("meals-diary")
     }
 
+    /// The day switcher above already names the day and the page is
+    /// titled Meals, so the card names what it is: the day's diary.
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            // The day switcher above already names the day and the page is
-            // titled Meals, so the card names what it is: the day's diary.
-            Text("Diary", comment: "Heading of the Meals tab's card listing what was eaten on the chosen day")
-                .font(AppFont.sectionTitle)
-                .foregroundStyle(AppColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityValue(Text(verbatim: accessibilityValue))
-            Spacer(minLength: 0)
+        HomeSectionHeader(
+            title: "Diary",
+            marked: true,
+            headingValue: Text(verbatim: accessibilityValue)
+        ) {
             copyMenu(for: nil)
         }
     }

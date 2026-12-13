@@ -18,6 +18,8 @@ struct NutritionEntry: TimelineEntry {
     let meals: [WidgetMealSlot]
     /// The payload couldn't be read: the views draw redacted, not zero.
     var isUnavailable = false
+    /// Up the Smart Stack around a meal not yet logged.
+    var relevance: TimelineEntryRelevance?
 
     var progress: Double {
         guard target > 0 else { return 0 }
@@ -107,8 +109,13 @@ struct NutritionTimelineProvider: TimelineProvider {
         var entries = [entry(from: payload, at: now)]
         // WidgetKit may run the reload late; this entry starts the new
         // day at zero at midnight regardless.
-        if payload.isLoaded {
+        if case .loaded(let data) = payload {
             entries.append(entry(from: payload, at: WidgetData.nextMidnight(after: now)))
+            // An entry where each meal's window opens, so the Smart Stack
+            // can rotate Nutrition up on time.
+            entries += WidgetRelevanceEngine.nutritionStarts(data.dayPlan, after: now)
+                .map { entry(from: payload, at: $0) }
+            entries.sort { $0.date < $1.date }
         }
         completion(Timeline(entries: entries, policy: .after(payload.reloadDate(after: now))))
     }
@@ -133,7 +140,8 @@ struct NutritionTimelineProvider: TimelineProvider {
             proteinTarget: data.proteinTarget,
             carbsTarget: data.carbsTarget,
             fatTarget: data.fatTarget,
-            meals: data.mealsByCategory
+            meals: data.mealsByCategory,
+            relevance: WidgetRelevanceEngine.nutrition(data.dayPlan, at: date).timelineRelevance
         )
     }
 }

@@ -210,8 +210,10 @@ enum CoachingMessageEngine {
             return String(localized: "Your shift ran late, so keep today's session short and easy.")
         case .lowEnergy:
             return String(localized: "Energy is low, so keep today's session short and easy.")
-        case .shortSleep, .lowRecovery:
+        case .shortSleep, .lowRecovery, .illness:
             return String(localized: "Keep today's session short and easy, as planned.")
+        case .illnessRest:
+            return String(localized: "Rest or take an easy walk today, as planned.")
         case nil:
             return String(localized: "Good day to push and stay consistent.")
         }
@@ -288,9 +290,14 @@ enum CoachingMessageEngine {
             if context.isRestDay {
                 return String(localized: "Recovery is steady — enjoy the rest day.")
             }
-            return context.lighterDay == nil
-                ? String(localized: "Recovery is steady — a normal training day.")
-                : String(localized: "Recovery is steady — keep today's session short and easy.")
+            switch context.lighterDay {
+            case nil:
+                return String(localized: "Recovery is steady — a normal training day.")
+            case .illnessRest:
+                return String(localized: "Rest or take an easy walk today, as planned.")
+            default:
+                return String(localized: "Recovery is steady — keep today's session short and easy.")
+            }
         }
         return String(localized: "Log a workout, a meal, or a habit to keep the day moving.")
     }

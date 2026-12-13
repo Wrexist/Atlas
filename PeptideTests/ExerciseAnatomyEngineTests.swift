@@ -69,6 +69,33 @@ final class ExerciseAnatomyEngineTests: XCTestCase {
         XCTAssertEqual(lit[.biceps], .secondary)
     }
 
+    func test_routineHighlights_primaryInAnyExerciseWinsOverAssisting() throws {
+        let bench = try exercise("Barbell_Bench_Press_-_Medium_Grip")
+        let press = try exercise("Seated_Dumbbell_Press")
+        XCTAssertEqual(ExerciseAnatomyEngine.highlights(for: bench)[.deltAnterior], .secondary)
+        for order in [[bench, press], [press, bench]] {
+            let lit = ExerciseAnatomyEngine.highlights(for: order)
+            XCTAssertEqual(lit[.deltAnterior], .primary)
+            XCTAssertEqual(lit[.pecSternal], .primary)
+        }
+    }
+
+    func test_routineHighlights_emptyRoutineLightsNothing() {
+        XCTAssertTrue(ExerciseAnatomyEngine.highlights(for: [Exercise]()).isEmpty)
+    }
+
+    func test_routineSide_shoulderDayOfPressesAndRaisesShowsTheFront() throws {
+        let day = try ["Standing_Military_Press", "Front_Dumbbell_Raise", "Reverse_Flyes"].map { (exercise: try exercise($0), sets: 3) }
+        XCTAssertEqual(ExerciseAnatomyEngine.preferredSide(forRoutine: day), .front)
+    }
+
+    func test_routineSide_followsTheSetsNotTheExerciseCount() throws {
+        let rows = (exercise: try exercise("Bent_Over_Barbell_Row"), sets: 6)
+        let bench = (exercise: try exercise("Barbell_Bench_Press_-_Medium_Grip"), sets: 3)
+        XCTAssertEqual(ExerciseAnatomyEngine.preferredSide(forRoutine: [bench, rows]), .back)
+        XCTAssertEqual(ExerciseAnatomyEngine.preferredSide(forRoutine: []), .front)
+    }
+
     func test_names_deduplicateHeadsAndSplitByTier() throws {
         let lit = ExerciseAnatomyEngine.highlights(for: try exercise("Barbell_Squat"))
         XCTAssertEqual(ExerciseAnatomyEngine.names(in: lit, tier: .primary), ["Quads"])

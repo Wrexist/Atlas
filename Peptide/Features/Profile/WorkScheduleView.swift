@@ -18,6 +18,7 @@ struct WorkScheduleView: View {
     /// A ring knob being dragged and where it is; the ring draws the day
     /// as if it were saved, and it is saved when the finger lifts.
     @State private var dragging: RingDrag?
+    @AppStorage(SleepDebtBedtimeEngine.enabledKey) private var catchesUpSleep = true
 
     private struct RingDrag: Equatable {
         let handle: DayRingDragEngine.Handle
@@ -364,6 +365,14 @@ struct WorkScheduleView: View {
                 learnableRow(.sleep)
                 Divider().overlay(AppColor.glassBorder)
                 learnableRow(.morning)
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "arrow.uturn.backward",
+                    title: "Catch up on short nights",
+                    subtitle: "After a short week, closing the day suggests up to 30 min earlier",
+                    isOn: $catchesUpSleep
+                )
+                .accessibilityIdentifier("work-sleep-catch-up")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

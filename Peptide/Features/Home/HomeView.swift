@@ -46,6 +46,9 @@ struct HomeView: View {
     /// derived models; `checkInSleep` is the Health part, fetched apart.
     @State private var weeklyCheckIn: WeeklyCheckIn?
     @State private var checkInSleep: [(date: Date, value: Double)] = []
+    /// The last week's nights from Health, so closing the day can move
+    /// bedtime earlier after a short week without waiting on a read.
+    @State private var recentNights: [SleepScoreEngine.Night] = []
     /// Drives the cycle-completion sheet (Plan A). Set when a user's
     /// active protocol has passed its cycle end and they haven't
     /// already dismissed past the threshold. Cleared via the four
@@ -63,6 +66,11 @@ struct HomeView: View {
     @State private var showSupplements = false
     /// The check-in sheet, for a tap whose Wellness section is hidden.
     @State private var showCheckIn = false
+    /// Today's plan the Now card's row opened, with why.
+    @State private var dayPlanSheet: DayPlanItem?
+    /// The muscle the plan sheet's "Build the session" picked, opened in
+    /// Train once the sheet is gone.
+    @State private var dayPlanBuildFocus: SessionBuilderEngine.Target?
     /// Bevel-style hero metric trio snapshot. Loaded async on first
     /// appear + on each .active scene transition so the rings reflect
     /// the freshest HealthKit reads without blocking the view body.
@@ -171,6 +179,8 @@ struct HomeView: View {
         var supplements: [SupplementEngine.Row] = []
         /// What the Now card picks from. Nil on a past day.
         var now: NowActionEngine.Input?
+        /// Tomorrow's likely training, once nothing is left today.
+        var tomorrow: TrainingWhyEngine.Tomorrow?
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -291,6 +301,10 @@ struct HomeView: View {
         let nowInput = isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
         // Today's rows follow the same plan, in the order the day runs.
         if let nowInput { checklist.usualMinutes = TodayChecklistEngine.usualMinutes(nowInput, minute: NowActionEngine.minuteOfDay(reference)) }
+        // What tomorrow likely holds. Worked out on every refresh, not only
+        // when nothing is left: the card re-picks its rows each minute, and
+        // the done row shows this once the last one runs out.
+        let tomorrow = nowInput.flatMap { _ in NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist) }
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
@@ -307,12 +321,13 @@ struct HomeView: View {
             workoutSummary: workoutSummary,
             checklist: checklist,
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
-            now: nowInput
+            now: nowInput,
+            tomorrow: tomorrow
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
         // The lock screen gets the same plan, ahead for the rest of the day.
-        if let now = next.now { NowWidgetPublisher.shared.publish(now) }
+        if let now = next.now { NowWidgetPublisher.shared.publish(now, dataStore: dataStore) }
         refreshWeeklyCheckIn()
     }
 
@@ -330,6 +345,17 @@ struct HomeView: View {
         refreshWeeklyCheckIn()
     }
 
+    private func refreshRecentNights() async {
+        guard dataStore.profile.healthConnected else {
+            recentNights = []
+            return
+        }
+        // One night more than the window, so the oldest night the debt
+        // counts is read whole rather than cut at the fetch's start.
+        let segments = await HealthKitService.shared.sleepSegments(nights: SleepInsightsEngine.debtWindow + 1)
+        recentNights = SleepScoreEngine.nights(from: segments, calendar: .current)
+    }
+
     /// Rebuilds everything that depends on the clock rather than the store —
     /// the derived models (day rollover, the time-of-day next meal and
     /// coaching copy) and the HealthKit-backed rings, which can move without
@@ -340,6 +366,7 @@ struct HomeView: View {
         Task { await refreshHealthRange() }
         Task { await refreshSteps() }
         Task { await refreshCheckInSleep() }
+        Task { await refreshRecentNights() }
     }
 
     /// Nil without a Health connection, or when Health has no step data
@@ -531,7 +558,9 @@ struct HomeView: View {
                 input: nowInput,
                 onAction: handleNowAction,
                 pause: dataStore.activePause,
-                onEndPause: { dataStore.endPause() }
+                onEndPause: { dataStore.endPause() },
+                onWhy: showWhy,
+                tomorrow: derived.tomorrow
             )
             .sectionAppear(index: 1)
         }
@@ -867,6 +896,7 @@ struct HomeView: View {
                 Task { await refreshHeroSnapshot() }
                 Task { await refreshHealthRange() }
                 Task { await refreshCheckInSleep() }
+                Task { await refreshRecentNights() }
             }
             .onChange(of: notificationService.lastReport.droppedProtocolIDs) { _, _ in
                 notificationBannerDismissed = false
@@ -924,6 +954,13 @@ struct HomeView: View {
                 .liquidGlassPresentation()
             }
             .dailyCheckInSheet(isPresented: $showCheckIn)
+            // The builder opens once this sheet is gone: Train presenting
+            // its sheet while this one still dismisses would be dropped.
+            .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
+                DayPlanSheet(reason: item.reason, runs: item.runs, welcomeBackDays: item.welcomeBackDays) { target in
+                    dayPlanBuildFocus = target
+                }
+            }
             .sheet(isPresented: $showWeightSheet) {
                 LogWeightSheet()
                     .environment(dataStore)
@@ -991,7 +1028,7 @@ struct HomeView: View {
     private func atAGlanceSection(appearIndex: Int) -> some View {
         if showsAtAGlance {
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: "At a glance")
+                HomeSectionHeader(title: "At a glance", marked: true)
 
                 // Bevel-style hero trio — Training days / Recovery /
                 // Sleep. Three at-a-glance numbers mapping to the
@@ -1155,7 +1192,7 @@ struct HomeView: View {
     private var dosesSection: some View {
         if showsDoseSection, let plan = derived.plan, isViewingToday || plan.hasAny {
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: isViewingToday ? "Today's doses" : "Doses") {
+                HomeSectionHeader(title: isViewingToday ? "Today's doses" : "Doses", marked: true) {
                     Button {
                         Haptics.impact(.light)
                         appState.pendingProtocolList = true
@@ -1235,7 +1272,7 @@ struct HomeView: View {
             // Headed like every other Today section, so the grid reads as
             // its own group rather than a stray card.
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: "Overview")
+                HomeSectionHeader(title: "Overview", marked: true)
                 overviewCard(overview, proxy: proxy)
             }
             .scrollReveal()
@@ -1273,7 +1310,7 @@ struct HomeView: View {
     private var momentumSection: some View {
         if GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) {
             VStack(spacing: Spacing.sm) {
-                HomeSectionHeader(title: "Your goal")
+                HomeSectionHeader(title: "Your goal", marked: true)
 
                 Button {
                     Haptics.impact(.light)
@@ -1578,23 +1615,41 @@ struct HomeView: View {
         // The bedtime the user set, else what they usually do before this
         // kind of day, else the last pick: a full night before work only
         // ever moves it earlier.
-        let usualBedtime = sleepWork.flatMap { work in
+        let plannedBedtime = sleepWork.flatMap { work in
             work.bedtimeMinutes
                 ?? work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
-        } ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+        }
+        let usualBedtime = plannedBedtime ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
+        let bedtime = WorkScheduleEngine.bedtime(
+            before: sleepWork == nil ? nil : tomorrowShift,
+            commute: work?.commuteMinutes ?? 0,
+            latest: usualBedtime,
+            sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
+            morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
+        ) ?? usualBedtime
+        // A short week moves it earlier too, but only from a bedtime the
+        // user set or Atlas learned: one built on last night's pick would
+        // ratchet earlier every evening.
+        let catchUp = SleepDebtBedtimeEngine.isEnabled && plannedBedtime != nil
+            ? SleepDebtBedtimeEngine.adjusted(
+                bedtime: bedtime,
+                debt: SleepDebtBedtimeEngine.debt(
+                    nights: recentNights,
+                    targetHours: RecoveryScoreEngine.sleepTargetHours(work),
+                    now: now,
+                    calendar: calendar
+                ),
+                tonight: WorkScheduleEngine.blocks(on: calendar.startOfDay(for: now), schedule: work, calendar: calendar)
+            )
+            : nil
         return CloseDaySheet(
             closedOn: now,
             routines: routines,
             tomorrowIsTrainingDay: trainingTomorrow,
             boxes: freshBoxes(on: calendar.date(byAdding: .hour, value: 12, to: tomorrow) ?? tomorrow),
             initial: EveningClose.closed(on: now),
-            defaultBedtime: WorkScheduleEngine.bedtime(
-                before: sleepWork == nil ? nil : tomorrowShift,
-                commute: work?.commuteMinutes ?? 0,
-                latest: usualBedtime,
-                sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
-                morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
-            ) ?? usualBedtime,
+            defaultBedtime: catchUp?.bedtime ?? bedtime,
+            catchUp: catchUp,
             tomorrowShift: tomorrowShift,
             tomorrowPlan: TomorrowPlanEngine.items(
                 reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
@@ -1630,7 +1685,7 @@ struct HomeView: View {
             appState.selectedTab = .train
         case .eatNow(let box):
             if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
-        case .meal(let category, let box, _):
+        case .meal(let category, let box, _, _):
             if box == nil { openMealScan(category) } else { eatPrepBox(as: category) }
         case .beforeLeaving(let box, _):
             // Packing isn't eating: the box is logged when lunch is.
@@ -1646,11 +1701,22 @@ struct HomeView: View {
             showCheckIn = true
         case .dose(_, let entryID):
             selectedEntry = dataStore.todayEntries.first { $0.id == entryID }
+        case .workout(_, .illnessRest?):
+            // A rest or walk day has no session to build.
+            showWhy(kind)
         case .workout(_, _?):
             // A lighter day opens the session builder, which offers the
             // short length itself.
             appState.pendingSessionBuilder = true
             appState.selectedTab = .train
+        case .dayPlan(let plan):
+            // The runs are read once, here, so the sheet lists the ones
+            // the card was sized from even if Health updates under it.
+            dayPlanSheet = DayPlanItem(
+                reason: .plan(plan),
+                runs: RunPlanEngine.suggestion(from: dataStore.recentRunsAndRides ?? [], now: .now)?.recent ?? [],
+                welcomeBackDays: welcomeBackDays(for: .plan(plan))
+            )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
             // "Plan today's workout", or a routine since deleted or
@@ -1673,6 +1739,26 @@ struct HomeView: View {
         case .milestone(let day):
             milestoneReview = MilestoneReviewSheet.Prompt(day: day)
         }
+    }
+
+    /// The welcome line's days off while the return ramp eases the loads.
+    private func welcomeBackDays(for reason: TrainingWhyEngine.Reason) -> Int? {
+        #if DEBUG
+        if let days = DayPlanFixture.welcomeBackDays { return days }
+        #endif
+        return TrainingWhyEngine.welcomeBackDays(
+            workoutDays: dataStore.finishedWorkoutHistory().map(\.dayAnchor),
+            autoProgression: dataStore.profile.trainingPreferences?.autoProgression ?? true,
+            reason: reason,
+            now: .now,
+            calendar: .current
+        )
+    }
+
+    /// A lighter-day or routine row's reason, read once at the tap.
+    private func showWhy(_ kind: NowActionEngine.Kind) {
+        guard let reason = NowInputReader.why(for: kind, dataStore: dataStore) else { return }
+        dayPlanSheet = DayPlanItem(reason: reason, runs: [], welcomeBackDays: welcomeBackDays(for: reason))
     }
 
     /// The row named a prep box, so the tap eats it, with Undo, instead
@@ -1885,6 +1971,14 @@ struct HomeView: View {
             isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
+    }
+
+    private func openPlannedBuilder() {
+        guard let focus = dayPlanBuildFocus else { return }
+        dayPlanBuildFocus = nil
+        appState.pendingSessionBuilderFocus = focus
+        appState.pendingSessionBuilder = true
+        appState.selectedTab = .train
     }
 
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
@@ -2320,4 +2414,14 @@ struct HomeView: View {
 private struct CloseDayPrompt: Identifiable {
     let id = UUID()
     let sheet: CloseDaySheet
+}
+
+/// A training row's "Why?" as a sheet item.
+private struct DayPlanItem: Identifiable {
+    let id = UUID()
+    let reason: TrainingWhyEngine.Reason
+    /// The runs an easy run was sized from, newest first.
+    let runs: [RunPlanEngine.Run]
+    /// Read once at the tap, like the runs.
+    var welcomeBackDays: Int?
 }

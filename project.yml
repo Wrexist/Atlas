@@ -218,6 +218,7 @@ targets:
       - path: Shared/ThemeAccent.swift
       - path: Shared/WatchWorkout.swift
       - path: Shared/WidgetWorkoutSummary.swift
+      - path: Shared/WidgetRelevance.swift
       - path: WatchShared
     dependencies:
       - target: PeptideWatchWidgets
@@ -260,6 +261,7 @@ targets:
       - path: Shared/ThemeAccent.swift
       - path: Shared/WatchWorkout.swift
       - path: Shared/WidgetWorkoutSummary.swift
+      - path: Shared/WidgetRelevance.swift
       - path: WatchShared
     info:
       path: PeptideWatchWidgets/Info.plist

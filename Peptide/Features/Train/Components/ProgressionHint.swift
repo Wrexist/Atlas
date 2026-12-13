@@ -58,6 +58,8 @@ struct ProgressionHint: View {
         switch suggestion.adjustment {
         case .lowRecovery: return String(localized: "Lighter today to match your recovery.")
         case .deload: return String(localized: "Deload week: lighter, with about a third fewer reps.")
+        case .returnFirstWeek: return String(localized: "Back after a break: lighter, with fewer sets.")
+        case .returnSecondWeek: return String(localized: "Back after a break: a little lighter this week.")
         case nil: break
         }
         switch suggestion.reason {

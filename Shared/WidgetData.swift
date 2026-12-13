@@ -82,6 +82,10 @@ struct WidgetData: Codable, Equatable, Sendable {
     /// model types. Volume is stored in kilograms, so without it an
     /// imperial user reads someone else's numbers.
     let measurementUnit: String
+    /// Today's meal and workout times, for the widgets' Smart Stack
+    /// relevance. Nil before onboarding and on payloads written before
+    /// it existed: the widgets then never ask to rotate up.
+    let dayPlan: WidgetDayPlan?
 
     init(
         nextPeptideName: String,
@@ -109,7 +113,8 @@ struct WidgetData: Codable, Equatable, Sendable {
         activeWorkoutPausedSeconds: Double = 0,
         activeWorkoutPausedAt: Date? = nil,
         trainingDaysThisWeek: [Date] = [],
-        measurementUnit: String = "metric"
+        measurementUnit: String = "metric",
+        dayPlan: WidgetDayPlan? = nil
     ) {
         self.nextPeptideName = nextPeptideName
         self.nextDose = nextDose
@@ -137,6 +142,7 @@ struct WidgetData: Codable, Equatable, Sendable {
         self.activeWorkoutPausedAt = activeWorkoutPausedAt
         self.trainingDaysThisWeek = trainingDaysThisWeek
         self.measurementUnit = measurementUnit
+        self.dayPlan = dayPlan
     }
 
     var compliance: Double {
@@ -286,6 +292,7 @@ struct WidgetData: Codable, Equatable, Sendable {
         case lastWorkout, workoutsThisWeek, weeklySetCount, weeklyVolumeKg
         case activeWorkoutStartedAt, activeWorkoutPausedSeconds, activeWorkoutPausedAt
         case trainingDaysThisWeek, measurementUnit
+        case dayPlan
     }
 
     init(from decoder: Decoder) throws {
@@ -316,5 +323,6 @@ struct WidgetData: Codable, Equatable, Sendable {
         activeWorkoutPausedAt = try c.decodeIfPresent(Date.self, forKey: .activeWorkoutPausedAt)
         trainingDaysThisWeek = try c.decodeIfPresent([Date].self, forKey: .trainingDaysThisWeek) ?? []
         measurementUnit = try c.decodeIfPresent(String.self, forKey: .measurementUnit) ?? "metric"
+        dayPlan = try c.decodeIfPresent(WidgetDayPlan.self, forKey: .dayPlan)
     }
 }

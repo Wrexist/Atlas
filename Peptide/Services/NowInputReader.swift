@@ -19,23 +19,29 @@ enum NowInputReader {
         // The same box a tap on the row eats; a plan's "No box" suggests none.
         let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: .current) }
         let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
-        return NowInputEngine.input(NowInputEngine.Sources(
+        // The rotation reads the whole history: only on a training day.
+        let routine = checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil
+        let lighter = lighterDay(dataStore: dataStore, now: now)
+        let cardioToday = ranOrRodeToday(dataStore: dataStore, now: now)
+        let trainingSchedule = profile.workSchedule?.planning(.training)
+        let trainingWork = WorkScheduleEngine.blocks(on: now, schedule: trainingSchedule, calendar: .current)
+        let result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
             proteinTargetG: profile.nutritionTargets?.proteinG,
             proteinEatenG: dataStore.consumption(for: now).proteinG,
             checkedIn: dataStore.outcome(for: now) != nil,
             workoutActive: WorkoutSessionService.shared.activeSession != nil,
-            // The rotation reads the whole history: only on a training day.
-            routine: checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil,
+            routine: routine,
             openDoses: dataStore.todayEntries.filter { !$0.completed }.map {
                 NowActionEngine.Dose(name: $0.peptide.name, entryID: $0.id, minute: NowActionEngine.minuteOfDay($0.date))
             },
             box: box,
+            useFirst: FridgeStore.shared.useFirstName(now: now),
             plan: plan,
             tonight: EveningClose.closed(on: now),
             work: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.reminders), calendar: .current),
-            trainingWork: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.training), calendar: .current),
+            trainingWork: trainingWork,
             tuning: Dictionary(uniqueKeysWithValues: DailyReminderKind.allCases.map { kind in
                 let area: WorkSchedule.Area = kind == .workout ? .training : .reminders
                 let slot = reminders.slot(kind)
@@ -45,7 +51,11 @@ enum NowInputReader {
             wakeMinute: dataStore.todayWake.flatMap { wake in
                 Calendar.current.isDate(wake, inSameDayAs: now) ? NowActionEngine.minuteOfDay(wake) : nil
             },
-            lighterDay: lighterDay(dataStore: dataStore, now: now),
+            lighterDay: lighter,
+            dayPlan: checklist.isTrainingDay && routine == nil && lighter == nil && !checklist.trainedToday
+                ? dayPlan(dataStore: dataStore, now: now)
+                : nil,
+            cardioToday: cardioToday,
             todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
             commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
             boxPacked: PackedBox.isPacked(on: now),
@@ -57,8 +67,272 @@ enum NowInputReader {
                 snoozedOn: MilestoneReviewRecord.snoozedOn(),
                 calendar: .current
             ),
-            fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current)
+            fastWindow: FastingEngine.fastingWindowToday(FastingStore.shared.active, now: now, calendar: .current),
+            trainingTimeOfDay: profile.trainingPreferences?.timeOfDay,
+            learnedWorkoutMinute: trainingSchedule?.learnedWorkoutMinute(
+                workday: !trainingWork.isEmpty,
+                planned: reminders.slot(.workout).hour * 60 + reminders.slot(.workout).minute
+            ),
+            workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences)
         ))
+        #if DEBUG
+        if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
+        if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }
+        if DayPlanFixture.isIllnessRequested { return DayPlanFixture.illnessDay }
+        if DayPlanFixture.isIllnessRestRequested { return DayPlanFixture.illnessRestDay }
+        if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
+        #endif
+        return result
+    }
+
+    /// A run or ride in Health today, so the plan doesn't offer cardio
+    /// again on top of it.
+    private static func ranOrRodeToday(dataStore: DataStore, now: Date) -> Bool {
+        (dataStore.recentRunsAndRides ?? []).contains { Calendar.current.isDate($0.start, inSameDayAs: now) }
+    }
+
+    /// What was logged in the eight days before `day`, the span recovery
+    /// and the weekly sets read. Editing a saved workout keeps its finish
+    /// time, so without this the cached plan would outlive the edit. Counted
+    /// from the start of the day, so the window doesn't slide past a
+    /// workout mid-day and replan.
+    private static func recentWorkFingerprint(_ history: [WorkoutSession], day: Date) -> String {
+        let since = Calendar.current.date(byAdding: .day, value: -8, to: day) ?? day
+        return history
+            .filter { ($0.finishedAt ?? .distantPast) >= since }
+            .map { session in
+                session.exercises.map { entry in
+                    "\(entry.exerciseID):\(entry.sets.filter { $0.completed && !$0.isWarmup }.count)"
+                }.joined(separator: ",")
+            }
+            .joined(separator: ";")
+    }
+
+    /// Today's plan from recovery and the weekly sets, worked out once a
+    /// day: muscles keep recovering by the hour, and a plan that changed
+    /// under the user's eyes would be worse than a slightly stale one. So
+    /// a cardio morning stays a cardio day. Changed history, readiness or
+    /// experience plans again. Nil with the setting off, and until the
+    /// exercise library has loaded (the next store change fills it in).
+    private static func dayPlan(dataStore: DataStore, now: Date) -> DayPlanEngine.Plan? {
+        let preferences = dataStore.profile.trainingPreferences
+        guard preferences?.plansDay ?? true else { return nil }
+        let library = ExerciseLibrary.shared
+        guard library.isLoaded else { return nil }
+        let history = dataStore.finishedWorkoutHistory()
+        let readiness = (preferences?.adaptsToRecovery ?? true) ? WorkoutSessionService.shared.readiness.level : nil
+        let experienceRaw = UserDefaults.standard.string(forKey: "experienceLevel")
+        let day = Calendar.current.startOfDay(for: now)
+        let unit = dataStore.profile.bodyMetrics.unit
+        let cardio = dataStore.recentRunsAndRides
+        let usualRun = cardio.flatMap { RunPlanEngine.suggestion(from: $0, now: now) }
+        // Read only with a run to shorten: it projects tomorrow's plan.
+        let legsTomorrow = usualRun != nil && memoisedLegsTomorrow(dataStore: dataStore, history: history, library: library, now: now)
+        let easyRun = legsTomorrow ? usualRun.map(RunPlanEngine.beforeLegDay) : usualRun
+        let runsKey = cardio.map { DayPlanCache.digest(cardioKey($0, easyRun: easyRun)) }
+        let isDeload = isDeloadWeek(dataStore: dataStore, history: history, now: now)
+        let inCut = isSteepCut(dataStore: dataStore)
+        let basis = [
+            String(history.count),
+            history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
+            recentWorkFingerprint(history, day: day),
+            readiness.map { "\($0)" } ?? "off",
+            experienceRaw ?? "-",
+            unit.rawValue,
+            isDeload ? "deload" : "-",
+            inCut ? "cut" : "-",
+            legsTomorrow ? "legs-tomorrow" : "-",
+        ].joined(separator: "|")
+        // Health's runs land a moment after launch: until then a cached
+        // lift or cardio plan holds rather than flicking, and a first plan
+        // of the day waits for them. An easy run's distance and pace stay
+        // out of UserDefaults, so a cached easy run waits for them too.
+        let cached = DayPlanCache.load()
+        if let cached, cached.day == day, cached.basis == basis, runsKey == nil || cached.runs == runsKey {
+            guard cached.isEasyRun else { return cached.plan }
+            guard let easyRun else { return nil }
+            return .easyRun(km: easyRun.km, paceSecondsPerKm: easyRun.paceSecondsPerKm, unit: unit)
+        }
+        if runsKey == nil, dataStore.profile.healthConnected, cached?.day != day { return nil }
+        let plan = DayPlanEngine.plan(
+            states: muscleStates(history: history, library: library, readiness: readiness, cardio: cardio ?? [], now: now),
+            experience: ProgramRequest.experience(fromRaw: experienceRaw),
+            hasHistory: !history.isEmpty,
+            easyRun: easyRun,
+            unit: unit,
+            isDeload: isDeload,
+            inCut: inCut
+        )
+        DayPlanCache(day: day, basis: basis, runs: runsKey, plan: plan).save()
+        return plan
+    }
+
+    /// Each muscle's recovery at `now` and its hard sets in the 7 days
+    /// before it, as the session builder scores them.
+    private static func muscleStates(
+        history: [WorkoutSession],
+        library: ExerciseLibrary,
+        readiness: ReadinessEngine.Level?,
+        cardio: [ImportedCardioWorkout],
+        now: Date
+    ) -> [SessionBuilderEngine.Target: SessionBuilderEngine.State] {
+        SessionBuilderEngine.states(
+            recovery: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, cardio: cardio, now: now),
+            weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library, now: now)
+        )
+    }
+
+    /// A steep calorie deficit, in which the plan stops chasing sets.
+    private static func isSteepCut(dataStore: DataStore) -> Bool {
+        dataStore.profile.dietPhase?.isSteepDeficit(atKg: dataStore.profile.bodyMetrics.weightKg) ?? false
+    }
+
+    /// The reason behind a lighter-day or routine row, for its "Why?"
+    /// sheet. Nil for any other row.
+    static func why(for kind: NowActionEngine.Kind, dataStore: DataStore, now: Date = Date()) -> TrainingWhyEngine.Reason? {
+        switch kind {
+        case .workout(_, let lighter?):
+            return .lighter(lighter)
+        case .workout(let routine?, nil):
+            return .routine(name: routine.name, fit: routineFit(routine, dataStore: dataStore, now: now))
+        default:
+            return nil
+        }
+    }
+
+    /// Why the routine on the card fits today, from the muscles its
+    /// exercises mainly train.
+    private static func routineFit(_ shown: NowActionEngine.Routine, dataStore: DataStore, now: Date) -> TrainingWhyEngine.RoutineFit {
+        let library = ExerciseLibrary.shared
+        let history = dataStore.finishedWorkoutHistory()
+        let preferences = dataStore.profile.trainingPreferences
+        let readiness = (preferences?.adaptsToRecovery ?? true) ? WorkoutSessionService.shared.readiness.level : nil
+        let exercises = RoutineStore.shared.routines.first { $0.id == shown.id }?.exercises ?? []
+        let trains = Set(exercises.compactMap { library.lookup(id: $0.exerciseID) }.flatMap(SessionBuilderEngine.targets(of:)))
+        return TrainingWhyEngine.routineFit(
+            trains: trains,
+            isPlanned: shown.isPlanned,
+            states: muscleStates(history: history, library: library, readiness: readiness, cardio: dataStore.recentRunsAndRides ?? [], now: now),
+            experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
+            hasHistory: !history.isEmpty,
+            isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: now),
+            inCut: isSteepCut(dataStore: dataStore)
+        )
+    }
+
+    /// Tomorrow's likely training for the Now card's done row, once
+    /// today's is done or on a rest day: the routine tonight's close
+    /// picked, else the rotation's, else the day plan from recovery
+    /// projected a day ahead. Tomorrow's readiness isn't known yet, so
+    /// it's left out.
+    static func tomorrow(dataStore: DataStore, checklist: TodayChecklistEngine.State, now: Date = Date()) -> TrainingWhyEngine.Tomorrow? {
+        #if DEBUG
+        if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.tomorrow }
+        #endif
+        let calendar = Calendar.current
+        let ahead = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        let history = dataStore.finishedWorkoutHistory()
+        let library = ExerciseLibrary.shared
+        return TrainingWhyEngine.tomorrow(
+            todayDone: checklist.trainedToday,
+            todayIsTrainingDay: checklist.isTrainingDay,
+            tomorrowIsTrainingDay: tomorrowIsTrainingDay(dataStore: dataStore, now: now),
+            routine: tomorrowsRoutine(history: history, now: now)?.name,
+            states: library.isLoaded
+                ? muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], now: ahead)
+                : [:],
+            experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
+            hasHistory: library.isLoaded && !history.isEmpty,
+            isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: ahead),
+            inCut: isSteepCut(dataStore: dataStore),
+            plansDay: dataStore.profile.trainingPreferences?.plansDay ?? true
+        )
+    }
+
+    /// The last `legsLikelyTomorrow` answer and what it was read from.
+    private static var legsTomorrowMemo: (key: String, legs: Bool)?
+
+    /// `legsLikelyTomorrow`, worked out again only for a new day, a new
+    /// workout or a changed close, so every read before the plan cache
+    /// check doesn't project tomorrow's plan.
+    private static func memoisedLegsTomorrow(
+        dataStore: DataStore, history: [WorkoutSession], library: ExerciseLibrary, now: Date
+    ) -> Bool {
+        let close = EveningClose.closed(on: now)
+        let key = [
+            String(Calendar.current.startOfDay(for: now).timeIntervalSinceReferenceDate),
+            String(history.count),
+            close?.routineID?.uuidString ?? "-",
+            close?.isRestDay == true ? "rest" : "-",
+        ].joined(separator: "|")
+        if let memo = legsTomorrowMemo, memo.key == key { return memo.legs }
+        let legs = legsLikelyTomorrow(dataStore: dataStore, history: history, library: library, now: now)
+        legsTomorrowMemo = (key, legs)
+        return legs
+    }
+
+    /// Whether tomorrow's likely training loads the legs, so today's easy
+    /// run stays short: the routine's main muscles, else the day plan
+    /// projected a day ahead. False when tomorrow is a rest day.
+    private static func legsLikelyTomorrow(
+        dataStore: DataStore, history: [WorkoutSession], library: ExerciseLibrary, now: Date
+    ) -> Bool {
+        guard tomorrowIsTrainingDay(dataStore: dataStore, now: now) else { return false }
+        let ahead = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
+        let routineTargets = tomorrowsRoutine(history: history, now: now).map { routine in
+            Set(routine.exercises.compactMap { library.lookup(id: $0.exerciseID) }.flatMap(SessionBuilderEngine.targets(of:)))
+        }
+        let plan = routineTargets != nil ? nil : DayPlanEngine.plan(
+            states: muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], now: ahead),
+            experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
+            hasHistory: !history.isEmpty,
+            isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: ahead)
+        )
+        return DayPlanEngine.trainsLegs(routineTargets: routineTargets, plan: plan)
+    }
+
+    /// The routine tonight's close picked for tomorrow, else the rotation's.
+    private static func tomorrowsRoutine(history: [WorkoutSession], now: Date) -> Routine? {
+        let ahead = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
+        let routines = RoutineStore.shared.routines
+        return EveningClose.closed(on: now)?.routineID.flatMap { id in routines.first { $0.id == id && !$0.exercises.isEmpty } }
+            ?? TrainOverviewView.suggestedRoutine(from: routines, history: history, on: ahead)
+    }
+
+    /// Tomorrow is a training day, and tonight's close didn't make it a
+    /// rest day.
+    private static func tomorrowIsTrainingDay(dataStore: DataStore, now: Date) -> Bool {
+        let calendar = Calendar.current
+        let ahead = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        return !(EveningClose.closed(on: now)?.isRestDay ?? false) && isTrainingDay(ahead, dataStore: dataStore, calendar: calendar)
+    }
+
+    /// Whether `day` is a training day as the evening close reads it: not
+    /// paused, on the plan, and with room around work.
+    private static func isTrainingDay(_ day: Date, dataStore: DataStore, calendar: Calendar) -> Bool {
+        let profile = dataStore.profile
+        guard !TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) else { return false }
+        return TodayChecklistEngine.isTrainingDay(
+            preferences: profile.trainingPreferences,
+            trainedToday: false,
+            weekTrainedDays: training(on: day, calendar: calendar).weekTrainedDays,
+            now: day,
+            calendar: calendar
+        ) && WorkScheduleEngine.hasRoomToTrain(on: day, schedule: profile.workSchedule?.planning(.training), calendar: calendar)
+    }
+
+    /// What the runs and rides gave the plan: the leg work they add and
+    /// the easy run sized from them. Only its digest is stored.
+    private static func cardioKey(_ cardio: [ImportedCardioWorkout], easyRun: RunPlanEngine.Suggestion?) -> String {
+        let workouts = cardio.map { "\($0.id):\($0.activity.rawValue):\($0.end.timeIntervalSinceReferenceDate):\($0.duration)" }
+        return ([RunPlanEngine.planKey(easyRun)] + workouts).joined(separator: "|")
+    }
+
+    /// This week's deload, planned or earned, as the session builder
+    /// applies it, unless the user turned it down.
+    private static func isDeloadWeek(dataStore: DataStore, history: [WorkoutSession], now: Date) -> Bool {
+        guard !WorkoutSessionService.shared.isDeloadDeclined else { return false }
+        return DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
     }
 
     /// Next week's planned deload, as Train's note reads it, on this
@@ -82,8 +356,9 @@ enum NowInputReader {
     }
 
     /// Why today's workout should be short and light: yesterday's shift
-    /// ran late, last night was short, Health says recovery is low, or
-    /// today's check-in says low energy. The Now card, the session builder
+    /// ran late, last night was short, Health says recovery is low, or a
+    /// mild sign in Health that today's check-in or the last workouts'
+    /// effort backs up. The Now card, the session builder
     /// and the workout's lowered loads all read it here. Nil when the user
     /// turned "Adapt to recovery" off.
     static func lighterDay(
@@ -95,13 +370,20 @@ enum NowInputReader {
         guard dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true else { return nil }
         let work = dataStore.profile.workSchedule?.planning(.training)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
+        let dayBefore = calendar.date(byAdding: .day, value: -2, to: now) ?? now
         let night = dataStore.todayNight.flatMap { calendar.isDate($0.end, inSameDayAs: now) ? $0 : nil }
         return LighterDayEngine.reason(
             yesterday: work?.shift(on: yesterday, calendar: calendar),
             commuteMinutes: work?.commuteMinutes ?? 0,
             asleepMinutes: night.map { Int($0.asleep / 60) },
-            energy: dataStore.outcome(for: now)?.energy,
-            readiness: readiness ?? WorkoutSessionService.shared.readiness
+            feel: ReadinessEngine.feel(
+                checkIn: dataStore.outcome(for: now),
+                history: dataStore.finishedWorkoutHistory(),
+                now: now,
+                calendar: calendar
+            ),
+            readiness: readiness ?? WorkoutSessionService.shared.readiness,
+            afterNightShift: LighterDayEngine.isAfterNightShift(dayBefore: work?.shift(on: dayBefore, calendar: calendar))
         )
     }
 
@@ -113,6 +395,7 @@ enum NowInputReader {
         let boxes: [PrepBoxBatch]
         let routines: [UUID: String]
         let readiness: ReadinessEngine.Assessment
+        let useFirst: String?
         let fast: FastSession?
     }
 
@@ -124,6 +407,7 @@ enum NowInputReader {
                 uniquingKeysWith: { first, _ in first }
             ),
             readiness: WorkoutSessionService.shared.readiness,
+            useFirst: FridgeStore.shared.useFirstName(now: .now),
             fast: FastingStore.shared.active
         )
     }
@@ -174,5 +458,58 @@ enum NowInputReader {
             history: dataStore.finishedWorkoutHistory()
         )
         .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
+    }
+}
+
+/// Today's plan as first worked out, so it holds for the day. Local to
+/// the device: it's derived from history and Health, and replans in a
+/// moment anywhere else. Health's runs stay in memory only, so nothing
+/// here holds a distance or pace: an easy run is stored as a marker and
+/// its figures are read again from the runs.
+private struct DayPlanCache: Codable {
+    let day: Date
+    /// What the plan was worked out from: a finished, edited or deleted
+    /// workout, a new readiness read, another experience level or unit
+    /// plans again.
+    let basis: String
+    /// A digest of the runs and rides the plan read: a new or corrected
+    /// one plans again. Nil when worked out before Health's runs were read.
+    let runs: String?
+    /// Nil for an easy run, which `isEasyRun` marks instead.
+    let plan: DayPlanEngine.Plan?
+    let isEasyRun: Bool
+
+    private static let key = "atlas.dayPlan.today"
+
+    init(day: Date, basis: String, runs: String?, plan: DayPlanEngine.Plan?) {
+        self.day = day
+        self.basis = basis
+        self.runs = runs
+        if case .easyRun = plan {
+            self.plan = nil
+            isEasyRun = true
+        } else {
+            self.plan = plan
+            isEasyRun = false
+        }
+    }
+
+    /// FNV-1a, 64-bit: stable across launches, unlike `hashValue`, and
+    /// it can't be read back into the runs.
+    static func digest(_ text: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3
+        }
+        return String(hash, radix: 16)
+    }
+
+    static func load() -> DayPlanCache? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(DayPlanCache.self, from: $0) }
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: Self.key)
     }
 }

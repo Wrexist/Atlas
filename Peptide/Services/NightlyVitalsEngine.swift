@@ -89,6 +89,9 @@ enum NightlyVitalsEngine {
         /// In `Metric.allCases` order; a metric without a reading that
         /// night is left out.
         let vitals: [Vital]
+        /// The night before `night`, each vital against the nights before
+        /// it, for a rise that holds two nights in a row.
+        var nightBefore: [Vital] = []
 
         var outOfRange: [Vital] { vitals.filter(\.status.isOutOfRange) }
         /// The out-of-range vitals Recovery doesn't already score (it
@@ -132,13 +135,19 @@ enum NightlyVitalsEngine {
         let recentNights = nightly.values.flatMap(\.keys).filter { $0 == today || $0 == yesterday }
         guard let night = recentNights.max() else { return nil }
 
-        let vitals = Metric.allCases.compactMap { metric -> Vital? in
+        let vitals = judged(on: night, nightly: nightly)
+        guard !vitals.isEmpty else { return nil }
+        let before = calendar.date(byAdding: .day, value: -1, to: night).map { judged(on: $0, nightly: nightly) } ?? []
+        return Summary(night: night, isLastNight: night == today, vitals: vitals, nightBefore: before)
+    }
+
+    /// Every metric measured on `night`, judged against the nights before it.
+    private static func judged(on night: Date, nightly: [Metric: [Date: Double]]) -> [Vital] {
+        Metric.allCases.compactMap { metric -> Vital? in
             guard let series = nightly[metric], let value = series[night] else { return nil }
             let earlier = series.filter { $0.key < night }.sorted { $0.key < $1.key }.suffix(baselineWindowNights).map { $0.value }
             return vital(metric, value: value, baseline: Array(earlier))
         }
-        guard !vitals.isEmpty else { return nil }
-        return Summary(night: night, isLastNight: night == today, vitals: vitals)
     }
 
     /// One value against its baseline nights.

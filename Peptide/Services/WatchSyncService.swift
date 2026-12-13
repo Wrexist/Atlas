@@ -82,7 +82,8 @@ final class WatchSyncService: NSObject {
         workout: WatchWorkoutSnapshot? = nil,
         training: WatchTrainingSnapshot? = nil,
         hapticsEnabled: Bool? = nil,
-        biologicalAge: WatchBiologicalAgeSnapshot? = nil
+        biologicalAge: WatchBiologicalAgeSnapshot? = nil,
+        dayPlan: WidgetDayPlan? = nil
     ) {
         let watchEntries = Self.todayWatchEntries(from: entries, protocols: protocols, now: Date())
         let completed = watchEntries.filter(\.completed).count
@@ -111,7 +112,8 @@ final class WatchSyncService: NSObject {
             training: training,
             hapticsEnabled: hapticsEnabled,
             accent: ThemeAccent.stored(),
-            biologicalAge: biologicalAge
+            biologicalAge: biologicalAge,
+            dayPlan: dayPlan
         )
         publish(data)
     }

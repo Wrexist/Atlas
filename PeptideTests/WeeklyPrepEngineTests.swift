@@ -206,6 +206,148 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertTrue(WeeklyPrepEngine.recentRecipeIDs(in: [old], before: date(), calendar: calendar).isEmpty)
     }
 
+    // MARK: - Same as last week
+
+    private var abRecipes: [String: LibraryRecipe] {
+        byID([recipe("a", ingredients: [ingredient("rice")]), recipe("b", ingredients: [ingredient("tofu")])])
+    }
+
+    /// Week 43's plan (2026-10-19), the week before `date()`.
+    private func weekBefore(_ dishes: [PrepDish], preppedAt: Date? = nil) -> PrepWeek {
+        PrepWeek(weekStart: WeeklyPrepEngine.weekStart(for: date(day: 21), calendar: calendar), dishes: dishes, preppedAt: preppedAt)
+    }
+
+    func test_lastWeekDishes_emptyWeek_offersLastWeeksDishesAndServings() {
+        let dishes = [PrepDish(recipeID: "a", servings: 6), PrepDish(recipeID: "b", servings: 3)]
+
+        let offered = WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore(dishes)], recipes: abRecipes, calendar: calendar
+        )
+
+        XCTAssertEqual(offered, dishes)
+    }
+
+    func test_lastWeekDishes_thisWeekAlreadyTheSame_isNil() {
+        let dishes = [PrepDish(recipeID: "a", servings: 6), PrepDish(recipeID: "b", servings: 3)]
+        let thisWeek = PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(), calendar: calendar),
+            dishes: dishes.reversed()
+        )
+
+        XCTAssertNil(WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore(dishes), thisWeek], recipes: abRecipes, calendar: calendar
+        ))
+    }
+
+    func test_lastWeekDishes_thisWeekDiffers_isOffered() {
+        let dishes = [PrepDish(recipeID: "a", servings: 6), PrepDish(recipeID: "b", servings: 3)]
+        let thisWeek = PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(), calendar: calendar),
+            dishes: [PrepDish(recipeID: "a", servings: 4), PrepDish(recipeID: "b", servings: 3)]
+        )
+
+        let offered = WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore(dishes), thisWeek], recipes: abRecipes, calendar: calendar
+        )
+
+        XCTAssertEqual(offered, dishes)
+    }
+
+    func test_lastWeekDishes_recipeDeletedSince_isLeftOut() {
+        let dishes = [PrepDish(recipeID: "gone", servings: 4), PrepDish(recipeID: "b", servings: 3)]
+
+        let offered = WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore(dishes)], recipes: abRecipes, calendar: calendar
+        )
+
+        XCTAssertEqual(offered, [PrepDish(recipeID: "b", servings: 3)])
+    }
+
+    func test_lastWeekDishes_everyRecipeDeletedSince_isNil() {
+        let dishes = [PrepDish(recipeID: "gone", servings: 4)]
+
+        XCTAssertNil(WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore(dishes)], recipes: abRecipes, calendar: calendar
+        ))
+    }
+
+    func test_lastWeekDishes_noPlanLastWeek_isNil() {
+        let twoWeeksAgo = PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(day: 14), calendar: calendar),
+            dishes: [PrepDish(recipeID: "a", servings: 4)]
+        )
+
+        XCTAssertNil(WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [twoWeeksAgo], recipes: abRecipes, calendar: calendar
+        ))
+        XCTAssertNil(WeeklyPrepEngine.lastWeekDishes(for: date(), in: [], recipes: abRecipes, calendar: calendar))
+    }
+
+    func test_lastWeekDishes_lastWeekendsPrepFeedsThisWeek_isNilUntilFriday() {
+        let prepped = weekBefore([PrepDish(recipeID: "a", servings: 4)], preppedAt: date(day: 25, hour: 15))
+
+        let monday = WeeklyPrepEngine.lastWeekDishes(
+            for: date(day: 26, hour: 8), in: [prepped], recipes: abRecipes, calendar: calendar
+        )
+        let friday = WeeklyPrepEngine.lastWeekDishes(
+            for: date(day: 30, hour: 9), in: [prepped], recipes: abRecipes, calendar: calendar
+        )
+
+        XCTAssertNil(monday, "Monday to Thursday this week shows those prepped boxes")
+        XCTAssertEqual(friday, [PrepDish(recipeID: "a", servings: 4)])
+    }
+
+    func test_lastWeekDishes_thisWeekPrepped_isNil() {
+        let thisWeek = PrepWeek(
+            weekStart: WeeklyPrepEngine.weekStart(for: date(), calendar: calendar),
+            dishes: [PrepDish(recipeID: "b", servings: 4)],
+            preppedAt: date(day: 27)
+        )
+
+        XCTAssertNil(WeeklyPrepEngine.lastWeekDishes(
+            for: date(), in: [weekBefore([PrepDish(recipeID: "a", servings: 4)]), thisWeek],
+            recipes: abRecipes, calendar: calendar
+        ))
+    }
+
+    func test_lastWeekDishes_thisWeeksShoppingOrPrepStarted_isNil() {
+        let start = WeeklyPrepEngine.weekStart(for: date(), calendar: calendar)
+        let lastWeek = weekBefore([PrepDish(recipeID: "a", servings: 4)])
+        var shopping = PrepWeek(weekStart: start, dishes: [PrepDish(recipeID: "b", servings: 4)])
+        shopping.bought = ["tofu"]
+        var cooking = PrepWeek(weekStart: start, dishes: [PrepDish(recipeID: "b", servings: 4)])
+        cooking.doneTasks = ["task"]
+
+        for thisWeek in [shopping, cooking] {
+            XCTAssertNil(WeeklyPrepEngine.lastWeekDishes(
+                for: date(), in: [lastWeek, thisWeek], recipes: abRecipes, calendar: calendar
+            ))
+        }
+    }
+
+    func test_lastWeekDishes_acrossNewYear_findsWeek52And53() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let dishes = [PrepDish(recipeID: "a", servings: 5)]
+        // 2027-12-29 is in ISO week 52; 2028-01-05 in week 1.
+        // 2026-12-30 is in ISO week 53; 2027-01-05 in week 1.
+        let cases = [
+            (last: DateComponents(year: 2027, month: 12, day: 29, hour: 12), now: DateComponents(year: 2028, month: 1, day: 5, hour: 12), week: 52),
+            (last: DateComponents(year: 2026, month: 12, day: 30, hour: 12), now: DateComponents(year: 2027, month: 1, day: 5, hour: 12), week: 53),
+        ]
+        for item in cases {
+            let last = stockholm.date(from: item.last)!
+            let now = stockholm.date(from: item.now)!
+            XCTAssertEqual(WeeklyPrepEngine.weekNumber(for: last, calendar: stockholm), item.week)
+            XCTAssertEqual(WeeklyPrepEngine.weekNumber(for: now, calendar: stockholm), 1)
+            let plan = PrepWeek(weekStart: WeeklyPrepEngine.weekStart(for: last, calendar: stockholm), dishes: dishes)
+
+            let offered = WeeklyPrepEngine.lastWeekDishes(for: now, in: [plan], recipes: abRecipes, calendar: stockholm)
+
+            XCTAssertEqual(offered, dishes, "week \(item.week)")
+        }
+    }
+
     // MARK: - Suggestion
 
     func test_suggestWeek_picksTwoDistinctMealPrepDishesWithDifferentProteins() {
@@ -424,6 +566,17 @@ final class WeeklyPrepStoreTests: XCTestCase {
         )
     }
 
+    private func recipe(id: String, pantryKey: String) -> LibraryRecipe {
+        LibraryRecipe(
+            id: id, name: id.capitalized, nameSV: id, category: .lunch, mealPrep: true,
+            minutes: 30, servings: 4, fridgeDays: 4, tags: ["meal-prep"],
+            ingredients: [LibraryRecipe.Ingredient(name: pantryKey, nameSV: pantryKey, grams: 200, pantryKey: pantryKey)],
+            steps: ["Cook."], stepsSV: ["Koka."], calories: 500, proteinG: 40, carbsG: 50, fatG: 10, fiberG: 6,
+            micros: LibraryRecipe.Micros(sodiumMg: 0, potassiumMg: 0, ironMg: 0, calciumMg: 0, vitaminDUg: 0, vitaminB12Ug: 0),
+            image: "recipe-\(id)"
+        )
+    }
+
     private func preppedStore(defaults: UserDefaults, cookedAt: Date) -> WeeklyPrepStore {
         let store = WeeklyPrepStore(defaults: defaults, library: [recipe()])
         store.replace(nil, with: recipe(), now: cookedAt, calendar: calendar)
@@ -572,6 +725,29 @@ final class WeeklyPrepStoreTests: XCTestCase {
         store.setDishes(picked, now: now, calendar: calendar)
 
         XCTAssertEqual(store.plan(now: now, calendar: calendar).dishes, [PrepDish(recipeID: "chili", servings: 6)])
+    }
+
+    func test_repeatLastWeek_replacesHandPickedPlan_andUndoBringsItBack() {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = WeeklyPrepStore(defaults: defaults, library: [recipe(), recipe(id: "dal", pantryKey: "lentil")])
+        let lastWeek = [PrepDish(recipeID: "chili", servings: 6)]
+        store.setDishes(lastWeek, now: date(day: 21), calendar: calendar)
+        let now = date(day: 28)
+        store.setDishes([PrepDish(recipeID: "dal", servings: 2)], now: now, calendar: calendar)
+        let handPicked = store.plan(now: now, calendar: calendar).dishes
+
+        store.repeatLastWeek(now: now, calendar: calendar)
+        let repeated = store.plan(now: now, calendar: calendar)
+
+        XCTAssertEqual(repeated.dishes, lastWeek)
+        XCTAssertEqual(WeeklyPrepEngine.shoppingList(for: repeated.dishes, recipes: store.recipes).map(\.pantryKey), ["beans"])
+        XCTAssertNil(store.lastWeekDishes(now: now, calendar: calendar), "nothing left to offer once copied")
+        XCTAssertEqual(store.plans.count, 2, "last week's plan is kept as it was")
+
+        store.setDishes(handPicked, now: now, calendar: calendar)
+
+        XCTAssertEqual(store.plan(now: now, calendar: calendar).dishes, handPicked)
     }
 
     // MARK: - Box to eat

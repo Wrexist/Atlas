@@ -112,6 +112,30 @@ final class NotificationDelegateTests: XCTestCase {
         XCTAssertEqual(category?.actions.map(\.identifier), [DailyReminderScheduler.eatBoxAction])
     }
 
+    func test_everydayCategories_keepTheirActionsFirst_andFitFourActions() {
+        let categories = DailyReminderScheduler.categories
+        XCTAssertTrue(categories.allSatisfy { $0.actions.count <= 4 })
+        let meal = categories.first { $0.identifier == DailyReminderScheduler.mealRepeatCategoryID }
+        XCTAssertEqual(
+            meal?.actions.map(\.identifier),
+            [DailyReminderScheduler.repeatMealAction, DailyReminderScheduler.scanMealAction, LaterReminderEngine.Choice.inAnHour.rawValue]
+        )
+        let afterWork = categories.first {
+            $0.identifier == DailyReminderScheduler.mealRepeatCategoryID + DailyReminderScheduler.afterWorkCategorySuffix
+        }
+        XCTAssertEqual(afterWork?.actions.last?.identifier, LaterReminderEngine.Choice.afterWork.rawValue)
+    }
+
+    func test_mealRepeatBoxCategory_hasNoRoomForAfterWork() {
+        let ids = DailyReminderScheduler.categories.map(\.identifier)
+        XCTAssertFalse(ids.contains(DailyReminderScheduler.mealRepeatBoxCategoryID + DailyReminderScheduler.afterWorkCategorySuffix))
+        let trigger = ReminderTriggerEngine.Trigger(key: "w2", components: DateComponents(hour: 12), repeats: false, nextFireDate: Date())
+        XCTAssertEqual(
+            DailyReminderScheduler.category(DailyReminderScheduler.mealRepeatBoxCategoryID, for: trigger, work: nil, calendar: calendar),
+            DailyReminderScheduler.mealRepeatBoxCategoryID
+        )
+    }
+
     func test_standaloneReminderCategories_eachOfferTheirAction() {
         XCTAssertEqual(FridgeReminderScheduler.category.actions.map(\.identifier), [FridgeReminderScheduler.openFridgeAction])
         XCTAssertEqual(FastingStore.reminderCategory.actions.map(\.identifier), [FastingStore.endFastAction])

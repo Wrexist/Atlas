@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Profile's read of the Atlas Score: the level ring filling toward the
-/// next level, and the numbers behind it. The tier is the same neutral
-/// `AtlasTierBadge` as Today's `AtlasScoreCard`, so the page keeps one accent.
+/// next level, and the numbers behind it. The ring and tier pill are
+/// the same `AtlasLevelRing` / `AtlasTierBadge` as Today's `AtlasScoreCard`.
 /// Tapping opens the full progress view, where the badges live.
 struct ProfileLevelCard: View {
     @Environment(DataStore.self) private var dataStore
@@ -18,25 +18,7 @@ struct ProfileLevelCard: View {
         let momentum = dataStore.momentum
 
         return HStack(spacing: Spacing.lg) {
-            MetricRing(
-                progress: momentum.progressInLevel,
-                diameter: 64,
-                strokeWidth: 6,
-                gradient: [AppColor.accentDark, AppColor.accentPrimary, AppColor.accentLight],
-                appearAnimated: true,
-                raised: true
-            ) {
-                VStack(spacing: 0) {
-                    Text("LV")
-                        .font(AppFont.eyebrow)
-                        .foregroundStyle(AppColor.textTertiary)
-                    Text("\(momentum.level)")
-                        .font(AppFont.scaled(24, weight: .medium, relativeTo: .title1))
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textPrimary)
-                        .contentTransition(.numericText())
-                }
-            }
+            AtlasLevelRing(momentum: momentum, diameter: 68, strokeWidth: 7)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.sm) {
@@ -62,8 +44,9 @@ struct ProfileLevelCard: View {
                 .foregroundStyle(AppColor.textTertiary)
         }
         .padding(Spacing.cardPadding)
-        .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        .glanceSurface()
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("profile-level")
         .accessibilityLabel(String(
             localized: "Atlas Score: level \(momentum.level), \(momentum.tier.name) tier, \(momentum.score) points. \(momentum.pointsToNextLevel) to the next level."
         ))

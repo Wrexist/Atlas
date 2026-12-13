@@ -269,15 +269,34 @@ enum LifestyleDataLogic {
         logWater(into: &profile, fluidOunces: sign * fluidOunces(millilitres: ml), date: entry.date, calendar: calendar)
     }
 
-    /// The water an edited drink carries: the logged credit rescaled by
-    /// how its portion changed. Unchanged when either side has no
-    /// portion to compare.
+    /// The water an edited entry carries. A hydrating drink added in the
+    /// editor brings its own water. Drinks flagged as such speak for
+    /// themselves, so a removed one stops counting. A credit without
+    /// flagged drinks (logged before the flag) is rescaled by how the
+    /// foods it came with changed, unchanged when there is nothing to compare.
     static func rescaledWater(previous: MealEntry, updated: MealEntry) -> Double? {
-        guard let water = previous.waterMillilitres else { return nil }
+        let previousIDs = Set(previous.components?.map(\.id) ?? [])
+        let kept = updated.components?.filter { previousIDs.contains($0.id) } ?? []
+        let added = updated.components?.filter { !previousIDs.contains($0.id) } ?? []
+        let addedWater = hydratingDrinkMillilitres(added)
+        guard let water = previous.waterMillilitres else { return addedWater }
+        if previous.components.flatMap(hydratingDrinkMillilitres) != nil {
+            return updated.components.flatMap(hydratingDrinkMillilitres)
+        }
         let before = previous.components?.reduce(0) { $0 + $1.grams } ?? 0
-        let after = updated.components?.reduce(0) { $0 + $1.grams } ?? 0
-        guard before > 0, after > 0, before.isFinite, after.isFinite else { return water }
-        return water * after / before
+        let after = kept.reduce(0) { $0 + $1.grams }
+        let rescaled = before > 0 && after > 0 && before.isFinite && after.isFinite ? water * after / before : water
+        return rescaled + (addedWater ?? 0)
+    }
+
+    /// The water of the foods flagged as low-calorie drinks, or nil when
+    /// none are.
+    static func hydratingDrinkMillilitres(_ components: [MealFoodComponent]) -> Double? {
+        let water = components
+            .filter { $0.isDrink == true && $0.per100g.calories <= ScannedProduct.hydratingCaloriesPer100ml }
+            .map(\.grams)
+            .filter { $0.isFinite && $0 > 0 }
+        return water.isEmpty ? nil : water.reduce(0, +)
     }
 
     /// Removes a `MealEntry` by id and reverses its contribution to
