@@ -40,8 +40,8 @@ struct DayPlanSheet: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if case .plan(let plan) = reason {
-                    planFooter(plan)
+                if case .plan(let plan) = reason, let cited = sources(plan) {
+                    planFooter(plan, sources: cited)
                 }
             }
             .padding(.horizontal, Spacing.screenPadding)
@@ -72,12 +72,12 @@ struct DayPlanSheet: View {
     }
 
     @ViewBuilder
-    private func planFooter(_ plan: DayPlanEngine.Plan) -> some View {
+    private func planFooter(_ plan: DayPlanEngine.Plan, sources cited: String) -> some View {
         if case .easyRun(_, _, let unit) = plan, !runs.isEmpty {
             recentRuns(unit: unit)
         }
         Label {
-            Text(sources(plan))
+            Text(cited)
         } icon: {
             Image(systemName: "book.closed")
                 .foregroundStyle(AppColor.textTertiary)
@@ -202,10 +202,14 @@ struct DayPlanSheet: View {
             String(localized: "Every big muscle still needs rest after your last sessions. Easy cardio, where you can still talk, builds fitness without slowing their recovery. Cycling or walking go easiest on the legs.", comment: "Today's plan sheet — why easy cardio today")
         case .easyRun:
             String(localized: "Your big muscles are still recovering. An easy run at a pace you can talk at builds your aerobic base without costing recovery.", comment: "Today's plan sheet — why an easy run today")
+        case .afterDive:
+            String(localized: "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.", comment: "Today's plan sheet — why rest or an easy walk after a dive in Health today. Never give a number of hours.")
         }
     }
 
-    private func sources(_ plan: DayPlanEngine.Plan) -> String {
+    /// The studies behind the plan; nil after a dive, which rests on dive
+    /// guidance rather than a study to cite, and isn't the plan's pick.
+    private func sources(_ plan: DayPlanEngine.Plan) -> String? {
         switch plan {
         case .lift:
             String(localized: "Pelland et al. 2024, weekly volume. Refalo et al. 2023, reps before failure.", comment: "Today's plan sheet — the studies behind a muscle pick. Author names and years stay as they are.")
@@ -213,6 +217,8 @@ struct DayPlanSheet: View {
             String(localized: "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.", comment: "Today's plan sheet — the studies behind easy cardio. Author names and years stay as they are.")
         case .easyRun:
             String(localized: "Seiler 2010; Stöggl & Sperlich 2014", comment: "Today's plan sheet — the studies behind easy running. Author names and years stay as they are.")
+        case .afterDive:
+            nil
         }
     }
 }

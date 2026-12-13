@@ -68,6 +68,12 @@ final class DataStore {
     private(set) var recentRunsAndRides: [ImportedCardioWorkout]? {
         didSet { revision &+= 1 }
     }
+    /// Dives from Apple Health over the same window, kept apart from the
+    /// runs: a dive isn't leg work, but one that ended today keeps heavy
+    /// lifting off today's plan. In memory only; empty without Health.
+    private(set) var recentDives: [ImportedCardioWorkout] = [] {
+        didSet { revision &+= 1 }
+    }
     /// One read at a time: an older read finishing last would put back
     /// runs a newer one had already replaced.
     @ObservationIgnored private var recentRunsTask: Task<Void, Never>?
@@ -4125,19 +4131,21 @@ final class DataStore {
     }
 
     private func refreshRecentRuns() async {
-        let runs: [ImportedCardioWorkout]
+        let workouts: [ImportedCardioWorkout]
         if profile.healthConnected {
-            let workouts = await HealthKitService.shared.externalWorkouts(days: RunPlanEngine.windowDays)
+            let read = await HealthKitService.shared.externalWorkouts(days: RunPlanEngine.windowDays)
             // Health may have been turned off, or a newer read started,
             // while this one waited.
             guard !Task.isCancelled, profile.healthConnected else { return }
-            runs = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: workouts)
-                .filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
+            workouts = WorkoutTypeOverrideStore.applied(profile.workoutTypeOverrides, to: read)
         } else {
-            runs = []
+            workouts = []
         }
-        guard runs != recentRunsAndRides else { return }
-        recentRunsAndRides = runs
+        let runs = workouts.filter { MuscleRecoveryEngine.legLoadActivities.contains($0.activity) }
+        let dives = workouts.filter { $0.activity == .diving }
+        guard runs != recentRunsAndRides || dives != recentDives else { return }
+        if runs != recentRunsAndRides { recentRunsAndRides = runs }
+        if dives != recentDives { recentDives = dives }
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)
     }
 

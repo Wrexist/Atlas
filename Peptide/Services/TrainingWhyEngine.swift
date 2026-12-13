@@ -84,7 +84,7 @@ enum TrainingWhyEngine {
 
     private static func hasLoads(_ reason: Reason) -> Bool {
         switch reason {
-        case .lighter(.illnessRest), .plan(.easyCardio), .plan(.easyRun): false
+        case .lighter(.illnessRest), .plan(.easyCardio), .plan(.easyRun), .plan(.afterDive): false
         case .lighter, .routine, .plan(.lift): true
         }
     }

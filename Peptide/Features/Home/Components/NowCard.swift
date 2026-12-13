@@ -230,6 +230,8 @@ extension TrainingWhyEngine.Tomorrow {
             String(localized: "Likely tomorrow: \(target.displayName).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
         case .plan(.easyCardio), .plan(.easyRun):
             String(localized: "Likely tomorrow: easy cardio.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is easy cardio.")
+        case .plan(.afterDive):
+            String(localized: "Likely tomorrow: rest or an easy walk.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is rest or a walk.")
         }
     }
 }
@@ -268,7 +270,7 @@ extension NowActionEngine.Kind {
             String(localized: "Log dinner", comment: "Today Now card")
         case .dose(let name, _):
             String(localized: "Take \(name)", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
-        case .workout(_, .illnessRest?):
+        case .workout(_, .illnessRest?), .dayPlan(.afterDive):
             String(localized: "Rest or take an easy walk", comment: "Today Now card — a rest or walk day after two nights of higher overnight readings")
         case .workout(_, _?):
             String(localized: "Plan a short workout", comment: "Today Now card — a lighter day after a late shift, a short night or low energy")
@@ -333,6 +335,8 @@ extension NowActionEngine.Kind {
             String(localized: "Your most rested big muscle", comment: "Today Now card — why today's plan picked this muscle, once its weekly sets are met or in a steep calorie deficit")
         case .dayPlan(.easyCardio):
             String(localized: "Your big muscles are still recovering", comment: "Today Now card — why today's plan is easy cardio")
+        case .dayPlan(.afterDive):
+            String(localized: "You dived today", comment: "Today Now card — detail under Rest or take an easy walk, after a dive in Health today")
         case .dayPlan(.easyRun(_, let pace, .imperial)):
             String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .imperial)) per mile, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per mile, e.g. 8:50.")
         case .dayPlan(.easyRun(_, let pace, .metric)):
@@ -376,6 +380,7 @@ extension NowActionEngine.Kind {
         case .dayPlan(.lift):           "dumbbell.fill"
         case .dayPlan(.easyCardio):     "figure.outdoor.cycle"
         case .dayPlan(.easyRun):        "figure.run"
+        case .dayPlan(.afterDive):      "figure.walk"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"

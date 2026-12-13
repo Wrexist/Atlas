@@ -970,6 +970,16 @@
         }
       }
     },
+    "Likely tomorrow: rest or an easy walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: vila eller en lugn promenad."
+          }
+        }
+      }
+    },
     "Log a meal, water or a dose from the Now widget": {
       "comment": "Settings → Reminders: subtitle of the Now widget's Done button toggle",
       "localizations": {
@@ -8597,6 +8607,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "handledstemperatur"
+          }
+        }
+      }
+    },
+    "You dived today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du dök i dag"
+          }
+        }
+      }
+    },
+    "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du dök i dag. Tunga lyft får vänta till i morgon. Dyket räknas som dagens kondition."
           }
         }
       }
