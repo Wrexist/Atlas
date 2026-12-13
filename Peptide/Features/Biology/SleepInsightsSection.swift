@@ -262,9 +262,9 @@ struct SleepInsightsSection: View {
         if let regularity = insights.regularity {
             specs.append(SleepTileSpec(
                 label: "Regularity",
-                value: "\(regularity)",
+                value: "\(regularity)/100",
                 icon: "repeat",
-                footnote: String(localized: "Same state 24 h apart, of 100")
+                footnote: String(localized: "Same state 24 h apart")
             ))
         }
         if let daylight {

@@ -11621,12 +11621,12 @@
         }
       }
     },
-    "Same state 24 h apart, of 100": {
+    "Same state 24 h apart": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Samma läge 24 h senare, av 100"
+            "value": "Samma läge 24 h senare"
           }
         }
       }
