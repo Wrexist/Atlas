@@ -301,13 +301,10 @@ struct HomeView: View {
         let nowInput = isViewingToday ? NowInputReader.input(dataStore: dataStore, checklist: checklist) : nil
         // Today's rows follow the same plan, in the order the day runs.
         if let nowInput { checklist.usualMinutes = TodayChecklistEngine.usualMinutes(nowInput, minute: NowActionEngine.minuteOfDay(reference)) }
-        // Once nothing is left today, the Now card says what tomorrow
-        // likely holds.
-        let tomorrow = nowInput.flatMap { input in
-            NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(reference)).isEmpty
-                ? NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist)
-                : nil
-        }
+        // What tomorrow likely holds. Worked out on every refresh, not only
+        // when nothing is left: the card re-picks its rows each minute, and
+        // the done row shows this once the last one runs out.
+        let tomorrow = nowInput.flatMap { _ in NowInputReader.tomorrow(dataStore: dataStore, checklist: checklist) }
         let next = DerivedToday(
             overview: TodayOverviewSnapshot.build(
                 from: dataStore,
