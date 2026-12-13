@@ -54,6 +54,18 @@ final class SessionBuilderEngineTests: XCTestCase {
                       "\(Engine.lengthenedFavourites.subtracting(shortlist))")
     }
 
+    func test_lengthenedFavourites_allExistInTheDataset() {
+        XCTAssertTrue(Engine.lengthenedFavourites.allSatisfy { byID[$0] != nil },
+                      "\(Engine.lengthenedFavourites.filter { byID[$0] == nil })")
+    }
+
+    func test_build_armAndHamstringDays_includeALengthenedLift() {
+        for focus in [Engine.Target.triceps, .biceps, .hamstrings] {
+            let ids = build(focus: focus, companions: [], minutes: 45).exercises.map(\.exerciseID)
+            XCTAssertFalse(Set(ids).isDisjoint(with: Engine.lengthenedFavourites), "\(focus): \(ids)")
+        }
+    }
+
     // MARK: - Companions
 
     func test_companions_restingMuscleIsNeverSuggested() {

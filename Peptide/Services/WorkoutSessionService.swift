@@ -1010,7 +1010,8 @@ final class WorkoutSessionService {
             incrementKg: increment,
             snapsToStep: exercise?.equipmentKind.loadStepKind != nil,
             grindRPE: ProgressionEngine.grindRPE(for: exercise?.mechanic),
-            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: exercise?.mechanic, adjustment: adjustment)
+            allowsDoubleStep: ProgressionEngine.allowsDoubleStep(for: exercise?.mechanic, adjustment: adjustment),
+            allowsRepJump: ProgressionEngine.allowsRepJump(for: exercise?.mechanic, adjustment: adjustment)
         ) else { return nil }
         guard let adjustment, let increment, let lastKg = ProgressionEngine.topWorkingKg(previous) else { return suggestion }
         return ProgressionEngine.adjusted(suggestion, for: adjustment, incrementKg: increment, lastKg: lastKg)
