@@ -62187,10 +62187,60 @@
     },
     "%lld workdays a week, bed %@": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@workdays@, bed %2$@"
+          },
+          "substitutions": {
+            "workdays": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg workday a week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg workdays a week"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld jobbdagar i veckan, läggdags %@"
+            "value": "%#@workdays@, läggdags %2$@"
+          },
+          "substitutions": {
+            "workdays": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jobbdag i veckan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jobbdagar i veckan"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
