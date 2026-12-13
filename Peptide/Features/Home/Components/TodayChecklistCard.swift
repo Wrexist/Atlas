@@ -121,8 +121,9 @@ struct TodayChecklistCard: View {
                         Haptics.impact(.light)
                         onManageSupplements()
                     }
-                    .font(AppFont.chipText)
-                    .foregroundStyle(AppColor.accentLight)
+                    .font(AppFont.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColor.accentPrimary)
                     .minimumHitArea()
                     .buttonStyle(ScalePressStyle())
                     .accessibilityHint("Opens your supplement list")

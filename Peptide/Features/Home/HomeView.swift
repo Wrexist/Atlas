@@ -1225,8 +1225,9 @@ struct HomeView: View {
                         appState.showLibrary = true
                     } label: {
                         Text("Manage")
-                            .font(AppFont.chipText)
-                            .foregroundStyle(AppColor.accentLight)
+                            .font(AppFont.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppColor.accentPrimary)
                     }
                     .minimumHitArea()
                     .accessibilityLabel("Manage protocols")
