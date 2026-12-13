@@ -72,6 +72,11 @@ struct MealDescriptionSheet: View {
                 focused = true
             }
             .onDisappear { dictation.stop() }
+            // Each spoken phrase rewrites the field from what was there when
+            // dictation began, so typing into it would be overwritten.
+            .onChange(of: focused) { _, isFocused in
+                if isFocused, isListening { dictation.stop() }
+            }
         }
     }
 
