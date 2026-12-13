@@ -10,7 +10,7 @@ struct WeeklyFiberLine: View {
 
     var body: some View {
         if isDue, let averageG = lowWeeklyFiber {
-            Text("Fiber has averaged \(Int(averageG.rounded())) g a day this week. Oats, beans or berries move you toward 25–30 g.")
+            Text("Fiber has averaged \(Int(averageG.rounded())) g a day this week. Vegetables, berries or whole-grain rice move you toward 25–30 g.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
