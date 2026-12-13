@@ -56,6 +56,7 @@ struct DosageInfoSection: View {
                         .background {
                             Capsule().fill(AppColor.accentPrimary.opacity(0.12))
                         }
+                        .minimumHitArea()
                     }
                     .buttonStyle(ScalePressStyle())
                     .accessibilityHint("Scrolls to the research citations for this peptide")
