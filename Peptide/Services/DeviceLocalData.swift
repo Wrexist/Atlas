@@ -26,6 +26,7 @@ enum DeviceLocalData {
         UserDefaults.standard.removeObject(forKey: SleepDebtBedtimeEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: WelcomeBackEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: WelcomeBackEngine.dismissedKey)
+        UserDefaults.standard.removeObject(forKey: UncountedDaysEngine.asksKey)
         ShiftChangeEngine.eraseAll()
         IgnoredReminderStore.shared.deleteAll()
         PackedBox.eraseAll()

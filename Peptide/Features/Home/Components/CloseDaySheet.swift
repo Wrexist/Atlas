@@ -37,6 +37,11 @@ struct CloseDaySheet: View {
     @State private var boxID: UUID?
     @State private var bedtime = 0
     @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
+    @AppStorage(UncountedDaysEngine.asksKey) private var asksAboutIncomplete = true
+    /// Settled when the sheet opens, so answering doesn't hide the question.
+    @State private var asksIfComplete = false
+    /// Nil until answered; false when the day is marked incomplete.
+    @State private var loggedEverything: Bool?
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
@@ -55,6 +60,9 @@ struct CloseDaySheet: View {
                 header
                 if !shownPlan.isEmpty {
                     timeline
+                }
+                if asksIfComplete {
+                    section("Did you log everything today?") { completeChips }
                 }
                 section("Tomorrow's workout") { workoutChips }
                 if !boxes.isEmpty {
@@ -232,6 +240,22 @@ struct CloseDaySheet: View {
     }
 
     @ViewBuilder
+    private var completeChips: some View {
+        GlassChip("Yes", isSelected: loggedEverything == true) { answerComplete(true) }
+            .accessibilityIdentifier("close-day-logged-all")
+        GlassChip("No, something's missing", isSelected: loggedEverything == false) { answerComplete(false) }
+            .accessibilityIdentifier("close-day-logged-partly")
+    }
+
+    /// "Something's missing" keeps the day out of the expenditure estimate
+    /// and the weekly numbers; "Yes" takes that back.
+    private func answerComplete(_ complete: Bool) {
+        Haptics.selection()
+        loggedEverything = complete
+        dataStore.setIncompleteDay(!complete, on: closedOn)
+    }
+
+    @ViewBuilder
     private var boxChips: some View {
         ForEach(boxes) { box in
             GlassChip(verbatim: box.name, icon: "shippingbox.fill", isSelected: boxID == box.id) {
@@ -260,6 +284,13 @@ struct CloseDaySheet: View {
     /// The last close's answers when there is one, else tomorrow's
     /// rotation pick (or rest), the first box and the usual bedtime.
     private func pickDefaults() {
+        let marked = dataStore.isIncompleteDay(closedOn)
+        loggedEverything = marked ? false : nil
+        asksIfComplete = asksAboutIncomplete && (marked || UncountedDaysEngine.asksIfComplete(
+            caloriesKcal: dataStore.consumption(for: closedOn).caloriesKcal,
+            targetKcal: dataStore.profile.nutritionTargets?.calories,
+            fasting: FastingStore.shared.active != nil
+        ))
         let ids = Set(routines.map(\.id))
         if let initial {
             isRestDay = initial.isRestDay

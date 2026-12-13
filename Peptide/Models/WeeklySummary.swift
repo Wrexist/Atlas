@@ -87,6 +87,10 @@ struct WeeklyAggregate: Codable, Hashable, Sendable {
         let mealLoggingDays: Int
         let proteinAvgG: Int
         let proteinTargetG: Int
+        /// Days left out of the averages: paused or marked incomplete
+        /// (`UncountedDaysEngine`). Nil when none, and in recaps saved
+        /// before the field existed.
+        var uncountedDays: Int? = nil
     }
 
     /// HealthKit-derived aggregates. Nil when the user hasn't

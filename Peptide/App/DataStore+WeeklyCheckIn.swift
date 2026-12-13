@@ -16,6 +16,8 @@ extension DataStore {
             workoutDates: recentWorkoutDates(days: 28),
             plannedWorkoutsPerWeek: profile.trainingPreferences?.daysPerWeek,
             sleepHours: sleepHours,
+            uncountedIntakeDays: UncountedDaysEngine.intakeDayKeys(of: profile),
+            uncountedWeighInDays: UncountedDaysEngine.weighInDayKeys(of: profile, calendar: .current),
             now: now,
             calendar: .current
         )

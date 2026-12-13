@@ -60,6 +60,8 @@ struct NutritionTargetsEditor: View {
     /// only on Save so Cancel really discards it. Seeded from
     /// `adaptiveEnabled` on appear.
     @State private var useAdaptiveDraft = true
+    /// Device-local, so it saves at once rather than with the draft.
+    @AppStorage(UncountedDaysEngine.asksKey) private var asksAboutIncomplete = true
     @State private var goalsDraft: DailyChecklistGoals = .default
     /// Seeded from `savedPhase` on appear; the recommendation plans
     /// calories for it. Nil until a pace is picked.
@@ -510,6 +512,28 @@ struct NutritionTargetsEditor: View {
                         .foregroundStyle(AppColor.warning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                rowDivider
+
+                Toggle(isOn: $asksAboutIncomplete) {
+                    HStack(spacing: Spacing.md) {
+                        Image(systemName: "circle.dashed")
+                            .font(AppFont.scaled(13, weight: .semibold))
+                            .foregroundStyle(AppColor.accentLight)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text("Ask about incomplete days")
+                                .font(AppFont.subheadline)
+                                .foregroundStyle(AppColor.textPrimary)
+                            Text("A day you mark as incomplete stays out of the expenditure")
+                                .font(AppFont.caption2)
+                                .foregroundStyle(AppColor.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .tint(AppColor.accentPrimary)
+                .accessibilityIdentifier("targets-ask-incomplete")
             }
         }
     }

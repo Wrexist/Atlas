@@ -777,6 +777,7 @@ final class StoredProfile {
             labHistory: slice(labsData, arrays: Self.labsArrays, legacy: ext.labHistory),
             lastKnownTimezoneIdentifier: ext.lastKnownTimezoneIdentifier,
             streakFreezeDays: Set(ext.streakFreezeDays),
+            incompleteDays: Set(ext.incompleteDays),
             recipes: ext.recipes,
             protocolNotes: ext.protocolNotes,
             weeklySummaryEnabled: ext.weeklySummaryEnabled ?? false,
@@ -1041,6 +1042,8 @@ private struct ProfileExtension: Codable {
     /// Encoded as `[String]` so the on-disk JSON has a
     /// deterministic shape; `toUserProfile` collapses back to Set.
     var streakFreezeDays: [String] = []
+    /// Days marked "something's missing", sorted like `streakFreezeDays`.
+    var incompleteDays: [String] = []
     var recipes: [Recipe] = []
     var protocolNotes: [ProtocolNote] = []
     /// Biology tab preferences — defaults to `.default` so a
@@ -1134,6 +1137,7 @@ private struct ProfileExtension: Codable {
         labHistory = try c.decodeIfPresent([LabValue].self, forKey: .labHistory) ?? []
         lastKnownTimezoneIdentifier = try c.decodeIfPresent(String.self, forKey: .lastKnownTimezoneIdentifier)
         streakFreezeDays = try c.decodeIfPresent([String].self, forKey: .streakFreezeDays) ?? []
+        incompleteDays = try c.decodeIfPresent([String].self, forKey: .incompleteDays) ?? []
         recipes = try c.decodeIfPresent([Recipe].self, forKey: .recipes) ?? []
         protocolNotes = try c.decodeIfPresent([ProtocolNote].self, forKey: .protocolNotes) ?? []
         biologyConfig = try c.decodeIfPresent(BiologyConfig.self, forKey: .biologyConfig) ?? .default
@@ -1183,6 +1187,7 @@ private struct ProfileExtension: Codable {
         ext.workoutLegacyMigrationCompleted = profile.workoutLegacyMigrationCompleted
         ext.lastKnownTimezoneIdentifier = profile.lastKnownTimezoneIdentifier
         ext.streakFreezeDays = Array(profile.streakFreezeDays).sorted()
+        ext.incompleteDays = Array(profile.incompleteDays).sorted()
         ext.recipes = profile.recipes
         ext.protocolNotes = profile.protocolNotes
         ext.biologyConfig = profile.biologyConfig

@@ -425,6 +425,46 @@
         }
       }
     },
+    "%lld days not counted: paused or incomplete": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day not counted: paused or incomplete"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days not counted: paused or incomplete"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dag räknas inte: pausad eller ofullständig"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagar räknas inte: pausade eller ofullständiga"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
@@ -471,6 +511,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "7-dagarssnitt, stabil"
+          }
+        }
+      }
+    },
+    "A day you mark as incomplete stays out of the expenditure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En dag du markerar som ofullständig räknas inte i förbrukningen"
           }
         }
       }
@@ -577,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga om ansträngning"
+          }
+        }
+      }
+    },
+    "Ask about incomplete days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om ofullständiga dagar"
           }
         }
       }
@@ -748,6 +808,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Räkna de senaste %lld dagarna som paus? Sviterna och minimidagen hoppar över dem."
+          }
+        }
+      }
+    },
+    "Day options": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Val för dagen"
+          }
+        }
+      }
+    },
+    "Did you log everything today?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fick du med allt idag?"
           }
         }
       }
@@ -1111,6 +1191,26 @@
         }
       }
     },
+    "Mark as complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som komplett"
+          }
+        }
+      }
+    },
+    "Mark as incomplete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som ofullständig"
+          }
+        }
+      }
+    },
     "Mark habit done": {
       "localizations": {
         "sv": {
@@ -1209,6 +1309,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inga tillskott är på tur just nu."
+          }
+        }
+      }
+    },
+    "No, something's missing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nej, något saknas"
+          }
+        }
+      }
+    },
+    "Not complete, doesn't count toward expenditure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte komplett, räknas inte i förbrukningen"
           }
         }
       }

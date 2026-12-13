@@ -1588,8 +1588,29 @@ final class DataStore {
             weights: dedupedWeightHistory,
             intake: Array(profile.dailyConsumption.values),
             formulaTDEE: NutritionMath.formulaTDEE(for: LifestyleDataLogic.currentBodyMetrics(profile, now: now)),
-            asOf: now
+            asOf: now,
+            uncountedIntakeDays: UncountedDaysEngine.intakeDayKeys(of: profile),
+            uncountedWeighInDays: UncountedDaysEngine.weighInDayKeys(of: profile, calendar: .current)
         )
+    }
+
+    /// Whether the user marked `day` "something's missing".
+    func isIncompleteDay(_ day: Date) -> Bool {
+        UncountedDaysEngine.contains(profile.incompleteDays, day, calendar: .current)
+    }
+
+    /// Marks `day` incomplete, or takes the mark back. A marked day stays
+    /// in the diary but leaves the expenditure estimate and the weekly
+    /// numbers.
+    func setIncompleteDay(_ incomplete: Bool, on day: Date) {
+        let key = DayKey.compact(day, calendar: .current)
+        guard profile.incompleteDays.contains(key) != incomplete else { return }
+        if incomplete {
+            profile.incompleteDays.insert(key)
+        } else {
+            profile.incompleteDays.remove(key)
+        }
+        save()
     }
 
     /// Moves the saved targets with the adaptive estimate, MacroFactor-style,

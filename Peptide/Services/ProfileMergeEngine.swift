@@ -51,6 +51,7 @@ enum ProfileMergeEngine {
         merged.streakFreezeDays = StreakFreezeService.migratingLegacyKeys(
             primary.streakFreezeDays.union(other.streakFreezeDays)
         )
+        merged.incompleteDays = primary.incompleteDays.union(other.incompleteDays)
         merged.progressPhotoFilenames += other.progressPhotoFilenames.filter {
             !primary.progressPhotoFilenames.contains($0)
         }
@@ -415,7 +416,7 @@ enum ProfileMergeEngine {
             .of(\.nutritionTargets), .of(\.checklistGoals), .of(\.adaptiveTargets),
             .of(\.emailSubscription), .idList(\.progressPhotoFilenames),
             .of(\.healthKitNutritionEnabled), .of(\.workoutLegacyMigrationCompleted),
-            .of(\.lastKnownTimezoneIdentifier), .idSet(\.streakFreezeDays), .of(\.biologyConfig),
+            .of(\.lastKnownTimezoneIdentifier), .idSet(\.streakFreezeDays), .idSet(\.incompleteDays), .of(\.biologyConfig),
             .of(\.todayLayout), .of(\.trainingPreferences), .of(\.weeklySummaryEnabled),
             .of(\.weeklySummaryOptInConfirmed), .of(\.goalDate), .of(\.goalDateUpdatedAt),
             .keyed(\.workoutTypeOverrides),

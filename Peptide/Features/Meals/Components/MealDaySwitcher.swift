@@ -6,6 +6,10 @@ import SwiftUI
 /// open past midnight keeps meaning "today". Never selects the future.
 struct MealDaySwitcher: View {
     @Binding var offset: Int
+    /// Whether the shown day is marked incomplete. Nil hides the day menu
+    /// (nothing logged, so nothing to leave out).
+    var isIncomplete: Bool? = nil
+    var onSetIncomplete: (Bool) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -51,6 +55,10 @@ struct MealDaySwitcher: View {
             .accessibilityLabel(Text(Self.title(for: day)))
             .accessibilityHint(isToday ? Text("") : Text("Jumps back to today."))
 
+            if let isIncomplete {
+                dayMenu(isIncomplete)
+            }
+
             chevron(
                 "chevron.left",
                 label: "Previous week",
@@ -79,6 +87,30 @@ struct MealDaySwitcher: View {
                     step(-7)
                 }
             }
+    }
+
+    /// Marks the day incomplete so it stays out of the expenditure
+    /// estimate and the weekly numbers, or takes the mark back.
+    private func dayMenu(_ isIncomplete: Bool) -> some View {
+        Menu {
+            Button {
+                Haptics.selection()
+                onSetIncomplete(!isIncomplete)
+            } label: {
+                if isIncomplete {
+                    Label("Mark as complete", systemImage: "checkmark.circle")
+                } else {
+                    Label("Mark as incomplete", systemImage: "circle.dashed")
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(AppFont.scaled(16, weight: .semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .minimumHitArea()
+        }
+        .accessibilityLabel(Text("Day options"))
+        .accessibilityIdentifier("meal-day-menu")
     }
 
     private var motion: Animation? {
