@@ -110,6 +110,29 @@ final class ProtocolAdherenceTests: XCTestCase {
         XCTAssertEqual(ratio ?? -1, 1.0, accuracy: 0.0001)
     }
 
+    func test_adherence_pausedSinceMissedDays_keepsMissesFromWhileActive() {
+        var proto = makeProtocol(startDaysAgo: 6)
+        proto.status = .paused
+        proto.recordStatusChange(from: .active, at: calendar.date(byAdding: .day, value: -2, to: now)!)
+        let entries = [6, 5].map { entry(for: proto, daysAgo: $0, completed: true) }
+
+        let ratio = proto.adherence(entries: entries, days: 14, now: now, calendar: calendar)
+
+        XCTAssertEqual(ratio ?? -1, 2.0 / 4.0, accuracy: 0.0001,
+                       "Days 4 and 3 ago were due while active and must stay missed after pausing")
+    }
+
+    func test_adherence_completedProtocol_countsMissesUpToItsLastEntry() {
+        var proto = makeProtocol(startDaysAgo: 10)
+        proto.status = .completed
+        let entries = [10, 8, 6].map { entry(for: proto, daysAgo: $0, completed: true) }
+
+        let ratio = proto.adherence(entries: entries, days: 14, now: now, calendar: calendar)
+
+        XCTAssertEqual(ratio ?? -1, 3.0 / 5.0, accuracy: 0.0001,
+                       "Unopened days before completion are misses; days after it are not due")
+    }
+
     func test_recordStatusChange_pauseThenResume_recordsOnePause() {
         var proto = makeProtocol(startDaysAgo: 10)
         let pausedAt = calendar.date(byAdding: .day, value: -5, to: now)!

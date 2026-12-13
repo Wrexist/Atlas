@@ -391,14 +391,22 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         let today = calendar.startOfDay(for: now)
         guard let windowStart = calendar.date(byAdding: .day, value: -(days - 1), to: today) else { return (0, 0) }
         let firstDay = max(windowStart, calendar.startOfDay(for: startDate))
-        let windowEntries = entries.filter { $0.protocolId == id && $0.date >= firstDay }
+        let ownEntries = entries.filter { $0.protocolId == id }
+        let windowEntries = ownEntries.filter { $0.date >= firstDay }
+        // Nothing records when a protocol was completed, and no entries
+        // are generated after it, so its last entry ends the schedule.
+        let scheduleEnd: Date = status == .completed
+            ? ownEntries.map { calendar.startOfDay(for: $0.date) }.max() ?? .distantPast
+            : .distantFuture
 
         var due = 0
         var completed = 0
         var day = firstDay
         while day < today {
             let dayEntries = windowEntries.filter { calendar.isDate($0.date, inSameDayAs: day) }
-            let scheduled = status == .active
+            // Judge each day by what was true then: the pause history and
+            // schedule end cover a protocol paused or completed since.
+            let scheduled = day <= scheduleEnd
                 && !wasPaused(on: day, calendar: calendar)
                 && CyclePhaseEngine.isOnCycle(day, protocol: self, calendar: calendar)
                 ? scheduledDoseCount(on: day, calendar: calendar)
