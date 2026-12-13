@@ -823,16 +823,6 @@
         }
       }
     },
-    "Fiber has averaged %lld g a day this week. Vegetables, berries or whole-grain rice move you toward 25–30 g.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fiber i snitt %lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot 25–30 g."
-          }
-        }
-      }
-    },
     "From your earlier meals": {
       "localizations": {
         "sv": {
@@ -2393,16 +2383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ per år för prenumerationen Atlas Pro År"
-          }
-        }
-      }
-    },
-    "%@ portion": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ portion"
           }
         }
       }
@@ -10260,7 +10240,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logga vanliga"
+            "value": "Logga det vanliga"
           }
         }
       }
@@ -53275,7 +53255,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ loggad"
+            "value": "Loggat: %@"
           }
         }
       }
@@ -54656,16 +54636,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 förpackning = %lld ml"
-          }
-        }
-      }
-    },
-    "Add your height, weight and age in Profile to get calorie and macro targets, or tap Edit targets to set them yourself.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg till längd, vikt och ålder i Profil för att få kalori- och makromål, eller tryck på Redigera mål för att ställa in dem själv."
           }
         }
       }
@@ -66603,6 +66573,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bockade av %@"
+          }
+        }
+      }
+    },
+    "Fiber has averaged %lld g a day this week. Vegetables, berries or whole-grain rice move you toward your %lld g.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiber i snitt %1$lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot dina %2$lld g."
+          }
+        }
+      }
+    },
+    "Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på Redigera mål så föreslår Atlas kalorier och makron utifrån din längd, vikt och ålder. Du kan ändra dem när du vill."
+          }
+        }
+      }
+    },
+    "Copy missing meals from %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiera saknade måltider från %@"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld tecken"
+          }
+        }
+      }
+    },
+    "Too long to read in one go. Analyze part of it, then add the rest with Add more food.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För långt för att läsas på en gång. Analysera en del och lägg till resten med Lägg till mer mat."
+          }
+        }
+      }
+    },
+    "%@ times the portion": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gånger portionen"
+          }
+        }
+      }
+    },
+    "Choose the correct food. Your current %@ mL portion stays the same; nutrition is replaced.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj rätt livsmedel. Din nuvarande portion på %@ ml är oförändrad; näringsvärdet ersätts."
+          }
+        }
+      }
+    },
+    "%@ · %lld kcal for %@ mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld kcal för %3$@ ml"
+          }
+        }
+      }
+    },
+    "per 100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per 100 ml"
           }
         }
       }

@@ -220,7 +220,7 @@ struct TodaysMealsCard: View {
                     .minimumHitArea()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Log your usual \(category.displayName)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
+            .accessibilityLabel(String(localized: "Log your usual \(category.displayName.localizedLowercase)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
             copyMenu(for: category)
         }
         .padding(.horizontal, Spacing.sm)
@@ -254,18 +254,22 @@ struct TodaysMealsCard: View {
         .accessibilityLabel(category.map { String(localized: "Copy options for \($0.displayName)") } ?? String(localized: "Copy meals"))
     }
 
+    /// A whole-day copy onto a day with meals fills only the missing ones,
+    /// and says so.
+    private func copyFromPreviousDayTitle(for category: MealCategory?) -> String {
+        if category != nil { return String(localized: "Copy from \(previousDayName)") }
+        if entries.isEmpty { return String(localized: "Copy all meals from \(previousDayName)") }
+        return String(localized: "Copy missing meals from \(previousDayName)")
+    }
+
     @ViewBuilder
     private func copyMenuItems(for category: MealCategory?) -> some View {
-        if category.map({ previousDayCategories.contains($0) }) ?? !previousDayCategories.isEmpty {
+        let missing = previousDayCategories.subtracting(entries.map(\.category))
+        if category.map({ previousDayCategories.contains($0) }) ?? !missing.isEmpty {
             Button {
                 onCopyFromPreviousDay(category)
             } label: {
-                Label(
-                    category == nil
-                        ? String(localized: "Copy all meals from \(previousDayName)")
-                        : String(localized: "Copy from \(previousDayName)"),
-                    systemImage: "doc.on.doc"
-                )
+                Label(copyFromPreviousDayTitle(for: category), systemImage: "doc.on.doc")
             }
         }
         Button {

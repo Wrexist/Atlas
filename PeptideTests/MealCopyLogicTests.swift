@@ -109,6 +109,16 @@ final class MealCopyLogicTests: XCTestCase {
         XCTAssertNotEqual(first.first?.id, second.first?.id)
     }
 
+    func test_copiedMeals_wholeDayOntoDayWithBreakfast_copiesOnlyMissingMeals() {
+        let withBreakfast = history + [entry("Toast", at: date(28, 8), category: .breakfast)]
+
+        let copies = LifestyleDataLogic.copiedMeals(
+            from: date(27, 0), to: date(28, 0), in: withBreakfast, now: later, calendar: calendar
+        )
+
+        XCTAssertEqual(copies.map(\.name), ["Salad"])
+    }
+
     func test_copiedMeals_ontoToday_neverLandsAfterNow() {
         let now = date(28, 9)
         let copies = LifestyleDataLogic.copiedMeals(

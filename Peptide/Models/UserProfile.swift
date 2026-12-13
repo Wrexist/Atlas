@@ -305,6 +305,12 @@ struct DailyChecklistGoals: Codable, Hashable, Sendable {
 
     static let `default` = DailyChecklistGoals(waterFluidOunces: 100, meals: [.breakfast, .lunch, .dinner])
 
+    /// The default on the unit's own grid: 100 oz, or 3 L rather than
+    /// 2.96 L, so every screen shows the same metric goal.
+    static func defaultGoals(for unit: MeasurementUnit) -> DailyChecklistGoals {
+        DailyChecklistGoals(waterFluidOunces: snappedWater(Self.default.waterFluidOunces, for: unit), meals: Self.default.meals)
+    }
+
     /// The water goals the editor offers, as fluid ounces, by unit: half
     /// a litre or 16 oz up to 6 L / 200 oz.
     static func waterRange(for unit: MeasurementUnit) -> ClosedRange<Double> {
@@ -854,7 +860,7 @@ struct UserProfile: Codable, Sendable {
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {
-        checklistGoals ?? .default
+        checklistGoals ?? .defaultGoals(for: bodyMetrics.unit)
     }
 
     static var fresh: UserProfile {

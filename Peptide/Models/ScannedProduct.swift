@@ -153,6 +153,14 @@ extension ScannedProduct {
         return .grams(100)
     }
 
+    /// `remembered` when this product can weigh it, else the default. A
+    /// portion remembered as "Package" can't log a My Foods copy, which
+    /// has no package weight, and would open at 0 kcal with Add disabled.
+    func startingPortion(remembered: Portion?) -> Portion {
+        guard let remembered, grams(for: remembered) != nil else { return defaultPortion }
+        return remembered
+    }
+
     /// Grams in one serving, or in the whole package when that is a
     /// reasonable single meal. Nil for a 1 kg bag with no serving size,
     /// so nothing defaults to logging the entire package.

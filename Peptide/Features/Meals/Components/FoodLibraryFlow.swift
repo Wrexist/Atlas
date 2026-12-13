@@ -1083,14 +1083,20 @@ struct FoodLibraryFlow: View {
                 .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.88))
-        .disabled(product.loggable(for: preferredPortion(for: product)) == nil || !FoodLibraryLogic.hasUsableNutrition(product))
+        .disabled(product.loggable(for: quickLogPortion(for: product)) == nil || !FoodLibraryLogic.hasUsableNutrition(product))
         .accessibilityLabel(quickLogLabel(product))
         .accessibilityHint("Logs your last valid amount, or the default portion if none is saved. Undo is available after saving.")
     }
 
+    /// The amount '+' logs: one typed in the search ("200 g chicken"),
+    /// else the last valid or default portion.
+    private func quickLogPortion(for product: ScannedProduct) -> ScannedProduct.Portion {
+        SmartFoodSearchEngine.portion(for: smartQuery, product: product) ?? preferredPortion(for: product)
+    }
+
     /// Names the amount '+' logs, which the row's per-100 g numbers don't.
     private func quickLogLabel(_ product: ScannedProduct) -> Text {
-        guard let grams = product.grams(for: preferredPortion(for: product)), grams.isFinite, grams > 0 else {
+        guard let grams = product.grams(for: quickLogPortion(for: product)), grams.isFinite, grams > 0 else {
             return Text("Quick log \(product.name)")
         }
         let amount = Int(grams.rounded())
@@ -1105,7 +1111,7 @@ struct FoodLibraryFlow: View {
     /// without the review-sheet detour — the user gets identical
     /// macro effects without the extra taps.
     private func performQuickLog(_ product: ScannedProduct) {
-        let chosen = SmartFoodSearchEngine.portion(for: smartQuery, product: product) ?? preferredPortion(for: product)
+        let chosen = quickLogPortion(for: product)
         guard phase == .browse, FoodLibraryLogic.hasUsableNutrition(product),
               let meal = product.loggable(for: chosen) else { return }
         let now = Date()

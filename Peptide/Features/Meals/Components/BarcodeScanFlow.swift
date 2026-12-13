@@ -424,7 +424,11 @@ struct BarcodeScanFlow: View {
                     if manualOverride == nil, product.hasNutrition, let grams = product.grams(for: portion) {
                         NutritionFactsCard(product: product, grams: grams)
                     }
-                    saveToMyFoodsButton(product)
+                    // Like the auto-save, never for a nameless product: it would
+                    // be saved as "Unknown product" and shadow every later name.
+                    if product.nameMissing != true {
+                        saveToMyFoodsButton(product)
+                    }
                 }
             }
             .scrollIndicators(.hidden)
@@ -983,6 +987,7 @@ struct BarcodeScanFlow: View {
     /// typed when they edited the nutrition, else the database's.
     /// Saving a barcode twice updates the one entry instead of a duplicate.
     private func myFoodsEntry(for product: ScannedProduct) -> CustomFood? {
+        guard product.nameMissing != true else { return nil }
         let existing = SmartFoodLogic.myFood(forBarcode: product.barcode, in: dataStore.profile.customFoods)
         if let typed = manualOverride {
             guard let grams = product.grams(for: portion) else { return nil }
@@ -1298,7 +1303,7 @@ struct BarcodeScanFlow: View {
             product = result
             productFromMyFoods = mine != nil
             productReadByAI = result.readFromPackage == true
-            portion = remembered ?? result.defaultPortion
+            portion = result.startingPortion(remembered: remembered)
             category = MealCategory.auto(for: LifestyleDataLogic.logTimestamp(on: logDay))
             phase = .review
             BarcodeHaptics.lookupSuccess()
@@ -1335,6 +1340,7 @@ struct BarcodeScanFlow: View {
                 let filled = SmartFoodLogic.product(result, fillingFrom: scan)
                 nutritionEstimatedByAI = !result.hasNutrition && filled.hasNutrition
                 product = filled
+                portion = filled.startingPortion(remembered: portion)
                 if !productFromMyFoods, let named = SmartFoodLogic.record(result, namedAs: filled) {
                     Task { await OpenFoodFactsService.shared.remember(named) }
                 }
@@ -1593,7 +1599,10 @@ struct BarcodeScanFlow: View {
             mealSaveError = String(localized: "Couldn't undo. The meal is still saved. Please retry.")
             return
         }
+        // Back to the review with the same product and portion, as photo
+        // and library Undo do: an undo usually means the wrong amount.
         phase = .review
+        loggedSnapshot = nil
         FridgeStore.shared.putBack(snapshot.fridgeBefore)
         // An undone log takes its My Foods correction with it, so the
         // next scan doesn't reopen numbers the user backed out of.
@@ -1606,11 +1615,10 @@ struct BarcodeScanFlow: View {
         }
         // Roll back the scan-history record too so an undone scan
         // doesn't inflate the recents ranking or preselect the wrong
-        // portion next time. Fire-and-forget — UI is closing anyway.
+        // portion next time. Fire-and-forget.
         let undoneBarcode = snapshot.barcode
         Task { await BarcodeScanHistory.shared.undoLog(barcode: undoneBarcode) }
         BarcodeHaptics.logUndone()
-        onClose()
     }
 
     private func resetForRescan() {

@@ -438,8 +438,12 @@ enum LifestyleDataLogic {
     /// newest-first. The day's meal list, and the entries
     /// `consumption(in:for:)` sums, so the two can't disagree.
     static func mealEntries(in profile: UserProfile, for date: Date, calendar: Calendar = .current) -> [MealEntry] {
-        profile.mealHistory
-            .filter { calendar.isDate($0.date, inSameDayAs: date) }
+        // Interval bounds, as in `consumption(in:for:)`: the diary reads
+        // this on every render, over up to 3 650 meals.
+        let dayStart = calendar.startOfDay(for: date)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        return profile.mealHistory
+            .filter { $0.date >= dayStart && $0.date < dayEnd }
             .sorted { $0.date > $1.date }
     }
 
@@ -510,10 +514,15 @@ enum LifestyleDataLogic {
         // A copy onto today never lands later than now, so a lunch copied at
         // 08:00 doesn't show up (or reach Apple Health) as a future meal.
         let latestAllowed = calendar.isDate(target, inSameDayAs: now) ? now : .distantFuture
+        // A whole-day copy fills only the meals the target day lacks, so a
+        // breakfast already logged there isn't doubled.
+        let alreadyLogged: Set<MealCategory> = category == nil
+            ? Set(history.filter { calendar.isDate($0.date, inSameDayAs: target) }.map(\.category))
+            : []
         return history
             .filter { entry in
                 calendar.isDate(entry.date, inSameDayAs: sourceDay)
-                    && (category == nil || entry.category == category)
+                    && (category.map { entry.category == $0 } ?? !alreadyLogged.contains(entry.category))
             }
             .sorted { $0.date < $1.date }
             .map { relogged($0, at: min(sameClockTime(as: $0.date, on: target, calendar: calendar), latestAllowed)) }

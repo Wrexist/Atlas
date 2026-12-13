@@ -181,7 +181,7 @@ final class TodayChecklistEngineTests: XCTestCase {
     }
 
     func test_water_doneAtTarget() {
-        let target = Int(DailyChecklistGoals.default.waterFluidOunces)
+        let target = Int(UserProfile.fresh.checklistGoalsOrDefault.waterFluidOunces.rounded(.up))
         XCTAssertFalse(state(waterOz: target - 1).isDone(.water))
         XCTAssertTrue(state(waterOz: target).isDone(.water))
     }
@@ -229,6 +229,18 @@ final class TodayChecklistEngineTests: XCTestCase {
         var profile = UserProfile.fresh
         profile.checklistGoals = .default
         XCTAssertTrue(TodayChecklistEngine.tracksWater(profile: profile, now: monday(12), calendar: calendar))
+    }
+
+    func test_checklistGoalsOrDefault_metricWithoutGoals_isThreeLitres() {
+        var profile = UserProfile.fresh
+        profile.bodyMetrics.unit = .metric
+        XCTAssertEqual(profile.checklistGoalsOrDefault.waterFluidOunces * 29.5735, 3_000, accuracy: 0.01)
+    }
+
+    func test_checklistGoalsOrDefault_imperialWithoutGoals_isHundredOunces() {
+        var profile = UserProfile.fresh
+        profile.bodyMetrics.unit = .imperial
+        XCTAssertEqual(profile.checklistGoalsOrDefault.waterFluidOunces, 100)
     }
 
     func test_checklistGoals_emptyMealsDecode_fallsBackToDefault() throws {

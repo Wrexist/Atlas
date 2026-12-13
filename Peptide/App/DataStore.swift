@@ -1637,7 +1637,8 @@ final class DataStore {
             AdaptiveTDEEEngine.shouldFollow(
                 current: current,
                 followed: setting.followedTargets,
-                next: next
+                next: next,
+                declinedCalories: setting.lastAutomaticChange?.declinedCalories
             )
         else { return }
         updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(
@@ -1655,6 +1656,14 @@ final class DataStore {
         let setting = adaptiveTargetsSetting
         guard profile.nutritionTargets == setting.followedTargets else { return nil }
         return setting.unacknowledgedChange
+    }
+
+    /// Whether the saved targets move with the expenditure estimate: the
+    /// switch is on and they are still the recommendation it follows.
+    var targetsFollowEstimate: Bool {
+        let setting = adaptiveTargetsSetting
+        return setting.isEnabled && profile.nutritionTargets != nil
+            && setting.followedTargets == profile.nutritionTargets
     }
 
     /// Undo on the Meals note for an automatic target update.
