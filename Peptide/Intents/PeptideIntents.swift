@@ -247,35 +247,38 @@ struct TodayMacrosIntent: AppIntent {
             )
         }
 
-        let dialog: IntentDialog
-        if snapshot.calorieTarget > 0, snapshot.calories > snapshot.calorieTarget {
-            let over = snapshot.calories - snapshot.calorieTarget
-            dialog = IntentDialog(
-                LocalizedStringResource(
-                    "\(snapshot.calories) of \(snapshot.calorieTarget) calories. \(over) over your target. \(snapshot.protein) grams protein, \(snapshot.carbs) grams carbs, \(snapshot.fat) grams fat.",
-                    comment: "Siri readout — calorie totals past the target plus macro line."
-                )
-            )
-        } else if snapshot.calorieTarget > 0 {
-            let remaining = snapshot.calorieTarget - snapshot.calories
-            dialog = IntentDialog(
-                LocalizedStringResource(
-                    "\(snapshot.calories) of \(snapshot.calorieTarget) calories. \(remaining) remaining. \(snapshot.protein) grams protein, \(snapshot.carbs) grams carbs, \(snapshot.fat) grams fat.",
-                    comment: "Siri readout — calorie totals against target plus macro line."
-                )
-            )
-        } else {
-            dialog = IntentDialog(
-                LocalizedStringResource(
-                    "\(snapshot.calories) calories so far. \(snapshot.protein) grams protein, \(snapshot.carbs) grams carbs, \(snapshot.fat) grams fat.",
-                    comment: "Siri readout when no calorie target is set."
-                )
-            )
-        }
-        return .result(value: snapshot.calories, dialog: dialog)
+        return .result(value: snapshot.calories, dialog: IntentDialog(Self.readout(snapshot)))
     }
 
-    private struct MacrosReadout {
+    /// Judged with `CalorieBudget`, like the widgets and Today, so a day
+    /// within 5% of the target is on target here too rather than a few
+    /// calories over or left.
+    static func readout(_ s: MacrosReadout) -> LocalizedStringResource {
+        switch CalorieBudget.of(total: s.calories, target: s.calorieTarget) {
+        case .over(let over):
+            LocalizedStringResource(
+                "\(s.calories) of \(s.calorieTarget) calories. \(over) over your target. \(s.protein) grams protein, \(s.carbs) grams carbs, \(s.fat) grams fat.",
+                comment: "Siri readout — calorie totals past the target plus macro line."
+            )
+        case .left(let remaining):
+            LocalizedStringResource(
+                "\(s.calories) of \(s.calorieTarget) calories. \(remaining) remaining. \(s.protein) grams protein, \(s.carbs) grams carbs, \(s.fat) grams fat.",
+                comment: "Siri readout — calorie totals against target plus macro line."
+            )
+        case .reached:
+            LocalizedStringResource(
+                "\(s.calories) of \(s.calorieTarget) calories. On target. \(s.protein) grams protein, \(s.carbs) grams carbs, \(s.fat) grams fat.",
+                comment: "Siri readout — calorie totals within 5% of the target plus macro line."
+            )
+        case nil:
+            LocalizedStringResource(
+                "\(s.calories) calories so far. \(s.protein) grams protein, \(s.carbs) grams carbs, \(s.fat) grams fat.",
+                comment: "Siri readout when no calorie target is set."
+            )
+        }
+    }
+
+    struct MacrosReadout {
         let calories: Int
         let calorieTarget: Int
         let protein: Int

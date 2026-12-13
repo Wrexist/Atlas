@@ -150,6 +150,11 @@ private extension NowEntry {
         return isSensitive ? "checklist" : item?.systemImage ?? "sparkles"
     }
     var title: String { item?.title ?? String(localized: "Open Atlas to plan today") }
+    /// The inline family has no eyebrow to say "Done", so a marked item
+    /// says it in the line itself rather than still reading as a to-do.
+    var inlineTitle: String {
+        isMarkedDone ? String(localized: "Done: \(title)", comment: "Lock-screen inline Now widget after its item was marked done. Value: the item, such as Log lunch.") : title
+    }
     var eyebrow: LocalizedStringKey {
         if item?.isDone == true || isMarkedDone { return "Done" }
         return item?.isDue == false ? "Next" : "Now"
@@ -187,6 +192,11 @@ private struct SmallNowView: View {
                         .frame(height: 32)
                         .background(Capsule().fill(WidgetPalette.accent.opacity(0.16)))
                         .widgetAccentable()
+                        // The capsule stays 32 pt; the tap area is the 44 pt
+                        // minimum, so a near miss marks done instead of
+                        // opening the app.
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(action.hint)
@@ -241,7 +251,7 @@ private struct InlineNowView: View {
     let entry: NowEntry
 
     var body: some View {
-        Label(entry.title, systemImage: entry.glyph)
+        Label(entry.inlineTitle, systemImage: entry.glyph)
             .privacySensitive(entry.isSensitive)
     }
 }

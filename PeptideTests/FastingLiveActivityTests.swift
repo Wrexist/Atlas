@@ -28,6 +28,24 @@ final class FastingLiveActivityTests: XCTestCase {
 
     // MARK: - Progress and remaining time
 
+    func test_goalLabel_moreThanADayAway_namesTheWeekday() {
+        // Monday 14 December 20:00, a 36-hour fast: the goal is Wednesday.
+        let window = FastingWindow(startedAt: date(2026, 12, 14, 20), targetEnd: date(2026, 12, 16, 8))
+        let label = window.goalLabel(
+            relativeTo: date(2026, 12, 14, 20), locale: Locale(identifier: "en_GB"), timeZone: stockholm.timeZone
+        )
+        XCTAssertTrue(label.hasPrefix("Wed"), label)
+        XCTAssertTrue(label.contains("08:00"), label)
+    }
+
+    func test_goalLabel_withinADay_isTheTimeAlone() {
+        let window = FastingWindow(startedAt: date(2026, 12, 14, 20), targetEnd: date(2026, 12, 15, 12))
+        let label = window.goalLabel(
+            relativeTo: date(2026, 12, 14, 20), locale: Locale(identifier: "en_GB"), timeZone: stockholm.timeZone
+        )
+        XCTAssertEqual(label, "12:00")
+    }
+
     func test_progress_halfwayToGoal_isOneHalf() {
         XCTAssertEqual(window().progress(at: hours(8)), 0.5, accuracy: 1e-9)
     }

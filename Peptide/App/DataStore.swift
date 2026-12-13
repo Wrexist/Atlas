@@ -3295,6 +3295,20 @@ final class DataStore {
         return MomentumEngine.snapshot(score: profile.atlasScore, todayEarned: earnedToday)
     }
 
+    /// Longest running day streak across active habits, with the same
+    /// freeze and pause days Habits and Progress count, so Siri reads the
+    /// streak the app shows. Weekly habits count weeks, so they stay out.
+    var currentHabitStreak: Int {
+        activeHabits
+            .filter { !$0.schedule.countsStreakInWeeks }
+            .map {
+                HabitsService.summary(
+                    for: $0, entries: profile.habitEntries, frozenDayKeys: profile.streakFreezeDays, pausedDayKeys: pausedDayKeys
+                ).currentStreak
+            }
+            .max() ?? 0
+    }
+
     /// Best all-time day streak across active habits — feeds the habit-streak
     /// achievements (which unlock once, so the all-time best is what counts).
     /// Weekly habits count weeks, so they stay out of this day count.
@@ -3928,7 +3942,9 @@ final class DataStore {
         // next identical payload look like a no-op.
         guard PersistenceService.shared.updateWidgetData(data) else { return }
         lastWidgetData = data
-        WidgetCenter.shared.reloadAllTimelines()
+        for kind in WidgetData.readerKinds {
+            WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        }
     }
 
     /// Newest-first and bounded: 30 sessions covers the current week plus

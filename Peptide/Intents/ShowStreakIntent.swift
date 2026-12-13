@@ -17,19 +17,8 @@ struct ShowStreakIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let snapshot: Snapshot = await MainActor.run {
             let store = IntentDataStore.resolve()
-            // Weekly habits count weeks, so the spoken day count leaves them out.
-            let habitStreak = store.activeHabits
-                .filter { !$0.schedule.countsStreakInWeeks }
-                .map {
-                    HabitsService.summary(
-                        for: $0,
-                        entries: store.profile.habitEntries,
-                        frozenDayKeys: store.profile.streakFreezeDays
-                    ).currentStreak
-                }
-                .max() ?? 0
             return Snapshot(
-                habitStreak: habitStreak,
+                habitStreak: store.currentHabitStreak,
                 habitBest: store.bestHabitStreak,
                 tracksDoses: !store.protocols.isEmpty,
                 doseStreak: store.currentStreak,

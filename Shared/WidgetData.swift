@@ -218,6 +218,16 @@ struct WidgetData: Codable, Equatable, Sendable {
         return min(soon, nextMidnight(after: now, calendar: calendar))
     }
 
+    /// The widgets that read this payload, by their shipped kind strings.
+    /// A new payload reloads only these: Now, Fasting and the rings have
+    /// their own files and publishers, and a reload spent on them here
+    /// comes out of their daily budget.
+    static let trainingWidgetKind = "TrainingWidget"
+    static let nutritionWidgetKind = "NutritionWidget"
+    static let nextDoseWidgetKind = "NextDoseWidget"
+    static let complianceWidgetKind = "ComplianceWidget"
+    static let readerKinds = [trainingWidgetKind, nutritionWidgetKind, nextDoseWidgetKind, complianceWidgetKind]
+
     /// Start of the day after `now`. A timeline entry here rolls the
     /// widget over even when WidgetKit defers the reload past midnight.
     static func nextMidnight(after now: Date, calendar: Calendar = .current) -> Date {

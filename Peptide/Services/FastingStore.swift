@@ -227,11 +227,15 @@ final class FastingStore {
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
-    /// The lock screen, Dynamic Island and widget follow the open fast
-    /// through every start, end, cancel and edited start time.
+    /// The lock screen, Dynamic Island and widgets follow the open fast
+    /// through every start, end, cancel and edited start time. The Now
+    /// widget and day plan are republished here too, not only by the
+    /// scene's `NowWidgetRefreshModifier`: Siri and the Live Activity's
+    /// End button save a fast with no scene on screen.
     private func syncGlanceables() {
         FastingLiveActivityService.shared.reconcile(active: active, sessions: sessions)
         FastingWidgetPublisher.shared.publish(active: active)
+        DataStore.current?.refreshDayPlanSurfaces()
     }
 
     /// One reminder slot, rescheduled from scratch on every change so an
