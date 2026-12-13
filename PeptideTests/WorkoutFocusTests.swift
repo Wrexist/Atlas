@@ -570,6 +570,26 @@ final class PendingWorkoutActionStoreTests: XCTestCase {
         XCTAssertFalse(PendingWorkoutActionStore.isDoubleTap(elsewhere, defaults: defaults))
     }
 
+    func test_completeSet_twoTapsWithinWindow_logsOneSet() {
+        let session = UUID()
+        let first = PendingWorkoutActionStore.Pending(sessionId: session, action: .completeSet, tappedAt: tappedAt)
+        let second = PendingWorkoutActionStore.Pending(
+            sessionId: session, action: .completeSet, tappedAt: tappedAt.addingTimeInterval(0.3)
+        )
+        XCTAssertTrue(PendingWorkoutActionStore.claim(first, defaults: defaults))
+        XCTAssertFalse(PendingWorkoutActionStore.claim(second, defaults: defaults))
+    }
+
+    func test_claim_skipRestTwice_passesBoth() {
+        let session = UUID()
+        let first = PendingWorkoutActionStore.Pending(sessionId: session, action: .skipRest, tappedAt: tappedAt)
+        let second = PendingWorkoutActionStore.Pending(
+            sessionId: session, action: .skipRest, tappedAt: tappedAt.addingTimeInterval(0.3)
+        )
+        XCTAssertTrue(PendingWorkoutActionStore.claim(first, defaults: defaults))
+        XCTAssertTrue(PendingWorkoutActionStore.claim(second, defaults: defaults))
+    }
+
     func test_drain_clearsTheInbox() {
         enqueue(.skipRest, session: UUID(), after: 0)
         _ = PendingWorkoutActionStore.drain(defaults: defaults)
