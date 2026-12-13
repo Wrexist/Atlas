@@ -31007,16 +31007,6 @@
         }
       }
     },
-    "Nothing is sent until you allow it. You can turn this off in Profile → Settings → About → Privacy at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inget skickas förrän du tillåter det. Du kan stänga av det under Profil → Inställningar → Om → Integritet i korthet."
-          }
-        }
-      }
-    },
     "Nothing logged so far will be saved.": {
       "localizations": {
         "sv": {
@@ -66732,6 +66722,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det låter också Atlas andra AI-funktioner, som Fråga Atlas och matfoton, skicka det du ger dem utan att fråga igen."
+          }
+        }
+      }
+    },
+    "Nothing is sent until you allow it. You can turn this off in Profile → Settings → AI & privacy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget skickas förrän du tillåter det. Du kan stänga av det under Profil → Inställningar → AI och integritet."
+          }
+        }
+      }
+    },
+    "AI data sharing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datadelning med AI"
+          }
+        }
+      }
+    },
+    "On. AI features send what you give them to Claude, by Anthropic.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På. AI-funktionerna skickar det du ger dem till Claude, från Anthropic."
           }
         }
       }

@@ -73,6 +73,8 @@ struct SettingsView: View {
 
                 OnDeviceSummaryToggleRow()
 
+                AIDataSharingRow()
+
                 Divider().overlay(AppColor.glassBorder)
 
                 CrashReportToggleRow()
