@@ -64591,6 +64591,16 @@
           }
         }
       }
+    },
+    "%lld of %lld today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld idag"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
