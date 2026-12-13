@@ -758,13 +758,15 @@ final class HealthKitService {
         }
     }
 
-    /// Body fat per day, in percent (Health's fraction × 100).
+    /// Body fat per day, in percent (Health's fraction × 100). The day's
+    /// last reading, as weight and the body curve take it, so the tile
+    /// and the curve agree on a day with two smart-scale readings.
     func dailyBodyFatPercent(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyAverage(type: .bodyFatPercentage, unit: .percent(), days: days).map { (date: $0.date, value: $0.value * 100) }
+        await dailyLatest(type: .bodyFatPercentage, unit: .percent(), days: days).map { (date: $0.date, value: $0.value * 100) }
     }
 
     func dailyWaistCentimeters(days: Int) async -> [(date: Date, value: Double)] {
-        await dailyAverage(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
+        await dailyLatest(type: .waistCircumference, unit: .meterUnit(with: .centi), days: days)
     }
 
     /// Waist or body-fat readings since `start`, in cm / %, for the
@@ -797,6 +799,10 @@ final class HealthKitService {
 
     private func dailyAverage(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [(date: Date, value: Double)] {
         await dailyQuantity(type: type, unit: unit, days: days, options: .discreteAverage, extract: { $0.averageQuantity() })
+    }
+
+    private func dailyLatest(type: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [(date: Date, value: Double)] {
+        await dailyQuantity(type: type, unit: unit, days: days, options: .mostRecent, extract: { $0.mostRecentQuantity() })
     }
 
     // MARK: - Nightly vitals summary
