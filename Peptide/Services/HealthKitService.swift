@@ -27,8 +27,9 @@ final class HealthKitService {
     private var nightlyVitalsCache: (day: Date, loaded: Date, task: Task<NightlyVitalsEngine.Summary?, Never>)?
     /// Effort scores of workouts that ended over a day ago, by workout:
     /// Biology reads two months of workouts on every visit, and their
-    /// ratings rarely change once the day is over.
-    private var settledEfforts: [UUID: Double] = [:]
+    /// ratings rarely change once the day is over. A nil value is a
+    /// settled workout with no rating.
+    private var settledEfforts: [UUID: Double?] = [:]
     /// Each observer query fires once as it starts, with nothing new.
     private var observingSince: Date?
     private static let initialFireSeconds: TimeInterval = 2
@@ -1152,7 +1153,10 @@ final class HealthKitService {
         var loads: [TrainingLoadEngine.Workout] = []
         for workout in workouts {
             let effort = await effort(for: workout)
-            if let effort, workout.endDate < settledBefore { settledEfforts[workout.uuid] = effort }
+            // A settled workout without a rating is cached too, or every
+            // refresh re-ran both effort queries for it. `.some` keeps a
+            // nil effort from removing the key instead.
+            if workout.endDate < settledBefore { settledEfforts[workout.uuid] = .some(effort) }
             loads.append(TrainingLoadEngine.Workout(start: workout.startDate, minutes: workout.duration / 60, effort: effort))
         }
         return loads
