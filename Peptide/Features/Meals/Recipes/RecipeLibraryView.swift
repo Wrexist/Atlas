@@ -32,14 +32,11 @@ struct RecipeLibraryView: View {
     }
 
     /// Everything the ranking reads, so it re-runs only when one changes.
+    /// The profile (meals, favorites, targets) by its revision: hashing
+    /// years of meals on every search keystroke would cost more than the
+    /// ranking.
     private var rankingKey: RankingKey {
-        let profile = dataStore.profile
-        return RankingKey(
-            pantry: pantry.keys,
-            favorites: profile.favoriteFoodIDs,
-            meals: profile.mealHistory,
-            targets: profile.nutritionTargets
-        )
+        RankingKey(pantry: pantry.keys, revision: dataStore.revision)
     }
 
     var body: some View {
@@ -309,9 +306,7 @@ struct RecipeLibraryView: View {
 
 private struct RankingKey: Hashable {
     let pantry: Set<String>
-    let favorites: Set<String>
-    let meals: [MealEntry]
-    let targets: NutritionTargets?
+    let revision: Int
 }
 
 // MARK: - Filter labels
