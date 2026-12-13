@@ -30,6 +30,10 @@ struct HomeMealsSection: View {
     /// `.barcode` or `.photo` so the library can hand the user off
     /// to the right next sheet after dismissing itself.
     @State private var pendingFromLibrary: PendingLibraryHandoff?
+    /// The calendar day the Meals screen is drawn for, from the screen,
+    /// so a midnight redraws the days without resetting this view's
+    /// sheets.
+    let today: Date
     /// Day being viewed, as an offset from today (0 = today). An offset
     /// rather than a Date so the tab still means "today" after midnight.
     /// Owned by the Meals tab so the recipe shelf logs onto the same day.
@@ -59,7 +63,7 @@ struct HomeMealsSection: View {
     }
 
     private var selectedDay: Date {
-        LifestyleDataLogic.mealDay(offset: dayOffset)
+        LifestyleDataLogic.mealDay(offset: dayOffset, from: today)
     }
 
     private var previousDay: Date {
