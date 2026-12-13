@@ -66655,6 +66655,16 @@
           }
         }
       }
+    },
+    "Not enough logged this week to refresh the recap": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte tillräckligt loggat den här veckan för att uppdatera sammanfattningen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
