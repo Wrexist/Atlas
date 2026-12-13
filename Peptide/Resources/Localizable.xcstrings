@@ -64601,6 +64601,3699 @@
           }
         }
       }
+    },
+    "\"%@\" will be removed. Workouts you already logged from it are kept.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "”%@” tas bort. Pass du redan har loggat från den sparas."
+          }
+        }
+      }
+    },
+    "\"Hey Siri, log my BPC-157\"": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "”Hej Siri, logga min BPC-157”"
+          }
+        }
+      }
+    },
+    "%@ has recovered since you last trained it, and it's %lld hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ har återhämtat sig sedan du tränade det sist och ligger %2$lld tunga set under veckans mål. Fler set i veckan ger mer tillväxt, med mindre vinst efter ungefär 10 till 20. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
+    "%@ has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ har återhämtat sig sedan du tränade det sist. Du är i ett kaloriunderskott: styrketräning skyddar musklerna, så du behöver inte jaga fler set. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
+    "%@ is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är din mest utvilade stora muskel, och veckans set är redan gjorda. Ett pass för den nu håller volymen jämn över veckan. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
+    "Fiber has averaged %lld g a day this week. Vegetables, berries or whole-grain rice move you toward 25–30 g.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiber i snitt %lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot 25–30 g."
+          }
+        }
+      }
+    },
+    "Medication never counts. Supplements and habits past the limit ring with the nearest reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
+          }
+        }
+      }
+    },
+    "Recovery after workouts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtning efter pass"
+          }
+        }
+      }
+    },
+    "VO2 max": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VO2 max"
+          }
+        }
+      }
+    },
+    "%@ fits today: it trains %@, which is rested and %lld hard sets short of this week's target.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ passar idag: den tränar %2$@, som är utvilad och har %3$lld tunga set kvar till veckans mål."
+          }
+        }
+      }
+    },
+    "%@ portion": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ portion"
+          }
+        }
+      }
+    },
+    "%@. %@. %@, %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@. %3$@, %4$@."
+          }
+        }
+      }
+    },
+    "1 workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 träningspass"
+          }
+        }
+      }
+    },
+    "3 days free": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 dagar gratis"
+          }
+        }
+      }
+    },
+    "30-sec check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 sek incheckning"
+          }
+        }
+      }
+    },
+    "5-dimension daily check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daglig incheckning i 5 dimensioner"
+          }
+        }
+      }
+    },
+    "5/3/1 Strength": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5/3/1 Styrka"
+          }
+        }
+      }
+    },
+    "Add Steps, Your day and more with Edit Today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till Steg, Din dag och mer med Redigera Idag."
+          }
+        }
+      }
+    },
+    "Age-group comparisons: FRIEND registry (VO2 max) and CDC NHANES (resting heart rate).": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämförelser med åldersgrupp: FRIEND-registret (VO2 max) och CDC NHANES (vilopuls)."
+          }
+        }
+      }
+    },
+    "Build workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygg pass"
+          }
+        }
+      }
+    },
+    "Next two weeks": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommande två veckor"
+          }
+        }
+      }
+    },
+    "Peptide/Resources/Localizable.xcstrings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/tmp/claude-0/-home-user/59b0e212-8538-5352-98f2-d9aa54aefda2/scratchpad/pairs.json"
+          }
+        }
+      }
+    },
+    "Same state 24 h apart, of 100": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma läge 24 h senare, av 100"
+          }
+        }
+      }
+    },
+    "Tap a day for an extra shift, a swap or a day off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en dag för ett extraskift, ett byte eller en ledig dag."
+          }
+        }
+      }
+    },
+    "A 30-second daily check-in feeds the correlation engine — it tells you which days your sleep, energy, and HRV trend up on dosing weeks vs. off weeks.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En daglig incheckning på 30 sekunder matar korrelationsmotorn – den visar vilka dagar din sömn, energi och HRV går upp under doseringsveckor jämfört med uppehållsveckor."
+          }
+        }
+      }
+    },
+    "A Lifesum-class food library": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett livsmedelsbibliotek i Lifesum-klass"
+          }
+        }
+      }
+    },
+    "A dedicated Insights tab for trends": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En egen Insikter-flik för trender"
+          }
+        }
+      }
+    },
+    "A routine is your workout written down — the lifts, in order, with the sets and reps you're aiming for. Save one and every session after this starts with a single tap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En rutin är ditt träningspass nedskrivet – lyften i ordning, med de set och reps du siktar på. Spara en så startar varje pass efter det med ett enda tryck."
+          }
+        }
+      }
+    },
+    "A third Watch page shows today's nutrition ring + meal streak. Quick-add water from the wrist; tap a dose row to complete it without opening your phone.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tredje Watch-sida visar dagens kostring och måltidssvit. Lägg snabbt till vatten från handleden; tryck på en dosrad för att markera den utan att öppna telefonen."
+          }
+        }
+      }
+    },
+    "Adjust schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera schemat"
+          }
+        }
+      }
+    },
+    "ADJUSTING FOR": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANPASSAR FÖR"
+          }
+        }
+      }
+    },
+    "AI research isn't configured for this build. Set AI_RESEARCH_ENDPOINT and AI_RESEARCH_SECRET in Secrets.xcconfig and rebuild.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI-research är inte konfigurerat i den här versionen. Ange AI_RESEARCH_ENDPOINT och AI_RESEARCH_SECRET i Secrets.xcconfig och bygg om."
+          }
+        }
+      }
+    },
+    "Achievement Unlocked!": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prestation upplåst!"
+          }
+        }
+      }
+    },
+    "Action Button + Shortcuts for every log": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åtgärdsknapp + Genvägar för varje loggning"
+          }
+        }
+      }
+    },
+    "Active Recovery Plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv återhämtningsplan"
+          }
+        }
+      }
+    },
+    "Add Custom Peptide": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till egen peptid"
+          }
+        }
+      }
+    },
+    "Add Photo": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till foto"
+          }
+        }
+      }
+    },
+    "Add a %@ peptide for your \"%@\" goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till en %@-peptid för ditt mål ”%@”"
+          }
+        }
+      }
+    },
+    "Add custom peptide": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till egen peptid"
+          }
+        }
+      }
+    },
+    "Adding to \"%@\". The peptides you pick below will inherit %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till i ”%@”. Peptiderna du väljer nedan får %@."
+          }
+        }
+      }
+    },
+    "Additional notes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ytterligare anteckningar"
+          }
+        }
+      }
+    },
+    "Adds a one-tap \"1 serving\" portion to the review sheet — handy if this food has a natural serving size.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till en ”1 portion” i granskningsvyn med ett tryck – praktiskt om livsmedlet har en naturlig portionsstorlek."
+          }
+        }
+      }
+    },
+    "Adjust Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera protokoll"
+          }
+        }
+      }
+    },
+    "Adjust Schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera schema"
+          }
+        }
+      }
+    },
+    "All of the food library, Siri, Action Button, Spotlight, and Watch features from the 2.0 release are still here — just better organised.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hela livsmedelsbiblioteket, Siri, Åtgärdsknappen, Spotlight och Watch-funktionerna från 2.0 finns kvar – bara bättre organiserade."
+          }
+        }
+      }
+    },
+    "Amounts help (\"a big bowl\", \"200 g\"). Tap the microphone on the keyboard to dictate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mängder hjälper (”en stor skål”, ”200 g”). Tryck på mikrofonen på tangentbordet för att diktera."
+          }
+        }
+      }
+    },
+    "And more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Och mer"
+          }
+        }
+      }
+    },
+    "Animated progress ring around the dose window": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animerad förloppsring runt dosfönstret"
+          }
+        }
+      }
+    },
+    "Anything else? (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Något mer? (valfritt)"
+          }
+        }
+      }
+    },
+    "Apple Health's VO2 max estimate, compared with what's typical for your age and sex. Higher cardio fitness reads younger.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Hälsas uppskattning av VO2 max, jämfört med vad som är typiskt för din ålder och ditt kön. Bättre kondition ger en yngre ålder."
+          }
+        }
+      }
+    },
+    "Apply Changes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillämpa ändringar"
+          }
+        }
+      }
+    },
+    "Athletic Conditioning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atletisk kondition"
+          }
+        }
+      }
+    },
+    "Atlas 2.1 reorganises the whole app around the question you actually open it to answer: \"What do I do today?\"": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas 2.1 organiserar om hela appen kring frågan du faktiskt öppnar den för: ”Vad gör jag idag?”"
+          }
+        }
+      }
+    },
+    "Atlas Pro Yearly": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas Pro År"
+          }
+        }
+      }
+    },
+    "Atlas builds your schedule, tracks every dose, and learns your patterns.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas bygger ditt schema, följer varje dos och lär sig dina mönster."
+          }
+        }
+      }
+    },
+    "Atlas is Locked": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas är låst"
+          }
+        }
+      }
+    },
+    "Atlas just got a lot bigger": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas har blivit mycket större"
+          }
+        }
+      }
+    },
+    "Audience demographics, post cadence, etc.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målgruppens demografi, publiceringstakt osv."
+          }
+        }
+      }
+    },
+    "Audience size": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målgruppens storlek"
+          }
+        }
+      }
+    },
+    "Auto-renews unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in Settings → Apple ID → Subscriptions.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förnyas automatiskt om den inte avslutas minst 24 timmar innan den aktuella perioden tar slut. Hantera eller avsluta när du vill under Inställningar → Apple-ID → Prenumerationer."
+          }
+        }
+      }
+    },
+    "Before Bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före läggdags"
+          }
+        }
+      }
+    },
+    "Before you continue": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innan du fortsätter"
+          }
+        }
+      }
+    },
+    "Best Value": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäst värde"
+          }
+        }
+      }
+    },
+    "Best value — full access, cancel anytime": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäst värde – full tillgång, avsluta när du vill"
+          }
+        }
+      }
+    },
+    "Best value — start with a free trial": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäst värde – börja med en gratis provperiod"
+          }
+        }
+      }
+    },
+    "Biological Age. Choose a metric": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biologisk ålder. Välj ett mätvärde"
+          }
+        }
+      }
+    },
+    "Body fat percentage. Manual log; correlate with weight trend for body-comp context.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppsfettprocent. Loggas manuellt; jämför med vikttrenden för att förstå kroppssammansättningen."
+          }
+        }
+      }
+    },
+    "Brand name + product works best (\"Fage 0%\", \"Chipotle bowl\"). Save your go-tos as favorites for one-tap re-logs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varumärke + produkt fungerar bäst (”Fage 0%”, ”Chipotle bowl”). Spara dina favoriter för att logga dem igen med ett tryck."
+          }
+        }
+      }
+    },
+    "Browse the Peptides tab to explore the database": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bläddra i fliken Peptider för att utforska databasen"
+          }
+        }
+      }
+    },
+    "Build a routine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygg en rutin"
+          }
+        }
+      }
+    },
+    "Build custom foods + recipes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skapa egna livsmedel och recept"
+          }
+        }
+      }
+    },
+    "Calorie ring. No meals logged.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaloriring. Inga måltider loggade."
+          }
+        }
+      }
+    },
+    "Calorie ring. No target set.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaloriring. Inget mål angivet."
+          }
+        }
+      }
+    },
+    "Capture something without scrolling.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteckna något utan att scrolla."
+          }
+        }
+      }
+    },
+    "Capture what you ate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga vad du åt"
+          }
+        }
+      }
+    },
+    "Card style": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kortstil"
+          }
+        }
+      }
+    },
+    "Cardio & Mobility": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kondition och rörlighet"
+          }
+        }
+      }
+    },
+    "Channel URL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal-URL"
+          }
+        }
+      }
+    },
+    "Channel URL (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal-URL (valfritt)"
+          }
+        }
+      }
+    },
+    "Chest · Barbell": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bröst · Skivstång"
+          }
+        }
+      }
+    },
+    "Choose Language": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj språk"
+          }
+        }
+      }
+    },
+    "Cloud sync ready": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molnsynk redo"
+          }
+        }
+      }
+    },
+    "Full access, cancel anytime": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full åtkomst, säg upp när som helst"
+          }
+        }
+      }
+    },
+    "Group injections": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppera injektioner"
+          }
+        }
+      }
+    },
+    "None logged": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget loggat"
+          }
+        }
+      }
+    },
+    "Often Paired With": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kombineras ofta med"
+          }
+        }
+      }
+    },
+    "Complete Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slutför protokoll"
+          }
+        }
+      }
+    },
+    "Compliance, correlation, labs, and body trends now share one tab so the question \"is this protocol working?\" gets one clear answer instead of three scattered surfaces.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Följsamhet, korrelation, labbvärden och kroppstrender finns nu i en och samma flik, så att frågan ”fungerar protokollet?” får ett tydligt svar i stället för tre utspridda vyer."
+          }
+        }
+      }
+    },
+    "Connect Apple Health.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anslut Apple Hälsa."
+          }
+        }
+      }
+    },
+    "Consider cycling rather than stacking. One GHRH analog + one GHS-R agonist is the proven synergy pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Överväg att cykla i stället för att kombinera. En GHRH-analog + en GHS-R-agonist är det beprövade synergimönstret."
+          }
+        }
+      }
+    },
+    "Consistency Builder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontinuitetsbyggare"
+          }
+        }
+      }
+    },
+    "Create Your First Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skapa ditt första protokoll"
+          }
+        }
+      }
+    },
+    "Create a Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skapa ett protokoll"
+          }
+        }
+      }
+    },
+    "Custom Peptide": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egen peptid"
+          }
+        }
+      }
+    },
+    "Customize Profile": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassa profil"
+          }
+        }
+      }
+    },
+    "Cycle + wash-out tracking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppföljning av cykel + uppehåll"
+          }
+        }
+      }
+    },
+    "Daily Compliance": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daglig följsamhet"
+          }
+        }
+      }
+    },
+    "Daily rings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagliga ringar"
+          }
+        }
+      }
+    },
+    "Days Left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar"
+          }
+        }
+      }
+    },
+    "Delete Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera protokoll"
+          }
+        }
+      }
+    },
+    "Describe your meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beskriv din måltid"
+          }
+        }
+      }
+    },
+    "Direct line to the Atlas team": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direktkontakt med Atlas-teamet"
+          }
+        }
+      }
+    },
+    "Discover section for cycle planner suggestions": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upptäck-sektion med förslag från cykelplaneraren"
+          }
+        }
+      }
+    },
+    "Dosage Information": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doseringsinformation"
+          }
+        }
+      }
+    },
+    "Dose Reminders": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dospåminnelser"
+          }
+        }
+      }
+    },
+    "Dynamic Island shows the timer everywhere on iOS": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island visar timern överallt i iOS"
+          }
+        }
+      }
+    },
+    "Earn for every Pro signup": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tjäna på varje Pro-registrering"
+          }
+        }
+      }
+    },
+    "Edit Habit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera vana"
+          }
+        }
+      }
+    },
+    "Energy & Vitality Plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan för energi och vitalitet"
+          }
+        }
+      }
+    },
+    "Every dose now gets a Live Activity 30 minutes before it's due. Tap Log right from the lock screen — no unlock, no app launch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje dos får nu en liveaktivitet 30 minuter innan den ska tas. Tryck på Logga direkt från låsskärmen – ingen upplåsning, ingen app som öppnas."
+          }
+        }
+      }
+    },
+    "Export as CSV for your doctor": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportera som CSV till din läkare"
+          }
+        }
+      }
+    },
+    "Finished cycles": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avslutade cykler"
+          }
+        }
+      }
+    },
+    "Food library + barcode scan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livsmedelsbibliotek + streckkodsskanning"
+          }
+        }
+      }
+    },
+    "For Your Awareness": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bra att veta"
+          }
+        }
+      }
+    },
+    "Free Trial Active": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratis provperiod aktiv"
+          }
+        }
+      }
+    },
+    "From the wrist": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från handleden"
+          }
+        }
+      }
+    },
+    "Full Body Hypertrophy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypertrofi för helkroppen"
+          }
+        }
+      }
+    },
+    "Generated from your onboarding goals. Review and adjust before starting.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skapat utifrån dina mål från introduktionen. Granska och justera innan du börjar."
+          }
+        }
+      }
+    },
+    "Get Atlas Pro Yearly": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skaffa Atlas Pro År"
+          }
+        }
+      }
+    },
+    "Goes to today's check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Går till dagens incheckning"
+          }
+        }
+      }
+    },
+    "Group Injections": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppera injektioner"
+          }
+        }
+      }
+    },
+    "HRV / sleep / RHR vs. dose days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV / sömn / vilopuls mot dosdagar"
+          }
+        }
+      }
+    },
+    "Handle / name": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Användarnamn / namn"
+          }
+        }
+      }
+    },
+    "Handle or name": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Användarnamn eller namn"
+          }
+        }
+      }
+    },
+    "Have a code?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Har du en kod?"
+          }
+        }
+      }
+    },
+    "Healthy Aging Plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan för hälsosamt åldrande"
+          }
+        }
+      }
+    },
+    "High Priority": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hög prioritet"
+          }
+        }
+      }
+    },
+    "Honest sample-size guards — no overclaiming": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ärliga spärrar för urvalsstorlek – inga överdrifter"
+          }
+        }
+      }
+    },
+    "How Biological Age is calculated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Så räknas biologisk ålder ut"
+          }
+        }
+      }
+    },
+    "How Biological Age works": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Så fungerar biologisk ålder"
+          }
+        }
+      }
+    },
+    "How experienced are you?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur erfaren är du?"
+          }
+        }
+      }
+    },
+    "How it's holding up": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur det håller"
+          }
+        }
+      }
+    },
+    "How much experience?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur mycket erfarenhet?"
+          }
+        }
+      }
+    },
+    "Loading animation": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laddar animation"
+          }
+        }
+      }
+    },
+    "Hybrid Recomp": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hybrid-recomp"
+          }
+        }
+      }
+    },
+    "Icon and colour": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikon och färg"
+          }
+        }
+      }
+    },
+    "Jump to section": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoppa till sektion"
+          }
+        }
+      }
+    },
+    "Label (e.g. \"1 cup\", \"1 slice\")": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etikett (t.ex. ”1 dl”, ”1 skiva”)"
+          }
+        }
+      }
+    },
+    "Labs now live alongside the trends": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labbvärden finns nu bredvid trenderna"
+          }
+        }
+      }
+    },
+    "Lock-screen log button": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggknapp på låsskärmen"
+          }
+        }
+      }
+    },
+    "Log more data to see a comparison.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga mer data för att se en jämförelse."
+          }
+        }
+      }
+    },
+    "Log to start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga för att börja"
+          }
+        }
+      }
+    },
+    "Log today's training": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga dagens träning"
+          }
+        }
+      }
+    },
+    "Look & Feel Plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan för utseende och välmående"
+          }
+        }
+      }
+    },
+    "Main channel": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huvudkanal"
+          }
+        }
+      }
+    },
+    "Manage Protocols": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hantera protokoll"
+          }
+        }
+      }
+    },
+    "Mark dose complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera dosen som tagen"
+          }
+        }
+      }
+    },
+    "Mark dose incomplete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera dosen som inte tagen"
+          }
+        }
+      }
+    },
+    "Matches your \"%@\" goal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matchar ditt mål ”%@”"
+          }
+        }
+      }
+    },
+    "Meals & plates": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måltider och tallrikar"
+          }
+        }
+      }
+    },
+    "Meals + check-in folded into Today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måltider + incheckning ingår nu i Idag"
+          }
+        }
+      }
+    },
+    "Meals today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måltider idag"
+          }
+        }
+      }
+    },
+    "Metric (mcg)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metriskt (mcg)"
+          }
+        }
+      }
+    },
+    "Month 1": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Månad 1"
+          }
+        }
+      }
+    },
+    "Month 6": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Månad 6"
+          }
+        }
+      }
+    },
+    "Morning · Fasted": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgon · Fastande"
+          }
+        }
+      }
+    },
+    "Morning · With Food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgon · Med mat"
+          }
+        }
+      }
+    },
+    "Muscle display": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelvisning"
+          }
+        }
+      }
+    },
+    "Muscles worked": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetande muskler"
+          }
+        }
+      }
+    },
+    "New Habit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny vana"
+          }
+        }
+      }
+    },
+    "New personal best!": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nytt personbästa!"
+          }
+        }
+      }
+    },
+    "Nice. That's it — your workouts are this fast.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snyggt. Det var allt – så snabbt går dina pass."
+          }
+        }
+      }
+    },
+    "No Changes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga ändringar"
+          }
+        }
+      }
+    },
+    "No active streak. Log a dose today to start one.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen aktiv svit. Logga en dos idag för att starta en."
+          }
+        }
+      }
+    },
+    "No doses scheduled today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga doser schemalagda idag"
+          }
+        }
+      }
+    },
+    "No peptides match": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga peptider matchar"
+          }
+        }
+      }
+    },
+    "Not available for every food.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finns inte för alla livsmedel."
+          }
+        }
+      }
+    },
+    "Nothing is sent until you allow it. You can turn this off in Profile → Settings → About → Privacy at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget skickas förrän du tillåter det. Du kan stänga av det under Profil → Inställningar → Om → Integritet i korthet."
+          }
+        }
+      }
+    },
+    "ONE-TIME OFFER": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ENGÅNGSERBJUDANDE"
+          }
+        }
+      }
+    },
+    "Off by default. When on, setup-flow step timings upload once under a random ID — never your name, email, or health data.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av som standard. När det är på laddas tidsåtgång för stegen i introduktionen upp en gång under ett slumpmässigt ID – aldrig ditt namn, din e-post eller dina hälsodata."
+          }
+        }
+      }
+    },
+    "On hold": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausad"
+          }
+        }
+      }
+    },
+    "One Today scroll, no more sub-tabs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En scroll i Idag, inga fler underflikar"
+          }
+        }
+      }
+    },
+    "One photo, every dish cut out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett foto, varje rätt urklippt"
+          }
+        }
+      }
+    },
+    "Open Protocols": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Protokoll"
+          }
+        }
+      }
+    },
+    "Opens Meals": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar Måltider"
+          }
+        }
+      }
+    },
+    "Opens a searchable list of foods you can log without scanning a barcode.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar en sökbar lista med livsmedel du kan logga utan att skanna en streckkod."
+          }
+        }
+      }
+    },
+    "Opens your profile and settings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar din profil och inställningar"
+          }
+        }
+      }
+    },
+    "Opens your profile and settings.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar din profil och inställningar."
+          }
+        }
+      }
+    },
+    "Optional notes...": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valfria anteckningar…"
+          }
+        }
+      }
+    },
+    "Optional — we'll use it to personalize your dashboard": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valfritt – vi använder det för att anpassa din översikt"
+          }
+        }
+      }
+    },
+    "Optional. Back up across your devices.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valfritt. Säkerhetskopiera mellan dina enheter."
+          }
+        }
+      }
+    },
+    "Outcome + biometric correlations consolidated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrelationer mellan utfall och biometri samlade"
+          }
+        }
+      }
+    },
+    "PROTOCOL SCORE": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PROTOKOLLPOÄNG"
+          }
+        }
+      }
+    },
+    "Packaged food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förpackad mat"
+          }
+        }
+      }
+    },
+    "Pattern-finding insights from your data": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mönsterinsikter från dina data"
+          }
+        }
+      }
+    },
+    "Pause animation": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa animering"
+          }
+        }
+      }
+    },
+    "Payment will be charged to your Apple ID. Subscription auto-renews unless cancelled at least 24 hours before the end of the current period.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalningen debiteras ditt Apple-ID. Prenumerationen förnyas automatiskt om den inte avslutas minst 24 timmar innan den aktuella perioden tar slut."
+          }
+        }
+      }
+    },
+    "Per-panel trend chart with reference range": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trenddiagram per panel med referensintervall"
+          }
+        }
+      }
+    },
+    "Personalised by AI": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassat av AI"
+          }
+        }
+      }
+    },
+    "Pick muscles on body": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj muskler på kroppen"
+          }
+        }
+      }
+    },
+    "Pin as Primary": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fäst som huvudmål"
+          }
+        }
+      }
+    },
+    "Play animation": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela animering"
+          }
+        }
+      }
+    },
+    "Plus everything from 2.0": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus allt från 2.0"
+          }
+        }
+      }
+    },
+    "Premium Live Activity for every dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium-liveaktivitet för varje dos"
+          }
+        }
+      }
+    },
+    "Pro tip": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proffstips"
+          }
+        }
+      }
+    },
+    "Protocol Completeness": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollets fullständighet"
+          }
+        }
+      }
+    },
+    "Protocol Default": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollets standard"
+          }
+        }
+      }
+    },
+    "Protocol health, interactions, cycle transitions, and discovery moved out of Today and into the Protocols tab — the configuration surface they actually belong to.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollhälsa, interaktioner, cykelövergångar och upptäckter har flyttat från Idag till fliken Protokoll – där inställningarna faktiskt hör hemma."
+          }
+        }
+      }
+    },
+    "Protocol-health cards + warnings consolidated": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort och varningar om protokollhälsa samlade"
+          }
+        }
+      }
+    },
+    "Push Pull Legs": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push Pull Legs"
+          }
+        }
+      }
+    },
+    "Quick-log with one tap from anywhere": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabblogga med ett tryck var du än är"
+          }
+        }
+      }
+    },
+    "RECENT TREND": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SENASTE TREND"
+          }
+        }
+      }
+    },
+    "Review Protocol now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granska protokollet nu"
+          }
+        }
+      }
+    },
+    "Reach the app without opening it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nå appen utan att öppna den"
+          }
+        }
+      }
+    },
+    "Reads only by default. Optional nutrition-write turns on later from Profile.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser bara som standard. Skrivning av kostdata kan slås på senare i Profil."
+          }
+        }
+      }
+    },
+    "Rebuilt for everyday flow": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ombyggd för vardagen"
+          }
+        }
+      }
+    },
+    "Reconstitution calculator + travel mode": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rekonstitutionskalkylator + reseläge"
+          }
+        }
+      }
+    },
+    "Reconstitution calculator. Travel-mode timezone detection. One-per-month streak freeze. Cycle / wash-out math. Per-protocol journal. Everything you'd want, where you'd expect it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rekonstitutionskalkylator. Tidszonsavkänning i reseläget. En svitfrysning per månad. Beräkning av cykel och uppehåll. Journal per protokoll. Allt du vill ha, där du väntar dig att hitta det."
+          }
+        }
+      }
+    },
+    "Recovery & Sleep Hygiene": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtning och sömnhygien"
+          }
+        }
+      }
+    },
+    "Resting HR baseline": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baslinje för vilopuls"
+          }
+        }
+      }
+    },
+    "Resting blood pressure. Manual log; helpful baseline before a new protocol.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blodtryck i vila. Loggas manuellt; en bra baslinje före ett nytt protokoll."
+          }
+        }
+      }
+    },
+    "Restore Failed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återställningen misslyckades"
+          }
+        }
+      }
+    },
+    "Revenue share on every Pro signup you drive": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intäktsdelning på varje Pro-registrering du driver"
+          }
+        }
+      }
+    },
+    "Review Protocol Now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granska protokollet nu"
+          }
+        }
+      }
+    },
+    "Routine saved": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rutinen har sparats"
+          }
+        }
+      }
+    },
+    "Running now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pågår nu"
+          }
+        }
+      }
+    },
+    "Schedule off period": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schemalägg uppehåll"
+          }
+        }
+      }
+    },
+    "SMART PLANNER": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMART PLANERARE"
+          }
+        }
+      }
+    },
+    "Save your progress.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara dina framsteg."
+          }
+        }
+      }
+    },
+    "Saved to your food log.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparad i din matlogg."
+          }
+        }
+      }
+    },
+    "Schedule Off Period": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schemalägg uppehåll"
+          }
+        }
+      }
+    },
+    "Search 3M+ foods or scan a barcode": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök bland 3+ miljoner livsmedel eller skanna en streckkod"
+          }
+        }
+      }
+    },
+    "Search the food library": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök i livsmedelsbiblioteket"
+          }
+        }
+      }
+    },
+    "See what's actually working": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se vad som faktiskt fungerar"
+          }
+        }
+      }
+    },
+    "See your numbers move": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se dina värden röra sig"
+          }
+        }
+      }
+    },
+    "Set logged. Atlas tracks weight, reps, RPE — and lights up the muscles you trained.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setet har loggats. Atlas följer vikt, reps och RPE – och lyser upp musklerna du tränade."
+          }
+        }
+      }
+    },
+    "Set up a peptide protocol to start tracking doses, streaks, and compliance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg upp ett peptidprotokoll för att börja följa doser, sviter och följsamhet."
+          }
+        }
+      }
+    },
+    "Share card preview": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhandsvisning av delningskort"
+          }
+        }
+      }
+    },
+    "Share onboarding diagnostics": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dela diagnostik från introduktionen"
+          }
+        }
+      }
+    },
+    "Shows the exercises you logged for this muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar övningarna du har loggat för den här muskeln"
+          }
+        }
+      }
+    },
+    "Sign-in canceled": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggningen avbröts"
+          }
+        }
+      }
+    },
+    "Siri, Action Button, Shortcuts, Spotlight, Lock Screen widget — log anything from anywhere on iOS.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri, Åtgärdsknappen, Genvägar, Spotlight, widget på låsskärmen – logga vad som helst var som helst i iOS."
+          }
+        }
+      }
+    },
+    "Siri, Action Button, Shortcuts, Watch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri, Åtgärdsknappen, Genvägar, Watch"
+          }
+        }
+      }
+    },
+    "Sized for Instagram Stories": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassad för Instagram Stories"
+          }
+        }
+      }
+    },
+    "Sleep vs 8h target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn mot målet 8 h"
+          }
+        }
+      }
+    },
+    "Source: manual entries": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Källa: manuella poster"
+          }
+        }
+      }
+    },
+    "Spotlight search hits your custom foods": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight-sökning hittar dina egna livsmedel"
+          }
+        }
+      }
+    },
+    "Start with a free trial": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Börja med en gratis provperiod"
+          }
+        }
+      }
+    },
+    "Start your streak!": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta din svit!"
+          }
+        }
+      }
+    },
+    "Starter Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startprotokoll"
+          }
+        }
+      }
+    },
+    "Starting \"%@\" discards the current workout and everything logged in it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du startar ”%@” slängs det pågående passet och allt som loggats i det."
+          }
+        }
+      }
+    },
+    "Status-aware tinting (upcoming / due / late / logged)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statusfärger (kommande / dags / sen / loggad)"
+          }
+        }
+      }
+    },
+    "Steps baseline": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stegbaslinje"
+          }
+        }
+      }
+    },
+    "Sticky header on scroll so you never lose context": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast rubrik när du scrollar så att du aldrig tappar sammanhanget"
+          }
+        }
+      }
+    },
+    "Submitting sends your application to Atlas for review, including:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du skickar in skickas din ansökan till Atlas för granskning, inklusive:"
+          }
+        }
+      }
+    },
+    "Submitting sends your application to Atlas for review.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du skickar in skickas din ansökan till Atlas för granskning."
+          }
+        }
+      }
+    },
+    "Subscription terms appear once plans load.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prenumerationsvillkoren visas när abonnemangen har lästs in."
+          }
+        }
+      }
+    },
+    "Sync across devices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synka mellan enheter"
+          }
+        }
+      }
+    },
+    "Takes 30 seconds. Builds the correlation data that lets Atlas show you what's actually working.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar 30 sekunder. Bygger korrelationsdatan som låter Atlas visa vad som faktiskt fungerar."
+          }
+        }
+      }
+    },
+    "Tap any dose row to mark complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en dosrad för att markera den som klar"
+          }
+        }
+      }
+    },
+    "Tap the circle to log this set.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på cirkeln för att logga setet."
+          }
+        }
+      }
+    },
+    "Tap the hero to log your next dose": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på huvudkortet för att logga din nästa dos"
+          }
+        }
+      }
+    },
+    "Tap to add": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att lägga till"
+          }
+        }
+      }
+    },
+    "Tap to allow. You can change this anytime.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att tillåta. Du kan ändra det när du vill."
+          }
+        }
+      }
+    },
+    "Tap to remove. Use \"Add peptide\" to swap one in.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att ta bort. Använd ”Lägg till peptid” för att byta in en annan."
+          }
+        }
+      }
+    },
+    "The full library. No limits.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hela biblioteket. Inga gränser."
+          }
+        }
+      }
+    },
+    "The new Today overview card pulls one number from each domain — compliance, calories, meal streak, daily check-in, water — into a single hero at the top of the scroll.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det nya översiktskortet i Idag hämtar ett tal från varje område – följsamhet, kalorier, måltidssvit, daglig incheckning, vatten – till ett och samma huvudkort högst upp."
+          }
+        }
+      }
+    },
+    "This adjusts the level of detail shown": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här styr hur detaljerat innehållet visas"
+          }
+        }
+      }
+    },
+    "This offer is shown only once — it does not auto-renew.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbjudandet visas bara en gång – det förnyas inte automatiskt."
+          }
+        }
+      }
+    },
+    "This will permanently delete \"%@\" and all its logged entries.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här raderar ”%@” och alla dess loggade poster permanent."
+          }
+        }
+      }
+    },
+    "Time Taken": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidpunkt"
+          }
+        }
+      }
+    },
+    "Times/Day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gånger/dag"
+          }
+        }
+      }
+    },
+    "Today's Progress": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens framsteg"
+          }
+        }
+      }
+    },
+    "Today's Schedule": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens schema"
+          }
+        }
+      }
+    },
+    "Today's calorie ring + meal streak": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens kaloriring + måltidssvit"
+          }
+        }
+      }
+    },
+    "Track nutrition, labs, and biomarkers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Följ kost, labbvärden och biomarkörer"
+          }
+        }
+      }
+    },
+    "Training, reminders, appearance, data, account and about.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träning, påminnelser, utseende, data, konto och om."
+          }
+        }
+      }
+    },
+    "Travel-shift prompt at every new timezone": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om att flytta tider vid varje ny tidszon"
+          }
+        }
+      }
+    },
+    "Try logging a set.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova att logga ett set."
+          }
+        }
+      }
+    },
+    "Two taps. That's the whole loop.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Två tryck. Det är hela loopen."
+          }
+        }
+      }
+    },
+    "Type a food, brand, or meal — log without scanning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv ett livsmedel, varumärke eller en måltid – logga utan att skanna"
+          }
+        }
+      }
+    },
+    "Unlimited protocols, AI insights, and more": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obegränsat antal protokoll, AI-insikter och mer"
+          }
+        }
+      }
+    },
+    "Unlock Recovery, HRV trends,\nand sleep-quality insights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp återhämtning, HRV-trender\noch insikter om sömnkvalitet."
+          }
+        }
+      }
+    },
+    "Unlock the full potential of your protocols": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp hela potentialen i dina protokoll"
+          }
+        }
+      }
+    },
+    "Upgrade to Pro": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppgradera till Pro"
+          }
+        }
+      }
+    },
+    "Upper / Lower": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Över- / underkropp"
+          }
+        }
+      }
+    },
+    "Use a full https:// link.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd en fullständig https://-länk."
+          }
+        }
+      }
+    },
+    "VS RECENT AVERAGE": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOT SENASTE SNITT"
+          }
+        }
+      }
+    },
+    "Vial shelf at the top — glance at your protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flaskhylla högst upp – se ditt protokoll med en blick"
+          }
+        }
+      }
+    },
+    "Vibrate on taps and toggles": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrera vid tryck och reglage"
+          }
+        }
+      }
+    },
+    "Visual reconstitution helper": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visuell hjälp för rekonstitution"
+          }
+        }
+      }
+    },
+    "Voice-log doses and meals with Siri": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Röstlogga doser och måltider med Siri"
+          }
+        }
+      }
+    },
+    "W": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V"
+          }
+        }
+      }
+    },
+    "WHAT THIS TRACKS": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VAD DET HÄR FÖLJER"
+          }
+        }
+      }
+    },
+    "Waist circumference. Often more sensitive than weight for body-comp shifts on a recomp protocol.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midjemått. Ofta känsligare än vikten för förändringar i kroppssammansättningen under ett protokoll för omformning."
+          }
+        }
+      }
+    },
+    "Water quick-add chips on the nutrition card": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snabbknappar för vatten på kostkortet"
+          }
+        }
+      }
+    },
+    "We'll include:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi tar med:"
+          }
+        }
+      }
+    },
+    "We'll review and reply within 5 business days.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi granskar och svarar inom 5 arbetsdagar."
+          }
+        }
+      }
+    },
+    "We've shipped the most-requested premium features in one update. Here's a 30-second tour.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi har släppt de mest efterfrågade premiumfunktionerna i en uppdatering. Här är en rundtur på 30 sekunder."
+          }
+        }
+      }
+    },
+    "Weekly Doses": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doser per vecka"
+          }
+        }
+      }
+    },
+    "Weight + photos under one Body section": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vikt + bilder i en och samma Kropp-sektion"
+          }
+        }
+      }
+    },
+    "What gear do you have?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilken utrustning har du?"
+          }
+        }
+      }
+    },
+    "Where are you on a scale of 1 to 5?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var ligger du på en skala från 1 till 5?"
+          }
+        }
+      }
+    },
+    "Where did you hear about Atlas?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var hörde du talas om Atlas?"
+          }
+        }
+      }
+    },
+    "With Atlas": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Atlas"
+          }
+        }
+      }
+    },
+    "Without tracking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utan spårning"
+          }
+        }
+      }
+    },
+    "Worth Reviewing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Värt att granska"
+          }
+        }
+      }
+    },
+    "YOUR INVENTORY": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DITT LAGER"
+          }
+        }
+      }
+    },
+    "You're all set!": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt är klart!"
+          }
+        }
+      }
+    },
+    "Your Protocols": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina protokoll"
+          }
+        }
+      }
+    },
+    "Your biomarkers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina biomarkörer"
+          }
+        }
+      }
+    },
+    "Your protocol in one place": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt protokoll på ett ställe"
+          }
+        }
+      }
+    },
+    "all doses completed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alla doser tagna"
+          }
+        }
+      }
+    },
+    "cloud sync": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "molnsynk"
+          }
+        }
+      }
+    },
+    "completed today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "klar idag"
+          }
+        }
+      }
+    },
+    "day streak": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dagars svit"
+          }
+        }
+      }
+    },
+    "e.g., 1x daily (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "t.ex. 1× dagligen (valfritt)"
+          }
+        }
+      }
+    },
+    "no doses scheduled": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inga doser schemalagda"
+          }
+        }
+      }
+    },
+    "partially completed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delvis slutförd"
+          }
+        }
+      }
+    },
+    "personalized insights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "personliga insikter"
+          }
+        }
+      }
+    },
+    "private and encrypted": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "privat och krypterat"
+          }
+        }
+      }
+    },
+    "time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gång"
+          }
+        }
+      }
+    },
+    "today, in progress": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "idag, pågår"
+          }
+        }
+      }
+    },
+    "wearable metrics": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "data från bärbara enheter"
+          }
+        }
+      }
+    },
+    "Your data lives in your private iCloud.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina data finns i din privata iCloud."
+          }
+        }
+      }
+    },
+    "Diet coach": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostcoach"
+          }
+        }
+      }
+    },
+    "Next Cycle": {
+      "comment": "Protocol detail schedule row — date the next on-cycle starts.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa cykel"
+          }
+        }
+      }
+    },
+    "To Next Cycle": {
+      "comment": "Protocol detail stat label — days until the next on-cycle.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till nästa cykel"
+          }
+        }
+      }
+    },
+    "Meat & fish": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kött & fisk"
+          }
+        }
+      }
+    },
+    "Your planned day, bought for the days you pick.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din planerade dag, handlad för så många dagar du väljer."
+          }
+        }
+      }
+    },
+    "Clear checked": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rensa avbockade"
+          }
+        }
+      }
+    },
+    "Everything on the list is ticked off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt på listan är avbockat."
+          }
+        }
+      }
+    },
+    "Logged %lld of 7 days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggat %lld av 7 dagar"
+          }
+        }
+      }
+    },
+    "Time of day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tid på dagen"
+          }
+        }
+      }
+    },
+    "Healthy recipes picked for your day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hälsosamma recept utvalda för din dag"
+          }
+        }
+      }
+    },
+    "All bought": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt är handlat"
+          }
+        }
+      }
+    },
+    "I have this at home": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Har hemma"
+          }
+        }
+      }
+    },
+    "Hold an item to mark it as at home.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll inne på en vara för att markera att du har den hemma."
+          }
+        }
+      }
+    },
+    "To buy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Att handla"
+          }
+        }
+      }
+    },
+    "Dairy & chilled": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejeri & kyl"
+          }
+        }
+      }
+    },
+    "Plan ahead": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera framåt"
+          }
+        }
+      }
+    },
+    "Ask the diet coach": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga kostcoachen"
+          }
+        }
+      }
+    },
+    "Build program": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygg program"
+          }
+        }
+      }
+    },
+    "Build my program": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygg mitt program"
+          }
+        }
+      }
+    },
+    "Edit Today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera Idag"
+          }
+        }
+      }
+    },
+    "No exercises fit your equipment for this. Pick another muscle, or add equipment in Profile.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga övningar passar din utrustning för det här. Välj en annan muskel eller lägg till utrustning i Profil."
+          }
+        }
+      }
+    },
+    "Unlock Biological Age": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp biologisk ålder"
+          }
+        }
+      }
+    },
+    "Add your height, weight and age in Profile to get calorie and macro targets, or tap Edit targets to set them yourself.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till längd, vikt och ålder i Profil för att få kalori- och makromål, eller tryck på Redigera mål för att ställa in dem själv."
+          }
+        }
+      }
+    },
+    "Ticks it off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockar av den"
+          }
+        }
+      }
+    },
+    "No check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen incheckning"
+          }
+        }
+      }
+    },
+    "Post-Workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter träning"
+          }
+        }
+      }
+    },
+    "Pre-Workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före träning"
+          }
+        }
+      }
+    },
+    "Add height, weight, age, and gender on Profile to compute calorie and macro targets, or tap Edit targets to set them manually.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till längd, vikt, ålder och kön i Profil för att räkna ut kalori- och makromål, eller tryck på Redigera mål för att ställa in dem manuellt."
+          }
+        }
+      }
+    },
+    "Add to Another Protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till i ett annat protokoll"
+          }
+        }
+      }
+    },
+    "Customize Today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassa Idag"
+          }
+        }
+      }
+    },
+    "Double-tap to tick off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck två gånger för att bocka av"
+          }
+        }
+      }
+    },
+    "Goal & Atlas Score": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål och Atlas-poäng"
+          }
+        }
+      }
+    },
+    "Included with Atlas Pro": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingår i Atlas Pro"
+          }
+        }
+      }
+    },
+    "Rich in fibre": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiberrik"
+          }
+        }
+      }
+    },
+    "Scrolls to today's doses": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rullar till dagens doser"
+          }
+        }
+      }
+    },
+    "Scrolls to today's habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rullar till dagens vanor"
+          }
+        }
+      }
+    },
+    "Wellness check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välmåendeincheckning"
+          }
+        }
+      }
+    },
+    "You're offline. We'll use cached results when available.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du är offline. Vi använder sparade resultat när det finns."
+          }
+        }
+      }
+    },
+    "Stronger this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starkare den här veckan"
+          }
+        }
+      }
+    },
+    "Sets toward each muscle's weekly growth target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set mot varje muskels veckomål för tillväxt"
+          }
+        }
+      }
+    },
+    "Swap for": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byt till"
+          }
+        }
+      }
+    },
+    "You missed yesterday. Your one freeze a month covers it, and it's shared with your dose streak.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du missade igår. Månadens enda svitfrysning täcker det, och den delas med din dossvit."
+          }
+        }
+      }
+    },
+    "Days to Start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar till start"
+          }
+        }
+      }
+    },
+    "The countdown and its alert are cancelled and can't be resumed.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedräkningen och dess påminnelse avbryts och kan inte återupptas."
+          }
+        }
+      }
+    },
+    "I did it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag gjorde det"
+          }
+        }
+      }
+    },
+    "Not ticked yesterday. Did it anyway? Log it. If not, your monthly freeze keeps the streak alive.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte avbockad igår. Gjorde du den ändå? Logga den. Annars håller månadens frysning sviten vid liv."
+          }
+        }
+      }
+    },
+    "Use monthly freeze": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd månadens frysning"
+          }
+        }
+      }
+    },
+    "Only this day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara denna dag"
+          }
+        }
+      }
+    },
+    "About %lld g fibre a day in your log; 25–35 g is recommended. More vegetables and whole grains come first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirka %lld g fiber per dag i din logg, 25–35 g rekommenderas. Mer grönsaker och fullkorn kommer först."
+          }
+        }
+      }
+    },
+    "Haemochromatosis or iron overload": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hemokromatos eller järninlagring"
+          }
+        }
+      }
+    },
+    "Reminders come back %@ by themselves.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelserna kommer tillbaka av sig själva %@."
+          }
+        }
+      }
+    },
+    "Paused until %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausad till %@"
+          }
+        }
+      }
+    },
+    "Fridge dates and the weekly recap arrive silently. Medication always rings.": {
+      "comment": "Settings → Reminders: subtitle of the quiet notifications toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin ringer alltid."
+          }
+        }
+      }
+    },
+    "Short builds the same session in %lld minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort bygger samma pass på %lld minuter."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
