@@ -2345,20 +2345,30 @@ final class DataStore {
     }
 
     /// The days missed before today that the Now card offers to count as
-    /// paused (see `WelcomeBackEngine`).
+    /// paused (see `WelcomeBackEngine`). Runs on every Today refresh, so
+    /// each history is scanned lazily for its newest log in the lookback
+    /// window instead of being copied. A met minimum day (steps alone can
+    /// meet one) counts as covered, as backfilling never pauses it.
     func welcomeBackDays(now: Date = Date()) -> [Date] {
+        guard activePause == nil else { return [] }
         let calendar = Calendar.current
-        let since = calendar.date(byAdding: .day, value: -WelcomeBackEngine.lookbackDays, to: calendar.startOfDay(for: now)) ?? now
-        var logged: [Date] = profile.mealHistory.map(\.date)
-        logged += profile.habitEntries.map(\.date)
-        logged += profile.weightHistory.map(\.date)
-        logged += profile.outcomeHistory.map(\.date)
-        logged += entries.filter(\.completed).map { $0.actualTime ?? $0.date }
-        logged += finishedWorkoutHistory().map(\.dayAnchor)
+        let today = calendar.startOfDay(for: now)
+        let since = calendar.date(byAdding: .day, value: -WelcomeBackEngine.lookbackDays, to: today) ?? today
+        func newest<Dates: Sequence>(_ dates: Dates) -> Date? where Dates.Element == Date {
+            dates.lazy.filter { $0 >= since && $0 < today }.max()
+        }
+        let newestPerHistory = [
+            newest(profile.mealHistory.lazy.map(\.date)),
+            newest(profile.habitEntries.lazy.map(\.date)),
+            newest(profile.weightHistory.lazy.map(\.date)),
+            newest(profile.outcomeHistory.lazy.map(\.date)),
+            newest(entries.lazy.filter(\.completed).map { $0.actualTime ?? $0.date }),
+            newest(finishedWorkoutHistory().lazy.map(\.dayAnchor)),
+        ]
         return WelcomeBackEngine.missedDays(
-            activeDays: logged.filter { $0 >= since && $0 <= now },
-            pausedDayKeys: pausedDayKeys,
-            pauseRunning: activePause != nil,
+            activeDays: newestPerHistory.compactMap { $0 },
+            pausedDayKeys: pausedDayKeys.union(profile.minimumDay?.metDayKeys ?? []),
+            pauseRunning: false,
             now: now,
             calendar: calendar
         )

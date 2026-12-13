@@ -1338,7 +1338,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inte i dag"
+            "value": "Inte idag"
           }
         }
       }
@@ -1459,7 +1459,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vilodag i dag"
+            "value": "Vilodag idag"
           }
         }
       }
@@ -8836,7 +8836,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du dök i dag"
+            "value": "Du dök idag"
           }
         }
       }
@@ -8846,7 +8846,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du dök i dag. Tunga lyft får vänta till i morgon. Dyket räknas som dagens kondition."
+            "value": "Du dök idag. Tunga lyft får vänta till i morgon. Dyket räknas som dagens kondition."
           }
         }
       }

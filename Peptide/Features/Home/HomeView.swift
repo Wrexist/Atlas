@@ -76,9 +76,9 @@ struct HomeView: View {
     @State private var dayPlanBuildMinutes: Int?
     /// "Not today" toast, with Undo.
     @State private var showSkipToast = false
+    @State private var skipToastID = 0
     @AppStorage(WelcomeBackEngine.enabledKey) private var welcomeBackEnabled = true
     @AppStorage(WelcomeBackEngine.dismissedKey) private var welcomeBackDismissedAt: Double = 0
-    @State private var skipToastID = 0
     /// Bevel-style hero metric trio snapshot. Loaded async on first
     /// appear + on each .active scene transition so the rings reflect
     /// the freshest HealthKit reads without blocking the view body.
