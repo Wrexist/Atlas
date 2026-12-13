@@ -197,3 +197,63 @@ struct PauseStatusLine: View {
         .accessibilityIdentifier("pause-status-line")
     }
 }
+
+/// "Welcome back" on top of the Now card after two or more days with
+/// nothing logged: one tap counts them as paused, for the reason picked,
+/// so a streak or the minimum day doesn't open on a loss. "Not now" hides
+/// it for a day. Switched off in Settings → Reminders.
+struct WelcomeBackLine: View {
+    let days: Int
+    let onPause: (RoutinePause.Reason) -> Void
+    let onDismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text("Welcome back")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.textPrimary)
+            Text("Count the last \(days) days as paused? Your streaks stay safe.")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            // Stacked at accessibility sizes, so neither answer wraps
+            // inside half the row.
+            let answers = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                : AnyLayout(HStackLayout(spacing: Spacing.lg))
+            answers {
+                Menu {
+                    ForEach(RoutinePause.Reason.allCases, id: \.self) { reason in
+                        Button {
+                            Haptics.success()
+                            onPause(reason)
+                        } label: {
+                            Label(reason.title, systemImage: reason.systemImage)
+                        }
+                    }
+                } label: {
+                    Text("Count as paused")
+                        .font(AppFont.subheadline.weight(.semibold))
+                        .foregroundStyle(AppColor.accentPrimary)
+                        .frame(minWidth: Spacing.minimumHitTarget, minHeight: Spacing.minimumHitTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("welcome-back-pause")
+                Button(action: onDismiss) {
+                    Text("Not now")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(minWidth: Spacing.minimumHitTarget, minHeight: Spacing.minimumHitTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(ScalePressStyle(pressedScale: 0.98))
+                .accessibilityIdentifier("welcome-back-dismiss")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.top, Spacing.xs)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("welcome-back-line")
+    }
+}

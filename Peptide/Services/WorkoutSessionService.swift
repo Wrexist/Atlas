@@ -1114,13 +1114,14 @@ final class WorkoutSessionService {
         )
     }
 
-    /// The return ramp a workout at `now` falls in. `excluding` leaves out
-    /// the workout it is for, so its own sets never end the break.
+    /// The return ramp a workout at `now` falls in, after a break or a
+    /// sick pause. `excluding` leaves out the workout it is for, so its own
+    /// sets never end the break.
     private func dueReturnRamp(now: Date, excluding sessionID: UUID?) -> ReturnRampEngine.Ramp? {
         let days = SwiftDataRepository.shared.loadWorkoutSessions()
             .filter { $0.finishedAt != nil && $0.id != sessionID }
             .map(\.dayAnchor)
-        return ReturnRampEngine.ramp(workoutDays: days, now: now, calendar: .current)
+        return ReturnRampEngine.ramp(workoutDays: days, pause: DataStore.current?.profile.routinePause, now: now, calendar: .current)
     }
 
     /// The deload the next workout started would apply, after a decline.

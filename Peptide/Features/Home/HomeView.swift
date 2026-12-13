@@ -71,6 +71,14 @@ struct HomeView: View {
     /// The muscle the plan sheet's "Build the session" picked, opened in
     /// Train once the sheet is gone.
     @State private var dayPlanBuildFocus: SessionBuilderEngine.Target?
+    /// The short version's minutes, for the builder opened once the Why
+    /// sheet is gone.
+    @State private var dayPlanBuildMinutes: Int?
+    /// "Not today" toast, with Undo.
+    @State private var showSkipToast = false
+    @State private var skipToastID = 0
+    @AppStorage(WelcomeBackEngine.enabledKey) private var welcomeBackEnabled = true
+    @AppStorage(WelcomeBackEngine.dismissedKey) private var welcomeBackDismissedAt: Double = 0
     /// Bevel-style hero metric trio snapshot. Loaded async on first
     /// appear + on each .active scene transition so the rings reflect
     /// the freshest HealthKit reads without blocking the view body.
@@ -181,6 +189,8 @@ struct HomeView: View {
         var now: NowActionEngine.Input?
         /// Tomorrow's likely training, once nothing is left today.
         var tomorrow: TrainingWhyEngine.Tomorrow?
+        /// Days missed before today, for the welcome-back line.
+        var missedDays: [Date] = []
     }
 
     private struct HeroDetailItem: Identifiable {
@@ -293,7 +303,7 @@ struct HomeView: View {
             steps: steps(on: day),
             // Last night's "Rest day" or "Train" is today's plan, for the
             // checklist and Movement as for the Now card.
-            plannedRestDay: isViewingToday ? EveningClose.plan(for: reference)?.isRestDay : nil,
+            plannedRestDay: isViewingToday ? EveningClose.plannedRest(for: reference) : nil,
             now: reference
         )
         // Read as the lock-screen widget reads it, so both show the same
@@ -322,7 +332,8 @@ struct HomeView: View {
             checklist: checklist,
             supplements: SupplementEngine.rows(dataStore.profile.supplements, on: reference, calendar: .current),
             now: nowInput,
-            tomorrow: tomorrow
+            tomorrow: tomorrow,
+            missedDays: isViewingToday ? dataStore.welcomeBackDays(now: reference) : []
         )
         // Inside an animation so the cards' numericText digits roll.
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
@@ -559,6 +570,9 @@ struct HomeView: View {
                 onAction: handleNowAction,
                 pause: dataStore.activePause,
                 onEndPause: { dataStore.endPause() },
+                missedDays: shownMissedDays,
+                onCountAsPaused: { reason in dataStore.backfillPause(reason, days: derived.missedDays) },
+                onDismissWelcomeBack: { welcomeBackDismissedAt = Date().timeIntervalSince1970 },
                 onWhy: showWhy,
                 tomorrow: derived.tomorrow
             )
@@ -805,6 +819,13 @@ struct HomeView: View {
                         action: .init(label: "Undo", perform: undoPrepBox),
                         presentationID: prepBoxToastID
                     )
+                    SyncToast(
+                        isShowing: $showSkipToast,
+                        message: "Rest day today",
+                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                        action: .init(label: "Undo", perform: undoSkipTodaysTraining),
+                        presentationID: skipToastID
+                    )
                     FastMealOfferToast(tab: .today)
                 }
                 .padding(.top, Spacing.sm)
@@ -957,9 +978,14 @@ struct HomeView: View {
             // The builder opens once this sheet is gone: Train presenting
             // its sheet while this one still dismisses would be dropped.
             .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
-                DayPlanSheet(reason: item.reason, runs: item.runs, welcomeBackDays: item.welcomeBackDays) { target in
-                    dayPlanBuildFocus = target
-                }
+                DayPlanSheet(
+                    reason: item.reason,
+                    runs: item.runs,
+                    welcomeBack: item.welcomeBack,
+                    onNotToday: skipTodaysTraining,
+                    onShortVersion: { dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes },
+                    onBuild: { target in dayPlanBuildFocus = target }
+                )
             }
             .sheet(isPresented: $showWeightSheet) {
                 LogWeightSheet()
@@ -1707,7 +1733,7 @@ struct HomeView: View {
             dayPlanSheet = DayPlanItem(
                 reason: .plan(plan),
                 runs: RunPlanEngine.suggestion(from: dataStore.recentRunsAndRides ?? [], now: .now)?.recent ?? [],
-                welcomeBackDays: welcomeBackDays(for: .plan(plan))
+                welcomeBack: welcomeBack(for: .plan(plan))
             )
         case .workout(let shown, nil):
             // Starts exactly the routine the card named, looked up by id.
@@ -1764,13 +1790,14 @@ struct HomeView: View {
         Task { await dataStore.rescheduleHabitReminders() }
     }
 
-    /// The welcome line's days off while the return ramp eases the loads.
-    private func welcomeBackDays(for reason: TrainingWhyEngine.Reason) -> Int? {
+    /// The return ramp easing the loads, for the welcome line.
+    private func welcomeBack(for reason: TrainingWhyEngine.Reason) -> ReturnRampEngine.Ramp? {
         #if DEBUG
-        if let days = DayPlanFixture.welcomeBackDays { return days }
+        if let days = DayPlanFixture.welcomeBackDays { return ReturnRampEngine.Ramp(step: .firstWeek, daysOff: days) }
         #endif
-        return TrainingWhyEngine.welcomeBackDays(
+        return TrainingWhyEngine.welcomeBack(
             workoutDays: dataStore.finishedWorkoutHistory().map(\.dayAnchor),
+            pause: dataStore.profile.routinePause,
             autoProgression: dataStore.profile.trainingPreferences?.autoProgression ?? true,
             reason: reason,
             now: .now,
@@ -1781,7 +1808,7 @@ struct HomeView: View {
     /// A lighter-day or routine row's reason, read once at the tap.
     private func showWhy(_ kind: NowActionEngine.Kind) {
         guard let reason = NowInputReader.why(for: kind, dataStore: dataStore) else { return }
-        dayPlanSheet = DayPlanItem(reason: reason, runs: [], welcomeBackDays: welcomeBackDays(for: reason))
+        dayPlanSheet = DayPlanItem(reason: reason, runs: [], welcomeBack: welcomeBack(for: reason))
     }
 
     /// The row named a prep box, so the tap eats it, with Undo, instead
@@ -1990,18 +2017,45 @@ struct HomeView: View {
             nextDoseTimeDisplay: nextTimeDisplay,
             hourOfDay: Calendar.current.component(.hour, from: Date()),
             memberDays: memberDays,
-            // The same training day and lighter day the Now card plans from.
-            isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
+            // The same training day and lighter day the Now card plans
+            // from; a dive today makes it a rest day too.
+            isRestDay: (derived.checklist.map { !$0.isTrainingDay } ?? false) || derived.now?.dayPlan == .afterDive,
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
     }
 
+    /// The welcome-back line's days, unless it is switched off or "Not
+    /// now" hid it within the day.
+    private var shownMissedDays: [Date] {
+        let dismissedAt = welcomeBackDismissedAt > 0 ? Date(timeIntervalSince1970: welcomeBackDismissedAt) : nil
+        guard welcomeBackEnabled, !WelcomeBackEngine.isDismissed(at: Date(), dismissedAt: dismissedAt) else { return [] }
+        return derived.missedDays
+    }
+
     private func openPlannedBuilder() {
-        guard let focus = dayPlanBuildFocus else { return }
+        guard dayPlanBuildFocus != nil || dayPlanBuildMinutes != nil else { return }
+        appState.pendingSessionBuilderFocus = dayPlanBuildFocus
+        appState.pendingSessionBuilderMinutes = dayPlanBuildMinutes
         dayPlanBuildFocus = nil
-        appState.pendingSessionBuilderFocus = focus
+        dayPlanBuildMinutes = nil
         appState.pendingSessionBuilder = true
         appState.selectedTab = .train
+    }
+
+    /// "Not today": today turns into a rest day, the workout reminder goes
+    /// quiet and the card names tomorrow. A toast offers Undo.
+    private func skipTodaysTraining() {
+        SkippedTraining.skip(on: Date())
+        Haptics.selection()
+        skipToastID += 1
+        showSkipToast = true
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    private func undoSkipTodaysTraining() {
+        SkippedTraining.undo(on: Date())
+        Haptics.impact(.light)
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
     }
 
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
@@ -2446,5 +2500,5 @@ private struct DayPlanItem: Identifiable {
     /// The runs an easy run was sized from, newest first.
     let runs: [RunPlanEngine.Run]
     /// Read once at the tap, like the runs.
-    var welcomeBackDays: Int?
+    var welcomeBack: ReturnRampEngine.Ramp?
 }

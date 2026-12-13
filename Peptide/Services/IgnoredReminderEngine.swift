@@ -129,25 +129,33 @@ enum IgnoredReminderEngine {
 
     /// The first reminder, in `DailyReminderKind` order, worth asking
     /// about. `logs` holds when each kind's thing was logged.
+    /// `pausedDayKeys` (`DayKey.compact`) are days a pause covered, after
+    /// the fact too: a ring on one says nothing about its time.
     static func suggestion(
         settings: DailyReminderSettings,
         log: Log,
         logs: [DailyReminderKind: [Date]],
+        pausedDayKeys: Set<String> = [],
         now: Date,
         calendar: Calendar
     ) -> Suggestion? {
         DailyReminderKind.allCases.lazy.compactMap { kind in
-            Self.suggestion(for: kind, slot: settings.slot(kind), log: log, logs: logs[kind] ?? [], now: now, calendar: calendar)
+            Self.suggestion(
+                for: kind, slot: settings.slot(kind), log: log, logs: logs[kind] ?? [],
+                pausedDayKeys: pausedDayKeys, now: now, calendar: calendar
+            )
         }.first
     }
 
     /// `kind`'s suggestion when at least `ignoredNeeded` of its last
-    /// `recentRings` rings at the time now set went unanswered.
+    /// `recentRings` rings at the time now set went unanswered. Rings on
+    /// paused days are left out.
     static func suggestion(
         for kind: DailyReminderKind,
         slot: DailyReminderSettings.Slot,
         log: Log,
         logs: [Date],
+        pausedDayKeys: Set<String> = [],
         now: Date,
         calendar: Calendar
     ) -> Suggestion? {
@@ -157,6 +165,7 @@ enum IgnoredReminderEngine {
         else { return nil }
         let recent = log.rings
             .filter { $0.kind == kind && $0.planned == planned && $0.date >= since && $0.date <= now }
+            .filter { !pausedDayKeys.contains(DayKey.compact($0.date, calendar: calendar)) }
             .filter { !wasDoneBefore($0, logs: logs, calendar: calendar) }
             .sorted { $0.date > $1.date }
             .prefix(recentRings)

@@ -57,6 +57,33 @@ enum PauseEngine {
         )
     }
 
+    /// A pause after the fact over `days`, the whole days just missed,
+    /// at most the `maxDays` before today: "I was sick". It ended at the
+    /// midnight starting today, so nothing is held from now on. Days a
+    /// pause already covered stay covered, and a day in `met` (a minimum
+    /// day already counted) is never turned into a paused one.
+    static func backfill(
+        _ reason: RoutinePause.Reason,
+        days: [Date],
+        met: Set<String>,
+        now: Date,
+        previous: RoutinePause?,
+        calendar: Calendar
+    ) -> RoutinePause? {
+        let today = calendar.startOfDay(for: now)
+        let earliest = calendar.date(byAdding: .day, value: -maxDays, to: today) ?? today
+        let covered = Set(days.map { calendar.startOfDay(for: $0) }.filter { $0 >= earliest && $0 < today })
+        let keys = Set(covered.map { DayKey.compact($0, calendar: calendar) }).subtracting(met)
+        guard let first = covered.min(), !keys.isEmpty else { return nil }
+        return RoutinePause(
+            reason: reason,
+            start: first,
+            resumeAt: today,
+            dayKeys: (previous?.dayKeys ?? []).union(keys),
+            updatedAt: now
+        )
+    }
+
     /// Ends the pause now. Reminders come back from this moment; today
     /// stays a paused day, as it began as one, and later days are freed.
     static func end(_ pause: RoutinePause, now: Date, calendar: Calendar) -> RoutinePause {

@@ -24,6 +24,39 @@ final class PauseEngineTests: XCTestCase {
         PauseEngine.start(.sick, days: days, now: now ?? date(7, hour: 20), previous: nil, calendar: calendar)
     }
 
+    // MARK: - Counting missed days as paused
+
+    private func backfill(_ days: [Int], met: Set<String> = [], previous: RoutinePause? = nil) -> RoutinePause? {
+        PauseEngine.backfill(.sick, days: days.map { date($0, hour: 0) }, met: met, now: date(17, hour: 9), previous: previous, calendar: calendar)
+    }
+
+    func test_backfill_missedDays_becomePausedAndEndedToday() {
+        let filled = backfill([14, 15, 16])
+        XCTAssertEqual(filled?.dayKeys, [key(14), key(15), key(16)])
+        XCTAssertEqual(filled?.resumeAt, date(17, hour: 0))
+        XCTAssertEqual(filled?.start, date(14, hour: 0))
+        XCTAssertFalse(PauseEngine.isActive(filled, now: date(17, hour: 9)))
+    }
+
+    func test_backfill_neverPausesAMetDay() {
+        XCTAssertEqual(backfill([14, 15, 16], met: [key(15)])?.dayKeys, [key(14), key(16)])
+    }
+
+    func test_backfill_keepsEarlierPausedDays() {
+        let earlier = pause(days: 2, from: date(1, hour: 9))
+        XCTAssertEqual(backfill([15, 16], previous: earlier)?.dayKeys, [key(1), key(2), key(15), key(16)])
+    }
+
+    func test_backfill_reachesAtMostFourteenDaysBack() {
+        let filled = backfill(Array(1...16))
+        XCTAssertEqual(filled?.dayKeys.count, PauseEngine.maxDays)
+        XCTAssertFalse(filled?.dayKeys.contains(key(2)) ?? true)
+    }
+
+    func test_backfill_todayAndLater_areLeftOut() {
+        XCTAssertNil(backfill([17, 18]))
+    }
+
     // MARK: - Days covered and the end date
 
     func test_start_defaultLength_coversTodayAndNextTwoDays() {

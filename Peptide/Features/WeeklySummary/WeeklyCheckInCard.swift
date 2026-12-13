@@ -197,6 +197,13 @@ struct WeeklyCheckInCard: View {
                     progress: nutrition.proteinAdherence,
                     revealed: revealed
                 )
+                if nutrition.uncountedDays > 0 {
+                    Text("\(nutrition.uncountedDays) days not counted: paused or incomplete")
+                        .font(AppFont.scaled(AppFont.Scale.caption, relativeTo: .caption1))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("check-in-uncounted-days")
+                }
             }
             if let training = checkIn.training {
                 MetricRow(

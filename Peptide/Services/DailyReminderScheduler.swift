@@ -103,7 +103,7 @@ enum DailyReminderScheduler {
         ) { kind, day in
             isInsideFast(kind, at: day, fast: fast) || isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
-                plannedRest: EveningClose.plan(for: day, calendar: calendar)?.isRestDay,
+                plannedRest: EveningClose.plannedRest(for: day, calendar: calendar),
                 calendar: calendar
             )
         }
@@ -210,7 +210,7 @@ enum DailyReminderScheduler {
         let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
         return isAlreadyDone(
             reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek,
-            plannedRest: EveningClose.plan(for: day, calendar: calendar)?.isRestDay,
+            plannedRest: EveningClose.plannedRest(for: day, calendar: calendar),
             calendar: calendar
         )
     }
@@ -227,7 +227,7 @@ enum DailyReminderScheduler {
         thisWeek: (week: DateInterval, count: Int)?,
         calendar: Calendar
     ) -> Bool {
-        let picked = EveningClose.plan(for: day, calendar: calendar)?.isRestDay
+        let picked = EveningClose.plannedRest(for: day, calendar: calendar)
         let offWeekday = !trainingWeekdays.isEmpty && picked != false
             && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
         return offWeekday || TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) || isAlreadyDone(
@@ -260,7 +260,7 @@ enum DailyReminderScheduler {
     /// Today and tomorrow, where an evening close planned a workout.
     private static func pickedTrainingDays(from today: Date, calendar: Calendar) -> [Date] {
         [0, 1].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
-            .filter { EveningClose.plan(for: $0, calendar: calendar)?.isRestDay == false }
+            .filter { EveningClose.plannedRest(for: $0, calendar: calendar) == false }
     }
 
     /// Whether `kind` is already logged on the day containing `day`, so

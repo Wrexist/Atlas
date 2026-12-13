@@ -57,6 +57,8 @@ enum NowInputReader {
                 ? dayPlan(dataStore: dataStore, now: now)
                 : nil,
             cardioToday: cardioToday,
+            divedToday: (profile.trainingPreferences?.plansDay ?? true)
+                && NowInputEngine.divedToday(dataStore.recentDives, now: now, calendar: .current),
             todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
             commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
             boxPacked: PackedBox.isPacked(on: now),
@@ -83,6 +85,8 @@ enum NowInputReader {
         if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }
         if DayPlanFixture.isIllnessRequested { return DayPlanFixture.illnessDay }
         if DayPlanFixture.isIllnessRestRequested { return DayPlanFixture.illnessRestDay }
+        if DayPlanFixture.isDiveRequested { return DayPlanFixture.diveDay }
+        if DayPlanFixture.isCloseDayRequested { return DayPlanFixture.closeDay }
         if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
         #endif
         return result
@@ -468,7 +472,7 @@ enum NowInputReader {
             trainedToday: trained.trainedToday || dataStore.trainedInHealth(on: day, calendar: calendar),
             weekTrainedDays: trained.weekTrainedDays,
             // Last night's "Rest day" or "Train" is today's plan.
-            plannedRestDay: EveningClose.plan(for: now, calendar: calendar)?.isRestDay,
+            plannedRestDay: EveningClose.plannedRest(for: now, calendar: calendar),
             now: now,
             calendar: calendar
         )

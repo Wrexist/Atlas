@@ -103,6 +103,7 @@ enum WeeklySummaryEngine {
         let nutrition = computeNutrition(
             profile: profile,
             range: weekRange,
+            today: referenceDate,
             calendar: calendar
         )
 
@@ -220,6 +221,7 @@ enum WeeklySummaryEngine {
     private static func computeNutrition(
         profile: UserProfile,
         range: Range<Date>,
+        today: Date,
         calendar: Calendar
     ) -> WeeklyAggregate.Nutrition? {
         guard let targets = profile.nutritionTargets else { return nil }
@@ -231,8 +233,16 @@ enum WeeklySummaryEngine {
         var totalCal = 0
         var totalProt = 0
         var loggingDays = 0
+        var uncountedDays = 0
+        let uncounted = UncountedDaysEngine.intakeDayKeys(of: profile)
         var day = range.lowerBound
         while day < range.upperBound {
+            if UncountedDaysEngine.contains(uncounted, day, calendar: calendar) {
+                // A pause stores its coming days too; only days gone by count.
+                if day <= today { uncountedDays += 1 }
+                day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+                continue
+            }
             // dailyConsumption is keyed by ISO yyyy-MM-dd string
             // (matches LifestyleDataLogic.consumptionKey) so the
             // local-day boundaries line up with where the meal-
@@ -252,7 +262,8 @@ enum WeeklySummaryEngine {
             targetCalories: targets.calories,
             mealLoggingDays: loggingDays,
             proteinAvgG: totalProt / loggingDays,
-            proteinTargetG: targets.proteinG
+            proteinTargetG: targets.proteinG,
+            uncountedDays: uncountedDays > 0 ? uncountedDays : nil
         )
     }
 

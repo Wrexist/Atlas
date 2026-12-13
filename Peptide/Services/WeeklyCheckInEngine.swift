@@ -38,6 +38,8 @@ enum WeeklyCheckInEngine {
     }
 
     /// Nil when nothing was logged in the last four weeks.
+    /// `uncountedIntakeDays` and `uncountedWeighInDays` (`DayKey.compact`)
+    /// are left out of the numbers, as `UncountedDaysEngine` decides.
     static func build(
         weights: [WeightEntry],
         consumption: [DailyConsumption],
@@ -48,14 +50,19 @@ enum WeeklyCheckInEngine {
         workoutDates: [Date],
         plannedWorkoutsPerWeek: Int?,
         sleepHours: [(date: Date, value: Double)],
+        uncountedIntakeDays: Set<String> = [],
+        uncountedWeighInDays: Set<String> = [],
         now: Date,
         calendar: Calendar
     ) -> WeeklyCheckIn? {
         let weeks = (0..<4).compactMap { week($0, before: now, calendar: calendar) }
         guard weeks.count == 4 else { return nil }
 
+        let weights = weights.filter { !UncountedDaysEngine.contains(uncountedWeighInDays, $0.date, calendar: calendar) }
+        let counted = consumption.filter { !UncountedDaysEngine.contains(uncountedIntakeDays, $0.date, calendar: calendar) }
         let weight = weightSection(weights, weeks: weeks, calendar: calendar)
-        let nutrition = nutritionSection(consumption, targets: targets, weeks: weeks, now: now, calendar: calendar)
+        var nutrition = nutritionSection(counted, targets: targets, weeks: weeks, now: now, calendar: calendar)
+        nutrition?.uncountedDays = uncountedDays(uncountedIntakeDays, in: weeks[0], before: now, calendar: calendar)
         let training = trainingSection(workoutDates, planned: plannedWorkoutsPerWeek, weeks: weeks, calendar: calendar)
         let sleep = sleepSection(sleepHours, weeks: weeks)
         guard weight != nil || nutrition != nil || training != nil || sleep != nil else { return nil }
@@ -215,6 +222,14 @@ enum WeeklyCheckInEngine {
                 share(of: thisWeek) { Double($0.proteinG) >= Double(target) * proteinFloor }
             }
         )
+    }
+
+    /// Days of `week` before today that `keys` leave out.
+    static func uncountedDays(_ keys: Set<String>, in week: Range<Date>, before now: Date, calendar: Calendar) -> Int {
+        let today = calendar.startOfDay(for: now)
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: week.lowerBound) }
+            .filter { $0 < today && UncountedDaysEngine.contains(keys, $0, calendar: calendar) }
+            .count
     }
 
     // MARK: - Training
