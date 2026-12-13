@@ -315,6 +315,7 @@ struct ProtocolAdjustmentSheet: View {
                         Capsule()
                             .strokeBorder(AppColor.accentPrimary.opacity(0.5), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
                     }
+                    .minimumHitArea()
                 }
                 .buttonStyle(.plain)
                 .padding(.top, Spacing.xs)
@@ -431,7 +432,10 @@ struct ProtocolAdjustmentSheet: View {
                                 Capsule().strokeBorder(AppColor.accentPrimary.opacity(0.3), lineWidth: 0.5)
                             }
                     }
+                    .minimumHitArea()
                 }
+                .accessibilityLabel(Text("Where \(relocation.peptide.abbreviation) goes", comment: "VoiceOver label of the menu that picks where a removed peptide moves. The value is the peptide's short name."))
+                .accessibilityValue(current.label)
             }
             if let subtitle = current.subtitle {
                 Text(subtitle)

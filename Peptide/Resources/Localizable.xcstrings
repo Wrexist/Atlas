@@ -771,6 +771,17 @@
         }
       }
     },
+    "Where %@ goes": {
+      "comment": "VoiceOver label of the menu that picks where a removed peptide moves. The value is the peptide's short name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vart %@ flyttas"
+          }
+        }
+      }
+    },
     "breathing rate": {
       "localizations": {
         "sv": {
