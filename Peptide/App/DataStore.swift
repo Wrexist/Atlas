@@ -1236,7 +1236,8 @@ final class DataStore {
         if let cached = _currentStreak, cached.version == cacheVersion { return cached.value }
         let streak = StreakEngine.currentStreak(
             entriesByDay: activeEntriesByDay,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            isDoseDay: StreakEngine.doseDays(protocols: protocols)
         )
         _currentStreak = (cacheVersion, streak)
         return streak
@@ -1283,7 +1284,8 @@ final class DataStore {
         if let cached = _bestStreak, cached.version == cacheVersion { return cached.value }
         let best = StreakEngine.bestStreak(
             entriesByDay: activeEntriesByDay,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            isDoseDay: StreakEngine.doseDays(protocols: protocols)
         )
         _bestStreak = (cacheVersion, best)
         return best

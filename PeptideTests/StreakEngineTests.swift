@@ -249,4 +249,88 @@ final class StreakEngineTests: XCTestCase {
             "Insight copy should quote the engine's streak, got: \(insights.map(\.description))"
         )
     }
+
+    // MARK: - Schedule awareness
+
+    private var utc: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+
+    /// Monday 14 Dec 2026, 12:00 UTC.
+    private var monday: Date {
+        utc.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 12))!
+    }
+
+    private func scheduledStreak(
+        protocol proto: PeptideProtocol,
+        loggedDaysAgo: [Int]
+    ) -> Int {
+        let entries = loggedDaysAgo.map { daysAgo in
+            ProtocolEntry(
+                id: UUID(),
+                protocolId: proto.id,
+                peptide: MockPeptides.bpc157,
+                date: utc.date(byAdding: .day, value: -daysAgo, to: monday)!,
+                dose: "250mcg",
+                notes: "",
+                completed: true
+            )
+        }
+        return StreakEngine.currentStreak(
+            entriesByDay: StreakEngine.activeEntriesByDay(entries: entries, protocols: [proto], calendar: utc),
+            frozenDayKeys: [],
+            isDoseDay: StreakEngine.doseDays(protocols: [proto], calendar: utc),
+            today: monday,
+            calendar: utc
+        )
+    }
+
+    func test_currentStreak_weeklyProtocol_noMisses_keepsStreak() {
+        let weekly = PeptideProtocol(
+            id: protocolID,
+            name: "Weekly",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 12,
+            startDate: utc.date(byAdding: .day, value: -28, to: monday)!,
+            status: .active,
+            notes: ""
+        )
+
+        XCTAssertEqual(scheduledStreak(protocol: weekly, loggedDaysAgo: [0, 7, 14, 21, 28]), 5)
+    }
+
+    func test_currentStreak_weeklyProtocol_missedScheduledWeeks_endsTheStreak() {
+        let weekly = PeptideProtocol(
+            id: protocolID,
+            name: "Weekly",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1, 3, 5], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 12,
+            startDate: utc.date(byAdding: .day, value: -28, to: monday)!,
+            status: .active,
+            notes: ""
+        )
+
+        // Fri, Wed and Mon before today were due and never opened.
+        XCTAssertEqual(scheduledStreak(protocol: weekly, loggedDaysAgo: [0, 10]), 1)
+    }
+
+    func test_currentStreak_throughPlannedWashout_keepsStreak() {
+        let cycling = PeptideProtocol(
+            id: protocolID,
+            name: "Cycling",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1, 2, 3, 4, 5, 6, 7], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 1,
+            washoutWeeks: 1,
+            startDate: utc.date(byAdding: .day, value: -20, to: monday)!,
+            status: .active,
+            notes: ""
+        )
+
+        XCTAssertEqual(scheduledStreak(protocol: cycling, loggedDaysAgo: Array(0...6) + Array(14...20)), 14)
+    }
 }

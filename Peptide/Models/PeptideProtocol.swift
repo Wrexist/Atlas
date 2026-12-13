@@ -425,6 +425,14 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
         return (due, completed)
     }
 
+    /// Whether the schedule put any dose on `day`: on-cycle, not paused,
+    /// and on at least one peptide's dosing days.
+    func hasDoseDue(on day: Date, calendar: Calendar = .current) -> Bool {
+        !wasPaused(on: day, calendar: calendar)
+            && CyclePhaseEngine.isOnCycle(day, protocol: self, calendar: calendar)
+            && scheduledDoseCount(on: day, calendar: calendar) > 0
+    }
+
     /// Doses the schedule puts on `day`, one per preferred time per
     /// peptide — the same shape the app generates entries in.
     private func scheduledDoseCount(on day: Date, calendar: Calendar) -> Int {
