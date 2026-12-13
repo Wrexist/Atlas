@@ -73,17 +73,19 @@ final class DoseFollowUpEngineTests: XCTestCase {
 
     // MARK: - Dose slots
 
-    func test_doseSlots_dailyProtocol_coversTodayAndTomorrow() {
+    func test_doseSlots_dailyProtocol_coversTheComingWeek() {
         let proto = makeProtocol(days: [1, 2, 3, 4, 5, 6, 7], start: dec15(0, day: 1))
         let slots = NotificationService.doseSlots(for: proto, now: dec15(7), calendar: calendar)
-        XCTAssertEqual(Set(slots.keys), [dec15(8), dec15(8, day: 16)])
+        XCTAssertEqual(slots.count, 8)
+        XCTAssertEqual(slots.keys.min(), dec15(8))
+        XCTAssertEqual(slots.keys.max(), dec15(8, day: 22))
     }
 
-    func test_doseSlots_weekdayOff_hasNoSlotThatDay() {
-        // 15 Dec 2026 is a Tuesday (ISO 2); only Wednesdays dose.
+    func test_doseSlots_weeklyDoseSixDaysAway_isInView() {
+        // 17 Dec 2026 is a Thursday; only Wednesdays dose, next 23 Dec.
         let proto = makeProtocol(days: [3], start: dec15(0, day: 1))
-        let slots = NotificationService.doseSlots(for: proto, now: dec15(7), calendar: calendar)
-        XCTAssertEqual(Array(slots.keys), [dec15(8, day: 16)])
+        let slots = NotificationService.doseSlots(for: proto, now: dec15(7, day: 17), calendar: calendar)
+        XCTAssertEqual(Array(slots.keys), [dec15(8, day: 23)])
     }
 
     private func makeProtocol(days: [Int], start: Date) -> PeptideProtocol {

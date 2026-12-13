@@ -962,13 +962,14 @@ final class NotificationService {
         )
     }
 
-    /// Every dose time of `proto` today and tomorrow with the peptides due
+    /// Every dose time of `proto` in the coming week (today plus seven
+    /// days, so a weekly dose is always in view) with the peptides due
     /// then, as the reminders above plan them: weekly days and
     /// every-N-days dates, on-cycle days only.
     static func doseSlots(for proto: PeptideProtocol, now: Date, calendar: Calendar) -> [Date: [Peptide]] {
         let today = calendar.startOfDay(for: now)
         var slots: [Date: [Peptide]] = [:]
-        for offset in 0...1 {
+        for offset in 0...7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   CyclePhaseEngine.isOnCycle(day, protocol: proto, calendar: calendar) else { continue }
             for peptide in proto.peptides {

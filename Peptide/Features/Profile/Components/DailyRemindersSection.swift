@@ -158,11 +158,13 @@ struct DailyRemindersSection: View {
     }
 
     /// Re-plans the pending reminders that can wait, so the switch holds
-    /// for ones already scheduled. The pause notice is left alone: a
-    /// re-plan would also clear one already delivered.
+    /// for ones already scheduled, the fasting nudge included. The pause
+    /// notice is left alone: a re-plan would also clear one already
+    /// delivered.
     private func replanQuietReminders() async {
         await FridgeStore.shared.reconcileReminders()
         await WeeklySummaryNotificationScheduler.reconcile(dataStore: dataStore, isPro: StoreService.shared.isProUser)
+        FastingStore.shared.syncReminder()
     }
 
     /// Re-plans supplements and habits, the reminders the cap moves.

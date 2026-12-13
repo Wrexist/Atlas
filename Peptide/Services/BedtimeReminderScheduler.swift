@@ -64,10 +64,13 @@ enum BedtimeReminderScheduler {
         guard let plan = BedtimeReminderEngine.plan(
             now: now, work: dataStore.profile.workSchedule, calendar: calendar,
             close: { EveningClose.closed(on: $0, calendar: calendar) }
-        ),
-              !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: dataStore.profile.routinePause, now: now)),
-              await isAuthorised
-        else { return }
+        ) else { return }
+        // Paused, a put-off ring goes too.
+        guard !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: dataStore.profile.routinePause, now: now)) else {
+            cancel()
+            return
+        }
+        guard await isAuthorised else { return }
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Bedtime in 30 min", comment: "Notification title half an hour before the bedtime picked when closing the day")
