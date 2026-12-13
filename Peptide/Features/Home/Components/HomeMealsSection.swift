@@ -180,8 +180,8 @@ struct HomeMealsSection: View {
             .scrollReveal()
 
             // A zero fiber target turns the weekly line off.
-            if dayOffset == 0, !dayEntries.isEmpty, (dataStore.profile.nutritionTargets?.fiberG ?? 0) > 0 {
-                WeeklyFiberLine()
+            if dayOffset == 0, !dayEntries.isEmpty, let fiberTarget = dataStore.profile.nutritionTargets?.fiberG, fiberTarget > 0 {
+                WeeklyFiberLine(targetG: fiberTarget)
             }
 
             MealStreakBadge(

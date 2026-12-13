@@ -793,12 +793,12 @@
         }
       }
     },
-    "Fiber has averaged %lld g a day this week. Vegetables, berries or whole-grain rice move you toward 25–30 g.": {
+    "Fiber has averaged %lld g a day this week. Vegetables, berries or whole-grain rice move you toward your %lld g.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fiber i snitt %lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot 25–30 g."
+            "value": "Fiber i snitt %1$lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot dina %2$lld g."
           }
         }
       }
