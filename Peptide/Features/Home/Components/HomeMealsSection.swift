@@ -13,6 +13,8 @@ struct HomeMealsSection: View {
     @Environment(\.locale) private var locale
 
     @State private var showMealScan = false
+    /// The scan sheet opens on the words sheet: "Type or dictate".
+    @State private var mealScanStartsWithWords = false
     @State private var showBarcodeScan = false
     @State private var showTableScan = false
     @State private var openTable: TableRoute?
@@ -170,7 +172,11 @@ struct HomeMealsSection: View {
         }
         .onAppear { dataStore.refreshAdaptiveTargets() }
         .sheet(isPresented: $showMealScan) {
-            MealScanFlow(onClose: { showMealScan = false }, logDay: selectedDay)
+            MealScanFlow(
+                startsWithWords: mealScanStartsWithWords,
+                onClose: { showMealScan = false },
+                logDay: selectedDay
+            )
                 .environment(dataStore)
         }
         #if DEBUG
@@ -287,7 +293,7 @@ struct HomeMealsSection: View {
                 try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
                 switch handoff {
                 case .barcode: showBarcodeScan = true
-                case .photo:   showMealScan = true
+                case .photo:   openMealScan(words: false)
                 }
             }
         }
@@ -299,7 +305,7 @@ struct HomeMealsSection: View {
             pendingPhotoFallback = false
             Task { @MainActor in
                 try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
-                showMealScan = true
+                openMealScan(words: false)
             }
         }
     }
@@ -448,7 +454,8 @@ struct HomeMealsSection: View {
     /// equal tiles competing above the diary.
     private var logFoodMenu: some View {
         Menu {
-            Button("Scan meal photo", systemImage: "camera.fill") { showMealScan = true }
+            Button("Scan meal photo", systemImage: "camera.fill") { openMealScan(words: false) }
+            Button("Type or dictate", systemImage: "mic.fill") { openMealScan(words: true) }
             Button("Search foods", systemImage: "magnifyingglass") { showFoodLibrary = true }
             Button("Scan barcode", systemImage: "barcode.viewfinder") { showBarcodeScan = true }
             Button("Scan the whole table", systemImage: "square.grid.2x2") { showTableScan = true }
@@ -462,7 +469,12 @@ struct HomeMealsSection: View {
             }
             .primaryCTAChrome(shape: .rounded)
         }
-        .accessibilityHint(Text("Choose a photo, a search, a barcode or the whole table."))
+        .accessibilityHint(Text("Choose a photo, your own words, a search, a barcode or the whole table."))
+    }
+
+    private func openMealScan(words: Bool) {
+        mealScanStartsWithWords = words
+        showMealScan = true
     }
 
     /// Targets are edited from here only; the empty-targets prompt
