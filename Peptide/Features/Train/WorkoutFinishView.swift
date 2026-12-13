@@ -23,7 +23,7 @@ struct WorkoutFinishView: View {
         self.onClose = onClose
         self.celebratesSave = celebratesSave
         self.savedPRs = detectedPRs
-        _store = State(initialValue: WorkoutRecapStore(session: session, anchorsWeekOnSession: !celebratesSave))
+        _store = State(initialValue: WorkoutRecapStore(session: session, isReopened: !celebratesSave))
     }
 
     var body: some View {

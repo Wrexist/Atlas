@@ -16,12 +16,12 @@ final class WorkoutRecapStore {
     /// Set once the user saves an edit, so the summary stops celebrating
     /// records the edit may have removed.
     private(set) var wasEdited = false
-    /// A recap reopened from history charts the workout's own week, not today's.
-    private let anchorsWeekOnSession: Bool
+    /// A recap reopened from history doesn't replay the level gain.
+    private let isReopened: Bool
 
-    init(session: WorkoutSession, anchorsWeekOnSession: Bool = false) {
+    init(session: WorkoutSession, isReopened: Bool = false) {
         self.session = session
-        self.anchorsWeekOnSession = anchorsWeekOnSession
+        self.isReopened = isReopened
     }
 
     func load(now: Date = Date(), calendar: Calendar = .current) async {
@@ -37,7 +37,9 @@ final class WorkoutRecapStore {
         if let saved = repo.loadWorkoutSession(id: session.id) { session = saved }
         var history: [WorkoutSession] = []
         historyUnavailable = false
-        let anchor = anchorsWeekOnSession ? session.startedAt : now
+        // The workout's own week, as History files it: a session that ran
+        // past midnight into a new week still counts in the week it began.
+        let anchor = session.dayAnchor
         if let interval = calendar.dateInterval(of: .weekOfYear, for: anchor) {
             do { history = try repo.loadWorkoutRecapWeek(in: interval.start..<interval.end) }
             catch { historyUnavailable = true }
@@ -50,7 +52,7 @@ final class WorkoutRecapStore {
         summary = WorkoutRecapEngine.derive(session, catalog: catalog)
         week = historyUnavailable ? nil : WorkoutRecapEngine.week(
             sessions: history, catalog: catalog, anchor: anchor, now: now, calendar: calendar)
-        if !anchorsWeekOnSession, levelGainSession != session {
+        if !isReopened, levelGainSession != session {
             // The revision-cached history, not a fresh full decode on the
             // main actor while the ring animates. A cache from before this
             // save still works: `gain` counts only earlier sessions.
