@@ -89,11 +89,15 @@ final class RoutineStore {
     }
 
     /// Appends already-built routines — a generated program's days — below
-    /// the existing library, in the order given.
+    /// the existing library, in the order given, each under a name no
+    /// other routine has.
     func add(_ newRoutines: [Routine]) {
         var sortIndex = nextSortIndex
+        var taken = Set(routines.map(\.name))
         for routine in newRoutines {
             var stored = RoutineEditEngine.normalized(routine)
+            stored.name = RoutineEditEngine.uniqueName(stored.name, avoiding: taken)
+            taken.insert(stored.name)
             stored.sortIndex = sortIndex
             stored.updatedAt = Date()
             repository.upsertRoutine(stored)
