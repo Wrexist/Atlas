@@ -449,4 +449,23 @@ final class FridgeStoreTests: XCTestCase {
         store.add(FridgeProduct(name: "Mjölk"), now: date(), calendar: calendar)
         XCTAssertEqual(FridgeStore(directory: directory).items.count, 1)
     }
+
+    func test_fileWithOneDamagedItem_keepsTheRestAndSetsTheFileAside() throws {
+        let store = FridgeStore(directory: directory)
+        store.add(FridgeProduct(name: "Mjölk"), now: date(), calendar: calendar)
+        store.add(FridgeProduct(name: "Ägg"), now: date(), calendar: calendar)
+        let saved = try Data(contentsOf: contentsURL)
+        var contents = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        var items = try XCTUnwrap(contents["items"] as? [[String: Any]])
+        items[0]["id"] = "not-a-uuid"
+        contents["items"] = items
+        let damaged = try JSONSerialization.data(withJSONObject: contents)
+        try damaged.write(to: contentsURL)
+
+        let reopened = FridgeStore(directory: directory)
+
+        XCTAssertEqual(reopened.products.count, 2)
+        XCTAssertEqual(reopened.items.map(\.id), [store.items[1].id])
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("fridge.corrupt.json")), damaged)
+    }
 }

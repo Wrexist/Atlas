@@ -19,6 +19,20 @@ final class FridgeStore {
         var daysAtNoon: Bool?
     }
 
+    /// What still decodes of a fridge.json that doesn't, item by item.
+    private struct SalvagedContents: Decodable {
+        var contents = Contents()
+
+        private enum CodingKeys: String, CodingKey { case products, items, daysAtNoon }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            contents.products = (try? container.decode(LossyArray<FridgeProduct>.self, forKey: .products))?.elements ?? []
+            contents.items = (try? container.decode(LossyArray<FridgeItem>.self, forKey: .items))?.elements ?? []
+            contents.daysAtNoon = try? container.decode(Bool.self, forKey: .daysAtNoon)
+        }
+    }
+
     private(set) var products: [FridgeProduct] = []
     private(set) var items: [FridgeItem] = []
 
@@ -499,8 +513,17 @@ final class FridgeStore {
             return try JSONDecoder().decode(Contents.self, from: data)
         } catch {
             AppLog.persistence.error("Fridge unreadable: \(error.localizedDescription, privacy: .public)")
-            return Contents()
+            return salvage(data)
         }
+    }
+
+    /// Keeps the file that wouldn't decode beside it, since the next save
+    /// replaces it, and goes on with every product and item that still do.
+    private func salvage(_ data: Data) -> Contents {
+        if let url = directory?.appendingPathComponent("fridge.corrupt.json") {
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+        return (try? JSONDecoder().decode(SalvagedContents.self, from: data))?.contents ?? Contents()
     }
 
     /// Readable after the first unlock, so the widget refresh and day

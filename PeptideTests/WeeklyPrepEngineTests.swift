@@ -589,6 +589,26 @@ final class WeeklyPrepStoreTests: XCTestCase {
         return (UserDefaults(suiteName: suite)!, suite)
     }
 
+    func test_stateWithOneDamagedBox_keepsThePlanAndSetsTheBlobAside() throws {
+        let (defaults, suite) = scratchDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = preppedStore(defaults: defaults, cookedAt: date(day: 26))
+        let plans = store.plans
+        let saved = try XCTUnwrap(defaults.data(forKey: "weeklyPrep.state"))
+        var state = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        var boxes = try XCTUnwrap(state["boxes"] as? [[String: Any]])
+        boxes[0]["id"] = "not-a-uuid"
+        state["boxes"] = boxes
+        let damaged = try JSONSerialization.data(withJSONObject: state)
+        defaults.set(damaged, forKey: "weeklyPrep.state")
+
+        let relaunched = WeeklyPrepStore(defaults: defaults, library: [recipe()])
+
+        XCTAssertEqual(relaunched.plans, plans)
+        XCTAssertTrue(relaunched.boxes.isEmpty)
+        XCTAssertEqual(defaults.data(forKey: WeeklyPrepStore.corruptKey), damaged)
+    }
+
     func test_deletingMealEatenFromBox_givesTheBoxBack() throws {
         let (defaults, suite) = scratchDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

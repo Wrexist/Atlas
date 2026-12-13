@@ -10,6 +10,8 @@ final class ShoppingListStore {
     static let shared = ShoppingListStore()
 
     private static let storageKey = "shoppingList.entries.v1"
+    /// The last list that wouldn't decode, kept since the next save replaces it.
+    static let corruptKey = "shoppingList.entries.v1.corrupt"
     /// Ticks the old grocery checklist kept before this list replaced it.
     private static let legacyKeys = [
         "com.peptidesai.app.grocery-list.checked.v1",
@@ -21,8 +23,20 @@ final class ShoppingListStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        entries = defaults.data(forKey: Self.storageKey)
-            .flatMap { try? JSONDecoder().decode([ShoppingEntry].self, from: $0) } ?? []
+        entries = Self.load(from: defaults)
+    }
+
+    /// A list that doesn't decode is kept aside, and every entry that still
+    /// does carries on.
+    private static func load(from defaults: UserDefaults) -> [ShoppingEntry] {
+        guard let data = defaults.data(forKey: storageKey) else { return [] }
+        do {
+            return try JSONDecoder().decode([ShoppingEntry].self, from: data)
+        } catch {
+            AppLog.persistence.error("Shopping list unreadable: \(error.localizedDescription, privacy: .public)")
+            defaults.set(data, forKey: corruptKey)
+            return (try? JSONDecoder().decode(LossyArray<ShoppingEntry>.self, from: data))?.elements ?? []
+        }
     }
 
     /// The list as the store is walked, with the pantry's "at home" keys.
@@ -157,6 +171,7 @@ final class ShoppingListStore {
     func deleteAll() {
         entries = []
         defaults.removeObject(forKey: Self.storageKey)
+        defaults.removeObject(forKey: Self.corruptKey)
         Self.legacyKeys.forEach(defaults.removeObject(forKey:))
     }
 

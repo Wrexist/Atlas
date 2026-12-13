@@ -10,6 +10,8 @@ final class WeeklyPrepStore {
     static let shared = WeeklyPrepStore()
 
     private static let storageKey = "weeklyPrep.state"
+    /// The last state that wouldn't decode, kept since the next save replaces it.
+    static let corruptKey = "weeklyPrep.state.corrupt"
     @ObservationIgnored private let defaults: UserDefaults
 
     private(set) var plans: [PrepWeek]
@@ -29,15 +31,41 @@ final class WeeklyPrepStore {
         var eatenBoxes: [UUID: PrepBoxBatch]?
     }
 
+    /// What still decodes of a state that doesn't, plan by plan and box by box.
+    private struct SalvagedState: Decodable {
+        var state = State(plans: [], boxes: [], eatenBoxes: nil)
+
+        private enum CodingKeys: String, CodingKey { case plans, boxes, eatenBoxes }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            state.plans = (try? container.decode(LossyArray<PrepWeek>.self, forKey: .plans))?.elements ?? []
+            state.boxes = (try? container.decode(LossyArray<PrepBoxBatch>.self, forKey: .boxes))?.elements ?? []
+            state.eatenBoxes = try? container.decode([UUID: PrepBoxBatch].self, forKey: .eatenBoxes)
+        }
+    }
+
     init(defaults: UserDefaults = .standard, library: [LibraryRecipe] = RecipeLibraryEngine.bundled) {
         self.defaults = defaults
         self.library = library
         recipes = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let state = defaults.data(forKey: Self.storageKey)
-            .flatMap { try? JSONDecoder().decode(State.self, from: $0) }
+        let state = Self.load(from: defaults)
         plans = state?.plans ?? []
         boxes = state?.boxes ?? []
         eatenBoxes = state?.eatenBoxes ?? [:]
+    }
+
+    /// A state that doesn't decode is kept aside, and every plan and box
+    /// that still does carries on.
+    private static func load(from defaults: UserDefaults) -> State? {
+        guard let data = defaults.data(forKey: storageKey) else { return nil }
+        do {
+            return try JSONDecoder().decode(State.self, from: data)
+        } catch {
+            AppLog.persistence.error("Weekly prep unreadable: \(error.localizedDescription, privacy: .public)")
+            defaults.set(data, forKey: corruptKey)
+            return (try? JSONDecoder().decode(SalvagedState.self, from: data))?.state
+        }
     }
 
     // MARK: - Plan
@@ -276,6 +304,7 @@ final class WeeklyPrepStore {
         boxes = []
         eatenBoxes = [:]
         defaults.removeObject(forKey: Self.storageKey)
+        defaults.removeObject(forKey: Self.corruptKey)
         PrepBoxReminderScheduler.cancel()
     }
 

@@ -326,6 +326,22 @@ final class ShoppingListStoreTests: XCTestCase {
         XCTAssertEqual(relaunched.entries, store.entries)
     }
 
+    func test_listWithOneDamagedEntry_keepsTheRestAndSetsTheBlobAside() throws {
+        let (store, defaults) = makeStore()
+        store.addTyped("mjölk")
+        store.addTyped("ägg")
+        let saved = try XCTUnwrap(defaults.data(forKey: "shoppingList.entries.v1"))
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [[String: Any]])
+        entries[0]["id"] = "not-a-uuid"
+        let damaged = try JSONSerialization.data(withJSONObject: entries)
+        defaults.set(damaged, forKey: "shoppingList.entries.v1")
+
+        let relaunched = ShoppingListStore(defaults: defaults)
+
+        XCTAssertEqual(relaunched.entries, [store.entries[1]])
+        XCTAssertEqual(defaults.data(forKey: ShoppingListStore.corruptKey), damaged)
+    }
+
     func test_deleteAll_leavesNothingForTheNextLaunch() {
         let (store, defaults) = makeStore()
         store.addTyped("mjölk")
