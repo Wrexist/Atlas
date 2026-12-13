@@ -284,7 +284,7 @@ struct ProtocolAdjustmentSheet: View {
     private var editorCard: some View {
         sectionCard(icon: "pills.fill", title: String(localized: "Edit peptides"), tint: AppColor.accentPrimary) {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text("Tap to remove. Use \"Add peptide\" to swap one in.")
+                Text("Tap to remove. Use “Add peptide” to swap one in.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
 

@@ -307,7 +307,7 @@ struct ProtocolDetailView: View {
                 Haptics.success()
             }
         } message: {
-            Text("This will permanently delete \"\(liveProtocol.name)\" and all its logged entries.")
+            Text("This will permanently delete “\(liveProtocol.name)” and all its logged entries.")
         }
         .confirmationDialog(
             "Complete \(liveProtocol.name)?",

@@ -31,7 +31,7 @@
         }
       }
     },
-    "\"%@\" will be removed. Workouts you already logged from it are kept.": {
+    "“%@” will be removed. Workouts you already logged from it are kept.": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -14119,7 +14119,7 @@
         }
       }
     },
-    "Add a %@ peptide for your \"%@\" goal": {
+    "Add a %@ peptide for your “%@” goal": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -14529,7 +14529,7 @@
         }
       }
     },
-    "Adding to \"%@\". The peptides you pick below will inherit %@.": {
+    "Adding to “%@”. The peptides you pick below will inherit %@.": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -14569,7 +14569,7 @@
         }
       }
     },
-    "Adds a one-tap \"1 serving\" portion to the review sheet — handy if this food has a natural serving size.": {
+    "Adds a one-tap “1 serving” portion to the review sheet — handy if this food has a natural serving size.": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -16823,7 +16823,7 @@
         }
       }
     },
-    "Brand name + product works best (\"Fage 0%\", \"Chipotle bowl\"). Save your go-tos as favorites for one-tap re-logs.": {
+    "Brand name + product works best (“Fage 0%”, “Chipotle bowl”). Save your go-tos as favorites for one-tap re-logs.": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -26893,7 +26893,7 @@
         }
       }
     },
-    "Label (e.g. \"1 cup\", \"1 slice\")": {
+    "Label (e.g. “1 cup”, “1 slice”)": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -28733,7 +28733,7 @@
         }
       }
     },
-    "Matches your \"%@\" goal": {
+    "Matches your “%@” goal": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -39069,7 +39069,7 @@
         }
       }
     },
-    "Starting \"%@\" discards the current workout and everything logged in it.": {
+    "Starting “%@” discards the current workout and everything logged in it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -40423,7 +40423,7 @@
         }
       }
     },
-    "Tap to remove. Use \"Add peptide\" to swap one in.": {
+    "Tap to remove. Use “Add peptide” to swap one in.": {
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -41193,7 +41193,7 @@
         }
       }
     },
-    "This will permanently delete \"%@\" and all its logged entries.": {
+    "This will permanently delete “%@” and all its logged entries.": {
       "localizations": {
         "sv": {
           "stringUnit": {

@@ -758,7 +758,7 @@ struct FoodLibraryFlow: View {
                 Text("Search tips")
                     .font(AppFont.scaled(13, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Brand name + product works best (\"Fage 0%\", \"Chipotle bowl\"). Save your go-tos as favorites for one-tap re-logs.")
+                Text("Brand name + product works best (“Fage 0%”, “Chipotle bowl”). Save your go-tos as favorites for one-tap re-logs.")
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

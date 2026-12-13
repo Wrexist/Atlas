@@ -40,7 +40,7 @@ extension ProtocolRecommendationEngine {
                     : names.prefix(2).joined(separator: ", ") + String(localized: " +\(names.count - 2) more")
                 return String(localized: "Pairs well with \(display)")
             case .goalMatch(let goal):
-                return String(localized: "Matches your \"\(goal)\" goal")
+                return String(localized: "Matches your “\(goal)” goal")
             case .categorySynergy(let desc):
                 return desc
             case .sharedBenefits(let count):

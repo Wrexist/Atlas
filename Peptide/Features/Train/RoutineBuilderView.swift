@@ -151,7 +151,7 @@ struct RoutineBuilderView: View {
                 dismiss()
             }
         } message: {
-            Text("\"\(routine?.name ?? "")\" will be removed. Workouts you already logged from it are kept.")
+            Text("“\(routine?.name ?? "")” will be removed. Workouts you already logged from it are kept.")
         }
     }
 
