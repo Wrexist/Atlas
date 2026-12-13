@@ -11175,16 +11175,6 @@
         }
       }
     },
-    "Peptide/Resources/Localizable.xcstrings": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "/tmp/claude-0/-home-user/59b0e212-8538-5352-98f2-d9aa54aefda2/scratchpad/pairs.json"
-          }
-        }
-      }
-    },
     "Per %@": {
       "localizations": {
         "sv": {
