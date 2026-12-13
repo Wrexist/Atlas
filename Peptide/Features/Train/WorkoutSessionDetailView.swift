@@ -335,7 +335,7 @@ struct WorkoutSessionDetailView: View {
                     }
                     Spacer()
                     if set.isWarmup {
-                        Text("W")
+                        Text(String(localized: "set.warmupBadge", defaultValue: "W", comment: "Badge on a warm-up set row"))
                             .font(AppFont.scaled(11, weight: .bold))
                             .foregroundStyle(AppColor.textTertiary)
                             .padding(.horizontal, Spacing.xs)
