@@ -4078,9 +4078,11 @@ final class DataStore {
         // Off-days (weekly schedules, every-N-days, washout) generate nothing.
         // Appending an empty list still fires `entries`' didSet, which would
         // mark the history dirty and run a full save on every activation.
-        let generated = activeProtocols
-            .filter { !existingProtocolIds.contains($0.id) }
-            .flatMap { Self.generateTodayEntries(for: $0) }
+        let generated = droppingSlotsLoggedElsewhere(
+            activeProtocols
+                .filter { !existingProtocolIds.contains($0.id) }
+                .flatMap { Self.generateTodayEntries(for: $0) }
+        )
         guard !generated.isEmpty else { return }
         entries.append(contentsOf: generated)
         save()
