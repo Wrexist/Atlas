@@ -58,7 +58,11 @@ struct MealDescriptionSheet: View {
                     .accessibilityIdentifier("meal-description-analyze")
                 }
             }
-            .onAppear { focused = true }
+            .task {
+                // A focus set on appear is dropped while the sheet still animates in.
+                try? await Task.sleep(for: AppAnimation.sheetDismissDelay)
+                focused = true
+            }
             .onDisappear { dictation.stop() }
         }
     }
