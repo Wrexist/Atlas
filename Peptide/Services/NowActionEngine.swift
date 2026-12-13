@@ -257,10 +257,17 @@ enum NowActionEngine {
             input.mealMinutes[.breakfast] ?? 8 * 60 + 30,
             morningDose ?? .max
         )
+        // A fast the user is running isn't broken by a nudge to eat: a
+        // meal planned inside it waits until it reaches its target, and
+        // one already past its time waits while the fast runs.
+        func fastHolds(_ minute: Int) -> Bool {
+            guard let fast = input.fastWindow, now < fast.upperBound else { return false }
+            return fast.contains(minute) || (fast.contains(now) && minute <= now)
+        }
         let breakfastOpen = input.countedMeals.contains(.breakfast)
             && !input.loggedMeals.contains(.breakfast)
             && now < windowEnd(.breakfast, planned: breakfastMinute)
-            && input.fastWindow?.contains(breakfastMinute) != true
+            && !fastHolds(breakfastMinute)
 
         if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
             let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
@@ -284,8 +291,7 @@ enum NowActionEngine {
                 ? breakfastMinute
                 : input.mealMinutes[meal] ?? defaultMealMinute(meal)
             guard now < windowEnd(meal, planned: planned) else { continue }
-            // A fast the user is running isn't broken by a nudge to eat.
-            if input.fastWindow?.contains(planned) == true { continue }
+            if fastHolds(planned) { continue }
             mealsLeft += 1
             if meal == .lunch, now >= max(eatNowMinute, planned + windowGraceMinutes) {
                 add(.eatNow(box: input.box), planned: nil, dueFrom: 0, sortMinute: -1)
@@ -306,7 +312,7 @@ enum NowActionEngine {
         if let leave = input.longShiftLeaveMinute, now < leave {
             let meal = mealAt(leave)
             let open = input.countedMeals.contains(meal) && !input.loggedMeals.contains(meal)
-            if input.box != nil ? !input.boxPacked : open {
+            if input.box != nil ? !input.boxPacked : open && !fastHolds(leave) {
                 let planned = leave - leadMinutes
                 add(.beforeLeaving(box: input.box, leaveMinute: leave), planned: planned, dueFrom: planned)
             }
