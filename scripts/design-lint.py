@@ -271,19 +271,21 @@ def rule_bare_text_style_font(path, source, code) -> list[Finding]:
 
 
 def rule_accent_ink_on_wash(path, source, code) -> list[Finding]:
-    """`accentLight` text on the accent's own wash falls under 4.5:1.
+    """`accentLight` or `accentPrimary` text on the accent's own wash falls
+    under 4.5:1.
 
     Light mode's wash darkens the backdrop until `accentLight` drops to
-    about 3.5:1 in every theme; `AppColor.accentInkOnWash` exists for this
-    exact case. Fires when text (`Text(` or `Label(` just above) is inked
-    `accentLight` and an `accentPrimary.opacity(...)` fill or tint follows
+    about 3.5:1 in every theme, and `accentPrimary` to 3.9–4.4:1 in several;
+    `AppColor.accentInkOnWash` exists for this exact case. Fires when text
+    (`Text(` or `Label(` just above) is inked `accentLight` or
+    `accentPrimary` and an `accentPrimary.opacity(...)` fill or tint follows
     within a few lines. A glyph alone only needs 3:1, which it clears;
     an HStack of glyph and text is judged by its nearest constructor, so a
     trailing `Text(` makes it text.
     """
     out = []
     lines = code.split("\n")
-    for m in re.finditer(r"\.foregroundStyle\([^)\n]*AppColor\.accentLight\b", code):
+    for m in re.finditer(r"\.foregroundStyle\([^)\n]*AppColor\.(?:accentLight|accentPrimary)\b", code):
         line = line_of(code, m.start())
         below = "\n".join(lines[line - 1:line + 10])
         # The nearest view constructor above decides whether this is text.
@@ -298,7 +300,7 @@ def rule_accent_ink_on_wash(path, source, code) -> list[Finding]:
         if not re.search(r"(?:fill\(|tint:\s*)(?:[^,\n]*\?\s*)?AppColor\.accentPrimary\.opacity\(", below):
             continue
         out.append(Finding(path, line, "accent-ink-on-wash",
-                           "accentLight text on an accentPrimary wash is under 4.5:1 in "
+                           "accent text on an accentPrimary wash is under 4.5:1 in "
                            "light mode; use AppColor.accentInkOnWash", "error"))
     return out
 

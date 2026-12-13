@@ -5,6 +5,7 @@ import SwiftUI
 /// buy. A meal-prep recipe goes into this week's prep in one tap, where
 /// the shopping list already skips what is at home.
 struct FridgeCookCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let suggestions: [FridgeEngine.Suggestion]
 
     @Environment(\.locale) private var locale

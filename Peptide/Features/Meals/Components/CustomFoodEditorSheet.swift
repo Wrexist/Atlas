@@ -227,14 +227,14 @@ struct CustomFoodEditorSheet: View {
 
                 Section {
                     macroField(title: "Serving size", text: $servingGrams, suffix: servingUnit, focus: .servingGrams, optional: true)
-                    TextField("Label (e.g. \"1 cup\", \"1 slice\")", text: $servingLabel)
+                    TextField("Label (e.g. “1 cup”, “1 slice”)", text: $servingLabel)
                         .focused($focused, equals: .servingLabel)
                         .textInputAutocapitalization(.words)
                 } header: {
                     Text("Default serving (optional)")
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text("Adds a one-tap \"1 serving\" portion to the review sheet — handy if this food has a natural serving size.")
+                        Text("Adds a one-tap “1 serving” portion to the review sheet — handy if this food has a natural serving size.")
                         if inputProblem == .servingOutOfRange {
                             Text(InputProblem.servingOutOfRange.message)
                                 .foregroundStyle(AppColor.warning)

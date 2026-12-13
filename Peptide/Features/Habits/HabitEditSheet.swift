@@ -299,7 +299,7 @@ struct HabitEditSheet: View {
     private var medallion: some View {
         NavigationLink(value: CustomizeRoute()) {
             Image(systemName: iconSymbol)
-                .font(AppFont.scaled(32, weight: .semibold, relativeTo: .title1))
+                .font(AppFont.scaled(32, weight: .semibold, relativeTo: .title1, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(tint)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 88, height: 88)

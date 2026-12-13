@@ -396,7 +396,7 @@ struct ProtocolBuilderView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         } else if let target = appendTargetProtocol {
-                            Text("Adding to \"\(target.name)\". The peptides you pick below will inherit \(target.schedule.summary).")
+                            Text("Adding to “\(target.name)”. The peptides you pick below will inherit \(target.schedule.summary).")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)

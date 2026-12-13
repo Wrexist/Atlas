@@ -9,6 +9,7 @@ import SwiftUI
 /// `dataStore.profile.todayLayout`; the host persists from the sheet's
 /// `onDismiss` so a session of edits lands as one save.
 struct EditTodaySheet: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var layout: TodayLayout
     /// Why a section shows nothing for this user right now, if it
     /// doesn't — so switching it on isn't a silent no-op.
@@ -75,8 +76,8 @@ struct EditTodaySheet: View {
                 Circle()
                     .fill(AppColor.surfaceElevated)
                 Image(systemName: section.systemImage)
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.accentLight)
+                    .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
+                    .foregroundStyle(AppColor.textSecondary)
             }
             .frame(width: 32, height: 32)
 

@@ -21,6 +21,7 @@ const MEAL_SCAN_SYSTEM_PREFIX = [
   // ("unknown" with zeros, or an empty items array); a schema-agnostic
   // rule here contradicted both.
   "If the image is not food, follow the user message's instructions for that case exactly; never invent values.",
+  "Never use emoji in any text field.",
 ].join('\n');
 
 export default async function handler(req, res) {

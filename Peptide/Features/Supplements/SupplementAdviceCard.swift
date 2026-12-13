@@ -56,9 +56,9 @@ struct SupplementAdviceCard: View {
                 HStack(alignment: .center, spacing: Spacing.md) {
                     Image(systemName: entry.symbol)
                         .font(AppFont.scaled(16, weight: .semibold))
-                        .foregroundStyle(AppColor.accentLight)
+                        .foregroundStyle(AppColor.textSecondary)
                         .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                        .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
+                        .background(Circle().fill(AppColor.surfaceSecondary))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(entry.name.text(locale))

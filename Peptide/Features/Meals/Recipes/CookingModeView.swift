@@ -278,7 +278,7 @@ private struct StepTimerCard: View {
             Button("Stop timer", role: .destructive, action: stop)
             Button("Keep running", role: .cancel) {}
         } message: {
-            Text("The countdown and its alert are cancelled and can't be resumed.")
+            Text("The countdown and its alert are canceled and can't be resumed.")
         }
     }
 

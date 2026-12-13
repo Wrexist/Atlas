@@ -67,6 +67,18 @@ final class ExerciseLibraryTests: XCTestCase {
         }
     }
 
+    /// Swedish steps give distances and loads in metric. An imperial unit
+    /// left over from the English source reads as untranslated, and "fot"
+    /// as a unit reads as the body part.
+    func test_swedishInstructions_useNoImperialUnits() {
+        let imperial = #"\b(inch(es)?|feet|foot|lbs?|pounds?|yards?|miles?)\b|\b(\d+|ett par|några|flera|två|tre)[-–\s]+fot\b"#
+        for (id, steps) in ExerciseLibrary.translatedSteps(language: "sv") {
+            for step in steps where step.range(of: imperial, options: [.regularExpression, .caseInsensitive]) != nil {
+                XCTFail("Imperial unit in Swedish step for \(id): \(step)")
+            }
+        }
+    }
+
     /// The steps follow the locale the view hands in (the in-app language
     /// picker), not the device language.
     func test_steps_followTheGivenLocale() throws {

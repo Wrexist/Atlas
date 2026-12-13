@@ -18,6 +18,7 @@ import SwiftUI
 /// + in-memory query cache keeps us well inside OFF's 10 req/min rate
 /// limit during normal typing.
 struct FoodLibraryFlow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(DataStore.self) private var dataStore
     let onClose: () -> Void
     /// Fired when the user picks "Scan a barcode instead" on the
@@ -758,7 +759,7 @@ struct FoodLibraryFlow: View {
                 Text("Search tips")
                     .font(AppFont.scaled(13, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Brand name + product works best (\"Fage 0%\", \"Chipotle bowl\"). Save your go-tos as favorites for one-tap re-logs.")
+                Text("Brand name + product works best (“Fage 0%”, “Chipotle bowl”). Save your go-tos as favorites for one-tap re-logs.")
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1074,7 +1075,7 @@ struct FoodLibraryFlow: View {
             performQuickLog(product)
         } label: {
             Image(systemName: "plus")
-                .font(AppFont.scaled(13, weight: .bold))
+                .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.onAccent)
                 .frame(width: 32, height: 32)
                 .background {

@@ -260,11 +260,15 @@ struct PortionPicker: View {
                 .fontWeight(isActive ? .semibold : .regular)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(isActive ? AppColor.textPrimary : AppColor.textSecondary)
+                .foregroundStyle(isActive ? AppColor.accentInkOnWash : AppColor.textSecondary)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)
                 .background {
-                    Capsule().fill(AppColor.accentPrimary.opacity(isActive ? 0.30 : 0.15))
+                    Capsule()
+                        .fill(isActive ? AppColor.accentPrimary.opacity(0.2) : AppColor.surfaceSecondary)
+                        .overlay {
+                            Capsule().strokeBorder(isActive ? Color.clear : AppColor.glassBorder, lineWidth: 0.5)
+                        }
                 }
                 .minimumHitArea()
         }

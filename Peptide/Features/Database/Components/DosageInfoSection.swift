@@ -50,12 +50,13 @@ struct DosageInfoSection: View {
                             Image(systemName: "arrow.down")
                                 .font(AppFont.scaled(11, weight: .semibold))
                         }
-                        .foregroundStyle(AppColor.accentPrimary)
+                        .foregroundStyle(AppColor.accentInkOnWash)
                         .padding(.horizontal, Spacing.md)
                         .padding(.vertical, Spacing.xs)
                         .background {
                             Capsule().fill(AppColor.accentPrimary.opacity(0.12))
                         }
+                        .minimumHitArea()
                     }
                     .buttonStyle(ScalePressStyle())
                     .accessibilityHint("Scrolls to the research citations for this peptide")

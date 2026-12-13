@@ -81,7 +81,9 @@ collected_on: only when a row carries its own collection date; otherwise null.
 
 At the top level, collected_on is the specimen collection (draw) date of the report — not the print or report date when both are shown — as YYYY-MM-DD, or null if no date is legible. lab_name is the laboratory or clinic name if printed, else null.
 
-If the images are not a laboratory report, return is_lab_report false and an empty markers array.`;
+If the images are not a laboratory report, return is_lab_report false and an empty markers array.
+
+Never use emoji in any text field.`;
 
 function pageContent(image) {
   if (typeof image !== 'string' || image.length > MAX_IMAGE_CHARS) return null;

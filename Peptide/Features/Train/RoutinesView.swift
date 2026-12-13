@@ -79,7 +79,7 @@ struct RoutinesView: View {
                 pendingDeletion = nil
             }
         } message: { routine in
-            Text("\"\(routine.name)\" will be removed. Workouts you already logged from it are kept.")
+            Text("“\(routine.name)” will be removed. Workouts you already logged from it are kept.")
         }
         .confirmingRoutineStart(pending: $pendingStart) { store.startWorkout(from: $0) }
         .sheet(isPresented: $buildingProgram) {
@@ -279,7 +279,7 @@ struct RoutineStartConfirmation: ViewModifier {
             }
             Button("Cancel", role: .cancel) { pending = nil }
         } message: { routine in
-            Text("Starting \"\(routine.name)\" discards the current workout and everything logged in it.")
+            Text("Starting “\(routine.name)” discards the current workout and everything logged in it.")
         }
     }
 }
