@@ -1659,8 +1659,8 @@ struct HomeView: View {
             )
         ) { close in
             close.save()
-            Task { await BedtimeReminderScheduler.reconcile(close: close) }
-            // A rest day picked for tomorrow drops its workout reminder.
+            // A rest day picked for tomorrow drops its workout reminder;
+            // tonight's bedtime reminder is planned with the daily ones.
             Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
         }
     }

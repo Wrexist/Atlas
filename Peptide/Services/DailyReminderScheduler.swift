@@ -34,11 +34,13 @@ enum DailyReminderScheduler {
 
     /// Runs after any reconcile already in flight: interleaved remove and
     /// add steps from two passes could drop the other's reminders.
+    /// Tonight's bedtime reminder is planned with them.
     static func reconcile(dataStore: DataStore) async {
         let previous = inFlight
         let task = Task {
             await previous?.value
             await replacePending(dataStore: dataStore)
+            await BedtimeReminderScheduler.reconcile(dataStore: dataStore)
         }
         inFlight = task
         await task.value

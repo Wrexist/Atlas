@@ -710,7 +710,7 @@ final class NotificationService {
         let habitCategories = DailyReminderScheduler.laterCategories(Self.habitCategoryID, actions: [habitDone])
             + DailyReminderScheduler.laterCategories(Self.habitLaterCategoryID, actions: [])
         center.setNotificationCategories(
-            DailyReminderScheduler.categories.union(habitCategories).union([
+            DailyReminderScheduler.categories.union(habitCategories).union(BedtimeReminderScheduler.categories).union([
                 category,
                 FastingStore.reminderCategory,
                 FridgeReminderScheduler.category,
@@ -771,7 +771,7 @@ final class NotificationService {
     /// True for a pending request that the dose scheduler doesn't own:
     /// snoozes, habit / daily / ad-hoc reminders, the trial reminder, the
     /// Sunday recap, the meal-prep box reminder, the fridge's use-by
-    /// reminder, the bedtime reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
+    /// reminder, the bedtime reminder and its put-off, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
     /// `cancelProtocolReminders` so the three can never disagree.
     static func isOwnedByAnotherScheduler(_ identifier: String) -> Bool {
         let prefixes = [Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix, CookingTimers.identifierPrefix]
@@ -781,6 +781,7 @@ final class NotificationService {
             || identifier == PrepBoxReminderScheduler.identifier
             || identifier == FridgeReminderScheduler.identifier
             || identifier == BedtimeReminderScheduler.identifier
+            || identifier == BedtimeReminderScheduler.laterIdentifier
     }
 
     /// Which budget source a pending request counts against (see

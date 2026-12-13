@@ -1,66 +1,165 @@
 import Foundation
 import UserNotifications
 
-/// "Bedtime in 30 min" for the bedtime picked when the day was closed.
-/// Only a bedtime the user chose rings, never a guess, and only one a
-/// night. One pending request, replaced with every close, so it takes one
-/// of iOS's 64 slots (reserved in `NotificationService.isOwnedByAnotherScheduler`).
-/// Never asks for permission.
+/// "Bedtime in 30 min" for tonight's bedtime (see `BedtimeReminderEngine`
+/// for which one), naming the sleep it gives before tomorrow's wake when
+/// a shift says when that is. "15 min more" rings once more a quarter of
+/// an hour later; "Going to bed" takes the bedtime off the Now card.
+/// Planned with the daily reminders on every activation and after a
+/// close, one pending request (plus one put-off), each taking one of
+/// iOS's 64 slots (reserved in `NotificationService.isOwnedByAnotherScheduler`).
+/// Held through a pause like the everyday reminders. Never asks for
+/// permission.
 @MainActor
 enum BedtimeReminderScheduler {
 
     nonisolated static let identifier = "atlas.bedtime.windDown"
-    /// How long before bed it rings.
-    static let leadMinutes = 30
-    /// Whether the user wants it; on until switched off in the close sheet.
+    /// The one "15 min more".
+    nonisolated static let laterIdentifier = "atlas.bedtime.windDown.later"
+    nonisolated static let categoryID = "BEDTIME_REMINDER"
+    /// The put-off ring: "Going to bed" only, so it is put off once.
+    nonisolated static let laterCategoryID = "BEDTIME_REMINDER_LATER"
+    nonisolated static let laterAction = "BEDTIME_LATER"
+    nonisolated static let inBedAction = "BEDTIME_IN_BED"
+    /// Tomorrow's wake and tonight's bed, carried so the put-off ring can
+    /// name the shorter night.
+    nonisolated static let wakeKey = "bedtimeWake"
+    nonisolated static let bedKey = "bedtimeBed"
+    /// Whether the user wants it; on until switched off in the close
+    /// sheet or in Work & sleep.
     static let enabledKey = "atlas.bedtimeReminder.enabled"
 
     static var isEnabled: Bool {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
     }
 
-    /// When the reminder for `close` rings: `leadMinutes` before its
-    /// bedtime, on the wall clock of that evening. Nil once that is past.
-    nonisolated static func fireDate(for close: EveningClose, now: Date, calendar: Calendar) -> Date? {
-        let minute = close.bedtimeMinute - leadMinutes
-        let day = calendar.date(byAdding: .day, value: minute / (24 * 60), to: calendar.startOfDay(for: close.closedOn)) ?? close.closedOn
-        let wall = minute % (24 * 60)
-        guard let fire = calendar.date(bySettingHour: wall / 60, minute: wall % 60, second: 0, of: day), fire > now else { return nil }
-        return fire
+    static var categories: Set<UNNotificationCategory> {
+        let later = UNNotificationAction(
+            identifier: laterAction,
+            title: String(localized: "15 min more", comment: "Bedtime reminder action — rings again in 15 minutes, once. Keep it very short."),
+            options: [],
+            icon: UNNotificationActionIcon(systemImageName: "clock.arrow.circlepath")
+        )
+        let inBed = UNNotificationAction(
+            identifier: inBedAction,
+            title: String(localized: "Going to bed", comment: "Bedtime reminder action — the user is going to bed now. Keep it very short."),
+            options: [],
+            icon: UNNotificationActionIcon(systemImageName: "moon.fill")
+        )
+        return [
+            UNNotificationCategory(identifier: categoryID, actions: [later, inBed], intentIdentifiers: []),
+            UNNotificationCategory(identifier: laterCategoryID, actions: [inBed], intentIdentifiers: []),
+        ]
     }
 
-    static func reconcile(close: EveningClose?) async {
-        cancel()
+    static func reconcile(dataStore: DataStore) async {
+        cancelReminder()
+        let now = Date()
         let calendar = Calendar.current
-        guard isEnabled, let close,
-              let fire = fireDate(for: close, now: Date(), calendar: calendar),
+        guard isEnabled,
+              let plan = BedtimeReminderEngine.plan(
+                  now: now, work: dataStore.profile.workSchedule, calendar: calendar,
+                  close: { EveningClose.closed(on: $0, calendar: calendar) }
+              ),
+              !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: dataStore.profile.routinePause, now: now)),
               await isAuthorised
         else { return }
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Bedtime in 30 min", comment: "Notification title half an hour before the bedtime picked when closing the day")
-        content.body = String(
-            localized: "Bed at \(CloseDaySheet.label(close.bedtimeMinute, on: close.closedOn)). Start winding down now.",
-            comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
-        )
+        let bed = clock(plan.bed)
+        if let sleep = BedtimeReminderEngine.sleepMinutes(from: plan.bed, to: plan.wake), let wake = plan.wake {
+            content.body = String(
+                localized: "Bed at \(bed) gives \(duration(sleep)) of sleep before you wake at \(clock(wake)).",
+                comment: "Bedtime reminder body: the bedtime, the sleep it gives, and tomorrow's wake-up time, e.g. Bed at 22:30 gives 7 h 15 min of sleep before you wake at 05:45."
+            )
+        } else {
+            content.body = String(
+                localized: "Bed at \(bed). Start winding down now.",
+                comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
+            )
+        }
         content.sound = .default
         NotificationUrgency.routine.apply(to: content)
         content.threadIdentifier = identifier
+        content.categoryIdentifier = categoryID
+        var info: [AnyHashable: Any] = [bedKey: plan.bed.timeIntervalSince1970]
+        if let wake = plan.wake { info[wakeKey] = wake.timeIntervalSince1970 }
+        content.userInfo = info
 
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        await add(identifier, content: content, trigger: trigger)
+    }
+
+    /// "15 min more": rings once more, naming the night left if the user
+    /// goes to bed then. Nothing is put off into a pause.
+    static func remindLater(bed: Date?, wake: Date?, dataStore: DataStore) async {
+        let now = Date()
+        guard !PauseEngine.isActive(dataStore.profile.routinePause, now: now) else { return }
+        let fire = now.addingTimeInterval(TimeInterval(BedtimeReminderEngine.laterMinutes * 60))
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Time for bed", comment: "Title of the bedtime reminder put off by 15 minutes")
+        if let sleep = BedtimeReminderEngine.sleepMinutes(from: fire, to: wake), let wake {
+            content.body = String(
+                localized: "Bed now gives \(duration(sleep)) of sleep before you wake at \(clock(wake)).",
+                comment: "Body of the put-off bedtime reminder: the sleep left, and tomorrow's wake-up time, e.g. Bed now gives 7 h of sleep before you wake at 05:45."
+            )
+        } else if let bed {
+            content.body = String(
+                localized: "Bed at \(clock(bed)). Start winding down now.",
+                comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
+            )
+        }
+        content.sound = .default
+        NotificationUrgency.routine.apply(to: content)
+        content.threadIdentifier = identifier
+        content.categoryIdentifier = laterCategoryID
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fire.timeIntervalSince(now), repeats: false)
+        await add(laterIdentifier, content: content, trigger: trigger)
+    }
+
+    /// "Going to bed": nothing more rings tonight, and the Now card's
+    /// bedtime row goes, as a tap on it does.
+    static func goingToBed(now: Date = Date()) {
+        cancel()
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier, laterIdentifier])
+        guard var close = NowInputEngine.bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
+        close.bedtimeAcknowledged = true
+        close.save()
+    }
+
+    /// Takes tonight's reminder away, and a put-off one.
+    static func cancel() {
+        cancelReminder()
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [laterIdentifier])
+        NotificationService.shared.trackExternalReminder(laterIdentifier, isPending: false)
+    }
+
+    private static func cancelReminder() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        NotificationService.shared.trackExternalReminder(identifier, isPending: false)
+    }
+
+    private static func add(_ id: String, content: UNMutableNotificationContent, trigger: UNNotificationTrigger) async {
         do {
             try await UNUserNotificationCenter.current()
-                .add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
-            NotificationService.shared.trackExternalReminder(identifier, isPending: true)
+                .add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            NotificationService.shared.trackExternalReminder(id, isPending: true)
         } catch {
             AppLog.notifications.error("Bedtime reminder add failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    static func cancel() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
-        NotificationService.shared.trackExternalReminder(identifier, isPending: false)
+    private static func clock(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
+
+    /// "7 h 15 min", or "7 h" on the hour.
+    private static func duration(_ minutes: Int) -> String {
+        let hours = minutes / 60
+        let rest = minutes % 60
+        return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
     }
 
     private static var isAuthorised: Bool {

@@ -474,15 +474,22 @@ final class WorkScheduleAdaptTests: XCTestCase {
         let close = EveningClose(closedOn: october(19), routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: minutes(24, 15))
         let early = EveningClose(closedOn: october(19), routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: minutes(22))
 
-        XCTAssertEqual(BedtimeReminderScheduler.fireDate(for: close, now: october(19, 21), calendar: calendar), october(19, 23, 45))
-        XCTAssertEqual(BedtimeReminderScheduler.fireDate(for: early, now: october(19, 21), calendar: calendar), october(19, 21, 30))
-        XCTAssertNil(BedtimeReminderScheduler.fireDate(for: early, now: october(19, 21, 40), calendar: calendar))
+        XCTAssertEqual(bedtimeFire(close, now: october(19, 21)), october(19, 23, 45))
+        XCTAssertEqual(bedtimeFire(early, now: october(19, 21)), october(19, 21, 30))
+        XCTAssertNil(bedtimeFire(early, now: october(19, 21, 40)))
     }
 
     func test_bedtimeReminder_afterMidnight_ringsTheNextMorningsClock() {
         let close = EveningClose(closedOn: october(19), routineID: nil, isRestDay: true, boxBatchID: nil, bedtimeMinute: minutes(24, 45))
 
-        XCTAssertEqual(BedtimeReminderScheduler.fireDate(for: close, now: october(19, 23), calendar: calendar), october(20, 0, 15))
+        XCTAssertEqual(bedtimeFire(close, now: october(19, 23)), october(20, 0, 15))
+    }
+
+    /// The reminder for the evening `close` was made, with no work set.
+    private func bedtimeFire(_ close: EveningClose, now: Date) -> Date? {
+        BedtimeReminderEngine.plan(now: now, work: nil, calendar: calendar) {
+            self.calendar.isDate($0, inSameDayAs: close.closedOn) ? close : nil
+        }?.fireDate
     }
 
     // MARK: - Saved schedules
