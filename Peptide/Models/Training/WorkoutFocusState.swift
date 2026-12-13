@@ -136,14 +136,23 @@ extension WorkoutSession {
         if !exercises.contains(where: { $0.id == focus.selectedEntryID }) {
             focus.selectedEntryID = selectedExercise?.id
         }
-        if let rest = focus.rest {
+        if var rest = focus.rest {
             let sourceValid = exercises.contains { entry in
                 entry.id == rest.sourceEntryID && entry.sets.contains { $0.id == rest.sourceSetID && $0.completed }
             }
             let targetValid = exercises.contains { entry in
                 entry.id == rest.targetEntryID && entry.sets.contains { $0.id == rest.targetSetID && !$0.completed }
             }
-            if !sourceValid || !targetValid { focus.rest = nil }
+            let targetDeleted = !exercises.contains { entry in entry.sets.contains { $0.id == rest.targetSetID } }
+            // A deleted target still leaves the rest to take before whatever
+            // comes next, so the countdown carries on toward that.
+            if sourceValid, !targetValid, targetDeleted, let next = nextPendingSet(after: rest.sourceEntryID) {
+                rest.targetEntryID = next.entry
+                rest.targetSetID = next.set
+                focus.rest = rest
+            } else if !sourceValid || !targetValid {
+                focus.rest = nil
+            }
         }
         self.focus = focus
     }

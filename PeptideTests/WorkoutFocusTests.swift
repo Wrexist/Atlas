@@ -97,6 +97,32 @@ final class WorkoutFocusStateTests: XCTestCase {
         XCTAssertNil(session.focus?.rest)
     }
 
+    func test_removingRestTargetSet_retargetsRestToTheNextExercise() throws {
+        let first = WorkoutExerciseEntry(exerciseID: "press", index: 0, sets: [
+            SetEntry(index: 1, weightKg: 20, reps: 10, completed: true),
+            SetEntry(index: 2, weightKg: 20, reps: 10)
+        ])
+        let second = WorkoutExerciseEntry(exerciseID: "row", index: 1, sets: [
+            SetEntry(index: 1, weightKg: 20, reps: 10)
+        ])
+        let endsAt = start.addingTimeInterval(90)
+        var session = WorkoutSession(exercises: [first, second], focus: WorkoutFocusState(
+            selectedEntryID: first.id,
+            rest: WorkoutRestContext(
+                sourceEntryID: first.id, sourceSetID: first.sets[0].id,
+                targetEntryID: first.id, targetSetID: first.sets[1].id,
+                endsAt: endsAt, totalSeconds: 90
+            )
+        ))
+        session.exercises[0].sets.removeLast()
+        session.repairFocus()
+
+        let rest = try XCTUnwrap(session.focus?.rest)
+        XCTAssertEqual(rest.targetEntryID, second.id)
+        XCTAssertEqual(rest.targetSetID, second.sets[0].id)
+        XCTAssertEqual(rest.endsAt, endsAt)
+    }
+
     func test_expiredRestDoesNotReappearWhenPausing() {
         var focus = WorkoutFocusState(rest: WorkoutRestContext(
             sourceEntryID: UUID(), sourceSetID: UUID(), targetEntryID: UUID(), targetSetID: UUID(),
