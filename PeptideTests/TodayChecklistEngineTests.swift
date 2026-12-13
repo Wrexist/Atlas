@@ -43,6 +43,13 @@ final class TodayChecklistEngineTests: XCTestCase {
         )
     }
 
+    /// A user with a water goal, so the water row shows.
+    private var trackingWater: UserProfile {
+        var profile = UserProfile.fresh
+        profile.checklistGoals = .default
+        return profile
+    }
+
     func test_freshProfile_nothingDone_breakfastNext() {
         let s = state(hour: 8)
         XCTAssertEqual(s.completedCount, 0)
@@ -243,14 +250,14 @@ final class TodayChecklistEngineTests: XCTestCase {
     }
 
     func test_steps_withoutHealthData_rowDroppedAndNotCounted() {
-        let s = state()
+        let s = state(profile: trackingWater)
         XCTAssertNil(s.steps)
         XCTAssertFalse(s.items.contains(.steps))
         XCTAssertEqual(s.items.count, TodayChecklistEngine.Item.allCases.count - 1)
     }
 
     func test_coveredElsewhere_rowsDroppedAndNotCounted() {
-        var s = state(trainedToday: false, steps: 2_000)
+        var s = state(profile: trackingWater, trainedToday: false, steps: 2_000)
         s.coveredElsewhere = [.training, .steps]
         XCTAssertEqual(s.items, [.meals, .water, .weight])
         XCTAssertEqual(s.completedCount, 0, "An open training row on another card must not hold the checklist back")
@@ -285,6 +292,16 @@ final class TodayChecklistEngineTests: XCTestCase {
         XCTAssertFalse(s.isDone(.steps))
     }
 
+    func test_notTrackingWater_dropsWaterRow_andDayCanComplete() {
+        var profile = UserProfile.fresh
+        profile.mealHistory = [MealCategory.breakfast, .lunch, .dinner].map { meal($0, at: monday(9)) }
+        profile.weightHistory = [WeightEntry(date: monday(9), kg: 80)]
+        let s = state(profile: profile, trainedToday: true)
+        XCTAssertFalse(s.tracksWater)
+        XCTAssertFalse(s.items.contains(.water))
+        XCTAssertEqual(s.completedCount, s.items.count)
+    }
+
     func test_glass_matchesSmallestQuickAdd() {
         XCTAssertEqual(TodayChecklistEngine.glassFluidOunces(for: .imperial), 8)
         XCTAssertEqual(TodayChecklistEngine.glassFluidOunces(for: .metric) * 29.5735, 250, accuracy: 0.01)
@@ -302,11 +319,11 @@ final class TodayChecklistEngineTests: XCTestCase {
     }
 
     func test_noUsualMinutes_keepsTheFixedOrder() {
-        XCTAssertEqual(state(steps: 1000).items, [.meals, .training, .steps, .water, .weight])
+        XCTAssertEqual(state(profile: trackingWater, steps: 1000).items, [.meals, .training, .steps, .water, .weight])
     }
 
     func test_morningWorkout_rowsFollowTheDay() {
-        var checklist = state(steps: 1000)
+        var checklist = state(profile: trackingWater, steps: 1000)
         checklist.usualMinutes = TodayChecklistEngine.usualMinutes(plan(weighIn: 7 * 60, workout: 6 * 60), minute: 5 * 60)
         XCTAssertEqual(checklist.items, [.training, .weight, .meals, .steps, .water])
     }
