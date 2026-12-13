@@ -58,8 +58,11 @@ struct WorkScheduleView: View {
                     section("Your day") { yourDay }
                     section("What Atlas plans around work") { adapts }
                     section("Learned from you") {
-                        if !suggestions.isEmpty { suggestionCard }
-                        learning
+                        // Read once per redraw: it decodes the reminder
+                        // settings, and a ring drag redraws every frame.
+                        let suggestions = currentSuggestions()
+                        if !suggestions.isEmpty { suggestionCard(suggestions) }
+                        learning(asked: Set(suggestions.map(\.id)))
                     }
                 } else {
                     setupCard
@@ -600,7 +603,7 @@ struct WorkScheduleView: View {
 
     // MARK: - Learning
 
-    private var learning: some View {
+    private func learning(asked: Set<String>) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 SettingsToggleRow(
@@ -619,7 +622,7 @@ struct WorkScheduleView: View {
                 .accessibilityIdentifier("work-learns")
                 if schedule.learns {
                     Divider().overlay(AppColor.glassBorder)
-                    LearnedFacts(learned: schedule.learned, asked: Set(suggestions.map(\.id)))
+                    LearnedFacts(learned: schedule.learned, asked: asked)
                         .padding(.leading, settingsIconColumnWidth + Spacing.md)
                 }
             }
@@ -628,18 +631,18 @@ struct WorkScheduleView: View {
 
     // MARK: - Suggested times
 
-    private var suggestions: [LearnedTimeEngine.Suggestion] {
+    private func currentSuggestions() -> [LearnedTimeEngine.Suggestion] {
         LearnedTimeEngine.suggestions(
             schedule: schedule,
             reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences)
         )
     }
 
-    private var suggestionCard: some View {
+    private func suggestionCard(_ suggestions: [LearnedTimeEngine.Suggestion]) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                ForEach(suggestions) { suggestion in
-                    if suggestion.id != suggestions.first?.id {
+                ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                    if index > 0 {
                         Divider().overlay(AppColor.glassBorder)
                     }
                     SuggestionRow(suggestion: suggestion) { accepted in
