@@ -1184,12 +1184,12 @@
         }
       }
     },
-    "Recovery after workouts": {
+    "Cardio recovery": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Återhämtning efter pass"
+            "value": "Pulsåterhämtning"
           }
         }
       }

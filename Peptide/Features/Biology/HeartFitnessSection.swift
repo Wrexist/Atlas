@@ -94,7 +94,7 @@ struct HeartFitnessSection: View {
             LazyVGrid(columns: columns, spacing: Spacing.sm) {
                 if let recovery = summary.recovery {
                     StatTile(
-                        label: "Recovery after workouts",
+                        label: "Cardio recovery",
                         value: Self.bpm(recovery.typicalDrop),
                         icon: "arrow.down.heart.fill",
                         tint: AppColor.accentPrimary,
