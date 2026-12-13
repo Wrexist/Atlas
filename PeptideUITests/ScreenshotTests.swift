@@ -1778,15 +1778,15 @@ final class ScreenshotTests: XCTestCase {
 
     /// Swapping in a saved routine: a part swipe on the "Axlar" fixture's
     /// military press shows Swap beside Delete, Swap opens the next-best
-    /// list with the bar | dumbbells toggle, and the toggle puts the
-    /// dumbbell press in the slot with an Undo toast.
+    /// list with the bar | dumbbells toggle, the toggle puts the dumbbell
+    /// press in the slot, and the toast's Undo puts the bar press back.
     func test_captureRoutineSwap() {
         let variants: [(name: String, appearance: String, arguments: [String], words: [String: String])] = [
             ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
-             ["press": "Stående militärpress", "Swap": "Byt"]),
-            ("en-light", "light", [], ["press": "Standing Military Press", "Swap": "Swap"]),
+             ["press": "Stående militärpress", "Swap": "Byt", "Undo": "Ångra"]),
+            ("en-light", "light", [], ["press": "Standing Military Press", "Swap": "Swap", "Undo": "Undo"]),
             ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
-             ["press": "Standing Military Press", "Swap": "Swap"]),
+             ["press": "Standing Military Press", "Swap": "Swap", "Undo": "Undo"]),
         ]
         for variant in variants {
             launch(appearance: variant.appearance, extraArguments: ["--routines-fixture"] + variant.arguments)
@@ -1829,6 +1829,14 @@ final class ScreenshotTests: XCTestCase {
             toggle.tap()
             Thread.sleep(forTimeInterval: 1.2)
             capture(named: "routine-swap-\(variant.name)-04-swapped")
+            // The toast's Undo puts the bar press back, which also leaves
+            // the saved routine as the next run expects it.
+            let undo = app.buttons[variant.words["Undo"]!].firstMatch
+            XCTAssertTrue(undo.waitForExistence(timeout: 3), app.debugDescription)
+            undo.tap()
+            XCTAssertTrue(press.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "routine-swap-\(variant.name)-05-undone")
             app.terminate()
         }
     }
