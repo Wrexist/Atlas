@@ -482,7 +482,10 @@ export async function forwardToAnthropic(req, res, {
   // Per-principal daily ceiling. Without this, one extracted secret
   // can spend the whole shared budget and take every paying user down
   // with it — the global cap alone protects the bill, not the service.
-  if (!(await withinDeviceQuota({ principal, cost }))) {
+  // One instant for every charge and refund below, so a refund after a
+  // slow upstream that crossed UTC midnight returns the day that paid.
+  const chargedAt = Date.now();
+  if (!(await withinDeviceQuota({ principal, cost, at: chargedAt }))) {
     console.warn(`[${logLabel}] principal exceeded daily quota`);
     refuse(res, 'daily_quota');
     return;
@@ -493,7 +496,7 @@ export async function forwardToAnthropic(req, res, {
   // spends a scan, and refunded unless the scan produced a result.
   const scan = scanSucceeded ? await chargeScan(req, { principal, logLabel }) : null;
   if (scan && !scan.allowed) {
-    await refundSpend({ principal, cost, budget: false });
+    await refundSpend({ principal, cost, budget: false, at: chargedAt });
     refuse(res, 'scan_quota');
     return;
   }
@@ -503,9 +506,9 @@ export async function forwardToAnthropic(req, res, {
   // actually reach Anthropic consume budget. Fail closed with the
   // same generic 503 the missing-key path uses — the client treats
   // both as "try later", and the reason stays server-side.
-  if (!(await withinDailyBudget({ cost }))) {
+  if (!(await withinDailyBudget({ cost, at: chargedAt }))) {
     console.error(`[${logLabel}] daily Anthropic budget exhausted or unverifiable`);
-    await refundSpend({ principal, cost, budget: false });
+    await refundSpend({ principal, cost, budget: false, at: chargedAt });
     await scan?.refund();
     refuse(res, 'unavailable');
     return;
@@ -514,7 +517,7 @@ export async function forwardToAnthropic(req, res, {
   const upstreamMs = remainingUpstreamMs(startedAt, timeoutMs);
   if (upstreamMs < MIN_UPSTREAM_MS) {
     console.error(`[${logLabel}] too little time left for the upstream call`);
-    await refundSpend({ principal, cost });
+    await refundSpend({ principal, cost, at: chargedAt });
     await scan?.refund();
     refuse(res, 'unavailable');
     return;
@@ -545,7 +548,7 @@ export async function forwardToAnthropic(req, res, {
       // second try; anything else fails the same way again.
       console.error(`[${logLabel}] upstream non-2xx`, upstream.status);
       const retryable = upstream.status === 429 || upstream.status >= 500;
-      await refundSpend({ principal, cost });
+      await refundSpend({ principal, cost, at: chargedAt });
       res.status(502).json({ error: { message: 'Upstream error', ...(retryable && { retryable: true }) } });
       return;
     }
@@ -570,7 +573,7 @@ export async function forwardToAnthropic(req, res, {
       return;
     }
     console.error(`[${logLabel}] fetch failure`, err);
-    await refundSpend({ principal, cost });
+    await refundSpend({ principal, cost, at: chargedAt });
     res.status(502).json({ error: { message: 'Proxy failure', retryable: true } });
   } finally {
     clearTimeout(timeout);
