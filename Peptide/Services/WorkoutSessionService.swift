@@ -1325,9 +1325,9 @@ final class WorkoutSessionService {
         guard let session = activeSession, !session.isPaused else { return }
         let target: (entry: UUID, set: UUID)?
         if let rest = session.focus?.rest {
-            let warmup = session.exercises.first { $0.id == rest.targetEntryID }?.nextSetToDo
-                .flatMap { $0.isWarmup ? $0 : nil }
-            target = (entry: rest.targetEntryID, set: warmup?.id ?? rest.targetSetID)
+            let next = session.exercises.first(where: { $0.id == rest.targetEntryID })?.nextSetToDo
+            let warmupID = next?.isWarmup == true ? next?.id : nil
+            target = (entry: rest.targetEntryID, set: warmupID ?? rest.targetSetID)
         } else if let selected = session.selectedExercise {
             target = selected.nextSetToDo.map { (entry: selected.id, set: $0.id) }
                 ?? session.nextPendingSet(after: selected.id)
