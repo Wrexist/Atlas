@@ -181,7 +181,7 @@ struct WeeklyCheckInCard: View {
             if let nutrition = checkIn.nutrition {
                 MetricRow(
                     symbol: "flame.fill",
-                    tint: AppColor.streak,
+                    tint: AppColor.macroCalories,
                     title: String(localized: "Calories"),
                     value: String(localized: "\(nutrition.averageKcal) kcal a day"),
                     detail: adherenceDetail(nutrition.kcalAdherence, nutrition: nutrition),
