@@ -7,6 +7,7 @@ struct PackageScanSheet: View {
     @Binding var items: [EditableFoodItem]
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum Phase: Equatable {
         case scanning
@@ -23,6 +24,14 @@ struct PackageScanSheet: View {
     @State private var typed = ""
     @State private var cameraFailed = false
     @State private var lookupTask: Task<Void, Never>?
+
+    /// Accessibility sizes stack what sits side by side, so names wrap
+    /// at word breaks instead of being squeezed beside a number.
+    private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var rowLayout: AnyLayout {
+        stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+    }
 
     private var canUseCamera: Bool { BarcodeScannerView.canScan && !cameraFailed }
     private var plate: [EditableFoodItem] { items.filter(\.include) }
@@ -123,27 +132,27 @@ struct PackageScanSheet: View {
 
     private func foundCard(_ product: ScannedProduct) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(spacing: Spacing.md) {
+            rowLayout {
                 FoodThumbnail(product: product, size: 52)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(product.name)
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                        .lineLimit(2)
+                        .lineLimit(stacks ? nil : 2)
                     if let brand = product.brand, !brand.isEmpty {
                         Text(brand)
                             .font(AppFont.footnote)
                             .foregroundStyle(AppColor.textSecondary)
                             .lineLimit(1)
                     }
-                    if product.hasNutrition {
+                    if PackageMatchEngine.labelIsComplete(product) {
                         per100Text(product)
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textTertiary)
                             .monospacedDigit()
                     }
                 }
-                Spacer(minLength: 0)
+                if !stacks { Spacer(minLength: 0) }
             }
             .accessibilityElement(children: .combine)
 
@@ -182,11 +191,11 @@ struct PackageScanSheet: View {
 
     /// Which food on the plate this package is, best guess preselected.
     private var targetPicker: some View {
-        HStack(spacing: Spacing.sm) {
+        rowLayout {
             Text("Replaces")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
-            Spacer(minLength: Spacing.sm)
+            if !stacks { Spacer(minLength: Spacing.sm) }
             Menu {
                 Picker(selection: $targetID) {
                     ForEach(plate) { item in
@@ -197,8 +206,8 @@ struct PackageScanSheet: View {
             } label: {
                 HStack(spacing: Spacing.xs) {
                     Text(targetName)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.trailing)
+                        .lineLimit(stacks ? nil : 2)
+                        .multilineTextAlignment(stacks ? .leading : .trailing)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(AppFont.scaled(11, weight: .semibold))
                         .accessibilityHidden(true)
@@ -253,7 +262,12 @@ struct PackageScanSheet: View {
 
     private func plateRow(_ item: EditableFoodItem) -> some View {
         let fromPackage = item.packageBarcode != nil
-        return HStack(spacing: Spacing.md) {
+        let kcal = Text("\(item.calories) kcal")
+            .font(AppFont.subheadline.weight(.semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+        return HStack(alignment: stacks ? .top : .center, spacing: Spacing.md) {
             Image(systemName: fromPackage ? "checkmark.circle.fill" : "circle.dashed")
                 .font(AppFont.scaled(20))
                 .foregroundStyle(fromPackage ? AppColor.success : AppColor.textTertiary)
@@ -263,18 +277,18 @@ struct PackageScanSheet: View {
                 Text(item.name)
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(2)
+                    .lineLimit(stacks ? nil : 2)
                 (fromPackage ? Text("From the package") : Text("Estimate from the photo"))
                     .font(AppFont.caption2)
                     .foregroundStyle(fromPackage ? AppColor.success : AppColor.textTertiary)
+                if stacks { kcal }
             }
-            Spacer(minLength: Spacing.sm)
-            Text("\(item.calories) kcal")
-                .font(AppFont.subheadline.weight(.semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
+            if !stacks {
+                Spacer(minLength: Spacing.sm)
+                kcal
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Spacing.sm)
         .frame(minHeight: Spacing.minimumHitTarget)
         .accessibilityElement(children: .combine)
