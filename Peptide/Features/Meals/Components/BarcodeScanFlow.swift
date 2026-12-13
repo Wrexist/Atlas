@@ -1593,7 +1593,10 @@ struct BarcodeScanFlow: View {
             mealSaveError = String(localized: "Couldn't undo. The meal is still saved. Please retry.")
             return
         }
+        // Back to the review with the same product and portion, as photo
+        // and library Undo do: an undo usually means the wrong amount.
         phase = .review
+        loggedSnapshot = nil
         FridgeStore.shared.putBack(snapshot.fridgeBefore)
         // An undone log takes its My Foods correction with it, so the
         // next scan doesn't reopen numbers the user backed out of.
@@ -1606,11 +1609,10 @@ struct BarcodeScanFlow: View {
         }
         // Roll back the scan-history record too so an undone scan
         // doesn't inflate the recents ranking or preselect the wrong
-        // portion next time. Fire-and-forget — UI is closing anyway.
+        // portion next time. Fire-and-forget.
         let undoneBarcode = snapshot.barcode
         Task { await BarcodeScanHistory.shared.undoLog(barcode: undoneBarcode) }
         BarcodeHaptics.logUndone()
-        onClose()
     }
 
     private func resetForRescan() {
