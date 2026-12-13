@@ -158,6 +158,28 @@ final class SmartCyclePlannerTests: XCTestCase {
         XCTAssertEqual(offCycle.map(\.protocolID), [newer.id])
     }
 
+    func test_shiftDoseTime_todaysLaterDoseNotYetDue_isNotAMiss() {
+        // The planner keys slots in the device's zone, so the fixture does too.
+        let local = Calendar.current
+        let noon = local.date(from: DateComponents(year: 2026, month: 1, day: 14, hour: 12))!
+        let twiceDaily = ProtocolSchedule(
+            daysOfWeek: [1, 2, 3, 4, 5, 6, 7], timesPerDay: 2, preferredTimes: ["8:00 AM", "8:00 PM"]
+        )
+        let proto = makeProtocol(daysAgo: 30, weeks: 12, schedule: twiceDaily, today: noon, calendar: local)
+        let mornings = (0...5).map { entry(for: proto, daysAgo: $0, completed: true, hour: 8, today: noon, calendar: local) }
+        let evenings = (1...5).map {
+            entry(for: proto, daysAgo: $0, completed: $0 != 3, hour: 20, today: noon, calendar: local)
+        }
+        let tonight = entry(for: proto, daysAgo: 0, completed: false, hour: 20, today: noon, calendar: local)
+
+        let result = SmartCyclePlanner.suggestions(
+            protocols: [proto], entries: mornings + evenings + [tonight], today: noon, calendar: local
+        )
+
+        XCTAssertFalse(result.contains { if case .shiftDoseTime = $0.kind { return true } else { return false } },
+                       "Evening adherence is 4 of 5 once tonight's pending dose is left out")
+    }
+
     func test_suggestionID_isStableAcrossRecomputes() {
         let proto = makeProtocol(daysAgo: 30, weeks: 12)
         let first = SmartCyclePlanner.suggestions(protocols: [proto], entries: [])

@@ -282,7 +282,10 @@ enum SmartCyclePlanner {
         guard proto.schedule.preferredTimes.count >= 2 else { return nil }
 
         let perTime: [(time: String, rate: Double)] = proto.schedule.preferredTimes.compactMap { time -> (String, Double)? in
-            let bucket = entries.filter { entryTimeKey(for: $0.date, calendar: calendar) == time }
+            // A dose later today isn't due yet, so it can't count as missed.
+            let bucket = entries.filter {
+                ($0.completed || $0.date <= today) && entryTimeKey(for: $0.date, calendar: calendar) == time
+            }
             guard bucket.count >= 5 else { return nil }
             let rate = Double(bucket.filter(\.completed).count) / Double(bucket.count)
             return (time, rate)
