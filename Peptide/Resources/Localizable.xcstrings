@@ -117,7 +117,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ klar för i dag."
+            "value": "%@ klar för idag."
           }
         }
       }
@@ -198,7 +198,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ är redan klar i dag."
+            "value": "%@ är redan klar idag."
           }
         }
       }
@@ -208,7 +208,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ är redan loggad i dag."
+            "value": "%@ är redan loggad idag."
           }
         }
       }
@@ -450,7 +450,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@: %2$lld av %3$lld i dag."
+            "value": "%1$@: %2$lld av %3$lld idag."
           }
         }
       }
@@ -1046,7 +1046,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sent skift i går: %lld min, lättare"
+            "value": "Sent skift igår: %lld min, lättare"
           }
         }
       }
@@ -1228,7 +1228,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markerar en vana som klar för i dag, eller lägger till en på en vana du räknar. En vana som redan är klar förblir klar."
+            "value": "Markerar en vana som klar för idag, eller lägger till en på en vana du räknar. En vana som redan är klar förblir klar."
           }
         }
       }
@@ -9336,7 +9336,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagsljus i dag"
+            "value": "Dagsljus idag"
           }
         }
       }
@@ -11824,7 +11824,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flera samtidigt kan betyda en förkylning på gång, alkohol, ett hårt sent pass eller en kort natt. Ta det lugnare i dag om du känner dig sliten."
+            "value": "Flera samtidigt kan betyda en förkylning på gång, alkohol, ett hårt sent pass eller en kort natt. Ta det lugnare idag om du känner dig sliten."
           }
         }
       }
@@ -61298,7 +61298,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Träning i dag"
+            "value": "Träning idag"
           }
         }
       }
@@ -62518,7 +62518,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bara denna dag"
+            "value": "Bara den här dagen"
           }
         }
       }
@@ -62568,7 +62568,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändra bara denna dag"
+            "value": "Ändra bara den här dagen"
           }
         }
       }
@@ -65290,7 +65290,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set denna vecka"
+            "value": "Set den här veckan"
           }
         }
       }
@@ -65500,7 +65500,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visar hela delen igen i dag."
+            "value": "Visar hela delen igen idag."
           }
         }
       }
@@ -65932,7 +65932,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Träning i dag, %1$lld av %2$lld minuter"
+            "value": "Träning idag, %1$lld av %2$lld minuter"
           }
         }
       }
@@ -65942,7 +65942,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Träning i dag, ingen data än"
+            "value": "Träning idag, ingen data än"
           }
         }
       }
@@ -65952,7 +65952,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ståtimmar i dag, %1$lld av %2$lld"
+            "value": "Ståtimmar idag, %1$lld av %2$lld"
           }
         }
       }
