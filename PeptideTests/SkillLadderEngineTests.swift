@@ -194,6 +194,18 @@ final class SkillLadderEngineTests: XCTestCase {
         XCTAssertEqual(result.step.exerciseID, "Pullups")
     }
 
+    func test_skippedExerciseInAFinishedWorkout_isNoAttempt() {
+        let skipped = [SetEntry(index: 1, weightKg: 0, reps: 8, completed: false)]
+        let result = status(.frontLever, [
+            log("Advanced_Tuck_Front_Lever", skipped, daysAgo: 1),
+            log("Advanced_Tuck_Front_Lever", skipped, daysAgo: 3),
+            log("Advanced_Tuck_Front_Lever", skipped, daysAgo: 5),
+            log("Advanced_Tuck_Front_Lever", holds([6, 6, 6]), daysAgo: 7),
+        ])
+        XCTAssertEqual(result.step.exerciseID, "Advanced_Tuck_Front_Lever")
+        XCTAssertEqual(result.move, .hold)
+    }
+
     // MARK: - Pain
 
     func test_painInTheNewestSession_stepsDownWithSeventyPercentOfTheSets() {
@@ -230,6 +242,15 @@ final class SkillLadderEngineTests: XCTestCase {
             log("One-Leg_L-Sit", hurting(holds([10, 10, 10])), daysAgo: 5),
         ])
         XCTAssertTrue(result.paused)
+        XCTAssertEqual(result.step.exerciseID, "Tuck_L-Sit")
+    }
+
+    func test_painPause_endsAWeekAfterTheSessionThatHurt() {
+        let result = status(.lSit, [
+            log("Tuck_L-Sit", hurting(holds([20, 20, 20])), daysAgo: 8),
+            log("One-Leg_L-Sit", hurting(holds([10, 10, 10])), daysAgo: 11),
+        ])
+        XCTAssertFalse(result.paused)
         XCTAssertEqual(result.step.exerciseID, "Tuck_L-Sit")
     }
 

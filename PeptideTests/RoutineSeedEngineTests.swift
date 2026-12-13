@@ -80,6 +80,15 @@ final class RoutineSeedEngineTests: XCTestCase {
         XCTAssertTrue(sets.allSatisfy { $0.rpe == nil })
     }
 
+    func test_sessionExercises_staticSlotWithoutTarget_seedsDefaultHolds() {
+        let routine = Routine(name: "Core", exercises: [slot("Plank", index: 0, sets: 2)])
+
+        let sets = RoutineSeedEngine.sessionExercises(for: routine, isHold: { $0 == "Plank" })[0].sets
+
+        XCTAssertEqual(sets.count, 2)
+        XCTAssertTrue(sets.allSatisfy { $0.isTimed && $0.heldSeconds == Int(SetEntry.defaultHoldSeconds) })
+    }
+
     func test_sessionExercises_zeroTargetSets_stillSeedsOneRow() {
         let routine = Routine(name: "Broken", exercises: [slot("Plank", index: 0, sets: 0)])
 

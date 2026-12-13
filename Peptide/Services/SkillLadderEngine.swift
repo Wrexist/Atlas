@@ -71,6 +71,9 @@ enum SkillLadderEngine {
     /// Share of the prescribed sets kept after a session that hurt.
     static let painSetsFactor = 0.7
     static let painSessionsToPause = 2
+    /// A pause ends a week after the session that hurt, so a skill the
+    /// builder left out comes back without new logs.
+    static let painPauseDays = 7
 
     static func status(
         of ladder: Ladder,
@@ -79,7 +82,10 @@ enum SkillLadderEngine {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> Status {
+        // A finished workout can still list the exercise with nothing done:
+        // a skipped exercise is no attempt, so it neither unlocks nor demotes.
         let placed = logs
+            .filter { !workingSets($0).isEmpty }
             .compactMap { log in stepIndex(of: log, on: ladder).map { (step: $0, log: log) } }
             .sorted { $0.log.date > $1.log.date }
         guard let current = placed.first?.step else {
@@ -92,6 +98,7 @@ enum SkillLadderEngine {
             let index = max(current - 1, 0)
             let paused = placed.count >= painSessionsToPause
                 && placed.prefix(painSessionsToPause).allSatisfy { hurt($0.log) }
+                && daysSince(newest.date, now: now, calendar: calendar) < painPauseDays
             let stepLogs = placed.filter { $0.step == index }.map(\.log)
             return status(ladder, index, logs: stepLogs, move: index < current ? .regressed : .hold,
                           hurt: true, paused: paused)
@@ -137,8 +144,11 @@ enum SkillLadderEngine {
               logs.prefix(sessionsToAdvance).allSatisfy({ meetsTarget($0, step) })
         else { return false }
         guard ladder.straightArm, let first = logs.last?.date else { return true }
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: calendar.startOfDay(for: now)).day ?? 0
-        return days >= straightArmDaysPerStep
+        return daysSince(first, now: now, calendar: calendar) >= straightArmDaysPerStep
+    }
+
+    private static func daysSince(_ date: Date, now: Date, calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
     }
 
     /// The next session's sets. A loaded step keeps the step's sets and

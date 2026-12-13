@@ -28,8 +28,11 @@ enum RoutineSeedEngine {
     /// so the first row opens at the weight they actually lift instead of
     /// 0 kg. Reps still come from the routine — that target is the reason
     /// the user wrote the routine down.
+    /// `isHold` names static exercises, so a slot with no seconds target
+    /// still opens as a timed hold rather than reps.
     static func sessionExercises(
         for routine: Routine,
+        isHold: (String) -> Bool = { _ in false },
         previousSet: (String) -> SetEntry? = { _ in nil }
     ) -> [WorkoutExerciseEntry] {
         let supersets = supersetMembers(in: routine)
@@ -40,7 +43,7 @@ enum RoutineSeedEngine {
                 WorkoutExerciseEntry(
                     exerciseID: slot.exerciseID,
                     index: position,
-                    sets: seededSets(for: slot, previous: previousSet(slot.exerciseID)),
+                    sets: seededSets(for: slot, isHold: isHold(slot.exerciseID), previous: previousSet(slot.exerciseID)),
                     note: slot.note,
                     restSeconds: slot.restSeconds ?? routine.defaultRestSeconds,
                     supersetGroup: slot.supersetGroup.flatMap { supersets[$0] == nil ? nil : $0 }
@@ -62,10 +65,11 @@ enum RoutineSeedEngine {
 
     private static func seededSets(
         for slot: RoutineExercise,
+        isHold: Bool,
         previous: SetEntry?
     ) -> [SetEntry] {
         let count = clampedSets(slot)
-        if let seconds = holdSeconds(for: slot, previous: previous) {
+        if let seconds = holdSeconds(for: slot, isHold: isHold, previous: previous) {
             return (1...count).map { SetEntry.hold(index: $0, seconds: seconds) }
         }
         let compatible = previous.flatMap { $0.supportsRepLogging ? $0 : nil }
@@ -81,11 +85,14 @@ enum RoutineSeedEngine {
 
     /// A slot with a seconds target seeds holds of that length. One without
     /// keeps a lift the user last logged as a hold timed, at what they held,
-    /// so repeating a plank doesn't turn it into reps.
-    private static func holdSeconds(for slot: RoutineExercise, previous: SetEntry?) -> Double? {
+    /// so repeating a plank doesn't turn it into reps. A static exercise
+    /// with neither opens at the default hold.
+    private static func holdSeconds(for slot: RoutineExercise, isHold: Bool, previous: SetEntry?) -> Double? {
         if let target = slot.targetSeconds { return Double(SetEntryLimits.clampHoldSeconds(target)) }
-        guard let previous, previous.isTimed else { return nil }
-        return previous.heldSeconds > 0 ? Double(previous.heldSeconds) : SetEntry.defaultHoldSeconds
+        if let previous, previous.isTimed {
+            return previous.heldSeconds > 0 ? Double(previous.heldSeconds) : SetEntry.defaultHoldSeconds
+        }
+        return isHold ? SetEntry.defaultHoldSeconds : nil
     }
 
     // MARK: - Derived figures

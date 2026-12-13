@@ -220,7 +220,10 @@ final class WorkoutSessionService {
         // Seed from the routine before the session exists, so the weight
         // lookup below still sees the *previous* workout as the newest one.
         let exercises: [WorkoutExerciseEntry] = routine.map { routine in
-            RoutineSeedEngine.sessionExercises(for: routine) { exerciseID in
+            RoutineSeedEngine.sessionExercises(
+                for: routine,
+                isHold: { ExerciseLibrary.shared.lookup(id: $0)?.isHold == true }
+            ) { exerciseID in
                 lastCompletedSet(forExerciseID: exerciseID)
             }
             .map { entry in
