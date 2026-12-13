@@ -5,7 +5,9 @@ import SwiftUI
 /// reads as the same element.
 ///
 /// - `.tinted`: a translucent wash of `tint` with the accent ink, for a
-///   quiet label.
+///   quiet label. A custom tint keeps its colour on the wash and icon, and
+///   the text inks `textPrimary`: a status colour on its own wash falls
+///   under 4.5:1.
 /// - `.solid`: a filled capsule with `AppColor.onAccent` ink, for a flag
 ///   that has to stand out from its row.
 struct Badge: View {
@@ -19,7 +21,7 @@ struct Badge: View {
     private let style: Style
     private let tint: Color?
 
-    /// - Parameter tint: overrides the accent (wash and ink when tinted, fill
+    /// - Parameter tint: overrides the accent (wash and icon when tinted, fill
     ///   when solid); leave `nil` for the theme's accent — `accentFill` when
     ///   solid, so `onAccent` ink keeps its contrast.
     init(
@@ -38,21 +40,29 @@ struct Badge: View {
         HStack(spacing: Spacing.xxs) {
             if let icon {
                 Image(systemName: icon)
+                    .foregroundStyle(iconInk)
                     .accessibilityHidden(true)
             }
             Text(text)
                 .tracking(0.5)
+                .foregroundStyle(textInk)
         }
         .font(AppFont.badge)
         .lineLimit(1)
         .fixedSize()
-        .foregroundStyle(ink)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xxs)
         .background { capsule }
     }
 
-    private var ink: Color {
+    private var textInk: Color {
+        switch style {
+        case .tinted: tint == nil ? AppColor.accentInkOnWash : AppColor.textPrimary
+        case .solid: AppColor.onAccent
+        }
+    }
+
+    private var iconInk: Color {
         switch style {
         case .tinted: tint ?? AppColor.accentInkOnWash
         case .solid: AppColor.onAccent

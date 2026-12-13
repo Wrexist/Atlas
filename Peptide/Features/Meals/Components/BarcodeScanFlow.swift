@@ -452,15 +452,18 @@ struct BarcodeScanFlow: View {
                 .foregroundStyle(AppColor.textSecondary)
             Spacer(minLength: 0)
             if manualOverride != nil {
-                Label("Edited", systemImage: "pencil")
-                    .labelStyle(.titleAndIcon)
-                    .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(AppColor.warning)
-                    .padding(.horizontal, Spacing.xs)
-                    .padding(.vertical, 2)
-                    .background {
-                        Capsule().fill(AppColor.warning.opacity(0.15))
-                    }
+                Label {
+                    Text("Edited").foregroundStyle(AppColor.textPrimary)
+                } icon: {
+                    Image(systemName: "pencil").foregroundStyle(AppColor.warning)
+                }
+                .labelStyle(.titleAndIcon)
+                .font(AppFont.scaled(11, weight: .semibold))
+                .padding(.horizontal, Spacing.xs)
+                .padding(.vertical, 2)
+                .background {
+                    Capsule().fill(AppColor.warning.opacity(0.15))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

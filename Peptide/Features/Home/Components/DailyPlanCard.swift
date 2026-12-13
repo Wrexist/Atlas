@@ -368,7 +368,7 @@ private struct DailyPlanDoseRow: View {
         Text("Fasted")
             .textCase(.uppercase)
             .font(AppFont.badgeSmall)
-            .foregroundStyle(AppColor.warning)
+            .foregroundStyle(AppColor.textPrimary)
             .fixedSize()
             .padding(.horizontal, Spacing.xs)
             .padding(.vertical, Spacing.xxs)
