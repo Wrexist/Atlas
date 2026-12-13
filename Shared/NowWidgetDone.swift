@@ -4,8 +4,8 @@ import Foundation
 /// The Now widget's Done button. A `LiveActivityIntent` so iOS runs it in
 /// the app's process: it marks the item first, so a double tap finds the
 /// mark and logs nothing, then hands the work to the same paths the
-/// water control, the dose Live Activity and the meal reminder's actions
-/// use. The widget reloads after it, showing the item as done until the
+/// water control, the dose Live Activity, the meal reminder's actions
+/// and the supplements and habit controls use. The widget reloads after it, showing the item as done until the
 /// app republishes the next one.
 struct CompleteNowItemIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Mark the Now item done"
@@ -44,6 +44,15 @@ struct CompleteNowItemIntent: LiveActivityIntent {
             // Waits for the notice and reminder re-plan too: iOS may
             // suspend the app as soon as this returns.
             if let apply = PendingNowMealStore.applyInProcess { await apply() }
+        case .supplements:
+            // The supplements control's own path, which finds the same
+            // moment's supplements due.
+            PendingSupplementsTakenStore.enqueue(pressedAt)
+            if let apply = PendingSupplementsTakenStore.applyInProcess { await apply() }
+        case .habit:
+            guard let id = action.entity.flatMap(UUID.init(uuidString:)) else { break }
+            PendingHabitDoneStore.enqueue(habitID: id, at: pressedAt)
+            if let apply = PendingHabitDoneStore.applyInProcess { await apply() }
         }
         return .result()
     }

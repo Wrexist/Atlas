@@ -219,7 +219,8 @@ private extension NowActionEngine.Kind {
     var isSensitive: Bool {
         switch self {
         // "Before your dose" gives a dose schedule away too.
-        case .dose, .eatNow(_?), .meal(_, _?, _, _), .meal(_, _, true, _), .beforeLeaving(_?, _): true
+        // Supplement names can say as much about health as a dose's.
+        case .dose, .supplements, .eatNow(_?), .meal(_, _?, _, _), .meal(_, _, true, _), .beforeLeaving(_?, _): true
         default: false
         }
     }

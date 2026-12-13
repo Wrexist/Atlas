@@ -65,6 +65,17 @@ enum NowInputEngine {
         var learnedWorkoutMinute: Int?
         /// Whether the user set the workout reminder's time themselves.
         var workoutReminderIsOwn = false
+        /// Today's timed supplements not taken yet, and habits due with a
+        /// time and not done; empty with the setting off.
+        var openSupplements: [NowActionEngine.OpenSupplement] = []
+        var openHabits: [NowActionEngine.OpenHabit] = []
+    }
+
+    /// "Habits and supplements in Now", on until turned off.
+    static let routinesSettingKey = "atlas.now.habitsAndSupplements"
+
+    static func showsRoutines(defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: routinesSettingKey) as? Bool ?? true
     }
 
     /// A shift this long or longer needs lunch brought from home.
@@ -138,7 +149,9 @@ enum NowInputEngine {
             needsClose: sources.tonight == nil,
             bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan),
             deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil,
-            milestoneDay: sources.milestoneDay
+            milestoneDay: sources.milestoneDay,
+            openSupplements: sources.openSupplements,
+            openHabits: sources.openHabits
         )
     }
 

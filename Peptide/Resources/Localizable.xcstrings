@@ -66021,6 +66021,50 @@
           }
         }
       }
+    },
+    "Habits and supplements in Now": {
+      "comment": "Settings → Reminders: toggle that lets a due habit or supplement be the Now item",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanor och tillskott i Nu"
+          }
+        }
+      }
+    },
+    "Show one in Now when its time comes, after meals and doses": {
+      "comment": "Settings → Reminders: subtitle of the habits and supplements in Now toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa dem i Nu när det är dags, efter måltider och doser"
+          }
+        }
+      }
+    },
+    "Take your supplements": {
+      "comment": "Today Now card — several supplements due at this time of day",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta dina tillskott"
+          }
+        }
+      }
+    },
+    "Log it in Habits": {
+      "comment": "Today Now card — detail under a habit with a daily count, which a tap opens Habits to log",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga den i Vanor"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

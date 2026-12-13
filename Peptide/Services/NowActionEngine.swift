@@ -43,6 +43,13 @@ enum NowActionEngine {
         /// The training period's milestone review ("Day 28: see how it
         /// went"), the program day given. Due from the morning.
         case milestone(day: Int)
+        /// Supplements of the moment now, not taken yet. `minute` names
+        /// the moment, so a Done for the morning ones doesn't also count
+        /// for the evening's.
+        case supplements(ids: [UUID], names: [String], minute: Int)
+        /// A habit whose time is now and isn't done today. A countable one
+        /// needs a number, so it opens Habits rather than ticking off.
+        case habit(id: UUID, name: String, isCountable: Bool)
 
         /// Breaks ties between actions at the same minute.
         fileprivate var rank: Int {
@@ -61,6 +68,18 @@ enum NowActionEngine {
             case .bedtime:       11
             case .deloadAhead:   12
             case .milestone:     13
+            case .supplements:   14
+            case .habit:         15
+            }
+        }
+
+        /// Habits, supplements and the milestone review wait behind every
+        /// other due action, so they never push a meal, a dose or the
+        /// protein left off the row.
+        fileprivate var waitsBehindDue: Bool {
+            switch self {
+            case .supplements, .habit, .milestone: true
+            default: false
             }
         }
     }
@@ -90,6 +109,21 @@ enum NowActionEngine {
         let name: String
         let entryID: UUID
         let minute: Int
+    }
+
+    /// A supplement with a time today, not taken yet.
+    struct OpenSupplement: Equatable, Sendable {
+        let id: UUID
+        let name: String
+        let minute: Int
+    }
+
+    /// A habit due today with a time, not done yet.
+    struct OpenHabit: Equatable, Sendable {
+        let id: UUID
+        let name: String
+        let minute: Int
+        let isCountable: Bool
     }
 
     /// Everything but the clock, so Today can build it once per store
@@ -149,6 +183,9 @@ enum NowActionEngine {
         /// The milestone review open today, by program day; nil on other
         /// days, once done, or once put off today.
         var milestoneDay: Int?
+        /// Empty with "Habits and supplements in Now" off.
+        var openSupplements: [OpenSupplement] = []
+        var openHabits: [OpenHabit] = []
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -184,6 +221,9 @@ enum NowActionEngine {
     private static let dayMinutes = 24 * 60
     /// The bedtime row shows as next this long before bed.
     private static let bedtimeShowMinutes = 90
+    /// A habit or supplement is due from `leadMinutes` before its time
+    /// until this long after; past it, it waits in its own section.
+    static let routineWindowMinutes = 45
 
     /// Up to three actions, the first one being "now". Empty when the
     /// day has nothing left.
@@ -301,6 +341,13 @@ enum NowActionEngine {
             add(.milestone(day: day), planned: nil, dueFrom: input.weighInMinute, sortMinute: .max)
         }
 
+        if let moment = dueSupplements(input.openSupplements, now: now) {
+            add(moment.kind, planned: nil, dueFrom: 0, sortMinute: moment.minute)
+        }
+        for habit in input.openHabits where isInRoutineWindow(habit.minute, now: now) {
+            add(.habit(id: habit.id, name: habit.name, isCountable: habit.isCountable), planned: nil, dueFrom: 0, sortMinute: habit.minute)
+        }
+
         if let grams = input.proteinRemainingG, grams >= proteinMinimumG, now >= afternoonStart,
            input.fastWindow?.contains(now) != true {
             let perMeal = mealsLeft >= 2 ? Int((Double(grams) / Double(mealsLeft)).rounded()) : nil
@@ -328,11 +375,26 @@ enum NowActionEngine {
         return candidates
             .sorted { lhs, rhs in
                 if lhs.action.isDue != rhs.action.isDue { return lhs.action.isDue }
+                if lhs.action.kind.waitsBehindDue != rhs.action.kind.waitsBehindDue { return !lhs.action.kind.waitsBehindDue }
                 if lhs.sortMinute != rhs.sortMinute { return lhs.sortMinute < rhs.sortMinute }
                 return lhs.action.kind.rank < rhs.action.kind.rank
             }
             .prefix(maxActions)
             .map(\.action)
+    }
+
+    /// The supplements of the moment now, as one press of "Supplements
+    /// taken" finds them (`SupplementDueEngine`): the latest time inside
+    /// its window, with the ones up to `leadMinutes` before it.
+    private static func dueSupplements(_ open: [OpenSupplement], now: Int) -> (kind: Kind, minute: Int)? {
+        let due = open.filter { isInRoutineWindow($0.minute, now: now) }
+        guard let latest = due.map(\.minute).max() else { return nil }
+        let moment = due.filter { $0.minute >= latest - leadMinutes }
+        return (.supplements(ids: moment.map(\.id), names: moment.map(\.name), minute: latest), latest)
+    }
+
+    private static func isInRoutineWindow(_ minute: Int, now: Int) -> Bool {
+        now >= minute - leadMinutes && now < minute + routineWindowMinutes
     }
 
     static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {

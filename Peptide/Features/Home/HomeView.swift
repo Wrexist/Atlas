@@ -1738,7 +1738,37 @@ struct HomeView: View {
             appState.selectedTab = .train
         case .milestone(let day):
             milestoneReview = MilestoneReviewSheet.Prompt(day: day)
+        case .supplements(let ids, _, _):
+            takeSupplements(ids)
+        case .habit(_, _, true):
+            // A count needs a number: Habits takes it.
+            appState.selectedTab = .habits
+        case .habit(let id, _, false):
+            tickHabit(id)
         }
+    }
+
+    /// Checks off the supplements the row named, as their reminder's Done does.
+    private func takeSupplements(_ ids: [UUID]) {
+        let now = Date()
+        for supplement in dataStore.profile.supplements
+        where ids.contains(supplement.id) && !SupplementEngine.isTaken(supplement, on: now, calendar: .current) {
+            dataStore.toggleSupplement(id: supplement.id, on: now)
+        }
+        Haptics.success()
+        Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    /// Ticks the row's yes/no habit off for today, never un-ticking one
+    /// done since the row was built.
+    private func tickHabit(_ id: UUID) {
+        let now = Date()
+        guard let habit = dataStore.activeHabits.first(where: { $0.id == id }),
+              !HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: now).isCompletedToday
+        else { return }
+        dataStore.toggleHabitEntry(habitId: id, on: now)
+        Haptics.success()
+        Task { await dataStore.rescheduleHabitReminders() }
     }
 
     /// The welcome line's days off while the return ramp eases the loads.

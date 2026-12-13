@@ -2,7 +2,8 @@ import Foundation
 
 /// Which Now items the widget's Done button finishes in one tap, and
 /// with what. Only those that need no choice: the usual meal or the
-/// planned prep box for a meal, a glass of water, a dose. A scan, a
+/// planned prep box for a meal, a glass of water, a dose, the
+/// supplements due, a yes/no habit. A countable habit, a scan, a
 /// workout, a weight or the check-in open Atlas, as the widget always
 /// did. Pure so every kind is pinned by a test.
 enum NowWidgetDoneEngine {
@@ -37,6 +38,10 @@ enum NowWidgetDoneEngine {
             return meal(category, box: box, context: context)
         case .eatNow(let box):
             return meal(.lunch, box: box, context: context)
+        case .supplements(_, _, let minute):
+            return NowWidgetSnapshot.DoneAction(kind: .supplements, entity: String(minute))
+        case .habit(let id, _, false):
+            return NowWidgetSnapshot.DoneAction(kind: .habit, entity: id.uuidString)
         default:
             return nil
         }

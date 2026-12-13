@@ -12,6 +12,7 @@ struct DailyRemindersSection: View {
     @State private var permissionDenied = false
     @AppStorage(NowWidgetDoneEngine.settingKey) private var widgetDoneButton = true
     @AppStorage(NotificationUrgency.quietSettingKey) private var quietCanWait = true
+    @AppStorage(NowInputEngine.routinesSettingKey) private var routinesInNow = true
 
     var body: some View {
         GlassCard {
@@ -65,6 +66,18 @@ struct DailyRemindersSection: View {
                 )
                 .onChange(of: widgetDoneButton) {
                     NowWidgetPublisher.shared.refresh(from: dataStore)
+                }
+
+                SettingsToggleRow(
+                    icon: "checklist",
+                    title: "Habits and supplements in Now",
+                    subtitle: "Show one in Now when its time comes, after meals and doses",
+                    isOn: $routinesInNow
+                )
+                // Today's Now card and the widget plan by it, as by the
+                // reminder times.
+                .onChange(of: routinesInNow) {
+                    NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
                 }
 
                 // Every notification switch lives in this one card; protocol
