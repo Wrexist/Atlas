@@ -151,4 +151,24 @@ final class MealDayTotalsTimeZoneTests: XCTestCase {
         XCTAssertEqual(profile.dailyConsumption[mondayKey]?.caloriesKcal, 300)
         XCTAssertEqual(profile.dailyConsumption[tuesdayKey]?.caloriesKcal, 600)
     }
+
+    func test_consumptionKey_dstDayAndNonGregorianCalendar_matchesTheISOFormatter() throws {
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withFullDate]
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        let stockholm = try calendar("Europe/Stockholm")
+        let auckland = try calendar("Pacific/Auckland")
+        let dstDay = try XCTUnwrap(stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 23, minute: 30)))
+        let lateEvening = try XCTUnwrap(auckland.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)))
+
+        for (date, calendar) in [(dstDay, stockholm), (dstDay, buddhist), (lateEvening, auckland)] {
+            iso.timeZone = calendar.timeZone
+            XCTAssertEqual(
+                LifestyleDataLogic.consumptionKey(for: date, calendar: calendar),
+                iso.string(from: calendar.startOfDay(for: date))
+            )
+        }
+        XCTAssertEqual(LifestyleDataLogic.consumptionKey(for: dstDay, calendar: buddhist), "2026-03-29")
+    }
 }

@@ -835,17 +835,14 @@ enum LifestyleDataLogic {
     /// at 11:00 PM in Auckland would otherwise key under tomorrow's
     /// date and silently disappear from today's rings.
     static func consumptionKey(for date: Date, calendar: Calendar = .current) -> String {
-        let day = calendar.startOfDay(for: date)
-        // Per-call formatter allocation. The previous shared
-        // `nonisolated(unsafe)` instance was only safe while every
-        // caller stayed on `@MainActor`; a widget timeline provider
-        // or background Task picking this up would have raced on
-        // the `timeZone` setter. Construction is a handful of
-        // microseconds and dominates none of the calling paths.
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate]
-        formatter.timeZone = calendar.timeZone
-        return formatter.string(from: day)
+        // The ISO "yyyy-MM-dd" of the day in the calendar's zone, built
+        // from Gregorian components: the same key the ISO formatter gave,
+        // whatever calendar the user picked, without allocating a
+        // formatter on every ring render and merge step.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let parts = gregorian.dateComponents([.year, .month, .day], from: calendar.startOfDay(for: date))
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     /// Per-category macro totals returned by `mealsByCategory(in:for:)`.
