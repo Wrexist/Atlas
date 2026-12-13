@@ -33,7 +33,7 @@ struct MealsRecipeShelf: View {
                 marked: true
             ) {
                 NavigationLink {
-                    RecipeLibraryView()
+                    RecipeLibraryView(logDay: logDay)
                 } label: {
                     Text("See all")
                         .font(AppFont.subheadline.weight(.semibold))

@@ -12,6 +12,8 @@ struct RecipeLibraryView: View {
     @State private var searchText = ""
     @State private var query = RecipeQuery()
     @State private var recommendations: [RecipeLibraryEngine.Recommendation] = []
+    /// The diary day a recipe opened from here logs to.
+    var logDay = Date()
 
     private let recipes = RecipeLibraryEngine.bundled
     private let columns = [
@@ -90,7 +92,7 @@ struct RecipeLibraryView: View {
                 HStack(spacing: Spacing.md) {
                     ForEach(recommendations) { recommendation in
                         NavigationLink {
-                            RecipeDetailView(recipe: recommendation.recipe)
+                            RecipeDetailView(recipe: recommendation.recipe, logDay: logDay)
                         } label: {
                             RecommendedRecipeCard(
                                 recipe: recommendation.recipe,
@@ -126,14 +128,16 @@ struct RecipeLibraryView: View {
         RecipeShelf(
             title: "Simple meal prep",
             subtitle: "One pan or tray, few ingredients",
-            recipes: RecipeBrowseEngine.simpleMealPrep(in: recipes)
+            recipes: RecipeBrowseEngine.simpleMealPrep(in: recipes),
+            logDay: logDay
         ) {
             update { $0 = RecipeQuery(toggles: [.mealPrep, .simple], sort: .mostProtein) }
         }
         RecipeShelf(
             title: "Quick dinners",
             subtitle: "Ready in 30 minutes or less",
-            recipes: RecipeBrowseEngine.quickDinners(in: recipes)
+            recipes: RecipeBrowseEngine.quickDinners(in: recipes),
+            logDay: logDay
         ) {
             update { $0 = RecipeQuery(category: .dinner, toggles: [.quick], sort: .quickest) }
         }
@@ -242,7 +246,7 @@ struct RecipeLibraryView: View {
             LazyVGrid(columns: columns, spacing: Spacing.lg) {
                 ForEach(shown) { recipe in
                     NavigationLink {
-                        RecipeDetailView(recipe: recipe)
+                        RecipeDetailView(recipe: recipe, logDay: logDay)
                     } label: {
                         RecipeGridCard(recipe: recipe, showsMealPrepBadge: !query.toggles.contains(.mealPrep))
                     }
@@ -382,6 +386,7 @@ private struct RecipeShelf: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
     let recipes: [LibraryRecipe]
+    let logDay: Date
     let showAll: () -> Void
 
     var body: some View {
@@ -401,7 +406,7 @@ private struct RecipeShelf: View {
                     LazyHStack(alignment: .top, spacing: Spacing.md) {
                         ForEach(recipes.prefix(12)) { recipe in
                             NavigationLink {
-                                RecipeDetailView(recipe: recipe)
+                                RecipeDetailView(recipe: recipe, logDay: logDay)
                             } label: {
                                 RecipeGridCard(recipe: recipe, showsMealPrepBadge: false)
                                     .frame(width: 168)
