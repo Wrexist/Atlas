@@ -38,8 +38,8 @@ struct WorkSchedule: Codable, Equatable, Sendable {
         /// The end on the start day's clock: past 1440 for a night shift.
         var endOnStartDay: Int { isOvernight ? end + 24 * 60 : end }
 
-        /// Time at work, less the break.
-        var workMinutes: Int { endOnStartDay - start - (breakStart == nil ? 0 : breakMinutes) }
+        /// Time at work, less a break that falls inside the shift.
+        var workMinutes: Int { endOnStartDay - start - (pause == nil ? 0 : breakMinutes) }
 
         /// The break on the start day's clock, when it falls inside the shift.
         var pause: Range<Int>? {

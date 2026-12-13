@@ -14,11 +14,11 @@ final class BackupSnapshotServiceTests: XCTestCase {
         }
     }
 
-    func test_snapshotCurrentState_producesReadableFile() throws {
+    func test_snapshotCurrentState_producesReadableFile() async throws {
         let store = DataStore(seedSampleData: false)
         store.profile.name = "Alex"
 
-        guard let url = BackupSnapshotService.snapshotCurrentState(dataStore: store) else {
+        guard let url = await BackupSnapshotService.snapshotCurrentState(dataStore: store) else {
             return XCTFail("Expected a snapshot URL")
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
@@ -30,18 +30,16 @@ final class BackupSnapshotServiceTests: XCTestCase {
         XCTAssertEqual(decoded.profile.name, "Alex")
     }
 
-    func test_availableSnapshots_sortsNewestFirst() throws {
+    func test_availableSnapshots_sortsNewestFirst() async throws {
         let store = DataStore(seedSampleData: false)
         let older = Date(timeIntervalSince1970: 1_700_000_000)
         let newer = older.addingTimeInterval(60)
 
-        let olderURL = try XCTUnwrap(
-            BackupSnapshotService.snapshotCurrentState(dataStore: store, now: older)
-        )
+        let olderSnapshot = await BackupSnapshotService.snapshotCurrentState(dataStore: store, now: older)
+        let olderURL = try XCTUnwrap(olderSnapshot)
         store.profile.name = "Second"
-        let newerURL = try XCTUnwrap(
-            BackupSnapshotService.snapshotCurrentState(dataStore: store, now: newer)
-        )
+        let newerSnapshot = await BackupSnapshotService.snapshotCurrentState(dataStore: store, now: newer)
+        let newerURL = try XCTUnwrap(newerSnapshot)
         // Ordering is by modification date, so pin both rather than rely
         // on the file system's clock resolution.
         try setModificationDate(older, of: olderURL)
@@ -55,7 +53,7 @@ final class BackupSnapshotServiceTests: XCTestCase {
         )
     }
 
-    func test_pruneRetainsAtMostMaxSnapshots() throws {
+    func test_pruneRetainsAtMostMaxSnapshots() async throws {
         let store = DataStore(seedSampleData: false)
         // Produce maxSnapshots + 3 snapshots; pruning must trim the
         // oldest three. Each write gets a distinct injected instant (the
@@ -67,9 +65,8 @@ final class BackupSnapshotServiceTests: XCTestCase {
         for i in 0..<(BackupSnapshotService.maxSnapshots + extra) {
             store.profile.name = "snap-\(i)"
             let instant = base.addingTimeInterval(TimeInterval(i * 60))
-            let url = try XCTUnwrap(
-                BackupSnapshotService.snapshotCurrentState(dataStore: store, now: instant)
-            )
+            let snapshot = await BackupSnapshotService.snapshotCurrentState(dataStore: store, now: instant)
+            let url = try XCTUnwrap(snapshot)
             try setModificationDate(instant, of: url)
             urls.append(url)
         }
@@ -83,9 +80,9 @@ final class BackupSnapshotServiceTests: XCTestCase {
         )
     }
 
-    func test_read_returnsSnapshotBytes() throws {
+    func test_read_returnsSnapshotBytes() async throws {
         let store = DataStore(seedSampleData: false)
-        guard let url = BackupSnapshotService.snapshotCurrentState(dataStore: store) else {
+        guard let url = await BackupSnapshotService.snapshotCurrentState(dataStore: store) else {
             return XCTFail("Expected a snapshot URL")
         }
         let info = BackupSnapshotService.Info(

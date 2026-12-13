@@ -384,6 +384,12 @@ enum WeeklySummaryEngine {
     static let meaningfulStreakDays: Int = 2
     static let meaningfulHRVDeltaMs: Int = 3
 
+    /// Which weeks a `changeHeadline` compares, as the reader sees them.
+    enum HeadlineFraming {
+        case thisWeek
+        case lastWeek
+    }
+
     /// Builds a short, honest "what changed" line from two *already
     /// generated* weekly summaries — never a week still in progress.
     ///
@@ -397,7 +403,11 @@ enum WeeklySummaryEngine {
     /// Returns `nil` when there's no `previous` summary to compare against,
     /// or when every tracked delta is inside noise range — callers should
     /// fall back to generic copy rather than manufacture a trend.
-    static func changeHeadline(current: WeeklySummary, previous: WeeklySummary?) -> String? {
+    ///
+    /// `framing` names the weeks: `.thisWeek` when `current` is the week
+    /// on screen, `.lastWeek` when it is the finished week before the one
+    /// a Sunday push lands in.
+    static func changeHeadline(current: WeeklySummary, previous: WeeklySummary?, framing: HeadlineFraming = .thisWeek) -> String? {
         guard let previous else { return nil }
 
         let bothWeeksDosed = current.keyStats.dosesTotal > 0 && previous.keyStats.dosesTotal > 0
@@ -408,19 +418,29 @@ enum WeeklySummaryEngine {
         // habits and fasting keep streaks too.
         if bothWeeksDosed && complianceDeltaPoints >= meaningfulCompliancePercentPoints {
             let points = Int(complianceDeltaPoints.rounded())
-            return String(localized: "Dose adherence up \(points) points from last week")
+            switch framing {
+            case .thisWeek: return String(localized: "Dose adherence up \(points) points from last week")
+            case .lastWeek: return String(localized: "Last week, dose adherence rose \(points) points from the week before")
+            }
         }
 
         let streakDelta = current.keyStats.currentStreak - previous.keyStats.currentStreak
         if streakDelta >= meaningfulStreakDays {
             // `meaningfulStreakDays` ≥ 2, so "days" is always plural.
-            return String(localized: "Your dose streak grew by \(streakDelta) days this week")
+            switch framing {
+            case .thisWeek: return String(localized: "Your dose streak grew by \(streakDelta) days this week")
+            case .lastWeek: return String(localized: "Last week your dose streak grew by \(streakDelta) days")
+            }
         }
 
         if let hrvDelta = current.keyStats.hrvDelta, abs(hrvDelta) >= meaningfulHRVDeltaMs {
-            return hrvDelta > 0
-                ? String(localized: "HRV up \(abs(hrvDelta)) ms versus last week")
-                : String(localized: "HRV down \(abs(hrvDelta)) ms versus last week")
+            let ms = abs(hrvDelta)
+            switch (framing, hrvDelta > 0) {
+            case (.thisWeek, true): return String(localized: "HRV up \(ms) ms versus last week")
+            case (.thisWeek, false): return String(localized: "HRV down \(ms) ms versus last week")
+            case (.lastWeek, true): return String(localized: "Last week, HRV was up \(ms) ms on the week before")
+            case (.lastWeek, false): return String(localized: "Last week, HRV was down \(ms) ms on the week before")
+            }
         }
 
         return nil

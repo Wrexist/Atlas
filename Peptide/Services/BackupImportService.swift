@@ -244,7 +244,7 @@ enum BackupImportService {
         _ backup: AppBackup,
         strategy: Strategy,
         into dataStore: DataStore
-    ) throws -> Preview {
+    ) async throws -> Preview {
         guard strategy != .dryRun else {
             // Re-derive the preview from the backup — same shape the
             // validate path produced; nothing committed.
@@ -253,7 +253,7 @@ enum BackupImportService {
 
         // Snapshot first so a worst-case "everything goes wrong" still
         // has a recovery path, offered back from the restore sheet.
-        let snapshot = BackupSnapshotService.snapshotCurrentState(dataStore: dataStore)
+        let snapshot = await BackupSnapshotService.snapshotCurrentState(dataStore: dataStore)
         if let snapshot {
             AppLog.persistence.info(
                 "BackupImport: pre-apply snapshot at \(snapshot.lastPathComponent, privacy: .public)"

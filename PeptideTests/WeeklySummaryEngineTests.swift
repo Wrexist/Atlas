@@ -438,6 +438,20 @@ final class WeeklySummaryEngineTests: XCTestCase {
         XCTAssertEqual(headline, "HRV down 4 ms versus last week")
     }
 
+    func test_changeHeadline_lastWeekFraming_streakNamesLastWeek() {
+        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.7, currentStreak: 5)
+        let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3)
+        let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous, framing: .lastWeek)
+        XCTAssertEqual(headline, "Last week your dose streak grew by 2 days")
+    }
+
+    func test_changeHeadline_lastWeekFraming_hrvDownNamesTheWeekBefore() {
+        let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.7, currentStreak: 3, hrvDelta: -4)
+        let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.7, currentStreak: 3, hrvDelta: nil)
+        let headline = WeeklySummaryEngine.changeHeadline(current: current, previous: previous, framing: .lastWeek)
+        XCTAssertEqual(headline, "Last week, HRV was down 4 ms on the week before")
+    }
+
     func test_changeHeadline_belowNoiseFloorOnEveryMetric_returnsNil() {
         let current = makeSummary(weekStart: "2026-01-12", compliancePct: 0.71, currentStreak: 3, hrvDelta: 2)
         let previous = makeSummary(weekStart: "2026-01-05", compliancePct: 0.70, currentStreak: 3, hrvDelta: nil)

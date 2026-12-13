@@ -31137,16 +31137,6 @@
         }
       }
     },
-    "Nothing is sent until you allow it. You can turn this off in Profile → Settings → About → Privacy at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inget skickas förrän du tillåter det. Du kan stänga av det under Profil → Inställningar → Om → Integritet i korthet."
-          }
-        }
-      }
-    },
     "Nothing logged so far will be saved.": {
       "localizations": {
         "sv": {
@@ -49974,16 +49964,6 @@
         }
       }
     },
-    "Logged %lld of 7 days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loggat %lld av 7 dagar"
-          }
-        }
-      }
-    },
     "No weigh-ins in two weeks": {
       "localizations": {
         "sv": {
@@ -62285,10 +62265,60 @@
     },
     "%lld workdays a week, bed %@": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@workdays@, bed %2$@"
+          },
+          "substitutions": {
+            "workdays": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg workday a week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg workdays a week"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld jobbdagar i veckan, läggdags %@"
+            "value": "%#@workdays@, läggdags %2$@"
+          },
+          "substitutions": {
+            "workdays": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jobbdag i veckan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jobbdagar i veckan"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -67377,6 +67407,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hittade inte dosen. Öppna Atlas för att logga den."
+          }
+        }
+      }
+    },
+    "Logged %lld of %lld days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggat %1$lld av %2$lld dagar"
+          }
+        }
+      }
+    },
+    "Planning around work is off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planering runt jobbet är avstängd"
+          }
+        }
+      }
+    },
+    "Your shifts and bedtime are kept. Turn it back on to plan around them again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina pass och din läggdags finns kvar. Slå på igen för att planera runt dem."
+          }
+        }
+      }
+    },
+    "Turn back on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på igen"
+          }
+        }
+      }
+    },
+    "Set up again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in på nytt"
+          }
+        }
+      }
+    },
+    "Last week, dose adherence rose %lld points from the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan ökade dosföljsamheten med %lld procentenheter jämfört med veckan innan"
+          }
+        }
+      }
+    },
+    "Last week, HRV was up %lld ms on the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan var HRV %lld ms högre än veckan innan"
+          }
+        }
+      }
+    },
+    "Last week, HRV was down %lld ms on the week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra veckan var HRV %lld ms lägre än veckan innan"
+          }
+        }
+      }
+    },
+    "Last week your dose streak grew by %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last week your dose streak grew by %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last week your dose streak grew by %lld days"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Förra veckan växte din dossvit med %lld dag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Förra veckan växte din dossvit med %lld dagar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Not enough logged this week to refresh the recap": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte tillräckligt loggat den här veckan för att uppdatera sammanfattningen"
+          }
+        }
+      }
+    },
+    "Your current data will be replaced, along with the fasts, health journal, fridge, shopping list, meal prep and reminder times this backup holds. A safety copy of your current data is saved on this device first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nuvarande data ersätts, och likaså fastor, hälsodagbok, kylskåp, inköpslista, matlådor och påminnelsetider som finns i säkerhetskopian. En säkerhetskopia av dina nuvarande data sparas först på enheten."
+          }
+        }
+      }
+    },
+    "It also lets Atlas's other AI features, like Ask Atlas and meal photos, send what you give them without asking again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det låter också Atlas andra AI-funktioner, som Fråga Atlas och matfoton, skicka det du ger dem utan att fråga igen."
+          }
+        }
+      }
+    },
+    "Nothing is sent until you allow it. You can turn this off in Profile → Settings → AI & privacy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget skickas förrän du tillåter det. Du kan stänga av det under Profil → Inställningar → AI och integritet."
+          }
+        }
+      }
+    },
+    "AI data sharing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datadelning med AI"
+          }
+        }
+      }
+    },
+    "On. AI features send what you give them to Claude, by Anthropic.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På. AI-funktionerna skickar det du ger dem till Claude, från Anthropic."
           }
         }
       }

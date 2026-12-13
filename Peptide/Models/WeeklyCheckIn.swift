@@ -48,6 +48,9 @@ struct WeeklyCheckIn: Equatable, Sendable {
         /// Days of the week left out: paused or marked incomplete
         /// (`UncountedDaysEngine`).
         var uncountedDays = 0
+        /// Days of the week the averages could count: the six before
+        /// today, which is still being logged, less the uncounted ones.
+        var countedDays: Int { max(WeeklyCheckInEngine.daysBeforeToday - uncountedDays, loggedDays) }
     }
 
     struct Training: Equatable, Sendable {
