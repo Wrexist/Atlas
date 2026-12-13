@@ -54,7 +54,7 @@ struct DailyRemindersSection: View {
                 SettingsToggleRow(
                     icon: "bell.slash",
                     title: "Quiet notifications for things that can wait",
-                    subtitle: "Fridge dates and the weekly recap arrive silently. Medication always rings.",
+                    subtitle: "Fridge dates and the weekly recap arrive silently. This switch never quiets medication.",
                     isOn: $quietCanWait
                 )
                 .onChange(of: quietCanWait) {

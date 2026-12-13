@@ -65901,13 +65901,13 @@
         }
       }
     },
-    "Fridge dates and the weekly recap arrive silently. Medication always rings.": {
+    "Fridge dates and the weekly recap arrive silently. This switch never quiets medication.": {
       "comment": "Settings → Reminders: subtitle of the quiet notifications toggle",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin ringer alltid."
+            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin tystas aldrig av den här inställningen."
           }
         }
       }
