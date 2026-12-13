@@ -183,6 +183,33 @@ final class StreakEngineTests: XCTestCase {
         )
     }
 
+    func test_currentStreak_acrossDSTAtMidnight_countsEveryDay() {
+        // Santiago skips midnight on 6 September 2026: that day starts at 01:00.
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+        let entries = (3...10).map { dayOfMonth in
+            ProtocolEntry(
+                id: UUID(),
+                protocolId: protocolID,
+                peptide: MockPeptides.bpc157,
+                date: santiago.date(from: DateComponents(year: 2026, month: 9, day: dayOfMonth, hour: 9))!,
+                dose: "250mcg",
+                notes: "",
+                completed: true
+            )
+        }
+        let byDay = StreakEngine.activeEntriesByDay(entries: entries, protocols: [activeProtocol()], calendar: santiago)
+
+        for dayOfMonth in [6, 10] {
+            let today = santiago.date(from: DateComponents(year: 2026, month: 9, day: dayOfMonth, hour: 12))!
+            XCTAssertEqual(
+                StreakEngine.currentStreak(entriesByDay: byDay, frozenDayKeys: [], today: today, calendar: santiago),
+                dayOfMonth - 2,
+                "today = \(dayOfMonth) September"
+            )
+        }
+    }
+
     func test_currentStreak_moreThanAYearUnbroken_matchesBestStreak() {
         var stockholm = Calendar(identifier: .gregorian)
         stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!

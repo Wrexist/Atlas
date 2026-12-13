@@ -71,9 +71,12 @@ enum StreakEngine {
         var streak = 0
         var consecutiveEmptyDays = 0
 
-        var dayOffset = startOffset
-        while let date = calendar.date(byAdding: .day, value: -dayOffset, to: todayStart), date >= earliest {
-            dayOffset += 1
+        // Re-anchored each step, as in `bestStreak`: where DST starts at
+        // midnight a day's start is 01:00, and stepping by days from it
+        // would keep that wall time and miss every earlier key.
+        var cursor = calendar.date(byAdding: .day, value: -startOffset, to: todayStart).map { calendar.startOfDay(for: $0) }
+        while let date = cursor, date >= earliest {
+            cursor = calendar.date(byAdding: .day, value: -1, to: date).map { calendar.startOfDay(for: $0) }
             switch verdict(for: date, in: entriesByDay, frozenDayKeys: frozenDayKeys, pausedDayKeys: pausedDayKeys, calendar: calendar) {
             case .extends:
                 consecutiveEmptyDays = 0
