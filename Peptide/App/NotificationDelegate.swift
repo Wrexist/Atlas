@@ -47,6 +47,13 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 completionHandler()
                 return
             }
+            if let followUp = NotificationService.followUpID(
+                ofDoseReminder: content.userInfo,
+                deliveredAt: deliveredAt,
+                calendar: .current
+            ) {
+                center.removePendingNotificationRequests(withIdentifiers: [followUp])
+            }
             let snoozeID = "\(NotificationService.snoozeIDPrefix)\(UUID().uuidString)"
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: snoozeSeconds, repeats: false)
             let request = UNNotificationRequest(identifier: snoozeID, content: content, trigger: trigger)

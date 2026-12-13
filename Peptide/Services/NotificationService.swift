@@ -231,6 +231,27 @@ final class NotificationService {
         return "\(protocolID.uuidString)-\(stamp)"
     }
 
+    /// The second ring `DoseFollowUpEngine` plans for the dose at `doseTime`.
+    nonisolated static func followUpID(protocolID: UUID, doseTime: Date, calendar: Calendar) -> String {
+        "\(doseSlotKey(protocolID: protocolID, date: doseTime, calendar: calendar))-again"
+    }
+
+    /// The second ring of the dose a delivered reminder is for, or nil for
+    /// any other reminder. Snoozing the dose withdraws it, or "Remind in
+    /// 1 hour" would still ring after 30 minutes.
+    nonisolated static func followUpID(
+        ofDoseReminder userInfo: [AnyHashable: Any],
+        deliveredAt: Date,
+        calendar: Calendar
+    ) -> String? {
+        guard let protocolID = (userInfo["protocolId"] as? String).flatMap(UUID.init(uuidString:)),
+              let hour = userInfo["hour"] as? Int,
+              let minute = userInfo["minute"] as? Int,
+              let doseTime = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: deliveredAt)
+        else { return nil }
+        return followUpID(protocolID: protocolID, doseTime: doseTime, calendar: calendar)
+    }
+
     /// Trigger for a weekly dose slot (Calendar `weekday`, 1 = Sunday):
     /// a weekly repeat, or, when the next occurrence is already logged, a
     /// one-shot a week later (see `ReminderTriggerEngine`).
@@ -954,7 +975,7 @@ final class NotificationService {
             repeats: false
         )
         // By the dose's minute: a protocol dosing twice a day gets two.
-        let id = "\(Self.doseSlotKey(protocolID: proto.id, date: doseTime, calendar: calendar))-again"
+        let id = Self.followUpID(protocolID: proto.id, doseTime: doseTime, calendar: calendar)
         return PendingRequest(
             request: UNNotificationRequest(identifier: id, content: content, trigger: trigger),
             protocolID: proto.id,
