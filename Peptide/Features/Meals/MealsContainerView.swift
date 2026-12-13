@@ -239,7 +239,7 @@ struct MealsContainerView: View {
             NutritionCoachEngine.summary(
                 of: profile,
                 expenditure: dataStore.expenditureEstimate(),
-                targetsFollowEstimate: dataStore.adaptiveTargetsSetting.isEnabled
+                targetsFollowEstimate: dataStore.targetsFollowEstimate
             ),
             unit: profile.bodyMetrics.unit
         )

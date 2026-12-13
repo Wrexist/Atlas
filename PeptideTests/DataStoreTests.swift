@@ -569,6 +569,18 @@ final class DataStoreTests: XCTestCase {
                        "Undo must not overwrite targets set after the automatic change")
     }
 
+    func test_targetsFollowEstimate_switchOnWithCustomTargets_isFalse() {
+        store.updateNutritionTargets(kcalTargets(1_800), adaptive: AdaptiveTargetsSetting(isEnabled: true, followedTargets: nil))
+
+        XCTAssertFalse(store.targetsFollowEstimate)
+    }
+
+    func test_targetsFollowEstimate_switchOnWithFollowedTargets_isTrue() {
+        applyAutomaticChange(from: 2_000, to: 2_200)
+
+        XCTAssertTrue(store.targetsFollowEstimate)
+    }
+
     // MARK: - Profile
 
     func test_updateGoals_setsGoalsSorted() {

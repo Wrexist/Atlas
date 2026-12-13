@@ -1655,6 +1655,14 @@ final class DataStore {
         return setting.unacknowledgedChange
     }
 
+    /// Whether the saved targets move with the expenditure estimate: the
+    /// switch is on and they are still the recommendation it follows.
+    var targetsFollowEstimate: Bool {
+        let setting = adaptiveTargetsSetting
+        return setting.isEnabled && profile.nutritionTargets != nil
+            && setting.followedTargets == profile.nutritionTargets
+    }
+
     /// Undo on the Meals note for an automatic target update.
     func undoAdaptiveTargetChange() {
         guard unacknowledgedAdaptiveTargetChange != nil,
