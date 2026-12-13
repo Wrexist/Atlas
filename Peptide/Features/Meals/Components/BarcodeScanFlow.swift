@@ -424,7 +424,11 @@ struct BarcodeScanFlow: View {
                     if manualOverride == nil, product.hasNutrition, let grams = product.grams(for: portion) {
                         NutritionFactsCard(product: product, grams: grams)
                     }
-                    saveToMyFoodsButton(product)
+                    // Like the auto-save, never for a nameless product: it would
+                    // be saved as "Unknown product" and shadow every later name.
+                    if product.nameMissing != true {
+                        saveToMyFoodsButton(product)
+                    }
                 }
             }
             .scrollIndicators(.hidden)
@@ -983,6 +987,7 @@ struct BarcodeScanFlow: View {
     /// typed when they edited the nutrition, else the database's.
     /// Saving a barcode twice updates the one entry instead of a duplicate.
     private func myFoodsEntry(for product: ScannedProduct) -> CustomFood? {
+        guard product.nameMissing != true else { return nil }
         let existing = SmartFoodLogic.myFood(forBarcode: product.barcode, in: dataStore.profile.customFoods)
         if let typed = manualOverride {
             guard let grams = product.grams(for: portion) else { return nil }
