@@ -104,6 +104,10 @@ struct HomeView: View {
     @State private var prepBoxToastMessage: LocalizedStringResource = ""
     @State private var prepBoxToastID = 0
     @State private var lastHabitTap: HabitTapUndo?
+    /// The Now card's supplement or habit tick, until its toast's Undo goes.
+    @State private var routineTick: RoutineTick?
+    @State private var showRoutineTickToast = false
+    @State private var routineTickToastID = 0
     /// The first successful range build of a HomeView only fills an
     /// empty snapshot — that's a launch, not a sync worth announcing.
     @State private var hasLoadedHealthRange = false
@@ -812,6 +816,13 @@ struct HomeView: View {
                         presentationID: waterToastID
                     )
                     HabitTapUndoToast(lastTap: $lastHabitTap)
+                    SyncToast(
+                        isShowing: $showRoutineTickToast,
+                        message: routineTick?.message ?? "",
+                        autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                        action: .init(label: "Undo", perform: undoRoutineTick),
+                        presentationID: routineTickToastID
+                    )
                     SyncToast(
                         isShowing: $showPrepBoxToast,
                         message: prepBoxToastMessage,
@@ -1774,19 +1785,24 @@ struct HomeView: View {
         }
     }
 
-    /// Checks off the supplements the row named, as their reminder's Done does.
+    /// Checks off the supplements the row named, as their reminder's Done
+    /// does. A toast offers Undo for the ones this tap checked off.
     private func takeSupplements(_ ids: [UUID]) {
         let now = Date()
-        for supplement in dataStore.profile.supplements
-        where ids.contains(supplement.id) && !SupplementEngine.isTaken(supplement, on: now, calendar: .current) {
-            dataStore.toggleSupplement(id: supplement.id, on: now)
+        let taken = dataStore.profile.supplements
+            .filter { ids.contains($0.id) && !SupplementEngine.isTaken($0, on: now, calendar: .current) }
+            .map(\.id)
+        for id in taken {
+            dataStore.toggleSupplement(id: id, on: now)
         }
         Haptics.success()
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+        guard !taken.isEmpty else { return }
+        showRoutineTick(RoutineTick(kind: .supplements(taken), day: now, message: "Supplements taken"))
     }
 
     /// Ticks the row's yes/no habit off for today, never un-ticking one
-    /// done since the row was built.
+    /// done since the row was built. A toast offers Undo.
     private func tickHabit(_ id: UUID) {
         let now = Date()
         guard let habit = dataStore.activeHabits.first(where: { $0.id == id }),
@@ -1795,6 +1811,38 @@ struct HomeView: View {
         dataStore.toggleHabitEntry(habitId: id, on: now)
         Haptics.success()
         Task { await dataStore.rescheduleHabitReminders() }
+        showRoutineTick(RoutineTick(
+            kind: .habit(id),
+            day: now,
+            message: LocalizedStringResource("Checked off \(habit.name)", comment: "Toast after ticking a habit from Today's Now card, e.g. Checked off Read")
+        ))
+    }
+
+    private func showRoutineTick(_ tick: RoutineTick) {
+        routineTick = tick
+        routineTickToastID += 1
+        showRoutineTickToast = true
+    }
+
+    /// Takes the Now card's last tick back, on the day it was made.
+    private func undoRoutineTick() {
+        guard let tick = routineTick else { return }
+        routineTick = nil
+        switch tick.kind {
+        case .supplements(let ids):
+            for supplement in dataStore.profile.supplements
+            where ids.contains(supplement.id) && SupplementEngine.isTaken(supplement, on: tick.day, calendar: .current) {
+                dataStore.toggleSupplement(id: supplement.id, on: tick.day)
+            }
+            Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+        case .habit(let id):
+            guard let habit = dataStore.activeHabits.first(where: { $0.id == id }),
+                  HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: tick.day).isCompletedToday
+            else { return }
+            dataStore.toggleHabitEntry(habitId: id, on: tick.day)
+            Task { await dataStore.rescheduleHabitReminders() }
+        }
+        Haptics.impact(.light)
     }
 
     /// The return ramp easing the loads, for the welcome line.
@@ -2517,6 +2565,18 @@ private struct CloseDayPrompt: Identifiable {
 }
 
 /// A training row's "Why?" as a sheet item.
+/// A supplement or habit tick from the Now card, kept for its Undo.
+private struct RoutineTick {
+    enum Kind {
+        case supplements([UUID])
+        case habit(UUID)
+    }
+
+    let kind: Kind
+    let day: Date
+    let message: LocalizedStringResource
+}
+
 private struct DayPlanItem: Identifiable {
     let id = UUID()
     let reason: TrainingWhyEngine.Reason

@@ -66565,6 +66565,17 @@
           }
         }
       }
+    },
+    "Checked off %@": {
+      "comment": "Toast after ticking a habit from Today's Now card, e.g. Checked off Read",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockade av %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
