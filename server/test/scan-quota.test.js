@@ -29,7 +29,8 @@ const MEAL = {
 const NOT_FOOD = { ...MEAL, kind: 'not_food', items: [] };
 
 // Upstash double for the counters plus a canned Anthropic answer; the
-// answer is swappable so one test can mix hits and misses.
+// answer is swappable so one test can mix hits and misses, and
+// `respond` replaces the whole upstream reply.
 function stubBackends(t) {
   const store = fakeUpstash(t);
   const upstash = globalThis.fetch;
@@ -37,6 +38,7 @@ function stubBackends(t) {
   globalThis.fetch = async (url, init) => {
     if (String(url).startsWith(REDIS_ENV.UPSTASH_REDIS_REST_URL)) return upstash(url, init);
     upstream.calls += 1;
+    if (upstream.respond) return upstream.respond(init);
     const message = { model: 'm', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(upstream.result) }] };
     return new Response(JSON.stringify(message), { status: 200, headers: { 'content-type': 'application/json' } });
   };
@@ -140,6 +142,37 @@ test('test_budgetRefusal_refundsTheFreeScan', async (t) => {
     .filter(([key]) => key.startsWith('scanq:'))
     .map(([, value]) => Number(value));
   assert.deepEqual(scanCounts, [0]);
+});
+
+test('test_forward_upstreamTimeout_answers504KeepsQuotaRefundsScan', async (t) => {
+  setEnv(t, { ...BASE_ENV, FREE_SCANS_PER_WEEK: '1', DEVICE_DAILY_QUOTA: '1000' });
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 10, 18, 12, 0, 30) });
+  const { store, upstream } = stubBackends(t);
+  let reachedUpstream;
+  const upstreamCalled = new Promise((resolve) => { reachedUpstream = resolve; });
+  // Anthropic never answers; only the proxy's own deadline ends the wait.
+  upstream.respond = (init) => new Promise((_, reject) => {
+    reachedUpstream();
+    init.signal.addEventListener('abort', () => {
+      reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    });
+  });
+  const counters = (prefix) => [...store.entries()]
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([, value]) => Number(value));
+
+  const pending = scan(scanReq({ ip: '10.9.4.1', installId: '88888888-2222-3333-4444-555555555555' }));
+  await upstreamCalled;
+  t.mock.timers.tick(60_000);
+  const res = await pending;
+
+  assert.equal(res.statusCode, 504);
+  // Anthropic may still finish, and bill, the generation: the quota stays charged.
+  const deviceSpend = counters('rl:quota:device:');
+  assert.equal(deviceSpend.length, 1);
+  assert.ok(deviceSpend[0] > 0, `device quota was refunded: ${deviceSpend}`);
+  // No result reached the user, so the free scan comes back.
+  assert.deepEqual(counters('scanq:'), [0]);
 });
 
 test('test_unmeteredRequests_areNeverCounted', async (t) => {
