@@ -306,9 +306,11 @@ enum FridgeEngine {
 
     /// The next "use by tomorrow" reminder: the evening before the soonest
     /// use-by day still ahead, or that morning when the evening is gone.
-    /// Covers every item due that day.
+    /// Covers every item due that day. The freezer is left out, as it is
+    /// from "use first": its dates are months off and nothing there spoils
+    /// by tomorrow.
     static func nextReminder(for items: [FridgeItem], now: Date, calendar: Calendar) -> Reminder? {
-        let due = Dictionary(grouping: items.filter { $0.expiresOn != nil }) {
+        let due = Dictionary(grouping: items.filter { $0.expiresOn != nil && $0.place != .freezer }) {
             calendar.startOfDay(for: $0.expiresOn ?? now)
         }
         for day in due.keys.sorted() {
