@@ -8587,7 +8587,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Före sänggåendet"
+            "value": "Före läggdags"
           }
         }
       }
@@ -16255,16 +16255,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Före"
-          }
-        }
-      }
-    },
-    "Before Bed": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Före läggdags"
           }
         }
       }
@@ -29523,22 +29513,22 @@
         }
       }
     },
-    "Morning · Fasted": {
+    "Morning · fasted": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Morgon · Fastande"
+            "value": "Morgon · fastande"
           }
         }
       }
     },
-    "Morning · With Food": {
+    "Morning · with food": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Morgon · Med mat"
+            "value": "Morgon · med mat"
           }
         }
       }
@@ -55796,26 +55786,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prestation"
-          }
-        }
-      }
-    },
-    "Post-Workout": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efter träning"
-          }
-        }
-      }
-    },
-    "Pre-Workout": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Före träning"
           }
         }
       }

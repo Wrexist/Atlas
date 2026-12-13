@@ -159,6 +159,6 @@ private struct SleepDetailView: View {
                 .foregroundStyle(.secondary)
                 .listRowBackground(Color.clear)
         }
-        .navigationTitle("Last Night")
+        .navigationTitle("Last night")
     }
 }

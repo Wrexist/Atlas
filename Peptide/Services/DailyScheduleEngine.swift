@@ -26,14 +26,14 @@ enum DailyScheduleEngine {
 
         var title: String {
             switch self {
-            case .morningFasted:    return String(localized: "Morning · Fasted")
+            case .morningFasted:    return String(localized: "Morning · fasted")
             case .morning:          return String(localized: "Morning")
-            case .morningWithFood:  return String(localized: "Morning · With Food")
+            case .morningWithFood:  return String(localized: "Morning · with food")
             case .midday:           return String(localized: "Midday")
-            case .preWorkout:       return String(localized: "Pre-Workout")
-            case .postWorkout:      return String(localized: "Post-Workout")
+            case .preWorkout:       return String(localized: "Pre-workout")
+            case .postWorkout:      return String(localized: "Post-workout")
             case .evening:          return String(localized: "Evening")
-            case .preBed:           return String(localized: "Before Bed")
+            case .preBed:           return String(localized: "Before bed")
             }
         }
 
