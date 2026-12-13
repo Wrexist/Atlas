@@ -84,6 +84,10 @@ enum FoodGrounding {
 
     private static func isPlausible(_ values: ScannedProduct.Nutriments, against item: MealScannerService.ScannedFoodItem) -> Bool {
         let estimate = SmartFoodLogic.per100g(of: item).calories
+        // Water, black coffee, zero sodas: near zero both ways, where a
+        // calorie ratio means nothing (0.3 against 1 is still a match).
+        let nearZero = 0...ScannedProduct.hydratingCaloriesPer100ml
+        if nearZero.contains(values.calories), nearZero.contains(estimate) { return true }
         guard values.calories > 0, values.calories <= 900, estimate > 0 else { return false }
         let ratio = values.calories / estimate
         return (1 / maxCalorieRatio...maxCalorieRatio).contains(ratio)
