@@ -95,7 +95,9 @@ pantry_key: the one key from the user's ingredient list that this product is; fo
 box: where the product (or the group) sits in the photo, as fractions of the image width and height from the top-left corner (0 to 1). Tight around the product.
 kcal_100g, protein_100g, carbs_100g, fat_100g: typical values per 100 g for this product, from the label when legible; null when you cannot estimate sensibly.
 
-If the photo shows no groceries at all, return is_groceries false and an empty items array.`;
+If the photo shows no groceries at all, return is_groceries false and an empty items array.
+
+Never use emoji in any text field.`;
 
 function imageContent(image) {
   if (typeof image !== 'string' || image.length > MAX_IMAGE_CHARS) return null;
