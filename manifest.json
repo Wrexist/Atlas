@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "031F1AD1-E791-4AA2-A678-7718CD60B8D3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "builder-note-xxxl-dark_0_3EAB8526-6772-4C4C-81CE-A5933467F417.png",
+        "timestamp" : 1797120986.773
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "3599B857-366C-46BD-9734-B6F9AB7C8501.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "builder-note-dark_0_124D2421-B188-4A11-92DD-0D77DF7AA0CD.png",
+        "timestamp" : 1797120941.659
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "F758BD0B-101D-4F5E-A23D-8A959EBD6B76.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "builder-note-light_0_5C52EDEF-6C45-4241-ADD6-7FF5AAFD3338.png",
+        "timestamp" : 1797120908.052
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureBuilderNote()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureBuilderNote"
+  }
+]
