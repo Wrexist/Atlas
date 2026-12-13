@@ -1122,12 +1122,12 @@
         }
       }
     },
-    "Medication never counts. Supplements and habits past the limit ring with the nearest reminder.": {
+    "Medication, bedtime, fridge and fasting alerts don't count. Supplements and habits past the limit ring with the nearest reminder.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
+            "value": "Medicin, läggdags-, kylskåps- och fastepåminnelser räknas inte. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
           }
         }
       }
