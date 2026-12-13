@@ -10230,7 +10230,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logga vanliga"
+            "value": "Logga det vanliga"
           }
         }
       }
@@ -53245,7 +53245,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ loggad"
+            "value": "Loggat: %@"
           }
         }
       }

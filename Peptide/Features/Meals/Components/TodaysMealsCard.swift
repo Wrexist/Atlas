@@ -220,7 +220,7 @@ struct TodaysMealsCard: View {
                     .minimumHitArea()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Log your usual \(category.displayName)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
+            .accessibilityLabel(String(localized: "Log your usual \(category.displayName.localizedLowercase)", comment: "VoiceOver label for the diary's Log usual button. The value is the meal slot, e.g. lunch."))
             copyMenu(for: category)
         }
         .padding(.horizontal, Spacing.sm)
