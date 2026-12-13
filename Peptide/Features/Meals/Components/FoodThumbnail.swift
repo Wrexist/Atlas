@@ -70,7 +70,13 @@ struct FoodArtwork: Equatable {
             let words = lowered.split(whereSeparator: { !$0.isLetter }).map(String.init)
             let phrases = pool.indices.filter { pool[$0].keywords.contains { $0.contains(" ") && lowered.contains($0) } }
             let leading = phrases.filter { pool[$0].keywords.contains { $0.contains(" ") && lowered.hasPrefix($0) } }
-            let candidates = leading.isEmpty ? phrases + words.compactMap { entryIndex(for: $0, in: pool) } : leading
+            // A word inside a matched phrase ("milkshake" in "protein
+            // milkshake") is that phrase's, so it doesn't compete with it.
+            let phraseWords = Set(phrases.flatMap { index in
+                pool[index].keywords.filter { $0.contains(" ") && lowered.contains($0) }.flatMap { $0.split(separator: " ").map(String.init) }
+            })
+            let looseWords = words.filter { !phraseWords.contains($0) }
+            let candidates = leading.isEmpty ? phrases + looseWords.compactMap { entryIndex(for: $0, in: pool) } : leading
             if let best = candidates.min() { return FoodArtwork(image: pool[best].image, tint: pool[best].tint) }
         }
         return nil
