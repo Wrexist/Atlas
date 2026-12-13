@@ -374,6 +374,16 @@ final class ShoppingListHomeTests: XCTestCase {
         XCTAssertNil(ShoppingListEngine.homePlace(for: .household))
     }
 
+    func test_fridgeAmount_withPieces_isTheAmountPerPiece() {
+        XCTAssertEqual(ShoppingListEngine.fridgeAmount(ShoppingQuantity(grams: 450, pieces: 3)), "150 g")
+        XCTAssertEqual(ShoppingListEngine.fridgeAmount(ShoppingQuantity(grams: 400)), "400 g")
+    }
+
+    func test_fridgeAmount_withBothWeightAndVolumeOrNeither_isNil() {
+        XCTAssertNil(ShoppingListEngine.fridgeAmount(ShoppingQuantity(grams: 500, millilitres: 200)))
+        XCTAssertNil(ShoppingListEngine.fridgeAmount(ShoppingQuantity(pieces: 3)))
+    }
+
     func test_useBy_prefersWhatTheSameProductKeptLastTime() {
         let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 18))!
         let salmon = row("Laxfilé", key: "salmon")
