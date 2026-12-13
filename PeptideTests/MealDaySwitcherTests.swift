@@ -56,6 +56,13 @@ final class MealDaySwitcherTests: XCTestCase {
                        MealDaySwitcher.title(for: older, calendar: calendar))
     }
 
+    func test_title_dayInAnotherYear_namesTheYear() throws {
+        let calendar = Calendar.current
+        let lastYear = try XCTUnwrap(calendar.date(byAdding: .year, value: -1, to: calendar.startOfDay(for: Date())))
+        let year = calendar.component(.year, from: lastYear)
+        XCTAssertTrue(MealDaySwitcher.title(for: lastYear, calendar: calendar).contains(String(year)))
+    }
+
     private func stockholmCalendar() throws -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))

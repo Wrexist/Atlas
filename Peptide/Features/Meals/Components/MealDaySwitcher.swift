@@ -153,7 +153,12 @@ struct MealDaySwitcher: View {
         if calendar.isDateInYesterday(day) {
             return String(localized: "Yesterday", comment: "Meals day switcher — the previous day")
         }
-        return day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        // The switcher reaches a year back, so a day in another year
+        // names it rather than reading as this year's.
+        let format = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day()
+        return calendar.isDate(day, equalTo: .now, toGranularity: .year)
+            ? day.formatted(format)
+            : day.formatted(format.year())
     }
 
     /// Sentence-case `title` for use mid-sentence: "Add to yesterday".
