@@ -332,6 +332,9 @@ struct MealEntryRow: View {
                             .font(AppFont.scaled(13, weight: .semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .lineLimit(isStacked ? nil : 2)
+                            // A two-line name was measured as one line, so
+                            // the macros spilled over the next row.
+                            .fixedSize(horizontal: false, vertical: true)
                         if !isStacked { Spacer(minLength: 0) }
                         Text("\(entry.calories) kcal")
                             .font(AppFont.scaled(13, weight: .semibold))
