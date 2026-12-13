@@ -144,6 +144,9 @@ struct SessionBuilderSheet: View {
             .sheet(isPresented: $showsEquipment) {
                 EquipmentProfileSheet(location: equipmentStore.location)
             }
+            // Kit ticked from an empty plan's Equipment button builds the
+            // workout again, so it fills without a trip back to the picker.
+            .onChange(of: equipmentStore.current) { if built != nil { build() } }
             .sheet(item: $swapSlot) { slot in
                 ExerciseSwapSheet(
                     currentName: library.displayName(for: slot.exerciseID),
