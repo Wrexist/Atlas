@@ -52,6 +52,24 @@ final class FoodMentionEngineTests: XCTestCase {
         XCTAssertTrue(Engine.mentions(in: answer, locale: sv).isEmpty)
     }
 
+    func test_englishAnswer_swedishEndingOnEnglishWord_doesNotMatch() {
+        XCTAssertTrue(Engine.mentions(in: "Your resting heart rate has risen.", locale: en).isEmpty)
+        XCTAssertTrue(Engine.mentions(in: "HRV has risen this week.", locale: en).isEmpty)
+    }
+
+    func test_englishAnswer_compoundEndingInFood_doesNotMatch() {
+        XCTAssertTrue(Engine.mentions(in: "Try some pineapple.", locale: en).isEmpty)
+    }
+
+    func test_omega6_doesNotOfferOmega3() {
+        XCTAssertTrue(Engine.mentions(in: "Too much omega-6 is the issue.", locale: en).isEmpty)
+        XCTAssertEqual(Engine.mentions(in: "Add omega-3 daily.", locale: en).map(\.id), ["omega-3"])
+    }
+
+    func test_englishPlural_stillMatches() {
+        XCTAssertEqual(Engine.mentions(in: "Add two steaks.", locale: en).map(\.id), ["beef"])
+    }
+
     func test_wordsThatOnlyStartLikeAFood_doNotMatch() {
         XCTAssertTrue(Engine.mentions(in: "Ostron och codes.", locale: sv).isEmpty)
     }
