@@ -3,13 +3,15 @@ import SwiftUI
 /// "Reps left on the last set?" under an exercise once its working sets
 /// are in: four chips that store the answer as RPE, which progression
 /// and muscle recovery already read. No pop-up and no verdict; skipping
-/// is fine, and the chips leave with the exercise.
+/// is fine, tapping the picked chip again clears it, and the chips leave
+/// with the exercise.
 struct EffortStrip: View {
     /// The last working set's stored effort, shown as the picked chip.
     let rpe: Double?
     /// Off while the workout is paused, like the set checks.
     let isEnabled: Bool
-    let onPick: (Double) -> Void
+    /// Nil when the picked chip is tapped again, to take the answer back.
+    let onPick: (Double?) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -20,7 +22,7 @@ struct EffortStrip: View {
                 ForEach(ProgressionEngine.repsInReserveOptions, id: \.self) { repsLeft in
                     let value = ProgressionEngine.rpe(repsInReserve: repsLeft)
                     GlassChip(verbatim: label(repsLeft), isSelected: rpe == value) {
-                        onPick(value)
+                        onPick(rpe == value ? nil : value)
                     }
                     .accessibilityLabel(Self.repsLeftText(repsLeft))
                 }
