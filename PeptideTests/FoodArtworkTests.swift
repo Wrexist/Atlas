@@ -25,6 +25,17 @@ final class FoodArtworkTests: XCTestCase {
         XCTAssertEqual(FoodArtwork.match("Grön te").image, "tea")
     }
 
+    func test_sideOrSauceLaterInName_doesNotNameTheDish() {
+        XCTAssertEqual(FoodArtwork.match("Grilled salmon with sweet potato").image, "fish")
+        XCTAssertEqual(FoodArtwork.match("Burger and french fries").image, "burger")
+        XCTAssertNotEqual(FoodArtwork.match("Chicken and rice with sweet chili sauce").image, "sauce")
+    }
+
+    func test_leadingPhrase_stillWins() {
+        XCTAssertEqual(FoodArtwork.match("Taco sauce").image, "sauce")
+        XCTAssertEqual(FoodArtwork.match("Corn flakes").image, "cereal")
+    }
+
     func test_specificBeatsGeneral() {
         XCTAssertEqual(FoodArtwork.match("Chocolate milk").image, "chocolate")
         XCTAssertEqual(FoodArtwork.match("Iced matcha latte").image, "tea")
