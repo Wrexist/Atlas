@@ -141,7 +141,12 @@ struct SessionBuilderSheet: View {
             .sheet(item: $swapSlot) { slot in
                 ExerciseSwapSheet(
                     currentName: library.displayName(for: slot.exerciseID),
-                    alternatives: alternatives(for: slot)
+                    alternatives: alternatives(for: slot),
+                    kitSwitch: ExerciseKitVariantEngine.kitSwitch(
+                        for: slot.exerciseID,
+                        taken: Set(built?.routine.exercises.map(\.exerciseID) ?? []),
+                        lookup: library.lookup(id:)
+                    )
                 ) { exercise in swap(slot, to: exercise) }
             }
             .sheet(item: $detailExercise) { exercise in

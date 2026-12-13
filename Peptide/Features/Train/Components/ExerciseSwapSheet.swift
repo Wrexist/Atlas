@@ -2,11 +2,14 @@ import SwiftUI
 
 /// The next-best exercises for one the user wants out, best first: lifts
 /// doing the same movement on the same muscle, then ones that only share
-/// the muscle. Picking one hands it back and closes the sheet. Used by the
-/// session builder's swipe and the active workout's swap button.
+/// the muscle. Picking one hands it back and closes the sheet. A lift with
+/// a bar or dumbbell twin also gets the workout's kit toggle beside the
+/// title, the same one tap as in the workout. Used by the session
+/// builder's swipe and a saved routine's swipe.
 struct ExerciseSwapSheet: View {
     let currentName: String
     let alternatives: [SessionBuilderEngine.Alternative]
+    var kitSwitch: ExerciseKitVariantEngine.Switch?
     let onPick: (Exercise) -> Void
 
     @State private var library = ExerciseLibrary.shared
@@ -22,9 +25,18 @@ struct ExerciseSwapSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    Text("Instead of \(currentName)")
-                        .font(AppFont.subheadline)
-                        .foregroundStyle(AppColor.textSecondary)
+                    HStack(spacing: Spacing.md) {
+                        Text("Instead of \(currentName)")
+                            .font(AppFont.subheadline)
+                            .foregroundStyle(AppColor.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let kitSwitch {
+                            ExerciseKitToggle(bar: kitSwitch.bar, isOnDumbbells: kitSwitch.isOnDumbbells) {
+                                onPick(kitSwitch.target)
+                                dismiss()
+                            }
+                        }
+                    }
                     if rows.isEmpty {
                         GlassCard {
                             EmptyStateView(

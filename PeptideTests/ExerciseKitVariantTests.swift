@@ -58,4 +58,25 @@ final class ExerciseKitVariantTests: XCTestCase {
         let dumbbells = Set(Engine.pairs.map(\.dumbbell))
         XCTAssertTrue(bars.isDisjoint(with: dumbbells))
     }
+
+    func test_kitSwitch_onABarLift_offersItsDumbbellTwin() throws {
+        let kit = try XCTUnwrap(Engine.kitSwitch(for: "Standing_Military_Press", taken: [], lookup: { self.byID[$0] }))
+        XCTAssertEqual(kit.target.id, "Standing_Dumbbell_Press")
+        XCTAssertEqual(kit.bar, .barbell)
+        XCTAssertFalse(kit.isOnDumbbells)
+    }
+
+    func test_kitSwitch_onADumbbellLift_offersTheBarAndLightsDumbbells() throws {
+        let kit = try XCTUnwrap(Engine.kitSwitch(for: "Dumbbell_Bicep_Curl", taken: [], lookup: { self.byID[$0] }))
+        XCTAssertEqual(kit.target.id, "Barbell_Curl")
+        XCTAssertTrue(kit.isOnDumbbells)
+    }
+
+    func test_kitSwitch_whenTheTwinIsAlreadyPlanned_isNil() {
+        XCTAssertNil(Engine.kitSwitch(for: "Standing_Military_Press", taken: ["Standing_Dumbbell_Press"], lookup: { self.byID[$0] }))
+    }
+
+    func test_kitSwitch_forALiftWithoutATwin_isNil() {
+        XCTAssertNil(Engine.kitSwitch(for: "Barbell_Deadlift", taken: [], lookup: { self.byID[$0] }))
+    }
 }

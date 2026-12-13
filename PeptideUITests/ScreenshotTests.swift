@@ -1776,6 +1776,63 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Swapping in a saved routine: a part swipe on the "Axlar" fixture's
+    /// military press shows Swap beside Delete, Swap opens the next-best
+    /// list with the bar | dumbbells toggle, and the toggle puts the
+    /// dumbbell press in the slot with an Undo toast.
+    func test_captureRoutineSwap() {
+        let variants: [(name: String, appearance: String, arguments: [String], words: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["press": "Stående militärpress", "Swap": "Byt"]),
+            ("en-light", "light", [], ["press": "Standing Military Press", "Swap": "Swap"]),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["press": "Standing Military Press", "Swap": "Swap"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--routines-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            let routines = app.buttons.matching(NSPredicate(format: "label IN %@", ["Routines", "Rutiner"])).firstMatch
+            if !routines.waitForExistence(timeout: 5) {
+                let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Section")).firstMatch
+                XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+                menu.tap()
+            }
+            XCTAssertTrue(routines.waitForExistence(timeout: 5))
+            routines.tap()
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Axlar,'")).firstMatch
+            XCTAssertTrue(findByScrolling(card))
+            card.tap()
+            let press = app.staticTexts[variant.words["press"]!].firstMatch
+            XCTAssertTrue(press.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "routine-swap-\(variant.name)-01-routine")
+            // A slow part swipe: a fast full swipe would run Delete.
+            let window = app.windows.firstMatch.frame
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let from = origin.withOffset(CGVector(dx: window.width * 0.85, dy: press.frame.midY))
+            let to = origin.withOffset(CGVector(dx: window.width * 0.45, dy: press.frame.midY))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            let swap = app.buttons[variant.words["Swap"]!].firstMatch
+            XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "routine-swap-\(variant.name)-02-swipe")
+            swap.tap()
+            let toggle = app.buttons["workout-kit-toggle"].firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5), app.debugDescription)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "routine-swap-\(variant.name)-03-sheet")
+            toggle.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "routine-swap-\(variant.name)-04-swapped")
+            app.terminate()
+        }
+    }
+
     /// The Meals page top and its diary (amounts with piece counts, one
     /// picture tile, plain macro read-outs, the streak row) in Swedish
     /// dark, English light and the largest accessibility size.

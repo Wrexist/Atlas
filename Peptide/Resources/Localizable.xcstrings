@@ -65878,6 +65878,17 @@
           }
         }
       }
+    },
+    "Swapped to %@": {
+      "comment": "Undo toast after swapping an exercise in a routine. The value is the new exercise name.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bytte till %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

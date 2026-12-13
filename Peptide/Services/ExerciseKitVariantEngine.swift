@@ -88,4 +88,27 @@ enum ExerciseKitVariantEngine {
     static func isDumbbellSide(_ exerciseID: String) -> Bool {
         barForDumbbell[exerciseID] != nil
     }
+
+    /// A one-tap kit switch for a planned exercise: the bar the pair uses,
+    /// which side is on now, and the twin that goes in.
+    struct Switch: Hashable, Sendable {
+        let bar: EquipmentKind
+        let isOnDumbbells: Bool
+        let target: Exercise
+    }
+
+    /// The switch for `exerciseID` in a plan that already holds `taken`.
+    /// Nil without a listed twin, or when the twin is already planned, so
+    /// one lift never shows up twice.
+    static func kitSwitch(
+        for exerciseID: String, taken: Set<String>, lookup: (String) -> Exercise?
+    ) -> Switch? {
+        guard let id = counterpart(of: exerciseID), !taken.contains(id),
+              let current = lookup(exerciseID), let target = lookup(id) else { return nil }
+        let isOnDumbbells = current.equipmentKind == .dumbbell
+        let bar = isOnDumbbells ? target.equipmentKind : current.equipmentKind
+        let dumbbells = isOnDumbbells ? current.equipmentKind : target.equipmentKind
+        guard bar.bar != nil, dumbbells == .dumbbell else { return nil }
+        return Switch(bar: bar, isOnDumbbells: isOnDumbbells, target: target)
+    }
 }
