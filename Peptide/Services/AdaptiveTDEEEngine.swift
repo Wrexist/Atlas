@@ -23,11 +23,13 @@ struct AdaptiveTargetsSetting: Codable, Hashable, Sendable {
     }
 
     /// Puts back the targets the last automatic change replaced, still as
-    /// the followed recommendation. The change stays recorded, so Atlas
-    /// doesn't redo it the same day.
+    /// the followed recommendation. The change stays recorded with the
+    /// calories it set, so Atlas doesn't redo it the same day or offer the
+    /// same number again on a later one.
     func undoingLastChange() -> (targets: NutritionTargets, setting: AdaptiveTargetsSetting)? {
         guard var change = lastAutomaticChange else { return nil }
         change.isAcknowledged = true
+        change.declinedCalories = followedTargets?.calories
         return (change.previous, AdaptiveTargetsSetting(
             isEnabled: isEnabled, followedTargets: change.previous, lastAutomaticChange: change
         ))
@@ -47,6 +49,9 @@ struct AdaptiveTargetChange: Codable, Hashable, Sendable {
     var date: Date
     /// Set once the user dismissed or undid the Meals note.
     var isAcknowledged = false
+    /// The calorie target the user undid, which Atlas doesn't propose
+    /// again until the estimate has moved well away from it.
+    var declinedCalories: Int? = nil
 }
 
 /// Where the adaptive switch lived before it synced: UserDefaults on each
@@ -195,7 +200,7 @@ enum AdaptiveTDEEEngine {
     }
 
     /// At most one automatic update a day, so the rings don't move
-    /// between two opens of Meals and an undone change stays undone.
+    /// between two opens of Meals.
     static func mayUpdateAutomatically(
         _ setting: AdaptiveTargetsSetting,
         now: Date,
@@ -207,14 +212,17 @@ enum AdaptiveTDEEEngine {
 
     /// True when the saved targets are still exactly the ones the user
     /// accepted from the recommendation — every macro, not just calories —
-    /// and the new recommendation has moved far enough to be worth applying.
+    /// and the new recommendation has moved far enough to be worth applying,
+    /// both from the current target and from one the user undid.
     static func shouldFollow(
         current: NutritionTargets,
         followed: NutritionTargets?,
-        next: NutritionTargets
+        next: NutritionTargets,
+        declinedCalories: Int? = nil
     ) -> Bool {
         followed == current
             && abs(next.calories - current.calories) >= minTargetUpdateKcal
+            && declinedCalories.map { abs(next.calories - $0) >= minTargetUpdateKcal } ?? true
     }
 
     // MARK: - Internals

@@ -1634,7 +1634,8 @@ final class DataStore {
             AdaptiveTDEEEngine.shouldFollow(
                 current: current,
                 followed: setting.followedTargets,
-                next: next
+                next: next,
+                declinedCalories: setting.lastAutomaticChange?.declinedCalories
             )
         else { return }
         updateNutritionTargets(next, adaptive: AdaptiveTargetsSetting(

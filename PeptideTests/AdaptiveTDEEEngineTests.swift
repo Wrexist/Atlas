@@ -348,6 +348,28 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
                        "An undone change must not come straight back the same day")
     }
 
+    func test_undoingLastChange_sameEstimateNextDay_isNotProposedAgain() throws {
+        let undo = try XCTUnwrap(changed(on: day(-1), from: 2_000).undoingLastChange())
+
+        XCTAssertEqual(undo.setting.lastAutomaticChange?.declinedCalories, 2_100)
+        XCTAssertTrue(AdaptiveTDEEEngine.mayUpdateAutomatically(undo.setting, now: now, calendar: calendar))
+        XCTAssertFalse(AdaptiveTDEEEngine.shouldFollow(
+            current: undo.targets,
+            followed: undo.setting.followedTargets,
+            next: targets(2_110),
+            declinedCalories: undo.setting.lastAutomaticChange?.declinedCalories
+        ), "The undone target must not come back the next day")
+    }
+
+    func test_shouldFollow_estimateMovedPastDeclinedTarget_isTrue() {
+        XCTAssertTrue(AdaptiveTDEEEngine.shouldFollow(
+            current: targets(2_000), followed: targets(2_000), next: targets(2_200), declinedCalories: 2_100
+        ))
+        XCTAssertTrue(AdaptiveTDEEEngine.shouldFollow(
+            current: targets(2_000), followed: targets(2_000), next: targets(1_900), declinedCalories: 2_100
+        ))
+    }
+
     func test_acknowledgingLastChange_closesNoteKeepsTargets() {
         let setting = changed(on: day(0), from: 2_000)
         XCTAssertNotNil(setting.unacknowledgedChange)
