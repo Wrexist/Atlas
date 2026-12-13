@@ -119,7 +119,8 @@ struct RoutineBuilderView: View {
                 kitSwitch: ExerciseKitVariantEngine.kitSwitch(
                     for: slot.exerciseID,
                     taken: Set(routine?.exercises.map(\.exerciseID) ?? []),
-                    lookup: library.lookup(id:)
+                    lookup: library.lookup(id:),
+                    allows: EquipmentProfileStore.shared.current.allows
                 )
             ) { exercise in swap(slot, to: exercise) }
         }

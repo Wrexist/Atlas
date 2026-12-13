@@ -154,7 +154,8 @@ struct SessionBuilderSheet: View {
                     kitSwitch: ExerciseKitVariantEngine.kitSwitch(
                         for: slot.exerciseID,
                         taken: Set(built?.routine.exercises.map(\.exerciseID) ?? []),
-                        lookup: library.lookup(id:)
+                        lookup: library.lookup(id:),
+                        allows: equipmentStore.current.allows
                     )
                 ) { exercise in swap(slot, to: exercise) }
             }

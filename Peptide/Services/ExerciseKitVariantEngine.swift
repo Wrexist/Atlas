@@ -98,13 +98,15 @@ enum ExerciseKitVariantEngine {
     }
 
     /// The switch for `exerciseID` in a plan that already holds `taken`.
-    /// Nil without a listed twin, or when the twin is already planned, so
-    /// one lift never shows up twice.
+    /// Nil without a listed twin, when the twin is already planned, so one
+    /// lift never shows up twice, or when `allows` (the user's kit) rules
+    /// the twin out.
     static func kitSwitch(
-        for exerciseID: String, taken: Set<String>, lookup: (String) -> Exercise?
+        for exerciseID: String, taken: Set<String>, lookup: (String) -> Exercise?,
+        allows: (Exercise) -> Bool = { _ in true }
     ) -> Switch? {
         guard let id = counterpart(of: exerciseID), !taken.contains(id),
-              let current = lookup(exerciseID), let target = lookup(id) else { return nil }
+              let current = lookup(exerciseID), let target = lookup(id), allows(target) else { return nil }
         let isOnDumbbells = current.equipmentKind == .dumbbell
         let bar = isOnDumbbells ? target.equipmentKind : current.equipmentKind
         let dumbbells = isOnDumbbells ? current.equipmentKind : target.equipmentKind
