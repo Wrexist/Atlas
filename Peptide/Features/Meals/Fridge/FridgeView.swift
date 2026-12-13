@@ -316,7 +316,7 @@ struct FridgeView: View {
 
             Button { quickAdd(product) } label: {
                 Image(systemName: "plus")
-                    .font(AppFont.scaled(16, weight: .bold))
+                    .font(AppFont.scaled(16, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.onAccent)
                     .frame(width: 36, height: 36)
                     .background(AppColor.accentFill, in: Circle())

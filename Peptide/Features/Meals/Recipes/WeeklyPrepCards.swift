@@ -354,6 +354,9 @@ private struct PrepBoxRow: View {
     let discardAll: () -> Void
 
     @Environment(\.locale) private var locale
+    /// The throw-out circle is fixed, so its glyph stops growing at the
+    /// largest non-accessibility size rather than outgrowing it.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var calendar: Calendar { .current }
 
@@ -401,7 +404,7 @@ private struct PrepBoxRow: View {
             Button(action: discardAll) {
                 Label("Throw out", systemImage: "trash")
                     .labelStyle(.iconOnly)
-                    .font(AppFont.scaled(13, weight: .semibold))
+                    .font(AppFont.scaled(13, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.destructive)
                     .frame(width: 36, height: 36)
                     .glassControl(.circle)
