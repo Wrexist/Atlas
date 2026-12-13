@@ -147,7 +147,7 @@ struct PackageScanSheet: View {
             }
             .accessibilityElement(children: .combine)
 
-            if product.hasNutrition {
+            if PackageMatchEngine.labelIsComplete(product) {
                 Divider().overlay(AppColor.glassBorder)
                 targetPicker
                 amountLine(product)
@@ -159,7 +159,7 @@ struct PackageScanSheet: View {
                 }
                 .accessibilityIdentifier("package-scan-use")
             } else {
-                Text("Open Food Facts has no nutrition for this product, so it can’t replace the estimate.")
+                Text("Open Food Facts has no complete nutrition for this product, so it can’t replace the estimate.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -40,6 +40,19 @@ enum PackageMatchEngine {
         [item.replacedName ?? item.name, item.aiName ?? ""]
     }
 
+    /// Whether the package's label can stand in for the estimate. Open Food
+    /// Facts fills a missing macro or energy row with 0, so a record whose
+    /// energy and macros disagree is incomplete, not exact. Drinks only
+    /// need energy: alcohol carries calories no macro accounts for.
+    static func labelIsComplete(_ product: ScannedProduct) -> Bool {
+        guard product.hasNutrition else { return false }
+        let label = product.per100g
+        let fromMacros = 4 * (label.proteinG + label.carbsG) + 9 * label.fatG
+        guard label.calories > 0 else { return fromMacros < 5 }
+        if product.isDrink == true { return true }
+        return fromMacros >= label.calories * 0.5 && fromMacros <= label.calories * 2 + 20
+    }
+
     /// The package as a new food on the plate, at one label serving or
     /// 100 g, for something the photo scan missed.
     static func newItem(from product: ScannedProduct) -> EditableFoodItem {

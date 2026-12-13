@@ -66626,12 +66626,12 @@
         }
       }
     },
-    "Open Food Facts has no nutrition for this product, so it can’t replace the estimate.": {
+    "Open Food Facts has no complete nutrition for this product, so it can’t replace the estimate.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Food Facts saknar näringsvärden för den här produkten, så den kan inte ersätta uppskattningen."
+            "value": "Open Food Facts saknar fullständiga näringsvärden för den här produkten, så den kan inte ersätta uppskattningen."
           }
         }
       }

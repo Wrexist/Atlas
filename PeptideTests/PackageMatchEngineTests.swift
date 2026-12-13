@@ -98,6 +98,33 @@ final class PackageMatchEngineTests: XCTestCase {
         XCTAssertEqual(added.isDrink, true)
     }
 
+    func test_labelIsComplete_acceptsAFullLabel() {
+        XCTAssertTrue(PackageMatchEngine.labelIsComplete(product("Grekisk yoghurt 10 %")))
+    }
+
+    func test_labelIsComplete_rejectsAMissingFatRow() {
+        let partial = ScannedProduct(barcode: "1", name: "Ost", brand: nil, imageURL: nil, servingSizeText: nil,
+                                     servingGrams: nil, packageGrams: nil,
+                                     per100g: .init(calories: 350, proteinG: 27, carbsG: 0, fatG: 0, fiberG: nil, sugarsG: nil),
+                                     nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0))
+        XCTAssertFalse(PackageMatchEngine.labelIsComplete(partial))
+    }
+
+    func test_labelIsComplete_rejectsMacrosWithoutEnergy() {
+        XCTAssertFalse(PackageMatchEngine.labelIsComplete(product("Kvarg", calories: 0)))
+    }
+
+    func test_labelIsComplete_acceptsWaterAndBeer() {
+        XCTAssertTrue(PackageMatchEngine.labelIsComplete(ScannedProduct(
+            barcode: "2", name: "Vatten", brand: nil, imageURL: nil, servingSizeText: nil, servingGrams: nil,
+            packageGrams: nil, per100g: .zero, nutriScore: nil, novaGroup: nil,
+            fetchedAt: Date(timeIntervalSince1970: 0), isDrink: true)))
+        XCTAssertTrue(PackageMatchEngine.labelIsComplete(ScannedProduct(
+            barcode: "3", name: "Lager", brand: nil, imageURL: nil, servingSizeText: nil, servingGrams: nil,
+            packageGrams: nil, per100g: .init(calories: 42, proteinG: 0.3, carbsG: 3, fatG: 0, fiberG: nil, sugarsG: nil),
+            nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0), isDrink: true)))
+    }
+
     func test_draftWithoutPackageField_stillDecodes() throws {
         let encoded = try JSONEncoder().encode(item("Rice"))
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
