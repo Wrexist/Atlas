@@ -64002,7 +64002,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ng/ml"
+            "value": "%@ ng/mL"
           }
         }
       }
@@ -64012,7 +64012,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt D-vitamin var %1$@ ng/ml (%2$lld nmol/l) i %3$@. Under 20 ng/ml är lågt."
+            "value": "Ditt D-vitamin var %1$@ ng/mL (%2$lld nmol/L) i %3$@. Under 20 ng/mL är lågt."
           }
         }
       }
@@ -64022,7 +64022,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt D-vitamin var %1$@ ng/ml (%2$lld nmol/l) i %3$@, i den lägre delen av det normala."
+            "value": "Ditt D-vitamin var %1$@ ng/mL (%2$lld nmol/L) i %3$@, i den lägre delen av det normala."
           }
         }
       }
@@ -64032,7 +64032,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt ferritin var %1$@ ng/ml i %2$@. Under 30 betyder oftast låga järndepåer. Fråga din läkare om järn passar dig."
+            "value": "Ditt ferritin var %1$@ ng/mL i %2$@. Under 30 betyder oftast låga järndepåer. Fråga din läkare om järn passar dig."
           }
         }
       }
