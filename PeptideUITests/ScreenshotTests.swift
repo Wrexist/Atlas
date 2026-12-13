@@ -1999,6 +1999,72 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Logging food in words: "Type or dictate" in Log food, the words sheet with its Dictate row, and
+    /// "Add food by text or voice" on a scan review with its sheet, in
+    /// Swedish dark, English light and at the largest accessibility size.
+    func test_captureTypeOrDictate() {
+        let variants: [(name: String, appearance: String, arguments: [String], sv: Bool)] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"], true),
+            ("en-light", "light", [], false),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], false),
+        ]
+        for variant in variants {
+            func label(_ en: String, _ sv: String) -> String { variant.sv ? sv : en }
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            let logFood = app.buttons[label("Log food", "Logga mat")].firstMatch
+            XCTAssertTrue(findByScrolling(logFood), "Log food not found")
+            logFood.tap()
+            let words = app.buttons[label("Type or dictate", "Skriv eller diktera")].firstMatch
+            XCTAssertTrue(words.waitForExistence(timeout: 5), "Type or dictate missing from Log food")
+            capture(named: "words-\(variant.name)-02-menu")
+            words.tap()
+            // The one-time AI sharing consent comes first on a fresh install.
+            let allow = app.buttons[label("Allow", "Tillåt")].firstMatch
+            if allow.waitForExistence(timeout: 3) { allow.tap() }
+            let field = app.descendants(matching: .any)["meal-description-field"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "Words sheet did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "words-\(variant.name)-03-sheet")
+            // Focus on appear can be lost when the consent sheet closes first.
+            field.tap()
+            field.typeText(label("Double cheeseburger medium meal with a Fanta", "Dubbel cheeseburgare mellanmeny med Fanta"))
+            Thread.sleep(forTimeInterval: 0.5)
+            capture(named: "words-\(variant.name)-04-typed")
+            app.terminate()
+
+            launch(appearance: variant.appearance, extraArguments: ["--food-review-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let mealsAgain = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(mealsAgain.waitForExistence(timeout: 10))
+            mealsAgain.tap()
+            let logAgain = app.buttons[label("Log food", "Logga mat")].firstMatch
+            XCTAssertTrue(findByScrolling(logAgain))
+            logAgain.tap()
+            let scan = app.buttons[label("Scan meal photo", "Skanna måltidsfoto")].firstMatch
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            scan.tap()
+            let resume = app.buttons[label("Resume review", "Fortsätt granskningen")].firstMatch
+            XCTAssertTrue(resume.waitForExistence(timeout: 10))
+            resume.tap()
+            let add = app.buttons["meal-scan-add-words"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "Add food by text or voice missing from the review")
+            for _ in 0..<5 where !add.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "words-\(variant.name)-05-review-add")
+            add.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["meal-description-dictate"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "words-\(variant.name)-06-add-sheet")
+            app.terminate()
+        }
+    }
+
     /// The shopping list mid-trip from `--shopping-list-fixture`: its tile
     /// on Meals, the aisles in store order, then the basket and "At home
     /// already" at the bottom, in Swedish dark, English light and at the

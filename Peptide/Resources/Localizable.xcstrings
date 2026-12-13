@@ -425,46 +425,6 @@
         }
       }
     },
-    "%lld days not counted: paused or incomplete": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld day not counted: paused or incomplete"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days not counted: paused or incomplete"
-                }
-              }
-            }
-          }
-        },
-        "sv": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dag räknas inte: pausad eller ofullständig"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dagar räknas inte: pausade eller ofullständiga"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
@@ -511,16 +471,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "7-dagarssnitt, stabil"
-          }
-        }
-      }
-    },
-    "A day you mark as incomplete stays out of the expenditure": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En dag du markerar som ofullständig räknas inte i förbrukningen"
           }
         }
       }
@@ -575,16 +525,6 @@
         }
       }
     },
-    "After two or more days away, Today offers to count them as paused": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efter två dagar eller fler borta erbjuder Idag att räkna dem som paus"
-          }
-        }
-      }
-    },
     "After work": {
       "localizations": {
         "en": {
@@ -627,16 +567,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga om ansträngning"
-          }
-        }
-      }
-    },
-    "Ask about incomplete days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fråga om ofullständiga dagar"
           }
         }
       }
@@ -788,26 +718,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj en vana"
-          }
-        }
-      }
-    },
-    "Count as paused": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Räkna som paus"
-          }
-        }
-      }
-    },
-    "Day options": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Val för dagen"
           }
         }
       }
@@ -1060,16 +970,6 @@
         }
       }
     },
-    "Likely tomorrow: rest or an easy walk.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Troligen i morgon: vila eller en lugn promenad."
-          }
-        }
-      }
-    },
     "Log a meal, water or a dose from the Now widget": {
       "comment": "Settings → Reminders: subtitle of the Now widget's Done button toggle",
       "localizations": {
@@ -1167,26 +1067,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Makron räknas om när du ändrar livsmedlen."
-          }
-        }
-      }
-    },
-    "Mark as complete": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markera som komplett"
-          }
-        }
-      }
-    },
-    "Mark as incomplete": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markera som ofullständig"
           }
         }
       }
@@ -1293,36 +1173,6 @@
         }
       }
     },
-    "No, something's missing": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nej, något saknas"
-          }
-        }
-      }
-    },
-    "Not complete, doesn't count toward expenditure": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inte komplett, räknas inte i förbrukningen"
-          }
-        }
-      }
-    },
-    "Not today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inte idag"
-          }
-        }
-      }
-    },
     "Now item": {
       "comment": "Parameter of the Now widget's Done button intent: the item it finishes",
       "localizations": {
@@ -1330,16 +1180,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nu-rad"
-          }
-        }
-      }
-    },
-    "Offer to pause missed days": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erbjud paus för missade dagar"
           }
         }
       }
@@ -1430,16 +1270,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reps kvar på sista setet?"
-          }
-        }
-      }
-    },
-    "Rest day today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vilodag idag"
           }
         }
       }
@@ -1560,16 +1390,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: ett kort, lugnt pass idag. Tunga set känns tyngre efter lite sömn, så %lld minuter med lätta vikter håller vanan vid liv och sparar det tunga till en utvilad dag."
-          }
-        }
-      }
-    },
-    "Short version: %lld minutes. Every set counts.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kort version: %lld minuter. Varje set räknas."
           }
         }
       }
@@ -8741,32 +8561,12 @@
         }
       }
     },
-    "Welcome back": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Välkommen tillbaka"
-          }
-        }
-      }
-    },
     "Welcome back after %lld days: loads start a little lighter and build back up. Your muscles remember.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Välkommen tillbaka efter %lld dagar: vikterna börjar lite lättare och byggs upp igen. Musklerna minns."
-          }
-        }
-      }
-    },
-    "Welcome back. After being sick, your first two sessions start a little lighter. Raise the weight yourself if it feels easy.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Välkommen tillbaka. Efter sjukdom börjar de två första passen lite lättare. Höj vikten själv om det känns lätt."
           }
         }
       }
@@ -8797,26 +8597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "handledstemperatur"
-          }
-        }
-      }
-    },
-    "You dived today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du dök idag"
-          }
-        }
-      }
-    },
-    "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du dök idag. Tunga lyft får vänta till i morgon. Dyket räknas som dagens kondition."
           }
         }
       }
@@ -66282,6 +66062,426 @@
           "stringUnit": {
             "state": "translated",
             "value": "Logga den i Vanor"
+          }
+        }
+      }
+    },
+    "Add to this meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till i måltiden"
+          }
+        }
+      }
+    },
+    "A Coke and a side salad": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Coca-Cola och en sidosallad"
+          }
+        }
+      }
+    },
+    "Amounts help (\"a big bowl\", \"200 g\").": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mängder hjälper (”en stor skål”, ”200 g”)."
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyssnar…"
+          }
+        }
+      }
+    },
+    "Dictate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktera"
+          }
+        }
+      }
+    },
+    "Tap to stop": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att stoppa"
+          }
+        }
+      }
+    },
+    "Say what you ate, as you would tell a friend": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säg vad du åt, som du skulle berätta för en vän"
+          }
+        }
+      }
+    },
+    "Stop dictating": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sluta diktera"
+          }
+        }
+      }
+    },
+    "Microphone or speech recognition is off for Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon eller taligenkänning är avstängd för Atlas."
+          }
+        }
+      }
+    },
+    "Dictation isn't available right now. The microphone on the keyboard works too.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktering går inte att använda just nu. Mikrofonen på tangentbordet fungerar också."
+          }
+        }
+      }
+    },
+    "Reading…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser…"
+          }
+        }
+      }
+    },
+    "Add food by text or voice": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till mat med text eller röst"
+          }
+        }
+      }
+    },
+    "Couldn't read that. Check your connection and try again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte läsa det. Kontrollera anslutningen och försök igen."
+          }
+        }
+      }
+    },
+    "Choose a photo, your own words, a search, a barcode or the whole table.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett foto, egna ord, en sökning, en streckkod eller hela bordet."
+          }
+        }
+      }
+    },
+    "2 eggs and a coffee": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 ägg och en kaffe"
+          }
+        }
+      }
+    },
+    "Add more food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till mer mat"
+          }
+        }
+      }
+    },
+    "A Coke": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Coca-Cola"
+          }
+        }
+      }
+    },
+    "Type or dictate more food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv eller diktera mer mat"
+          }
+        }
+      }
+    },
+    "Say what you ate, as you’d tell a friend": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berätta vad du åt, som för en vän"
+          }
+        }
+      }
+    },
+    "Add amounts if you can, like “a big bowl” or “200 g”.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv gärna hur mycket, t.ex. ”en stor skål” eller ”200 g”."
+          }
+        }
+      }
+    },
+    "%lld days not counted: paused or incomplete": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day not counted: paused or incomplete"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days not counted: paused or incomplete"
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dag räknas inte: pausad eller ofullständig"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagar räknas inte: pausade eller ofullständiga"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A day you mark as incomplete stays out of the expenditure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En dag du markerar som ofullständig räknas inte i förbrukningen"
+          }
+        }
+      }
+    },
+    "After two or more days away, Today offers to count them as paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter två dagar eller fler borta erbjuder Idag att räkna dem som paus"
+          }
+        }
+      }
+    },
+    "Ask about incomplete days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga om ofullständiga dagar"
+          }
+        }
+      }
+    },
+    "Count as paused": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna som paus"
+          }
+        }
+      }
+    },
+    "Day options": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Val för dagen"
+          }
+        }
+      }
+    },
+    "Likely tomorrow: rest or an easy walk.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: vila eller en lugn promenad."
+          }
+        }
+      }
+    },
+    "Mark as complete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som komplett"
+          }
+        }
+      }
+    },
+    "Mark as incomplete": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera som ofullständig"
+          }
+        }
+      }
+    },
+    "No, something's missing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nej, något saknas"
+          }
+        }
+      }
+    },
+    "Not complete, doesn't count toward expenditure": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte komplett, räknas inte i förbrukningen"
+          }
+        }
+      }
+    },
+    "Not today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag"
+          }
+        }
+      }
+    },
+    "Offer to pause missed days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbjud paus för missade dagar"
+          }
+        }
+      }
+    },
+    "Rest day today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilodag idag"
+          }
+        }
+      }
+    },
+    "Short version: %lld minutes. Every set counts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort version: %lld minuter. Varje set räknas."
+          }
+        }
+      }
+    },
+    "Welcome back": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka"
+          }
+        }
+      }
+    },
+    "Welcome back. After being sick, your first two sessions start a little lighter. Raise the weight yourself if it feels easy.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka. Efter sjukdom börjar de två första passen lite lättare. Höj vikten själv om det känns lätt."
+          }
+        }
+      }
+    },
+    "You dived today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du dök idag"
+          }
+        }
+      }
+    },
+    "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du dök idag. Tunga lyft får vänta till i morgon. Dyket räknas som dagens kondition."
           }
         }
       }

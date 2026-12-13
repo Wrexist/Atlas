@@ -274,7 +274,8 @@ def main() -> int:
         "NSCameraUsageDescription": r"AVCaptureDevice|AVCaptureSession|UIImagePickerController",
         **PHOTO_USAGE_PATTERNS,
         "NSFaceIDUsageDescription": r"LAContext|LocalAuthentication",
-        "NSMicrophoneUsageDescription": r"AVAudioRecorder",
+        "NSMicrophoneUsageDescription": r"AVAudioRecorder|AVAudioEngine",
+        "NSSpeechRecognitionUsageDescription": r"SFSpeechRecognizer",
         "NSLocationWhenInUseUsageDescription": r"CLLocationManager",
         "NSMotionUsageDescription": r"CMMotionManager|CMPedometer",
     }
