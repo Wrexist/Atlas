@@ -210,6 +210,22 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertEqual(suggestion, .init(weightKg: 20, reps: 8, reason: .repeatLoad))
     }
 
+    /// A weighted pull-up or dip is bodyweight kit with a belt: once every
+    /// set reaches the range's top it gains a plate, not another rep.
+    func test_weightedBodyweight_addsLoadAtTheTopOfTheRange() throws {
+        let step = try XCTUnwrap(ProgressionEngine.incrementKg(for: .bodyweight, unit: .metric))
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(10, 10), (10, 10)]), repRange: 6...10, incrementKg: step
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 12.5, reps: 6, reason: .addWeight))
+    }
+
+    func test_unloadedBodyweight_stillProgressesByReps() throws {
+        let step = try XCTUnwrap(ProgressionEngine.incrementKg(for: .bodyweight, unit: .metric))
+        let suggestion = ProgressionEngine.suggestion(previous: sets([(0, 12), (0, 12)]), repRange: 8...12, incrementKg: step)
+        XCTAssertEqual(suggestion, .init(weightKg: 0, reps: 13, reason: .addRep))
+    }
+
     func test_noHistoryOrNoComparableLoad_hasNoSuggestion() {
         XCTAssertNil(ProgressionEngine.suggestion(previous: [], repRange: 6...10, incrementKg: 2.5))
         XCTAssertNil(ProgressionEngine.suggestion(previous: sets([(20, 10)]), repRange: 6...10, incrementKg: nil))
