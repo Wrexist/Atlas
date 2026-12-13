@@ -2564,7 +2564,6 @@ private struct CloseDayPrompt: Identifiable {
     let sheet: CloseDaySheet
 }
 
-/// A training row's "Why?" as a sheet item.
 /// A supplement or habit tick from the Now card, kept for its Undo.
 private struct RoutineTick {
     enum Kind {
@@ -2577,6 +2576,7 @@ private struct RoutineTick {
     let message: LocalizedStringResource
 }
 
+/// A training row's "Why?" as a sheet item.
 private struct DayPlanItem: Identifiable {
     let id = UUID()
     let reason: TrainingWhyEngine.Reason
