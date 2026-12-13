@@ -108,6 +108,24 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(WeeklyPrepEngine.weekNumber(for: date(), calendar: calendar), 44)
     }
 
+    func test_fedWeekStart_beforeFriday_isThisWeek() {
+        XCTAssertEqual(
+            WeeklyPrepEngine.fedWeekStart(for: date(day: 29, month: 10, hour: 23), calendar: calendar),
+            calendar.date(from: DateComponents(year: 2026, month: 10, day: 26))
+        )
+    }
+
+    func test_fedWeekStart_fromFriday_isNextWeek() {
+        XCTAssertEqual(
+            WeeklyPrepEngine.fedWeekStart(for: date(day: 30, month: 10, hour: 0), calendar: calendar),
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))
+        )
+        XCTAssertEqual(
+            WeeklyPrepEngine.fedWeekStart(for: date(day: 1, month: 11, hour: 20), calendar: calendar),
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))
+        )
+    }
+
     func test_weekStart_sunday_staysInSameISOWeek() {
         let sunday = date(day: 1, month: 11, hour: 20)
         XCTAssertEqual(

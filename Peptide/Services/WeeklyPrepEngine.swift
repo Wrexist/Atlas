@@ -48,6 +48,15 @@ enum WeeklyPrepEngine {
     /// on cooks for the week after, and the week is free to plan it.
     static let weekendStartDay = 4
 
+    /// Monday of the week a prep made now feeds: this one, or from Friday
+    /// the next.
+    static func fedWeekStart(for now: Date, calendar: Calendar) -> Date {
+        let iso = isoCalendar(calendar)
+        let start = weekStart(for: now, calendar: calendar)
+        guard let weekend = iso.date(byAdding: .day, value: weekendStartDay, to: start), now >= weekend else { return start }
+        return iso.date(byAdding: .day, value: 7, to: start) ?? start
+    }
+
     /// Last week's plan when it was prepped from its Friday on, shown from
     /// Monday to Thursday of the week those boxes feed, so Sunday's prep
     /// reads as this week's rather than as lost. From Friday the week is
