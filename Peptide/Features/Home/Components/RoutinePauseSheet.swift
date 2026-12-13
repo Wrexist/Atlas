@@ -10,6 +10,7 @@ struct RoutinePauseSheet: View {
     var startsTomorrow = false
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var reason: RoutinePause.Reason = .sick
     @State private var days = PauseEngine.defaultDays
     @State private var untilTurnedOn = false
@@ -56,7 +57,12 @@ struct RoutinePauseSheet: View {
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: Spacing.chipSpacing) {
+            // Stacked at accessibility sizes, so the chips don't run off
+            // the sheet's edge.
+            let chips = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.chipSpacing))
+                : AnyLayout(HStackLayout(spacing: Spacing.chipSpacing))
+            chips {
                 ForEach(RoutinePause.Reason.allCases, id: \.self) { option in
                     GlassChip(option.title, icon: option.systemImage, isSelected: reason == option) {
                         reason = option
