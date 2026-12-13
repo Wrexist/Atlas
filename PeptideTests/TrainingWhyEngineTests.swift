@@ -165,4 +165,53 @@ final class TrainingWhyEngineTests: XCTestCase {
         XCTAssertNil(tomorrow(plansDay: false))
         XCTAssertEqual(tomorrow(routine: "Legs", plansDay: false), .routine("Legs"))
     }
+
+    // MARK: - Welcome back
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// 2025-10-10 12:00 UTC.
+    private let noon = Date(timeIntervalSince1970: 1_760_097_600)
+
+    private func daysAgo(_ days: Int) -> Date {
+        noon.addingTimeInterval(Double(-days) * 86_400)
+    }
+
+    private func welcome(_ workoutDays: [Date], autoProgression: Bool = true, reason: TrainingWhyEngine.Reason = .lighter(.shortSleep)) -> Int? {
+        TrainingWhyEngine.welcomeBackDays(workoutDays: workoutDays, autoProgression: autoProgression, reason: reason, now: noon, calendar: utc)
+    }
+
+    func test_rampActive_whyShowsWelcomeBack() {
+        XCTAssertEqual(welcome([daysAgo(30), daysAgo(18)]), 18)
+    }
+
+    func test_firstWeekBack_keepsTheBreakLength() {
+        XCTAssertEqual(welcome([daysAgo(25), daysAgo(3), daysAgo(1)]), 22)
+    }
+
+    func test_noGap_noWelcomeLine() {
+        XCTAssertNil(welcome([daysAgo(6), daysAgo(3), daysAgo(1)]))
+    }
+
+    func test_progressionOff_noWelcomeLine() {
+        XCTAssertNil(welcome([daysAgo(18)], autoProgression: false))
+    }
+
+    func test_restOrWalkDay_noWelcomeLine() {
+        XCTAssertNil(welcome([daysAgo(18)], reason: .lighter(.illnessRest([.restingHeartRate, .wristTemperature]))))
+    }
+
+    func test_easyCardio_noWelcomeLine() {
+        XCTAssertNil(welcome([daysAgo(18)], reason: .plan(.easyCardio(minutes: 30))))
+        XCTAssertNil(welcome([daysAgo(18)], reason: .plan(.easyRun(km: 5, paceSecondsPerKm: 360, unit: .metric))))
+    }
+
+    func test_liftOrRoutine_showsWelcomeLine() {
+        XCTAssertEqual(welcome([daysAgo(30), daysAgo(18)], reason: .plan(.lift(.chest, setsLeft: 4))), 18)
+        XCTAssertEqual(welcome([daysAgo(30), daysAgo(18)], reason: .routine(name: "Push A", fit: .planned)), 18)
+    }
 }

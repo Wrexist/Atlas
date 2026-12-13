@@ -66,6 +66,29 @@ enum TrainingWhyEngine {
         return .behind(first.target, setsLeft: first.setsLeft)
     }
 
+    /// Days off before the first weeks back, while the return ramp
+    /// lowers the loads, for a "Welcome back" line under the reason. Nil
+    /// without a ramp, with progression off (the loads then stay as they
+    /// are), and for easy cardio or a rest or walk day, which have no
+    /// loads to ease.
+    static func welcomeBackDays(
+        workoutDays: [Date],
+        autoProgression: Bool,
+        reason: Reason,
+        now: Date,
+        calendar: Calendar
+    ) -> Int? {
+        guard autoProgression, hasLoads(reason) else { return nil }
+        return ReturnRampEngine.ramp(workoutDays: workoutDays, now: now, calendar: calendar)?.daysOff
+    }
+
+    private static func hasLoads(_ reason: Reason) -> Bool {
+        switch reason {
+        case .lighter(.illnessRest), .plan(.easyCardio), .plan(.easyRun): false
+        case .lighter, .routine, .plan(.lift): true
+        }
+    }
+
     /// Tomorrow's training, worked out as the day plan works out today's
     /// but from `states` projected to tomorrow. Only once today's training
     /// is done or on a rest day, and only for a training day tomorrow. Nil

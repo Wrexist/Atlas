@@ -8,6 +8,9 @@ struct DayPlanSheet: View {
     let reason: TrainingWhyEngine.Reason
     /// The newest runs an easy run was sized from, newest first.
     var runs: [RunPlanEngine.Run] = []
+    /// Days off before the return ramp now easing the loads; nil hides
+    /// the welcome line.
+    var welcomeBackDays: Int?
     /// Opens the session builder with the muscle picked. Nil hides the
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
@@ -31,6 +34,12 @@ struct DayPlanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let welcomeBackDays {
+                    Text("Welcome back after \(welcomeBackDays) days: loads start a little lighter and build back up. Your muscles remember.")
+                        .font(AppFont.subheadline)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if case .plan(let plan) = reason {
                     planFooter(plan)
                 }

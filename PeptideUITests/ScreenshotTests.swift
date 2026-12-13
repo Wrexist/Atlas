@@ -583,6 +583,33 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The "Why?" sheet under a lighter-day row with the welcome line of
+    /// the first weeks back, in light, dark and the largest text size.
+    /// `--welcome-back-fixture` reads as 18 days off.
+    func test_captureWelcomeBackWhy() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--why-fixture", "--welcome-back-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            why.tap()
+            let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Welcome back after 18 days'")).firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "No welcome line in the Why sheet")
+            reveal(line)
+            capture(named: "welcome-back-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// The session builder's first exercise with its saved machine
     /// setting under it, reached from Today's plan, in light, dark and the
     /// largest text size. `--builder-note-fixture` gives the first built

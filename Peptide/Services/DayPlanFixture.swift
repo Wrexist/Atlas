@@ -10,6 +10,8 @@ import Foundation
 /// `--illness-fixture` does the same after a night of higher resting
 /// heart rate and wrist temperature, and `--illness-rest-fixture` after
 /// two such nights, for the rest or walk row.
+/// `--welcome-back-fixture` adds the welcome line to any "Why?", as
+/// after 18 days off.
 /// `--day-done-fixture` leaves nothing today, so the done row names
 /// tomorrow's routine.
 /// `--builder-note-fixture` gives the first exercise a builder shows a
@@ -29,6 +31,11 @@ enum DayPlanFixture {
 
     static var isIllnessRestRequested: Bool {
         isScreenshotRun(with: "--illness-rest-fixture")
+    }
+
+    /// The welcome line's days off in a `--welcome-back-fixture` run.
+    static var welcomeBackDays: Int? {
+        isScreenshotRun(with: "--welcome-back-fixture") ? 18 : nil
     }
 
     static var isDayDoneRequested: Bool {

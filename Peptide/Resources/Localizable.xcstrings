@@ -8551,6 +8551,16 @@
         }
       }
     },
+    "Welcome back after %lld days: loads start a little lighter and build back up. Your muscles remember.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välkommen tillbaka efter %lld dagar: vikterna börjar lite lättare och byggs upp igen. Musklerna minns."
+          }
+        }
+      }
+    },
     "Why: %@": {
       "localizations": {
         "sv": {
