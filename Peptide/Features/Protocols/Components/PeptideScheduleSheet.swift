@@ -23,6 +23,20 @@ struct PeptideScheduleSheet: View {
     @State private var intervalDays: Int
     @State private var intervalAnchor: Date
     @State private var preferredTimes: [String]
+    /// The fields as the sheet opened, so a swipe or Cancel can ask
+    /// before throwing edits away.
+    @State private var initialDraft: Draft
+
+    private struct Draft: Equatable {
+        let useCustom: Bool
+        let selectedDays: Set<Int>
+        let timesPerDay: Int
+        let dose: String
+        let cadenceMode: ScheduleCadenceMode
+        let intervalDays: Int
+        let intervalAnchor: Date
+        let preferredTimes: [String]
+    }
 
     init(
         peptide: Peptide,
@@ -48,8 +62,32 @@ struct PeptideScheduleSheet: View {
         // a future protocol happened to be set up.
         let calendar = Calendar.current
         let firstDay = max(calendar.startOfDay(for: protocolStart), calendar.startOfDay(for: Date()))
-        _intervalAnchor = State(initialValue: starting.intervalAnchor ?? firstDay)
+        let anchor = starting.intervalAnchor ?? firstDay
+        _intervalAnchor = State(initialValue: anchor)
         _preferredTimes = State(initialValue: starting.preferredTimes)
+        _initialDraft = State(initialValue: Draft(
+            useCustom: initialOverride != nil,
+            selectedDays: Set(starting.daysOfWeek),
+            timesPerDay: starting.timesPerDay,
+            dose: initialDose,
+            cadenceMode: starting.isInterval ? .interval : .weekly,
+            intervalDays: starting.intervalDays ?? 3,
+            intervalAnchor: anchor,
+            preferredTimes: starting.preferredTimes
+        ))
+    }
+
+    private var hasChanges: Bool {
+        Draft(
+            useCustom: useCustom,
+            selectedDays: selectedDays,
+            timesPerDay: timesPerDay,
+            dose: dose,
+            cadenceMode: cadenceMode,
+            intervalDays: intervalDays,
+            intervalAnchor: intervalAnchor,
+            preferredTimes: preferredTimes
+        ) != initialDraft
     }
 
     private var canSave: Bool {
@@ -110,7 +148,7 @@ struct PeptideScheduleSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
                         .foregroundStyle(AppColor.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -120,6 +158,7 @@ struct PeptideScheduleSheet: View {
                         .disabled(!canSave)
                 }
             }
+            .interactiveDismissDisabled(hasChanges)
         }
     }
 
