@@ -1166,6 +1166,31 @@ final class DataStoreTests: XCTestCase {
                       "A finished debounced save must not block the import refresh for the rest of the session")
     }
 
+    func test_newDayActivation_withNothingToGenerate_leavesNoUnsavedProfile() async throws {
+        store.profile.lastMomentumAwardDay = Calendar.current.date(byAdding: .day, value: -1, to: Date())
+        store.flushPendingSave()
+        XCTAssertFalse(store.hasUnsavedChanges)
+
+        store.handleAppActivation()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while store.hasUnsavedChanges, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+
+        XCTAssertFalse(store.hasUnsavedChanges,
+                       "A new day's Atlas Score ledger must be saved, or CloudKit import refreshes wait all session")
+    }
+
+    func test_identityChangeToAnEmptyStore_leavesNoUnsavedProfile() {
+        store.flushPendingSave()
+        SwiftDataRepository.shared.deleteAll()
+
+        store.resolveCloudAccountChange(removingLocalData: false)
+
+        XCTAssertFalse(store.hasUnsavedChanges,
+                       "The blank profile of an empty account must not hold off CloudKit import refreshes")
+    }
+
     func test_reloadFromDisk_withProtocolAddedElsewhere_schedulesItsReminders() {
         store.profile.doseRemindersEnabled = true
         store.persistProfile()

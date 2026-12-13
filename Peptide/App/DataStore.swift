@@ -450,7 +450,7 @@ final class DataStore {
 
     /// True while an in-memory change hasn't been committed: a debounced
     /// save is pending, or the last one failed and left state dirty.
-    private var hasUnsavedChanges: Bool {
+    var hasUnsavedChanges: Bool {
         pendingSaveTask != nil || protocolsNeedSave || entriesNeedSave || profileNeedsSave
             || !pendingProtocolDeletions.isEmpty || !pendingEntryDeletions.isEmpty
     }
@@ -477,6 +477,11 @@ final class DataStore {
         protocols = []
         entries = []
         profile = .fresh
+        // The blank profile is no edit of the user's. Left dirty with no
+        // save pending, it would hold off every CloudKit import refresh
+        // while the new account's rows arrive.
+        profileNeedsSave = false
+        persistedProfile = nil
         // The library file is gone when the previous account's
         // device-local records were removed with it.
         if let stored = Self.readCustomPeptides() {
@@ -4111,6 +4116,10 @@ final class DataStore {
         // Meals or doses logged on another device, or before a new day's
         // ledger, would otherwise wait for the next local edit to count.
         accrueMomentumIfNeeded()
+        // A new day's ledger dirties the profile without saving. Left
+        // that way, every CloudKit import refresh this session would wait
+        // for a save that never comes.
+        if profileNeedsSave && pendingSaveTask == nil { save() }
         forgiveMissedDayIfNeeded(now: now)
         // Today, the widget and the Watch read the saved targets, so they
         // follow the estimate without waiting for the Meals view to appear.
