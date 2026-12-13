@@ -9,6 +9,9 @@ struct SessionBuilderSheet: View {
     /// The muscle Today's plan picked, selected once the states load
     /// unless it should rest after all.
     var initialFocus: SessionBuilderEngine.Target? = nil
+    /// The length Today's "Short version" asked for, held for this session
+    /// only: the saved length stays as it was.
+    var initialMinutes: Int? = nil
     /// Called with the built routine and whether the session should count
     /// toward it (the user saved it as a routine). The presenter starts the
     /// workout once this sheet is gone: starting it here would present the
@@ -54,7 +57,10 @@ struct SessionBuilderSheet: View {
     @State private var listPicks = 0
 
     private typealias Target = SessionBuilderEngine.Target
-    private static let minuteOptions = [30, 45, 60, 75]
+    private static let minuteOptions = [SessionBuilderEngine.shortVersionMinutes, 30, 45, 60, 75]
+    /// The lengths work and a lighter day size a session from. The short
+    /// version is only ever the user's own pick.
+    private static let usualMinuteOptions = minuteOptions.filter { $0 > SessionBuilderEngine.shortVersionMinutes }
     private static let focusAnchor = "focus"
     /// The map's two fills: multiply tints, which only read on the figure.
     private static let focusColor = AppColor.trainingPrimaryMuscleTint
@@ -227,7 +233,7 @@ struct SessionBuilderSheet: View {
                     GlassSegmentedControl(options: Self.minuteOptions, selected: sessionMinutesBinding,
                                           label: { LocalizedStringKey("\($0)") })
                     if let workFit {
-                        note("briefcase", workFit.reason)
+                        note(workFit.icon, workFit.reason)
                             .accessibilityIdentifier("builder-work-note")
                     }
                 }
@@ -834,10 +840,10 @@ struct SessionBuilderSheet: View {
         await sessionService.refreshReadiness()
         // After the readiness read, so a low-recovery day shortens the
         // session the same way it lowers the loads.
-        workFit = WorkFit.today(
+        workFit = initialMinutes.map { WorkFit.shortVersion(minutes: $0) } ?? WorkFit.today(
             schedule: dataStore.profile.workSchedule?.planning(.training),
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore),
-            options: Self.minuteOptions
+            options: Self.usualMinuteOptions
         )
         history = dataStore.finishedWorkoutHistory()
         // The deload the started workout will apply: none once the user
@@ -959,6 +965,13 @@ struct SessionBuilderSheet: View {
 struct WorkFit {
     let minutes: Int
     let reason: Text
+    var icon = "briefcase"
+
+    /// Today's "Short version": the minutes there are, without a reason
+    /// to give.
+    static func shortVersion(minutes: Int) -> WorkFit {
+        WorkFit(minutes: minutes, reason: Text("Short version: \(minutes) minutes. Every set counts."), icon: "timer")
+    }
 
     /// The shorter of what work leaves and a lighter day's length. Nil
     /// when neither changes the usual length.

@@ -193,6 +193,25 @@ final class TrainingWhyEngineTests: XCTestCase {
         XCTAssertEqual(ramp?.afterIllness, true)
     }
 
+    func test_liftRoutineOrLighterDay_offersShortVersionAndNotToday() {
+        for reason: TrainingWhyEngine.Reason in [.plan(.lift(.chest, setsLeft: 4)), .routine(name: "Push A", fit: .planned), .lighter(.shortSleep)] {
+            XCTAssertTrue(TrainingWhyEngine.offersShortVersion(reason))
+            XCTAssertTrue(TrainingWhyEngine.offersNotToday(reason))
+        }
+    }
+
+    func test_easyCardio_offersNotTodayButNoShortVersion() {
+        XCTAssertFalse(TrainingWhyEngine.offersShortVersion(.plan(.easyCardio(minutes: 30))))
+        XCTAssertTrue(TrainingWhyEngine.offersNotToday(.plan(.easyCardio(minutes: 30))))
+    }
+
+    func test_restOrWalkDay_offersNeither() {
+        for reason: TrainingWhyEngine.Reason in [.plan(.afterDive), .lighter(.illnessRest([.restingHeartRate]))] {
+            XCTAssertFalse(TrainingWhyEngine.offersShortVersion(reason))
+            XCTAssertFalse(TrainingWhyEngine.offersNotToday(reason))
+        }
+    }
+
     func test_rampActive_whyShowsWelcomeBack() {
         XCTAssertEqual(welcome([daysAgo(30), daysAgo(18)]), 18)
     }

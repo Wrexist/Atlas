@@ -1183,6 +1183,16 @@
         }
       }
     },
+    "Not today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte i dag"
+          }
+        }
+      }
+    },
     "Now item": {
       "comment": "Parameter of the Now widget's Done button intent: the item it finishes",
       "localizations": {
@@ -1280,6 +1290,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reps kvar på sista setet?"
+          }
+        }
+      }
+    },
+    "Rest day today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilodag i dag"
           }
         }
       }
@@ -1400,6 +1420,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: ett kort, lugnt pass idag. Tunga set känns tyngre efter lite sömn, så %lld minuter med lätta vikter håller vanan vid liv och sparar det tunga till en utvilad dag."
+          }
+        }
+      }
+    },
+    "Short version, %lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort version, %lld min"
+          }
+        }
+      }
+    },
+    "Short version: %lld minutes. Every set counts.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort version: %lld minuter. Varje set räknas."
           }
         }
       }

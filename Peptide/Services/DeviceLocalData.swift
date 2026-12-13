@@ -27,6 +27,7 @@ enum DeviceLocalData {
         ShiftChangeEngine.eraseAll()
         IgnoredReminderStore.shared.deleteAll()
         PackedBox.eraseAll()
+        SkippedTraining.eraseAll()
         MilestoneReviewRecord.eraseAll()
         BackupSnapshotService.deleteAll()
         RestorePointService.deleteAll()

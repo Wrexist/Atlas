@@ -83,6 +83,22 @@ enum TrainingWhyEngine {
         return ReturnRampEngine.ramp(workoutDays: workoutDays, pause: pause, now: now, calendar: calendar)
     }
 
+    /// Whether the row's Why offers "Short version": a workout with loads
+    /// to build in fewer minutes. Easy cardio and a rest or walk day have
+    /// no session to shorten.
+    static func offersShortVersion(_ reason: Reason) -> Bool {
+        hasLoads(reason)
+    }
+
+    /// Whether the row's Why offers "Not today": any training the day
+    /// still asks for. A rest or walk day already asks for none.
+    static func offersNotToday(_ reason: Reason) -> Bool {
+        switch reason {
+        case .lighter(.illnessRest), .plan(.afterDive): false
+        case .lighter, .routine, .plan: true
+        }
+    }
+
     private static func hasLoads(_ reason: Reason) -> Bool {
         switch reason {
         case .lighter(.illnessRest), .plan(.easyCardio), .plan(.easyRun), .plan(.afterDive): false

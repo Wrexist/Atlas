@@ -10,6 +10,12 @@ struct DayPlanSheet: View {
     var runs: [RunPlanEngine.Run] = []
     /// The return ramp now easing the loads; nil hides the welcome line.
     var welcomeBack: ReturnRampEngine.Ramp?
+    /// Lets today's workout go as a rest day. Nil hides the button, as
+    /// does a row that asks for no training.
+    var onNotToday: (() -> Void)?
+    /// Opens the session builder at the short version's length. Nil hides
+    /// the button, as does a row with no session to shorten.
+    var onShortVersion: (() -> Void)?
     /// Opens the session builder with the muscle picked. Nil hides the
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
@@ -48,12 +54,44 @@ struct DayPlanSheet: View {
             .padding(.bottom, Spacing.lg)
         }
         .pinnedFooter(fadeHeight: Spacing.md) {
-            footerButton
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.top, Spacing.lg)
-                .padding(.bottom, Spacing.md)
+            VStack(spacing: Spacing.sm) {
+                dayChoices
+                footerButton
+            }
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.top, Spacing.lg)
+            .padding(.bottom, Spacing.md)
         }
         .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    /// Two quiet ways out of the planned session: let it go today, or do
+    /// a short one.
+    @ViewBuilder
+    private var dayChoices: some View {
+        let notToday = TrainingWhyEngine.offersNotToday(reason) ? onNotToday : nil
+        let shortVersion = TrainingWhyEngine.offersShortVersion(reason) ? onShortVersion : nil
+        if notToday != nil || shortVersion != nil {
+            HStack(spacing: Spacing.sm) {
+                if let notToday {
+                    GlassButton(title: "Not today", icon: "moon.zzz", style: .secondary, fillsRow: true) {
+                        dismiss()
+                        notToday()
+                    }
+                }
+                if let shortVersion {
+                    GlassButton(
+                        title: "Short version, \(SessionBuilderEngine.shortVersionMinutes) min",
+                        icon: "timer",
+                        style: .secondary,
+                        fillsRow: true
+                    ) {
+                        dismiss()
+                        shortVersion()
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder
