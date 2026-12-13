@@ -1,7 +1,8 @@
 import Foundation
 
 /// "Welcome back" after days away: the whole days before today with
-/// nothing logged (no meal, habit, dose, workout, weigh-in or check-in),
+/// nothing logged (no meal, habit, dose, workout, weigh-in, check-in,
+/// water, supplement or finished fast),
 /// offered on the Now card to count as paused in one tap, so a streak or
 /// minimum day doesn't open on a loss. Only when something was logged
 /// before them, never during a running pause, and at most the

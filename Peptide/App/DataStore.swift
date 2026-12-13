@@ -2371,6 +2371,14 @@ final class DataStore {
         func newest<Dates: Sequence>(_ dates: Dates) -> Date? where Dates.Element == Date {
             dates.lazy.filter { $0 >= since && $0 < today }.max()
         }
+        // Supplement days are dashed keys, which sort as the days do.
+        let sinceKey = SupplementEngine.dayKey(for: since, calendar: calendar)
+        let todayKey = SupplementEngine.dayKey(for: today, calendar: calendar)
+        let newestSupplementDay = profile.supplements
+            .flatMap(\.takenDays)
+            .filter { $0 >= sinceKey && $0 < todayKey }
+            .max()
+            .flatMap { DayKey.date(dashed: $0, calendar: calendar) }
         let newestPerHistory = [
             newest(profile.mealHistory.lazy.map(\.date)),
             newest(profile.habitEntries.lazy.map(\.date)),
@@ -2378,6 +2386,9 @@ final class DataStore {
             newest(profile.outcomeHistory.lazy.map(\.date)),
             newest(entries.lazy.filter(\.completed).map { $0.actualTime ?? $0.date }),
             newest(finishedWorkoutHistory().lazy.map(\.dayAnchor)),
+            newest(profile.dailyConsumption.values.lazy.filter { $0.waterOz > 0 }.map(\.date)),
+            newest(FastingStore.shared.sessions.lazy.compactMap { $0.endedAt }),
+            newestSupplementDay,
         ]
         return WelcomeBackEngine.missedDays(
             activeDays: newestPerHistory.compactMap { $0 },
