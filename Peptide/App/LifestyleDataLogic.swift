@@ -110,7 +110,7 @@ enum LifestyleDataLogic {
         fatG: Int,
         date: Date,
         calendar: Calendar = .current
-    ) {
+    ) -> String {
         let amounts = CategoryTotals(calories: calories, proteinG: proteinG, carbsG: carbsG, fatG: fatG, entryCount: 1)
         let key = loggedKey(for: date, amounts: amounts, in: profile, calendar: calendar)
         guard var bucket = profile.dailyConsumption[key] else { return key }
