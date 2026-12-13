@@ -310,6 +310,12 @@ struct WorkoutSessionDetailView: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             let exercise = library.lookup(id: entry.exerciseID)
             exerciseHeader(entry: entry, exercise: exercise)
+            if let note = entry.note, !note.isEmpty {
+                Label(note, systemImage: "slider.horizontal.3")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Divider().background(AppColor.glassBorder)
             ForEach(entry.sets) { set in
                 HStack(spacing: Spacing.sm) {
