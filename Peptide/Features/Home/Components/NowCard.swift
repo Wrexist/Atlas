@@ -79,17 +79,23 @@ struct NowCard: View {
             primaryButton(action, at: date)
             if onWhy != nil, action.kind.hasWhy {
                 whyButton(action.kind)
-                    .padding(.leading, Spacing.minimumHitTarget + Spacing.md)
+                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : Spacing.minimumHitTarget + Spacing.md)
             }
         }
     }
 
+    /// The icon sits above the text at accessibility sizes, so a title
+    /// that wraps to several lines keeps the card's full width.
     private func primaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
-        Button {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        return Button {
             Haptics.impact(.light)
             onAction(action.kind)
         } label: {
-            HStack(spacing: Spacing.md) {
+            layout {
                 IconTile(action.kind.systemImage, size: Spacing.minimumHitTarget, silhouette: .circle)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     (action.isDue ? Text("Now") : Text("Next"))
@@ -109,10 +115,12 @@ struct NowCard: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
+                if !stacked {
+                    Image(systemName: "chevron.right")
+                        .font(AppFont.scaled(13, weight: .semibold))
+                        .foregroundStyle(AppColor.textTertiary)
+                        .accessibilityHidden(true)
+                }
             }
             .padding(.vertical, Spacing.xs)
             .contentShape(Rectangle())
