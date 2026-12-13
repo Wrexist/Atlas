@@ -722,12 +722,52 @@
         }
       }
     },
+    "Complete protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slutför protokoll"
+          }
+        }
+      }
+    },
     "completed": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "klar"
+          }
+        }
+      }
+    },
+    "Days left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar"
+          }
+        }
+      }
+    },
+    "Days to start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar till start"
+          }
+        }
+      }
+    },
+    "Delete protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera protokoll"
           }
         }
       }
@@ -1172,6 +1212,16 @@
         }
       }
     },
+    "Next cycle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa cykel"
+          }
+        }
+      }
+    },
     "No supplements are due right now.": {
       "comment": "Shown when the Supplements taken control found nothing due",
       "localizations": {
@@ -1230,6 +1280,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planera ett kort pass"
+          }
+        }
+      }
+    },
+    "Protocol default": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollets standard"
           }
         }
       }
@@ -1462,6 +1522,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det finns ingen vanlig %@ än. Logga den i Atlas några gånger först."
+          }
+        }
+      }
+    },
+    "This will permanently delete \"%@\" and all its logged doses and notes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här raderar ”%@” och alla dess loggade doser och anteckningar permanent."
+          }
+        }
+      }
+    },
+    "Times/day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gånger/dag"
+          }
+        }
+      }
+    },
+    "To next cycle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till nästa cykel"
           }
         }
       }
@@ -19443,16 +19533,6 @@
         }
       }
     },
-    "Complete Protocol": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slutför protokoll"
-          }
-        }
-      }
-    },
     "Complete a working set to light up your muscles.": {
       "localizations": {
         "sv": {
@@ -21325,16 +21405,6 @@
         }
       }
     },
-    "Days Left": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagar kvar"
-          }
-        }
-      }
-    },
     "Days logged: %lld": {
       "localizations": {
         "sv": {
@@ -21511,16 +21581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radera all data?"
-          }
-        }
-      }
-    },
-    "Delete Protocol": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radera protokoll"
           }
         }
       }
@@ -34155,16 +34215,6 @@
         }
       }
     },
-    "Protocol Default": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protokollets standard"
-          }
-        }
-      }
-    },
     "Protocol library": {
       "localizations": {
         "sv": {
@@ -41055,16 +41105,6 @@
         }
       }
     },
-    "This will permanently delete \"%@\" and all its logged entries.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det här raderar ”%@” och alla dess loggade poster permanent."
-          }
-        }
-      }
-    },
     "This won't remove past logs — only the food itself disappears from your library.": {
       "localizations": {
         "sv": {
@@ -41231,16 +41271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gånger per vecka"
-          }
-        }
-      }
-    },
-    "Times/Day": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gånger/dag"
           }
         }
       }
@@ -47932,28 +47962,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld dagar till nästa cykel"
-          }
-        }
-      }
-    },
-    "Next Cycle": {
-      "comment": "Protocol detail schedule row — date the next on-cycle starts.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nästa cykel"
-          }
-        }
-      }
-    },
-    "To Next Cycle": {
-      "comment": "Protocol detail stat label — days until the next on-cycle.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Till nästa cykel"
           }
         }
       }
@@ -58724,16 +58732,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "kortisol"
-          }
-        }
-      }
-    },
-    "Days to Start": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagar kvar till start"
           }
         }
       }

@@ -167,7 +167,7 @@ struct PeptideScheduleSheet: View {
     private var defaultScheduleSummary: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                Label("Protocol Default", systemImage: "calendar")
+                Label("Protocol default", systemImage: "calendar")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
 
@@ -185,7 +185,7 @@ struct PeptideScheduleSheet: View {
                 Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
 
                 HStack {
-                    Text("Times/Day")
+                    Text("Times/day")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                     Spacer()
