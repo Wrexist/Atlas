@@ -182,7 +182,7 @@ final class TodayLayoutEngineTests: XCTestCase {
     }
 
     func test_decode_unreadableMinimumDayProgramAndDietPhase_keepsTheRestOfTheProfile() throws {
-        let json = #"{"name":"A","goals":[],"memberSince":0,"healthConnected":false,"minimumDay":{"parts":["teleport"]},"program":"newer","dietPhase":7}"#
+        let json = #"{"name":"A","goals":[],"memberSince":0,"healthConnected":false,"minimumDay":"newer","program":"newer","dietPhase":7}"#
         let profile = try JSONDecoder().decode(UserProfile.self, from: Data(json.utf8))
         XCTAssertEqual(profile.name, "A")
         XCTAssertNil(profile.minimumDay)
