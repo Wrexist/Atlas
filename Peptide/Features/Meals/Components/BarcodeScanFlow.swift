@@ -1298,7 +1298,7 @@ struct BarcodeScanFlow: View {
             product = result
             productFromMyFoods = mine != nil
             productReadByAI = result.readFromPackage == true
-            portion = remembered ?? result.defaultPortion
+            portion = result.startingPortion(remembered: remembered)
             category = MealCategory.auto(for: LifestyleDataLogic.logTimestamp(on: logDay))
             phase = .review
             BarcodeHaptics.lookupSuccess()
@@ -1335,6 +1335,7 @@ struct BarcodeScanFlow: View {
                 let filled = SmartFoodLogic.product(result, fillingFrom: scan)
                 nutritionEstimatedByAI = !result.hasNutrition && filled.hasNutrition
                 product = filled
+                portion = filled.startingPortion(remembered: portion)
                 if !productFromMyFoods, let named = SmartFoodLogic.record(result, namedAs: filled) {
                     Task { await OpenFoodFactsService.shared.remember(named) }
                 }
