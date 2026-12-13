@@ -20,6 +20,9 @@ struct HomeMovementSection: View {
     /// From the checklist engine, so the card and the plan agree on
     /// whether an empty day is a gap or a planned rest.
     var isTrainingDay = true
+    /// A gym workout only Health has, on today: done, as the checklist
+    /// counts it.
+    var trainedInHealth = false
     var isPastDay = false
 
     /// Nil on a past day, which leaves the card a plain record.
@@ -38,6 +41,7 @@ struct HomeMovementSection: View {
             sessionCountToday: summary.count,
             durationMinutesToday: summary.minutes,
             isTrainingDay: isTrainingDay,
+            trainedInHealth: trainedInHealth,
             onTap: openTrain,
             isPastDay: isPastDay
         )

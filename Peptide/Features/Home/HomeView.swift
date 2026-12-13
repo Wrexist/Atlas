@@ -1274,6 +1274,7 @@ struct HomeView: View {
             HomeMovementSection(
                 summary: derived.workoutSummary,
                 isTrainingDay: derived.checklist?.isTrainingDay ?? true,
+                trainedInHealth: isViewingToday && dataStore.trainedInHealth(on: selectedDay),
                 isPastDay: !isViewingToday
             )
         }

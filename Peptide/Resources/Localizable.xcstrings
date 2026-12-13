@@ -66555,6 +66555,16 @@
           }
         }
       }
+    },
+    "Workout in Apple Health": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningspass i Apple Hälsa"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
