@@ -32,9 +32,9 @@ struct TrackCalendarSection: View {
 
     /// The month's marks and bands walk every entry for every day, so
     /// they're rebuilt only when the month, the filter or the data moves,
-    /// not on each body pass. A reference box rather than @State so the
-    /// rebuild lands in the same pass and a paged month never shows the
-    /// previous month's marks.
+    /// not on each body pass. A reference box, so `body` can refill it in
+    /// the same pass (it can't assign @State) and a paged month never
+    /// shows the previous month's marks.
     @State private var derived = DerivedMonth()
 
     private final class DerivedMonth {
