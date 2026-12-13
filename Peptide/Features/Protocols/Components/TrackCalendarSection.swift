@@ -30,7 +30,35 @@ struct TrackCalendarSection: View {
     /// owns presentation so SwiftUI cleans the modal up after dismiss.
     @State private var editingEntry: ProtocolEntry?
 
-    private var filteredMap: [Date: [CalendarDoseMark]] {
+    /// The month's marks and bands walk every entry for every day, so
+    /// they're rebuilt only when the month, the filter or the data moves,
+    /// not on each body pass. A reference box rather than @State so the
+    /// rebuild lands in the same pass and a paged month never shows the
+    /// previous month's marks.
+    @State private var derived = DerivedMonth()
+
+    private final class DerivedMonth {
+        var key: DerivedKey?
+        var doseMap: [Date: [CalendarDoseMark]] = [:]
+        var bandsPerRow: [[CycleBand]] = []
+    }
+
+    private struct DerivedKey: Equatable {
+        let month: Date
+        let filterPeptideID: UUID?
+        let revision: Int
+    }
+
+    private func derivedMonth() -> DerivedMonth {
+        let key = DerivedKey(month: monthDate, filterPeptideID: filterPeptideID, revision: dataStore.revision)
+        guard derived.key != key else { return derived }
+        derived.doseMap = filteredMap()
+        derived.bandsPerRow = bandsPerRow()
+        derived.key = key
+        return derived
+    }
+
+    private func filteredMap() -> [Date: [CalendarDoseMark]] {
         let raw = DoseDayMap.build(
             for: monthDate,
             entries: entries,
@@ -43,7 +71,7 @@ struct TrackCalendarSection: View {
         }
     }
 
-    private var bandsPerRow: [[CycleBand]] {
+    private func bandsPerRow() -> [[CycleBand]] {
         let grid = CalendarMonth.grid(
             for: monthDate,
             firstWeekday: calendar.firstWeekday,
@@ -56,8 +84,8 @@ struct TrackCalendarSection: View {
     }
 
     var body: some View {
-        // Built once per body: the grid and the detail panel both read it.
-        let doseMap = filteredMap
+        let month = derivedMonth()
+        let doseMap = month.doseMap
         VStack(spacing: Spacing.md) {
             if !activePeptides.isEmpty {
                 filterShelf
@@ -65,7 +93,7 @@ struct TrackCalendarSection: View {
 
             modeToggle
 
-            calendarCard(doseMap)
+            calendarCard(doseMap, bandsPerRow: month.bandsPerRow)
 
             DoseDayDetailPanel(
                 day: selectedDay,
@@ -193,7 +221,7 @@ struct TrackCalendarSection: View {
 
     // MARK: - Calendar card
 
-    private func calendarCard(_ doseMap: [Date: [CalendarDoseMark]]) -> some View {
+    private func calendarCard(_ doseMap: [Date: [CalendarDoseMark]], bandsPerRow: [[CycleBand]]) -> some View {
         GlassCard(padding: Spacing.lg) {
             VStack(spacing: Spacing.lg) {
                 navigationHeader
