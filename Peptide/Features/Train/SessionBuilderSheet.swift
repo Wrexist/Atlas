@@ -562,9 +562,9 @@ struct SessionBuilderSheet: View {
         VStack(spacing: Spacing.xs) {
             Image(systemName: "arrow.triangle.2.circlepath")
                 .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(armed ? AppColor.background : AppColor.accentPrimary)
+                .foregroundStyle(armed ? AppColor.onAccent : AppColor.accentPrimary)
                 .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                .background(Circle().fill(armed ? AppColor.accentPrimary : AppColor.accentPrimary.opacity(0.15)))
+                .background(Circle().fill(armed ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.15)))
             Text("Swap")
                 .font(AppFont.scaled(11, weight: .semibold))
                 .foregroundStyle(AppColor.accentPrimary)
