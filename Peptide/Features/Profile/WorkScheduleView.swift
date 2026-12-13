@@ -98,7 +98,8 @@ struct WorkScheduleView: View {
     // MARK: - Setup
 
     /// Before work is set up: what it does, a ring of a usual day, and
-    /// one button into the three steps.
+    /// one button into the three steps. Once set up and switched off, it
+    /// turns back on as it was, the steps kept as the second way.
     private var setupCard: some View {
         GlassCard {
             VStack(spacing: Spacing.lg) {
@@ -110,17 +111,26 @@ struct WorkScheduleView: View {
                 .frame(maxWidth: 200)
                 .accessibilityHidden(true)
                 VStack(spacing: Spacing.sm) {
-                    Text("Add your work and sleep")
+                    Text(wasSetUp ? "Planning around work is off" : "Add your work and sleep")
                         .font(AppFont.title3)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.")
+                    Text(wasSetUp
+                         ? "Your shifts and bedtime are kept. Turn it back on to plan around them again."
+                         : "Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.center)
-                PrimaryCTAButton(title: "Get started", icon: "arrow.right") { showSetup = true }
-                    .accessibilityIdentifier("work-setup-start")
+                if wasSetUp {
+                    PrimaryCTAButton(title: "Turn back on", icon: "arrow.right") { enabledBinding.wrappedValue = true }
+                        .accessibilityIdentifier("work-turn-back-on")
+                    GlassButton(title: "Set up again", style: .ghost) { showSetup = true }
+                        .accessibilityIdentifier("work-setup-start")
+                } else {
+                    PrimaryCTAButton(title: "Get started", icon: "arrow.right") { showSetup = true }
+                        .accessibilityIdentifier("work-setup-start")
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.sm)
@@ -392,6 +402,10 @@ struct WorkScheduleView: View {
     }
 
     private var schedule: WorkSchedule { dataStore.workSchedule }
+
+    /// Saved once and switched off since: turning it back on keeps the
+    /// week as it was, where the setup would flatten it to one shift.
+    private var wasSetUp: Bool { dataStore.profile.workSchedule.map { !$0.weekly.isEmpty } ?? false }
 
     private func save(_ change: (inout WorkSchedule) -> Void) {
         var updated = schedule

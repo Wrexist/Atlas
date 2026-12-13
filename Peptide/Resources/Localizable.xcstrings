@@ -66545,6 +66545,46 @@
           }
         }
       }
+    },
+    "Planning around work is off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planering runt jobbet är avstängd"
+          }
+        }
+      }
+    },
+    "Your shifts and bedtime are kept. Turn it back on to plan around them again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina pass och din läggdags finns kvar. Slå på igen för att planera runt dem."
+          }
+        }
+      }
+    },
+    "Turn back on": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på igen"
+          }
+        }
+      }
+    },
+    "Set up again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in på nytt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
