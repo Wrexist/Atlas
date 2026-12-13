@@ -100,7 +100,8 @@ enum LifestyleDataLogic {
     /// Reverses a `logMeal` call by subtracting the same macros from the
     /// same day's bucket. Clamps every field at zero so an over-eager
     /// undo can't push the bucket negative. Used by the Undo affordance
-    /// on the barcode-scan success screen.
+    /// on the barcode-scan success screen. Returns the bucket's key.
+    @discardableResult
     static func unlogMeal(
         from profile: inout UserProfile,
         calories: Int,
@@ -112,12 +113,13 @@ enum LifestyleDataLogic {
     ) {
         let amounts = CategoryTotals(calories: calories, proteinG: proteinG, carbsG: carbsG, fatG: fatG, entryCount: 1)
         let key = loggedKey(for: date, amounts: amounts, in: profile, calendar: calendar)
-        guard var bucket = profile.dailyConsumption[key] else { return }
+        guard var bucket = profile.dailyConsumption[key] else { return key }
         bucket.caloriesKcal = max(0, bucket.caloriesKcal - calories)
         bucket.proteinG    = max(0, bucket.proteinG    - proteinG)
         bucket.carbsG      = max(0, bucket.carbsG      - carbsG)
         bucket.fatG        = max(0, bucket.fatG        - fatG)
         profile.dailyConsumption[key] = bucket
+        return key
     }
 
     /// The bucket a meal at `date` was most likely added to. Undoing from
@@ -169,7 +171,12 @@ enum LifestyleDataLogic {
     /// instead of the 1005 mL that rounding to 34 oz produced. Clamps
     /// the day at zero so an undo can't push it negative.
     static func logWater(into profile: inout UserProfile, fluidOunces: Double, date: Date, calendar: Calendar = .current) {
-        let key = consumptionKey(for: date, calendar: calendar)
+        logWater(into: &profile, fluidOunces: fluidOunces, key: consumptionKey(for: date, calendar: calendar), date: date, calendar: calendar)
+    }
+
+    /// `logWater` into the bucket under `key`: a drink's water comes back
+    /// out of the bucket its macros were in, even after a time-zone change.
+    private static func logWater(into profile: inout UserProfile, fluidOunces: Double, key: String, date: Date, calendar: Calendar) {
         var bucket = profile.dailyConsumption[key] ?? DailyConsumption.empty(on: date, calendar: calendar)
         bucket.addWater(fluidOunces: fluidOunces)
         profile.dailyConsumption[key] = bucket
@@ -264,9 +271,22 @@ enum LifestyleDataLogic {
 
     /// Adds (sign 1) or takes back (sign -1) the water a hydrating drink
     /// entry carries, so the water ring follows the drink's own log.
-    private static func creditWater(of entry: MealEntry, sign: Double, into profile: inout UserProfile, calendar: Calendar = .current) {
+    /// `key` is the bucket the entry's macros went to, when known.
+    private static func creditWater(
+        of entry: MealEntry,
+        sign: Double,
+        into profile: inout UserProfile,
+        key: String? = nil,
+        calendar: Calendar = .current
+    ) {
         guard let ml = entry.waterMillilitres, ml.isFinite, ml > 0 else { return }
-        logWater(into: &profile, fluidOunces: sign * fluidOunces(millilitres: ml), date: entry.date, calendar: calendar)
+        logWater(
+            into: &profile,
+            fluidOunces: sign * fluidOunces(millilitres: ml),
+            key: key ?? consumptionKey(for: entry.date, calendar: calendar),
+            date: entry.date,
+            calendar: calendar
+        )
     }
 
     /// The water an edited entry carries. A hydrating drink added in the
@@ -307,7 +327,7 @@ enum LifestyleDataLogic {
     static func unlogMealEntry(from profile: inout UserProfile, id: UUID, calendar: Calendar = .current) {
         guard let entry = profile.mealHistory.first(where: { $0.id == id }) else { return }
         profile.mealHistory.removeAll { $0.id == id }
-        unlogMeal(
+        let key = unlogMeal(
             from: &profile,
             calories: entry.calories,
             proteinG: entry.proteinG,
@@ -316,7 +336,7 @@ enum LifestyleDataLogic {
             date: entry.date,
             calendar: calendar
         )
-        creditWater(of: entry, sign: -1, into: &profile, calendar: calendar)
+        creditWater(of: entry, sign: -1, into: &profile, key: key, calendar: calendar)
     }
 
     /// Replaces a `MealEntry` in place AND moves its contribution
@@ -332,7 +352,7 @@ enum LifestyleDataLogic {
         // Out of history while undoing, so `unlogMeal` can tell which
         // bucket held it (see `loggedKey`).
         let previous = profile.mealHistory.remove(at: index)
-        unlogMeal(
+        let previousKey = unlogMeal(
             from: &profile,
             calories: previous.calories,
             proteinG: previous.proteinG,
@@ -341,7 +361,7 @@ enum LifestyleDataLogic {
             date: previous.date,
             calendar: calendar
         )
-        creditWater(of: previous, sign: -1, into: &profile, calendar: calendar)
+        creditWater(of: previous, sign: -1, into: &profile, key: previousKey, calendar: calendar)
         var updated = edited
         updated.waterMillilitres = rescaledWater(previous: previous, updated: edited)
         profile.mealHistory.insert(updated, at: index)

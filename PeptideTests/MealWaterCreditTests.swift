@@ -135,4 +135,23 @@ final class MealWaterCreditTests: XCTestCase {
         let meal = try XCTUnwrap(product.loggable(for: .servings(1)))
         XCTAssertEqual(meal.components?.first?.isDrink, true)
     }
+
+    func test_deleteDrinkAfterTimeZoneChange_takesWaterFromTheDayItWasLogged() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let lateNight = try XCTUnwrap(stockholm.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 2)))
+        var entry = drink()
+        entry.date = lateNight
+        entry.calories = 40
+        entry.carbsG = 10
+        var profile = UserProfile.fresh
+        LifestyleDataLogic.logMealEntry(into: &profile, entry: entry, calendar: stockholm)
+
+        LifestyleDataLogic.unlogMealEntry(from: &profile, id: entry.id, calendar: newYork)
+
+        XCTAssertEqual(profile.dailyConsumption["2026-03-10"]?.waterFluidOunces ?? 0, 0, accuracy: 0.001)
+        XCTAssertEqual(profile.dailyConsumption["2026-03-10"]?.caloriesKcal, 0)
+    }
 }
