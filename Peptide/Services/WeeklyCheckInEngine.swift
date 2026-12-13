@@ -26,6 +26,8 @@ enum WeeklyCheckInEngine {
     static let poorAdherence = 0.5
     static let sleepFloorHours = 7.0
     static let minimumWeighIns = 3
+    /// Weigh-ins each averaged week needs before a stall is called.
+    static let minimumStallWeighIns = 2
     /// A week within this much of the planned change, or this share of
     /// it when larger, is on track: weekly averages wobble with water.
     static let paceToleranceKg = 0.15
@@ -142,9 +144,13 @@ enum WeeklyCheckInEngine {
     }
 
     /// True when the weekly average has moved less than the threshold
-    /// for two weeks running.
+    /// for two weeks running. A week with a single weigh-in is one day's
+    /// water, not an average, so it can't show a stall.
     static func isStalled(_ weights: [WeightEntry], weeks: [Range<Date>]) -> Bool {
-        let averages = weeks.prefix(3).map { range in average(weights.filter { range.contains($0.date) }.map(\.kg)) }
+        let averages = weeks.prefix(3).map { range -> Double? in
+            let readings = weights.filter { range.contains($0.date) }.map(\.kg)
+            return readings.count >= minimumStallWeighIns ? average(readings) : nil
+        }
         guard let now = averages[0], let last = averages[1], let before = averages[2] else { return false }
         return abs(now - last) < stallThresholdKg && abs(last - before) < stallThresholdKg
     }
@@ -320,7 +326,9 @@ enum WeeklyCheckInEngine {
         // A planned rate past the default limit isn't "fast" while on plan.
         let lossLimit = max(fastLossFraction, plannedFraction)
         let gainLimit = max(fastGainFraction, plannedFraction)
-        guard let weight else { return nil }
+        // Fewer weigh-ins than the pace asks for are day-to-day water:
+        // the suggestion falls through to asking for more of them.
+        guard let weight, weight.weighInsThisWeek >= minimumWeighIns else { return nil }
         switch intent {
         case .deficit:
             if stalled { return .weightStalledEatLess(kcal: adjustmentKcal) }

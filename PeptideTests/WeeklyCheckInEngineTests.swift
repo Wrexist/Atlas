@@ -313,6 +313,23 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertEqual(checkIn?.suggestion, .weighInMore)
     }
 
+    func test_suggestion_singleWeighInEachWeek_onCut_asksToWeighInMore() {
+        let checkIn = build(weights: [weigh(-13, 80.0), weigh(-1, 80.4)], consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        XCTAssertEqual(checkIn?.suggestion, .weighInMore)
+    }
+
+    func test_suggestion_threeWeighIns_gaining_onCut_cutsCalories() {
+        let weights = [weigh(-13, 80.0), weigh(-5, 80.4), weigh(-3, 80.4), weigh(-1, 80.4)]
+        let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        XCTAssertEqual(checkIn?.suggestion, .gainingOnCut(kcal: 150))
+    }
+
+    func test_suggestion_oneWeighInPerEarlierWeek_isNotAStall() {
+        let weights = [weigh(-20, 80.0), weigh(-13, 80.0), weigh(-5, 80.0), weigh(-3, 80.0), weigh(-1, 80.0)]
+        let checkIn = build(weights: weights, consumption: onTargetWeek, targets: targets, goalRaw: "loseFat")
+        XCTAssertNotEqual(checkIn?.suggestion, .weightStalledEatLess(kcal: 150))
+    }
+
     func test_suggestion_everythingOnTrack_keepsGoing() {
         let weights = [weigh(-12, 80.3), weigh(-10, 80.2), weigh(-8, 80.1), weigh(-5, 79.9), weigh(-3, 79.8), weigh(-1, 79.7)]
         let checkIn = build(
