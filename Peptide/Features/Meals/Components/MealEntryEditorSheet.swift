@@ -295,7 +295,9 @@ struct MealEntryEditorSheet: View {
                 .minimumHitArea()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(label) portion"))
+        // Spoken without the "×" sign, which VoiceOver reads as
+        // "multiplication sign".
+        .accessibilityLabel(Text("\(factor.formatted(.number.precision(.fractionLength(0...1)))) times the portion"))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 

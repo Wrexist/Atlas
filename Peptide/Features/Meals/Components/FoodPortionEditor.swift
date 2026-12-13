@@ -141,7 +141,9 @@ struct FoodPortionEditor: View {
         .tint(isActive ? AppColor.accentPrimary : AppColor.textSecondary)
         .minimumHitArea()
         .disabled(!range.contains(grams))
-        .accessibilityLabel(Text("\(label) portion"))
+        // Spoken without the "×" sign, which VoiceOver reads as
+        // "multiplication sign".
+        .accessibilityLabel(Text("\(factor.formatted(.number.precision(.fractionLength(0...1)))) times the portion"))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 

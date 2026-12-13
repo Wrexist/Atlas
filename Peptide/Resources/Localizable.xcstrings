@@ -2367,16 +2367,6 @@
         }
       }
     },
-    "%@ portion": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ portion"
-          }
-        }
-      }
-    },
     "%@ reached the end of its %lld-week cycle today. What's next?": {
       "localizations": {
         "sv": {
@@ -66572,6 +66562,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "För långt för att läsas på en gång. Analysera en del och lägg till resten med Lägg till mer mat."
+          }
+        }
+      }
+    },
+    "%@ times the portion": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gånger portionen"
           }
         }
       }
