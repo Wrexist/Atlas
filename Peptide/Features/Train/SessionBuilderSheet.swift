@@ -170,6 +170,9 @@ struct SessionBuilderSheet: View {
                 }
             }
         }
+        // A built workout and its swaps leave only by Back, Save or Start,
+        // not by a stray swipe.
+        .interactiveDismissDisabled(built != nil && !isSaved)
     }
 
     @ToolbarContentBuilder

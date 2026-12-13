@@ -59,6 +59,9 @@ struct ProgramBuilderSheet: View {
                 prefill()
             }
         }
+        // A built program and its swaps leave only by Back or saving, not
+        // by a stray swipe.
+        .interactiveDismissDisabled(program != nil)
     }
 
     // MARK: - Form
