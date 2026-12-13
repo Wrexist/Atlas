@@ -98,8 +98,8 @@ struct WatchBiologicalAgeEntryView: View {
     }
 
     private var inline: some View {
-        Text(entry.biologicalAge.map { String(localized: "Bio age \($0.formattedValue)") }
-             ?? String(localized: "Bio age —"))
+        Text(entry.biologicalAge.map { String(localized: "Biological Age \($0.formattedValue)") }
+             ?? String(localized: "Biological Age —"))
     }
 
     /// Not synced, or synced with no estimate to show: locked, or the
@@ -127,7 +127,7 @@ struct WatchBiologicalAgeWidget: Widget {
                 .widgetURL(WatchPage.today.url)
         }
         .configurationDisplayName("Biological Age")
-        .description("Your Biological Age against your calendar age.")
+        .description("Your Biological Age against your chronological age.")
         .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
