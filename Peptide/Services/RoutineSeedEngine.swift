@@ -83,16 +83,15 @@ enum RoutineSeedEngine {
         }
     }
 
-    /// A slot with a seconds target seeds holds of that length. One without
-    /// keeps a lift the user last logged as a hold timed, at what they held,
-    /// so repeating a plank doesn't turn it into reps. A static exercise
-    /// with neither opens at the default hold.
+    /// A slot with a seconds target seeds holds of that length. A static
+    /// exercise without one opens at what the user last held, or the
+    /// default hold. A rep exercise stays reps even if its last set was
+    /// logged timed: that seed is a mislabelled set, not a plan.
     private static func holdSeconds(for slot: RoutineExercise, isHold: Bool, previous: SetEntry?) -> Double? {
         if let target = slot.targetSeconds { return Double(SetEntryLimits.clampHoldSeconds(target)) }
-        if let previous, previous.isTimed {
-            return previous.heldSeconds > 0 ? Double(previous.heldSeconds) : SetEntry.defaultHoldSeconds
-        }
-        return isHold ? SetEntry.defaultHoldSeconds : nil
+        guard isHold else { return nil }
+        guard let previous, previous.isTimed, previous.heldSeconds > 0 else { return SetEntry.defaultHoldSeconds }
+        return Double(previous.heldSeconds)
     }
 
     // MARK: - Derived figures

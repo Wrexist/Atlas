@@ -152,7 +152,8 @@ final class RoutineSeedEngineTests: XCTestCase {
                                          measurement: .init(kind: .timed, seconds: 45))]
 
         let entries = RoutineSeedEngine.sessionExercises(
-            for: Routine(name: "Core", exercises: [slot("Plank", index: 0, sets: 2)])
+            for: Routine(name: "Core", exercises: [slot("Plank", index: 0, sets: 2)]),
+            isHold: { $0 == "Plank" }
         ) { history[$0] }
         let sets = entries[0].sets
 
