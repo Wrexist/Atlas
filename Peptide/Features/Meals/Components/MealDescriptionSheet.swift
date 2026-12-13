@@ -108,7 +108,7 @@ struct MealDescriptionSheet: View {
             }
         case .unavailable:
             Text("Dictation isn't available right now. The microphone on the keyboard works too.")
-        case .idle, .listening:
+        case .idle, .starting, .listening:
             EmptyView()
         }
     }
