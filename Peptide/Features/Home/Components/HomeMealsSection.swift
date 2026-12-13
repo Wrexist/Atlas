@@ -41,6 +41,10 @@ struct HomeMealsSection: View {
     /// This screen's water quick-adds, so minus takes them back newest
     /// first instead of only the last one.
     @State private var waterUndo = WaterUndoStack()
+    /// The past day a log sheet was opened on, kept while it is up so a
+    /// return-to-today reset can't move the log onto today. Nil when it
+    /// was opened on today, which keeps following today.
+    @State private var frozenLogDay: Date?
     /// Open day picker for copying one meal, or the whole day.
     @State private var copyRequest: CopyRequest?
     /// The diary's Undo toast. The Meals screen owns and draws it, so it
@@ -64,6 +68,11 @@ struct HomeMealsSection: View {
 
     private var selectedDay: Date {
         LifestyleDataLogic.mealDay(offset: dayOffset, from: today)
+    }
+
+    /// The day the open log sheet logs onto.
+    private var logDay: Date {
+        frozenLogDay ?? selectedDay
     }
 
     private var previousDay: Date {
@@ -197,13 +206,14 @@ struct HomeMealsSection: View {
             MealScanFlow(
                 startsWithWords: mealScanStartsWithWords,
                 onClose: { showMealScan = false },
-                logDay: selectedDay
+                logDay: logDay
             )
                 .environment(dataStore)
         }
         #if DEBUG
         .task {
             if TableScanFixture.isRequested, await TableScanFixture.seedTable(in: dataStore) {
+                freezeLogDay()
                 showTableScan = true
             }
             if let entry = MealEditorFixture.entryIfRequested(swedish: LibraryRecipe.isSwedish(locale)) {
@@ -214,7 +224,7 @@ struct HomeMealsSection: View {
         #endif
         .sheet(isPresented: $showTableScan) {
             TableScanFlow(
-                logDay: selectedDay,
+                logDay: logDay,
                 onKeep: keepTable,
                 onClose: { showTableScan = false }
             )
@@ -228,7 +238,7 @@ struct HomeMealsSection: View {
             BarcodeScanFlow(
                 onClose: { showBarcodeScan = false },
                 onRequestPhotoFallback: handlePhotoFallback,
-                logDay: selectedDay
+                logDay: logDay
             )
             .environment(dataStore)
         }
@@ -238,7 +248,7 @@ struct HomeMealsSection: View {
                 onRequestBarcodeScan: { handleLibraryHandoff(.barcode) },
                 onRequestPhotoScan: { handleLibraryHandoff(.photo) },
                 initialDeepLink: pendingFoodLogID,
-                logDay: selectedDay
+                logDay: logDay
             )
             .environment(dataStore)
             .liquidGlassPresentation()
@@ -302,6 +312,7 @@ struct HomeMealsSection: View {
             guard let deepLink else { return }
             pendingFoodLogID = deepLink
             appState.pendingFoodLogID = nil
+            freezeLogDay()
             showFoodLibrary = true
         }
         .onChange(of: showFoodLibrary) { _, isPresented in
@@ -477,11 +488,11 @@ struct HomeMealsSection: View {
     /// equal tiles competing above the diary.
     private var logFoodMenu: some View {
         Menu {
-            Button("Scan meal photo", systemImage: "camera.fill") { openMealScan(words: false) }
-            Button("Type or dictate", systemImage: "mic.fill") { openMealScan(words: true) }
-            Button("Search foods", systemImage: "magnifyingglass") { showFoodLibrary = true }
-            Button("Scan barcode", systemImage: "barcode.viewfinder") { showBarcodeScan = true }
-            Button("Scan the whole table", systemImage: "square.grid.2x2") { showTableScan = true }
+            Button("Scan meal photo", systemImage: "camera.fill") { freezeLogDay(); openMealScan(words: false) }
+            Button("Type or dictate", systemImage: "mic.fill") { freezeLogDay(); openMealScan(words: true) }
+            Button("Search foods", systemImage: "magnifyingglass") { freezeLogDay(); showFoodLibrary = true }
+            Button("Scan barcode", systemImage: "barcode.viewfinder") { freezeLogDay(); showBarcodeScan = true }
+            Button("Scan the whole table", systemImage: "square.grid.2x2") { freezeLogDay(); showTableScan = true }
         } label: {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "plus")
@@ -493,6 +504,12 @@ struct HomeMealsSection: View {
             .primaryCTAChrome(shape: .rounded)
         }
         .accessibilityHint(Text("Choose a photo, your own words, a search, a barcode or the whole table."))
+    }
+
+    /// Called when a log sheet opens from the menu, not on a hand-off
+    /// between sheets, which keeps the day the first sheet opened on.
+    private func freezeLogDay() {
+        frozenLogDay = dayOffset < 0 ? selectedDay : nil
     }
 
     private func openMealScan(words: Bool) {
