@@ -272,14 +272,16 @@ private func unitLabel(_ kind: ActivityRingKind, moveUnit: ActivityRingsSnapshot
     }
 }
 
-/// Grouped below `threshold` ("1 385"), compact from it ("1,4K",
-/// "12K"), so a long figure keeps the size of its neighbours instead
+/// Grouped below `threshold` ("1 385"), compact from it ("1,4k",
+/// "12k"), so a long figure keeps the size of its neighbours instead
 /// of shrinking to fit its column. A decimal only below 10 000:
-/// "12,4K" is as wide as the figure it replaces.
-private func compactFigure(_ value: Int, from threshold: Int) -> String {
-    guard value >= threshold else { return value.formatted() }
+/// "12,4k" is as wide as the figure it replaces. A literal "k", like
+/// `WidgetFormat.volume`: the compact notation reads "1,4 tn" in
+/// Swedish, which looks like tonnes.
+func compactFigure(_ value: Int, from threshold: Int, locale: Locale = .autoupdatingCurrent) -> String {
+    guard value >= threshold else { return value.formatted(.number.locale(locale)) }
     let decimals = value < 10_000 ? 0...1 : 0...0
-    return value.formatted(.number.notation(.compactName).precision(.fractionLength(decimals)))
+    return (Double(value) / 1_000).formatted(.number.precision(.fractionLength(decimals)).locale(locale)) + "k"
 }
 
 private extension ActivityRingsSnapshot {
