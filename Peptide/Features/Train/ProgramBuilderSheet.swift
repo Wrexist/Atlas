@@ -251,10 +251,18 @@ struct ProgramBuilderSheet: View {
 
     // MARK: - Actions
 
+    /// Onboarding's answers, with the kit from the place picked in Plan a
+    /// workout once the user has set it up there, so both builders start
+    /// from the same equipment.
     private func prefill() {
         guard !didPrefill else { return }
         didPrefill = true
-        request = ProgramRequest(profile: dataStore.profile, experienceRaw: storedExperience)
+        var prefilled = ProgramRequest(profile: dataStore.profile, experienceRaw: storedExperience)
+        let equipment = EquipmentProfileStore.shared
+        if let kit = equipment.profiles[equipment.location] {
+            prefilled.equipment = kit.accessKinds
+        }
+        request = prefilled
     }
 
     private func toggle(_ kind: EquipmentKind) {

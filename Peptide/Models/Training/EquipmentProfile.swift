@@ -120,6 +120,15 @@ struct EquipmentProfile: Codable, Hashable, Sendable {
     /// Everything ticked, bodyweight not counted.
     var itemCount: Int { kinds.count + accessories.count + machines.count }
 
+    /// The profile in onboarding's access vocabulary, which the program
+    /// builder speaks: its kinds, machines when any is ticked, and
+    /// bodyweight, which is always there.
+    var accessKinds: Set<EquipmentKind> {
+        var access = kinds.union([.bodyweight])
+        if !machines.isEmpty { access.insert(.machine) }
+        return access
+    }
+
     func allows(_ exercise: Exercise) -> Bool {
         guard exercise.equipmentAccessories.isSubset(of: accessories) else { return false }
         let kind = exercise.equipmentKind
