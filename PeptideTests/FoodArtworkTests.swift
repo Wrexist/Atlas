@@ -57,8 +57,25 @@ final class FoodArtworkTests: XCTestCase {
         XCTAssertEqual(FoodArtwork.match("Sparkling water").image, "water")
     }
 
-    func test_unknownFood_getsPlate() {
-        XCTAssertEqual(FoodArtwork.match("Xyz 123"), .fallback)
+    func test_unknownFood_getsNeutralGlyph_notSomeOtherFood() {
+        XCTAssertTrue(FoodArtwork.match("Xyz 123").isNeutral)
+        XCTAssertTrue(FoodArtwork.match("Happy Meal").isNeutral)
+    }
+
+    func test_fastFood_getsItsOwnPicture() {
+        XCTAssertEqual(FoodArtwork.match("Meal Deal Dubbel Cheeseburgare Mellan").image, "burger")
+        XCTAssertEqual(FoodArtwork.match("Double Cheese meny").image, "burger")
+        XCTAssertEqual(FoodArtwork.match("Big Mac meny").image, "burger")
+        XCTAssertEqual(FoodArtwork.match("McFlurry med Smarties").image, "ice-cream")
+        XCTAssertEqual(FoodArtwork.match("Sundae kola").image, "ice-cream")
+        XCTAssertEqual(FoodArtwork.match("Chicken McNuggets 9 st").image, "nuggets")
+        XCTAssertEqual(FoodArtwork.match("Pommes frites stor").image, "fries")
+        XCTAssertEqual(FoodArtwork.match("Milkshake jordgubb").image, "milkshake")
+    }
+
+    func test_cheeseAlone_staysCheese() {
+        XCTAssertEqual(FoodArtwork.match("Mozzarella cheese").image, "cheese")
+        XCTAssertEqual(FoodArtwork.match("Kycklingstrips").image, "chicken")
     }
 }
 

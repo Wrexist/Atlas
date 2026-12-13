@@ -10,13 +10,19 @@ struct FoodArtwork: Equatable {
     let image: String
     let tint: Color
 
-    static let fallback = FoodArtwork(image: "meal", tint: AppColor.accentPrimary)
+    /// A food nothing names: a neutral glyph, never a photo of some other
+    /// food. A McFlurry drawn as chicken and rice says something false; a
+    /// plain fork and knife only says "a food".
+    static let fallback = FoodArtwork(image: "", tint: AppColor.textTertiary)
+    /// A plated meal, for a recipe whose ingredients name nothing.
+    static let plate = FoodArtwork(image: "meal", tint: AppColor.accentPrimary)
     /// A drink nothing else names: a plain can, never a plate of food.
     static let drinkFallback = FoodArtwork(image: "energy-drink", tint: AppColor.accentPrimary)
     /// A packaged product nothing else names: a grocery bag, not a meal.
     static let packagedFallback = FoodArtwork(image: "groceries", tint: AppColor.success)
 
     var assetName: String { "food-" + image }
+    var isNeutral: Bool { image.isEmpty }
 
     static func match(_ name: String) -> FoodArtwork {
         firstMatch(in: [name], pool: catalog) ?? fallback
@@ -294,14 +300,16 @@ struct FoodArtwork: Equatable {
 
     /// Every asset id the catalog and fallbacks can show.
     static var allImages: Set<String> {
-        Set(catalog.map(\.image) + [fallback.image, drinkFallback.image, packagedFallback.image])
+        Set(catalog.map(\.image) + [plate.image, drinkFallback.image, packagedFallback.image])
     }
 }
 
 /// A food's picture at a fixed size, always on the same neutral tile so a
-/// list of foods reads as one set: the product cut out of its photo; the
-/// whole photo on a white card when Vision found no clean edge; the plate
-/// of the library recipe it was logged from, else its `FoodArtwork`.
+/// list of foods reads as one set: the user's own photo of the meal, cut
+/// out, when the diary entry was scanned from one; the product cut out of
+/// its photo; the whole photo on a white card when Vision found no clean
+/// edge; the plate of the library recipe it was logged from, else its
+/// `FoodArtwork`.
 ///
 /// A diary entry only remembers its barcode, so `barcode` looks the
 /// product up in the scan cache for its packshot, and for its brand,
@@ -311,28 +319,33 @@ struct FoodThumbnail: View {
     let imageURL: URL?
     let barcode: String?
     let size: CGFloat
+    /// The diary entry, whose own meal photo (or table-scan dish) wins.
+    let entryID: UUID?
     /// The product in hand, when the caller has one.
     private let known: ScannedProduct?
 
+    @State private var own: UIImage?
     @State private var photo: ProductPhoto?
     @State private var cached: ScannedProduct?
 
-    init(name: String, imageURL: URL? = nil, barcode: String? = nil, size: CGFloat = 44) {
-        self.init(name: name, imageURL: imageURL, barcode: barcode, size: size, known: nil)
+    init(name: String, imageURL: URL? = nil, barcode: String? = nil, entryID: UUID? = nil, size: CGFloat = 44) {
+        self.init(name: name, imageURL: imageURL, barcode: barcode, entryID: entryID, size: size, known: nil)
     }
 
     /// A product in hand: its packshot, else artwork read from its name,
     /// brand, categories and whether it is a drink.
     init(product: ScannedProduct, size: CGFloat = 44) {
-        self.init(name: product.name, imageURL: product.imageURL, barcode: nil, size: size, known: product)
+        self.init(name: product.name, imageURL: product.imageURL, barcode: nil, entryID: nil, size: size, known: product)
     }
 
-    private init(name: String, imageURL: URL?, barcode: String?, size: CGFloat, known: ScannedProduct?) {
+    private init(name: String, imageURL: URL?, barcode: String?, entryID: UUID?, size: CGFloat, known: ScannedProduct?) {
         self.name = name
         self.imageURL = imageURL
         self.barcode = barcode
+        self.entryID = entryID
         self.size = size
         self.known = known
+        _own = State(initialValue: entryID.flatMap { MealPhotoStore.shared.cachedPhoto(for: $0) })
         _photo = State(initialValue: imageURL.flatMap(ProductPhotoStore.shared.cached))
     }
 
@@ -340,7 +353,9 @@ struct FoodThumbnail: View {
 
     var body: some View {
         Group {
-            if let photo, photo.isCutout {
+            if let own {
+                cutout(own)
+            } else if let photo, photo.isCutout {
                 cutout(photo.image)
             } else {
                 tile
@@ -350,7 +365,13 @@ struct FoodThumbnail: View {
         .background { face }
         .clipShape(RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous))
         .appAnimation(AppAnimation.fadeIn, value: photo?.isCutout)
-        .task(id: [imageURL?.absoluteString, barcode]) {
+        .appAnimation(AppAnimation.fadeIn, value: own != nil)
+        .task(id: [imageURL?.absoluteString, barcode, entryID?.uuidString]) {
+            if let entryID {
+                own = await MealPhotoStore.shared.loadPhoto(for: entryID)
+                if own == nil { own = await TableMomentStore.shared.sticker(forEntry: entryID) }
+                guard own == nil, !Task.isCancelled else { return }
+            }
             if let barcode {
                 cached = await BarcodeProductCache.shared.read(barcode: barcode)
             }
@@ -419,22 +440,24 @@ struct FoodThumbnail: View {
     }
 }
 
-/// A food's studio cut-out, or a fork-and-knife glyph in its tint until the
-/// asset is in the catalog.
+/// A food's studio cut-out, or a fork-and-knife glyph in its tint for a
+/// food nothing names (or until the asset is in the catalog).
 struct FoodArtworkImage: View {
     let artwork: FoodArtwork
 
     var body: some View {
-        if let image = UIImage(named: artwork.assetName) {
+        if !artwork.isNeutral, let image = UIImage(named: artwork.assetName) {
             Image(uiImage: image)
                 .resizable()
                 .accessibilityIgnoresInvertColors()
                 .scaledToFit()
         } else {
+            // Half the tile, so it reads as a quiet placeholder beside
+            // the photos rather than a loud icon.
             Image(systemName: "fork.knife")
                 .resizable()
                 .scaledToFit()
-                .padding(4)
+                .scaleEffect(0.5)
                 .foregroundStyle(artwork.tint)
         }
     }

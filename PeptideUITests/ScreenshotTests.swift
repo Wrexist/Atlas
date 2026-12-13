@@ -1873,6 +1873,36 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The diary's pictures from `--food-pictures-fixture`: a meal scanned
+    /// from a photo shows that photo, McFlurry and a cheeseburger meal
+    /// their own food, an unknown food a neutral glyph; Swedish dark,
+    /// English light and the largest accessibility size.
+    func test_captureFoodPictures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments + ["--food-pictures-fixture"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 2)
+            capture(named: "food-pictures-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "food-pictures-\(variant.name)-02-diary")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "food-pictures-\(variant.name)-03-more")
+            app.terminate()
+        }
+    }
+
     /// "Edit meal" on a three-food dinner from `--meal-editor-fixture`:
     /// the food rows, then one food weighed up and one removed, then the
     /// Add food search, in Swedish dark, English light and at the largest

@@ -957,7 +957,7 @@ struct FoodLibraryFlow: View {
             } label: {
                 HStack(spacing: Spacing.sm) {
                     FoodThumbnail(name: meal.name, imageURL: meal.pictureURL(in: dataStore.profile.customFoods),
-                                  barcode: meal.productBarcode)
+                                  barcode: meal.productBarcode, entryID: meal.id)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(meal.name)
                             .font(AppFont.scaled(16, weight: .semibold))

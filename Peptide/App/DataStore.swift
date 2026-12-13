@@ -1843,6 +1843,7 @@ final class DataStore {
             if undo {
                 guard candidate.mealHistory.contains(where: { $0.id == meal.id }) else { continue }
                 LifestyleDataLogic.unlogMealEntry(from: &candidate, id: meal.id)
+                MealPhotoStore.shared.remove(entryID: meal.id)
             } else {
                 guard !candidate.mealHistory.contains(where: { $0.id == meal.id }) else { continue }
                 LifestyleDataLogic.logMealEntry(into: &candidate, entry: meal)
@@ -1915,6 +1916,7 @@ final class DataStore {
         save()
         mirrorMealWater(removed, removing: true)
         TableMomentStore.shared.removeDish(id: id)
+        MealPhotoStore.shared.remove(entryID: id)
         WeeklyPrepStore.shared.returnBox(forMeal: id)
         if HealthSyncSettings.isNutritionEnabled {
             // Queued behind pending writes, so an Undo right after a copy
