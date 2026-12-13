@@ -4,8 +4,10 @@ import SwiftUI
 /// drag weight (whole units and a fraction) and reps up or down, or nudge
 /// the weight one equipment step with the minus and plus buttons — the
 /// step comes from the user's lightest plates for a loaded bar, as the
-/// progression suggestions use. Each turn writes to the set once the wheel
-/// comes to rest, so Done only closes. The keyboard stays one tap away for an exact entry.
+/// progression suggestions use. Reps write as the wheel comes to rest; the
+/// weight writes once, as the sheet closes, so the later sets that carry it
+/// follow from the weight the sheet opened on rather than from every step
+/// passed on the way. The keyboard stays one tap away for an exact entry.
 struct SetValuePickerSheet: View {
     enum Field: Hashable, Identifiable {
         case weight, reps
@@ -75,11 +77,11 @@ struct SetValuePickerSheet: View {
                         wheels
                         stepButtons
                     }
-                    if let bar, set.isWholeBarLoad, set.weightKg > 0 {
-                        PlateLoadStrip(weightKg: set.weightKg, unit: unit, bar: bar)
+                    if let bar, set.isWholeBarLoad, shownWeightKg > 0 {
+                        PlateLoadStrip(weightKg: shownWeightKg, unit: unit, bar: bar)
                     }
                     if let previousSet, !set.isWarmup, previousSet.supportsRepLogging,
-                       previousSet.weightKg != set.weightKg || previousSet.reps != set.reps {
+                       previousSet.weightKg != shownWeightKg || previousSet.reps != set.reps {
                         previousButton(previousSet)
                     }
                 }
@@ -111,10 +113,9 @@ struct SetValuePickerSheet: View {
                 }
             }
         }
-        .onChange(of: weight) { _, newWeight in writeWeight(newWeight.value) }
         .onChange(of: reps) { _, newReps in writeReps(newReps) }
         .onAppear { if dynamicTypeSize.isAccessibilitySize { typing = true } }
-        .onDisappear { if typing { commitTyped() } }
+        .onDisappear { commit() }
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -322,15 +323,20 @@ struct SetValuePickerSheet: View {
             weight = SetValueWheelEngine.split(unit.weightForDisplay(set.weightKg), unit: unit)
             reps = set.reps
         } else {
-            weightText = unit.weightForDisplay(set.weightKg).formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
+            let display = wheelMoved ? weight.value : unit.weightForDisplay(set.weightKg)
+            weightText = display.formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
             repsText = "\(set.reps)"
         }
         AppAnimation.with(AppAnimation.springSnappy) { typing.toggle() }
     }
 
     private func finish() {
-        if typing { commitTyped() }
+        commit()
         dismiss()
+    }
+
+    private func commit() {
+        if typing { commitTyped() } else { commitWheelWeight() }
     }
 
     /// Text that doesn't parse leaves the set as it was rather than zeroing it.
@@ -346,13 +352,22 @@ struct SetValuePickerSheet: View {
         if updated != set { set = updated }
     }
 
-    private func writeWeight(_ displayValue: Double) {
-        // The wheels show the nearest quarter; a typed 72.3 stays 72.3
-        // until the weight wheel itself turns.
-        guard SetValueWheelEngine.split(unit.weightForDisplay(set.weightKg), unit: unit).value != displayValue
-        else { return }
+    /// The wheels show the nearest quarter; a typed 72.3 stays 72.3 until
+    /// the weight wheel itself turns.
+    private var wheelMoved: Bool {
+        SetValueWheelEngine.split(unit.weightForDisplay(set.weightKg), unit: unit).value != weight.value
+    }
+
+    /// The weight on the wheels while it is still to be written.
+    private var shownWeightKg: Double {
+        guard !typing, wheelMoved else { return set.weightKg }
+        return SetEntryLimits.clampWeightKg(unit.kilograms(fromDisplayed: weight.value))
+    }
+
+    private func commitWheelWeight() {
+        guard wheelMoved else { return }
         var updated = set
-        updated.weightKg = SetEntryLimits.clampWeightKg(unit.kilograms(fromDisplayed: displayValue))
+        updated.weightKg = shownWeightKg
         set = updated
     }
 

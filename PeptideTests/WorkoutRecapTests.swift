@@ -331,7 +331,7 @@ final class WorkoutRecapTests: XCTestCase {
 
 @MainActor
 final class WorkoutCompletionPersistenceTests: XCTestCase {
-    func test_recapRefreshChangesWeekWithoutChangingSavedWorkout() async throws {
+    func test_recapRefreshPastMidnight_keepsTheWorkoutsWeekWithoutChangingIt() async throws {
         let repo = SwiftDataRepository.shared
         repo.configureForTesting()
         defer { repo.deleteAll() }
@@ -344,11 +344,30 @@ final class WorkoutCompletionPersistenceTests: XCTestCase {
         let store = WorkoutRecapStore(session: session)
         await store.load(now: sunday, calendar: calendar)
         XCTAssertEqual(store.week?.count, 1)
+        XCTAssertEqual(store.week?.isCurrent, true)
         await store.load(now: sunday.addingTimeInterval(20 * 60), calendar: calendar)
-        XCTAssertEqual(store.week?.count, 0)
+        XCTAssertEqual(store.week?.count, 1)
+        XCTAssertEqual(store.week?.isCurrent, false)
         XCTAssertEqual(store.summary?.workingSetCount, 15)
         XCTAssertEqual(store.session.id, session.id)
         XCTAssertEqual(repo.loadAllWorkoutSessions().count, 1)
+    }
+
+    func test_freshRecap_workoutRunPastMidnightIntoNewWeek_countsInTheWeekItBegan() async throws {
+        let repo = SwiftDataRepository.shared
+        repo.configureForTesting()
+        defer { repo.deleteAll() }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        calendar.firstWeekday = 2
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 10, day: 5, hour: 0, minute: 30)))
+        var session = WorkoutRecapFixture.push(finishedAt: monday)
+        session.startedAt = monday.addingTimeInterval(-60 * 60)
+        try repo.saveWorkoutDurably(session)
+        let store = WorkoutRecapStore(session: session)
+        await store.load(now: monday, calendar: calendar)
+        XCTAssertEqual(store.week?.count, 1)
+        XCTAssertEqual(store.week?.isCurrent, false)
     }
 
     func test_unsupportedMeasurementsCannotAwardRepOrLoadRecords() {

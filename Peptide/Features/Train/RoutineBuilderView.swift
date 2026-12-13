@@ -119,7 +119,8 @@ struct RoutineBuilderView: View {
                 kitSwitch: ExerciseKitVariantEngine.kitSwitch(
                     for: slot.exerciseID,
                     taken: Set(routine?.exercises.map(\.exerciseID) ?? []),
-                    lookup: library.lookup(id:)
+                    lookup: library.lookup(id:),
+                    allows: EquipmentProfileStore.shared.current.allows
                 )
             ) { exercise in swap(slot, to: exercise) }
         }
@@ -220,7 +221,7 @@ struct RoutineBuilderView: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
+                .rollingNumber(value)
             Text(label)
                 .font(AppFont.scaled(11, weight: .semibold))
                 .tracking(0.6)

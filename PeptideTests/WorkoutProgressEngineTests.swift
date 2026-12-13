@@ -110,6 +110,14 @@ final class WorkoutProgressEngineTests: XCTestCase {
         XCTAssertNil(Engine.newlyCompleted(before: base, after: both))
     }
 
+    func test_newlyCompleted_loggedWarmupMarkedAsWorkingSet_isNil() {
+        let before = session([[set(0, done: true, warmup: true), set(1)]])
+        var after = before
+        after.exercises[0].sets[0].isWarmup = false
+
+        XCTAssertNil(Engine.newlyCompleted(before: before, after: after))
+    }
+
     func test_newlyCompleted_deletedSetPutBackByUndo_isNil() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var logged = set(1, done: true)

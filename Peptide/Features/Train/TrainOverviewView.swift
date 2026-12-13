@@ -336,14 +336,22 @@ struct TrainOverviewView: View {
     }
 
     /// The routine picked in last night's close while it can still be
-    /// started, else the suggestion for today. Every "start workout" path
-    /// (this button, Today's Now card, the reminder and the shortcut) asks
-    /// here, so they all start the same routine.
-    static func todaysRoutine(planned id: UUID?, from routines: [Routine], history: [WorkoutSession]) -> Routine? {
-        if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }) {
+    /// started and hasn't been done today, else the suggestion for today.
+    /// Every "start workout" path (this button, Today's Now card, the
+    /// reminder and the shortcut) asks here, so they all start the same
+    /// routine.
+    static func todaysRoutine(
+        planned id: UUID?,
+        from routines: [Routine],
+        history: [WorkoutSession],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Routine? {
+        if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }),
+           !history.contains(where: { $0.routineID == id && calendar.isDate($0.startedAt, inSameDayAs: now) }) {
             return planned
         }
-        return suggestedRoutine(from: routines, history: history)
+        return suggestedRoutine(from: routines, history: history, on: now, calendar: calendar)
     }
 
     /// The routine usually trained on `day`'s weekday (see
@@ -789,7 +797,7 @@ struct TrainOverviewView: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
                     if session.totalVolumeKg > 0 {
-                        Text(unit.weightLabel(session.totalVolumeKg))
+                        Text(unit.volumeLabel(session.totalVolumeKg))
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textSecondary)
                             .monospacedDigit()

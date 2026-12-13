@@ -30,6 +30,10 @@ struct WorkoutExerciseEntry: Codable, Hashable, Identifiable, Sendable {
     /// Shared by every entry in the same superset; nil for a standalone
     /// exercise. Members are worked in rounds, one set each, before resting.
     var supersetGroup: UUID?
+    /// The entry this lift was swapped in from when that entry kept its
+    /// logged sets. Those sets were done in the same superset rounds, so
+    /// they count toward this entry's round progress.
+    var swappedFromEntryID: UUID?
 
     init(
         id: UUID = UUID(),

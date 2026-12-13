@@ -97,6 +97,32 @@ final class WorkoutFocusStateTests: XCTestCase {
         XCTAssertNil(session.focus?.rest)
     }
 
+    func test_removingRestTargetSet_retargetsRestToTheNextExercise() throws {
+        let first = WorkoutExerciseEntry(exerciseID: "press", index: 0, sets: [
+            SetEntry(index: 1, weightKg: 20, reps: 10, completed: true),
+            SetEntry(index: 2, weightKg: 20, reps: 10)
+        ])
+        let second = WorkoutExerciseEntry(exerciseID: "row", index: 1, sets: [
+            SetEntry(index: 1, weightKg: 20, reps: 10)
+        ])
+        let endsAt = start.addingTimeInterval(90)
+        var session = WorkoutSession(exercises: [first, second], focus: WorkoutFocusState(
+            selectedEntryID: first.id,
+            rest: WorkoutRestContext(
+                sourceEntryID: first.id, sourceSetID: first.sets[0].id,
+                targetEntryID: first.id, targetSetID: first.sets[1].id,
+                endsAt: endsAt, totalSeconds: 90
+            )
+        ))
+        session.exercises[0].sets.removeLast()
+        session.repairFocus()
+
+        let rest = try XCTUnwrap(session.focus?.rest)
+        XCTAssertEqual(rest.targetEntryID, second.id)
+        XCTAssertEqual(rest.targetSetID, second.sets[0].id)
+        XCTAssertEqual(rest.endsAt, endsAt)
+    }
+
     func test_expiredRestDoesNotReappearWhenPausing() {
         var focus = WorkoutFocusState(rest: WorkoutRestContext(
             sourceEntryID: UUID(), sourceSetID: UUID(), targetEntryID: UUID(), targetSetID: UUID(),
@@ -355,6 +381,19 @@ final class WorkoutFocusServiceTests: XCTestCase {
         XCTAssertTrue(session.exercises[0].sets[0].completed)
         XCTAssertEqual(session.completedSetCount, 1)
         XCTAssertEqual(session.focus?.rest?.targetSetID, entry.sets[1].id)
+    }
+
+    func test_completeNextSet_withOpenWarmup_ticksTheWarmupFirst() throws {
+        let entry = start(sets: 3)
+        var warmup = entry.sets[0]
+        warmup.isWarmup = true
+        service.updateSet(warmup, inExerciseEntryID: entry.id)
+
+        service.completeNextSet()
+
+        let sets = try XCTUnwrap(service.activeSession?.exercises[0].sets)
+        XCTAssertEqual(sets.map(\.completed), [true, false, false])
+        XCTAssertNil(service.activeSession?.focus?.rest, "a warm-up starts no rest")
     }
 
     func test_completeNextSet_duringRest_ticksTheSetTheRestLeadsTo() throws {

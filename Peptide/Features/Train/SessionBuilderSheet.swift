@@ -144,6 +144,9 @@ struct SessionBuilderSheet: View {
             .sheet(isPresented: $showsEquipment) {
                 EquipmentProfileSheet(location: equipmentStore.location)
             }
+            // Kit ticked from an empty plan's Equipment button builds the
+            // workout again, so it fills without a trip back to the picker.
+            .onChange(of: equipmentStore.current) { if built != nil { build() } }
             .sheet(item: $swapSlot) { slot in
                 ExerciseSwapSheet(
                     currentName: library.displayName(for: slot.exerciseID),
@@ -151,7 +154,8 @@ struct SessionBuilderSheet: View {
                     kitSwitch: ExerciseKitVariantEngine.kitSwitch(
                         for: slot.exerciseID,
                         taken: Set(built?.routine.exercises.map(\.exerciseID) ?? []),
-                        lookup: library.lookup(id:)
+                        lookup: library.lookup(id:),
+                        allows: equipmentStore.current.allows
                     )
                 ) { exercise in swap(slot, to: exercise) }
             }
@@ -166,6 +170,9 @@ struct SessionBuilderSheet: View {
                 }
             }
         }
+        // A built workout and its swaps leave only by Back, Save or Start,
+        // not by a stray swipe.
+        .interactiveDismissDisabled(built != nil && !isSaved)
     }
 
     @ToolbarContentBuilder
@@ -350,7 +357,7 @@ struct SessionBuilderSheet: View {
     private func statusCard(for target: Target) -> some View {
         let state = states[target]
         let goal = Int(MuscleVolumeTargets.weeklySets(for: profileRequest.experience).lowerBound)
-        let done = Int(state?.weeklySets ?? 0)
+        let done = Int((state?.weeklySets ?? 0).rounded())
         let fraction = goal > 0 ? min(1, CGFloat(done) / CGFloat(goal)) : 0
         return GlassCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
@@ -491,7 +498,7 @@ struct SessionBuilderSheet: View {
                 .font(AppFont.scaled(20, weight: .semibold, design: .rounded))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .rollingNumber(value)
             Text(label)
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
@@ -555,9 +562,9 @@ struct SessionBuilderSheet: View {
         VStack(spacing: Spacing.xs) {
             Image(systemName: "arrow.triangle.2.circlepath")
                 .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(armed ? AppColor.background : AppColor.accentPrimary)
+                .foregroundStyle(armed ? AppColor.onAccent : AppColor.accentPrimary)
                 .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-                .background(Circle().fill(armed ? AppColor.accentPrimary : AppColor.accentPrimary.opacity(0.15)))
+                .background(Circle().fill(armed ? AppColor.accentFill : AppColor.accentPrimary.opacity(0.15)))
             Text("Swap")
                 .font(AppFont.scaled(11, weight: .semibold))
                 .foregroundStyle(AppColor.accentPrimary)

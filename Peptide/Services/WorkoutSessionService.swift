@@ -449,7 +449,11 @@ final class WorkoutSessionService {
             from: SwiftDataRepository.shared.loadUnfinishedWorkoutSessions()
         )
         invalidatePreviousSetCache()
+        // Every history-derived adjustment is re-read, as at launch, so none
+        // lingers from the account signed out of.
         deload = activeSession.flatMap { dueDeload(now: $0.startedAt, sessionID: $0.id) }
+        returnRamp = activeSession.flatMap { dueReturnRamp(now: $0.startedAt, excluding: $0.id) }
+        Task { await refreshReadiness() }
         WorkoutLiveActivityService.shared.reconcile(active: activeSession)
     }
 
@@ -561,6 +565,7 @@ final class WorkoutSessionService {
             entry.sets = ProgressionEngine.apply(suggestion, to: entry.sets)
         }
         if hasLogged {
+            entry.swappedFromEntryID = old.id
             session.exercises[idx].sets = old.sets.filter(\.completed)
             session.exercises.insert(entry, at: idx + 1)
             for i in session.exercises.indices { session.exercises[i].index = i }
@@ -1313,12 +1318,22 @@ final class WorkoutSessionService {
     }
 
     /// The Live Activity's "Complete set": ticks the set the rest is
-    /// counting down to, or else the next open set of the current
-    /// exercise, exactly as checking it off in the app would.
+    /// counting down to, or else the current exercise's next set, exactly
+    /// as checking it off in the app would. A warm-up still to do leads
+    /// either way, as it does on the workout screen.
     func completeNextSet(now: Date = Date()) {
         guard let session = activeSession, !session.isPaused else { return }
-        let target = session.focus?.rest.map { (entry: $0.targetEntryID, set: $0.targetSetID) }
-            ?? session.selectedExercise.flatMap { session.nextPendingSet(after: $0.id) }
+        let target: (entry: UUID, set: UUID)?
+        if let rest = session.focus?.rest {
+            let next = session.exercises.first(where: { $0.id == rest.targetEntryID })?.nextSetToDo
+            let warmupID = next?.isWarmup == true ? next?.id : nil
+            target = (entry: rest.targetEntryID, set: warmupID ?? rest.targetSetID)
+        } else if let selected = session.selectedExercise {
+            target = selected.nextSetToDo.map { (entry: selected.id, set: $0.id) }
+                ?? session.nextPendingSet(after: selected.id)
+        } else {
+            target = nil
+        }
         guard let target,
               var set = session.exercises.first(where: { $0.id == target.entry })?
                 .sets.first(where: { $0.id == target.set }),

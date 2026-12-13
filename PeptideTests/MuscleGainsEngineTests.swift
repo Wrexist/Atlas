@@ -84,6 +84,16 @@ final class MuscleGainsEngineTests: XCTestCase {
                        "Two sessions in the same week are one trained week, not two")
     }
 
+    func test_weeklyRegularity_everyHeadWithHistory_isLit() {
+        let s = session(daysAgo: 1, exerciseID: "Standing_Military_Press", workingSets: 3)
+        let regularity = MuscleGainsEngine.weeklyRegularity(from: [s], library: library)
+        for muscle in AnatomicalMuscle.allCases
+        where !WeeklyMuscleHeatmap.history(for: muscle, from: [s], library: library, days: 84).isEmpty {
+            XCTAssertGreaterThan(regularity[muscle] ?? 0, 0, "\(muscle)")
+        }
+        XCTAssertNotNil(regularity[.deltPosterior], "the rear delt assists an overhead press")
+    }
+
     func test_weeklyRegularity_excludesSessionsOlderThanWindow() {
         let s = session(daysAgo: 100, exerciseID: "Barbell_Bench_Press_-_Medium_Grip", workingSets: 3)
         let regularity = MuscleGainsEngine.weeklyRegularity(from: [s], library: library)

@@ -213,7 +213,7 @@ struct WorkoutSessionDetailView: View {
             Stat(value: "\(session.completedSetCount)", label: String(localized: "Sets")),
         ]
         if session.totalVolumeKg > 0 {
-            result.append(Stat(value: unit.weightLabel(session.totalVolumeKg), label: String(localized: "Volume")))
+            result.append(Stat(value: unit.volumeLabel(session.totalVolumeKg), label: String(localized: "Volume")))
         }
         if let durationLabel {
             result.append(Stat(value: durationLabel, label: String(localized: "Duration")))
@@ -310,6 +310,12 @@ struct WorkoutSessionDetailView: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             let exercise = library.lookup(id: entry.exerciseID)
             exerciseHeader(entry: entry, exercise: exercise)
+            if let note = entry.note, !note.isEmpty {
+                Label(note, systemImage: "slider.horizontal.3")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Divider().background(AppColor.glassBorder)
             ForEach(entry.sets) { set in
                 HStack(spacing: Spacing.sm) {
@@ -328,7 +334,7 @@ struct WorkoutSessionDetailView: View {
                         .font(AppFont.callout)
                         .foregroundStyle(AppColor.textPrimary)
                     if let rpe = set.rpe {
-                        Text("RPE \(rpe.formatted(.number.precision(.fractionLength(0...1))))")
+                        EffortStrip.repsLeftText(rpe: rpe)
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textSecondary)
                             .fixedSize()
