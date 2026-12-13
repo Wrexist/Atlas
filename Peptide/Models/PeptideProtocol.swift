@@ -453,6 +453,12 @@ struct PeptideProtocol: Identifiable, Hashable, Codable, Sendable {
             ?? currentCycleStartDay
     }
 
+    /// Last on-cycle day of the current cycle: `endDate` is exclusive, so
+    /// showing it as the end reads one day long.
+    var currentCycleLastDay: Date {
+        Calendar.current.date(byAdding: .day, value: -1, to: endDate) ?? endDate
+    }
+
     /// Start of day of the current on-phase. Only wash-out protocols
     /// repeat; a single-cycle protocol always measures from `startDate`.
     var currentCycleStartDay: Date {

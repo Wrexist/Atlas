@@ -199,4 +199,20 @@ final class ProtocolAdherenceTests: XCTestCase {
         XCTAssertEqual(decoded.pausedIntervals, proto.pausedIntervals)
         XCTAssertNil(decoded.pausedSince)
     }
+
+    func test_currentCycleLastDay_eightWeekCycle_isTheDayBeforeEndDate() {
+        let local = Calendar.current
+        let proto = PeptideProtocol(
+            id: UUID(),
+            name: "Test",
+            peptides: [MockPeptides.bpc157],
+            schedule: ProtocolSchedule(daysOfWeek: [1, 2, 3, 4, 5, 6, 7], timesPerDay: 1, preferredTimes: ["8:00 AM"]),
+            cycleLengthWeeks: 8,
+            startDate: local.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 9))!,
+            status: .active,
+            notes: ""
+        )
+
+        XCTAssertEqual(proto.currentCycleLastDay, local.date(from: DateComponents(year: 2026, month: 2, day: 25))!)
+    }
 }

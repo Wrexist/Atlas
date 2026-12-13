@@ -225,7 +225,7 @@ struct ProtocolDetailView: View {
                         } else {
                             scheduleDetailRow(
                                 label: String(localized: "Cycle"),
-                                value: "\(formattedDate(liveProtocol.currentCycleStartDay)) – \(formattedDate(liveProtocol.endDate))"
+                                value: "\(formattedDate(liveProtocol.currentCycleStartDay)) – \(formattedDate(liveProtocol.currentCycleLastDay))"
                             )
                         }
 
