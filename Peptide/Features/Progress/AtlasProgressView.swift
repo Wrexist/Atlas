@@ -59,6 +59,8 @@ struct AtlasProgressView: View {
     private func refreshDerived() {
         let entries = dataStore.profile.habitEntries
         let habits = dataStore.activeHabits
+        let frozen = dataStore.profile.streakFreezeDays
+        let paused = dataStore.pausedDayKeys
         let previousEnd = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
         let next = Derived(
             history: dataStore.profile.momentumHistory.sorted { $0.date < $1.date },

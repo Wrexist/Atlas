@@ -213,7 +213,7 @@ struct WorkoutSessionDetailView: View {
             Stat(value: "\(session.completedSetCount)", label: String(localized: "Sets")),
         ]
         if session.totalVolumeKg > 0 {
-            result.append(Stat(value: unit.volumeLabel(session.totalVolumeKg), label: String(localized: "Volume")))
+            result.append(Stat(value: unit.workoutVolumeLabel(session.totalVolumeKg), label: String(localized: "Volume")))
         }
         if let durationLabel {
             result.append(Stat(value: durationLabel, label: String(localized: "Duration")))

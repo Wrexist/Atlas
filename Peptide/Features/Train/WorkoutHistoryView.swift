@@ -324,7 +324,7 @@ struct WorkoutHistoryView: View {
             ? String(localized: "1 set")
             : String(localized: "\(session.completedSetCount) sets")
         guard session.totalVolumeKg > 0 else { return "\(exercises) · \(sets)" }
-        return "\(exercises) · \(sets) · \(unit.volumeLabel(session.totalVolumeKg))"
+        return "\(exercises) · \(sets) · \(unit.workoutVolumeLabel(session.totalVolumeKg))"
     }
 
     // MARK: - Grouping

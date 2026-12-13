@@ -78,7 +78,7 @@ struct RecapAction: View {
 enum RecapFormat {
     static func volume(_ kg: Double?, unit: MeasurementUnit) -> String {
         guard let kg else { return "—" }
-        return unit.volumeLabel(kg)
+        return unit.workoutVolumeLabel(kg)
     }
     static func set(_ set: SetEntry, unit: MeasurementUnit) -> String {
         let m = set.measurement

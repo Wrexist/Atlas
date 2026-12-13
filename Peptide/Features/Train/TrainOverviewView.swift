@@ -797,7 +797,7 @@ struct TrainOverviewView: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
                     if session.totalVolumeKg > 0 {
-                        Text(unit.volumeLabel(session.totalVolumeKg))
+                        Text(unit.workoutVolumeLabel(session.totalVolumeKg))
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textSecondary)
                             .monospacedDigit()

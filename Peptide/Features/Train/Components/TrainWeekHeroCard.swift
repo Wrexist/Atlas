@@ -134,7 +134,7 @@ struct TrainWeekHeroCard: View {
             if reached {
                 Text("Goal reached")
             } else if summary.workoutCount > 0 {
-                Text("\(durationLabel) · \(unit.volumeLabel(summary.volumeKg))")
+                Text("\(durationLabel) · \(unit.workoutVolumeLabel(summary.volumeKg))")
                     .monospacedDigit()
             } else {
                 Text("Your week fills in as you train.")
