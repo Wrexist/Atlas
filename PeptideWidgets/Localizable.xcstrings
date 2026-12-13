@@ -493,6 +493,17 @@
         }
       }
     },
+    "Done: %@": {
+      "comment": "Lock-screen inline Now widget after its item was marked done. Value: the item, such as Log lunch.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar: %@"
+          }
+        }
+      }
+    },
     "Doses": {
       "localizations": {
         "sv": {
