@@ -49936,12 +49936,12 @@
         }
       }
     },
-    "Logged %lld of 7 days": {
+    "Logged %lld of %lld days": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loggat %lld av 7 dagar"
+            "value": "Loggat %1$lld av %2$lld dagar"
           }
         }
       }

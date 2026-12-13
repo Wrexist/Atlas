@@ -23,6 +23,9 @@ enum WeeklyCheckInEngine {
     static let adjustmentKcal = 150
     /// Below this, a share of days is too noisy to coach on.
     static let minimumLoggedDays = 3
+    /// Week 0 ends with today, which nutrition leaves out while it's
+    /// still being logged.
+    static let daysBeforeToday = 6
     static let poorAdherence = 0.5
     static let sleepFloorHours = 7.0
     static let minimumWeighIns = 3

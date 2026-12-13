@@ -171,6 +171,7 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertEqual(nutrition.loggedDays, 1)
         XCTAssertEqual(nutrition.averageKcal, 2000)
         XCTAssertEqual(nutrition.uncountedDays, 2)
+        XCTAssertEqual(nutrition.countedDays, 4)
     }
 
     func test_weight_weighInsWhileSettling_areLeftOut() throws {
@@ -201,6 +202,12 @@ final class WeeklyCheckInEngineTests: XCTestCase {
         XCTAssertEqual(nutrition.averageKcal, 2000)
         XCTAssertEqual(try XCTUnwrap(nutrition.kcalAdherence), 1.0, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(nutrition.proteinAdherence), 1.0, accuracy: 0.001)
+    }
+
+    func test_nutrition_everyDayLogged_countsSixOfSixDays() throws {
+        let nutrition = try XCTUnwrap(build(consumption: onTargetWeek)?.nutrition)
+        XCTAssertEqual(nutrition.loggedDays, 6)
+        XCTAssertEqual(nutrition.countedDays, 6)
     }
 
     func test_nutrition_noTargets_hasNoAdherence() throws {
