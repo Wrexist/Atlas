@@ -544,7 +544,7 @@ struct HomeMealsSection: View {
                 Text("Set your daily targets first")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Add your height, weight and age in Profile to get calorie and macro targets, or tap Edit targets to set them yourself.")
+                Text("Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

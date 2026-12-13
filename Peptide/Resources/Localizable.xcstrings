@@ -54630,12 +54630,12 @@
         }
       }
     },
-    "Add your height, weight and age in Profile to get calorie and macro targets, or tap Edit targets to set them yourself.": {
+    "Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lägg till längd, vikt och ålder i Profil för att få kalori- och makromål, eller tryck på Redigera mål för att ställa in dem själv."
+            "value": "Tryck på Redigera mål så föreslår Atlas kalorier och makron utifrån din längd, vikt och ålder. Du kan ändra dem när du vill."
           }
         }
       }
