@@ -218,6 +218,8 @@ struct RoutineBuilderView: View {
             Text(value)
                 .font(AppFont.scaled(24, weight: .medium))
                 .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
             Text(label)
                 .font(AppFont.scaled(11, weight: .semibold))
@@ -460,10 +462,22 @@ private struct RoutineSlotRow: View {
     let reps: Int
     let onEditTargets: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the picture goes and the target pill drops
+    /// under the name, so the name gets the full width instead of
+    /// breaking mid-word in a narrow column.
+    private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            ExerciseImageView(exercise: exercise)
-                .frame(width: 44, height: 44)
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        layout {
+            if !isStacked {
+                ExerciseImageView(exercise: exercise)
+                    .frame(width: 44, height: 44)
+            }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(name)
                     .font(AppFont.scaled(16, weight: .semibold))
@@ -482,7 +496,7 @@ private struct RoutineSlotRow: View {
             }
             .accessibilityElement(children: .combine)
 
-            Spacer(minLength: 0)
+            if !isStacked { Spacer(minLength: 0) }
 
             Button(action: onEditTargets) {
                 Text("\(sets) × \(reps)")
@@ -497,6 +511,7 @@ private struct RoutineSlotRow: View {
             .accessibilityLabel(Text("\(name) target: ^[\(sets) set](inflect: true) of ^[\(reps) rep](inflect: true)"))
             .accessibilityHint("Opens the set and rep picker")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
         .insetRowBackground()

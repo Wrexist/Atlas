@@ -14,6 +14,7 @@ struct ExerciseSwapSheet: View {
 
     @State private var library = ExerciseLibrary.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var rows: [(alternative: SessionBuilderEngine.Alternative, exercise: Exercise)] {
         alternatives.compactMap { alternative in
@@ -25,7 +26,9 @@ struct ExerciseSwapSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    HStack(spacing: Spacing.md) {
+                    // At accessibility sizes the toggle goes under the
+                    // line, so the name isn't squeezed into a column.
+                    titleLayout {
                         Text("Instead of \(currentName)")
                             .font(AppFont.subheadline)
                             .foregroundStyle(AppColor.textSecondary)
@@ -78,6 +81,12 @@ struct ExerciseSwapSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private var titleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
     }
 
     private func option(_ exercise: Exercise) -> some View {
