@@ -332,9 +332,6 @@ struct MealEntryRow: View {
                             .font(AppFont.scaled(13, weight: .semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .lineLimit(isStacked ? nil : 2)
-                            // A two-line name was measured as one line, so
-                            // the macros spilled over the next row.
-                            .fixedSize(horizontal: false, vertical: true)
                         if !isStacked { Spacer(minLength: 0) }
                         Text("\(entry.calories) kcal")
                             .font(AppFont.scaled(13, weight: .semibold))
@@ -350,6 +347,10 @@ struct MealEntryRow: View {
                         VStack(alignment: .leading, spacing: Spacing.xs) { macroChips }
                     }
                 }
+                // The column takes its full height at the width it gets,
+                // so a two-line name pushes the row taller instead of the
+                // macros spilling over the next row.
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, Spacing.sm)
             .padding(.horizontal, Spacing.sm)
