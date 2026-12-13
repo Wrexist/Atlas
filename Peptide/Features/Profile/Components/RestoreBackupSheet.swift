@@ -198,13 +198,22 @@ struct RestoreBackupSheet: View {
         return "Wipes your current workouts, meals, protocols and profile, then restores from the backup. A snapshot is taken first."
     }
 
+    /// A backup that carries fasts or this device's own stores swaps
+    /// them too, which the protocols-meals-profile line above doesn't say.
+    private var replaceConfirmation: Text {
+        guard backup?.fasts != nil || backup?.deviceLocal != nil else {
+            return Text("Your current data will be replaced. A safety copy of your current data is saved on this device first.")
+        }
+        return Text("Your current data will be replaced, along with the fasts, health journal, fridge, shopping list, meal prep and reminder times this backup holds. A safety copy of your current data is saved on this device first.")
+    }
+
     private func confirmPhase(_ strategy: BackupImportService.Strategy) -> some View {
         VStack(spacing: Spacing.lg) {
             HeroCard(
                 icon: strategy == .replace ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
                 title: strategy == .replace ? "Confirm replace" : "Confirm merge",
                 subtitle: strategy == .replace
-                    ? Text("Your current data will be replaced. A safety copy of your current data is saved on this device first.")
+                    ? replaceConfirmation
                     : Text("Your current data is kept; only items missing from your library are added.")
             )
             VStack(spacing: Spacing.sm) {

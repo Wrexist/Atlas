@@ -66665,6 +66665,16 @@
           }
         }
       }
+    },
+    "Your current data will be replaced, along with the fasts, health journal, fridge, shopping list, meal prep and reminder times this backup holds. A safety copy of your current data is saved on this device first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nuvarande data ersätts, och likaså fastor, hälsodagbok, kylskåp, inköpslista, matlådor och påminnelsetider som finns i säkerhetskopian. En säkerhetskopia av dina nuvarande data sparas först på enheten."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
