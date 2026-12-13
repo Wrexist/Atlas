@@ -1236,7 +1236,8 @@ final class DataStore {
         if let cached = _currentStreak, cached.version == cacheVersion { return cached.value }
         let streak = StreakEngine.currentStreak(
             entriesByDay: activeEntriesByDay,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys
         )
         _currentStreak = (cacheVersion, streak)
         return streak
@@ -1283,7 +1284,8 @@ final class DataStore {
         if let cached = _bestStreak, cached.version == cacheVersion { return cached.value }
         let best = StreakEngine.bestStreak(
             entriesByDay: activeEntriesByDay,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys
         )
         _bestStreak = (cacheVersion, best)
         return best
@@ -1395,7 +1397,8 @@ final class DataStore {
         let result = InsightEngine.topCategory(of: InsightEngine.generateInsights(
             from: entries,
             protocols: protocols,
-            frozenDayKeys: profile.streakFreezeDays
+            frozenDayKeys: profile.streakFreezeDays,
+            pausedDayKeys: pausedDayKeys
         ))
         _topInsightCategory = (cacheVersion, result)
         return result

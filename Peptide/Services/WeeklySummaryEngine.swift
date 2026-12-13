@@ -83,12 +83,14 @@ enum WeeklySummaryEngine {
             current: StreakEngine.currentStreak(
                 entriesByDay: streakDays,
                 frozenDayKeys: profile.streakFreezeDays,
+                pausedDayKeys: profile.routinePause?.dayKeys ?? [],
                 today: referenceDate,
                 calendar: calendar
             ),
             best: StreakEngine.bestStreak(
                 entriesByDay: streakDays,
                 frozenDayKeys: profile.streakFreezeDays,
+                pausedDayKeys: profile.routinePause?.dayKeys ?? [],
                 today: referenceDate,
                 calendar: calendar
             )

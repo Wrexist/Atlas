@@ -40,6 +40,7 @@ enum InsightEngine {
         from entries: [ProtocolEntry],
         protocols: [PeptideProtocol],
         frozenDayKeys: Set<String> = [],
+        pausedDayKeys: Set<String> = [],
         now: Date = Date()
     ) -> [Insight] {
         var insights: [Insight] = []
@@ -49,7 +50,8 @@ enum InsightEngine {
         // Streak insights
         let currentStreak = StreakEngine.currentStreak(
             entriesByDay: StreakEngine.activeEntriesByDay(entries: entries, protocols: protocols),
-            frozenDayKeys: frozenDayKeys
+            frozenDayKeys: frozenDayKeys,
+            pausedDayKeys: pausedDayKeys
         )
         if currentStreak >= 30 {
             insights.append(Insight(icon: "flame.fill", title: String(localized: "Incredible consistency!"), description: String(localized: "You're on a \(currentStreak)-day streak. Top-tier dedication."), type: .positive))

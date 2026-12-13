@@ -49,6 +49,7 @@ final class StreakEngineTests: XCTestCase {
     private func streak(
         _ entries: [ProtocolEntry],
         frozen: Set<String> = [],
+        paused: Set<String> = [],
         protocols: [PeptideProtocol]? = nil
     ) -> Int {
         StreakEngine.currentStreak(
@@ -58,6 +59,7 @@ final class StreakEngineTests: XCTestCase {
                 calendar: calendar
             ),
             frozenDayKeys: frozen,
+            pausedDayKeys: paused,
             today: today,
             calendar: calendar
         )
@@ -72,6 +74,38 @@ final class StreakEngineTests: XCTestCase {
 
     func test_currentStreak_noEntries_isZero() {
         XCTAssertEqual(streak([]), 0)
+    }
+
+    // MARK: - Paused days
+
+    private func pausedKeys(_ daysAgo: ClosedRange<Int>) -> Set<String> {
+        Set(daysAgo.map { DayKey.compact(day($0), calendar: calendar) })
+    }
+
+    func test_pausedDays_doNotBreakDoseStreak() {
+        // Doses scheduled but missed on days 1–3, all paused.
+        let entries = [entry(daysAgo: 0)]
+            + (1...3).map { entry(daysAgo: $0, completed: false) }
+            + (4...6).map { entry(daysAgo: $0) }
+        XCTAssertEqual(streak(entries), 1)
+        XCTAssertEqual(streak(entries, paused: pausedKeys(1...3)), 4)
+    }
+
+    func test_pausedEmptyDays_doNotCountTowardTheByeTolerance() {
+        let entries = [entry(daysAgo: 0)] + (5...6).map { entry(daysAgo: $0) }
+        XCTAssertEqual(streak(entries), 1)
+        XCTAssertEqual(streak(entries, paused: pausedKeys(1...4)), 3)
+    }
+
+    func test_pausedDays_bestStreakJoinsTheRunAcrossThem() {
+        let entries = (0...2).map { entry(daysAgo: $0) }
+            + (3...5).map { entry(daysAgo: $0, completed: false) }
+            + (6...8).map { entry(daysAgo: $0) }
+        let byDay = StreakEngine.activeEntriesByDay(entries: entries, protocols: [activeProtocol()], calendar: calendar)
+        XCTAssertEqual(
+            StreakEngine.bestStreak(entriesByDay: byDay, frozenDayKeys: [], pausedDayKeys: pausedKeys(3...5), today: today, calendar: calendar),
+            6
+        )
     }
 
     // MARK: - Gaps
