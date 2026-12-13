@@ -495,26 +495,37 @@ enum WeeklyPrepEngine {
     // MARK: - Reminder
 
     static let reminderHour = 18
+    static let morningHour = 8
 
-    /// The evening before the soonest fridge eat-by still ahead, with the
-    /// batches due that day. Frozen boxes don't need one.
+    /// The evening before the soonest fridge eat-by still ahead, or that
+    /// morning when the evening is gone, with the batches due that day.
+    /// Frozen boxes don't need one.
     static func nextReminder(
         for batches: [PrepBoxBatch],
         recipes: [String: LibraryRecipe],
         now: Date,
         calendar: Calendar
-    ) -> (fireDate: Date, recipeIDs: [String])? {
+    ) -> (fireDate: Date, eatBy: Date, recipeIDs: [String])? {
         let due = Dictionary(grouping: batches.filter { !$0.isFrozen }) {
             eatBy($0, fridgeDays: recipes[$0.recipeID]?.fridgeDays, calendar: calendar)
         }
         for day in due.keys.sorted() {
-            guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
-                  let fireDate = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: dayBefore),
-                  fireDate > now
-            else { continue }
+            guard let fireDate = reminderDate(for: day, now: now, calendar: calendar) else { continue }
             var seen: Set<String> = []
             let ids = (due[day] ?? []).map(\.recipeID).sorted().filter { seen.insert($0).inserted }
-            return (fireDate, ids)
+            return (fireDate, day, ids)
+        }
+        return nil
+    }
+
+    private static func reminderDate(for day: Date, now: Date, calendar: Calendar) -> Date? {
+        if let dayBefore = calendar.date(byAdding: .day, value: -1, to: day),
+           let evening = calendar.date(bySettingHour: reminderHour, minute: 0, second: 0, of: dayBefore),
+           evening > now {
+            return evening
+        }
+        if let morning = calendar.date(bySettingHour: morningHour, minute: 0, second: 0, of: day), morning > now {
+            return morning
         }
         return nil
     }

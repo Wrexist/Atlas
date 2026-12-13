@@ -66545,6 +66545,16 @@
           }
         }
       }
+    },
+    "Meal prep boxes to eat today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matlådor att äta idag"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

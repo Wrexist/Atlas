@@ -541,6 +541,19 @@ final class WeeklyPrepEngineTests: XCTestCase {
         XCTAssertEqual(reminder?.fireDate, date(day: 3, month: 11, hour: 18))
         XCTAssertEqual(reminder?.recipeIDs, ["a"])
     }
+
+    func test_nextReminder_afterTheEveningBefore_fallsBackToThatMorning() {
+        let dish = recipe("a", ingredients: [ingredient("rice")], fridgeDays: 3)
+        let fridge = PrepBoxBatch(id: UUID(), recipeID: "a", cookedAt: date(day: 1, month: 11), frozenAt: nil, count: 2)
+
+        let reminder = WeeklyPrepEngine.nextReminder(
+            for: [fridge], recipes: byID([dish]), now: date(day: 3, month: 11, hour: 20), calendar: calendar
+        )
+
+        XCTAssertEqual(reminder?.fireDate, date(day: 4, month: 11, hour: 8))
+        XCTAssertEqual(reminder?.eatBy, calendar.startOfDay(for: date(day: 4, month: 11)))
+        XCTAssertEqual(reminder?.recipeIDs, ["a"])
+    }
 }
 
 @MainActor
