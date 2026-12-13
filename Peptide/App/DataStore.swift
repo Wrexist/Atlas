@@ -3909,7 +3909,9 @@ final class DataStore {
         // next identical payload look like a no-op.
         guard PersistenceService.shared.updateWidgetData(data) else { return }
         lastWidgetData = data
-        WidgetCenter.shared.reloadAllTimelines()
+        for kind in WidgetData.readerKinds {
+            WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        }
     }
 
     /// Newest-first and bounded: 30 sessions covers the current week plus
