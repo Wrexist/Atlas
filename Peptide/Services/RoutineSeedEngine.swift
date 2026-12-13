@@ -65,6 +65,9 @@ enum RoutineSeedEngine {
         previous: SetEntry?
     ) -> [SetEntry] {
         let count = clampedSets(slot)
+        if let seconds = holdSeconds(for: slot, previous: previous) {
+            return (1...count).map { SetEntry.hold(index: $0, seconds: seconds) }
+        }
         let compatible = previous.flatMap { $0.supportsRepLogging ? $0 : nil }
         let weight = SetEntryLimits.clampWeightKg(compatible?.weightKg ?? 0)
         let reps = SetEntryLimits.clampReps(slot.targetReps)
@@ -74,6 +77,15 @@ enum RoutineSeedEngine {
         return (1...count).map { index in
             SetEntry(index: index, weightKg: weight, reps: reps, measurement: compatible?.measurement)
         }
+    }
+
+    /// A slot with a seconds target seeds holds of that length. One without
+    /// keeps a lift the user last logged as a hold timed, at what they held,
+    /// so repeating a plank doesn't turn it into reps.
+    private static func holdSeconds(for slot: RoutineExercise, previous: SetEntry?) -> Double? {
+        if let target = slot.targetSeconds { return Double(SetEntryLimits.clampHoldSeconds(target)) }
+        guard let previous, previous.isTimed else { return nil }
+        return previous.heldSeconds > 0 ? Double(previous.heldSeconds) : SetEntry.defaultHoldSeconds
     }
 
     // MARK: - Derived figures

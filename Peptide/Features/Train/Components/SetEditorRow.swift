@@ -3,7 +3,8 @@ import SwiftUI
 /// Single-set row inside the active-workout exercise card. Renders
 /// the set index, the weight in the user's unit and the reps — a tap on
 /// either opens `SetValuePickerSheet`'s wheels — the "previous session"
-/// hint when available, and a completion checkbox.
+/// hint when available, and a completion checkbox. A hold shows its
+/// seconds instead, with a timer that logs them and checks the set off.
 ///
 /// Set logging optimises for taps-to-completion: prev values are
 /// pre-filled by `WorkoutSessionService.addSet`, so the user often
@@ -36,6 +37,8 @@ struct SetEditorRow: View {
     @ScaledMetric(relativeTo: .callout) private var compactInputHeight: CGFloat = Spacing.minimumHitTarget
     @State private var pickerField: SetValuePickerSheet.Field?
     @State private var completionTrigger = 0
+    /// When the running hold started; nil while no hold is timed.
+    @State private var holdStartedAt: Date?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -47,9 +50,18 @@ struct SetEditorRow: View {
                 if !focusStyle {
                     previousReference.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                weightField
-                repsField
+                if set.isTimed {
+                    secondsField
+                    holdButton
+                } else {
+                    weightField
+                    repsField
+                }
                 completionToggle
+            }
+            if let holdStartedAt {
+                HoldTimerReadout(startedAt: holdStartedAt, targetSeconds: set.heldSeconds, isLarge: focusStyle)
+                    .transition(.opacity)
             }
             if focusStyle && (previousSet != nil || set.isWarmup) {
                 // Under the weight field's leading edge: the index menu's
@@ -71,44 +83,71 @@ struct SetEditorRow: View {
                 .padding(.horizontal, -Spacing.xs)
         }
         .appAnimation(AppAnimation.springSnappy, value: set.completed)
+        .appAnimation(AppAnimation.quick, value: holdStartedAt == nil)
         .contentShape(Rectangle())
         .onChange(of: set.completed) { _, completed in
-            if completed { completionTrigger &+= 1 }
+            if completed {
+                completionTrigger &+= 1
+                holdStartedAt = nil
+            }
         }
+        // A paused workout can't check a set off, so the hold stops with it.
+        .onChange(of: isPaused) { _, paused in
+            if paused { holdStartedAt = nil }
+        }
+        .task(id: holdStartedAt) { await signalHoldTarget() }
         .sheet(item: $pickerField) { field in
-            SetValuePickerSheet(set: $set, title: pickerTitle, unit: unit, stepKg: stepKg,
-                                bar: bar, previousSet: previousSet, initialField: field)
+            if field == .seconds {
+                HoldSecondsPickerSheet(set: $set, title: pickerTitle)
+            } else {
+                SetValuePickerSheet(set: $set, title: pickerTitle, unit: unit, stepKg: stepKg,
+                                    bar: bar, previousSet: previousSet, initialField: field)
+            }
         }
         // Focus mode has an explicit index menu; the compact row keeps
         // its options on a long press.
         .contextMenu {
-            if !focusStyle {
-                Button(action: toggleWarmup) {
-                    Label(set.isWarmup ? "Mark as working set" : "Mark as warm-up",
-                          systemImage: set.isWarmup ? "dumbbell" : "flame")
-                }
-                Button(role: .destructive, action: onDelete) {
-                    Label("Delete set", systemImage: "trash")
-                }
-            }
+            if !focusStyle { setOptions }
         }
+    }
+
+    @ViewBuilder
+    private var setOptions: some View {
+        Button(action: toggleWarmup) {
+            Label(set.isWarmup ? "Mark as working set" : "Mark as warm-up",
+                  systemImage: set.isWarmup ? "dumbbell" : "flame")
+        }
+        Toggle(isOn: painFlag) {
+            Label("Hurt a joint", systemImage: "bandage")
+        }
+        Button(role: .destructive, action: onDelete) {
+            Label("Delete set", systemImage: "trash")
+        }
+    }
+
+    /// The set's "Hurt a joint" flag. Cleared back to nil, so an unflagged
+    /// set stores what it did before the flag existed.
+    private var painFlag: Binding<Bool> {
+        Binding(
+            get: { set.pain == true },
+            set: { hurt in
+                var flagged = set
+                flagged.pain = hurt ? true : nil
+                set = flagged
+            }
+        )
     }
 
     @ViewBuilder
     private var indexBadge: some View {
         if focusStyle {
             Menu {
-                Button(action: toggleWarmup) {
-                    Label(set.isWarmup ? "Mark as working set" : "Mark as warm-up",
-                          systemImage: set.isWarmup ? "dumbbell" : "flame")
-                }
-                Button(role: .destructive, action: onDelete) {
-                    Label("Delete set", systemImage: "trash")
-                }
+                setOptions
             } label: {
                 indexLabel.minimumHitArea()
             }
             .accessibilityLabel(displayNumber.map { Text("Options for set \($0)") } ?? Text("Options for warm-up set"))
+            .accessibilityValue(set.pain == true ? Text("Joint pain marked") : Text(verbatim: ""))
         } else {
             indexLabel
         }
@@ -133,6 +172,15 @@ struct SetEditorRow: View {
             .overlay(
                 Circle().stroke(AppColor.glassBorder, lineWidth: 0.5)
             )
+            .overlay(alignment: .topTrailing) {
+                if set.pain == true {
+                    Image(systemName: "bandage.fill")
+                        .font(AppFont.badge)
+                        .foregroundStyle(AppColor.warning)
+                        .offset(x: Spacing.xs, y: -Spacing.xs)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 
     @ViewBuilder
@@ -147,7 +195,9 @@ struct SetEditorRow: View {
             } label: {
                 // A previous set with no load reads as reps alone, not "0 × 8".
                 Group {
-                    if prev.weightKg > 0 {
+                    if prev.isTimed {
+                        Text("\(prev.heldSeconds) sec")
+                    } else if prev.weightKg > 0 {
                         Text("\(unit.weightValue(prev.weightKg, fractionDigits: 0...2)) × \(prev.reps)")
                     } else {
                         Text("\(prev.reps) reps")
@@ -158,15 +208,21 @@ struct SetEditorRow: View {
                     .minimumHitArea()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(prev.weightKg > 0
-                ? Text("Previous: \(unit.weightValue(prev.weightKg, fractionDigits: 0...2)) \(unit.weightSpokenUnit) for ^[\(prev.reps) rep](inflect: true)")
-                : Text("Previous: \(prev.reps) reps"))
-            .accessibilityHint(Text("Fills this set with the same weight and reps"))
+            .accessibilityLabel(previousLabel(prev))
+            .accessibilityHint(prev.isTimed ? Text("Fills this set with the same seconds")
+                                            : Text("Fills this set with the same weight and reps"))
         } else {
             Text("—")
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textTertiary)
         }
+    }
+
+    private func previousLabel(_ prev: SetEntry) -> Text {
+        if prev.isTimed { return Text("Previous: \(WorkoutClock.spoken(prev.heldSeconds))") }
+        return prev.weightKg > 0
+            ? Text("Previous: \(unit.weightValue(prev.weightKg, fractionDigits: 0...2)) \(unit.weightSpokenUnit) for ^[\(prev.reps) rep](inflect: true)")
+            : Text("Previous: \(prev.reps) reps")
     }
 
     /// A logged set's numbers step back so the sets still to do lead.
@@ -219,6 +275,90 @@ struct SetEditorRow: View {
         .accessibilityLabel(displayNumber.map { Text("Reps for set \($0)") } ?? Text("Reps for warm-up set"))
         .accessibilityValue(Text("^[\(set.reps) rep](inflect: true)"))
         .accessibilityHint(pickerHint)
+    }
+
+    private var secondsField: some View {
+        Button { openPicker(.seconds) } label: {
+            HStack(spacing: Spacing.xs) {
+                Text(verbatim: "\(set.heldSeconds)")
+                    .font(AppFont.callout.weight(.semibold))
+                    .foregroundStyle(fieldInk)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(HoldSecondsPickerSheet.secondsSuffix).font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
+            }
+            .frame(width: focusStyle ? nil : compactWeightWidth, height: focusStyle ? inputHeight : compactInputHeight)
+            .frame(maxWidth: focusStyle ? .infinity : nil)
+            .padding(.horizontal, focusStyle ? Spacing.sm : 0)
+            .background(fieldShape.fill(fieldFill))
+            .overlay(fieldOutline(isEditing: pickerField == .seconds))
+            .contentShape(fieldShape)
+        }
+        .buttonStyle(ScalePressStyle())
+        .disabled(holdStartedAt != nil)
+        .accessibilityIdentifier("workout-seconds-\(set.index)")
+        .accessibilityLabel(displayNumber.map { Text("Seconds for set \($0)") } ?? Text("Seconds for warm-up set"))
+        .accessibilityValue(Text(verbatim: WorkoutClock.spoken(set.heldSeconds)))
+        .accessibilityHint(Text("Opens a wheel to set the seconds"))
+    }
+
+    /// Starts the hold's count-up; a second tap stops it, writes the
+    /// seconds held and checks the set off.
+    private var holdButton: some View {
+        let isRunning = holdStartedAt != nil
+        let isEnabled = !isPaused && !set.completed
+        return Button(action: toggleHold) {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: isRunning ? "stop.fill" : "play.fill")
+                    .accessibilityHidden(true)
+                if focusStyle {
+                    isRunning ? Text("Stop") : Text("Start")
+                }
+            }
+            .font(AppFont.callout.weight(.semibold))
+            .foregroundStyle(isEnabled ? AppColor.accentPrimary : AppColor.textTertiary)
+            .frame(width: focusStyle ? nil : compactRepsWidth, height: focusStyle ? inputHeight : compactInputHeight)
+            .frame(maxWidth: focusStyle ? .infinity : nil)
+            .background(fieldShape.fill(fieldFill))
+            .overlay(fieldOutline(isEditing: isRunning))
+            .contentShape(fieldShape)
+        }
+        .buttonStyle(ScalePressStyle())
+        .disabled(!isEnabled)
+        .accessibilityIdentifier("workout-hold-\(set.index)")
+        .accessibilityLabel(isRunning ? Text("Stop hold") : Text("Start hold"))
+        .accessibilityHint(isRunning ? Text("Logs the seconds held and checks the set off")
+                                     : Text("Counts the seconds you hold"))
+    }
+
+    private func toggleHold() {
+        guard let start = holdStartedAt else {
+            Haptics.impact(.light)
+            AppAnimation.with(AppAnimation.quick) { holdStartedAt = Date() }
+            return
+        }
+        let seconds = HoldTimerReadout.elapsedSeconds(since: start, now: Date())
+        AppAnimation.with(AppAnimation.quick) { holdStartedAt = nil }
+        // A stop within the first second was a mistaken start, not a hold.
+        guard seconds > 0 else { return }
+        var held = set
+        held.measurement?.seconds = Double(seconds)
+        held.completed = true
+        Haptics.impact(.medium)
+        set = held
+    }
+
+    /// A light tap, and a spoken line, when the running hold reaches the
+    /// set's seconds. Cancelled with the hold.
+    private func signalHoldTarget() async {
+        guard let start = holdStartedAt, set.heldSeconds > 0 else { return }
+        let remaining = Double(set.heldSeconds) - Date().timeIntervalSince(start)
+        guard remaining > 0 else { return }
+        try? await Task.sleep(for: .seconds(remaining))
+        guard !Task.isCancelled else { return }
+        Haptics.impact(.light)
+        AccessibilityNotification.Announcement(String(localized: "Target reached")).post()
     }
 
     private var fieldShape: RoundedRectangle {
@@ -291,7 +431,7 @@ struct SetEditorRow: View {
     /// doesn't update until the next render, so a second property write
     /// would overwrite the first.
     private func fill(from previous: SetEntry) {
-        guard previous.supportsRepLogging else { return }
+        guard previous.isTimed ? set.isTimed : previous.supportsRepLogging && !set.isTimed else { return }
         var filled = set
         filled.weightKg = previous.weightKg
         filled.reps = previous.reps
@@ -304,5 +444,43 @@ struct SetEditorRow: View {
         var toggled = set
         toggled.isWarmup.toggle()
         set = toggled
+    }
+}
+
+/// A running hold, counted up big enough to read from under the bar, with
+/// the seconds it aims for. The count turns accent once it gets there.
+private struct HoldTimerReadout: View {
+    let startedAt: Date
+    let targetSeconds: Int
+    let isLarge: Bool
+
+    static func elapsedSeconds(since start: Date, now: Date) -> Int {
+        let seconds = max(0, now.timeIntervalSince(start))
+        return Int(min(seconds, Double(SetEntryLimits.holdSeconds.upperBound)))
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: startedAt, by: 1)) { context in
+            let elapsed = Self.elapsedSeconds(since: startedAt, now: context.date)
+            let reached = targetSeconds > 0 && elapsed >= targetSeconds
+            VStack(spacing: Spacing.xxs) {
+                Text(verbatim: "\(elapsed)")
+                    .font(isLarge ? AppFont.statValue : AppFont.statValueSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(reached ? AppColor.accentPrimary : AppColor.textPrimary)
+                if targetSeconds > 0 {
+                    Text("Target \(targetSeconds) sec")
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.sm)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Hold time"))
+            .accessibilityValue(targetSeconds > 0
+                ? Text("\(WorkoutClock.spoken(elapsed)) of \(WorkoutClock.spoken(targetSeconds))")
+                : Text(verbatim: WorkoutClock.spoken(elapsed)))
+        }
     }
 }

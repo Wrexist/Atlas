@@ -7,8 +7,9 @@ import SwiftUI
 /// progression suggestions use. Each turn writes to the set once the wheel
 /// comes to rest, so Done only closes. The keyboard stays one tap away for an exact entry.
 struct SetValuePickerSheet: View {
+    /// `seconds` is a hold's, which opens `HoldSecondsPickerSheet` instead.
     enum Field: Hashable, Identifiable {
-        case weight, reps
+        case weight, reps, seconds
 
         var id: Self { self }
     }

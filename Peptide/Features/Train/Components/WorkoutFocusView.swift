@@ -445,7 +445,9 @@ struct WorkoutFocusView: View {
                     service.applyProgression(toExerciseEntryID: entry.id)
                 }
             }
-            if exercise?.equipmentKind == .dumbbell {
+            if entry.sets.contains(where: \.isTimed) {
+                Text("Seconds").font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
+            } else if exercise?.equipmentKind == .dumbbell {
                 Text("Weight per dumbbell · Reps")
                     .font(AppFont.caption2).foregroundStyle(AppColor.textSecondary)
             } else {

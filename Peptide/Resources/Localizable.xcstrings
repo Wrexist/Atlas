@@ -661,6 +661,146 @@
         }
       }
     },
+    "Counts the seconds you hold": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknar sekunderna du håller"
+          }
+        }
+      }
+    },
+    "Fills this set with the same seconds": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyller setet med samma sekunder"
+          }
+        }
+      }
+    },
+    "Hold time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hålltid"
+          }
+        }
+      }
+    },
+    "Hurt a joint": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ont i en led"
+          }
+        }
+      }
+    },
+    "Joint pain marked": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ont i en led markerat"
+          }
+        }
+      }
+    },
+    "Logs the seconds held and checks the set off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loggar sekunderna du höll och bockar av setet"
+          }
+        }
+      }
+    },
+    "Opens a wheel to set the seconds": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar ett hjul där du ställer in sekunderna"
+          }
+        }
+      }
+    },
+    "Previous: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förra: %@"
+          }
+        }
+      }
+    },
+    "Seconds for set %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekunder för set %lld"
+          }
+        }
+      }
+    },
+    "Seconds for warm-up set": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekunder för uppvärmningsset"
+          }
+        }
+      }
+    },
+    "Start hold": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta hållningen"
+          }
+        }
+      }
+    },
+    "Stop hold": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppa hållningen"
+          }
+        }
+      }
+    },
+    "Target %lld sec": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål %lld s"
+          }
+        }
+      }
+    },
+    "Target reached": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målet nått"
+          }
+        }
+      }
+    },
     "breathing rate": {
       "localizations": {
         "sv": {
@@ -1320,6 +1460,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utvilad, %lld set under veckans mål"
+          }
+        }
+      }
+    },
+    "hold.secondsSuffix": {
+      "comment": "Unit after a hold's seconds",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
           }
         }
       }

@@ -16,6 +16,12 @@ import Foundation
 ///   Fewer would bounce a fresh lever step up and down.
 /// - No history: the step the user picked, at its full target, so the
 ///   first session doubles as the test.
+/// - Pain: a working set flagged "Hurt a joint" in the step's newest
+///   session steps down one (the first step stays) and cuts the next
+///   session's sets to 70 %, never under one. Pain beats an unlock: a
+///   joint that hurt at the target isn't ready for the next step. Pain in
+///   the ladder's two newest sessions pauses the skill, so the session
+///   builder leaves it out for a week.
 enum SkillLadderEngine {
     typealias Ladder = CalisthenicsLadder
 
@@ -50,6 +56,9 @@ enum SkillLadderEngine {
         /// Of the step's last two sessions, how many hit the target on
         /// every set; two unlocks the next step.
         let sessionsAtTarget: Int
+        /// A joint hurt in the ladder's two newest sessions: skip the skill
+        /// for a week rather than train through it.
+        let paused: Bool
     }
 
     /// The smallest set worth prescribing, and the floor below which a
@@ -59,6 +68,9 @@ enum SkillLadderEngine {
     static let sessionsToAdvance = 2
     static let sessionsToRegress = 3
     static let straightArmDaysPerStep = 14
+    /// Share of the prescribed sets kept after a session that hurt.
+    static let painSetsFactor = 0.7
+    static let painSessionsToPause = 2
 
     static func status(
         of ladder: Ladder,
@@ -76,6 +88,14 @@ enum SkillLadderEngine {
         }
         let onStep = placed.filter { $0.step == current }.map(\.log)
         let step = ladder.steps[current]
+        if let newest = onStep.first, hurt(newest) {
+            let index = max(current - 1, 0)
+            let paused = placed.count >= painSessionsToPause
+                && placed.prefix(painSessionsToPause).allSatisfy { hurt($0.log) }
+            let stepLogs = placed.filter { $0.step == index }.map(\.log)
+            return status(ladder, index, logs: stepLogs, move: index < current ? .regressed : .hold,
+                          hurt: true, paused: paused)
+        }
         if canAdvance(ladder, from: current, logs: onStep, now: now, calendar: calendar) {
             let above = placed.filter { $0.step == current + 1 }.map(\.log)
             return status(ladder, current + 1, logs: above, move: .advanced)
@@ -88,17 +108,27 @@ enum SkillLadderEngine {
         return status(ladder, current, logs: onStep, move: .hold)
     }
 
-    private static func status(_ ladder: Ladder, _ index: Int, logs: [Log], move: Move) -> Status {
+    private static func status(
+        _ ladder: Ladder, _ index: Int, logs: [Log], move: Move, hurt: Bool = false, paused: Bool = false
+    ) -> Status {
         let step = ladder.steps[index]
         let atTarget = logs.prefix(sessionsToAdvance).filter { meetsTarget($0, step) }.count
+        let planned = prescription(for: step, logs: logs, isFresh: move == .advanced)
         return Status(
             ladder: ladder.id,
             stepIndex: index,
             step: step,
-            prescription: prescription(for: step, logs: logs, isFresh: move == .advanced),
+            prescription: hurt ? eased(planned) : planned,
             move: move,
-            sessionsAtTarget: atTarget
+            sessionsAtTarget: atTarget,
+            paused: paused
         )
+    }
+
+    /// The sets after a session that hurt: 70 %, rounded, at least one.
+    static func eased(_ prescription: Prescription) -> Prescription {
+        let sets = Int((Double(prescription.sets) * painSetsFactor).rounded())
+        return Prescription(sets: max(1, sets), perSet: prescription.perSet, metric: prescription.metric)
     }
 
     private static func canAdvance(_ ladder: Ladder, from index: Int, logs: [Log], now: Date, calendar: Calendar) -> Bool {
@@ -143,6 +173,11 @@ enum SkillLadderEngine {
 
     static func meetsTarget(_ log: Log, _ step: Ladder.Step) -> Bool {
         workingValues(log, step).filter { $0 >= step.target }.count >= step.sets
+    }
+
+    /// A working set in the session was flagged "Hurt a joint".
+    static func hurt(_ log: Log) -> Bool {
+        workingSets(log).contains { $0.pain == true }
     }
 
     static func best(of log: Log, _ step: Ladder.Step) -> Int {

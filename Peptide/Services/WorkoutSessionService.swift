@@ -488,17 +488,15 @@ final class WorkoutSessionService {
         // Seed the first set with the user's last working weight /
         // reps for this exercise so they aren't staring at a 0kg
         // placeholder every time (audit Train M4). Default to a
-        // conservative 8 reps when no history exists.
+        // conservative 8 reps when no history exists. A hold opens timed.
         let seed = lastCompletedSet(forExerciseID: exercise.id)
+        let first = exercise.isHold || seed?.isTimed == true
+            ? SetEntry.hold(index: 1, seconds: lastHoldSeconds(forExerciseID: exercise.id))
+            : SetEntry(index: 1, weightKg: seed?.weightKg ?? 0, reps: seed?.reps ?? 8, measurement: seed?.measurement)
         let entry = progressed(WorkoutExerciseEntry(
             exerciseID: exercise.id,
             index: nextIndex,
-            sets: [SetEntry(
-                index: 1,
-                weightKg: seed?.weightKg ?? 0,
-                reps: seed?.reps ?? 8,
-                measurement: seed?.measurement
-            )],
+            sets: [first],
             note: previousNote(forExerciseID: exercise.id)
         ), routine: nil, adjustment: activeAdjustment)
         session.exercises.append(entry)
@@ -533,6 +531,8 @@ final class WorkoutSessionService {
         let hasLogged = old.sets.contains(where: \.completed)
         let target = targetReps(for: old, in: activeRoutine)
         let seed = lastCompletedSet(forExerciseID: exercise.id)
+        let holds = exercise.isHold || seed?.isTimed == true
+        let holdSeconds = lastHoldSeconds(forExerciseID: exercise.id)
         // Without history, the new lift starts from the load the old one was
         // set to, carried over to its kit, rather than an empty bar.
         let fallbackKg = ExerciseLibrary.shared.lookup(id: old.exerciseID).flatMap { oldExercise in
@@ -548,8 +548,10 @@ final class WorkoutSessionService {
             // The pending sets keep their ids, so a running rest still
             // points at the set it counts down to.
             sets: pending.indices.map { offset in
-                SetEntry(id: pending[offset].id, index: offset + 1, weightKg: seed?.weightKg ?? fallbackKg,
-                         reps: target ?? seed?.reps ?? pending[offset].reps, measurement: seed?.measurement)
+                holds
+                    ? SetEntry.hold(id: pending[offset].id, index: offset + 1, seconds: holdSeconds)
+                    : SetEntry(id: pending[offset].id, index: offset + 1, weightKg: seed?.weightKg ?? fallbackKg,
+                               reps: target ?? seed?.reps ?? pending[offset].reps, measurement: seed?.measurement)
             },
             note: previousNote(forExerciseID: exercise.id),
             restSeconds: old.restSeconds,
@@ -637,14 +639,18 @@ final class WorkoutSessionService {
         else { return }
         let prev = session.exercises[idx].sets.last
         let nextIndex = (session.exercises[idx].sets.last?.index ?? 0) + 1
-        // Pre-fill from previous set so two-tap logging works.
-        let next = SetEntry(
-            id: id,
-            index: nextIndex,
-            weightKg: prev?.weightKg ?? 0,
-            reps: prev?.reps ?? 8,
-            measurement: prev?.measurement
-        )
+        let exerciseID = session.exercises[idx].exerciseID
+        // Pre-fill from previous set so two-tap logging works; a hold's
+        // first set opens at its last logged length.
+        let next = prev == nil && ExerciseLibrary.shared.lookup(id: exerciseID)?.isHold == true
+            ? SetEntry.hold(id: id, index: nextIndex, seconds: lastHoldSeconds(forExerciseID: exerciseID))
+            : SetEntry(
+                id: id,
+                index: nextIndex,
+                weightKg: prev?.weightKg ?? 0,
+                reps: prev?.reps ?? 8,
+                measurement: prev?.measurement
+            )
         // The effort answer was about the last set. Adding one after it
         // makes the answer stale, so the strip asks again at the new end.
         if let last = session.exercises[idx].sets.indices.last, !session.exercises[idx].sets[last].isWarmup {
@@ -837,6 +843,13 @@ final class WorkoutSessionService {
         previousSessionSets(forExerciseID: id).last
     }
 
+    /// Seconds a new hold opens at: the last hold logged for the exercise,
+    /// or `SetEntry.defaultHoldSeconds` without one.
+    func lastHoldSeconds(forExerciseID id: String) -> Double {
+        let held = previousSessionSets(forExerciseID: id).last(where: \.isTimed)?.heldSeconds ?? 0
+        return held > 0 ? Double(held) : SetEntry.defaultHoldSeconds
+    }
+
     /// The completed sets, in order, from the most recent prior session
     /// that logged this exercise — the source of each row's "previous"
     /// hint (see `PreviousSetEngine`). Empty when there is no history.
@@ -951,7 +964,7 @@ final class WorkoutSessionService {
         session.exercises
             .filter { $0.exerciseID == exerciseID }
             .sorted { $0.index < $1.index }
-            .flatMap { $0.sets.filter { $0.completed && $0.supportsRepLogging } }
+            .flatMap { $0.sets.filter { $0.completed && ($0.supportsRepLogging || $0.isTimed) } }
     }
 
     // MARK: - Progression
