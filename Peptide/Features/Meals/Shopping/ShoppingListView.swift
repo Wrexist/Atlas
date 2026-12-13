@@ -435,6 +435,7 @@ struct ShoppingListView: View {
                 if let before { fridge.restore(products: before.products, items: before.items) }
             case .removed(let entries):
                 store.putBack(entries)
+                prep.setBought(Self.openPrepKeys(entries), false)
             }
         }
         Haptics.selection()
