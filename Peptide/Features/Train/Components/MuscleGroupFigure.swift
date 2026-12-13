@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A muscle group drawn as the app's own body (the AnatomyV2 figure every
 /// muscle map uses) with the group's muscles lit in the accent, so a filter
-/// tile or a routine badge shows *where* on the body it trains instead of a
+/// tile shows *where* on the body it trains instead of a
 /// generic SF Symbol. `nil` is the bare figure, for "All".
 struct MuscleGroupFigure: View {
     let group: MuscleGroup?

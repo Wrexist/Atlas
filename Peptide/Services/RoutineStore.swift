@@ -45,6 +45,13 @@ final class RoutineStore {
         // No builder is open yet this launch, so a draft still listed was
         // left behind by one the app was killed in.
         if firstLoad, !untitledDrafts.isEmpty { discardAbandonedDrafts() }
+        #if DEBUG
+        // In memory only, so a screenshot run never writes demo routines
+        // to the store (or iCloud).
+        if routines.isEmpty, RoutinesFixture.isRequested {
+            routines = RoutinesFixture.routines()
+        }
+        #endif
         DataStore.current?.pushTrainingCatalogToWatch()
     }
 

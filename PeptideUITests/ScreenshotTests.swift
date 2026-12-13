@@ -1740,6 +1740,42 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The routine list from `--routines-fixture` (full body, push, pull,
+    /// legs, shoulders, abs): each card's body figure lights the muscles
+    /// its exercises work, in Swedish dark, English light and the largest
+    /// accessibility size.
+    func test_captureRoutineFigures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--routines-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            let routines = app.buttons.matching(NSPredicate(format: "label IN %@", ["Routines", "Rutiner"])).firstMatch
+            // At accessibility sizes the section pills become a menu.
+            if !routines.waitForExistence(timeout: 5) {
+                let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Section")).firstMatch
+                XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+                menu.tap()
+            }
+            XCTAssertTrue(routines.waitForExistence(timeout: 5))
+            routines.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "routine-figures-\(variant.name)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "routine-figures-\(variant.name)-02-more")
+            app.terminate()
+        }
+    }
+
     /// The Meals page top and its diary (amounts with piece counts, one
     /// picture tile, plain macro read-outs, the streak row) in Swedish
     /// dark, English light and the largest accessibility size.

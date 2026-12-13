@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Everything a routine card draws that isn't stored on `Routine` —
-/// exercise display names, the derived counts, the glyph. Resolved once
+/// exercise display names, the derived counts, the muscles it lights. Resolved once
 /// by the list against `ExerciseLibrary` and held in state, because
 /// `body` runs on every scroll frame and an 873-entry lookup per slot
 /// per frame is not free.
@@ -10,34 +10,26 @@ struct RoutineSummary: Identifiable, Hashable {
     let exerciseNames: [String]
     let totalSets: Int
     let estimatedMinutes: Int
-    /// Drives the card's glyph — the group most of the routine's work
-    /// lands on.
-    let muscleGroup: MuscleGroup
+    /// Every head the routine's exercises work, drawn on the card's body
+    /// figure: prime movers orange, assisting muscles blue.
+    let highlights: [AnatomicalMuscle: MuscleHighlight]
+    let side: ExerciseAnatomyEngine.Side
 
     var id: UUID { routine.id }
 
     static func make(routine: Routine, defaultRestSeconds: Int, lookup: (String) -> Exercise?) -> RoutineSummary {
-        let resolved = routine.exercises
+        let slots = routine.exercises
             .sorted { $0.index < $1.index }
-            .compactMap { lookup($0.exerciseID) }
+            .compactMap { slot in lookup(slot.exerciseID).map { (exercise: $0, sets: max(slot.targetSets, 1)) } }
+        let resolved = slots.map(\.exercise)
         return RoutineSummary(
             routine: routine,
             exerciseNames: resolved.map(\.displayName),
             totalSets: RoutineSeedEngine.totalSets(in: routine),
             estimatedMinutes: RoutineSeedEngine.estimatedMinutes(for: routine, defaultRestSeconds: defaultRestSeconds),
-            muscleGroup: dominantGroup(of: resolved)
+            highlights: ExerciseAnatomyEngine.highlights(for: resolved),
+            side: ExerciseAnatomyEngine.preferredSide(forRoutine: slots)
         )
-    }
-
-    /// The most-represented muscle group, ties broken by routine order so
-    /// the glyph is stable across launches.
-    private static func dominantGroup(of exercises: [Exercise]) -> MuscleGroup {
-        var counts: [MuscleGroup: Int] = [:]
-        for exercise in exercises {
-            counts[exercise.muscleGroup, default: 0] += 1
-        }
-        let best = counts.values.max() ?? 0
-        return exercises.map(\.muscleGroup).first { counts[$0] == best } ?? .fullBody
     }
 }
 
@@ -47,7 +39,7 @@ struct RoutineSummary: Identifiable, Hashable {
 /// line, the first few track names, and a play button that starts the
 /// thing without opening it. The mapping —
 ///
-///     artwork  -> muscle-group glyph
+///     artwork  -> the body with the routine's muscles lit
 ///     title    -> routine.name
 ///     subtitle -> "5 exercises · 18 sets · ~45 min"
 ///     tracks   -> first three exercise names
@@ -86,12 +78,48 @@ struct RoutineCard: View {
         }
     }
 
+    /// Head to mid-shin from the side most of the work lands on, framed
+    /// the same way on every card so the lit regions are what differs.
     private var glyph: some View {
-        MuscleGroupFigure(group: summary.muscleGroup)
-            .frame(height: Spacing.xxxl)
-            .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
-            .background(Circle().fill(AppColor.surfaceSecondary))
-            .accessibilityHidden(true)
+        GeometryReader { geo in
+            let frame = Self.bodyFrame(tileAspect: geo.size.width / max(geo.size.height, 1))
+            let width = geo.size.width / frame.width
+            let height = geo.size.height / frame.height
+            MuscleMapView(
+                highlights: summary.highlights,
+                orientation: summary.side == .front ? .front : .back,
+                primaryColor: AppColor.trainingPrimaryMuscleTint,
+                secondaryColor: AppColor.trainingSecondaryMuscleTint,
+                identifiesOnTap: false
+            )
+            .frame(width: width, height: height)
+            .offset(x: -frame.minX * width, y: -frame.minY * height)
+        }
+        .clipped()
+        // No tile behind the body: the figure stands free on the card, and
+        // the shins fade out instead of ending on a hard crop line.
+        .mask {
+            LinearGradient(
+                stops: [.init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
+        .drawingGroup()
+        .frame(width: Self.figureSize.width, height: Self.figureSize.height)
+        .accessibilityHidden(true)
+    }
+
+    private static let figureSize = CGSize(width: 60, height: 88)
+
+    /// Unit rect of the artwork the tile shows: from just above the head
+    /// (1% down) to mid-shin (73.5%), as wide as the tile's shape allows,
+    /// centred on the body's midline.
+    private static func bodyFrame(tileAspect: CGFloat) -> CGRect {
+        let top: CGFloat = 0.01
+        let height: CGFloat = 0.725
+        let width = min(1, tileAspect * height / TrainingAnatomy.aspect)
+        let midline = CGFloat(TrainingAnatomy.mirrorAxis / 1024)
+        return CGRect(x: min(max(midline - width / 2, 0), 1 - width), y: top, width: width, height: height)
     }
 
     private var details: some View {
@@ -153,7 +181,9 @@ struct RoutineCard: View {
     }
 
     private var accessibilityLabel: String {
-        [routine.name, metaLine].joined(separator: ", ")
+        var parts = [routine.name, metaLine]
+        if !summary.highlights.isEmpty { parts.append(ExerciseMuscleLegend.summary(for: summary.highlights)) }
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -170,7 +200,8 @@ struct RoutineCard: View {
                     exerciseNames: ["Barbell Bench Press", "Standing Military Press"],
                     totalSets: 6,
                     estimatedMinutes: 35,
-                    muscleGroup: .chest
+                    highlights: [.pecSternal: .primary, .deltAnterior: .primary, .tricepsLateral: .secondary],
+                    side: .front
                 ),
                 onOpen: {},
                 onStart: {}
@@ -181,7 +212,8 @@ struct RoutineCard: View {
                     exerciseNames: [],
                     totalSets: 0,
                     estimatedMinutes: 0,
-                    muscleGroup: .fullBody
+                    highlights: [:],
+                    side: .front
                 ),
                 onOpen: {},
                 onStart: {}
