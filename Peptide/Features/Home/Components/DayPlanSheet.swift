@@ -123,14 +123,21 @@ struct DayPlanSheet: View {
                     }
                 }
                 if notToday != nil {
-                    Text("Not today makes it a rest day and quiets today's workout reminder.")
-                        .font(AppFont.footnote)
-                        .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    choiceCaption(Text("Not today makes it a rest day and quiets today's workout reminder."))
+                }
+                if shortVersion != nil {
+                    choiceCaption(Text("Short builds the same session in \(SessionBuilderEngine.shortVersionMinutes) minutes."))
                 }
             }
         }
+    }
+
+    private func choiceCaption(_ text: Text) -> some View {
+        text
+            .font(AppFont.footnote)
+            .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
