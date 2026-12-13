@@ -1343,6 +1343,16 @@
         }
       }
     },
+    "Measured %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mätt %@"
+          }
+        }
+      }
+    },
     "Medication never counts. Supplements and habits past the limit ring with the nearest reminder.": {
       "localizations": {
         "sv": {
@@ -1641,6 +1651,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: ett kort, lugnt pass idag. Tunga set känns tyngre efter lite sömn, så %lld minuter med lätta vikter håller vanan vid liv och sparar det tunga till en utvilad dag."
+          }
+        }
+      }
+    },
+    "since %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sedan %@"
           }
         }
       }
