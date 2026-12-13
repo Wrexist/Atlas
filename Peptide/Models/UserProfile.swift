@@ -119,6 +119,12 @@ extension MeasurementUnit {
         "\(weightValue(kilograms, fractionDigits: fractionDigits...fractionDigits)) \(weightSuffix)"
     }
 
+    /// A workout's total volume, rounded and grouped ("12 345 kg") so a
+    /// five-digit total reads at a glance. Single loads stay ungrouped.
+    func volumeLabel(_ kilograms: Double) -> String {
+        "\(weightForDisplay(kilograms).formatted(.number.precision(.fractionLength(0)))) \(weightSuffix)"
+    }
+
     // MARK: - Volume
 
     /// Water is persisted in fluid ounces, so these are its read/write
