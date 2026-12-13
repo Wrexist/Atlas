@@ -101,6 +101,8 @@ struct MealScanFlow: View {
     @State private var isAddingWords = false
     /// "Scan packages": barcodes swap in exact label values per food.
     @State private var isScanningPackages = false
+    /// The row whose "Scan the package" opened the scanner, if one did.
+    @State private var packageTarget: UUID?
     @State private var addText = ""
     @State private var isReadingAddition = false
     @State private var additionError: String?
@@ -284,7 +286,7 @@ struct MealScanFlow: View {
             .liquidGlassPresentation()
         }
         .sheet(isPresented: $isScanningPackages, onDismiss: { _ = persistDraft() }) {
-            PackageScanSheet(items: $items)
+            PackageScanSheet(items: $items, preferredTarget: packageTarget)
                 .liquidGlassPresentation()
         }
         .fullScreenCover(isPresented: $isShowingCamera) {
@@ -683,7 +685,11 @@ struct MealScanFlow: View {
                     FoodItemEditCard(
                         item: $item,
                         waterUnit: dataStore.profile.bodyMetrics.unit,
-                        onSave: { saveToLibrary(item.id) }
+                        onSave: { saveToLibrary(item.id) },
+                        onScanPackage: {
+                            packageTarget = item.id
+                            isScanningPackages = true
+                        }
                     )
                 }
 
@@ -773,6 +779,7 @@ struct MealScanFlow: View {
     private var packageScanRow: some View {
         Button {
             Haptics.impact(.soft)
+            packageTarget = nil
             isScanningPackages = true
         } label: {
             reviewActionLabel(icon: "barcode.viewfinder", busy: false, title: "Scan package barcodes")
@@ -829,7 +836,8 @@ struct MealScanFlow: View {
                 result.insight.kind == .drink || FoodGrounding.match($0, in: myFoods)?.isDrink == true
             }
             try Task.checkCancellation()
-            items.append(contentsOf: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) })
+            items.append(contentsOf: PackageMemory.shared.applied(
+                to: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) }))
             Haptics.success()
             _ = persistDraft()
         } catch MealScannerService.ScanError.scanAllowanceSpent {
@@ -1209,7 +1217,8 @@ struct MealScanFlow: View {
             await MainActor.run {
                 draftPhoto = image.flatMap { ($0.resizedTo(maxEdge: 1200) ?? $0).jpegData(compressionQuality: 0.75) }
                 // A drink earns water like a barcode drink.
-                items = zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) }
+                items = PackageMemory.shared.applied(
+                    to: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) })
                 insight = result.insight
                 suggestedMealName = dishName
                 mealName = dishName ?? ""
@@ -1313,6 +1322,7 @@ struct MealScanFlow: View {
                     hasLogged = true
                     phase = .logged
                     rememberCorrections()
+                    PackageMemory.shared.remember(includedItems)
                     keepPhoto(for: pendingEntries)
                     if !draftCleared {
                         // The leftover draft keeps what the log taught the
@@ -1502,6 +1512,8 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
     /// Set when the values came from a package the person scanned after
     /// the photo, so the row says so. The amount is still the scan's.
     var packageBarcode: String?
+    /// The package was remembered from an earlier meal, not scanned now.
+    var packageFromMemory: Bool?
     var replacementServingGrams: Double?
     var replacementServingLabel: String?
     var replacedName: String?
@@ -1723,6 +1735,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         answerIndex = nil
         replacementSourceID = nil
         packageBarcode = nil
+        packageFromMemory = nil
         replacementServingGrams = nil
         replacementServingLabel = nil
         replacementIsDrink = nil
@@ -1746,6 +1759,7 @@ struct EditableFoodItem: Identifiable, Hashable, Codable {
         per100g = product.per100g
         replacementSourceID = product.barcode
         packageBarcode = nil
+        packageFromMemory = nil
         replacementServingGrams = product.servingGrams
         replacementServingLabel = product.servingSizeText
         replacementIsDrink = product.isDrink
@@ -1772,6 +1786,7 @@ private struct FoodItemEditCard: View {
     @Binding var item: EditableFoodItem
     let waterUnit: MeasurementUnit
     let onSave: () -> Void
+    let onScanPackage: () -> Void
     /// Drives the sliding selection pill on the Servings/Grams control.
     /// Lets the low-confidence hint put the cursor in the name field —
     /// telling the user the name might be wrong is only half a feature
@@ -1886,10 +1901,14 @@ private struct FoodItemEditCard: View {
                         .lineLimit(2)
                 }
                 if item.packageBarcode != nil {
-                    Label("From the package", systemImage: "barcode.viewfinder")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.success)
-                        .lineLimit(1)
+                    Label {
+                        item.packageFromMemory == true ? Text("Your package from last time") : Text("From the package")
+                    } icon: {
+                        Image(systemName: "barcode.viewfinder")
+                    }
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.success)
+                    .lineLimit(1)
                 } else if let verified = item.activeVerification {
                     Label(verified.displayName, systemImage: "checkmark.circle.fill")
                         .font(AppFont.caption2)
@@ -2160,6 +2179,7 @@ private struct FoodItemEditCard: View {
     private var moreMenu: some View {
         Menu {
             Button(isDrink ? "Enter exact milliliters" : "Enter exact grams", systemImage: "scalemass") { editingPortion = true }
+            Button("Scan the package", systemImage: "barcode.viewfinder") { onScanPackage() }
             Button("Replace with another food", systemImage: "arrow.left.arrow.right") { replacingFood = true }
             Button("Edit calories & macros", systemImage: "pencil") { editingNutrition = true }
             if item.nutritionEdited {

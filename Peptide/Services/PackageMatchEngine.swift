@@ -28,7 +28,7 @@ enum PackageMatchEngine {
     /// is. With no name match, the only such food when there is just one;
     /// otherwise nil, and the person picks.
     static func bestMatch(for product: ScannedProduct, in items: [EditableFoodItem]) -> UUID? {
-        let open = items.filter { $0.include && $0.packageBarcode == nil }
+        let open = items.filter(\.takesPackage)
         let scored = open.map { (id: $0.id, score: score(product: product, item: $0)) }
         if let best = scored.max(by: { $0.score < $1.score }), best.score > 0 { return best.id }
         return open.count == 1 ? open.first?.id : nil
@@ -76,6 +76,87 @@ enum PackageMatchEngine {
     }
 }
 
+// MARK: - From the fridge
+
+extension PackageMatchEngine {
+    /// A fridge product as a package, keyed by its barcode when it has one.
+    static func product(from fridge: FridgeProduct, now: Date) -> ScannedProduct? {
+        guard let per100g = fridge.per100g else { return nil }
+        return ScannedProduct(
+            barcode: fridge.barcode ?? "fridge:\(fridge.id.uuidString)", name: fridge.name, brand: fridge.brand,
+            imageURL: fridge.imageURL, servingSizeText: nil, servingGrams: nil, packageGrams: nil,
+            per100g: per100g, nutriScore: nil, novaGroup: nil, fetchedAt: now
+        )
+    }
+
+    /// What is at home with complete label values, those that look like a
+    /// food on the plate first, without the ones already used here.
+    static func fridgePicks(
+        _ products: [FridgeProduct], in items: [EditableFoodItem], now: Date, limit: Int = 6
+    ) -> [ScannedProduct] {
+        let used = Set(items.compactMap(\.packageBarcode))
+        let open = items.filter(\.takesPackage)
+        let candidates = products.compactMap { product(from: $0, now: now) }
+            .filter { labelIsComplete($0) && !used.contains($0.barcode) }
+        let scored = candidates.map { product in
+            (product, open.map { score(product: product, item: $0) }.max() ?? 0)
+        }
+        return scored
+            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.name.localizedStandardCompare($1.0.name) == .orderedAscending }
+            .prefix(limit)
+            .map(\.0)
+    }
+}
+
+// MARK: - Remembered packages
+
+extension PackageMatchEngine {
+    static func key(_ name: String) -> String { SmartFoodSearchEngine.words(name).joined(separator: " ") }
+
+    /// What to remember about a logged food from a package: the package as
+    /// the review knew it, under the scanner's name and the package's.
+    static func memoryEntry(for item: EditableFoodItem, now: Date) -> PackageMemory.Entry? {
+        guard item.include, let barcode = item.packageBarcode else { return nil }
+        let product = ScannedProduct(
+            barcode: barcode, name: item.name, brand: item.brand, imageURL: nil,
+            servingSizeText: item.replacementServingLabel, servingGrams: item.replacementServingGrams,
+            packageGrams: nil, per100g: item.per100g, nutriScore: nil, novaGroup: nil, fetchedAt: now,
+            isDrink: item.replacementIsDrink
+        )
+        let keys = Array(Set([item.aiName, item.replacedName, item.name].compactMap { $0 }.map(key)))
+            .filter { !$0.isEmpty }.sorted()
+        return keys.isEmpty ? nil : PackageMemory.Entry(keys: keys, product: product, date: now)
+    }
+
+    /// Newest first; a food scanned again under the same name or barcode
+    /// replaces its older package.
+    static func merged(_ fresh: [PackageMemory.Entry], into old: [PackageMemory.Entry], limit: Int) -> [PackageMemory.Entry] {
+        var result = fresh
+        for entry in old where !result.contains(where: {
+            $0.product.barcode == entry.product.barcode || !Set($0.keys).isDisjoint(with: entry.keys)
+        }) {
+            result.append(entry)
+        }
+        return Array(result.prefix(limit))
+    }
+
+    /// The remembered package for each food that goes by one of its names.
+    /// A food already on its own package, or already grounded on My Foods,
+    /// is left alone.
+    static func applyingRemembered(_ entries: [PackageMemory.Entry], to items: [EditableFoodItem]) -> [EditableFoodItem] {
+        guard !entries.isEmpty else { return items }
+        return items.map { item in
+            guard item.packageBarcode == nil, item.replacementSourceID == nil, item.verifiedBy != .myFoods else { return item }
+            let names = Set([item.aiName, item.name].compactMap { $0 }.map(key))
+            guard let entry = entries.first(where: { !names.isDisjoint(with: $0.keys) }) else { return item }
+            var remembered = item
+            remembered.usePackage(entry.product)
+            remembered.packageFromMemory = true
+            return remembered
+        }
+    }
+}
+
 extension EditableFoodItem {
     /// Swaps in a scanned package's label values and keeps the amount the
     /// photo scan estimated.
@@ -83,4 +164,8 @@ extension EditableFoodItem {
         replace(with: product)
         packageBarcode = product.barcode
     }
+
+    /// Still open to a package scan: no package yet, or only one the app
+    /// remembered, which a fresh scan should be able to correct.
+    var takesPackage: Bool { include && (packageBarcode == nil || packageFromMemory == true) }
 }

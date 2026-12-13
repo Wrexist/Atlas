@@ -26,6 +26,29 @@ enum PackageScanFixture {
         )
     }
 
+    private static var fridgeSeeded = false
+
+    /// Three products at home with label values, the granola among them,
+    /// so the sheet's fridge list has something to offer.
+    @MainActor
+    static func seedFridgeIfRequested(now: Date = Date()) {
+        guard isRequested, !fridgeSeeded else { return }
+        fridgeSeeded = true
+        func product(_ name: String, _ brand: String?, _ kcal: Double, _ protein: Double, _ carbs: Double, _ fat: Double)
+            -> FridgeProduct {
+            var product = FridgeProduct(name: name, brand: brand, amount: "500 g")
+            product.per100g = .init(calories: kcal, proteinG: protein, carbsG: carbs, fatG: fat, fiberG: nil, sugarsG: nil)
+            return product
+        }
+        let products = [
+            product("Rostad granola", "Kvarnen", 452, 10, 60, 17),
+            product("Frysta blåbär", nil, 44, 0.7, 7.6, 0.6),
+            product("Kvarg naturell", "Mejeriet", 63, 11, 4, 0.2),
+        ]
+        let items = products.map { FridgeItem(productID: $0.id, place: .fridge, addedAt: now) }
+        FridgeStore.shared.restore(products: products, items: items)
+    }
+
     /// The photo scan's guesses: the yoghurt estimated low, as a photo
     /// can't tell 10 % from 2 %.
     static func scannedItems() -> [EditableFoodItem] {

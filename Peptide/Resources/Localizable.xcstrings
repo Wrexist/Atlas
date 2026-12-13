@@ -66765,6 +66765,36 @@
           }
         }
       }
+    },
+    "Your package from last time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din förpackning från förra gången"
+          }
+        }
+      }
+    },
+    "Scan the package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna förpackningen"
+          }
+        }
+      }
+    },
+    "Uses this product's values": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använder produktens värden"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
