@@ -66555,6 +66555,26 @@
           }
         }
       }
+    },
+    "%lld of %lld characters": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld av %2$lld tecken"
+          }
+        }
+      }
+    },
+    "Too long to read in one go. Analyze part of it, then add the rest with Add more food.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För långt för att läsas på en gång. Analysera en del och lägg till resten med Lägg till mer mat."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

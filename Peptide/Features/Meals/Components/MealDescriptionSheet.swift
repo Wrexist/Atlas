@@ -14,7 +14,13 @@ struct MealDescriptionSheet: View {
     @FocusState private var focused: Bool
     @State private var dictation = SpeechDictation()
 
+    /// The most the scanner reads, here and on the server.
+    private static let maxLength = 500
+    /// Where the count shows, before dictation runs past the limit.
+    private static let countFrom = 400
+
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isTooLong: Bool { trimmed.count > Self.maxLength }
     private var isListening: Bool { dictation.state == .listening || dictation.state == .starting }
 
     var body: some View {
@@ -39,6 +45,8 @@ struct MealDescriptionSheet: View {
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
                         .textCase(nil)
+                } footer: {
+                    lengthFooter
                 }
             }
             .navigationTitle(title)
@@ -51,10 +59,10 @@ struct MealDescriptionSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Analyze") {
                         dictation.stop()
-                        onAnalyse(String(trimmed.prefix(500)))
+                        onAnalyse(String(trimmed.prefix(Self.maxLength)))
                     }
                     .fontWeight(.semibold)
-                    .disabled(trimmed.count < 2)
+                    .disabled(trimmed.count < 2 || isTooLong)
                     .accessibilityIdentifier("meal-description-analyze")
                 }
             }
@@ -102,6 +110,19 @@ struct MealDescriptionSheet: View {
         .accessibilityIdentifier("meal-description-dictate")
         .accessibilityLabel(isListening ? Text("Stop dictating") : Text("Dictate"))
         .appAnimation(AppAnimation.springSnappy, value: isListening)
+    }
+
+    /// A count near the limit, and past it what to do instead of losing
+    /// the last foods silently.
+    @ViewBuilder
+    private var lengthFooter: some View {
+        if isTooLong {
+            Text("Too long to read in one go. Analyze part of it, then add the rest with Add more food.")
+                .foregroundStyle(AppColor.warning)
+        } else if trimmed.count > Self.countFrom {
+            Text("\(trimmed.count) of \(Self.maxLength) characters")
+                .monospacedDigit()
+        }
     }
 
     @ViewBuilder
