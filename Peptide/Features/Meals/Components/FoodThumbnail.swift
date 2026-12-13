@@ -13,7 +13,7 @@ struct FoodArtwork: Equatable {
     /// A food nothing names: a neutral glyph, never a photo of some other
     /// food. A McFlurry drawn as chicken and rice says something false; a
     /// plain fork and knife only says "a food".
-    static let fallback = FoodArtwork(image: "", tint: AppColor.textTertiary)
+    static let fallback = FoodArtwork(image: "", tint: AppColor.accentPrimary)
     /// A plated meal, for a recipe whose ingredients name nothing.
     static let plate = FoodArtwork(image: "meal", tint: AppColor.accentPrimary)
     /// A drink nothing else names: a plain can, never a plate of food.
@@ -440,8 +440,9 @@ struct FoodThumbnail: View {
     }
 }
 
-/// A food's studio cut-out, or a fork-and-knife glyph in its tint for a
-/// food nothing names (or until the asset is in the catalog).
+/// A food's studio cut-out, or one quiet grey fork-and-knife glyph for a
+/// food nothing names (or until the asset is in the catalog), so every
+/// placeholder in a list looks the same.
 struct FoodArtworkImage: View {
     let artwork: FoodArtwork
 
@@ -458,7 +459,7 @@ struct FoodArtworkImage: View {
                 .resizable()
                 .scaledToFit()
                 .scaleEffect(0.5)
-                .foregroundStyle(artwork.tint)
+                .foregroundStyle(AppColor.textTertiary)
         }
     }
 }
