@@ -147,7 +147,11 @@ struct MealEntryEditorSheet: View {
                 }
             }
             .sheet(item: $editingComponent) { component in
-                FoodPortionEditor(component: component, isDrink: component.isDrink == true) { grams in
+                FoodPortionEditor(
+                    component: component,
+                    isDrink: component.isDrink == true,
+                    range: MealScannerService.itemGramRange
+                ) { grams in
                     setGrams(grams, of: component.id)
                 }
             }
