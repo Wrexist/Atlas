@@ -53,14 +53,18 @@ enum BedtimeReminderScheduler {
     }
 
     static func reconcile(dataStore: DataStore) async {
+        // Switched off, a put-off ring goes too.
+        guard isEnabled else {
+            cancel()
+            return
+        }
         cancelReminder()
         let now = Date()
         let calendar = Calendar.current
-        guard isEnabled,
-              let plan = BedtimeReminderEngine.plan(
-                  now: now, work: dataStore.profile.workSchedule, calendar: calendar,
-                  close: { EveningClose.closed(on: $0, calendar: calendar) }
-              ),
+        guard let plan = BedtimeReminderEngine.plan(
+            now: now, work: dataStore.profile.workSchedule, calendar: calendar,
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        ),
               !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: dataStore.profile.routinePause, now: now)),
               await isAuthorised
         else { return }
@@ -119,8 +123,8 @@ enum BedtimeReminderScheduler {
         await add(laterIdentifier, content: content, trigger: trigger)
     }
 
-    /// "Going to bed": nothing more rings tonight, and the Now card's
-    /// bedtime row goes, as a tap on it does.
+    /// "Going to bed", or a tap on the Now card's bedtime row: nothing
+    /// more rings tonight, and the row goes.
     static func goingToBed(now: Date = Date()) {
         cancel()
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier, laterIdentifier])

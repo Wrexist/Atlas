@@ -925,7 +925,10 @@ final class NotificationService {
                 }
                 return fireDates.compactMap { fireDate -> PendingRequest? in
                     let doseTime = fireDate.addingTimeInterval(-TimeInterval(DoseFollowUpEngine.delayMinutes * 60))
-                    guard let peptides = slots[doseTime] else { return nil }
+                    // "Mark as taken" finds the dose by its time on the
+                    // day it is tapped, so a ring past midnight would log
+                    // the next day's dose.
+                    guard let peptides = slots[doseTime], calendar.isDate(fireDate, inSameDayAs: doseTime) else { return nil }
                     return followUpRequest(proto: proto, peptides: peptides, doseTime: doseTime, fireDate: fireDate, calendar: calendar)
                 }
             }
@@ -950,7 +953,8 @@ final class NotificationService {
             dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate),
             repeats: false
         )
-        let id = "\(proto.id)-again-\(Self.isoDayFormatter.string(from: fireDate))"
+        // By the dose's minute: a protocol dosing twice a day gets two.
+        let id = "\(Self.doseSlotKey(protocolID: proto.id, date: doseTime, calendar: calendar))-again"
         return PendingRequest(
             request: UNNotificationRequest(identifier: id, content: content, trigger: trigger),
             protocolID: proto.id,

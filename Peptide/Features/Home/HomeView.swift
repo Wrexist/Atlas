@@ -1665,14 +1665,6 @@ struct HomeView: View {
         }
     }
 
-    /// Tapping the bedtime row takes it off the card.
-    private func acknowledgeBedtime() {
-        let now = Date()
-        guard var close = NowInputEngine.bedtimeClose(tonight: EveningClose.closed(on: now), plan: EveningClose.plan(for: now)) else { return }
-        close.bedtimeAcknowledged = true
-        close.save()
-    }
-
     /// The routine suggested for `day`: the same pick, from the same
     /// cached history, as Train's start button.
     private func nextRoutine(on day: Date) -> Routine? {
@@ -1732,7 +1724,8 @@ struct HomeView: View {
         case .closeDay:
             closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet())
         case .bedtime:
-            acknowledgeBedtime()
+            // Off the card, and the reminder still to ring goes with it.
+            BedtimeReminderScheduler.goingToBed()
         case .deloadAhead:
             // Train carries the same heads-up with the week card.
             appState.selectedTab = .train

@@ -67,6 +67,16 @@ final class NowActionRoutineTests: XCTestCase {
         XCTAssertTrue(shown.contains(habitKind(evening)))
     }
 
+    func test_manyRoutinesDue_onlyOneTakesARow_andDinnerKeepsItsPlace() {
+        let walk = NowActionEngine.OpenHabit(id: UUID(), name: "Walk", minute: at(18), isCountable: false)
+        let read = NowActionEngine.OpenHabit(id: UUID(), name: "Read", minute: at(18, 10), isCountable: false)
+        let zinc = NowActionEngine.OpenSupplement(id: UUID(), name: "Zinc", minute: at(18, 5))
+        let shown = kinds(quietDay(logged: [.breakfast, .lunch], supplements: [zinc], habits: [walk, read]), at(18, 10))
+        XCTAssertEqual(shown.first, habitKind(walk))
+        XCTAssertEqual(shown.dropFirst().first, .meal(.dinner, box: nil, beforeDose: false))
+        XCTAssertEqual(shown.count, 2)
+    }
+
     // MARK: - Supplements
 
     func test_supplementsOfOneMoment_shareOneRow() {

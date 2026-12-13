@@ -66006,7 +66006,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sängen %1$@ ger %2$@ sömn före väckningen %3$@."
+            "value": "Lägger du dig %1$@ blir det %2$@ sömn före väckningen %3$@."
           }
         }
       }
@@ -66039,7 +66039,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa dem i Nu när det är dags, efter måltider och doser"
+            "value": "Visa en i Nu när det är dags, efter måltider och doser"
           }
         }
       }

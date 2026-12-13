@@ -82,6 +82,15 @@ enum NowActionEngine {
             default: false
             }
         }
+
+        /// A habit or the supplements: one at most in the row, so a
+        /// handful due at once never pushes the next meal off it.
+        fileprivate var isRoutine: Bool {
+            switch self {
+            case .supplements, .habit: true
+            default: false
+            }
+        }
     }
 
     struct Action: Equatable, Sendable {
@@ -372,15 +381,16 @@ enum NowActionEngine {
             )
         }
 
-        return candidates
+        let ordered = candidates
             .sorted { lhs, rhs in
                 if lhs.action.isDue != rhs.action.isDue { return lhs.action.isDue }
                 if lhs.action.kind.waitsBehindDue != rhs.action.kind.waitsBehindDue { return !lhs.action.kind.waitsBehindDue }
                 if lhs.sortMinute != rhs.sortMinute { return lhs.sortMinute < rhs.sortMinute }
                 return lhs.action.kind.rank < rhs.action.kind.rank
             }
-            .prefix(maxActions)
             .map(\.action)
+        let routine = ordered.first { $0.kind.isRoutine }
+        return Array(ordered.filter { !$0.kind.isRoutine || $0 == routine }.prefix(maxActions))
     }
 
     /// The supplements of the moment now, as one press of "Supplements
