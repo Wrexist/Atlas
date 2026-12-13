@@ -322,6 +322,8 @@ struct MealEntryRow: View {
                     name: entry.name,
                     imageURL: entry.pictureURL(in: dataStore.profile.customFoods),
                     barcode: entry.productBarcode,
+                    mealPhoto: entry.source == .photo ? MealPhotoStore.shared.photo(for: entry.id) : nil,
+                    foods: entry.foodNamesBySize,
                     size: tileSize
                 )
                 VStack(alignment: .leading, spacing: Spacing.xs) {

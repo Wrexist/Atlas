@@ -51,4 +51,21 @@ final class FoodArtworkTests: XCTestCase {
     func test_unknownFood_getsPlate() {
         XCTAssertEqual(FoodArtwork.match("Xyz 123"), .fallback)
     }
+
+    func test_fastFoodNames_getTheirFood() {
+        XCTAssertEqual(FoodArtwork.match("Meal Deal Dubbel Cheeseburgare Mellanmeny").image, "burger",
+                       "the burger, not the cheese, in a Swedish compound")
+        XCTAssertEqual(FoodArtwork.match("Fish burger").image, "burger")
+        XCTAssertEqual(FoodArtwork.match("McFlurry med Smarties").image, "ice-cream")
+        XCTAssertEqual(FoodArtwork.match("4st Chicken McNuggets").image, "chicken")
+        XCTAssertEqual(FoodArtwork.match("Mellan pommes frites").image, "potato")
+        XCTAssertEqual(FoodArtwork.match("Cheddar").image, "cheese")
+    }
+
+    func test_mealNamedForTheOccasion_usesItsBiggestKnownFood() {
+        XCTAssertEqual(FoodArtwork.match("Meal deal", foods: ["Big Tasty sauce", "Pommes frites", "Fanta"]).image, "potato")
+        XCTAssertEqual(FoodArtwork.match("Pasta night", foods: ["Pommes frites"]).image, "pasta",
+                       "the meal's own name wins when it names a food")
+        XCTAssertEqual(FoodArtwork.match("Lunch", foods: ["Mystery item"]).image, FoodArtwork.fallback.image)
+    }
 }

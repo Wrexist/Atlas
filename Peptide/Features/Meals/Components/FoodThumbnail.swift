@@ -15,22 +15,37 @@ struct FoodArtwork: Equatable {
     var assetName: String { "food-" + image }
 
     static func match(_ name: String) -> FoodArtwork {
+        matchIfKnown(name) ?? fallback
+    }
+
+    /// A meal named for the occasion ("Meal deal", "Lunch") reads its
+    /// foods instead, biggest first, before settling for the plate.
+    static func match(_ name: String, foods: [String]) -> FoodArtwork {
+        matchIfKnown(name) ?? foods.lazy.compactMap(matchIfKnown).first ?? fallback
+    }
+
+    private static func matchIfKnown(_ name: String) -> FoodArtwork? {
         let lowered = name.lowercased()
         let words = lowered.split(whereSeparator: { !$0.isLetter }).map(String.init)
         for entry in catalog where entry.keywords.contains(where: { matches($0, words: words, text: lowered) }) {
             return FoodArtwork(image: entry.image, tint: entry.tint)
         }
-        return fallback
+        return nil
     }
 
     /// Short keywords ("te", "ost", "ris") and ones marked with a leading
     /// "=" must be a whole word so they don't fire inside "toast",
     /// "pris" or "vattenmelon"; other longer ones match the start of a
     /// word, which catches plurals and Swedish compounds ("jordgubbsylt",
-    /// "kycklingfilé").
+    /// "kycklingfilé"). A leading "~" matches anywhere in a word, for
+    /// the foods Swedish and brands put last ("cheeseburgare", "McFlurry").
     private static func matches(_ keyword: String, words: [String], text: String) -> Bool {
         if keyword.contains(" ") { return text.contains(keyword) }
         if keyword.hasPrefix("=") { return words.contains(String(keyword.dropFirst())) }
+        if keyword.hasPrefix("~") {
+            let part = keyword.dropFirst()
+            return words.contains { $0.contains(part) }
+        }
         if keyword.count <= 3 { return words.contains(keyword) }
         return words.contains { $0.hasPrefix(keyword) }
     }
@@ -58,7 +73,7 @@ struct FoodArtwork: Equatable {
         Entry(image: "chocolate", tint: AppColor.macroFat,
               keywords: "chocolate|choklad|cocoa|kakao|marabou|snickers|twix|kitkat"),
         Entry(image: "ice-cream", tint: AppColor.macroWater,
-              keywords: "ice cream|gelato|sorbet"),
+              keywords: "ice cream|gelato|sorbet|~flurry|sundae|mjukglass|softglass|soft serve|magnum|piggelin|glasstrut"),
         Entry(image: "cookie", tint: AppColor.macroCarbs,
               keywords: "cookie|kaka|kakor|kex|biscuit|digestive|brownie"),
         Entry(image: "cake", tint: AppColor.macroCarbs,
@@ -68,7 +83,7 @@ struct FoodArtwork: Equatable {
         Entry(image: "nuts", tint: AppColor.macroFat,
               keywords: "nut|nuts|nöt|nötter|peanut|jordnöt|almond|mandel|cashew|walnut|valnöt"),
         Entry(image: "pizza", tint: AppColor.destructive, keywords: "pizza"),
-        Entry(image: "burger", tint: AppColor.macroProtein, keywords: "burger|hamburgare|hamburger"),
+        Entry(image: "burger", tint: AppColor.macroProtein, keywords: "~burger|~burgare|big mac|whopper|mcfeast"),
         Entry(image: "taco", tint: AppColor.warning, keywords: "taco|tacos|burrito|wrap|quesadilla"),
         Entry(image: "sushi", tint: AppColor.macroWater, keywords: "sushi|maki|nigiri|poke"),
         Entry(image: "noodle-soup", tint: AppColor.macroCarbs, keywords: "ramen|noodle|noodles|nudlar|glassnudlar|pho|soup|soppa"),
@@ -81,9 +96,9 @@ struct FoodArtwork: Equatable {
         Entry(image: "bacon", tint: AppColor.macroProtein, keywords: "bacon"),
         Entry(image: "sausage", tint: AppColor.macroProtein, keywords: "sausage|korv|hotdog|chorizo|salami"),
         Entry(image: "chicken", tint: AppColor.macroProtein,
-              keywords: "chicken|kyckling|karaage|turkey|kalkon|wings"),
+              keywords: "chicken|kyckling|karaage|turkey|kalkon|wings|~nugget"),
         Entry(image: "beef", tint: AppColor.macroProtein,
-              keywords: "beef|nötkött|biff|steak|meat|kött|köttfärs|fläsk|pork|mince|lamm|lamb|skinka|ham"),
+              keywords: "beef|nötkött|biff|steak|meat|kött|köttfärs|fläsk|pork|mince|lamm|lamb|skinka|ham|kebab|gyros|shawarma"),
         Entry(image: "fish", tint: AppColor.macroWater,
               keywords: "fish|fisk|salmon|lax|tuna|tonfisk|torsk|cod|sill|makrill|mackerel"),
         Entry(image: "shrimp", tint: AppColor.warning, keywords: "shrimp|räkor|räka|prawn|prawns|scampi"),
@@ -114,7 +129,7 @@ struct FoodArtwork: Equatable {
         Entry(image: "carrot", tint: AppColor.warning, keywords: "carrot|carrots|morot|morötter"),
         Entry(image: "tomato", tint: AppColor.destructive, keywords: "tomato|tomatoes|tomat|tomater|ketchup"),
         Entry(image: "potato", tint: AppColor.macroCarbs,
-              keywords: "potato|potatoes|potatis|pommes|fries|mos|sweet potato|sötpotatis"),
+              keywords: "potato|potatoes|potatis|pommes|fries|~frites|mos|sweet potato|sötpotatis|klyftpotatis"),
         Entry(image: "vegetables", tint: AppColor.success,
               keywords: "broccoli|kål|spinach|spenat|salad|sallad|vegetable|vegetables|grönsak|grönsaker|kale|ärtor|peas|bönor|beans|linser|lentils|gurka|cucumber|paprika"),
         Entry(image: "dumplings", tint: AppColor.macroCarbs, keywords: "gyoza|dumpling|dumplings"),
@@ -130,26 +145,42 @@ struct FoodArtwork: Equatable {
 /// of the library recipe it was logged from, else its `FoodArtwork`.
 ///
 /// A diary entry only remembers its barcode, so `barcode` looks the
-/// packshot up in the scan cache when no `imageURL` is given.
+/// packshot up in the scan cache when no `imageURL` is given. A meal
+/// scanned from a photo passes that photo as `mealPhoto`, which beats
+/// every guess; `foods` names what a meal held, for the artwork when its
+/// own name says nothing about the food ("Meal deal").
 struct FoodThumbnail: View {
     let name: String
     let imageURL: URL?
     let barcode: String?
+    let mealPhoto: UIImage?
+    let foods: [String]
     let size: CGFloat
 
     @State private var photo: ProductPhoto?
 
-    init(name: String, imageURL: URL? = nil, barcode: String? = nil, size: CGFloat = 44) {
+    init(
+        name: String,
+        imageURL: URL? = nil,
+        barcode: String? = nil,
+        mealPhoto: UIImage? = nil,
+        foods: [String] = [],
+        size: CGFloat = 44
+    ) {
         self.name = name
         self.imageURL = imageURL
         self.barcode = barcode
+        self.mealPhoto = mealPhoto
+        self.foods = foods
         self.size = size
         _photo = State(initialValue: imageURL.flatMap(ProductPhotoStore.shared.cached))
     }
 
     var body: some View {
         Group {
-            if let photo, photo.isCutout {
+            if let mealPhoto {
+                plate(mealPhoto)
+            } else if let photo, photo.isCutout {
                 cutout(photo.image)
             } else {
                 tile
@@ -204,6 +235,16 @@ struct FoodThumbnail: View {
             .transition(.opacity)
     }
 
+    /// The user's own photo of the meal fills the tile, like Photos does.
+    private func plate(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .accessibilityIgnoresInvertColors()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipped()
+    }
+
     /// A whole packshot comes on any background, so it gets a white card
     /// with a little margin.
     private func packshot(_ image: UIImage) -> some View {
@@ -218,7 +259,7 @@ struct FoodThumbnail: View {
     }
 
     private var artwork: some View {
-        let art = FoodArtwork.match(name)
+        let art = FoodArtwork.match(name, foods: foods)
         return FoodArtworkImage(artwork: art)
             .padding(size * 0.1)
             .frame(width: size, height: size)

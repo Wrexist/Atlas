@@ -65889,6 +65889,146 @@
           }
         }
       }
+    },
+    "Add to this meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till i måltiden"
+          }
+        }
+      }
+    },
+    "A Coke and a side salad": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Coca-Cola och en sidosallad"
+          }
+        }
+      }
+    },
+    "Amounts help (\"a big bowl\", \"200 g\").": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mängder hjälper (”en stor skål”, ”200 g”)."
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyssnar…"
+          }
+        }
+      }
+    },
+    "Dictate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktera"
+          }
+        }
+      }
+    },
+    "Tap to stop": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck för att stoppa"
+          }
+        }
+      }
+    },
+    "Say what you ate, as you would tell a friend": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säg vad du åt, som du skulle berätta för en vän"
+          }
+        }
+      }
+    },
+    "Stop dictating": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sluta diktera"
+          }
+        }
+      }
+    },
+    "Microphone or speech recognition is off for Atlas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon eller taligenkänning är avstängd för Atlas."
+          }
+        }
+      }
+    },
+    "Dictation isn't available right now. The microphone on the keyboard works too.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktering går inte att använda just nu. Mikrofonen på tangentbordet fungerar också."
+          }
+        }
+      }
+    },
+    "Reading…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser…"
+          }
+        }
+      }
+    },
+    "Add food by text or voice": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till mat med text eller röst"
+          }
+        }
+      }
+    },
+    "Couldn't read that. Check your connection and try again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunde inte läsa det. Kontrollera anslutningen och försök igen."
+          }
+        }
+      }
+    },
+    "Choose a photo, your own words, a search, a barcode or the whole table.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett foto, egna ord, en sökning, en streckkod eller hela bordet."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
