@@ -296,12 +296,14 @@ struct SleepInsightsSection: View {
 
     // MARK: - Formatting
 
+    // Narrow ("7h 12m") so durations share the "h" the footnotes and the
+    // Biomarkers tiles use, rather than putting "hr" beside "h".
     private static func duration(_ seconds: TimeInterval) -> String {
-        Duration.seconds(seconds.rounded()).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        Duration.seconds(seconds.rounded()).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 
     private static func minutes(_ value: Double) -> String {
-        Duration.seconds((value * 60).rounded()).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        Duration.seconds((value * 60).rounded()).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 
     private static func time(_ minutesAfterMidnight: Double) -> String {
