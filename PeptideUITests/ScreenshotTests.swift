@@ -483,12 +483,82 @@ final class ScreenshotTests: XCTestCase {
             let row = app.buttons
                 .matching(NSPredicate(format: "label CONTAINS 'Train ' OR label CONTAINS 'Easy cardio'"))
                 .firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card; the workout row leaves it at 22:00")
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
             reveal(row)
             capture(named: "dayplan-today-\(run.name)")
             row.tap()
             XCTAssertTrue(app.buttons["Build the session"].firstMatch.waitForExistence(timeout: 5))
             capture(named: "dayplan-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The Now card's done row naming tomorrow's routine, then the "Why?"
+    /// sheet under a lighter-day row, in light, dark and the largest text
+    /// size. `--day-done-fixture` leaves nothing today with Legs tomorrow;
+    /// `--why-fixture` leaves only the lighter day's workout, at noon.
+    func test_captureWhyAndTomorrow() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-done-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let done = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Likely tomorrow: Legs.'")).firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 10), "No tomorrow line in the Now card's done row")
+            reveal(done)
+            capture(named: "now-done-tomorrow-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--why-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            // The label backs up the identifier, which a parent's
+            // identifier would override.
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the lighter-day row")
+            reveal(why)
+            capture(named: "why-lighter-row-\(run.name)")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "why-lighter-\(run.name)")
+            app.terminate()
+        }
+    }
+
+    /// The session builder's first exercise with its saved machine
+    /// setting under it, reached from Today's plan, in light, dark and the
+    /// largest text size. `--builder-note-fixture` gives the first built
+    /// exercise a note; the simulator's chest must not be resting.
+    func test_captureBuilderNote() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--day-plan-fixture", "--builder-note-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Train '")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No plan row on the Now card at the fixture's pinned noon")
+            reveal(row)
+            row.tap()
+            let build = app.buttons["Build the session"].firstMatch
+            XCTAssertTrue(build.waitForExistence(timeout: 5))
+            build.tap()
+            let create = app.buttons["Create workout"].firstMatch
+            XCTAssertTrue(create.waitForExistence(timeout: 15), "The builder opened without chest picked")
+            create.tap()
+            // The card reads as one element; the note is its value.
+            let card = app.buttons.matching(NSPredicate(format: "value CONTAINS 'Seat 4'")).firstMatch
+            reveal(card)
+            capture(named: "builder-note-\(run.name)")
             app.terminate()
         }
     }

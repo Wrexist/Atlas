@@ -35,6 +35,8 @@ struct SessionBuilderSheet: View {
     @State private var companions: [Target] = []
     @State private var resting: [Target] = []
     @State private var built: Built?
+    /// The last saved note on each built exercise: a seat height or grip.
+    @State private var machineNotes: [String: String] = [:]
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var isSaved = false
     @State private var showsEquipment = false
@@ -127,6 +129,9 @@ struct SessionBuilderSheet: View {
             // The fade is drawn above the footer instead (see `footer`).
             .pinnedFooter(fadeHeight: 0) { footer }
             .task { await load() }
+            .task(id: built?.routine.exercises.map(\.exerciseID)) {
+                machineNotes = sessionService.previousNotes(forExerciseIDs: built?.routine.exercises.map(\.exerciseID) ?? [])
+            }
             // A muscle tapped before recovery loaded gets its companions
             // again once it has, so resting ones drop out.
             .onChange(of: states) { if let focus { suggestCompanions(for: focus) } }
@@ -659,6 +664,12 @@ struct SessionBuilderSheet: View {
                             Text(detail(for: slot))
                                 .font(AppFont.scaled(13))
                                 .foregroundStyle(AppColor.textSecondary)
+                            if let note = machineNotes[slot.exerciseID] {
+                                Label(note, systemImage: "slider.horizontal.3")
+                                    .font(AppFont.scaled(13))
+                                    .foregroundStyle(AppColor.textSecondary)
+                                    .lineLimit(2)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
@@ -673,6 +684,7 @@ struct SessionBuilderSheet: View {
         .disabled(exercise == nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel(for: slot, number: number))
+        .accessibilityValue(Text(machineNotes[slot.exerciseID] ?? ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Shows how to do it"))
     }

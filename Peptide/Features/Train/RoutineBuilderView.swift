@@ -13,6 +13,8 @@ struct RoutineBuilderView: View {
 
     @State private var store = RoutineStore.shared
     @State private var library = ExerciseLibrary.shared
+    /// The last saved note on each exercise: a seat height or grip.
+    @State private var machineNotes: [String: String] = [:]
     @Environment(DataStore.self) private var dataStore
     @State private var addingExercise = false
     @State private var editingTargets: RoutineExercise?
@@ -98,6 +100,9 @@ struct RoutineBuilderView: View {
             }
         }
         .task { await library.load() }
+        .task(id: routine?.exercises.map(\.exerciseID)) {
+            machineNotes = WorkoutSessionService.shared.previousNotes(forExerciseIDs: routine?.exercises.map(\.exerciseID) ?? [])
+        }
         .onAppear(perform: promptForNameIfUntitled)
         .sheet(isPresented: $addingExercise) {
             ExercisePickerSheet(existingIDs: Set(routine?.exercises.map(\.exerciseID) ?? [])) { exercise in
@@ -219,6 +224,7 @@ struct RoutineBuilderView: View {
                     exercise: library.lookup(id: slot.exerciseID),
                     name: name(of: slot.exerciseID),
                     detail: detail(of: slot.exerciseID),
+                    note: machineNotes[slot.exerciseID],
                     sets: slot.targetSets,
                     reps: slot.targetReps,
                     onEditTargets: { editingTargets = slot }
@@ -377,6 +383,8 @@ private struct RoutineSlotRow: View {
     let exercise: Exercise?
     let name: String
     let detail: String
+    /// The last saved machine setting; nil hides the line.
+    let note: String?
     let sets: Int
     let reps: Int
     let onEditTargets: () -> Void
@@ -394,6 +402,12 @@ private struct RoutineSlotRow: View {
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
                     .lineLimit(2)
+                if let note {
+                    Label(note, systemImage: "slider.horizontal.3")
+                        .font(AppFont.scaled(11))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(2)
+                }
             }
             .accessibilityElement(children: .combine)
 

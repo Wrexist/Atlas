@@ -9,16 +9,31 @@ struct NowCard: View {
     /// A running pause, shown as one calm line on top that ends it.
     var pause: RoutinePause? = nil
     var onEndPause: () -> Void = {}
+    /// Opens the "Why?" sheet for a training row whose tap starts or
+    /// builds the workout. Nil hides the button.
+    var onWhy: ((NowActionEngine.Kind) -> Void)? = nil
+    /// Tomorrow's likely training, under "Nothing left for today"; nil
+    /// keeps the usual line.
+    var tomorrow: TrainingWhyEngine.Tomorrow? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             content(
-                NowActionEngine.actions(input, minute: NowActionEngine.minuteOfDay(context.date)),
+                NowActionEngine.actions(input, minute: minute(at: context.date)),
                 at: context.date
             )
         }
+    }
+
+    /// The minute the rows are picked at. A screenshot run pins it, so
+    /// its rows don't depend on the clock.
+    private func minute(at date: Date) -> Int {
+        #if DEBUG
+        if let pinned = DayPlanFixture.pinnedMinute { return pinned }
+        #endif
+        return NowActionEngine.minuteOfDay(date)
     }
 
     @ViewBuilder
@@ -44,10 +59,23 @@ struct NowCard: View {
         .padding(.vertical, Spacing.md)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
         .appAnimation(AppAnimation.springSmooth, value: actions)
+        // A plain stack hands its identifier down to every row and
+        // overrides theirs, so "why-button" would read "today-now-card".
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("today-now-card")
     }
 
     private func primaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            primaryButton(action, at: date)
+            if onWhy != nil, action.kind.hasWhy {
+                whyButton(action.kind)
+                    .padding(.leading, Spacing.minimumHitTarget + Spacing.md)
+            }
+        }
+    }
+
+    private func primaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         Button {
             Haptics.impact(.light)
             onAction(action.kind)
@@ -85,7 +113,23 @@ struct NowCard: View {
         .accessibilityIdentifier("today-now-primary")
     }
 
+    /// "Why?" sits beside the title, or under it at accessibility sizes
+    /// so the title keeps the row's width.
     private func secondaryRow(_ action: NowActionEngine.Action, at date: Date) -> some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return layout {
+            secondaryButton(action, at: date)
+            if onWhy != nil, action.kind.hasWhy {
+                whyButton(action.kind)
+                    .padding(.leading, stacked ? Spacing.minimumHitTarget + Spacing.md : 0)
+            }
+        }
+    }
+
+    private func secondaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         Button {
             Haptics.impact(.light)
             onAction(action.kind)
@@ -116,6 +160,22 @@ struct NowCard: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// A quiet text button: the row itself still starts the workout.
+    private func whyButton(_ kind: NowActionEngine.Kind) -> some View {
+        Button {
+            Haptics.selection()
+            onWhy?(kind)
+        } label: {
+            Text("Why?")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .buttonStyle(.plain)
+        .minimumHitArea()
+        .accessibilityLabel(Text("Why: \(kind.title)"))
+        .accessibilityIdentifier("why-button")
+    }
+
     private var doneRow: some View {
         HStack(spacing: Spacing.md) {
             IconTile("checkmark", size: Spacing.minimumHitTarget, silhouette: .circle)
@@ -123,9 +183,15 @@ struct NowCard: View {
                 Text("Nothing left for today")
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Everything that was planned is done.")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
+                Group {
+                    if let tomorrow {
+                        Text(tomorrow.line)
+                    } else {
+                        Text("Everything that was planned is done.")
+                    }
+                }
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
             }
             Spacer(minLength: 0)
         }
@@ -154,7 +220,29 @@ extension NowActionEngine.Action {
     }
 }
 
+extension TrainingWhyEngine.Tomorrow {
+    /// The done row's line on tomorrow's likely training.
+    var line: String {
+        switch self {
+        case .routine(let name):
+            String(localized: "Likely tomorrow: \(name).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
+        case .plan(.lift(let target, _, _)):
+            String(localized: "Likely tomorrow: \(target.displayName).", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training. The value is a routine's name or a muscle, e.g. Legs or Quads.")
+        case .plan(.easyCardio), .plan(.easyRun):
+            String(localized: "Likely tomorrow: easy cardio.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is easy cardio.")
+        }
+    }
+}
+
 extension NowActionEngine.Kind {
+    /// A training row whose tap starts or builds the workout, so its
+    /// reason sits behind a separate "Why?". The day plan's own tap
+    /// already explains it.
+    var hasWhy: Bool {
+        if case .workout(let routine, let lighter) = self { return routine != nil || lighter != nil }
+        return false
+    }
+
     var title: String {
         switch self {
         case .resumeWorkout:

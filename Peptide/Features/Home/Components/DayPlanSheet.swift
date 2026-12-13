@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// "Why this?" for Today's plan: one paragraph on why the muscle or the
-/// easy cardio, the studies it rests on, and the next step. Opened from
-/// the Now card's plan row.
+/// "Why?" for a training row on the Now card: one paragraph on why the
+/// muscle, the easy cardio, the lighter day or the routine, the studies
+/// a plan rests on, and the next step. Opened from the plan row, and from
+/// the "Why?" under a lighter-day or routine row.
 struct DayPlanSheet: View {
-    let plan: DayPlanEngine.Plan
+    let reason: TrainingWhyEngine.Reason
     /// The newest runs an easy run was sized from, newest first.
     var runs: [RunPlanEngine.Run] = []
     /// Opens the session builder with the muscle picked. Nil hides the
@@ -21,7 +22,7 @@ struct DayPlanSheet: View {
                         .tracking(0.8)
                         .textCase(.uppercase)
                         .foregroundStyle(AppColor.textTertiary)
-                    Text(NowActionEngine.Kind.dayPlan(plan).title)
+                    Text(title)
                         .font(AppFont.title3)
                         .foregroundStyle(AppColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
@@ -30,21 +31,9 @@ struct DayPlanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if case .easyRun(_, _, let unit) = plan, !runs.isEmpty {
-                    recentRuns(unit: unit)
+                if case .plan(let plan) = reason {
+                    planFooter(plan)
                 }
-                Label {
-                    Text(sources)
-                } icon: {
-                    Image(systemName: "book.closed")
-                        .foregroundStyle(AppColor.textTertiary)
-                }
-                .font(AppFont.footnote)
-                .foregroundStyle(AppColor.textTertiary)
-                Text("A routine you plan yourself always comes first. Turn this off in Settings → Training.")
-                    .font(AppFont.footnote)
-                    .foregroundStyle(AppColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
@@ -61,7 +50,7 @@ struct DayPlanSheet: View {
 
     @ViewBuilder
     private var footerButton: some View {
-        if case .lift(let target, _, _) = plan, let onBuild {
+        if case .plan(.lift(let target, _, _)) = reason, let onBuild {
             PrimaryCTAButton(title: "Build the session", icon: "dumbbell.fill") {
                 dismiss()
                 onBuild(target)
@@ -71,6 +60,25 @@ struct DayPlanSheet: View {
                 dismiss()
             }
         }
+    }
+
+    @ViewBuilder
+    private func planFooter(_ plan: DayPlanEngine.Plan) -> some View {
+        if case .easyRun(_, _, let unit) = plan, !runs.isEmpty {
+            recentRuns(unit: unit)
+        }
+        Label {
+            Text(sources(plan))
+        } icon: {
+            Image(systemName: "book.closed")
+                .foregroundStyle(AppColor.textTertiary)
+        }
+        .font(AppFont.footnote)
+        .foregroundStyle(AppColor.textTertiary)
+        Text("A routine you plan yourself always comes first. Turn this off in Settings → Training.")
+            .font(AppFont.footnote)
+            .foregroundStyle(AppColor.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func recentRuns(unit: MeasurementUnit) -> some View {
@@ -106,7 +114,55 @@ struct DayPlanSheet: View {
         }
     }
 
+    /// The row's own title, so the sheet reads as its answer.
+    private var title: String {
+        switch reason {
+        case .plan(let plan):
+            NowActionEngine.Kind.dayPlan(plan).title
+        case .lighter(let lighter):
+            NowActionEngine.Kind.workout(nil, lighter: lighter).title
+        case .routine(let name, _):
+            String(localized: "Start \(name)", comment: "Today Now card — start the next routine. The value is the routine's name.")
+        }
+    }
+
     private var why: String {
+        switch reason {
+        case .plan(let plan):
+            planWhy(plan)
+        case .lighter(let lighter):
+            lighterWhy(lighter)
+        case .routine(let name, let fit):
+            routineWhy(name, fit: fit)
+        }
+    }
+
+    private func lighterWhy(_ lighter: LighterDayEngine.Reason) -> String {
+        let minutes = LighterDayEngine.sessionMinutes
+        return switch lighter {
+        case .lateShift:
+            String(localized: "Late shift yesterday: a short, easy session today. With less time to recover, \(minutes) minutes at easy loads keeps the week going without adding to the tiredness.", comment: "Now card Why sheet — why a lighter workout after a late shift. The value is minutes.")
+        case .shortSleep:
+            String(localized: "Short night: a short, easy session today. Hard sets feel harder after little sleep, so \(minutes) minutes at easy loads keeps the habit and leaves the heavy work for a rested day.", comment: "Now card Why sheet — why a lighter workout after a short night. The value is minutes.")
+        case .lowRecovery:
+            String(localized: "Low recovery: a short, easy session today. Your HRV, resting heart rate or overnight vitals are off your usual, so \(minutes) minutes at easy loads keeps you moving while your body catches up.", comment: "Now card Why sheet — why a lighter workout when Health says recovery is low. The value is minutes.")
+        case .lowEnergy:
+            String(localized: "Low energy: a short, easy session today. Your check-in says energy is low, so \(minutes) minutes at easy loads keeps the habit without pushing through it.", comment: "Now card Why sheet — why a lighter workout after a low-energy check-in. The value is minutes.")
+        }
+    }
+
+    private func routineWhy(_ name: String, fit: TrainingWhyEngine.RoutineFit) -> String {
+        switch fit {
+        case .behind(let target, let setsLeft):
+            String(localized: "\(name) fits today: it trains \(target.displayName.localizedLowercase), which is rested and \(setsLeft) hard sets short of this week's target.", comment: "Now card Why sheet — why the next routine fits. First value is the routine's name, second a muscle, e.g. chest, third the hard sets left this week.")
+        case .planned:
+            String(localized: "You picked \(name) in last night's close, so the morning starts without a choice to make.", comment: "Now card Why sheet — why the routine picked in the evening close. The value is the routine's name.")
+        case .rotation:
+            String(localized: "\(name) is next in your rotation: it follows the routine you trained last, so each one gets its turn.", comment: "Now card Why sheet — why the next routine in the rotation. The value is the routine's name.")
+        }
+    }
+
+    private func planWhy(_ plan: DayPlanEngine.Plan) -> String {
         switch plan {
         case .lift(let target, _, true):
             String(localized: "\(target.displayName) has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.", comment: "Today's plan sheet — why this muscle while the diet phase is a steep calorie deficit. The value is a muscle name.")
@@ -121,7 +177,7 @@ struct DayPlanSheet: View {
         }
     }
 
-    private var sources: String {
+    private func sources(_ plan: DayPlanEngine.Plan) -> String {
         switch plan {
         case .lift:
             String(localized: "Pelland et al. 2024, weekly volume. Refalo et al. 2023, reps before failure.", comment: "Today's plan sheet — the studies behind a muscle pick. Author names and years stay as they are.")

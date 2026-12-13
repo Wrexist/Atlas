@@ -896,6 +896,19 @@ final class WorkoutSessionService {
         return note.isEmpty ? nil : note
     }
 
+    /// Each exercise's `previousNote`, for the builders' rows; exercises
+    /// without one are left out.
+    func previousNotes(forExerciseIDs ids: [String]) -> [String: String] {
+        #if DEBUG
+        if DayPlanFixture.isBuilderNoteRequested, let first = ids.first { return [first: DayPlanFixture.machineNote] }
+        #endif
+        var notes: [String: String] = [:]
+        for id in ids {
+            notes[id] = previousNote(forExerciseID: id)
+        }
+        return notes
+    }
+
     /// The trimmed note on the session's first entry of this exercise,
     /// empty when the user cleared it; nil when the session didn't log the
     /// exercise or left no note, so an older session decides.
