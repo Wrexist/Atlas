@@ -101,12 +101,14 @@ enum PauseEngine {
         )
     }
 
-    /// Ends the pause now. Reminders come back from this moment; today
-    /// stays a paused day, as it began as one, and later days are freed.
+    /// Ends the pause now. Reminders come back from this moment and later
+    /// days are freed. Today stays a paused day when the pause ran over a
+    /// midnight into it; one started today, as by mistake, frees it too.
     static func end(_ pause: RoutinePause, now: Date, calendar: Calendar) -> RoutinePause {
         let todayKey = DayKey.compact(now, calendar: calendar)
+        let startedToday = calendar.isDate(pause.start, inSameDayAs: now)
         var ended = pause
-        ended.dayKeys = pause.dayKeys.filter { $0 <= todayKey }
+        ended.dayKeys = pause.dayKeys.filter { $0 < todayKey || ($0 == todayKey && !startedToday) }
         ended.resumeAt = min(pause.resumeAt, now)
         ended.updatedAt = now
         return ended

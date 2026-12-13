@@ -128,6 +128,18 @@ final class PauseEngineTests: XCTestCase {
         XCTAssertFalse(PauseEngine.isActive(ended, now: date(8, hour: 10)))
     }
 
+    func test_endSameDayAsStart_freesToday() {
+        let ended = PauseEngine.end(pause(), now: date(7, hour: 20, minute: 5), calendar: calendar)
+        XCTAssertTrue(ended.dayKeys.isEmpty)
+    }
+
+    func test_endSameDayAsStart_keepsEarlierPausedDays() {
+        let first = pause(days: 2, from: date(1, hour: 9))
+        let second = PauseEngine.start(.travel, days: 3, now: date(7, hour: 9), previous: first, calendar: calendar)
+        let ended = PauseEngine.end(second, now: date(7, hour: 9, minute: 1), calendar: calendar)
+        XCTAssertEqual(ended.dayKeys, [key(1), key(2)])
+    }
+
     // MARK: - Reminders
 
     func test_heldUntil_medication_isNeverHeld() {
