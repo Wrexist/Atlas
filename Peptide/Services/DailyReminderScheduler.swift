@@ -30,6 +30,14 @@ enum DailyReminderScheduler {
     /// logging cancels it for.
     nonisolated static let remindedAtKey = "laterRemindedAt"
 
+    /// When the reminder behind a delivered notification first rang: a
+    /// put-off's original delivery, `deliveredAt` otherwise. Its day is
+    /// the one a Done or Log my usual tapped on it logs, so an "In 1 h"
+    /// that rings after midnight still ticks off the reminder's own day.
+    nonisolated static func remindedAt(in userInfo: [AnyHashable: Any], deliveredAt: Date) -> Date {
+        (userInfo[remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? deliveredAt
+    }
+
     private static var inFlight: Task<Void, Never>?
 
     /// Runs after any reconcile already in flight: interleaved remove and

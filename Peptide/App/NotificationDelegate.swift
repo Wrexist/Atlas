@@ -98,7 +98,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         case DailyReminderScheduler.repeatMealAction:
             let userInfo = response.notification.request.content.userInfo
             let categoryRaw = userInfo["mealCategory"] as? String
-            let firedAt = response.notification.date
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let categoryRaw, let category = MealCategory(rawValue: categoryRaw) else { return }
@@ -164,9 +164,10 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             return
 
         case DailyReminderScheduler.supplementTakenAction:
-            let ids = (response.notification.request.content.userInfo["supplementIds"] as? [String] ?? [])
+            let userInfo = response.notification.request.content.userInfo
+            let ids = (userInfo["supplementIds"] as? [String] ?? [])
                 .compactMap(UUID.init(uuidString:))
-            let firedAt = response.notification.date
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 let calendar = Calendar.current
@@ -180,8 +181,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             return
 
         case NotificationService.habitDoneAction:
-            let habitID = (response.notification.request.content.userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
-            let firedAt = response.notification.date
+            let userInfo = response.notification.request.content.userInfo
+            let habitID = (userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let habitID,
@@ -265,7 +267,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let deliveredAt = notification.date
         let info = notification.request.content.userInfo
         let putOff = DailyReminderScheduler.PutOffSubject(
-            remindedAt: (info[DailyReminderScheduler.remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? deliveredAt,
+            remindedAt: DailyReminderScheduler.remindedAt(in: info, deliveredAt: deliveredAt),
             supplementIDs: info["supplementIds"] as? [String] ?? [],
             habitIDs: info["habitIds"] as? [String] ?? []
         )

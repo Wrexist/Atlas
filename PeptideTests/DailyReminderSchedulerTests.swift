@@ -37,6 +37,21 @@ final class DailyReminderSchedulerTests: XCTestCase {
         )
     }
 
+    func test_remindedAt_putOffRingingAfterMidnight_isTheOriginalDay() {
+        let original = calendar.date(from: DateComponents(year: 2026, month: 10, day: 19, hour: 23, minute: 15)) ?? Date()
+        let putOffRing = original.addingTimeInterval(LaterReminderEngine.hour)
+        let info: [AnyHashable: Any] = [DailyReminderScheduler.remindedAtKey: original.timeIntervalSince1970]
+
+        let day = DailyReminderScheduler.remindedAt(in: info, deliveredAt: putOffRing)
+
+        XCTAssertTrue(calendar.isDate(day, inSameDayAs: monday(12)))
+        XCTAssertFalse(calendar.isDate(putOffRing, inSameDayAs: monday(12)))
+    }
+
+    func test_remindedAt_plainReminder_isItsDelivery() {
+        XCTAssertEqual(DailyReminderScheduler.remindedAt(in: [:], deliveredAt: monday(8)), monday(8))
+    }
+
     func test_isAlreadyDone_weighInLoggedThatDay_isDone() {
         var profile = UserProfile.fresh
         profile.weightHistory = [WeightEntry(date: monday(7), kg: 80)]
