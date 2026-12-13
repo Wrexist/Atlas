@@ -43994,12 +43994,24 @@
         }
       }
     },
-    "day streak": {
+    "%lld-day streak": {
       "localizations": {
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dagars svit"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dags svit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dagars svit"
+                }
+              }
+            }
           }
         }
       }
