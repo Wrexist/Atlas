@@ -23,6 +23,7 @@ enum DeviceLocalData {
         AdaptiveTDEESettings.followedTargets = nil
         EveningClose.eraseAll()
         BedtimeReminderScheduler.cancel()
+        DailyReminderSettings.erase()
         UserDefaults.standard.removeObject(forKey: TodayDoneEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: SleepDebtBedtimeEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: WelcomeBackEngine.enabledKey)

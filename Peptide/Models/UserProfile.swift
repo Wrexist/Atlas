@@ -851,9 +851,11 @@ struct UserProfile: Codable, Sendable {
         workoutTypeOverrides = try container.decodeIfPresent([String: String].self, forKey: .workoutTypeOverrides) ?? [:]
         customPeptides = try container.decodeIfPresent([Peptide].self, forKey: .customPeptides) ?? []
         adaptiveTargets = try container.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
-        minimumDay = try container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
-        program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
-        dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+        // A newer build may add a case these can't read: losing the one
+        // field beats failing a whole backup or restore point.
+        minimumDay = try? container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
+        program = try? container.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try? container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
         workSchedule = try? container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
         healthFacts = try? container.decodeIfPresent(HealthFacts.self, forKey: .healthFacts)
         routinePause = try? container.decodeIfPresent(RoutinePause.self, forKey: .routinePause)

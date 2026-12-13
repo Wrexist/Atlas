@@ -181,6 +181,15 @@ final class TodayLayoutEngineTests: XCTestCase {
         XCTAssertEqual(profile.todayLayout, .default)
     }
 
+    func test_decode_unreadableMinimumDayProgramAndDietPhase_keepsTheRestOfTheProfile() throws {
+        let json = #"{"name":"A","goals":[],"memberSince":0,"healthConnected":false,"minimumDay":"newer","program":"newer","dietPhase":7}"#
+        let profile = try JSONDecoder().decode(UserProfile.self, from: Data(json.utf8))
+        XCTAssertEqual(profile.name, "A")
+        XCTAssertNil(profile.minimumDay)
+        XCTAssertNil(profile.program)
+        XCTAssertNil(profile.dietPhase)
+    }
+
     func test_decode_layoutFromNewerBuild_keepsUnknownIdsOutOfSections() throws {
         let json = #"{"order":["futureSection","timeline"],"hidden":["futureSection"]}"#
         let layout = try JSONDecoder().decode(TodayLayout.self, from: Data(json.utf8))

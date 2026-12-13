@@ -6,9 +6,20 @@ import Foundation
 /// the exception and the call stack MetricKit captured — no user
 /// identifier, no health data.
 ///
-/// On by default; Settings → "Share crash reports" turns it off.
-/// Fire-and-forget: one attempt, dropped on any failure.
+/// On by default; Settings → "Share crash reports" turns it off. A
+/// payload the proxy didn't take stays queued in `DiagnosticsService`,
+/// which tries again on the next launch.
 enum CrashReportUploader {
+    enum Outcome: Equatable, Sendable {
+        /// The proxy took it.
+        case delivered
+        /// Offline, a timeout or a proxy error: worth another try.
+        case failed
+        /// Sharing is off, the build has no proxy, or the payload holds
+        /// no diagnostic: nothing to send now or later.
+        case skipped
+    }
+
     static let enabledKey = "shareCrashReports"
 
     /// Under the proxy's 256 KB cap, with room for JSON re-encoding.
@@ -42,23 +53,24 @@ enum CrashReportUploader {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
     }
 
-    /// Posts one `MXDiagnosticPayload.jsonRepresentation()`. Safe from
-    /// any thread; returns immediately.
-    static func send(diagnosticPayloadJSON json: Data) {
+    /// Posts one `MXDiagnosticPayload.jsonRepresentation()`.
+    static func upload(diagnosticPayloadJSON json: Data) async -> Outcome {
         guard isEnabled,
               let url = endpoint,
               let secret = MealScannerService.stringSetting(forKey: "MEAL_SCANNER_SECRET"),
               let body = body(fromDiagnosticJSON: json)
-        else { return }
+        else { return .skipped }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(secret, forHTTPHeaderField: "X-Peptide-Proxy")
         request.httpBody = body
-        Task.detached(priority: .background) { [request] in
-            _ = try? await URLSession.shared.data(for: request)
-        }
+        guard let result = try? await URLSession.shared.data(for: request),
+              let status = (result.1 as? HTTPURLResponse)?.statusCode,
+              (200..<300).contains(status)
+        else { return .failed }
+        return .delivered
     }
 
     /// A sibling route of the meal scanner on the same proxy, sharing its

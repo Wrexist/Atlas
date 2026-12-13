@@ -54,7 +54,7 @@ struct DailyRemindersSection: View {
                 SettingsToggleRow(
                     icon: "bell.slash",
                     title: "Quiet notifications for things that can wait",
-                    subtitle: "Fridge dates and the weekly recap arrive silently. Medication always rings.",
+                    subtitle: "Fridge dates and the weekly recap arrive silently. This switch never quiets medication.",
                     isOn: $quietCanWait
                 )
                 .onChange(of: quietCanWait) {
@@ -339,7 +339,7 @@ private struct DailyCapRow: View {
                 Text("Max reminders per day")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Medication never counts. Supplements and habits past the limit ring with the nearest reminder.")
+                Text("Medication, bedtime, fridge and fasting alerts don't count. Supplements and habits past the limit ring with the nearest reminder.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

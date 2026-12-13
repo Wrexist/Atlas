@@ -450,7 +450,7 @@ final class DataStore {
 
     /// True while an in-memory change hasn't been committed: a debounced
     /// save is pending, or the last one failed and left state dirty.
-    private var hasUnsavedChanges: Bool {
+    var hasUnsavedChanges: Bool {
         pendingSaveTask != nil || protocolsNeedSave || entriesNeedSave || profileNeedsSave
             || !pendingProtocolDeletions.isEmpty || !pendingEntryDeletions.isEmpty
     }
@@ -477,6 +477,11 @@ final class DataStore {
         protocols = []
         entries = []
         profile = .fresh
+        // The blank profile is no edit of the user's. Left dirty with no
+        // save pending, it would hold off every CloudKit import refresh
+        // while the new account's rows arrive.
+        profileNeedsSave = false
+        persistedProfile = nil
         // The library file is gone when the previous account's
         // device-local records were removed with it.
         if let stored = Self.readCustomPeptides() {
@@ -4106,9 +4111,11 @@ final class DataStore {
         // Off-days (weekly schedules, every-N-days, washout) generate nothing.
         // Appending an empty list still fires `entries`' didSet, which would
         // mark the history dirty and run a full save on every activation.
-        let generated = activeProtocols
-            .filter { !existingProtocolIds.contains($0.id) }
-            .flatMap { Self.generateTodayEntries(for: $0) }
+        let generated = droppingSlotsLoggedElsewhere(
+            activeProtocols
+                .filter { !existingProtocolIds.contains($0.id) }
+                .flatMap { Self.generateTodayEntries(for: $0) }
+        )
         guard !generated.isEmpty else { return }
         entries.append(contentsOf: generated)
         save()
@@ -4137,6 +4144,10 @@ final class DataStore {
         // Meals or doses logged on another device, or before a new day's
         // ledger, would otherwise wait for the next local edit to count.
         accrueMomentumIfNeeded()
+        // A new day's ledger dirties the profile without saving. Left
+        // that way, every CloudKit import refresh this session would wait
+        // for a save that never comes.
+        if profileNeedsSave && pendingSaveTask == nil && !isAwaitingCloudAccountDecision { save() }
         forgiveMissedDayIfNeeded(now: now)
         // Today, the widget and the Watch read the saved targets, so they
         // follow the estimate without waiting for the Meals view to appear.
@@ -4161,19 +4172,35 @@ final class DataStore {
     /// What the background refresh after midnight runs: the activation
     /// path, then a Watch push, which a rest day's activation (nothing
     /// generated to save, Health unreadable while locked) wouldn't send.
-    /// Returns the Live Activity requests the caller must await before
-    /// letting the app be suspended.
+    /// Returns the Live Activity and reminder requests the caller must
+    /// await before letting the app be suspended.
     func handleDayRollover(now: Date = Date()) -> [Task<Void, Never>] {
         handleAppActivation(now: now)
         updateWatchData()
-        return reconcileDoseLiveActivities() + replanIfPauseJustEnded(now: now)
+        return reconcileDoseLiveActivities() + [refillReminders(now: now)]
     }
 
-    /// A pause that ended at midnight held the reminders as one-shots; the
-    /// refresh after it brings their repeats back before Atlas is opened.
-    private func replanIfPauseJustEnded(now: Date) -> [Task<Void, Never>] {
-        guard PauseEngine.justEnded(profile.routinePause, now: now) else { return [] }
-        return [Task { await replanPausedReminders() }]
+    /// Bedtime, fridge, prep-box and dose second rings each keep only the
+    /// next ring or two, and a pause holds repeats as one-shots: all of
+    /// them refill only on a re-plan. Running one after midnight keeps
+    /// them ringing on a day Atlas isn't opened. A pause that just ended
+    /// also brings back the weekly recap it held; otherwise the recap is
+    /// left to the activation path, which reads a fresh Pro status first.
+    private func refillReminders(now: Date) -> Task<Void, Never> {
+        let pauseJustEnded = PauseEngine.justEnded(profile.routinePause, now: now)
+        return Task {
+            // A cold background launch starts with an empty tracker.
+            await NotificationService.shared.reconcilePendingState()
+            if pauseJustEnded {
+                await replanPausedReminders()
+            } else {
+                await DailyReminderScheduler.reconcile(dataStore: self)
+                await rescheduleHabitReminders()
+                await FridgeStore.shared.reconcileReminders()
+                await WeeklyPrepStore.shared.reconcileReminders()
+            }
+            rescheduleNotificationsIfEnabled()
+        }
     }
 
     /// Write access can be withdrawn in Settings at any time; a toggle

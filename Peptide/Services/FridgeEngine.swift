@@ -304,6 +304,29 @@ enum FridgeEngine {
         let itemIDs: [UUID]
     }
 
+    /// Whether a delivered use-by reminder no longer asks for anything: its
+    /// use-by day has passed, or nothing it named is still kept. One from
+    /// before the reminder carried its day goes once the day after its
+    /// delivery is over.
+    static func isDeliveredReminderStale(
+        useBy: Date?,
+        itemIDs: [String]?,
+        deliveredAt: Date,
+        items: [FridgeItem],
+        now: Date,
+        calendar: Calendar
+    ) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        if let useBy {
+            if calendar.startOfDay(for: useBy) < today { return true }
+        } else if let yesterday = calendar.date(byAdding: .day, value: -1, to: today), deliveredAt < yesterday {
+            return true
+        }
+        guard let itemIDs else { return false }
+        let kept = Set(items.map(\.id.uuidString))
+        return !itemIDs.contains(where: kept.contains)
+    }
+
     /// The next "use by tomorrow" reminder: the evening before the soonest
     /// use-by day still ahead, or that morning when the evening is gone.
     /// Covers every item due that day. The freezer is left out, as it is

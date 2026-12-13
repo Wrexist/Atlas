@@ -99,4 +99,9 @@ final class BedtimeReminderEngineTests: XCTestCase {
     func test_sleepMinutes_wakeForAnEveningShift_isNil() {
         XCTAssertNil(BedtimeReminderEngine.sleepMinutes(from: dec(15, 22, 30), to: dec(16, 14)))
     }
+
+    func test_isStaleDelivery_lastNightsReminderAtLunch_isStale() {
+        XCTAssertTrue(BedtimeReminderScheduler.isStaleDelivery(deliveredAt: dec(14, 22), now: dec(15, 12)))
+        XCTAssertFalse(BedtimeReminderScheduler.isStaleDelivery(deliveredAt: dec(14, 22), now: dec(14, 22, 30)))
+    }
 }

@@ -167,21 +167,18 @@ struct PeptideApp: App {
                         await SwiftDataRepository.shared.refreshCloudAccount()
                     }
                 }
-                // Re-check notification authorization. If the user
-                // revoked permission in iOS Settings while the app
-                // was suspended, the local `doseRemindersEnabled`
-                // flag stays true and `scheduleNotifications` would
-                // silently no-op forever. Flip the flag so the UI
-                // surfaces the inconsistency. Otherwise re-plan doses,
-                // which refills the every-N-days lookahead as its
+                // Re-check notification authorization, then re-plan
+                // doses, which refills the every-N-days lookahead as its
                 // one-shots fire, then habits, which roll their window
-                // forward and step past the fresh dose slots.
+                // forward and step past the fresh dose slots. A denied
+                // permission leaves `doseRemindersEnabled` alone: it
+                // syncs, so this device's Settings would switch dose
+                // reminders off on every other device, and granting
+                // again here would never bring them back. The reminders
+                // row shows the denied state instead.
                 Task { @MainActor in
                     let status = await NotificationService.shared.checkAuthorization()
-                    if status == .denied && dataStore.profile.doseRemindersEnabled {
-                        dataStore.profile.doseRemindersEnabled = false
-                        dataStore.persistProfile()
-                    } else if status != .denied {
+                    if status != .denied {
                         dataStore.rescheduleNotificationsIfEnabled()
                     }
                     await dataStore.rescheduleHabitReminders()
@@ -812,14 +809,12 @@ struct PeptideApp: App {
             guard !ScreenshotMode.shared.isEnabled else { return }
             let granted = await NotificationService.shared.requestAuthorization()
             if !granted {
-                dataStore.profile.doseRemindersEnabled = false
-                dataStore.persistProfile()
                 NotificationService.shared.cancelProtocolReminders()
                 return
             }
         } else if status == .denied {
-            dataStore.profile.doseRemindersEnabled = false
-            dataStore.persistProfile()
+            // The synced switch stays as the user set it (see the
+            // `.active` re-check): only this device can't ring.
             NotificationService.shared.cancelProtocolReminders()
             return
         }

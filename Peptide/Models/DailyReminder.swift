@@ -117,6 +117,12 @@ struct DailyReminderSettings: Codable, Equatable, Sendable {
         defaults.set(data, forKey: Self.defaultsKey)
         NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
     }
+
+    /// Forgets this device's reminder times, so a wiped app plans none.
+    static func erase(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: defaultsKey)
+        NotificationCenter.default.post(name: .dailyRemindersDidChange, object: nil)
+    }
 }
 
 extension Notification.Name {

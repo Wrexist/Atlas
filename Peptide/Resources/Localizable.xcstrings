@@ -1142,16 +1142,6 @@
         }
       }
     },
-    "Medication never counts. Supplements and habits past the limit ring with the nearest reminder.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Medicin räknas aldrig. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
-          }
-        }
-      }
-    },
     "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.": {
       "localizations": {
         "sv": {
@@ -66011,17 +66001,6 @@
         }
       }
     },
-    "Fridge dates and the weekly recap arrive silently. Medication always rings.": {
-      "comment": "Settings → Reminders: subtitle of the quiet notifications toggle",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin ringer alltid."
-          }
-        }
-      }
-    },
     "Remind again after 30 min": {
       "comment": "Protocol detail: per-protocol toggle for a second dose reminder",
       "localizations": {
@@ -67355,6 +67334,49 @@
           "stringUnit": {
             "state": "translated",
             "value": "Midjemått. Visar ofta förändringar i kroppssammansättningen tidigare än vikten, till exempel efter en ändring i träning eller kost."
+          }
+        }
+      }
+    },
+    "Medication, bedtime, fridge and fasting alerts don't count. Supplements and habits past the limit ring with the nearest reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin, läggdags-, kylskåps- och fastepåminnelser räknas inte. Tillskott och vanor över gränsen flyttas till närmaste påminnelse."
+          }
+        }
+      }
+    },
+    "Fridge dates and the weekly recap arrive silently. This switch never quiets medication.": {
+      "comment": "Settings → Reminders: subtitle of the quiet notifications toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin tystas aldrig av den här inställningen."
+          }
+        }
+      }
+    },
+    "Dose not logged": {
+      "comment": "Notification title when 'Mark as taken' found no matching dose to log",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosen loggades inte"
+          }
+        }
+      }
+    },
+    "Couldn't find this dose. Open Atlas to log it.": {
+      "comment": "Notification body when 'Mark as taken' found no matching dose to log",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittade inte dosen. Öppna Atlas för att logga den."
           }
         }
       }
