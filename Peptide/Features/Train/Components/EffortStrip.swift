@@ -22,7 +22,7 @@ struct EffortStrip: View {
                     GlassChip(verbatim: label(repsLeft), isSelected: rpe == value) {
                         onPick(value)
                     }
-                    .accessibilityLabel(accessibilityLabel(repsLeft))
+                    .accessibilityLabel(Self.repsLeftText(repsLeft))
                 }
             }
         }
@@ -34,9 +34,16 @@ struct EffortStrip: View {
         repsLeft >= ProgressionEngine.repsInReserveOptions.last ?? 3 ? "\(repsLeft)+" : "\(repsLeft)"
     }
 
-    private func accessibilityLabel(_ repsLeft: Int) -> Text {
-        repsLeft >= ProgressionEngine.repsInReserveOptions.last ?? 3
-            ? Text("\(repsLeft) or more reps left")
+    /// A stored answer in the question's own terms, "2 reps left", rather
+    /// than the RPE it is kept as.
+    static func repsLeftText(rpe: Double) -> Text {
+        repsLeftText(max(0, Int((10 - rpe).rounded())))
+    }
+
+    private static func repsLeftText(_ repsLeft: Int) -> Text {
+        let most = ProgressionEngine.repsInReserveOptions.last ?? 3
+        return repsLeft >= most
+            ? Text("\(most) or more reps left")
             : Text("\(repsLeft) reps left")
     }
 }

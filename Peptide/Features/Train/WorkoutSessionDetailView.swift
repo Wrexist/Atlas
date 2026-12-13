@@ -334,7 +334,7 @@ struct WorkoutSessionDetailView: View {
                         .font(AppFont.callout)
                         .foregroundStyle(AppColor.textPrimary)
                     if let rpe = set.rpe {
-                        Text("RPE \(rpe.formatted(.number.precision(.fractionLength(0...1))))")
+                        EffortStrip.repsLeftText(rpe: rpe)
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textSecondary)
                             .fixedSize()
