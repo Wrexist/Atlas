@@ -266,7 +266,7 @@ struct HomeMealsSection: View {
                 goalRaw: dataStore.profile.primaryGoal,
                 savedPhase: dataStore.profile.dietPhase,
                 expenditure: dataStore.expenditureEstimate(),
-                adaptiveEnabled: dataStore.adaptiveTargetsSetting.isEnabled,
+                adaptive: dataStore.adaptiveTargetsSetting,
                 checklistGoals: dataStore.profile.checklistGoalsOrDefault,
                 onSave: { targets, adaptive, goals, phase in
                     dataStore.updateNutritionTargets(targets, adaptive: adaptive, checklistGoals: goals, dietPhase: phase)

@@ -35,6 +35,26 @@ struct AdaptiveTargetsSetting: Codable, Hashable, Sendable {
         ))
     }
 
+    /// The setting the targets editor saves with `targets`. They are
+    /// followed when they are the recommendation, or when they are the
+    /// followed targets left as they were saved: the live recommendation
+    /// drifts a few kcal between automatic updates, and saving an
+    /// untouched water goal must not quietly stop the following. Untouched
+    /// targets also keep the last automatic change and its Undo.
+    func saving(
+        _ targets: NutritionTargets,
+        over saved: NutritionTargets,
+        isEnabled: Bool,
+        recommended: NutritionTargets
+    ) -> AdaptiveTargetsSetting {
+        let untouched = targets == saved && saved == followedTargets
+        return AdaptiveTargetsSetting(
+            isEnabled: isEnabled,
+            followedTargets: untouched || targets == recommended ? targets : nil,
+            lastAutomaticChange: untouched ? lastAutomaticChange : nil
+        )
+    }
+
     func acknowledgingLastChange() -> AdaptiveTargetsSetting {
         var setting = self
         setting.lastAutomaticChange?.isAcknowledged = true

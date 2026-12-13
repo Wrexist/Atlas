@@ -36,8 +36,9 @@ struct NutritionTargetsEditor: View {
     /// Expenditure estimate from `DataStore.expenditureEstimate()` —
     /// adaptive when enough intake + weigh-ins are logged, else formula.
     var expenditure: AdaptiveTDEEEngine.Estimate? = nil
-    /// The saved adaptive switch, from `DataStore.adaptiveTargetsSetting`.
-    var adaptiveEnabled: Bool = true
+    /// The saved adaptive switch and the targets it follows, from
+    /// `DataStore.adaptiveTargetsSetting`.
+    var adaptive = AdaptiveTargetsSetting(isEnabled: true, followedTargets: nil)
     /// Today's checklist water goal and counted meals, edited here beside
     /// the calories they sit next to on Today.
     var checklistGoals: DailyChecklistGoals = .default
@@ -58,7 +59,7 @@ struct NutritionTargetsEditor: View {
     @FocusState private var focusedField: Field?
     /// The adaptive switch as drafted in this sheet; handed to `onSave`
     /// only on Save so Cancel really discards it. Seeded from
-    /// `adaptiveEnabled` on appear.
+    /// `adaptive` on appear.
     @State private var useAdaptiveDraft = true
     /// Device-local, so it saves at once rather than with the draft.
     @AppStorage(UncountedDaysEngine.asksKey) private var asksAboutIncomplete = true
@@ -161,7 +162,7 @@ struct NutritionTargetsEditor: View {
         }
         .interactiveDismissDisabled(hasChanges)
         .onAppear {
-            useAdaptiveDraft = adaptiveEnabled
+            useAdaptiveDraft = adaptive.isEnabled
             goalsDraft = checklistGoals
             phaseDraft = savedPhase
             hydrate()
@@ -506,7 +507,7 @@ struct NutritionTargetsEditor: View {
                 // Only accepted recommendations are moved later, so a switch
                 // that is on over custom numbers would otherwise do nothing
                 // without saying so.
-                if useAdaptiveDraft && !matchesDraft(recommended) {
+                if useAdaptiveDraft && !draftWillFollow {
                     Text("Your own numbers stay fixed. Tap Use these targets to let them follow your expenditure.")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.warning)
@@ -879,6 +880,11 @@ struct NutritionTargetsEditor: View {
         }
     }
 
+    /// Whether Save keeps the drafted targets following the estimate.
+    private var draftWillFollow: Bool {
+        matchesDraft(recommended) || (matchesDraft(initial) && adaptive.followedTargets == initial)
+    }
+
     private func matchesDraft(_ t: NutritionTargets) -> Bool {
         intValue(calories) == t.calories
             && intValue(protein) == t.proteinG
@@ -915,7 +921,7 @@ struct NutritionTargetsEditor: View {
     private var fields: [String] { [calories, protein, carbs, fat, fiber] }
 
     private var hasChanges: Bool {
-        fields != openedFields || useAdaptiveDraft != adaptiveEnabled || goalsDraft != checklistGoals
+        fields != openedFields || useAdaptiveDraft != adaptive.isEnabled || goalsDraft != checklistGoals
             || changedPhase != nil
     }
 
@@ -934,10 +940,8 @@ struct NutritionTargetsEditor: View {
         // Remember an accepted recommendation so `refreshAdaptiveTargets`
         // may move it later; custom numbers opt out of auto-updates.
         let targets = NutritionTargets(calories: kcal, proteinG: p, carbsG: c, fatG: f, fiberG: fib)
-        onSave(targets, AdaptiveTargetsSetting(
-            isEnabled: useAdaptiveDraft,
-            followedTargets: matchesDraft(recommended) ? targets : nil
-        ), goalsDraft, changedPhase)
+        let setting = adaptive.saving(targets, over: initial, isEnabled: useAdaptiveDraft, recommended: recommended)
+        onSave(targets, setting, goalsDraft, changedPhase)
     }
 }
 

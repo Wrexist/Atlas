@@ -370,6 +370,32 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
         ))
     }
 
+    func test_saving_untouchedFollowedTargetsWhileRecommendationDrifted_keepsFollowing() {
+        let setting = changed(on: day(-1), from: 2_000)
+
+        let saved = setting.saving(targets(2_100), over: targets(2_100), isEnabled: true, recommended: targets(2_120))
+
+        XCTAssertEqual(saved.followedTargets, targets(2_100))
+        XCTAssertEqual(saved.lastAutomaticChange, setting.lastAutomaticChange)
+    }
+
+    func test_saving_editedTargets_stopsFollowing() {
+        let setting = changed(on: day(-1), from: 2_000)
+
+        let saved = setting.saving(targets(1_900), over: targets(2_100), isEnabled: true, recommended: targets(2_120))
+
+        XCTAssertNil(saved.followedTargets)
+        XCTAssertNil(saved.lastAutomaticChange)
+    }
+
+    func test_saving_appliedRecommendation_followsIt() {
+        let setting = AdaptiveTargetsSetting(isEnabled: true, followedTargets: nil)
+
+        let saved = setting.saving(targets(2_120), over: targets(1_900), isEnabled: true, recommended: targets(2_120))
+
+        XCTAssertEqual(saved.followedTargets, targets(2_120))
+    }
+
     func test_acknowledgingLastChange_closesNoteKeepsTargets() {
         let setting = changed(on: day(0), from: 2_000)
         XCTAssertNotNil(setting.unacknowledgedChange)
