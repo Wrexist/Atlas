@@ -475,6 +475,50 @@
         }
       }
     },
+    "A body-composition combination. AOD-9604 has been studied for fat metabolism and CJC-1295/Ipamorelin for growth-hormone release. Clinical results have been mixed.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för kroppssammansättning. AOD-9604 har studerats för fettmetabolism och CJC-1295/Ipamorelin för frisättning av tillväxthormon. De kliniska resultaten har varit blandade."
+          }
+        }
+      }
+    },
+    "A broad recovery combination of the Wolverine peptides, GHK-Cu and Ipamorelin, each studied for a different part of tissue recovery. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bred återhämtningskombination av Wolverine-peptiderna, GHK-Cu och Ipamorelin, som var och en har studerats för olika delar av vävnadsåterhämtning. Evidensen hos människor för kombinationen är begränsad."
+          }
+        }
+      }
+    },
+    "A commonly researched growth-hormone pairing. CJC-1295 acts on the GHRH receptor and Ipamorelin on the ghrelin receptor; studies have looked at how the two pathways combine. Evidence in healthy adults is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ofta studerad kombination för tillväxthormon. CJC-1295 verkar på GHRH-receptorn och Ipamorelin på ghrelinreceptorn; studier har undersökt hur de två signalvägarna samverkar. Evidensen hos friska vuxna är begränsad."
+          }
+        }
+      }
+    },
+    "A frequently discussed tissue-repair pairing. In preclinical research, BPC-157 has been studied for effects on blood-vessel formation and TB-500 for its role in cell migration. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ofta diskuterad kombination för vävnadsreparation. I preklinisk forskning har BPC-157 studerats för effekter på kärlnybildning och TB-500 för sin roll i cellmigration. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
     "A gentler pace protects muscle growth": {
       "localizations": {
         "sv": {
@@ -485,12 +529,78 @@
         }
       }
     },
+    "A gut-immune combination. BPC-157 has been studied in preclinical GI models, KPV for intestinal inflammation, and thymosin alpha-1 for immune function. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för tarm och immunförsvar. BPC-157 har studerats i prekliniska modeller av mag-tarmkanalen, KPV för tarminflammation och tymosin alfa-1 för immunfunktion. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
+    "A joint-themed combination. BPC-157 has been studied in preclinical tendon and ligament models, GHK-Cu for collagen synthesis, and AOD-9604 in early cartilage research. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination med fokus på leder. BPC-157 har studerats i prekliniska modeller av senor och ligament, GHK-Cu för kollagensyntes och AOD-9604 i tidig broskforskning. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
+    "A longevity-themed combination. Epitalon has been researched for telomerase activity, GHK-Cu for collagen and gene-expression effects, and BPC-157 in preclinical cytoprotection studies. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination med fokus på livslängd. Epitalon har studerats för telomerasaktivitet, GHK-Cu för effekter på kollagen och genuttryck, och BPC-157 i prekliniska studier av cellskydd. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
     "A routine you plan yourself always comes first. Turn this off in Settings → Training.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "En rutin du själv planerar går alltid först. Stäng av det här under Inställningar → Träning."
+          }
+        }
+      }
+    },
+    "A shorter-acting variant of the GH pairing using Mod GRF 1-29 with a GHRP, researched for a more pulsatile release pattern. Evidence in healthy adults is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kortverkande variant av GH-kombinationen med Mod GRF 1-29 och en GHRP, som har studerats för ett mer pulsatilt frisättningsmönster. Evidensen hos friska vuxna är begränsad."
+          }
+        }
+      }
+    },
+    "A stress-and-cognition pairing. Semax has been studied for effects on BDNF and dopaminergic signalling, and Selank for GABA-related activity. Most research comes from small studies.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för stress och kognition. Semax har studerats för effekter på BDNF och dopaminerg signalering, och Selank för GABA-relaterad aktivitet. Det mesta av forskningen kommer från små studier."
+          }
+        }
+      }
+    },
+    "A training-recovery combination pairing the Wolverine peptides with CJC-1295 and Ipamorelin, each studied for different recovery and growth-hormone pathways. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för återhämtning efter träning som parar Wolverine-peptiderna med CJC-1295 och Ipamorelin, som var och en har studerats för olika signalvägar för återhämtning och tillväxthormon. Evidensen hos människor för kombinationen är begränsad."
           }
         }
       }
@@ -547,6 +657,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mängd %@"
+          }
+        }
+      }
+    },
+    "An immune-themed combination. Thymosin alpha-1 has been studied for T-cell effects, LL-37 for antimicrobial activity, and KPV for inflammatory signalling. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination med fokus på immunförsvaret. Tymosin alfa-1 har studerats för effekter på T-celler, LL-37 för antimikrobiell aktivitet och KPV för inflammatorisk signalering. Evidensen hos människor för kombinationen är begränsad."
           }
         }
       }
@@ -1512,6 +1633,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Den vanan finns inte längre i Atlas."
+          }
+        }
+      }
+    },
+    "The Wolverine pairing plus GHK-Cu, which has been studied for its effects on collagen synthesis in lab and skin research. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wolverine-kombinationen plus GHK-Cu, som har studerats för sina effekter på kollagensyntes i laboratorie- och hudforskning. Evidensen hos människor för kombinationen är begränsad."
           }
         }
       }
