@@ -66675,6 +66675,16 @@
           }
         }
       }
+    },
+    "It also lets Atlas's other AI features, like Ask Atlas and meal photos, send what you give them without asking again.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det låter också Atlas andra AI-funktioner, som Fråga Atlas och matfoton, skicka det du ger dem utan att fråga igen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
