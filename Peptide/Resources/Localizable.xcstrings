@@ -64549,6 +64549,26 @@
           }
         }
       }
+    },
+    "A Coke and a side salad": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Coca-Cola och en sidosallad"
+          }
+        }
+      }
+    },
+    "Amounts help (\"a big bowl\", \"200 g\").": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mängder hjälper (”en stor skål”, ”200 g”)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
