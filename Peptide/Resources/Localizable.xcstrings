@@ -66029,6 +66029,66 @@
           }
         }
       }
+    },
+    "2 eggs and a coffee": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 ägg och en kaffe"
+          }
+        }
+      }
+    },
+    "Add more food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till mer mat"
+          }
+        }
+      }
+    },
+    "A Coke": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Coca-Cola"
+          }
+        }
+      }
+    },
+    "Type or dictate more food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv eller diktera mer mat"
+          }
+        }
+      }
+    },
+    "Say what you ate, as you’d tell a friend": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berätta vad du åt, som för en vän"
+          }
+        }
+      }
+    },
+    "Add amounts if you can, like “a big bowl” or “200 g”.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv gärna hur mycket, t.ex. ”en stor skål” eller ”200 g”."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

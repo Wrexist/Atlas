@@ -272,8 +272,8 @@ struct MealScanFlow: View {
         .sheet(isPresented: $isAddingWords) {
             MealDescriptionSheet(
                 text: $addText,
-                title: "Add to this meal",
-                placeholder: "A Coke and a side salad"
+                title: "Add more food",
+                placeholder: "A Coke"
             ) { text in
                 isAddingWords = false
                 inFlightTask?.cancel()
@@ -753,7 +753,7 @@ struct MealScanFlow: View {
                         Image(systemName: "mic.fill")
                             .accessibilityHidden(true)
                     }
-                    Text(isReadingAddition ? "Reading…" : "Add food by text or voice")
+                    Text(isReadingAddition ? "Reading…" : "Type or dictate more food")
                     Spacer(minLength: 0)
                 }
                 .font(AppFont.subheadline.weight(.semibold))
@@ -761,6 +761,12 @@ struct MealScanFlow: View {
                 .padding(.horizontal, Spacing.lg)
                 .frame(minHeight: Spacing.minimumHitTarget)
                 .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+                // A quiet accent edge so it reads as a control on the light
+                // page, not a footer.
+                .overlay {
+                    RoundedRectangle(cornerRadius: Spacing.controlCornerRadius, style: .continuous)
+                        .strokeBorder(AppColor.accentPrimary.opacity(0.4), lineWidth: 1)
+                }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

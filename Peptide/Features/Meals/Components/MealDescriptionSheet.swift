@@ -5,8 +5,8 @@ import SwiftUI
 /// writes into the same field. Lands on the same review as a photo.
 struct MealDescriptionSheet: View {
     @Binding var text: String
-    var title: LocalizedStringKey = "Describe your meal"
-    var placeholder: LocalizedStringKey = "2 eggs, a cheese sandwich and a glass of milk"
+    var title: LocalizedStringKey = "Type or dictate"
+    var placeholder: LocalizedStringKey = "2 eggs and a coffee"
     let onAnalyse: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -19,20 +19,26 @@ struct MealDescriptionSheet: View {
 
     var body: some View {
         NavigationStack {
+            // Dictate first: the field opens with the keyboard up, which
+            // would cover a row below it at large text sizes.
             Form {
+                Section {
+                    dictateRow
+                } footer: {
+                    dictationFooter
+                }
+                // The hint sits above the field so the keyboard never hides it.
                 Section {
                     TextField(placeholder, text: $text, axis: .vertical)
                         .lineLimit(3...8)
                         .focused($focused)
                         .submitLabel(.done)
                         .accessibilityIdentifier("meal-description-field")
-                } footer: {
-                    Text("Amounts help (\"a big bowl\", \"200 g\").")
-                }
-                Section {
-                    dictateRow
-                } footer: {
-                    dictationFooter
+                } header: {
+                    Text("Add amounts if you can, like “a big bowl” or “200 g”.")
+                        .font(AppFont.footnote)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .textCase(nil)
                 }
             }
             .navigationTitle(title)
@@ -47,6 +53,7 @@ struct MealDescriptionSheet: View {
                         dictation.stop()
                         onAnalyse(String(trimmed.prefix(500)))
                     }
+                    .fontWeight(.semibold)
                     .disabled(trimmed.count < 2)
                     .accessibilityIdentifier("meal-description-analyze")
                 }
@@ -72,7 +79,7 @@ struct MealDescriptionSheet: View {
                     Text(isListening ? "Listening…" : "Dictate")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text(isListening ? "Tap to stop" : "Say what you ate, as you would tell a friend")
+                    Text(isListening ? "Tap to stop" : "Say what you ate, as you’d tell a friend")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
                 }
