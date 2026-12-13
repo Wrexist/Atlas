@@ -17,6 +17,7 @@ enum DeviceLocalData {
         ShoppingListStore.shared.deleteAll()
         FridgeStore.shared.deleteAll()
         TableMomentStore.shared.deleteAll()
+        MealPhotoStore.shared.deleteAll()
         EquipmentProfileStore.shared.deleteAll()
         WorkoutTypeOverrideStore.deleteLegacy()
         AdaptiveTDEESettings.followedTargets = nil

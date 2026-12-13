@@ -119,6 +119,16 @@ final class TableMomentStore {
         return loaded
     }
 
+    /// The cut-out of the dish a diary entry logged, if a table scan made
+    /// it; the diary row then shows the dish that was on the table.
+    func sticker(forEntry entryID: UUID) async -> UIImage? {
+        for moment in moments {
+            guard let dish = moment.dishes.first(where: { $0.id == entryID }) else { continue }
+            return await loadStickers(for: [dish])[entryID]
+        }
+        return nil
+    }
+
     // MARK: - Writing
 
     /// Logs the dishes, then writes their cut-outs one by one so the pill

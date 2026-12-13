@@ -205,6 +205,7 @@ struct HomeMealsSection: View {
             if let entry = MealEditorFixture.entryIfRequested(swedish: LibraryRecipe.isSwedish(locale)) {
                 editingMealEntry = entry
             }
+            await FoodPicturesFixture.seedIfRequested(in: dataStore, swedish: LibraryRecipe.isSwedish(locale))
         }
         #endif
         .sheet(isPresented: $showTableScan) {

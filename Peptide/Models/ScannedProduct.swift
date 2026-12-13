@@ -68,6 +68,11 @@ struct ScannedProduct: Codable, Hashable, Sendable {
     /// brand or "Unknown product", so Atlas AI's identification may
     /// replace it. Optional so older cache entries decode.
     var nameMissing: Bool?
+
+    /// Open Food Facts taxonomy tags ("en:energy-drinks"), general to
+    /// specific, so a product nothing else names still gets a fitting
+    /// picture. Optional so older cache entries decode.
+    var categories: [String]? = nil
 }
 
 extension ScannedProduct {

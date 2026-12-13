@@ -1253,6 +1253,14 @@ struct MealScanFlow: View {
         savePending()
     }
 
+    /// One logged entry from a photo keeps that photo as its picture.
+    /// Several entries from one photo would each show the whole plate, so
+    /// they keep their artwork instead.
+    private func keepPhoto(for entries: [MealEntry]) {
+        guard let image, entries.count == 1, let entry = entries.first else { return }
+        Task { await MealPhotoStore.shared.keep(image, for: entry.id) }
+    }
+
     private func savePending() {
         guard !pendingEntries.isEmpty, persistDraft() else { return }
         phase = .saving
@@ -1278,6 +1286,7 @@ struct MealScanFlow: View {
                     hasLogged = true
                     phase = .logged
                     rememberCorrections()
+                    keepPhoto(for: pendingEntries)
                     if !draftCleared {
                         // The leftover draft keeps what the log taught the
                         // scanner, so an Undo resumed from it reverts that too.

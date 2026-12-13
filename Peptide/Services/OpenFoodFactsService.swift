@@ -41,6 +41,7 @@ final class OpenFoodFactsService: Sendable {
         "brands",
         "image_front_url",
         "image_front_small_url",
+        "image_url",
         "serving_size",
         "serving_quantity",
         "product_quantity",
@@ -662,6 +663,9 @@ private extension OpenFoodFactsService {
         /// out of; the 200 px one is the fallback for older records.
         let imageFrontURL: String?
         let imageFrontSmallURL: String?
+        /// The product's main photo, set on some records that never had
+        /// a front picture chosen for their language.
+        let imageURL: String?
         let servingSize: String?
         let servingQuantity: FlexibleDouble?
         let productQuantity: FlexibleDouble?
@@ -686,6 +690,7 @@ private extension OpenFoodFactsService {
             case brands             = "brands"
             case imageFrontURL      = "image_front_url"
             case imageFrontSmallURL = "image_front_small_url"
+            case imageURL           = "image_url"
             case servingSize        = "serving_size"
             case servingQuantity    = "serving_quantity"
             case productQuantity    = "product_quantity"
@@ -752,7 +757,8 @@ private extension OpenFoodFactsService {
                 brand: brands?.trimmingCharacters(in: .whitespacesAndNewlines)
                     .nilIfEmpty,
                 imageURL: imageFrontURL.flatMap(OpenFoodFactsService.safeImageURL(from:))
-                    ?? imageFrontSmallURL.flatMap(OpenFoodFactsService.safeImageURL(from:)),
+                    ?? imageFrontSmallURL.flatMap(OpenFoodFactsService.safeImageURL(from:))
+                    ?? imageURL.flatMap(OpenFoodFactsService.safeImageURL(from:)),
                 servingSizeText: servingSize?.trimmingCharacters(in: .whitespacesAndNewlines)
                     .nilIfEmpty,
                 // OFF occasionally serializes 0 for unknown weights —
@@ -770,7 +776,8 @@ private extension OpenFoodFactsService {
                 isDrink: OpenFoodFactsService.isDrink(
                     categories: categoriesTags ?? [], quantity: quantity, caloriesPer100: calories
                 ),
-                nameMissing: productTitle == nil
+                nameMissing: productTitle == nil,
+                categories: categoriesTags
             )
         }
     }
