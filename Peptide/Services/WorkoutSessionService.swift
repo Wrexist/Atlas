@@ -561,6 +561,7 @@ final class WorkoutSessionService {
             entry.sets = ProgressionEngine.apply(suggestion, to: entry.sets)
         }
         if hasLogged {
+            entry.swappedFromEntryID = old.id
             session.exercises[idx].sets = old.sets.filter(\.completed)
             session.exercises.insert(entry, at: idx + 1)
             for i in session.exercises.indices { session.exercises[i].index = i }
