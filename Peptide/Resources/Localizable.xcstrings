@@ -66575,6 +66575,36 @@
           }
         }
       }
+    },
+    "Choose the correct food. Your current %@ mL portion stays the same; nutrition is replaced.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj rätt livsmedel. Din nuvarande portion på %@ ml är oförändrad; näringsvärdet ersätts."
+          }
+        }
+      }
+    },
+    "%@ · %lld kcal for %@ mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld kcal för %3$@ ml"
+          }
+        }
+      }
+    },
+    "per 100 mL": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per 100 ml"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
