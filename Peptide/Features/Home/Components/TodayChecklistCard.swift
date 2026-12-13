@@ -243,7 +243,7 @@ struct TodayChecklistCard: View {
         case .water:
             Text("+\(unit.volumeLabel(TodayChecklistEngine.glassFluidOunces(for: unit)))")
                 .font(AppFont.scaled(13, weight: .semibold))
-                .foregroundStyle(AppColor.accentPrimary)
+                .foregroundStyle(AppColor.accentInkOnWash)
                 .fixedSize()
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)

@@ -50,7 +50,7 @@ struct DosageInfoSection: View {
                             Image(systemName: "arrow.down")
                                 .font(AppFont.scaled(11, weight: .semibold))
                         }
-                        .foregroundStyle(AppColor.accentPrimary)
+                        .foregroundStyle(AppColor.accentInkOnWash)
                         .padding(.horizontal, Spacing.md)
                         .padding(.vertical, Spacing.xs)
                         .background {

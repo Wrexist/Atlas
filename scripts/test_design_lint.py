@@ -101,6 +101,10 @@ CASES = [
      'Text(title)\n    .font(AppFont.chipText)\n    .foregroundStyle(AppColor.accentLight)\n    .padding(.horizontal, Spacing.md)\n    .background { Capsule().fill(AppColor.accentPrimary.opacity(0.18)) }',
      'Text(title)\n    .foregroundStyle(AppColor.accentInkOnWash)\n    .background { Capsule().fill(AppColor.accentPrimary.opacity(0.18)) }\nImage(systemName: "pill")\n    .foregroundStyle(AppColor.accentLight)\n    .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))'),
 
+    ("rule_accent_ink_on_wash", "Foo.swift",
+     'Text("Add set")\n    .foregroundStyle(AppColor.accentPrimary)\n    .background(Capsule().fill(AppColor.accentPrimary.opacity(0.10)))',
+     'Image(systemName: "plus")\n    .foregroundStyle(AppColor.accentPrimary)\n    .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))'),
+
     ("rule_glow", "Foo.swift",
      'MetricRing().appShadow(AppShadow.accentGlow)',
      'MetricRing().appShadow(AppShadow.glassElevated)'),

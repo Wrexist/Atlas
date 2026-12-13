@@ -117,7 +117,7 @@ struct PeptideSelector: View {
                     .font(AppFont.subheadline)
                     .fontWeight(.semibold)
             }
-            .foregroundStyle(AppColor.accentPrimary)
+            .foregroundStyle(AppColor.accentInkOnWash)
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.md)
             .background {

@@ -422,7 +422,7 @@ struct ProtocolAdjustmentSheet: View {
                         Image(systemName: "chevron.down")
                             .font(AppFont.scaled(8, weight: .bold))
                     }
-                    .foregroundStyle(AppColor.accentPrimary)
+                    .foregroundStyle(AppColor.accentInkOnWash)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.xs)
                     .background {

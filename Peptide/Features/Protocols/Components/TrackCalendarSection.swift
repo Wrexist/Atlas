@@ -169,7 +169,7 @@ struct TrackCalendarSection: View {
 
                 Text(peptide.abbreviation)
                     .font(AppFont.scaled(11, weight: .semibold))
-                    .foregroundStyle(isActive ? AppColor.accentPrimary : AppColor.textSecondary)
+                    .foregroundStyle(isActive ? AppColor.accentInkOnWash : AppColor.textSecondary)
                     .lineLimit(1)
             }
             .padding(.horizontal, Spacing.sm)

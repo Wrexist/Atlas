@@ -662,7 +662,7 @@ struct SessionBuilderSheet: View {
                     HStack(spacing: Spacing.md) {
                         Text("\(number)")
                             .font(AppFont.scaled(13, weight: .bold, design: .rounded))
-                            .foregroundStyle(AppColor.accentPrimary)
+                            .foregroundStyle(AppColor.accentInkOnWash)
                             .monospacedDigit()
                             .frame(width: badgeSize, height: badgeSize)
                             .background(Circle().fill(AppColor.accentPrimary.opacity(0.15)))
