@@ -219,42 +219,73 @@ private struct DailyReminderRow: View {
     let kind: DailyReminderKind
     let subtitle: LocalizedStringKey
     @Binding var slot: DailyReminderSettings.Slot
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: Spacing.md) {
-            Image(systemName: kind.systemImage)
-                .font(AppFont.scaled(13))
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(width: settingsIconColumnWidth)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(kind.displayName)
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(subtitle)
-                    .font(AppFont.caption2)
-                    .foregroundStyle(AppColor.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: Spacing.sm)
-
-            if slot.isEnabled {
-                DatePicker(selection: time, displayedComponents: .hourAndMinute) {
-                    Text("\(kind.displayName) reminder time")
+        Group {
+            // At accessibility sizes the compact time picker and the
+            // switch leave the title a sliver, so the picker drops to its
+            // own line under the title.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    HStack(spacing: Spacing.md) {
+                        icon
+                        titles
+                        Spacer(minLength: Spacing.sm)
+                        toggle
+                    }
+                    if slot.isEnabled {
+                        timePicker
+                            .padding(.leading, settingsIconColumnWidth + Spacing.md)
+                    }
                 }
-                .labelsHidden()
-                .transition(.opacity)
+            } else {
+                HStack(spacing: Spacing.md) {
+                    icon
+                    titles
+                    Spacer(minLength: Spacing.sm)
+                    if slot.isEnabled { timePicker }
+                    toggle
+                }
             }
-
-            Toggle(isOn: enabled) {
-                Text("\(kind.displayName) reminder")
-            }
-            .labelsHidden()
-            .tint(AppColor.accentPrimary)
         }
         .appAnimation(AppAnimation.quick, value: slot.isEnabled)
+    }
+
+    private var icon: some View {
+        Image(systemName: kind.systemImage)
+            .font(AppFont.scaled(13))
+            .foregroundStyle(AppColor.textSecondary)
+            .frame(width: settingsIconColumnWidth)
+            .accessibilityHidden(true)
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(kind.displayName)
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textPrimary)
+            Text(subtitle)
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var timePicker: some View {
+        DatePicker(selection: time, displayedComponents: .hourAndMinute) {
+            Text("\(kind.displayName) reminder time")
+        }
+        .labelsHidden()
+        .transition(.opacity)
+    }
+
+    private var toggle: some View {
+        Toggle(isOn: enabled) {
+            Text("\(kind.displayName) reminder")
+        }
+        .labelsHidden()
+        .tint(AppColor.accentPrimary)
     }
 
     private var enabled: Binding<Bool> {
