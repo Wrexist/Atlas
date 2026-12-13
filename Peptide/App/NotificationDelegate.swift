@@ -99,6 +99,11 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                     dataStore.markEntryComplete(entry.id, at: takenAt)
                 }
                 dataStore.flushPendingSave()
+                if due.isEmpty && !Self.isSlotLogged(
+                    in: dataStore.entries, protocolId: protocolId, hour: hour, minute: minute, now: takenAt
+                ) {
+                    await Self.reportDoseNotLogged()
+                }
             }
             return
 
@@ -323,6 +328,18 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
             body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
             deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
+    /// The dose was paused, moved or left too long since the reminder
+    /// rang, so the tap matched nothing; the user would otherwise believe
+    /// it was logged.
+    private static func reportDoseNotLogged() async {
+        await postNotice(
+            id: "dose-not-logged",
+            title: String(localized: "Dose not logged", comment: "Notification title when 'Mark as taken' found no matching dose to log"),
+            body: String(localized: "Couldn't find this dose. Open Atlas to log it.", comment: "Notification body when 'Mark as taken' found no matching dose to log"),
+            deeplink: "peptidex://today"
         )
     }
 
@@ -553,5 +570,27 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
         guard let newest = inSlot.map(\.date).max() else { return [] }
         return inSlot.filter { calendar.isDate($0.date, inSameDayAs: newest) }
+    }
+
+    /// True when a dose at `hour:minute` for `protocolId` was already
+    /// logged in the last 24 hours: "Mark as taken" finding nothing due
+    /// then has nothing to report.
+    static func isSlotLogged(
+        in entries: [ProtocolEntry],
+        protocolId: UUID,
+        hour: Int,
+        minute: Int,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        let cutoff = now.addingTimeInterval(-24 * 60 * 60)
+        return entries.contains { entry in
+            entry.protocolId == protocolId
+                && entry.completed
+                && entry.date >= cutoff
+                && entry.date <= now
+                && calendar.component(.hour, from: entry.date) == hour
+                && calendar.component(.minute, from: entry.date) == minute
+        }
     }
 }

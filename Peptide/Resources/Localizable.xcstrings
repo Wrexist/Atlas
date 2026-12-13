@@ -66545,6 +66545,28 @@
           }
         }
       }
+    },
+    "Dose not logged": {
+      "comment": "Notification title when 'Mark as taken' found no matching dose to log",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosen loggades inte"
+          }
+        }
+      }
+    },
+    "Couldn't find this dose. Open Atlas to log it.": {
+      "comment": "Notification body when 'Mark as taken' found no matching dose to log",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittade inte dosen. Öppna Atlas för att logga den."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
