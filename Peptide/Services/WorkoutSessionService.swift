@@ -449,7 +449,11 @@ final class WorkoutSessionService {
             from: SwiftDataRepository.shared.loadUnfinishedWorkoutSessions()
         )
         invalidatePreviousSetCache()
+        // Every history-derived adjustment is re-read, as at launch, so none
+        // lingers from the account signed out of.
         deload = activeSession.flatMap { dueDeload(now: $0.startedAt, sessionID: $0.id) }
+        returnRamp = activeSession.flatMap { dueReturnRamp(now: $0.startedAt, excluding: $0.id) }
+        Task { await refreshReadiness() }
         WorkoutLiveActivityService.shared.reconcile(active: activeSession)
     }
 
