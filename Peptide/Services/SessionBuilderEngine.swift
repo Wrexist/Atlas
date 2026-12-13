@@ -519,13 +519,19 @@ enum SessionBuilderEngine {
                          schemeReps: schemeReps)
     }
 
-    /// Hypertrophy favourites that load the muscle at long length or keep
-    /// it stable near failure. They lead their pattern when available.
+    /// Hypertrophy favourites that load the muscle hardest at long length
+    /// (overhead triceps work, incline and preacher curls, seated leg
+    /// curls, stiff-legged hinges, standing calf raises) or keep it stable
+    /// near failure. Training at long muscle lengths likely grows more
+    /// muscle (Maeo 2021, 2023; Pedrosa 2022; Kassiano 2023; Wolf 2025).
+    /// A tie-breaker: a lift the user already logs still comes first.
     static let lengthenedFavourites: Set<String> = [
         "Incline_Dumbbell_Press", "Dumbbell_Bench_Press", "Flat_Bench_Cable_Flyes", "Dumbbell_Flyes",
-        "Incline_Dumbbell_Flyes", "Cable_Seated_Lateral_Raise", "Incline_Dumbbell_Curl",
-        "Standing_Dumbbell_Triceps_Extension", "EZ-Bar_Skullcrusher", "Seated_Leg_Curl",
-        "Romanian_Deadlift", "Hack_Squat", "Split_Squat_with_Dumbbells", "Standing_Calf_Raises",
+        "Incline_Dumbbell_Flyes", "Incline_Cable_Flye", "Cable_Seated_Lateral_Raise", "Incline_Dumbbell_Curl",
+        "Preacher_Curl", "Standing_Dumbbell_Triceps_Extension", "Cable_Rope_Overhead_Triceps_Extension",
+        "EZ-Bar_Skullcrusher", "Seated_Leg_Curl", "Romanian_Deadlift", "Stiff-Legged_Dumbbell_Deadlift",
+        "Stiff-Legged_Barbell_Deadlift", "Smith_Machine_Stiff-Legged_Deadlift", "Hack_Squat",
+        "Split_Squat_with_Dumbbells", "Standing_Calf_Raises", "Standing_Barbell_Calf_Raise",
         "Seated_Cable_Rows", "Cable_Crunch",
     ]
 
