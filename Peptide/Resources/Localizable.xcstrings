@@ -132,22 +132,62 @@
         }
       }
     },
-    "%@ has recovered since you last trained it, and it's %lld hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+    "%@ fits today: it trains the %@ muscle group, which is rested and %lld hard sets short of this week's target.": {
       "localizations": {
-        "sv": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ har återhämtat sig sedan du tränade det sist och ligger %2$lld tunga set under veckans mål. Fler set i veckan ger mer tillväxt, med mindre vinst efter ungefär 10 till 20. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+            "value": "%1$@ fits today: it trains the %2$@ muscle group, which is rested and %#@sets@ short of this week's target."
+          },
+          "substitutions": {
+            "sets": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hard set"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hard sets"
+                    }
+                  }
+                }
+              }
+            }
           }
-        }
-      }
-    },
-    "%@ has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
-      "localizations": {
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ har återhämtat sig sedan du tränade det sist. Du är i ett kaloriunderskott: styrketräning skyddar musklerna, så du behöver inte jaga fler set. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+            "value": "%1$@ passar idag: den tränar muskelgruppen %2$@, som är utvilad och har %#@sets@ kvar till veckans mål."
+          },
+          "substitutions": {
+            "sets": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tungt set"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tunga set"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -179,16 +219,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ är näst på tur i ditt schema: den kommer efter rutinen du tränade sist, så alla får sin tur."
-          }
-        }
-      }
-    },
-    "%@ is your most rested big muscle, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ är din mest utvilade stora muskel, och veckans set är redan gjorda. Ett pass för den nu håller volymen jämn över veckan. Du behöver inte gå till failure: att stanna 1 till 3 reps innan fungerar nästan lika bra."
           }
         }
       }
@@ -657,6 +687,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa träffar"
+          }
+        }
+      }
+    },
+    "The %@ muscle group has recovered since you last trained it, and it's %lld hard sets under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %1$@ muscle group has recovered since you last trained it, and it's %#@sets@ under this week's target. More weekly sets bring more growth, with smaller gains past about 10 to 20 a week. Failure isn't needed: stopping 1 to 3 reps short works about as well."
+          },
+          "substitutions": {
+            "sets": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hard set"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hard sets"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelgruppen %1$@ har återhämtat sig sedan du tränade den sist och ligger %#@sets@ under veckans mål. Fler set i veckan ger mer tillväxt, med mindre vinst efter ungefär 10 till 20. Du behöver inte köra till utmattning: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          },
+          "substitutions": {
+            "sets": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tungt set"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg tunga set"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The %@ muscle group has recovered since you last trained it. You're in a cut: strength work protects muscle; no need to chase extra sets. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelgruppen %@ har återhämtat sig sedan du tränade den sist. Du är i ett kaloriunderskott: styrketräning skyddar musklerna, så du behöver inte jaga fler set. Du behöver inte köra till utmattning: att stanna 1 till 3 reps innan fungerar nästan lika bra."
+          }
+        }
+      }
+    },
+    "The %@ muscle group is your most rested, and this week's sets are already in. A session for it now keeps the weekly volume even. Failure isn't needed: stopping 1 to 3 reps short works about as well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskelgruppen %@ är din mest utvilade, och veckans set är redan gjorda. Ett pass för den nu håller volymen jämn över veckan. Du behöver inte köra till utmattning: att stanna 1 till 3 reps innan fungerar nästan lika bra."
           }
         }
       }
@@ -1316,10 +1426,40 @@
     },
     "Rested, %lld sets under this week's target": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Rested, %lld set under this week's target"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Rested, %lld sets under this week's target"
+                }
+              }
+            }
+          }
+        },
         "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utvilad, %lld set under veckans mål"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Utvilad, %lld set under veckans mål"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Utvilad, %lld set under veckans mål"
+                }
+              }
+            }
           }
         }
       }
@@ -2213,16 +2353,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%@ fits today: it trains %@, which is rested and %lld hard sets short of this week's target.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ passar idag: den tränar %2$@, som är utvilad och har %3$lld tunga set kvar till veckans mål."
           }
         }
       }
@@ -62194,10 +62324,60 @@
     },
     "%lld workdays a week, bed %@": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@days@, bed %2$@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg workday a week"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg workdays a week"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld jobbdagar i veckan, läggdags %@"
+            "value": "%#@days@, läggdags %2$@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jobbdag i veckan"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jobbdagar i veckan"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
