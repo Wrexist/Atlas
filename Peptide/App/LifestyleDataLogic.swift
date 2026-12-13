@@ -438,8 +438,12 @@ enum LifestyleDataLogic {
     /// newest-first. The day's meal list, and the entries
     /// `consumption(in:for:)` sums, so the two can't disagree.
     static func mealEntries(in profile: UserProfile, for date: Date, calendar: Calendar = .current) -> [MealEntry] {
-        profile.mealHistory
-            .filter { calendar.isDate($0.date, inSameDayAs: date) }
+        // Interval bounds, as in `consumption(in:for:)`: the diary reads
+        // this on every render, over up to 3 650 meals.
+        let dayStart = calendar.startOfDay(for: date)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        return profile.mealHistory
+            .filter { $0.date >= dayStart && $0.date < dayEnd }
             .sorted { $0.date > $1.date }
     }
 
