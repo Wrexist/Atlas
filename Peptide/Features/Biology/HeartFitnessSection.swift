@@ -47,13 +47,27 @@ struct HeartFitnessSection: View {
                             .font(AppFont.scaled(13))
                             .foregroundStyle(AppColor.textSecondary)
                     }
+                    // The watch estimates VO2 max only after some outdoor
+                    // workouts, so the newest value can be weeks old.
+                    if fitness.date < Date().addingTimeInterval(-Self.staleAfter) {
+                        Text("Measured \(Self.shortDate(fitness.date))")
+                            .font(AppFont.scaled(11))
+                            .foregroundStyle(AppColor.textTertiary)
+                    }
                 }
                 Spacer(minLength: Spacing.sm)
                 if let change = fitness.change, abs(change) >= 0.1 {
-                    Text(Self.signed(change))
-                        .font(AppFont.scaled(13, weight: .semibold))
-                        .foregroundStyle(change > 0 ? AppColor.positive : AppColor.textSecondary)
-                        .monospacedDigit()
+                    VStack(alignment: .trailing, spacing: Spacing.xxs) {
+                        Text(Self.signed(change))
+                            .font(AppFont.scaled(13, weight: .semibold))
+                            .foregroundStyle(change > 0 ? AppColor.positive : AppColor.textSecondary)
+                            .monospacedDigit()
+                        if let since = fitness.changeSince {
+                            Text("since \(Self.shortDate(since))")
+                                .font(AppFont.scaled(11))
+                                .foregroundStyle(AppColor.textTertiary)
+                        }
+                    }
                 }
             }
             if let share = fitness.betterThan {
@@ -130,6 +144,13 @@ struct HeartFitnessSection: View {
     )
 
     // MARK: - Formatting
+
+    /// A VO2 max estimate older than this is dated on the card.
+    private static let staleAfter: TimeInterval = 7 * 86_400
+
+    private static func shortDate(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.abbreviated).day())
+    }
 
     private static func bpm(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0))) + " " + String(localized: "bpm")

@@ -39,7 +39,7 @@ final class CommunityStackService {
             cycleLengthWeeks: stack.cycleLengthWeeks,
             startDate: Date(),
             status: .active,
-            notes: String(localized: "Started from the \(stack.name) template.\n\n\(stack.description)"),
+            notes: String(localized: "Started from the \(stack.name) template.\n\n\(stack.localizedDescription)"),
             authorName: stack.authorName,
             authorHandle: stack.authorHandle,
             forkedFromStackId: stack.id,

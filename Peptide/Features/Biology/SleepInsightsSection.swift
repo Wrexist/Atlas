@@ -47,7 +47,7 @@ struct SleepInsightsSection: View {
     static func load(targetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours) async -> SleepInsightsEngine.Insights? {
         let segments = await HealthKitService.shared.sleepSegments(nights: SleepInsightsEngine.windowNights)
         let nights = SleepScoreEngine.nights(from: segments, calendar: .current)
-        return SleepInsightsEngine.insights(nights: nights, targetHours: targetHours, calendar: .current)
+        return SleepInsightsEngine.insights(nights: nights, targetHours: targetHours, now: .now, calendar: .current)
     }
 
     /// Today's daylight against the past week, or nil without readings.
@@ -70,6 +70,7 @@ struct SleepInsightsSection: View {
         wakeSpread: 104,
         sleepDebt: 17 * 3600 + 21 * 60,
         latestScore: 74,
+        latestNightEnd: .now,
         regularity: 71
     )
 
@@ -98,7 +99,7 @@ struct SleepInsightsSection: View {
                     .font(AppFont.scaled(20, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
-                Text("Score")
+                Text(latestNightLabel(insights))
                     .font(AppFont.scaled(11))
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -107,7 +108,9 @@ struct SleepInsightsSection: View {
         let text = VStack(alignment: .leading, spacing: Spacing.xxs) {
             // The ring is hidden at accessibility sizes, so the score moves here.
             if dynamicTypeSize.isAccessibilitySize {
-                Text("Sleep score \(insights.latestScore), latest night")
+                Text(latestNightIsLastNight(insights)
+                     ? String(localized: "Sleep score \(insights.latestScore), latest night")
+                     : String(localized: "Sleep score \(insights.latestScore), \(latestNightLabel(insights))"))
                     .font(AppFont.scaled(13))
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -212,18 +215,33 @@ struct SleepInsightsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             // Full width under the pair, so two columns never leave one
-            // tile hanging alone on its row.
-            StatTile(
-                label: "Sleep debt",
-                value: insights.sleepDebt < 60
-                    ? String(localized: "None")
-                    : Self.duration(insights.sleepDebt),
-                icon: "hourglass",
-                tint: AppColor.accentPrimary,
-                footnote: String(localized: "vs \(insights.targetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights"),
-                layout: dynamicTypeSize.isAccessibilitySize ? .stacked : .wide
-            )
+            // tile hanging alone on its row. Left out when the past week
+            // has too few nights to add up.
+            if let debt = insights.sleepDebt {
+                StatTile(
+                    label: "Sleep debt",
+                    value: debt < 60
+                        ? String(localized: "None")
+                        : Self.duration(debt),
+                    icon: "hourglass",
+                    tint: AppColor.accentPrimary,
+                    footnote: String(localized: "vs \(insights.targetHours.formatted(.number.precision(.fractionLength(0...1)))) h, last 7 nights"),
+                    layout: dynamicTypeSize.isAccessibilitySize ? .stacked : .wide
+                )
+            }
         }
+    }
+
+    /// A night that ended today is last night; an older one is named by
+    /// the day it ended so a stale score can't pass for last night's.
+    private func latestNightIsLastNight(_ insights: SleepInsightsEngine.Insights) -> Bool {
+        Calendar.current.isDateInToday(insights.latestNightEnd)
+    }
+
+    private func latestNightLabel(_ insights: SleepInsightsEngine.Insights) -> String {
+        latestNightIsLastNight(insights)
+            ? String(localized: "Score")
+            : insights.latestNightEnd.formatted(.dateTime.weekday(.abbreviated))
     }
 
     private func tileSpecs(_ insights: SleepInsightsEngine.Insights) -> [SleepTileSpec] {

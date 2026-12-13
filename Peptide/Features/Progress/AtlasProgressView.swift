@@ -72,8 +72,14 @@ struct AtlasProgressView: View {
                 .max() ?? 0,
             // Today isn't over, so its unfinished habits aren't missed yet;
             // the previous window has no such day.
-            rate30: HabitsService.completionRate(habits: habits, entries: entries, days: 30, pendingDay: Date()),
-            ratePrevious: HabitsService.completionRate(habits: habits, entries: entries, days: 30, endingOn: previousEnd)
+            rate30: HabitsService.completionRate(
+                habits: habits, entries: entries, days: 30, pendingDay: Date(),
+                frozenDayKeys: frozen, pausedDayKeys: paused
+            ),
+            ratePrevious: HabitsService.completionRate(
+                habits: habits, entries: entries, days: 30, endingOn: previousEnd,
+                frozenDayKeys: frozen, pausedDayKeys: paused
+            )
         )
         AppAnimation.with(AppAnimation.springSmooth) { derived = next }
     }

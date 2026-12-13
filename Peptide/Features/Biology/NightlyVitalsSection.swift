@@ -14,7 +14,7 @@ struct NightlyVitalsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(
-                title: "Last night",
+                title: summary.isLastNight ? "Last night" : "Overnight vitals",
                 subtitle: summary.isLastNight
                     ? "Apple Watch vitals against your normal"
                     : "The night before, against your normal",

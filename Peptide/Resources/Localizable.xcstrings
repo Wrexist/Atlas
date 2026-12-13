@@ -3300,16 +3300,6 @@
         }
       }
     },
-    "%@. %@. %@, %@.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@. %2$@. %3$@, %4$@."
-          }
-        }
-      }
-    },
     "%@, then %@": {
       "localizations": {
         "sv": {
@@ -16775,16 +16765,6 @@
         }
       }
     },
-    "Body fat percentage. Manual log; correlate with weight trend for body-comp context.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kroppsfettprocent. Loggas manuellt; jämför med vikttrenden för att förstå kroppssammansättningen."
-          }
-        }
-      }
-    },
     "Body recomp tracked weekly": {
       "localizations": {
         "sv": {
@@ -19633,16 +19613,6 @@
         }
       }
     },
-    "Complete Protocol": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slutför protokoll"
-          }
-        }
-      }
-    },
     "Complete a working set to light up your muscles.": {
       "localizations": {
         "sv": {
@@ -21515,16 +21485,6 @@
         }
       }
     },
-    "Days Left": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagar kvar"
-          }
-        }
-      }
-    },
     "Days logged: %lld": {
       "localizations": {
         "sv": {
@@ -21701,16 +21661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radera all data?"
-          }
-        }
-      }
-    },
-    "Delete Protocol": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radera protokoll"
           }
         }
       }
@@ -34345,16 +34295,6 @@
         }
       }
     },
-    "Protocol Default": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protokollets standard"
-          }
-        }
-      }
-    },
     "Protocol library": {
       "localizations": {
         "sv": {
@@ -36201,16 +36141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilopuls mot baslinje"
-          }
-        }
-      }
-    },
-    "Resting blood pressure. Manual log; helpful baseline before a new protocol.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blodtryck i vila. Loggas manuellt; en bra baslinje före ett nytt protokoll."
           }
         }
       }
@@ -41245,16 +41175,6 @@
         }
       }
     },
-    "This will permanently delete \"%@\" and all its logged entries.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det här raderar ”%@” och alla dess loggade poster permanent."
-          }
-        }
-      }
-    },
     "This won't remove past logs — only the food itself disappears from your library.": {
       "localizations": {
         "sv": {
@@ -41421,16 +41341,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gånger per vecka"
-          }
-        }
-      }
-    },
-    "Times/Day": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gånger/dag"
           }
         }
       }
@@ -43785,16 +43695,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Midja"
-          }
-        }
-      }
-    },
-    "Waist circumference. Often more sensitive than weight for body-comp shifts on a recomp protocol.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Midjemått. Ofta känsligare än vikten för förändringar i kroppssammansättningen under ett protokoll för omformning."
           }
         }
       }
@@ -46903,16 +46803,6 @@
         }
       }
     },
-    "completed today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "klar idag"
-          }
-        }
-      }
-    },
     "day": {
       "localizations": {
         "sv": {
@@ -47029,16 +46919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "t.ex. Oatly Barista 1 l, en banan"
-          }
-        }
-      }
-    },
-    "e.g., 1x daily (optional)": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "t.ex. 1× dagligen (valfritt)"
           }
         }
       }
@@ -48132,28 +48012,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld dagar till nästa cykel"
-          }
-        }
-      }
-    },
-    "Next Cycle": {
-      "comment": "Protocol detail schedule row — date the next on-cycle starts.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nästa cykel"
-          }
-        }
-      }
-    },
-    "To Next Cycle": {
-      "comment": "Protocol detail stat label — days until the next on-cycle.",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Till nästa cykel"
           }
         }
       }
@@ -58740,16 +58598,6 @@
         }
       }
     },
-    "%lld of %lld today": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld av %lld idag"
-          }
-        }
-      }
-    },
     "Done for this week": {
       "localizations": {
         "sv": {
@@ -59014,16 +58862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "kortisol"
-          }
-        }
-      }
-    },
-    "Days to Start": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dagar kvar till start"
           }
         }
       }
@@ -67185,6 +67023,338 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nästa veckas matlådor"
+          }
+        }
+      }
+    },
+    "%@, %lld of %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld av %3$lld minuter"
+          }
+        }
+      }
+    },
+    "A body-composition combination. AOD-9604 has been studied for fat metabolism and CJC-1295/Ipamorelin for growth-hormone release. Clinical results have been mixed.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för kroppssammansättning. AOD-9604 har studerats för fettmetabolism och CJC-1295/Ipamorelin för frisättning av tillväxthormon. De kliniska resultaten har varit blandade."
+          }
+        }
+      }
+    },
+    "A broad recovery combination of the Wolverine peptides, GHK-Cu and Ipamorelin, each studied for a different part of tissue recovery. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bred återhämtningskombination av Wolverine-peptiderna, GHK-Cu och Ipamorelin, som var och en har studerats för olika delar av vävnadsåterhämtning. Evidensen hos människor för kombinationen är begränsad."
+          }
+        }
+      }
+    },
+    "A commonly researched growth-hormone pairing. CJC-1295 acts on the GHRH receptor and Ipamorelin on the ghrelin receptor; studies have looked at how the two pathways combine. Evidence in healthy adults is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ofta studerad kombination för tillväxthormon. CJC-1295 verkar på GHRH-receptorn och Ipamorelin på ghrelinreceptorn; studier har undersökt hur de två signalvägarna samverkar. Evidensen hos friska vuxna är begränsad."
+          }
+        }
+      }
+    },
+    "A frequently discussed tissue-repair pairing. In preclinical research, BPC-157 has been studied for effects on blood-vessel formation and TB-500 for its role in cell migration. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ofta diskuterad kombination för vävnadsreparation. I preklinisk forskning har BPC-157 studerats för effekter på kärlnybildning och TB-500 för sin roll i cellmigration. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
+    "A gut-immune combination. BPC-157 has been studied in preclinical GI models, KPV for intestinal inflammation, and thymosin alpha-1 for immune function. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för tarm och immunförsvar. BPC-157 har studerats i prekliniska modeller av mag-tarmkanalen, KPV för tarminflammation och tymosin alfa-1 för immunfunktion. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
+    "A joint-themed combination. BPC-157 has been studied in preclinical tendon and ligament models, GHK-Cu for collagen synthesis, and AOD-9604 in early cartilage research. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination med fokus på leder. BPC-157 har studerats i prekliniska modeller av senor och ligament, GHK-Cu för kollagensyntes och AOD-9604 i tidig broskforskning. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
+    "A longevity-themed combination. Epitalon has been researched for telomerase activity, GHK-Cu for collagen and gene-expression effects, and BPC-157 in preclinical cytoprotection studies. Human evidence is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination med fokus på livslängd. Epitalon har studerats för telomerasaktivitet, GHK-Cu för effekter på kollagen och genuttryck, och BPC-157 i prekliniska studier av cellskydd. Evidensen hos människor är begränsad."
+          }
+        }
+      }
+    },
+    "A shorter-acting variant of the GH pairing using Mod GRF 1-29 with a GHRP, researched for a more pulsatile release pattern. Evidence in healthy adults is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kortverkande variant av GH-kombinationen med Mod GRF 1-29 och en GHRP, som har studerats för ett mer pulsatilt frisättningsmönster. Evidensen hos friska vuxna är begränsad."
+          }
+        }
+      }
+    },
+    "A stress-and-cognition pairing. Semax has been studied for effects on BDNF and dopaminergic signalling, and Selank for GABA-related activity. Most research comes from small studies.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för stress och kognition. Semax har studerats för effekter på BDNF och dopaminerg signalering, och Selank för GABA-relaterad aktivitet. Det mesta av forskningen kommer från små studier."
+          }
+        }
+      }
+    },
+    "A training-recovery combination pairing the Wolverine peptides with CJC-1295 and Ipamorelin, each studied for different recovery and growth-hormone pathways. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination för återhämtning efter träning som parar Wolverine-peptiderna med CJC-1295 och Ipamorelin, som var och en har studerats för olika signalvägar för återhämtning och tillväxthormon. Evidensen hos människor för kombinationen är begränsad."
+          }
+        }
+      }
+    },
+    "An immune-themed combination. Thymosin alpha-1 has been studied for T-cell effects, LL-37 for antimicrobial activity, and KPV for inflammatory signalling. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kombination med fokus på immunförsvaret. Tymosin alfa-1 har studerats för effekter på T-celler, LL-37 för antimikrobiell aktivitet och KPV för inflammatorisk signalering. Evidensen hos människor för kombinationen är begränsad."
+          }
+        }
+      }
+    },
+    "Body fat percentage, from Apple Health or your own log. Read it alongside your weight trend for body-composition context.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppsfett i procent, från Apple Hälsa eller din egen logg. Läs det tillsammans med din vikttrend för att se kroppssammansättningen."
+          }
+        }
+      }
+    },
+    "Complete protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slutför protokoll"
+          }
+        }
+      }
+    },
+    "completed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "klar"
+          }
+        }
+      }
+    },
+    "Days left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar"
+          }
+        }
+      }
+    },
+    "Days to start": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagar kvar till start"
+          }
+        }
+      }
+    },
+    "Delete protocol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera protokoll"
+          }
+        }
+      }
+    },
+    "e.g., 1x daily": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "t.ex. 1× dagligen"
+          }
+        }
+      }
+    },
+    "Exercise minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsminuter"
+          }
+        }
+      }
+    },
+    "Frequency (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frekvens (valfritt)"
+          }
+        }
+      }
+    },
+    "Measured %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mätt %@"
+          }
+        }
+      }
+    },
+    "Next cycle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa cykel"
+          }
+        }
+      }
+    },
+    "Protocol default": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokollets standard"
+          }
+        }
+      }
+    },
+    "Resting blood pressure, from Apple Health or your own log. A helpful baseline before a training or diet change.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viloblodtryck, från Apple Hälsa eller din egen logg. En bra utgångspunkt före en ändring i träning eller kost."
+          }
+        }
+      }
+    },
+    "since %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sedan %@"
+          }
+        }
+      }
+    },
+    "Sleep score %lld, %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "The Wolverine pairing plus GHK-Cu, which has been studied for its effects on collagen synthesis in lab and skin research. Human evidence for the combination is limited.": {
+      "comment": "Protocol library template description",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wolverine-kombinationen plus GHK-Cu, som har studerats för sina effekter på kollagensyntes i laboratorie- och hudforskning. Evidensen hos människor för kombinationen är begränsad."
+          }
+        }
+      }
+    },
+    "This will permanently delete \"%@\" and all its logged doses and notes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här raderar ”%@” och alla dess loggade doser och anteckningar permanent."
+          }
+        }
+      }
+    },
+    "Times/day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gånger/dag"
+          }
+        }
+      }
+    },
+    "To next cycle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Till nästa cykel"
+          }
+        }
+      }
+    },
+    "Waist circumference. Often shows body-composition changes sooner than weight does, such as after a training or diet change.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midjemått. Visar ofta förändringar i kroppssammansättningen tidigare än vikten, till exempel efter en ändring i träning eller kost."
           }
         }
       }

@@ -79,11 +79,13 @@ enum WeeklySummaryEngine {
             protocols: protocols,
             calendar: calendar
         )
+        let isDoseDay = StreakEngine.doseDays(protocols: protocols, calendar: calendar)
         let streak = WeeklyAggregate.Streak(
             current: StreakEngine.currentStreak(
                 entriesByDay: streakDays,
                 frozenDayKeys: profile.streakFreezeDays,
                 pausedDayKeys: profile.routinePause?.dayKeys ?? [],
+                isDoseDay: isDoseDay,
                 today: referenceDate,
                 calendar: calendar
             ),
@@ -91,6 +93,7 @@ enum WeeklySummaryEngine {
                 entriesByDay: streakDays,
                 frozenDayKeys: profile.streakFreezeDays,
                 pausedDayKeys: profile.routinePause?.dayKeys ?? [],
+                isDoseDay: isDoseDay,
                 today: referenceDate,
                 calendar: calendar
             )

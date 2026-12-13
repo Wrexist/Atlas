@@ -85,7 +85,7 @@ struct MovementSection: View {
             gradient: Self.gradient,
             tint: (minutes ?? 0) > 0 ? AppColor.accentPrimary : nil,
             icon: "figure.run",
-            label: "Training",
+            label: "Exercise minutes",
             celebrates: true
         ) {
             if let minutes {
@@ -206,6 +206,12 @@ private struct WeekBars: View {
         .onAppear { grown = true }
         .accessibilityElement()
         .accessibilityLabel(Text("Exercise minutes, last 7 days"))
-        .accessibilityValue(Text(week.map { "\($0.date.formatted(.dateTime.weekday(.wide))) \(Int($0.exerciseMinutes))" }.joined(separator: ", ")))
+        .accessibilityValue(Text(week.map(Self.spokenDay).joined(separator: ". ")))
+    }
+
+    private static func spokenDay(_ day: MovementEngine.Day) -> String {
+        let weekday = day.date.formatted(.dateTime.weekday(.wide))
+        guard day.hasData else { return String(localized: "\(weekday), no data") }
+        return String(localized: "\(weekday), \(Int(day.exerciseMinutes)) of \(Int(day.exerciseGoal)) minutes")
     }
 }

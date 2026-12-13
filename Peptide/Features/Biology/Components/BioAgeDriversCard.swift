@@ -10,6 +10,10 @@ struct BioAgeDriversCard: View {
     /// Pick the age-group table for the "better than" line.
     var age: Int?
     var sex: BiologicalSex = .unspecified
+    /// The heart-fitness card's VO2 max placement, which reads the newest
+    /// estimate. Reused so the two cards can't quote different shares for
+    /// the same sentence; the driver's value is a 90-day median.
+    var vo2MaxBetterThan: Int?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var grown = false
@@ -116,17 +120,22 @@ struct BioAgeDriversCard: View {
     /// "Better than 72% of men your age", for signals with a published
     /// age-group table.
     private func placement(for driver: BiologicalAgeEngine.Driver) -> String? {
-        guard let age, let value = driver.value else { return nil }
-        let signal: AgeGroupPercentileEngine.Signal
-        switch driver.kind {
-        case .vo2Max: signal = .vo2Max
-        case .rhr: signal = .restingHeartRate
-        default: return nil
-        }
-        guard let share = AgeGroupPercentileEngine.betterThan(signal, value: value, age: age, sex: sex) else { return nil }
+        guard let share = betterThan(for: driver) else { return nil }
         return sex == .female
             ? String(localized: "Better than \(share)% of women your age")
             : String(localized: "Better than \(share)% of men your age")
+    }
+
+    private func betterThan(for driver: BiologicalAgeEngine.Driver) -> Int? {
+        switch driver.kind {
+        case .vo2Max:
+            return vo2MaxBetterThan
+        case .rhr:
+            guard let age, let value = driver.value else { return nil }
+            return AgeGroupPercentileEngine.betterThan(.restingHeartRate, value: value, age: age, sex: sex)
+        default:
+            return nil
+        }
     }
 
     private var legend: some View {
@@ -202,7 +211,8 @@ private struct TrailingIconLabelStyle: LabelStyle {
             ),
             unit: .metric,
             age: 35,
-            sex: .male
+            sex: .male,
+            vo2MaxBetterThan: 68
         )
         .padding(Spacing.screenPadding)
     }
