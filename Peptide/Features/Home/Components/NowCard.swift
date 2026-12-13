@@ -294,6 +294,12 @@ extension NowActionEngine.Kind {
             String(localized: "Deload week next week", comment: "Train tab note the week before a planned deload")
         case .milestone(let day):
             String(localized: "Day \(day): see how it went (1 min)", comment: "Today Now card — the training period's milestone review. The value is the program day, e.g. 28.")
+        case .supplements(_, let names, _) where names.count == 1:
+            String(localized: "Take \(names[0])", comment: "Today Now card — a scheduled dose. The value is the compound's name.")
+        case .supplements:
+            String(localized: "Take your supplements", comment: "Today Now card — several supplements due at this time of day")
+        case .habit(_, let name, _):
+            name
         }
     }
 
@@ -339,6 +345,12 @@ extension NowActionEngine.Kind {
             String(localized: "Week \(week) of your plan: same workouts with lighter loads and fewer reps, so the next block starts fresh.", comment: "Train tab note the week before a planned deload. The value is the week number.")
         case .milestone:
             String(localized: "A short look back and two questions", comment: "Today Now card — detail under the milestone review row")
+        case .supplements(_, let names, _) where names.count > 1:
+            names.formatted(.list(type: .and))
+        case .habit(_, _, false):
+            String(localized: "Tap to tick it off for today.", comment: "Habit reminder body — yes/no habits.")
+        case .habit(_, _, true):
+            String(localized: "Log it in Habits", comment: "Today Now card — detail under a habit with a daily count, which a tap opens Habits to log")
         case .protein(_, let perMeal?):
             String(localized: "About \(perMeal) g at each meal left today", comment: "Today Now card — detail under protein left: the remaining protein split over the meals still open. The value is grams.")
         default:
@@ -370,6 +382,8 @@ extension NowActionEngine.Kind {
         case .bedtime:                  "bed.double.fill"
         case .deloadAhead:              "leaf.fill"
         case .milestone:                "flag.checkered"
+        case .supplements:              "pills"
+        case .habit:                    "checkmark.circle"
         }
     }
 }

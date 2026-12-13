@@ -216,7 +216,7 @@ final class FastingStore {
 
     /// One reminder slot, rescheduled from scratch on every change so an
     /// edited start time or a cancelled fast never leaves a stale buzz.
-    private func syncReminder(now: Date = Date()) {
+    func syncReminder(now: Date = Date()) {
         NotificationService.cancelOneShot(id: Self.reminderID)
         NotificationService.cancelOneShot(id: Self.overrunReminderID)
         guard let fast = active, fast.remindsAtEnd else { return }
@@ -240,7 +240,8 @@ final class FastingStore {
             title: String(localized: "Still fasting?"),
             body: String(localized: "If you've eaten, end the fast at the time you ate."),
             after: untilOverrun,
-            deeplink: "peptidex://meals"
+            deeplink: "peptidex://meals",
+            urgency: .canWait
         )
     }
 }

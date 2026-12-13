@@ -203,6 +203,23 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case BedtimeReminderScheduler.laterAction:
+            let info = response.notification.request.content.userInfo
+            let bed = (info[BedtimeReminderScheduler.bedKey] as? Double).map(Date.init(timeIntervalSince1970:))
+            let wake = (info[BedtimeReminderScheduler.wakeKey] as? Double).map(Date.init(timeIntervalSince1970:))
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                await BedtimeReminderScheduler.remindLater(bed: bed, wake: wake, dataStore: dataStore)
+            }
+            return
+
+        case BedtimeReminderScheduler.inBedAction:
+            Task { @MainActor in
+                defer { completionHandler() }
+                BedtimeReminderScheduler.goingToBed()
+            }
+            return
+
         case FastingStore.endFastAction:
             let fastID = (response.notification.request.content.userInfo[FastingStore.fastIDKey] as? String)
                 .flatMap(UUID.init(uuidString:))

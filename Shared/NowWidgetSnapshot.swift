@@ -36,11 +36,17 @@ struct NowWidgetSnapshot: Codable, Equatable, Sendable {
             case prepBox
             case water
             case dose
+            /// Checks off the supplements due now, as the Control Center
+            /// control does.
+            case supplements
+            /// Ticks a yes/no habit off for today.
+            case habit
         }
 
         let kind: Kind
-        /// The meal slot's raw value for a meal, the dose's entry UUID;
-        /// nil for water.
+        /// The meal slot's raw value for a meal, the dose's entry UUID,
+        /// the supplements' minute of the day, the habit's UUID; nil for
+        /// water.
         let entity: String?
 
         /// The item this finishes, the same all day: with the day, what a

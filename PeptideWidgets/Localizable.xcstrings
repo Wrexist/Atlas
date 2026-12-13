@@ -1895,6 +1895,28 @@
           }
         }
       }
+    },
+    "Marks the supplements taken": {
+      "comment": "VoiceOver hint on the Now widget's Done button for supplements",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockar av tillskotten"
+          }
+        }
+      }
+    },
+    "Marks the habit done": {
+      "comment": "VoiceOver hint on the Now widget's Done button for a habit",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bockar av vanan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
