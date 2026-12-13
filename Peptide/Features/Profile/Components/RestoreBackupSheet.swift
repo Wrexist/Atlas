@@ -347,7 +347,7 @@ struct RestoreBackupSheet: View {
             // history, not only the entries loaded at launch.
             await dataStore.awaitEntryBackfill()
             do {
-                let realized = try BackupImportService.apply(
+                let realized = try await BackupImportService.apply(
                     backup,
                     strategy: strategy,
                     into: dataStore
