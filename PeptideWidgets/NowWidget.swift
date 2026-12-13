@@ -187,6 +187,11 @@ private struct SmallNowView: View {
                         .frame(height: 32)
                         .background(Capsule().fill(WidgetPalette.accent.opacity(0.16)))
                         .widgetAccentable()
+                        // The capsule stays 32 pt; the tap area is the 44 pt
+                        // minimum, so a near miss marks done instead of
+                        // opening the app.
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(action.hint)
