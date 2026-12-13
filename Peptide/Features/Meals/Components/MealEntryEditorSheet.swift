@@ -13,6 +13,8 @@ struct MealEntryEditorSheet: View {
     @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 100
     @ScaledMetric(relativeTo: .caption2) private var unitWidth: CGFloat = 32
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The summary's icon tile grows with its body-scaled glyph.
+    @ScaledMetric(relativeTo: .body) private var summaryIconSide: CGFloat = 44
     let initial: MealEntry
     let onSave: (MealEntry) -> Void
     let onDelete: (UUID) -> Void
@@ -171,7 +173,7 @@ struct MealEntryEditorSheet: View {
                     .font(AppFont.scaled(16, weight: .semibold))
                     .foregroundStyle(category.tint)
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 44, height: 44)
+                    .frame(width: summaryIconSide, height: summaryIconSide)
                     .background {
                         RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
                             .fill(category.tint.opacity(0.18))

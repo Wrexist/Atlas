@@ -24,6 +24,8 @@ struct NutritionTargetsEditor: View {
     // scale with Dynamic Type instead of clipping "kcal" or "2500".
     @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 90
     @ScaledMetric(relativeTo: .caption2) private var unitWidth: CGFloat = 28
+    /// The input rows' icon tile grows with its caption-scaled glyph.
+    @ScaledMetric(relativeTo: .caption2) private var iconTileSide: CGFloat = 30
     let initial: NutritionTargets
     /// Body metrics + goal used to compute the recommendation. Passed in
     /// from the call site's `dataStore.profile` so the editor stays free
@@ -821,7 +823,7 @@ struct NutritionTargetsEditor: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: Spacing.iconCornerRadius, style: .continuous)
                         .fill(tint.opacity(0.18))
-                        .frame(width: 30, height: 30)
+                        .frame(width: iconTileSide, height: iconTileSide)
                     NutrientIconView(icon: icon, size: 13)
                         .foregroundStyle(tint)
                 }
