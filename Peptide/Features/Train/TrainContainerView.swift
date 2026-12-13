@@ -297,7 +297,7 @@ struct TrainContainerView: View {
                             Text("·")
                                 .accessibilityHidden(true)
                             Text("^[\(active.completedSetCount) set](inflect: true) logged")
-                                .contentTransition(.numericText())
+                                .rollingNumber(active.completedSetCount)
                         }
                         .font(AppFont.caption2)
                         .monospacedDigit()

@@ -498,7 +498,7 @@ struct SessionBuilderSheet: View {
                 .font(AppFont.scaled(20, weight: .semibold, design: .rounded))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .rollingNumber(value)
             Text(label)
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)

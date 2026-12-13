@@ -221,7 +221,7 @@ struct RoutineBuilderView: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .contentTransition(.numericText())
+                .rollingNumber(value)
             Text(label)
                 .font(AppFont.scaled(11, weight: .semibold))
                 .tracking(0.6)
