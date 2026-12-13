@@ -278,11 +278,18 @@ final class WeeklySummaryEngineTests: XCTestCase {
         )
         profile.incompleteDays = [DayKey.compact(day2, calendar: calendar)]
         let agg3 = WeeklySummaryEngine.build(
-            profile: profile, protocols: [], entries: entries, referenceDate: weekMonday
+            profile: profile, protocols: [], entries: entries, referenceDate: day2
         )
         XCTAssertEqual(agg3?.nutrition?.avgCalories, 2100)
         XCTAssertEqual(agg3?.nutrition?.mealLoggingDays, 2)
         XCTAssertEqual(agg3?.nutrition?.uncountedDays, 1)
+
+        // A day still ahead isn't counted as uncounted yet (a pause stores
+        // its coming days too).
+        let agg4 = WeeklySummaryEngine.build(
+            profile: profile, protocols: [], entries: entries, referenceDate: weekMonday
+        )
+        XCTAssertNil(agg4?.nutrition?.uncountedDays)
     }
 
     // MARK: - Biometrics
