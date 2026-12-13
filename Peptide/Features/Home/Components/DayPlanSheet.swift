@@ -126,7 +126,7 @@ struct DayPlanSheet: View {
                     choiceCaption(Text("Not today makes it a rest day and quiets today's workout reminder."))
                 }
                 if shortVersion != nil {
-                    choiceCaption(Text("Short builds the same session in \(SessionBuilderEngine.shortVersionMinutes) minutes."))
+                    choiceCaption(Text("Short builds a \(SessionBuilderEngine.shortVersionMinutes)-minute session."))
                 }
             }
         }

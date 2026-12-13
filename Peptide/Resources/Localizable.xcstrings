@@ -66486,16 +66486,6 @@
         }
       }
     },
-    "Short builds the same session in %lld minutes.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kort bygger samma pass på %lld minuter."
-          }
-        }
-      }
-    },
     "Count the last %lld days as paused? Your streaks stay safe.": {
       "localizations": {
         "sv": {
@@ -66552,6 +66542,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausad, tillbaka %@"
+          }
+        }
+      }
+    },
+    "Short builds a %lld-minute session.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort bygger ett pass på %lld minuter."
           }
         }
       }

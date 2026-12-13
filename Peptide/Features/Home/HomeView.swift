@@ -983,7 +983,10 @@ struct HomeView: View {
                     runs: item.runs,
                     welcomeBack: item.welcomeBack,
                     onNotToday: skipTodaysTraining,
-                    onShortVersion: { dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes },
+                    onShortVersion: {
+                        dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes
+                        dayPlanBuildFocus = Self.shortVersionFocus(item.reason)
+                    },
                     onBuild: { target in dayPlanBuildFocus = target }
                 )
             }
@@ -2037,6 +2040,15 @@ struct HomeView: View {
         let dismissedAt = welcomeBackDismissedAt > 0 ? Date(timeIntervalSince1970: welcomeBackDismissedAt) : nil
         guard welcomeBackEnabled, !WelcomeBackEngine.isDismissed(at: Date(), dismissedAt: dismissedAt) else { return [] }
         return derived.missedDays
+    }
+
+    /// The muscle a short version keeps: the plan's, or the one the
+    /// routine was picked for. Nil leaves the builder to pick.
+    private static func shortVersionFocus(_ reason: TrainingWhyEngine.Reason) -> SessionBuilderEngine.Target? {
+        switch reason {
+        case .plan(.lift(let target, _, _)), .routine(_, .behind(let target, _)): target
+        case .plan, .routine, .lighter: nil
+        }
     }
 
     private func openPlannedBuilder() {
