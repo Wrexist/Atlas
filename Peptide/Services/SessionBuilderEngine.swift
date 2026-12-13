@@ -638,13 +638,17 @@ enum SessionBuilderEngine {
         let rest: Int
     }
 
+    /// Rest under a minute costs a little growth, and past 90 s the extra
+    /// gain is unclear (Singer et al. 2024), so isolation work rests 90 s.
+    static let minimumRest = 90
+
     static func scheme(for pattern: MovementPattern, isFirst: Bool, isDeload: Bool) -> Scheme {
         let base: Scheme
         switch pattern {
         case _ where pattern.isCompound && isFirst: base = Scheme(reps: 8, rpe: 7.5, rest: 150)
         case _ where pattern.isCompound: base = Scheme(reps: 10, rpe: 8, rest: 120)
-        case .lateralDelt, .rearDelt, .calves, .core, .forearm, .oblique: base = Scheme(reps: 15, rpe: 9, rest: 60)
-        default: base = Scheme(reps: 12, rpe: 9, rest: 75)
+        case .lateralDelt, .rearDelt, .calves, .core, .forearm, .oblique: base = Scheme(reps: 15, rpe: 9, rest: minimumRest)
+        default: base = Scheme(reps: 12, rpe: 9, rest: minimumRest)
         }
         return isDeload ? Scheme(reps: base.reps, rpe: 6.5, rest: base.rest) : base
     }
