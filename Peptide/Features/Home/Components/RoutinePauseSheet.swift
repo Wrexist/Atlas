@@ -172,36 +172,38 @@ extension RoutinePause.Reason {
 }
 
 /// "Paused until Thu 10 Dec · End": one calm line while a pause runs, on
-/// Today's Now card and in Settings. The whole line ends the pause.
+/// Today's Now card and in Settings. Only "End" ends the pause, so a tap
+/// that starts a scroll across the line doesn't.
 struct PauseStatusLine: View {
     let pause: RoutinePause
     let onEnd: () -> Void
 
     var body: some View {
-        Button(action: onEnd) {
-            HStack(spacing: Spacing.sm) {
-                Image(systemName: "pause.circle")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .accessibilityHidden(true)
-                Text("Paused until \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-                Text(verbatim: "·")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
+        HStack(spacing: Spacing.sm) {
+            Image(systemName: "pause.circle")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .accessibilityHidden(true)
+            Text("Paused until \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+            Text(verbatim: "·")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+            Button(action: onEnd) {
                 Text("End")
                     .font(AppFont.subheadline.weight(.semibold))
                     .foregroundStyle(AppColor.accentPrimary)
-                Spacer(minLength: 0)
+                    .minimumHitArea()
             }
-            .frame(minHeight: Spacing.minimumHitTarget)
-            .contentShape(Rectangle())
+            .buttonStyle(ScalePressStyle())
+            .accessibilityHint(Text("Turns your reminders back on now"))
+            .accessibilityIdentifier("pause-status-end")
+            Spacer(minLength: 0)
         }
-        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(Text("Turns your reminders back on now"))
+        .frame(minHeight: Spacing.minimumHitTarget)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pause-status-line")
     }
 }
