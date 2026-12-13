@@ -248,6 +248,12 @@ final class NowActionEngineTests: XCTestCase {
         XCTAssertFalse(kinds(input, at(17)).contains(.workout(nil, lighter: .lowEnergy)))
     }
 
+    func test_paused_noWeighInRow() {
+        var input = day(checkedIn: true)
+        input.isPaused = true
+        XCTAssertFalse(kinds(input, at(7, 30)).contains { if case .weighIn = $0 { return true } else { return false } })
+    }
+
     // MARK: - Fasting
 
     func test_fast_holdsMealsBeforeItsTarget() {

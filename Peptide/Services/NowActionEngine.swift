@@ -195,6 +195,9 @@ enum NowActionEngine {
         /// Empty with "Habits and supplements in Now" off.
         var openSupplements: [OpenSupplement] = []
         var openHabits: [OpenHabit] = []
+        /// A pause covers today: a weigh-in then never counts, so it
+        /// isn't asked for.
+        var isPaused = false
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -269,7 +272,7 @@ enum NowActionEngine {
             && now < windowEnd(.breakfast, planned: breakfastMinute)
             && !fastHolds(breakfastMinute)
 
-        if !input.weighedIn, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
+        if !input.weighedIn, !input.isPaused, now < max(weighInEnd, input.weighInMinute + windowGraceMinutes) {
             let planned = min(input.weighInMinute, breakfastOpen ? breakfastMinute : .max)
             add(.weighIn(beforeBreakfast: breakfastOpen), planned: planned, dueFrom: planned - leadMinutes)
         }

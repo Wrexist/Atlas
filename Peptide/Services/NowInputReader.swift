@@ -80,7 +80,8 @@ enum NowInputReader {
             ),
             workoutReminderIsOwn: reminders.isOwn(.workout, training: profile.trainingPreferences),
             openSupplements: routinesDue ? openSupplements(dataStore: dataStore, now: now) : [],
-            openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : []
+            openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : [],
+            isPaused: pausedToday
         ))
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
