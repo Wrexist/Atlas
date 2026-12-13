@@ -53,6 +53,9 @@ struct RoutinesView: View {
             rebuildSummaries()
         }
         .task(id: store.routines) { rebuildSummaries() }
+        // The estimates lean on the default rest, so a change in Settings
+        // re-times every card, as the builder's header does.
+        .onChange(of: defaultRestSeconds) { rebuildSummaries() }
         .onAppear { store.discardAbandonedDrafts() }
         .alert("Rename routine", isPresented: renameBinding) {
             TextField("Routine name", text: $renameText)
