@@ -566,9 +566,10 @@ struct HomeMealsSection: View {
     }
 }
 
-/// The Meals diary's Undo toast: the one-tap changes made while it is up,
-/// oldest first, and what it says. Undo reverses all of them, so two quick
-/// deletes both come back.
+/// The Meals diary's Undo toast: the one-tap changes of one kind made while
+/// it is up, oldest first, and what it says. Undo reverses all of them, so
+/// two quick deletes both come back, but a copy made after a delete undoes
+/// only the copy the toast names.
 @MainActor @Observable
 final class DiaryUndoToast {
     /// A diary change the toast's Undo can reverse.
@@ -576,6 +577,13 @@ final class DiaryUndoToast {
         /// Entries a copy or a Log again added.
         case logged([MealEntry])
         case deleted(DataStore.DeletedMeal)
+
+        var isDeletion: Bool {
+            switch self {
+            case .logged: return false
+            case .deleted: return true
+            }
+        }
     }
 
     var isShowing = false
@@ -584,7 +592,8 @@ final class DiaryUndoToast {
     private var pending: [Change] = []
 
     func offer(_ change: Change, message: LocalizedStringResource) {
-        pending = (isShowing ? pending : []) + [change]
+        let batches = isShowing && pending.last?.isDeletion == change.isDeletion
+        pending = (batches ? pending : []) + [change]
         self.message = message
         presentationID += 1
         isShowing = true
