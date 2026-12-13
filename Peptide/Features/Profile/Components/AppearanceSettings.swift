@@ -9,6 +9,7 @@ struct AppearanceSettings: View {
     @Environment(DataStore.self) private var dataStore
     @State private var biometricService = BiometricService.shared
     @State private var themeManager = ThemeManager.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var store = dataStore
@@ -56,6 +57,12 @@ struct AppearanceSettings: View {
                     LanguagePickerRow()
                 }
             }
+        }
+        .task(id: scenePhase) {
+            // Face ID can be enrolled, or allowed for Atlas, in iOS
+            // Settings while the app runs.
+            guard scenePhase == .active else { return }
+            biometricService.checkAvailability()
         }
     }
 
