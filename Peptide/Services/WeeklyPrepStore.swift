@@ -13,6 +13,7 @@ final class WeeklyPrepStore {
     /// The last state that wouldn't decode, kept since the next save replaces it.
     static let corruptKey = "weeklyPrep.state.corrupt"
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var reminderTask: Task<Void, Never>?
 
     private(set) var plans: [PrepWeek]
     private(set) var boxes: [PrepBoxBatch]
@@ -278,14 +279,32 @@ final class WeeklyPrepStore {
             !WeeklyPrepEngine.pruned([$0.value], recipes: recipes, now: now, calendar: calendar).isEmpty
         }
         persist()
-        Task { await reconcileReminders() }
+        scheduleReminders()
     }
 
     /// Rolls the eat-by reminder forward from the boxes there are now.
     /// Called on every change and whenever the app comes forward or
     /// leaves, since the one pending reminder covers only the soonest day.
     func reconcileReminders() async {
-        await PrepBoxReminderScheduler.reconcile(boxes: boxes, recipes: recipes)
+        await scheduleReminders().value
+    }
+
+    /// One pass at a time, newest wins, as `FridgeStore` does: each waits
+    /// for the one before, and a pass replaced before it starts is skipped,
+    /// so an eat-then-Undo can't leave the older snapshot's reminder.
+    @discardableResult
+    private func scheduleReminders() -> Task<Void, Never> {
+        let previous = reminderTask
+        previous?.cancel()
+        let boxes = boxes
+        let recipes = recipes
+        let task = Task {
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await PrepBoxReminderScheduler.reconcile(boxes: boxes, recipes: recipes)
+        }
+        reminderTask = task
+        return task
     }
 
     // MARK: - Storage
@@ -303,6 +322,7 @@ final class WeeklyPrepStore {
         plans = []
         boxes = []
         eatenBoxes = [:]
+        reminderTask?.cancel()
         defaults.removeObject(forKey: Self.storageKey)
         defaults.removeObject(forKey: Self.corruptKey)
         PrepBoxReminderScheduler.cancel()
