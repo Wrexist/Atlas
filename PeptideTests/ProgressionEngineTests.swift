@@ -189,6 +189,27 @@ final class ProgressionEngineTests: XCTestCase {
         XCTAssertEqual(suggestion, .init(weightKg: 0, reps: 11, reason: .addRep))
     }
 
+    func test_bodyweight_atFixedTarget_holdsTheTarget() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(0, 10), (0, 10), (0, 10)]), repRange: 10...10, incrementKg: 0
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 0, reps: 10, reason: .repeatLoad))
+    }
+
+    func test_bodyweight_lastSetToFailure_holdsTheReps() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(0, 12), (0, 10)], rpe: 10), repRange: 8...12, incrementKg: 0
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 0, reps: 10, reason: .repeatLoad))
+    }
+
+    func test_weightedBodyweightLift_atFixedTarget_holdsTheTarget() {
+        let suggestion = ProgressionEngine.suggestion(
+            previous: sets([(20, 8), (20, 8)]), repRange: 8...8, incrementKg: 0
+        )
+        XCTAssertEqual(suggestion, .init(weightKg: 20, reps: 8, reason: .repeatLoad))
+    }
+
     func test_noHistoryOrNoComparableLoad_hasNoSuggestion() {
         XCTAssertNil(ProgressionEngine.suggestion(previous: [], repRange: 6...10, incrementKg: 2.5))
         XCTAssertNil(ProgressionEngine.suggestion(previous: sets([(20, 10)]), repRange: 6...10, incrementKg: nil))
