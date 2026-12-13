@@ -170,7 +170,10 @@ struct HomeMealsSection: View {
                     .scrollReveal()
             }
         }
-        .onAppear { dataStore.refreshAdaptiveTargets() }
+        .onAppear {
+            dataStore.refreshAdaptiveTargets()
+            pruneMealPhotosOnce()
+        }
         .sheet(isPresented: $showMealScan) {
             MealScanFlow(
                 startsWithWords: mealScanStartsWithWords,
@@ -472,6 +475,18 @@ struct HomeMealsSection: View {
         }
         .accessibilityHint(Text("Choose a photo, your own words, a search, a barcode or the whole table."))
     }
+
+    /// Once a launch, after the diary has loaded: an empty history may
+    /// just not be read yet, so it never prunes.
+    private func pruneMealPhotosOnce() {
+        guard !Self.prunedMealPhotos, !dataStore.isEphemeral else { return }
+        let ids = Set(dataStore.profile.mealHistory.map(\.id))
+        guard !ids.isEmpty else { return }
+        Self.prunedMealPhotos = true
+        Task.detached(priority: .background) { MealPhotoStore.shared.prune(keeping: ids) }
+    }
+
+    @MainActor private static var prunedMealPhotos = false
 
     private func openMealScan(words: Bool) {
         mealScanStartsWithWords = words

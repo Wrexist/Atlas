@@ -15,7 +15,7 @@ struct MealDescriptionSheet: View {
     @State private var dictation = SpeechDictation()
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isListening: Bool { dictation.state == .listening }
+    private var isListening: Bool { dictation.state == .listening || dictation.state == .starting }
 
     var body: some View {
         NavigationStack {

@@ -723,7 +723,7 @@ struct MealScanFlow: View {
             GlassButton(title: addButtonTitle, style: .primary, isFullWidth: true) {
                 confirm()
             }
-            .disabled(includedItems.isEmpty || hasLogged)
+            .disabled(includedItems.isEmpty || hasLogged || isReadingAddition)
             .accessibilityIdentifier("meal-scan-log")
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.sm)
@@ -738,6 +738,11 @@ struct MealScanFlow: View {
             Button {
                 Haptics.impact(.soft)
                 additionError = nil
+                refreshScansRemaining()
+                guard scansRemaining != 0 else {
+                    showScanLimitPaywall = !storeService.isProUser
+                    return
+                }
                 addText = ""
                 isAddingWords = true
             } label: {
@@ -794,6 +799,11 @@ struct MealScanFlow: View {
             items.append(contentsOf: zip(grounded, drinkFlags).map { EditableFoodItem(from: $0).markedAsDrink($1) })
             Haptics.success()
             _ = persistDraft()
+        } catch MealScannerService.ScanError.scanAllowanceSpent {
+            MealScanQuota.recordAllowanceExhausted()
+            refreshScansRemaining()
+            additionError = MealScannerService.ScanError.scanAllowanceSpent.localizedDescription
+            showScanLimitPaywall = !storeService.isProUser
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             additionError = (error as? MealScannerService.ScanError)?.describedMealDescription
@@ -1242,7 +1252,8 @@ struct MealScanFlow: View {
     /// entry. Separate rows from one photo keep their own food artwork:
     /// the whole plate on the side-salad row would say the wrong thing.
     private func keepPhoto() {
-        guard pendingEntries.count == 1, let draftPhoto, let photo = UIImage(data: draftPhoto) else { return }
+        guard pendingEntries.count == 1, items.count == 1 || combinesItems,
+              let draftPhoto, let photo = UIImage(data: draftPhoto) else { return }
         MealPhotoStore.shared.save(photo, for: pendingEntries.map(\.id))
     }
 

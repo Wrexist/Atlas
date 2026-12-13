@@ -1963,6 +1963,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(words.waitForExistence(timeout: 5), "Type or dictate missing from Log food")
             capture(named: "words-\(variant.name)-02-menu")
             words.tap()
+            // The one-time AI sharing consent comes first on a fresh install.
             let allow = app.buttons[label("Allow", "Tillåt")].firstMatch
             if allow.waitForExistence(timeout: 3) { allow.tap() }
             let field = app.descendants(matching: .any)["meal-description-field"].firstMatch
