@@ -324,6 +324,16 @@
         }
       }
     },
+    "%@, step %lld of %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, steg %lld av %lld"
+          }
+        }
+      }
+    },
     "%@, warm-up set: enter a distance greater than zero.": {
       "localizations": {
         "sv": {
@@ -381,6 +391,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld av %2$lld dagar, %3$lld pausade"
+          }
+        }
+      }
+    },
+    "%lld of %lld sessions at target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av %lld pass på målet"
           }
         }
       }
@@ -637,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa träffar"
+          }
+        }
+      }
+    },
+    "New step unlocked": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nytt steg upplåst"
           }
         }
       }

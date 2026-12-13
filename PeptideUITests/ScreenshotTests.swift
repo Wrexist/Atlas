@@ -1920,6 +1920,32 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The calisthenics figures: every ladder strip (the front lever playing
+    /// its unlock first), then every step's top and bottom, in Swedish dark,
+    /// English light and the largest text size.
+    func test_captureSkillFigures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--skill-figures-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let gallery = app.descendants(matching: .any)["skill-figures-gallery"].firstMatch
+            XCTAssertTrue(gallery.waitForExistence(timeout: 15), app.debugDescription)
+            // Mid-unlock: the ring has filled and the figure is moving into
+            // the new step.
+            captureNow(named: "skill-figures-\(variant.name)-00-unlocking", after: 1.4)
+            capture(named: "skill-figures-\(variant.name)-01-top")
+            for page in 2...12 {
+                app.swipeUp()
+                capture(named: String(format: "skill-figures-%@-%02d", variant.name, page))
+            }
+            app.terminate()
+        }
+    }
+
     /// Swapping in a saved routine: a part swipe on the "Axlar" fixture's
     /// military press shows Swap beside Delete, Swap opens the next-best
     /// list with the bar | dumbbells toggle, the toggle puts the dumbbell
