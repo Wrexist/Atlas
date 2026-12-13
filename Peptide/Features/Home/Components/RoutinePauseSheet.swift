@@ -206,17 +206,23 @@ struct WelcomeBackLine: View {
     let days: Int
     let onPause: (RoutinePause.Reason) -> Void
     let onDismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text("Welcome back")
                 .font(AppFont.subheadline.weight(.semibold))
                 .foregroundStyle(AppColor.textPrimary)
-            Text("Count the last \(days) days as paused? Streaks and your minimum day skip them.")
+            Text("Count the last \(days) days as paused? Your streaks stay safe.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Spacing.lg) {
+            // Stacked at accessibility sizes, so neither answer wraps
+            // inside half the row.
+            let answers = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                : AnyLayout(HStackLayout(spacing: Spacing.lg))
+            answers {
                 Menu {
                     ForEach(RoutinePause.Reason.allCases, id: \.self) { reason in
                         Button {
@@ -230,7 +236,7 @@ struct WelcomeBackLine: View {
                     Text("Count as paused")
                         .font(AppFont.subheadline.weight(.semibold))
                         .foregroundStyle(AppColor.accentPrimary)
-                        .frame(minHeight: Spacing.minimumHitTarget)
+                        .frame(minWidth: Spacing.minimumHitTarget, minHeight: Spacing.minimumHitTarget)
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("welcome-back-pause")
@@ -238,12 +244,13 @@ struct WelcomeBackLine: View {
                     Text("Not now")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
-                        .frame(minHeight: Spacing.minimumHitTarget)
+                        .frame(minWidth: Spacing.minimumHitTarget, minHeight: Spacing.minimumHitTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-                Spacer(minLength: 0)
+                .accessibilityIdentifier("welcome-back-dismiss")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.top, Spacing.xs)
         .accessibilityElement(children: .contain)

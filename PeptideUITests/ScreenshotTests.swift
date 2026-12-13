@@ -661,7 +661,10 @@ final class ScreenshotTests: XCTestCase {
             app.dismissOverlaysIfNeeded()
             let dive = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rest or take an easy walk'")).firstMatch
             XCTAssertTrue(dive.waitForExistence(timeout: 10), "No rest or walk row on the dive day's Now card")
-            reveal(dive)
+            // Clear of the header and the tab bar, not just hittable, so
+            // the row's "You dived today" shows at the largest size too.
+            scrollOnScreen(dive)
+            XCTAssertTrue(dive.label.contains("You dived today"), "The dive row's detail doesn't say why")
             capture(named: "everyday-dive-row-\(run.name)")
             dive.tap()
             XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The dive row's tap didn't open the Why sheet")
@@ -680,7 +683,7 @@ final class ScreenshotTests: XCTestCase {
             let notToday = app.buttons["Not today"].firstMatch
             XCTAssertTrue(notToday.waitForExistence(timeout: 5), "No Not today in the plan's Why sheet")
             reveal(notToday)
-            reveal(app.buttons["Short version, 20 min"].firstMatch)
+            reveal(app.buttons["Short, 20 min"].firstMatch)
             capture(named: "everyday-plan-why-choices-\(run.name)")
             app.terminate()
 
@@ -689,7 +692,8 @@ final class ScreenshotTests: XCTestCase {
             app.dismissOverlaysIfNeeded()
             let welcome = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Count the last 3 days as paused?'")).firstMatch
             XCTAssertTrue(welcome.waitForExistence(timeout: 10), "No welcome-back line on the Now card")
-            reveal(welcome)
+            // Its last row, above the tab bar, so the whole line shows.
+            scrollOnScreen(app.buttons["welcome-back-dismiss"].firstMatch)
             capture(named: "everyday-welcome-back-\(run.name)")
             app.terminate()
 

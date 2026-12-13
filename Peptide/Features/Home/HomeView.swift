@@ -2017,8 +2017,9 @@ struct HomeView: View {
             nextDoseTimeDisplay: nextTimeDisplay,
             hourOfDay: Calendar.current.component(.hour, from: Date()),
             memberDays: memberDays,
-            // The same training day and lighter day the Now card plans from.
-            isRestDay: derived.checklist.map { !$0.isTrainingDay } ?? false,
+            // The same training day and lighter day the Now card plans
+            // from; a dive today makes it a rest day too.
+            isRestDay: (derived.checklist.map { !$0.isTrainingDay } ?? false) || derived.now?.dayPlan == .afterDive,
             lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
         )
     }

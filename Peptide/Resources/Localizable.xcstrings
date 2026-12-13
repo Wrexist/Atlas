@@ -802,32 +802,12 @@
         }
       }
     },
-    "Count the last %lld days as paused? Streaks and your minimum day skip them.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Räkna de senaste %lld dagarna som paus? Sviterna och minimidagen hoppar över dem."
-          }
-        }
-      }
-    },
     "Day options": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Val för dagen"
-          }
-        }
-      }
-    },
-    "Did you log everything today?": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fick du med allt idag?"
           }
         }
       }
@@ -1580,16 +1560,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kort natt: ett kort, lugnt pass idag. Tunga set känns tyngre efter lite sömn, så %lld minuter med lätta vikter håller vanan vid liv och sparar det tunga till en utvilad dag."
-          }
-        }
-      }
-    },
-    "Short version, %lld min": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kort version, %lld min"
           }
         }
       }
@@ -66312,6 +66282,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Logga den i Vanor"
+          }
+        }
+      }
+    },
+    "Short, %lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort, %lld min"
+          }
+        }
+      }
+    },
+    "Not today makes it a rest day and quiets today's workout reminder.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag gör dagen till vilodag och tystar dagens träningspåminnelse."
+          }
+        }
+      }
+    },
+    "Count the last %lld days as paused? Your streaks stay safe.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna de senaste %lld dagarna som paus? Dina sviter är säkra."
+          }
+        }
+      }
+    },
+    "Is today's log complete?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Är dagens loggning komplett?"
+          }
+        }
+      }
+    },
+    "If not, today stays out of your calorie estimate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om inte, räknas dagen inte in i förbrukningen."
           }
         }
       }

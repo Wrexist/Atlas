@@ -218,11 +218,12 @@ extension NowActionEngine.Action {
         return kind.detail
     }
 
-    /// A later action's clock time, or nil when it's due or has no time.
+    /// A later action's clock time, or nil when it's due, has no time or
+    /// is a rest day, which a clock time would read as an appointment.
     /// Set by wall-clock hour and minute, not seconds from midnight,
     /// which read an hour off on a daylight-saving day.
     func time(on date: Date, calendar: Calendar = .current) -> String? {
-        guard !isDue, let minute,
+        guard !isDue, !kind.isRest, let minute,
               let planned = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
         else { return nil }
         return planned.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
@@ -253,6 +254,14 @@ extension NowActionEngine.Kind {
         switch self {
         case .workout(_, .illnessRest?): false
         case .workout(let routine, let lighter): routine != nil || lighter != nil
+        default: false
+        }
+    }
+
+    /// Rest or an easy walk: nothing to do at a set time.
+    var isRest: Bool {
+        switch self {
+        case .workout(_, .illnessRest?), .dayPlan(.afterDive): true
         default: false
         }
     }
@@ -389,7 +398,7 @@ extension NowActionEngine.Kind {
         case .dayPlan(.lift):           "dumbbell.fill"
         case .dayPlan(.easyCardio):     "figure.outdoor.cycle"
         case .dayPlan(.easyRun):        "figure.run"
-        case .dayPlan(.afterDive):      "figure.walk"
+        case .dayPlan(.afterDive):      "water.waves.and.arrow.down"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"

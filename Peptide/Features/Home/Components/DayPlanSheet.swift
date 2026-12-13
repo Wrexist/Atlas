@@ -20,6 +20,10 @@ struct DayPlanSheet: View {
     /// button (easy cardio has nothing to build).
     var onBuild: ((SessionBuilderEngine.Target) -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var contentHeight: CGFloat = 0
+    @State private var chromeHeight: CGFloat = 0
+    @State private var expanded = false
 
     var body: some View {
         ScrollView {
@@ -45,6 +49,12 @@ struct DayPlanSheet: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // At accessibility sizes the two choices scroll with the
+                // reason, so the pinned footer is one button and the
+                // reason keeps the sheet.
+                if dynamicTypeSize.isAccessibilitySize {
+                    dayChoices
+                }
                 if case .plan(let plan) = reason, let cited = sources(plan) {
                     planFooter(plan, sources: cited)
                 }
@@ -52,44 +62,94 @@ struct DayPlanSheet: View {
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
             .padding(.bottom, Spacing.lg)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        // Inside the pinned footer's inset, so the bottom inset counts
+        // the footer as well as the home indicator.
+        .onGeometryChange(for: CGFloat.self) {
+            $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
+        } action: { chromeHeight = $0 }
         .pinnedFooter(fadeHeight: Spacing.md) {
             VStack(spacing: Spacing.sm) {
-                dayChoices
+                if !dynamicTypeSize.isAccessibilitySize {
+                    dayChoices
+                }
                 footerButton
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.md)
         }
-        .liquidGlassPresentation(detents: [.medium, .large])
+        .liquidGlassPresentation()
+        // Set(_:) rather than a literal: before the first measurement both
+        // entries are .large, and a duplicate in a Set literal traps.
+        .presentationDetents(
+            Set<PresentationDetent>(dynamicTypeSize.isAccessibilitySize ? [.large] : [fittedDetent, .large]),
+            selection: detentSelection
+        )
+    }
+
+    /// A detent the height of the reason and its buttons, so a short one
+    /// (a dive day) doesn't open on a half-empty sheet; one past the
+    /// screen is capped at large by the system.
+    private var fittedDetent: PresentationDetent {
+        contentHeight > 0 ? .height(contentHeight + chromeHeight) : .large
+    }
+
+    /// Opens on the fitted detent once measured; accessibility sizes open
+    /// large, where the reason has room above the buttons.
+    private var detentSelection: Binding<PresentationDetent> {
+        Binding(
+            get: { expanded || dynamicTypeSize.isAccessibilitySize ? .large : fittedDetent },
+            set: { expanded = $0 == .large && fittedDetent != .large }
+        )
     }
 
     /// Two quiet ways out of the planned session: let it go today, or do
-    /// a short one.
+    /// a short one. Side by side while both titles fit at full size,
+    /// stacked otherwise, so neither shrinks nor breaks mid-word.
     @ViewBuilder
     private var dayChoices: some View {
         let notToday = TrainingWhyEngine.offersNotToday(reason) ? onNotToday : nil
         let shortVersion = TrainingWhyEngine.offersShortVersion(reason) ? onShortVersion : nil
         if notToday != nil || shortVersion != nil {
-            HStack(spacing: Spacing.sm) {
-                if let notToday {
-                    GlassButton(title: "Not today", icon: "moon.zzz", style: .secondary, fillsRow: true) {
-                        dismiss()
-                        notToday()
+            VStack(spacing: Spacing.xs) {
+                ViewThatFits(in: .horizontal) {
+                    EqualWidthRow(spacing: Spacing.sm) {
+                        choiceButtons(notToday: notToday, shortVersion: shortVersion)
+                    }
+                    VStack(spacing: Spacing.sm) {
+                        choiceButtons(notToday: notToday, shortVersion: shortVersion)
                     }
                 }
-                if let shortVersion {
-                    GlassButton(
-                        title: "Short version, \(SessionBuilderEngine.shortVersionMinutes) min",
-                        icon: "timer",
-                        style: .secondary,
-                        fillsRow: true
-                    ) {
-                        dismiss()
-                        shortVersion()
-                    }
+                if notToday != nil {
+                    Text("Not today makes it a rest day and quiets today's workout reminder.")
+                        .font(AppFont.footnote)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func choiceButtons(notToday: (() -> Void)?, shortVersion: (() -> Void)?) -> some View {
+        if let notToday {
+            GlassButton(title: "Not today", icon: "moon.zzz", style: .secondary, fillsRow: true) {
+                dismiss()
+                notToday()
+            }
+        }
+        if let shortVersion {
+            GlassButton(
+                title: "Short, \(SessionBuilderEngine.shortVersionMinutes) min",
+                icon: "timer",
+                style: .secondary,
+                fillsRow: true
+            ) {
+                dismiss()
+                shortVersion()
             }
         }
     }
@@ -265,5 +325,40 @@ struct DayPlanSheet: View {
         case .afterDive:
             nil
         }
+    }
+}
+
+/// Buttons side by side at equal width. Its ideal width is what the
+/// widest title needs in every column, so a `ViewThatFits` falls back to
+/// a stack before any title would have to shrink.
+private struct EqualWidthRow: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = proposal.width ?? idealWidth(subviews)
+        let column = columnWidth(width, count: subviews.count)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let column = columnWidth(bounds.width, count: subviews.count)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: column, height: bounds.height)
+            )
+        }
+    }
+
+    private func idealWidth(_ subviews: Subviews) -> CGFloat {
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return widest * CGFloat(subviews.count) + spacing * CGFloat(subviews.count - 1)
+    }
+
+    private func columnWidth(_ width: CGFloat, count: Int) -> CGFloat {
+        max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
     }
 }

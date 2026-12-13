@@ -50,7 +50,7 @@ enum UncountedDaysEngine {
         !keys.isEmpty && keys.contains(DayKey.compact(date, calendar: calendar))
     }
 
-    /// Whether the evening close asks "Did you log everything today?":
+    /// Whether the evening close asks "Is today's log complete?":
     /// something is logged, but under `askBelowTargetShare` of the
     /// target, and no fast explains the low number.
     static func asksIfComplete(caloriesKcal: Int, targetKcal: Int?, fasting: Bool) -> Bool {

@@ -62,7 +62,13 @@ struct CloseDaySheet: View {
                     timeline
                 }
                 if asksIfComplete {
-                    section("Did you log everything today?") { completeChips }
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        section("Is today's log complete?") { completeChips }
+                        Text("If not, today stays out of your calorie estimate.")
+                            .font(AppFont.footnote)
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 section("Tomorrow's workout") { workoutChips }
                 if !boxes.isEmpty {
@@ -242,9 +248,21 @@ struct CloseDaySheet: View {
     @ViewBuilder
     private var completeChips: some View {
         GlassChip("Yes", isSelected: loggedEverything == true) { answerComplete(true) }
+            .background { unansweredFill(loggedEverything != true) }
             .accessibilityIdentifier("close-day-logged-all")
         GlassChip("No, something's missing", isSelected: loggedEverything == false) { answerComplete(false) }
+            .background { unansweredFill(loggedEverything != false) }
             .accessibilityIdentifier("close-day-logged-partly")
+    }
+
+    /// A neutral fill under an unpicked answer, so the two read as
+    /// buttons to tap rather than text before either is picked; a picked
+    /// one takes the accent wash like every chip in the sheet.
+    @ViewBuilder
+    private func unansweredFill(_ shows: Bool) -> some View {
+        if shows {
+            Capsule(style: .continuous).fill(AppColor.track)
+        }
     }
 
     /// "Something's missing" keeps the day out of the expenditure estimate
