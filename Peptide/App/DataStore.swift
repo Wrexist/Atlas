@@ -4119,7 +4119,7 @@ final class DataStore {
         // A new day's ledger dirties the profile without saving. Left
         // that way, every CloudKit import refresh this session would wait
         // for a save that never comes.
-        if profileNeedsSave && pendingSaveTask == nil { save() }
+        if profileNeedsSave && pendingSaveTask == nil && !isAwaitingCloudAccountDecision { save() }
         forgiveMissedDayIfNeeded(now: now)
         // Today, the widget and the Watch read the saved targets, so they
         // follow the estimate without waiting for the Meals view to appear.
