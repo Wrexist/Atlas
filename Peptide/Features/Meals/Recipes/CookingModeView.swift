@@ -42,8 +42,8 @@ struct CookingModeView: View {
             bottomBar
         }
         .background(AppColor.background.ignoresSafeArea())
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        // Long simmers go untouched, so a step gets two hours.
+        .keepsScreenAwake(activity: index, quietLimit: .seconds(2 * 60 * 60))
     }
 
     // MARK: - Chrome

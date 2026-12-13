@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The one shopping list, built for the shop floor: what's left to buy by
 /// aisle in the order a Swedish supermarket is walked, rows big enough to
@@ -92,15 +91,15 @@ struct ShoppingListView: View {
             )
             .padding(.top, Spacing.sm)
         }
-        // A phone that locks between aisles costs a Face ID per tick.
+        // A phone that locks between aisles costs a Face ID per tick; ten
+        // minutes without a tick means the trip is over.
+        .keepsScreenAwake(activity: store.entries, quietLimit: .seconds(10 * 60))
         .onAppear {
-            UIApplication.shared.isIdleTimerDisabled = true
             #if DEBUG
             ShoppingListFixture.seedIfRequested(locale: locale)
             #endif
             store.syncWeeklyPrep(prep, locale: locale)
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showsFinish) {
             FinishTripSheet(rows: layout.inBasket, onFinish: finishTrip)
                 // At accessibility sizes half a screen holds only the buttons.
