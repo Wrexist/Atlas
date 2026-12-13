@@ -43,7 +43,7 @@ struct BioAgeDriversCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if estimate.drivers.contains(where: { placement(for: $0) != nil }) {
-                        Text("Age-group comparisons: FRIEND registry (VO2 max) and CDC NHANES (resting heart rate).")
+                        Text("Age-group comparisons: FRIEND registry (VO₂ max) and CDC NHANES (resting heart rate).")
                             .font(AppFont.scaled(11))
                             .foregroundStyle(AppColor.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)

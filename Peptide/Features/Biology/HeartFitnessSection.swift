@@ -43,7 +43,7 @@ struct HeartFitnessSection: View {
                             .font(AppFont.scaled(24, weight: .light))
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
-                        Text("VO2 max")
+                        Text("VO₂ max")
                             .font(AppFont.scaled(13))
                             .foregroundStyle(AppColor.textSecondary)
                     }

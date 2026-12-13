@@ -1506,12 +1506,12 @@
         }
       }
     },
-    "VO2 max": {
+    "VO₂ max": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO2 max"
+            "value": "VO₂ max"
           }
         }
       }
@@ -8201,12 +8201,12 @@
         }
       }
     },
-    "Age-group comparisons: FRIEND registry (VO2 max) and CDC NHANES (resting heart rate).": {
+    "Age-group comparisons: FRIEND registry (VO₂ max) and CDC NHANES (resting heart rate).": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jämförelser med åldersgrupp: FRIEND-registret (VO2 max) och CDC NHANES (vilopuls)."
+            "value": "Jämförelser med åldersgrupp: FRIEND-registret (VO₂ max) och CDC NHANES (vilopuls)."
           }
         }
       }
@@ -14792,12 +14792,12 @@
         }
       }
     },
-    "Apple Health's VO2 max estimate, compared with what's typical for your age and sex. Higher cardio fitness reads younger.": {
+    "Apple Health's VO₂ max estimate, compared with what's typical for your age and sex. Higher cardio fitness reads younger.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Hälsas uppskattning av VO2 max, jämfört med vad som är typiskt för din ålder och ditt kön. Bättre kondition ger en yngre ålder."
+            "value": "Apple Hälsas uppskattning av VO₂ max, jämfört med vad som är typiskt för din ålder och ditt kön. Bättre kondition ger en yngre ålder."
           }
         }
       }
