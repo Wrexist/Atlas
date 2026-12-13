@@ -289,6 +289,7 @@ struct HomeMealsSection: View {
                 },
                 onCancel: { editingMealEntry = nil }
             )
+            .liquidGlassPresentation()
         }
         .sheet(item: $copyRequest) { request in
             MealCopySourceSheet(
