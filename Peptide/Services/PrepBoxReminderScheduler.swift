@@ -32,7 +32,9 @@ enum PrepBoxReminderScheduler {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Meal prep boxes to eat by tomorrow", comment: "Notification title the evening before meal-prep boxes expire")
         content.body = ListFormatter.localizedString(byJoining: names)
+        // Keeps its sound: a box forgotten in Notification Center spoils.
         content.sound = .default
+        NotificationUrgency.light.apply(to: content)
         content.threadIdentifier = identifier
         content.categoryIdentifier = categoryID
 

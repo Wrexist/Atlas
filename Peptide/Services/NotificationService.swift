@@ -132,14 +132,16 @@ final class NotificationService {
         after seconds: TimeInterval,
         deeplink: String? = nil,
         categoryIdentifier: String? = nil,
-        userInfo: [String: String] = [:]
+        userInfo: [String: String] = [:],
+        urgency: NotificationUrgency = .routine
     ) {
         let content = oneShotContent(
             title: title,
             body: body,
             deeplink: deeplink,
             categoryIdentifier: categoryIdentifier,
-            userInfo: userInfo
+            userInfo: userInfo,
+            urgency: urgency
         )
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, seconds), repeats: false)
         let request = UNNotificationRequest(identifier: "\(adHocIDPrefix)\(id)", content: content, trigger: trigger)
@@ -153,12 +155,14 @@ final class NotificationService {
         body: String,
         deeplink: String?,
         categoryIdentifier: String? = nil,
-        userInfo: [String: String] = [:]
+        userInfo: [String: String] = [:],
+        urgency: NotificationUrgency = .routine
     ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
+        urgency.apply(to: content)
         var info = userInfo
         if let deeplink { info["deeplink"] = deeplink }
         if !info.isEmpty { content.userInfo = info }
@@ -530,6 +534,7 @@ final class NotificationService {
             content.userInfo = ["habitIds": ids, "deeplink": "peptidex://habits"]
         }
         content.sound = .default
+        NotificationUrgency.light.apply(to: content)
         content.threadIdentifier = anchor?.thread ?? "atlas.habits"
         return content
     }
@@ -878,6 +883,7 @@ final class NotificationService {
             content.body = names
         }
         content.sound = .default
+        NotificationUrgency.dose.apply(to: content)
         content.categoryIdentifier = "DOSE_REMINDER"
         // Group all reminders for a single protocol into one thread
         // so iOS stacks them in Notification Center instead of

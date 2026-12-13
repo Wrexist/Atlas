@@ -44,6 +44,7 @@ enum BedtimeReminderScheduler {
             comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
         )
         content.sound = .default
+        NotificationUrgency.routine.apply(to: content)
         content.threadIdentifier = identifier
 
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)

@@ -11,6 +11,7 @@ struct DailyRemindersSection: View {
     @State private var settings = DailyReminderSettings.defaults(training: nil)
     @State private var permissionDenied = false
     @AppStorage(NowWidgetDoneEngine.settingKey) private var widgetDoneButton = true
+    @AppStorage(NotificationUrgency.quietSettingKey) private var quietCanWait = true
 
     var body: some View {
         GlassCard {
@@ -41,6 +42,16 @@ struct DailyRemindersSection: View {
 
                 PauseRemindersRow()
                 DailyCapRow(cap: dailyCap)
+
+                SettingsToggleRow(
+                    icon: "bell.slash",
+                    title: "Quiet notifications for things that can wait",
+                    subtitle: "Fridge dates and the weekly recap arrive silently. Medication always rings.",
+                    isOn: $quietCanWait
+                )
+                .onChange(of: quietCanWait) {
+                    Task { await replanQuietReminders() }
+                }
 
                 Divider().overlay(AppColor.glassBorder)
 
@@ -131,6 +142,14 @@ struct DailyRemindersSection: View {
         preferences.daysPerWeek = toggled.daysPerWeek
         dataStore.updateTrainingPreferences(preferences)
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    /// Re-plans the pending reminders that can wait, so the switch holds
+    /// for ones already scheduled. The pause notice is left alone: a
+    /// re-plan would also clear one already delivered.
+    private func replanQuietReminders() async {
+        await FridgeStore.shared.reconcileReminders()
+        await WeeklySummaryNotificationScheduler.reconcile(dataStore: dataStore, isPro: StoreService.shared.isProUser)
     }
 
     /// Re-plans supplements and habits, the reminders the cap moves.

@@ -65889,6 +65889,28 @@
           }
         }
       }
+    },
+    "Quiet notifications for things that can wait": {
+      "comment": "Settings → Reminders: toggle that delivers low-priority notifications without sound",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tysta notiser för sånt som kan vänta"
+          }
+        }
+      }
+    },
+    "Fridge dates and the weekly recap arrive silently. Medication always rings.": {
+      "comment": "Settings → Reminders: subtitle of the quiet notifications toggle",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kylskåpets datum och veckosammanfattningen kommer tyst. Medicin ringer alltid."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

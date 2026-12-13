@@ -240,7 +240,8 @@ final class FastingStore {
             title: String(localized: "Still fasting?"),
             body: String(localized: "If you've eaten, end the fast at the time you ate."),
             after: untilOverrun,
-            deeplink: "peptidex://meals"
+            deeplink: "peptidex://meals",
+            urgency: .canWait
         )
     }
 }

@@ -513,6 +513,7 @@ enum DailyReminderScheduler {
     ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.sound = .default
+        NotificationUrgency.routine.apply(to: content)
         content.threadIdentifier = NotificationService.dailyIDPrefix + reminder.kind.rawValue
         content.title = reminder.kind.displayName
 
@@ -581,6 +582,7 @@ enum DailyReminderScheduler {
     ) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.sound = .default
+        NotificationUrgency.light.apply(to: content)
         content.threadIdentifier = anchor?.thread ?? NotificationService.dailyIDPrefix + "supplement"
         if supplements.count == 1, let supplement = supplements.first {
             content.title = supplement.name

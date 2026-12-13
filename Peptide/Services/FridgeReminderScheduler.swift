@@ -53,6 +53,7 @@ enum FridgeReminderScheduler {
             String(localized: "\(list)\nIdea: \($0.displayName(locale: .current))", comment: "Fridge use-by reminder body: what is due, then a recipe that uses it. The second value is the recipe's name.")
         } ?? list
         content.sound = .default
+        NotificationUrgency.canWait.apply(to: content)
         content.threadIdentifier = identifier
         content.categoryIdentifier = categoryID
         content.userInfo = ["deeplink": deeplink]

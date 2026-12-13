@@ -17,7 +17,8 @@ enum PauseNoticeScheduler {
         let content = NotificationService.oneShotContent(
             title: String(localized: "The pause is over", comment: "Notification title on the first day back after a pause"),
             body: String(localized: "Your reminders are on again.", comment: "Notification body on the first day back after a pause"),
-            deeplink: nil
+            deeplink: nil,
+            urgency: .canWait
         )
         let trigger = UNCalendarNotificationTrigger(
             dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
