@@ -59,12 +59,19 @@ enum SmartFoodSearchEngine {
         "ml": 1, "cl": 10, "dl": 100, "l": 1000, "liter": 1000, "litre": 1000,
     ]
     private static let pieceUnits: Set<String> = ["st", "x", "pcs", "pc", "styck", "stycken"]
+    /// A number glued to a unit, "200g" or "2st", longest unit first so
+    /// "200gram" isn't read as "200 g ram". Only units: "7up" and "5gum"
+    /// stay one word, the brand they name.
+    private static let gluedUnit: String = {
+        let units = (Array(unitGrams.keys) + Array(pieceUnits)).sorted { $0.count > $1.count }
+        return "(\\d)(" + units.joined(separator: "|") + ")\\b"
+    }()
 
     static func parse(_ raw: String) -> Query {
         // "200g" and "1,5dl" become "200 g", "1.5 dl".
         let spaced = raw.lowercased()
             .replacingOccurrences(of: "(\\d),(\\d)", with: "$1.$2", options: .regularExpression)
-            .replacingOccurrences(of: "(\\d)([a-zåäö]+)", with: "$1 $2", options: .regularExpression)
+            .replacingOccurrences(of: gluedUnit, with: "$1 $2", options: .regularExpression)
         var tokens = spaced.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         var grams: Double?
         var pieces: Double?
