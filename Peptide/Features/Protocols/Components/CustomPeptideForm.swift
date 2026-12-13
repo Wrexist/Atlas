@@ -126,8 +126,8 @@ struct CustomPeptideForm: View {
                 fieldLabel("Dosage range (optional)")
                 styledTextField("e.g., 200-300 mcg", label: "Dosage range", text: $dosageRange)
 
-                fieldLabel("Frequency")
-                styledTextField("e.g., 1x daily (optional)", label: "Frequency", text: $frequency)
+                fieldLabel("Frequency (optional)")
+                styledTextField("e.g., 1x daily", label: "Frequency", text: $frequency)
             }
         }
     }

@@ -924,6 +924,16 @@
         }
       }
     },
+    "e.g., 1x daily": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "t.ex. 1× dagligen"
+          }
+        }
+      }
+    },
     "Easy cardio, %lld min": {
       "localizations": {
         "sv": {
@@ -970,6 +980,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fiber i snitt %lld g/dag den här veckan. Grönsaker, bär eller fullkornsris tar dig mot 25–30 g."
+          }
+        }
+      }
+    },
+    "Frequency (optional)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frekvens (valfritt)"
           }
         }
       }
@@ -46991,16 +47011,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "t.ex. Oatly Barista 1 l, en banan"
-          }
-        }
-      }
-    },
-    "e.g., 1x daily (optional)": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "t.ex. 1× dagligen (valfritt)"
           }
         }
       }
