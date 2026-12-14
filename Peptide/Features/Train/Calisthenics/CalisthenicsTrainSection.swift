@@ -86,12 +86,17 @@ struct CalisthenicsTrainSection: View {
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
     }
 
-    private func cardHeader(_ lead: SkillLadderEngine.Status) -> some View {
-        let ladder = CalisthenicsLadder.ladder(lead.ladder)
-        let layout = dynamicTypeSize.isAccessibilitySize
+    /// Figure beside the text, or above it at accessibility sizes so the
+    /// words keep the full width.
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.md))
             : AnyLayout(HStackLayout(spacing: Spacing.lg))
-        return layout {
+    }
+
+    private func cardHeader(_ lead: SkillLadderEngine.Status) -> some View {
+        let ladder = CalisthenicsLadder.ladder(lead.ladder)
+        return rowLayout {
             MetricRing(
                 progress: Double(lead.sessionsAtTarget) / Double(SkillLadderEngine.sessionsToAdvance),
                 diameter: Self.figureDiameter,
@@ -136,7 +141,7 @@ struct CalisthenicsTrainSection: View {
             Haptics.selection()
             showsIntro = true
         } label: {
-            HStack(spacing: Spacing.lg) {
+            rowLayout {
                 if let motion = SkillPose.motion(for: "Front_Lever") {
                     SkillMotionFigure(motion: motion)
                         .frame(width: Self.figureDiameter, height: Self.figureDiameter)

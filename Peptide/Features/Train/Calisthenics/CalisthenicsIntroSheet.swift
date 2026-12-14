@@ -10,6 +10,7 @@ struct CalisthenicsIntroSheet: View {
     let onFinish: (CalisthenicsPreferences) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var page = 0
     @State private var goals: [CalisthenicsLadder.ID]
     @State private var startSteps: [String: Int]
@@ -139,7 +140,7 @@ struct CalisthenicsIntroSheet: View {
                 if isOn { goals.removeAll { $0 == id } } else { goals.append(id) }
             }
         } label: {
-            HStack(spacing: Spacing.lg) {
+            rowLayout {
                 if let last = ladder.steps.last, let motion = SkillPose.motion(for: last.exerciseID, loaded: last.addsLoad) {
                     SkillMotionFigure(motion: motion)
                         .frame(width: Self.goalFigure, height: Self.goalFigure)
@@ -167,6 +168,20 @@ struct CalisthenicsIntroSheet: View {
         .accessibilityIdentifier("calisthenics-goal-\(id.rawValue)")
     }
 
+    /// Figure beside the text, or above it at accessibility sizes so the
+    /// words keep the full width.
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.md))
+            : AnyLayout(HStackLayout(spacing: Spacing.lg))
+    }
+
+    private var headerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+    }
+
     // MARK: Levels
 
     private var levelsPage: some View {
@@ -183,11 +198,13 @@ struct CalisthenicsIntroSheet: View {
         let shown = chosen ?? CalisthenicsPreferences.defaultStartStep(ladder.id)
         let step = ladder.steps[min(shown, ladder.steps.count - 1)]
         return VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline) {
+            headerLayout {
                 Text(ladder.title)
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Spacer(minLength: Spacing.sm)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: Spacing.sm)
+                }
                 if !fromHistory {
                     notSureButton(ladder, isOn: chosen == nil)
                 }
