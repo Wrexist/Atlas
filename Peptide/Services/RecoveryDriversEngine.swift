@@ -17,6 +17,11 @@ enum RecoveryDriversEngine {
         case hardTraining
         /// Time asleep fell more than 45 min short of the user's median.
         case shortSleep
+        /// A workout ended within 3 h of falling asleep.
+        case lateWorkout
+        /// The evening's shift, plus the commute, got the user home at 22:00
+        /// or later.
+        case lateHome
     }
 
     struct Effect: Equatable, Sendable {
@@ -52,6 +57,16 @@ enum RecoveryDriversEngine {
     static let maxEffects = 3
     /// A night this much shorter than the user's median counts as short.
     static let shortSleepMargin: TimeInterval = 45 * 60
+    /// A workout ending closer than this to sleep onset makes the night late.
+    static let lateWorkoutGap: TimeInterval = 3 * 3600
+    /// Home from work at or after this minute of the day counts as late.
+    static let lateHomeMinute = 22 * 60
+    /// Off turns the two late-evening factors off; the rest stay.
+    static let lateEveningKey = "atlas.recoveryPatterns.lateEvening"
+
+    static var lateEveningEnabled: Bool {
+        UserDefaults.standard.object(forKey: lateEveningKey) as? Bool ?? true
+    }
 
     /// `hrv` and every exposure are keyed by the start of the day the night
     /// ended; an exposure is true with the factor, false without, and absent
@@ -152,6 +167,43 @@ enum RecoveryDriversEngine {
         var result: [Date: Bool] = [:]
         for night in nights {
             result[calendar.startOfDay(for: night.end)] = night.asleep < typical - shortSleepMargin
+        }
+        return result
+    }
+
+    /// Late when a workout ended under `lateWorkoutGap` before onset;
+    /// every other night is without. Empty without a workout, since a
+    /// night with no workout can't be told from one never recorded.
+    static func lateWorkoutNights(
+        nights: [SleepScoreEngine.Night],
+        workouts: [TrainingLoadEngine.Workout],
+        calendar: Calendar
+    ) -> [Date: Bool] {
+        guard !workouts.isEmpty else { return [:] }
+        let ends = workouts.map { $0.start.addingTimeInterval($0.minutes * 60) }
+        var result: [Date: Bool] = [:]
+        for night in nights {
+            let onset = LateMealSleepEngine.onset(of: night)
+            result[calendar.startOfDay(for: night.end)] = ends.contains { $0 <= onset && onset.timeIntervalSince($0) < lateWorkoutGap }
+        }
+        return result
+    }
+
+    /// Late when the shift on the evening before the wake day, plus the
+    /// commute, ends at `lateHomeMinute` or later; a day off or an earlier
+    /// shift is without. Nights after a night shift are left out, since
+    /// the user was at work rather than home. Empty without work hours.
+    static func lateHomeNights(wakeDays: [Date], schedule: WorkSchedule?, calendar: Calendar) -> [Date: Bool] {
+        guard let schedule, schedule.isEnabled else { return [:] }
+        var result: [Date: Bool] = [:]
+        for wakeDay in wakeDays {
+            guard let evening = calendar.date(byAdding: .day, value: -1, to: wakeDay) else { continue }
+            guard let shift = schedule.shift(on: evening, calendar: calendar) else {
+                result[wakeDay] = false
+                continue
+            }
+            guard !shift.isOvernight else { continue }
+            result[wakeDay] = shift.endOnStartDay + schedule.commuteMinutes >= lateHomeMinute
         }
         return result
     }

@@ -261,6 +261,8 @@ extension BiologyBriefEngine {
         case .lateMeal: "after a last meal under 3 h before sleep"
         case .hardTraining: "after a hard training day (top third of the user's training days, vs rest days)"
         case .shortSleep: "after a night \(Int(RecoveryDriversEngine.shortSleepMargin / 60)) min or more shorter than the user's median"
+        case .lateWorkout: "after a workout ending under \(Int(RecoveryDriversEngine.lateWorkoutGap / 3600)) h before sleep"
+        case .lateHome: "after getting home from a work shift at \(RecoveryDriversEngine.lateHomeMinute / 60):00 or later (per the user's work hours)"
         }
     }
 

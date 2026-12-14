@@ -69141,6 +69141,132 @@
           }
         }
       }
+    },
+    "After a late workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter ett sent pass"
+          }
+        }
+      }
+    },
+    "After getting home late from work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter sen hemkomst från jobbet"
+          }
+        }
+      }
+    },
+    "Late evenings in recovery patterns": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sena kvällar i återhämtningsmönster"
+          }
+        }
+      }
+    },
+    "Compare your overnight HRV after late workouts and late shifts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför din HRV under natten efter sena pass och sena skift"
+          }
+        }
+      }
+    },
+    "location.away": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Away"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borta"
+          }
+        }
+      }
+    },
+    "Next blood test due %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa blodprov: %@"
+          }
+        }
+      }
+    },
+    "Next blood test was due %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa blodprov skulle ha tagits %@"
+          }
+        }
+      }
+    },
+    "Next blood test": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa blodprov"
+          }
+        }
+      }
+    },
+    "Time to book a blood test": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dags att boka blodprov"
+          }
+        }
+      }
+    },
+    "Your last one was on %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt senaste togs %@."
+          }
+        }
+      }
+    },
+    "Your last one was on %@. Outside the typical range then: %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt senaste togs %@. Utanför det typiska intervallet då: %@."
+          }
+        }
+      }
+    },
+    "Show the due date in Labs and remind you a week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar datumet under Labbvärden och påminner dig en vecka innan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

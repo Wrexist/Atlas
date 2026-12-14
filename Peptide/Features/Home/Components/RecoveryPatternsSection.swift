@@ -82,6 +82,8 @@ struct RecoveryPatternsSection: View {
         case .lateMeal: "After a late meal"
         case .hardTraining: "After a hard training day"
         case .shortSleep: "After a short night"
+        case .lateWorkout: "After a late workout"
+        case .lateHome: "After getting home late from work"
         }
     }
 
@@ -90,6 +92,8 @@ struct RecoveryPatternsSection: View {
         case .lateMeal: "fork.knife"
         case .hardTraining: "figure.run"
         case .shortSleep: "moon.zzz.fill"
+        case .lateWorkout: "figure.strengthtraining.traditional"
+        case .lateHome: "house.fill"
         }
     }
 
@@ -103,8 +107,8 @@ struct RecoveryPatternsSection: View {
 
     /// The last 60 nights from Apple Health: HRV taken asleep, the nights
     /// themselves, and the workouts of the days before them, against the
-    /// meals logged in Atlas. Nil with no overnight HRV.
-    static func load(meals: [MealEntry], now: Date = .now) async -> RecoveryDriversEngine.Result? {
+    /// meals logged in Atlas and the work hours. Nil with no overnight HRV.
+    static func load(meals: [MealEntry], workSchedule: WorkSchedule?, now: Date = .now) async -> RecoveryDriversEngine.Result? {
         let calendar = Calendar.current
         let health = HealthKitService.shared
         let days = RecoveryDriversEngine.windowNights
@@ -118,13 +122,22 @@ struct RecoveryPatternsSection: View {
         guard !hrv.isEmpty else { return nil }
         // A glass of water is logged as a zero-calorie entry, not a meal.
         let mealTimes = meals.filter { $0.calories > 0 }.map(\.date)
-        let exposures: [RecoveryDriversEngine.Factor: [Date: Bool]] = [
+        let workoutList = await workouts
+        var exposures: [RecoveryDriversEngine.Factor: [Date: Bool]] = [
             .lateMeal: RecoveryDriversEngine.lateMealNights(nights: nights, meals: mealTimes, calendar: calendar),
             .hardTraining: RecoveryDriversEngine.hardTrainingNights(
-                workouts: await workouts, wakeDays: Array(hrv.keys), calendar: calendar
+                workouts: workoutList, wakeDays: Array(hrv.keys), calendar: calendar
             ),
             .shortSleep: RecoveryDriversEngine.shortSleepNights(nights: nights, calendar: calendar),
         ]
+        if RecoveryDriversEngine.lateEveningEnabled {
+            exposures[.lateWorkout] = RecoveryDriversEngine.lateWorkoutNights(
+                nights: nights, workouts: workoutList, calendar: calendar
+            )
+            exposures[.lateHome] = RecoveryDriversEngine.lateHomeNights(
+                wakeDays: Array(hrv.keys), schedule: workSchedule, calendar: calendar
+            )
+        }
         return RecoveryDriversEngine.result(hrv: hrv, exposures: exposures, now: now, calendar: calendar)
     }
 

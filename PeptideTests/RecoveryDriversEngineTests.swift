@@ -183,4 +183,63 @@ final class RecoveryDriversEngineTests: XCTestCase {
         XCTAssertEqual(short[day(3)], false, "30 min under the 6 h 45 median is not short")
         XCTAssertEqual(short[day(1)], false)
     }
+
+    func test_lateWorkout_endingUnderThreeHoursBeforeOnset_isWith() {
+        // Sleep 23:00–07:00 each night; the night is keyed by its wake day.
+        func night(_ daysAgo: Int) -> SleepScoreEngine.Night {
+            let end = day(daysAgo).addingTimeInterval(7 * 3600)
+            return .init(start: end.addingTimeInterval(-8 * 3600), end: end,
+                         deep: 0, core: 8 * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+        // Ends 21:00 the evening before day 2 (2 h before sleep), and 18:00
+        // the evening before day 3 (5 h before).
+        let workouts: [TrainingLoadEngine.Workout] = [
+            .init(start: day(3).addingTimeInterval(20 * 3600), minutes: 60, effort: 5),
+            .init(start: day(4).addingTimeInterval(17 * 3600), minutes: 60, effort: 5),
+        ]
+
+        let late = RecoveryDriversEngine.lateWorkoutNights(
+            nights: [night(1), night(2), night(3)], workouts: workouts, calendar: calendar
+        )
+
+        XCTAssertEqual(late[day(2)], true)
+        XCTAssertEqual(late[day(3)], false, "Five hours before sleep is not late")
+        XCTAssertEqual(late[day(1)], false, "A night with no workout is without")
+    }
+
+    func test_lateWorkout_noWorkouts_isEmpty() {
+        let end = day(1).addingTimeInterval(7 * 3600)
+        let night = SleepScoreEngine.Night(start: end.addingTimeInterval(-8 * 3600), end: end,
+                                           deep: 0, core: 8 * 3600, rem: 0, unspecified: 0, awake: 0)
+
+        XCTAssertTrue(RecoveryDriversEngine.lateWorkoutNights(nights: [night], workouts: [], calendar: calendar).isEmpty)
+    }
+
+    func test_lateHome_shiftPlusCommutePastTen_isWith() {
+        var schedule = WorkSchedule.starter()
+        schedule.isEnabled = true
+        schedule.commuteMinutes = 30
+        let weekday = { (daysAgo: Int) in self.calendar.component(.weekday, from: self.day(daysAgo)) }
+        schedule.weekly = [
+            // Evening before day 1: 14–21:30, home 22:00.
+            weekday(2): .init(start: 14 * 60, end: 21 * 60 + 30, breakStart: nil, breakMinutes: 0),
+            // Evening before day 2: office day, home 17:30.
+            weekday(3): .standard,
+            // Evening before day 4: night shift.
+            weekday(5): .init(start: 22 * 60, end: 6 * 60, breakStart: nil, breakMinutes: 0),
+        ]
+        let wakeDays = (1...4).map { day($0) }
+
+        let late = RecoveryDriversEngine.lateHomeNights(wakeDays: wakeDays, schedule: schedule, calendar: calendar)
+
+        XCTAssertEqual(late[day(1)], true)
+        XCTAssertEqual(late[day(2)], false)
+        XCTAssertEqual(late[day(3)], false, "A day off is without")
+        XCTAssertNil(late[day(4)], "The night of a night shift is left out")
+    }
+
+    func test_lateHome_noWorkHours_isEmpty() {
+        XCTAssertTrue(RecoveryDriversEngine.lateHomeNights(wakeDays: [day(1)], schedule: nil, calendar: calendar).isEmpty)
+        XCTAssertTrue(RecoveryDriversEngine.lateHomeNights(wakeDays: [day(1)], schedule: .starter(), calendar: calendar).isEmpty)
+    }
 }

@@ -2,10 +2,12 @@ import Foundation
 
 /// Where a session happens. Each place keeps its own equipment profile,
 /// so switching from the gym to home swaps the kit the session builder
-/// may use without re-ticking anything.
+/// may use without re-ticking anything. Away covers a hotel room, a hotel
+/// gym or a stay with family, so travel doesn't mean editing home's kit.
 enum TrainingLocation: String, CaseIterable, Codable, Identifiable, Sendable {
     case gym
     case home
+    case away
 
     var id: String { rawValue }
 
@@ -13,6 +15,7 @@ enum TrainingLocation: String, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .gym: String(localized: "location.gym", defaultValue: "Gym")
         case .home: String(localized: "location.home", defaultValue: "Home")
+        case .away: String(localized: "location.away", defaultValue: "Away")
         }
     }
 
@@ -20,6 +23,7 @@ enum TrainingLocation: String, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .gym: "building.2"
         case .home: "house"
+        case .away: "suitcase"
         }
     }
 }
@@ -99,6 +103,8 @@ struct EquipmentProfile: Codable, Hashable, Sendable {
                              machines: Set(GymMachine.allCases))
         case .home:
             EquipmentProfile(kinds: [.dumbbell, .band], accessories: [], machines: [])
+        case .away:
+            EquipmentProfile(kinds: [.band], accessories: [], machines: [])
         }
     }
 
