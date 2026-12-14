@@ -220,6 +220,19 @@ final class WeeklyPrepStore {
         return entry
     }
 
+    /// A recipe cooked outside prep: its leftovers go in the fridge as one
+    /// batch cooked now, with the recipe's eat-by. Nil for a recipe not in
+    /// the library, whose boxes couldn't be shown or eaten.
+    @discardableResult
+    func addBoxes(recipeID: String, count: Int, now: Date = .now, calendar: Calendar = .current) -> PrepBoxBatch? {
+        guard recipes[recipeID] != nil,
+              let batch = WeeklyPrepEngine.boxes(for: [PrepDish(recipeID: recipeID, servings: count)], cookedAt: now).first
+        else { return nil }
+        boxes.append(batch)
+        boxesChanged(now: now, calendar: calendar)
+        return batch
+    }
+
     /// Eaten or thrown out: one box fewer.
     func removeOne(_ batchID: UUID, now: Date = .now, calendar: Calendar = .current) {
         boxes = WeeklyPrepEngine.removingOne(from: boxes, id: batchID)

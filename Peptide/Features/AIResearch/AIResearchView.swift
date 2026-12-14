@@ -210,7 +210,7 @@ struct AIResearchView: View {
             )
         case .biology:
             AIConsentSheet(
-                whatIsSent: "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness, weight and lab results. It also includes summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.",
+                whatIsSent: "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.",
                 grant: AIDataConsent.grantBiologySummary
             )
         case nil:
@@ -231,7 +231,7 @@ struct AIResearchView: View {
         case .nutrition:
             "The coach sees your targets and plan, average intake and protein days from the last 7 days, your weight trend and estimated maintenance, and what is in your fridge — not your individual meals."
         case .biology:
-            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
+            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
         case nil:
             "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Atlas's compound library before answering."
         }

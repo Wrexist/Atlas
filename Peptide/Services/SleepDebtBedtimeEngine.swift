@@ -2,9 +2,10 @@ import Foundation
 
 /// Tonight's suggested bedtime, moved earlier after a short week. A share
 /// of the last seven nights' sleep debt is paid back tonight, in quarter
-/// hours, never more than `maxEarlier`, never into work still running
-/// tonight, and never later than the bedtime it starts from. Pure, minutes
-/// on tonight's clock like `WorkScheduleEngine.bedtime`.
+/// hours, never more than `maxEarlier`, never within half an hour of
+/// coming home from tonight's work, and never later than the bedtime it
+/// starts from. Pure, minutes on tonight's clock like
+/// `WorkScheduleEngine.bedtime`.
 enum SleepDebtBedtimeEngine {
     struct Adjustment: Equatable, Sendable {
         /// The earlier bedtime, on tonight's clock (past 1440 after midnight).
@@ -46,15 +47,15 @@ enum SleepDebtBedtimeEngine {
 
     /// `bedtime` moved earlier for `debt`, or nil when there is no real
     /// debt, it is too small to move a quarter hour, or tonight's work
-    /// (`tonight`, today's blocks) leaves no earlier time.
+    /// (`tonight`, today's blocks) leaves no earlier time
+    /// (see `WorkScheduleEngine.earliestBedtime`).
     static func adjusted(bedtime: Int, debt: TimeInterval?, tonight: [WorkScheduleEngine.Block]) -> Adjustment? {
         guard let debt, debt >= minDebt else { return nil }
         let wanted = min(maxEarlier, Int(debt / 60) / paybackNights / step * step)
         guard wanted > 0 else { return nil }
         // At work at the usual bedtime: nothing earlier to offer.
         guard !tonight.contains(where: { $0.start < bedtime && $0.end >= bedtime }) else { return nil }
-        let home = tonight.map(\.end).filter { $0 > bedtime - wanted && $0 < bedtime }.max()
-        let earliest = home.map { ($0 + step - 1) / step * step } ?? Int.min
+        let earliest = WorkScheduleEngine.earliestBedtime(after: tonight) ?? Int.min
         let bed = max(bedtime - wanted, earliest)
         guard bed < bedtime else { return nil }
         return Adjustment(bedtime: bed, minutesEarlier: bedtime - bed, debt: debt)

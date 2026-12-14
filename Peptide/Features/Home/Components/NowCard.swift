@@ -85,7 +85,8 @@ struct NowCard: View {
     }
 
     /// The icon sits above the text at accessibility sizes, so a title
-    /// that wraps to several lines keeps the card's full width.
+    /// that wraps to several lines keeps the card's full width. A row
+    /// that ticks off keeps its tick circle there too, under the text.
     private func primaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         let stacked = dynamicTypeSize.isAccessibilitySize
         let layout = stacked
@@ -115,11 +116,8 @@ struct NowCard: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !stacked {
-                    Image(systemName: "chevron.right")
-                        .font(AppFont.scaled(13, weight: .semibold))
-                        .foregroundStyle(AppColor.textTertiary)
-                        .accessibilityHidden(true)
+                if !stacked || action.kind.ticksOff {
+                    trailingMark(for: action.kind)
                 }
             }
             .padding(.vertical, Spacing.xs)
@@ -128,6 +126,23 @@ struct NowCard: View {
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("today-now-primary")
+    }
+
+    /// A row whose tap ticks it off ends in the app's open tick circle;
+    /// one that opens something ends in a chevron.
+    @ViewBuilder
+    private func trailingMark(for kind: NowActionEngine.Kind) -> some View {
+        if kind.ticksOff {
+            Image(systemName: "circle")
+                .font(AppFont.scaled(24, weight: .regular, in: min(dynamicTypeSize, .accessibility1)))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: "chevron.right")
+                .font(AppFont.scaled(13, weight: .semibold))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        }
     }
 
     /// "Why?" sits beside the title, or under it at accessibility sizes
@@ -270,6 +285,14 @@ extension NowActionEngine.Kind {
         }
     }
 
+    /// A tap checks the row off right here instead of opening a screen.
+    var ticksOff: Bool {
+        switch self {
+        case .carryOver, .supplements, .habit(_, _, false): true
+        default: false
+        }
+    }
+
     /// Rest or an easy walk: nothing to do at a set time.
     var isRest: Bool {
         switch self {
@@ -282,6 +305,8 @@ extension NowActionEngine.Kind {
         switch self {
         case .resumeWorkout:
             String(localized: "Resume your workout", comment: "Today Now card — a workout is in progress")
+        case .carryOver(let note):
+            note
         case .eatNow:
             String(localized: "Eat something now", comment: "Today Now card — lunch is still unlogged in the afternoon")
         case .beforeLeaving(_?, _):
@@ -379,6 +404,8 @@ extension NowActionEngine.Kind {
             String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .metric)) per km, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per kilometre, e.g. 5:30.")
         case .closeDay:
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
+        case .carryOver:
+            String(localized: "From last night. Tap when it's done.", comment: "Today Now card — detail under the line the user wrote in last night's close; a tap ticks it off")
         case .bedtime:
             String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
         case .deloadAhead(let week):
@@ -401,6 +428,7 @@ extension NowActionEngine.Kind {
     var systemImage: String {
         switch self {
         case .resumeWorkout:            "play.fill"
+        case .carryOver:                "note.text"
         case .eatNow:                   "fork.knife"
         case .beforeLeaving(_?, _):     "shippingbox.fill"
         case .beforeLeaving:            "takeoutbag.and.cup.and.straw.fill"

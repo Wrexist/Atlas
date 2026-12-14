@@ -25,6 +25,13 @@ struct CloseDaySheet: View {
     let catchUp: SleepDebtBedtimeEngine.Adjustment?
     /// Tomorrow's work, which the workout, box and bedtime plan around.
     let tomorrowShift: WorkSchedule.Shift?
+    /// Tomorrow's wake on tonight's clock when under 11 h lie between
+    /// tonight's shift and tomorrow's (see `WorkScheduleEngine.shortRestWake`).
+    var shortRestWake: Int?
+    /// Home from tonight's shift plus half an hour, when bedtime plans
+    /// around work (see `WorkScheduleEngine.earliestBedtime`): no chip
+    /// before it, since bed can't come while still at work.
+    var earliestBedtime: Int?
     /// Tomorrow in clock order: leaving, meals, the workout, home.
     let tomorrowPlan: [TomorrowPlanEngine.Item]
     let onSave: (EveningClose) -> Void
@@ -41,6 +48,9 @@ struct CloseDaySheet: View {
     @State private var bedtime = 0
     @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
     @AppStorage(UncountedDaysEngine.asksKey) private var asksAboutIncomplete = true
+    @AppStorage(CarryOverNote.enabledKey) private var asksForCarryOver = true
+    /// "Empty your head": tomorrow morning's first Now row.
+    @State private var carryOver = ""
     /// Settled when the sheet opens, so answering doesn't hide the question.
     @State private var asksIfComplete = false
     /// Nil until answered; false when the day is marked incomplete.
@@ -51,10 +61,12 @@ struct CloseDaySheet: View {
     /// 21:00 to 00:30, every half hour: an early shift wants the early ones.
     static let bedtimes = Array(stride(from: 21 * 60, through: 24 * 60 + 30, by: 30))
 
-    /// The usual choices plus the suggested and last-picked bedtimes, so
-    /// a very early shift's suggestion (before 21:00) is offered as is.
+    /// The usual choices from coming home on, plus the suggested and
+    /// last-picked bedtimes, so a very early shift's suggestion (before
+    /// 21:00) is offered as is.
     private var bedtimeOptions: [Int] {
-        Array(Set(Self.bedtimes + [defaultBedtime] + [initial?.bedtimeMinute].compactMap { $0 })).sorted()
+        let usual = Self.bedtimes.filter { $0 >= earliestBedtime ?? .min }
+        return Array(Set(usual + [defaultBedtime] + [initial?.bedtimeMinute].compactMap { $0 })).sorted()
     }
 
     var body: some View {
@@ -91,6 +103,9 @@ struct CloseDaySheet: View {
                     if let catchUp, bedtime == catchUp.bedtime {
                         catchUpLine(catchUp)
                     }
+                    if let wake = shortRestWake, wake > bedtime {
+                        shortRestLine(sleepMinutes: wake - bedtime)
+                    }
                     Toggle(isOn: $remindsAtBedtime) {
                         Text("Remind me 30 min before")
                             .font(AppFont.subheadline)
@@ -103,6 +118,9 @@ struct CloseDaySheet: View {
                     .onChange(of: remindsAtBedtime) { _, isOn in
                         if !isOn { BedtimeReminderScheduler.cancel() }
                     }
+                }
+                if asksForCarryOver {
+                    carryOverField
                 }
                 pauseRow
             }
@@ -121,10 +139,38 @@ struct CloseDaySheet: View {
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.md)
         }
+        .scrollDismissesKeyboard(.interactively)
         .onAppear(perform: pickDefaults)
         .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
         .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    /// One line out of the head and onto tomorrow morning's Now card.
+    /// Kept on this phone only; never sent anywhere.
+    private var carryOverField: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Anything to take into tomorrow?")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            // The app's one text field, so it stands out from the sheet
+            // in light mode as every other field does.
+            GlassTextField(
+                placeholder: "Call the dentist",
+                text: $carryOver,
+                icon: nil,
+                axis: .vertical,
+                label: "Anything to take into tomorrow?"
+            )
+            .font(AppFont.body)
+            .lineLimit(1...4)
+            .accessibilityIdentifier("close-day-carry-over")
+            Text("It's the first thing in Now tomorrow morning.")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// A small way out for a sick or travel day ahead: the pause, never
@@ -304,6 +350,21 @@ struct CloseDaySheet: View {
             .accessibilityIdentifier("close-day-sleep-debt")
     }
 
+    private func shortRestLine(sleepMinutes: Int) -> some View {
+        let sleep = Duration.seconds(sleepMinutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        // A glyph marks it as a note about the night, not another choice.
+        return HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Image(systemName: "moon.zzz")
+                .font(AppFont.footnote)
+                .accessibilityHidden(true)
+            Text("Short rest between shifts: \(sleep) of sleep possible", comment: "Close-the-day line under the bedtime chips when under 11 hours lie between tonight's shift and tomorrow's, e.g. Short rest between shifts: 6 hr, 20 min of sleep possible")
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("close-day-short-rest")
+        }
+        .font(AppFont.footnote)
+        .foregroundStyle(AppColor.textSecondary)
+    }
+
     /// The last close's answers when there is one, else tomorrow's
     /// rotation pick (or rest), the first box and the usual bedtime.
     private func pickDefaults() {
@@ -318,6 +379,7 @@ struct CloseDaySheet: View {
         if DayPlanFixture.isCloseDayRequested { asks = true }
         #endif
         asksIfComplete = asksAboutIncomplete && asks
+        carryOver = CarryOverNote.written(at: Date()) ?? ""
         let ids = Set(routines.map(\.id))
         if let initial {
             isRestDay = initial.isRestDay
@@ -344,6 +406,9 @@ struct CloseDaySheet: View {
 
     private func save() {
         Haptics.success()
+        if asksForCarryOver {
+            CarryOverNote.save(carryOver, writtenAt: Date())
+        }
         onSave(EveningClose(
             closedOn: Calendar.current.startOfDay(for: closedOn),
             routineID: isRestDay ? nil : routineID,

@@ -58,6 +58,24 @@ final class MinimumDayStoreTests: XCTestCase {
         XCTAssertEqual(store.minimumDaySummary(todaySteps: nil, now: now).status, .start)
     }
 
+    func test_habitPickedToday_judgesYesterdayWithoutIt_andTodayWithIt() {
+        let store = DataStore(seedSampleData: false)
+        let now = Date()
+        let habit = Habit(name: "Meds walk", iconSymbol: "checkmark", tintHex: 0x00FF00)
+        store.addHabit(habit)
+        store.setMinimumDayParts([.logFood])
+        store.setMinimumDayOwnPart(.habit(habit.id), now: now)
+        logLunch(store, daysAgo: 1, now: now)
+        logLunch(store, daysAgo: 0, now: now)
+
+        store.recordMinimumDays(now: now, stepsOn: { _ in nil })
+        XCTAssertEqual(store.minimumDay.metDayKeys, [DayKey.compact(noon(daysAgo: 1, from: now), calendar: calendar)])
+
+        store.toggleHabitEntry(habitId: habit.id, on: now)
+        store.recordMinimumDays(now: now, stepsOn: { _ in nil })
+        XCTAssertTrue(store.minimumDay.metDayKeys.contains(DayKey.compact(now, calendar: calendar)))
+    }
+
     func test_setMinimumDayParts_stricterChoice_keepsRecordedDays() {
         let store = DataStore(seedSampleData: false)
         let now = Date()

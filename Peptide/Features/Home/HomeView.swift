@@ -110,7 +110,7 @@ struct HomeView: View {
     @State private var prepBoxToastMessage: LocalizedStringResource = ""
     @State private var prepBoxToastID = 0
     @State private var lastHabitTap: HabitTapUndo?
-    /// The Now card's supplement or habit tick, until its toast's Undo goes.
+    /// The Now card's supplement, habit or note tick, until its toast's Undo goes.
     @State private var routineTick: RoutineTick?
     @State private var showRoutineTickToast = false
     @State private var routineTickToastID = 0
@@ -1687,13 +1687,16 @@ struct HomeView: View {
                 ?? work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
         }
         let usualBedtime = plannedBedtime ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
-        let bedtime = WorkScheduleEngine.bedtime(
+        let fullNight = WorkScheduleEngine.bedtime(
             before: sleepWork == nil ? nil : tomorrowShift,
             commute: work?.commuteMinutes ?? 0,
             latest: usualBedtime,
             sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
             morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
         ) ?? usualBedtime
+        // Never while still at work or on the way home from tonight's shift.
+        let tonightWork = WorkScheduleEngine.blocks(on: calendar.startOfDay(for: now), schedule: sleepWork, calendar: calendar)
+        let bedtime = WorkScheduleEngine.bedtime(fullNight, after: tonightWork)
         // A short week moves it earlier too, but only from a bedtime the
         // user set or Atlas learned: one built on last night's pick would
         // ratchet earlier every evening.
@@ -1718,6 +1721,13 @@ struct HomeView: View {
             defaultBedtime: catchUp?.bedtime ?? bedtime,
             catchUp: catchUp,
             tomorrowShift: tomorrowShift,
+            shortRestWake: sleepWork.flatMap { work in
+                WorkScheduleEngine.shortRestWake(
+                    today: work.shift(on: now, calendar: calendar), tomorrow: tomorrowShift,
+                    commute: work.commuteMinutes, morning: work.morningNeed
+                )
+            },
+            earliestBedtime: WorkScheduleEngine.earliestBedtime(after: tonightWork),
             tomorrowPlan: TomorrowPlanEngine.items(
                 reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
                 schedule: work,
@@ -1742,6 +1752,10 @@ struct HomeView: View {
         switch kind {
         case .resumeWorkout:
             appState.selectedTab = .train
+        case .carryOver(let text):
+            Haptics.success()
+            CarryOverNote.markDone()
+            showRoutineTick(RoutineTick(kind: .carryOver(text), day: Date(), message: "Ticked off"))
         case .eatNow(let box):
             if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
         case .meal(let category, let box, _, _):
@@ -1882,6 +1896,8 @@ struct HomeView: View {
             else { return }
             dataStore.toggleHabitEntry(habitId: id, on: tick.day)
             Task { await dataStore.rescheduleHabitReminders() }
+        case .carryOver(let text):
+            CarryOverNote.restore(text, on: tick.day)
         }
         Haptics.impact(.light)
     }
@@ -2429,7 +2445,7 @@ struct HomeView: View {
             ? await HealthKitService.shared.dailyHRV(days: 21)
             : []
         let bodyFacts = dataStore.profile.healthConnected
-            ? await WeeklyBodySection.load(weekContaining: dayInWeek, meals: dataStore.profile.mealHistory)
+            ? await WeeklyBodySection.load(weekContaining: dayInWeek, meals: dataStore.profile.mealHistory, workSchedule: dataStore.profile.workSchedule)
             : []
         guard let summary = try? await service.generate(
             profile: dataStore.profile,
@@ -2512,7 +2528,7 @@ struct HomeView: View {
             // Read at the same point, so "Your body this week" matches the
             // week the recap describes.
             let bodyFacts = dataStore.profile.healthConnected
-                ? await WeeklyBodySection.load(weekContaining: Date(), meals: dataStore.profile.mealHistory)
+                ? await WeeklyBodySection.load(weekContaining: Date(), meals: dataStore.profile.mealHistory, workSchedule: dataStore.profile.workSchedule)
                 : []
             let summary = try await WeeklySummaryService.shared.generate(
                 profile: dataStore.profile,
@@ -2703,6 +2719,7 @@ private struct RoutineTick {
     enum Kind {
         case supplements([UUID])
         case habit(UUID)
+        case carryOver(String)
     }
 
     let kind: Kind

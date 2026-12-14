@@ -2174,6 +2174,7 @@ final class DataStore {
         LabDataLogic.saveLabValue(into: &profile, value: value)
         if isNew { lastCreatedLabID = value.id }
         save()
+        Task { await LabRetestReminderScheduler.reconcile(dataStore: self) }
     }
 
     /// The lab entry most recently created here, as it now stands in
@@ -2196,6 +2197,7 @@ final class DataStore {
             LabReportStorage.delete(orphanedReport)
         }
         save()
+        Task { await LabRetestReminderScheduler.reconcile(dataStore: self) }
     }
 
     /// All entries for one panel, oldest-first. Used by the per-
@@ -2448,6 +2450,16 @@ final class DataStore {
         save()
     }
 
+    /// The medicine or a habit as the minimum's own part, counting from
+    /// today; `.off` takes it away.
+    func setMinimumDayOwnPart(_ choice: MinimumDayEngine.OwnChoice, now: Date = Date()) {
+        var updated = minimumDay
+        updated.ownPart = MinimumDayEngine.ownPart(for: choice, current: updated.ownPart, on: now, calendar: .current)
+        guard updated != minimumDay else { return }
+        profile.minimumDay = updated
+        save()
+    }
+
     /// The day's facts for the minimum. `steps` is nil without Health.
     func minimumDayInput(for day: Date, steps: Double?) -> MinimumDayEngine.DayInput {
         MinimumDayEngine.DayInput(
@@ -2455,14 +2467,35 @@ final class DataStore {
             proteinG: consumption(for: day).proteinG,
             proteinTargetG: profile.nutritionTargets?.proteinG,
             steps: steps,
-            checkedIn: outcome(for: day) != nil
+            checkedIn: outcome(for: day) != nil,
+            ownPartDone: minimumDayOwnPartDone(on: day)
+        )
+    }
+
+    private func minimumDayOwnPartDone(on day: Date) -> Bool? {
+        guard let own = minimumDay.ownPart else { return nil }
+        let calendar = Calendar.current
+        let doses = own.habitID == nil
+            ? TodayDayEngine.doseEntries(entries, on: day, protocolIds: Set(protocols.map(\.id)), calendar: calendar)
+            : []
+        let habit = own.habitID.flatMap { id in activeHabits.first { $0.id == id } }
+        return MinimumDayEngine.ownPartDone(
+            own,
+            dosesPlanned: doses.count,
+            dosesTaken: doses.filter(\.completed).count,
+            habitDue: habit?.schedule.isDue(on: day, calendar: calendar) ?? false,
+            habitDone: habit.map { HabitReminderEngine.isDone($0, on: day, entries: profile.habitEntries, calendar: calendar) } ?? false
         )
     }
 
     func minimumDaySummary(todaySteps: Double?, now: Date = Date()) -> MinimumDayEngine.Summary {
         MinimumDayEngine.summary(
             metDayKeys: minimumDay.metDayKeys,
-            metToday: MinimumDayEngine.isMet(minimumDayInput(for: now, steps: todaySteps), parts: minimumDay.parts),
+            metToday: MinimumDayEngine.isMet(
+                minimumDayInput(for: now, steps: todaySteps),
+                minimum: minimumDay,
+                dayKey: DayKey.compact(now, calendar: .current)
+            ),
             now: now,
             programStart: profile.program?.start(in: .current),
             pausedDayKeys: pausedDayKeys,
@@ -2480,7 +2513,11 @@ final class DataStore {
         var keys = minimumDay.metDayKeys
         for offset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: now),
-                  MinimumDayEngine.isMet(minimumDayInput(for: day, steps: stepsOn(day)), parts: minimumDay.parts)
+                  MinimumDayEngine.isMet(
+                      minimumDayInput(for: day, steps: stepsOn(day)),
+                      minimum: minimumDay,
+                      dayKey: DayKey.compact(day, calendar: calendar)
+                  )
             else { continue }
             keys.insert(DayKey.compact(day, calendar: calendar))
         }
@@ -4290,8 +4327,14 @@ final class DataStore {
         let dives = workouts.filter { $0.activity == .diving }
         guard runs != recentRunsAndRides || dives != recentDives else { return }
         if runs != recentRunsAndRides { recentRunsAndRides = runs }
+        let now = Date()
+        let wasDiveDay = NowInputEngine.divedToday(recentDives, now: now, calendar: .current)
         if dives != recentDives { recentDives = dives }
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)
+        // A dive that just landed today quiets today's workout reminder.
+        if NowInputEngine.divedToday(dives, now: now, calendar: .current) != wasDiveDay {
+            await DailyReminderScheduler.reconcile(dataStore: self)
+        }
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's

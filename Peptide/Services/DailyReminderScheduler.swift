@@ -42,13 +42,14 @@ enum DailyReminderScheduler {
 
     /// Runs after any reconcile already in flight: interleaved remove and
     /// add steps from two passes could drop the other's reminders.
-    /// Tonight's bedtime reminder is planned with them.
+    /// Tonight's bedtime reminder and the next blood test's are planned with them.
     static func reconcile(dataStore: DataStore) async {
         let previous = inFlight
         let task = Task {
             await previous?.value
             await replacePending(dataStore: dataStore)
             await BedtimeReminderScheduler.reconcile(dataStore: dataStore)
+            await LabRetestReminderScheduler.reconcile(dataStore: dataStore)
         }
         inFlight = task
         await task.value
@@ -114,11 +115,12 @@ enum DailyReminderScheduler {
                 || isWorkoutUnderway(kind, on: day, running: workoutRunning, calendar: calendar)
                 || isAlreadyDone(
                 kind, day: day, profile: profile, trainedDays: trainedDays, thisWeek: thisWeek,
-                plannedRest: EveningClose.plannedRest(for: day, calendar: calendar),
+                plannedRest: plannedRest(for: day, dataStore: dataStore, calendar: calendar),
                 calendar: calendar
             )
         }
         budgetCounts[.daily] = planned.count
+        let dives = dataStore.recentDives
         let supplementReminders = SupplementEngine.reminderPlan(
             supplements, now: Date(), calendar: calendar, anchors: mergeAnchors(settings),
             limit: NotificationService.budgetRoom(for: .supplement, pending: budgetCounts),
@@ -131,7 +133,7 @@ enum DailyReminderScheduler {
             isTrainingOff: { day in
                 Self.isTrainingOff(
                     day, profile: profile, trainingWeekdays: trainingWeekdays,
-                    trainedDays: trainedDays, thisWeek: thisWeek, calendar: calendar
+                    trainedDays: trainedDays, thisWeek: thisWeek, dives: dives, calendar: calendar
                 )
             }
         )
@@ -223,9 +225,39 @@ enum DailyReminderScheduler {
         let thisWeek = reminderKind == .workout ? dataStore.trainedDaysInWeek(of: day, calendar: calendar) : nil
         return isAlreadyDone(
             reminderKind, day: day, profile: dataStore.profile, trainedDays: trainedDays, thisWeek: thisWeek,
-            plannedRest: EveningClose.plannedRest(for: day, calendar: calendar),
+            plannedRest: plannedRest(for: day, dataStore: dataStore, calendar: calendar),
             calendar: calendar
         )
+    }
+
+    /// The evening close's pick for `day` (see `EveningClose.plannedRest`),
+    /// or rest once a dive ended today: the dive day quiets today's
+    /// workout reminder the way "Not today" does, while Today plans the
+    /// day around it (`TrainingPreferences.plansDay`).
+    static func plannedRest(for day: Date, dataStore: DataStore, now: Date = Date(), calendar: Calendar) -> Bool? {
+        plannedRest(
+            for: day,
+            closed: EveningClose.plannedRest(for: day, calendar: calendar),
+            dives: dataStore.recentDives,
+            plansDay: dataStore.profile.trainingPreferences?.plansDay ?? true,
+            now: now,
+            calendar: calendar
+        )
+    }
+
+    /// `plannedRest(for:dataStore:)` from its parts. Only today: a dive
+    /// says nothing about tomorrow's workout.
+    nonisolated static func plannedRest(
+        for day: Date,
+        closed: Bool?,
+        dives: [ImportedCardioWorkout],
+        plansDay: Bool,
+        now: Date,
+        calendar: Calendar
+    ) -> Bool? {
+        let diveDay = plansDay && calendar.isDate(day, inSameDayAs: now)
+            && NowInputEngine.divedToday(dives, now: now, calendar: calendar)
+        return diveDay ? true : closed
     }
 
     /// A workout already running covers today's "Training day" reminder:
@@ -238,16 +270,21 @@ enum DailyReminderScheduler {
     /// Whether the day containing `day` has no workout left in it: a
     /// weekday off the picked training days (unless the evening close
     /// planned training), a paused day, or one already trained or planned
-    /// as rest. A pre-workout supplement stays quiet then.
+    /// as rest, a dive day included. A pre-workout supplement stays quiet
+    /// then.
     static func isTrainingOff(
         _ day: Date,
         profile: UserProfile,
         trainingWeekdays: Set<Int>,
         trainedDays: [Date],
         thisWeek: (week: DateInterval, count: Int)?,
+        dives: [ImportedCardioWorkout] = [],
         calendar: Calendar
     ) -> Bool {
-        let picked = EveningClose.plannedRest(for: day, calendar: calendar)
+        let picked = plannedRest(
+            for: day, closed: EveningClose.plannedRest(for: day, calendar: calendar), dives: dives,
+            plansDay: profile.trainingPreferences?.plansDay ?? true, now: Date(), calendar: calendar
+        )
         let offWeekday = !trainingWeekdays.isEmpty && picked != false
             && !trainingWeekdays.contains(calendar.component(.weekday, from: day))
         return offWeekday || TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) || isAlreadyDone(
@@ -266,6 +303,7 @@ enum DailyReminderScheduler {
             trainingWeekdays: Set((profile.trainingPreferences?.preferredDays ?? []).map(\.calendarWeekdayValue)),
             trainedDays: dataStore.hasTrained(on: today, calendar: calendar) ? [today] : [],
             thisWeek: dataStore.trainedDaysInWeek(of: today, calendar: calendar),
+            dives: dataStore.recentDives,
             calendar: calendar
         )
     }

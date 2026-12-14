@@ -31,6 +31,7 @@ const AI_RESEARCH_SYSTEM_PREFIX = [
   "- The app renders only inline Markdown: never use headings (#) or Markdown list markers; start list items with \"• \" instead. Bold and links are fine.",
   "- For compound-specific figures (half-life, dosage ranges, study results), rely on the database context; if it doesn't cover them, say so plainly rather than guessing.",
   "- Nutrition and diet questions get general, educational guidance only: no diagnosis, no diets prescribed for medical conditions, and a referral to a registered dietitian or clinician for anything medical.",
+  "- Lab results: read a value only against the reference range given with it, never diagnose, and refer the user to their doctor or healthcare provider to interpret results, especially a value outside its range.",
 ].join('\n');
 
 export default async function handler(req, res) {

@@ -216,4 +216,51 @@ final class DailyReminderSchedulerTests: XCTestCase {
         )
         XCTAssertFalse(done)
     }
+
+    // MARK: - Dive day
+
+    private func workout(_ activity: CardioActivity, endingAt end: Date) -> ImportedCardioWorkout {
+        ImportedCardioWorkout(
+            id: UUID(), activity: activity, start: end.addingTimeInterval(-3600), end: end,
+            duration: 3600, distanceMeters: nil, activeKilocalories: nil, averageHeartRate: nil,
+            sourceName: "Apple Watch"
+        )
+    }
+
+    private func diveRest(
+        on day: Date, closed: Bool? = nil, dives: [ImportedCardioWorkout], plansDay: Bool = true, now: Date
+    ) -> Bool? {
+        DailyReminderScheduler.plannedRest(
+            for: day, closed: closed, dives: dives, plansDay: plansDay, now: now, calendar: calendar
+        )
+    }
+
+    func test_diveEndedToday_workoutReminderIsQuietLikeNotToday() {
+        let rest = diveRest(on: monday(17), dives: [workout(.diving, endingAt: monday(11))], now: monday(12))
+
+        XCTAssertEqual(rest, true)
+        XCTAssertTrue(DailyReminderScheduler.isAlreadyDone(
+            .workout, day: monday(17), profile: .fresh, trainedDays: [], plannedRest: rest, calendar: calendar
+        ))
+    }
+
+    func test_diveToday_beatsAnEveningClosePickToTrain() {
+        XCTAssertEqual(diveRest(on: monday(17), closed: false, dives: [workout(.diving, endingAt: monday(9))], now: monday(10)), true)
+    }
+
+    func test_diveYesterday_leavesTodaysReminderAndCloseAlone() {
+        let dives = [workout(.diving, endingAt: sunday(15))]
+        XCTAssertNil(diveRest(on: monday(17), dives: dives, now: monday(10)))
+        XCTAssertEqual(diveRest(on: monday(17), closed: false, dives: dives, now: monday(10)), false)
+    }
+
+    func test_diveToday_leavesTomorrowsReminder() {
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: monday(17)) ?? monday(17)
+        XCTAssertNil(diveRest(on: tomorrow, dives: [workout(.diving, endingAt: monday(9))], now: monday(10)))
+    }
+
+    func test_swimOrDiveDayPlanningOff_doesNotQuietTheReminder() {
+        XCTAssertNil(diveRest(on: monday(17), dives: [workout(.swimming, endingAt: monday(9))], now: monday(10)))
+        XCTAssertNil(diveRest(on: monday(17), dives: [workout(.diving, endingAt: monday(9))], plansDay: false, now: monday(10)))
+    }
 }

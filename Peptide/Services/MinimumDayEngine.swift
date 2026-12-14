@@ -12,6 +12,9 @@ enum MinimumDayEngine {
         /// Nil when Health isn't connected, so a walk can't be measured.
         var steps: Double?
         var checkedIn: Bool
+        /// The own part (medicine or a habit) done that day; nil when it
+        /// can't count: no dose planned, the habit not due or gone.
+        var ownPartDone: Bool? = nil
     }
 
     /// `unmeasured` parts (no protein target, no Health) neither count
@@ -35,11 +38,66 @@ enum MinimumDayEngine {
         }
     }
 
+    static func ownPartState(in input: DayInput) -> PartState {
+        switch input.ownPartDone {
+        case nil: .unmeasured
+        case true?: .done
+        case false?: .notYet
+        }
+    }
+
     /// Met when every measurable chosen part is done. A day with nothing
     /// measurable chosen isn't met, so an empty choice can't count.
     static func isMet(_ input: DayInput, parts: Set<MinimumDay.Part>) -> Bool {
-        let states = parts.map { state(of: $0, in: input) }.filter { $0 != .unmeasured }
-        return !states.isEmpty && states.allSatisfy { $0 == .done }
+        allDone(parts.map { state(of: $0, in: input) })
+    }
+
+    /// The same, with the own part from the day it was chosen: a day
+    /// before that is judged as it was then, so choosing one never
+    /// counts an older day it didn't count before.
+    static func isMet(_ input: DayInput, minimum: MinimumDay, dayKey: String) -> Bool {
+        var states = minimum.parts.map { state(of: $0, in: input) }
+        if let own = minimum.ownPart, dayKey >= own.since {
+            states.append(ownPartState(in: input))
+        }
+        return allDone(states)
+    }
+
+    private static func allDone(_ states: [PartState]) -> Bool {
+        let measured = states.filter { $0 != .unmeasured }
+        return !measured.isEmpty && measured.allSatisfy { $0 == .done }
+    }
+
+    /// What the own part is, as the sheet offers it.
+    enum OwnChoice: Hashable, Sendable {
+        case off, doses, habit(UUID)
+    }
+
+    static func choice(of ownPart: MinimumDay.OwnPart?) -> OwnChoice {
+        guard let ownPart else { return .off }
+        return ownPart.habitID.map(OwnChoice.habit) ?? .doses
+    }
+
+    /// The own part for `choice`, counting from `day`. The same choice
+    /// picked again keeps its start.
+    static func ownPart(for choice: OwnChoice, current: MinimumDay.OwnPart?, on day: Date, calendar: Calendar) -> MinimumDay.OwnPart? {
+        guard choice != self.choice(of: current) else { return current }
+        let since = DayKey.compact(day, calendar: calendar)
+        switch choice {
+        case .off: return nil
+        case .doses: return MinimumDay.OwnPart(habitID: nil, since: since)
+        case .habit(let id): return MinimumDay.OwnPart(habitID: id, since: since)
+        }
+    }
+
+    /// The own part's state for the day: a dose taken (one is enough),
+    /// or the habit done. Nil when it can't count that day.
+    static func ownPartDone(_ ownPart: MinimumDay.OwnPart?, dosesPlanned: Int, dosesTaken: Int, habitDue: Bool, habitDone: Bool) -> Bool? {
+        guard let ownPart else { return nil }
+        if ownPart.habitID == nil {
+            return dosesPlanned > 0 ? dosesTaken > 0 : nil
+        }
+        return habitDue || habitDone ? habitDone : nil
     }
 
     /// Days met so far in the calendar week holding `date`, up to and

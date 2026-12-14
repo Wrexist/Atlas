@@ -8,6 +8,9 @@ import Foundation
 enum NowActionEngine {
     enum Kind: Equatable, Sendable {
         case resumeWorkout
+        /// The line written in last night's close ("Empty your head"),
+        /// first thing in the morning until ticked off.
+        case carryOver(String)
         /// Lunch is still open at 14:00. Stimulant medication blunts
         /// appetite, and this is where the day's protein usually goes.
         case eatNow(box: String?)
@@ -55,6 +58,9 @@ enum NowActionEngine {
         fileprivate var rank: Int {
             switch self {
             case .resumeWorkout: 0
+            // Never beside "Eat something now": one ends at noon, the
+            // other starts at 14:00.
+            case .carryOver:     1
             case .eatNow:        1
             case .beforeLeaving: 2
             case .weighIn:       3
@@ -184,6 +190,9 @@ enum NowActionEngine {
         var boxPacked = false
         /// Tonight's evening close isn't done yet.
         var needsClose = false
+        /// When the close is due: `closeDayMinute`, or later once home
+        /// from tonight's shift (see `NowInputEngine.closeDayMinute`).
+        var closeFromMinute = NowActionEngine.closeDayMinute
         /// Tonight's bedtime from the close, unless already tapped away.
         var bedtimeMinute: Int?
         /// Next week's planned deload week, set only on this week's last
@@ -198,6 +207,9 @@ enum NowActionEngine {
         /// A pause covers today: a weigh-in then never counts, so it
         /// isn't asked for.
         var isPaused = false
+        /// Last night's "Empty your head" line for this morning; nil
+        /// without one, once ticked off, or with the switch off.
+        var carryOver: String?
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -211,6 +223,9 @@ enum NowActionEngine {
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
     static let maxActions = 3
+    /// Last night's line shows from here, or from an earlier morning's
+    /// weigh-in, until noon.
+    static let carryOverStartMinute = 6 * 60
     /// The evening close is due from here, and shows as next an hour before.
     static let closeDayMinute = 21 * 60
     /// A dose still open this long after its time stops leading the row
@@ -249,6 +264,12 @@ enum NowActionEngine {
 
         if input.workoutActive {
             add(.resumeWorkout, planned: nil, dueFrom: 0, sortMinute: -1)
+        }
+
+        // The morning's first decision, already made last night.
+        if let note = input.carryOver,
+           now >= min(carryOverStartMinute, input.weighInMinute - leadMinutes), now < morningEnd {
+            add(.carryOver(note), planned: nil, dueFrom: 0, sortMinute: -1)
         }
 
         // A morning dose wants food first, so breakfast moves up to it.
@@ -376,8 +397,11 @@ enum NowActionEngine {
             add(.water, planned: nil, dueFrom: .max)
         }
 
-        if input.needsClose, now >= closeDayMinute - workoutLeadMinutes {
-            add(.closeDay, planned: closeDayMinute, dueFrom: closeDayMinute)
+        // Moved past 21:00 by a late shift, it isn't shown before then:
+        // the hour ahead is still at work.
+        let closeFrom = input.closeFromMinute
+        if input.needsClose, now >= (closeFrom > closeDayMinute ? closeFrom : closeFrom - workoutLeadMinutes) {
+            add(.closeDay, planned: closeFrom, dueFrom: closeFrom)
         }
 
         if let bed = input.bedtimeMinute, now >= bed - bedtimeShowMinutes, now < bed + leadMinutes {

@@ -19,6 +19,7 @@ struct SessionBuilderSheet: View {
     let onStart: (Routine, _ linksRoutine: Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(DataStore.self) private var dataStore
     @AppStorage("experienceLevel") private var storedExperience = "beginner"
     @AppStorage("sessionBuilder.minutes") private var minutes = 60
@@ -262,43 +263,125 @@ struct SessionBuilderSheet: View {
     private var placeCard: some View {
         GlassCard {
             VStack(spacing: Spacing.md) {
-                GlassSegmentedControl(
-                    options: TrainingLocation.allCases,
-                    selected: Binding(get: { equipmentStore.location },
-                                      set: { place in
-                                          Haptics.selection()
-                                          equipmentStore.select(place)
-                                      }),
-                    label: { LocalizedStringKey($0.displayName) },
-                    icon: { $0.symbol }
-                )
-                Button { showsEquipment = true } label: {
-                    HStack(spacing: Spacing.md) {
-                        GlyphImage(glyph: EquipmentKind.dumbbell.glyph, size: 15)
-                            .foregroundStyle(AppColor.textSecondary)
-                            .frame(width: 28, height: 28)
-                        Text("Equipment")
-                            .font(AppFont.scaled(16, weight: .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                        Spacer(minLength: Spacing.sm)
-                        Text("\(equipmentStore.current.itemCount) selected")
-                            .font(AppFont.scaled(13))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Image(systemName: "chevron.right")
-                            .font(AppFont.scaled(13, weight: .semibold))
-                            .foregroundStyle(AppColor.textTertiary)
-                    }
-                    .frame(minHeight: Spacing.minimumHitTarget)
-                    .contentShape(Rectangle())
+                // Three equal segments can't hold a grown label without
+                // breaking it mid-word; a menu showing only the current
+                // place can't overflow.
+                if dynamicTypeSize.isAccessibilitySize {
+                    placeMenu
+                } else {
+                    GlassSegmentedControl(
+                        options: TrainingLocation.allCases,
+                        selected: placeBinding,
+                        label: { LocalizedStringKey($0.displayName) },
+                        icon: { $0.symbol }
+                    )
                 }
-                .buttonStyle(.cardPress)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(Text("Choose the equipment you have"))
+                equipmentButton
             }
         }
         .appAnimation(AppAnimation.quick, value: equipmentStore.location)
+    }
+
+    private var placeBinding: Binding<TrainingLocation> {
+        Binding(get: { equipmentStore.location },
+                set: { place in
+                    Haptics.selection()
+                    equipmentStore.select(place)
+                })
+    }
+
+    private var placeMenu: some View {
+        Menu {
+            ForEach(TrainingLocation.allCases) { place in
+                Button {
+                    guard place != equipmentStore.location else { return }
+                    placeBinding.wrappedValue = place
+                } label: {
+                    if place == equipmentStore.location {
+                        Label(place.displayName, systemImage: "checkmark")
+                    } else {
+                        Label(place.displayName, systemImage: place.symbol)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Spacing.sm) {
+                Text(equipmentStore.location.displayName)
+                    .font(AppFont.headline)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.down")
+                    .font(AppFont.scaled(13, weight: .bold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(AppColor.textPrimary)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+            .contentShape(Capsule())
+            .glassControl(.capsule)
+        }
+        .accessibilityLabel(Text("Where you train"))
+        .accessibilityValue(Text(equipmentStore.location.displayName))
+    }
+
+    /// The kit count sits beside its label, or under it at accessibility
+    /// sizes, where side by side would break both words mid-letter.
+    private var equipmentButton: some View {
+        Button { showsEquipment = true } label: {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        equipmentTitle
+                        HStack(spacing: Spacing.sm) {
+                            equipmentCount
+                            Spacer(minLength: Spacing.sm)
+                            equipmentChevron
+                        }
+                    }
+                } else {
+                    HStack(spacing: Spacing.md) {
+                        equipmentTitle
+                        Spacer(minLength: Spacing.sm)
+                        equipmentCount
+                        equipmentChevron
+                    }
+                }
+            }
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.cardPress)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Choose the equipment you have"))
+    }
+
+    /// The glyph sits in a fixed frame, so it stops growing at xxxLarge
+    /// instead of spilling onto the label and the card's inset.
+    private var equipmentTitle: some View {
+        HStack(spacing: Spacing.md) {
+            GlyphImage(glyph: EquipmentKind.dumbbell.glyph, size: 15,
+                       dynamicTypeSize: min(dynamicTypeSize, .xxxLarge))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: 28, height: 28)
+            Text("Equipment")
+                .font(AppFont.scaled(16, weight: .semibold))
+                .foregroundStyle(AppColor.textPrimary)
+        }
+    }
+
+    private var equipmentCount: some View {
+        Text("\(equipmentStore.current.itemCount) selected")
+            .font(AppFont.scaled(13))
+            .foregroundStyle(AppColor.textSecondary)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+    }
+
+    private var equipmentChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(AppFont.scaled(13, weight: .semibold))
+            .foregroundStyle(AppColor.textTertiary)
     }
 
     /// The body is the picker: a tapped muscle becomes the focus and the

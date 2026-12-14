@@ -625,4 +625,15 @@ final class NowActionEngineTests: XCTestCase {
         let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 14, minute: 5)) ?? Date()
         XCTAssertEqual(NowActionEngine.minuteOfDay(date, calendar: calendar), at(14, 5))
     }
+
+    func test_closeDay_afterLateShift_comesOnlyOnceHome() {
+        var input = doneDay
+        input.needsClose = true
+        input.closeFromMinute = at(22, 45)
+        XCTAssertFalse(kinds(input, at(21, 30)).contains(.closeDay))
+        XCTAssertFalse(kinds(input, at(22, 30)).contains(.closeDay))
+        let close = NowActionEngine.actions(input, minute: at(22, 45))[0]
+        XCTAssertEqual(close.kind, .closeDay)
+        XCTAssertTrue(close.isDue)
+    }
 }

@@ -28,6 +28,17 @@ struct RecipeDetailView: View {
     /// the steps ticked off.
     @State private var timers: CookingTimers
     @State private var showsCookingMode = false
+    @AppStorage(WeeklyPrepEngine.leftoverOfferKey) private var offersLeftovers = true
+    /// The boxes "Save as boxes?" would put in the fridge; nil when there
+    /// is no question to ask.
+    @State private var leftoverBoxes: Int?
+    /// Asked once a visit: a second serving logged doesn't ask again.
+    @State private var hasOfferedLeftovers = false
+    /// The leftovers just boxed, which the boxes toast's Undo takes back.
+    @State private var savedBatch: PrepBoxBatch?
+    @State private var isBoxesToastShowing = false
+    @State private var boxesMessage: LocalizedStringResource = ""
+    @State private var boxesToastID = 0
 
     /// The diary day "Log 1 serving" lands on: the day the Meals tab was
     /// showing when the recipe was opened, today from anywhere else.
@@ -51,70 +62,87 @@ struct RecipeDetailView: View {
 
     private static let servingRange = 1...12
     private static let heroHeight: CGFloat = 360
+    private static let leftoverRowID = "leftover-boxes"
 
     private var coverage: (have: Int, total: Int) {
         RecipeLibraryEngine.pantryCoverage(recipe, pantry: pantry.keys)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                hero
+        ScrollViewReader { proxy in
+            ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
-                    header
-                    quickFacts
-                    nutritionCard
-                    ingredientsCard
-                    if !steps.isEmpty { methodCard }
-                    Text("General guidance, not medical or dietetic advice.")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
+                    hero
+                    VStack(alignment: .leading, spacing: Spacing.lg) {
+                        header
+                        quickFacts
+                        nutritionCard
+                        // In the page under the servings it's about, so it
+                        // never covers a card the way a pinned footer did.
+                        leftoverRow
+                            .id(Self.leftoverRowID)
+                            .appAnimation(AppAnimation.toast, value: leftoverBoxes == nil)
+                            .appAnimation(AppAnimation.toast, value: isBoxesToastShowing)
+                        ingredientsCard
+                        if !steps.isEmpty { methodCard }
+                        Text("General guidance, not medical or dietetic advice.")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textTertiary)
+                    }
+                    .padding(.horizontal, Spacing.screenPadding)
+                    .readableContentWidth()
                 }
-                .padding(.horizontal, Spacing.screenPadding)
-                .readableContentWidth()
+                .padding(.bottom, Spacing.xl)
             }
-            .padding(.bottom, Spacing.xl)
-        }
-        .ignoresSafeArea(edges: .top)
-        // On iOS 26 the bar's soft edge let the steps read through the
-        // title once it moved into the bar; past the photo it goes solid.
-        .solidTopScrollEdge(showsTitle)
-        .background(AppColor.background.ignoresSafeArea())
-        // The big title under the photo names the screen; the bar only
-        // repeats it once that title has scrolled away.
-        .onScrollGeometryChange(for: Bool.self) { [heroHeight = Self.heroHeight] geometry in
-            geometry.contentOffset.y > heroHeight
-        } action: { _, pastHero in
-            AppAnimation.with(AppAnimation.quick) { showsTitle = pastHero }
-        }
-        .navigationTitle(showsTitle ? recipe.displayName(locale: locale) : "")
-        .navigationBarTitleDisplayMode(.inline)
-        // Over the photo the bar stays clear; once the title moves into it,
-        // the bar gets its backdrop so steps don't scroll legibly under it.
-        .toolbarBackground(showsTitle ? .visible : .hidden, for: .navigationBar)
-        // Step amounts follow the servings stepper.
-        .onChange(of: servings) { rebuildSteps() }
-        .onChange(of: locale) {
-            rebuildSteps()
-            timers.recipeName = recipe.displayName(locale: locale)
-        }
-        .onAppear { CookingTimerStore.shared.keep(timers, recipeName: recipe.displayName(locale: locale)) }
-        .onDisappear { CookingTimerStore.shared.release(timers) }
-        .closesSheetForRouting($showsCookingMode)
-        .fullScreenCover(isPresented: $showsCookingMode) {
-            CookingModeView(
-                recipeName: recipe.displayName(locale: locale),
-                steps: steps,
-                done: $timers.doneSteps,
-                timers: timers
-            )
-        }
-        .pinnedFooter {
-            logButton
-                .appAnimation(AppAnimation.toast, value: isLoggedToastShowing)
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.top, Spacing.lg)
-                .padding(.bottom, Spacing.sm)
+            .ignoresSafeArea(edges: .top)
+            // On iOS 26 the bar's soft edge let the steps read through the
+            // title once it moved into the bar; past the photo it goes solid.
+            .solidTopScrollEdge(showsTitle)
+            .background(AppColor.background.ignoresSafeArea())
+            // The big title under the photo names the screen; the bar only
+            // repeats it once that title has scrolled away.
+            .onScrollGeometryChange(for: Bool.self) { [heroHeight = Self.heroHeight] geometry in
+                geometry.contentOffset.y > heroHeight
+            } action: { _, pastHero in
+                AppAnimation.with(AppAnimation.quick) { showsTitle = pastHero }
+            }
+            .navigationTitle(showsTitle ? recipe.displayName(locale: locale) : "")
+            .navigationBarTitleDisplayMode(.inline)
+            // Over the photo the bar stays clear; once the title moves into it,
+            // the bar gets its backdrop so steps don't scroll legibly under it.
+            .toolbarBackground(showsTitle ? .visible : .hidden, for: .navigationBar)
+            // Step amounts follow the servings stepper.
+            .onChange(of: servings) { rebuildSteps() }
+            .onChange(of: locale) {
+                rebuildSteps()
+                timers.recipeName = recipe.displayName(locale: locale)
+            }
+            .onAppear { CookingTimerStore.shared.keep(timers, recipeName: recipe.displayName(locale: locale)) }
+            .onDisappear { CookingTimerStore.shared.release(timers) }
+            .closesSheetForRouting($showsCookingMode)
+            .fullScreenCover(isPresented: $showsCookingMode) {
+                CookingModeView(
+                    recipeName: recipe.displayName(locale: locale),
+                    steps: steps,
+                    done: $timers.doneSteps,
+                    timers: timers
+                )
+            }
+            .pinnedFooter {
+                logButton
+                    .appAnimation(AppAnimation.toast, value: isLoggedToastShowing)
+                    .padding(.horizontal, Spacing.screenPadding)
+                    .padding(.top, Spacing.lg)
+                    .padding(.bottom, Spacing.sm)
+            }
+            // Asked after a log, with the Log button at the bottom: the
+            // offer is scrolled into view so it isn't missed.
+            .onChange(of: leftoverBoxes != nil) { _, isAsked in
+                guard isAsked else { return }
+                AppAnimation.with(AppAnimation.toast) {
+                    proxy.scrollTo(Self.leftoverRowID, anchor: .center)
+                }
+            }
         }
     }
 
@@ -455,7 +483,14 @@ struct RecipeDetailView: View {
         fridgeBefore = FridgeStore.shared.take(FridgeDeductEngine.needs(forServingOf: recipe), eatenOn: logDay)
         loggedMessage = RecipeLibraryEngine.loggedMessage(entry, takenFromFridge: fridgeBefore.count)
         loggedToastID += 1
-        AppAnimation.with(AppAnimation.toast) { isLoggedToastShowing = true }
+        let leftovers = offeredLeftovers
+        AppAnimation.with(AppAnimation.toast) {
+            isLoggedToastShowing = true
+            if let leftovers {
+                hasOfferedLeftovers = true
+                leftoverBoxes = leftovers
+            }
+        }
     }
 
     private func undoLog() {
@@ -464,6 +499,67 @@ struct RecipeDetailView: View {
         dataStore.unlogMealEntry(id: loggedEntry.id)
         FridgeStore.shared.putBack(fridgeBefore)
         fridgeBefore = []
+        // Nothing was eaten after all, so an unanswered question goes and
+        // may come back; boxes already saved keep it from asking twice.
+        AppAnimation.with(AppAnimation.toast) { leftoverBoxes = nil }
+        if savedBatch == nil { hasOfferedLeftovers = false }
+        Haptics.impact(.light)
+    }
+
+    // MARK: - Leftovers
+
+    /// The servings cooked less the one eaten, when the switch is on, the
+    /// question hasn't been asked this visit and the boxes could be shown.
+    /// Not for a dish of this week's prep or one already boxed: that
+    /// serving came out of boxes prep day makes or made.
+    private var offeredLeftovers: Int? {
+        let store = WeeklyPrepStore.shared
+        guard offersLeftovers, !hasOfferedLeftovers, store.recipes[recipe.id] != nil,
+              !store.plan().recipeIDs.contains(recipe.id),
+              !store.boxes.contains(where: { $0.recipeID == recipe.id }) else { return nil }
+        return WeeklyPrepEngine.leftoverServings(cooked: servings)
+    }
+
+    @ViewBuilder
+    private var leftoverRow: some View {
+        if isBoxesToastShowing {
+            SyncToast(
+                isShowing: $isBoxesToastShowing,
+                message: boxesMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undoBoxes),
+                presentationID: boxesToastID
+            )
+            .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        } else if let count = leftoverBoxes {
+            LeftoverBoxesOffer(
+                count: Binding(get: { count }, set: { leftoverBoxes = $0 }),
+                save: { saveLeftovers(count) },
+                dismiss: { AppAnimation.with(AppAnimation.toast) { leftoverBoxes = nil } }
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    private func saveLeftovers(_ count: Int) {
+        guard let batch = WeeklyPrepStore.shared.addBoxes(recipeID: recipe.id, count: count) else { return }
+        savedBatch = batch
+        boxesMessage = count == 1
+            ? LocalizedStringResource("1 box saved to the fridge")
+            : LocalizedStringResource("\(count) boxes saved to the fridge")
+        boxesToastID += 1
+        Haptics.success()
+        AppAnimation.with(AppAnimation.toast) {
+            leftoverBoxes = nil
+            isBoxesToastShowing = true
+        }
+    }
+
+    private func undoBoxes() {
+        guard let savedBatch else { return }
+        self.savedBatch = nil
+        WeeklyPrepStore.shared.removeBatch(savedBatch.id)
         Haptics.impact(.light)
     }
 }
