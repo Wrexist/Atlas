@@ -375,12 +375,15 @@ struct RecipeDetailView: View {
                     }
                     IngredientRow(
                         name: ingredient.displayName(locale: locale),
-                        grams: RecipeLibraryEngine.displayGrams(RecipeLibraryEngine.grams(ingredient, servings: servings)),
+                        amount: "\(RecipeLibraryEngine.displayGrams(RecipeLibraryEngine.grams(ingredient, servings: servings))) g",
                         isAtHome: pantry.has(ingredient.pantryKey),
                         isInFridge: pantry.isInFridge(ingredient.pantryKey),
-                        toggle: { toggle(ingredient) }
+                        toggle: { toggle(ingredient.pantryKey) }
                     )
                 }
+            }
+            if !recipe.seasonings.isEmpty {
+                seasoningsList
             }
             Text("Tap what you have at home.")
                 .font(AppFont.caption2)
@@ -391,9 +394,44 @@ struct RecipeDetailView: View {
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
     }
 
-    /// Ingredients not at home, for the servings being cooked.
-    private var missing: [LibraryRecipe.Ingredient] {
-        recipe.ingredients.filter { !pantry.has($0.pantryKey) }
+    /// Salt, spices and herbs, needed ones first. Optional ones say so
+    /// and never go on the shopping list.
+    private var seasoningsList: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Seasonings")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .padding(.top, Spacing.sm)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(recipe.seasonings.enumerated()), id: \.offset) { index, seasoning in
+                    if index > 0 {
+                        Divider().overlay(AppColor.glassBorder)
+                    }
+                    IngredientRow(
+                        name: seasoning.displayName(locale: locale),
+                        amount: RecipeLibraryEngine.seasoningAmount(seasoning, servings: servings, locale: locale),
+                        isOptional: seasoning.optional,
+                        isAtHome: pantry.has(seasoning.pantryKey),
+                        isInFridge: false,
+                        toggle: { toggle(seasoning.pantryKey) }
+                    )
+                }
+            }
+        }
+    }
+
+    /// What's not at home for the servings being cooked: ingredients by
+    /// weight, needed seasonings as a jar to buy.
+    private var missing: [(name: String, quantity: ShoppingQuantity)] {
+        let ingredients = recipe.ingredients.filter { !pantry.has($0.pantryKey) }.map {
+            (name: $0.displayName(locale: locale),
+             quantity: ShoppingQuantity(grams: RecipeLibraryEngine.grams($0, servings: servings)))
+        }
+        let seasonings = recipe.requiredSeasonings.filter { !pantry.has($0.pantryKey) }.map {
+            (name: $0.displayName(locale: locale), quantity: ShoppingQuantity())
+        }
+        return ingredients + seasonings
     }
 
     /// Puts what's missing on the shopping list at the servings shown;
@@ -420,11 +458,7 @@ struct RecipeDetailView: View {
         }
     }
 
-    private func addMissing(_ missing: [LibraryRecipe.Ingredient]) {
-        let items = missing.map {
-            (name: $0.displayName(locale: locale),
-             quantity: ShoppingQuantity(grams: RecipeLibraryEngine.grams($0, servings: servings)))
-        }
+    private func addMissing(_ items: [(name: String, quantity: ShoppingQuantity)]) {
         AppAnimation.with(AppAnimation.springSnappy) {
             ShoppingListStore.shared.add(items, origin: .recipe(id: recipe.id))
             addedServings = servings
@@ -432,10 +466,10 @@ struct RecipeDetailView: View {
         Haptics.success()
     }
 
-    private func toggle(_ ingredient: LibraryRecipe.Ingredient) {
-        guard !pantry.isInFridge(ingredient.pantryKey) else { return }
+    private func toggle(_ pantryKey: String) {
+        guard !pantry.isInFridge(pantryKey) else { return }
         AppAnimation.with(AppAnimation.springSnappy) {
-            pantry.toggle(ingredient.pantryKey)
+            pantry.toggle(pantryKey)
         }
         Haptics.impact(.light)
     }
@@ -595,7 +629,9 @@ private struct RecipeFact: View {
 
 private struct IngredientRow: View {
     let name: String
-    let grams: Int
+    /// "450 g", "1 tsk".
+    let amount: String
+    var isOptional = false
     let isAtHome: Bool
     /// The fridge holds it, so the tick is the fridge's, not the user's.
     let isInFridge: Bool
@@ -614,12 +650,19 @@ private struct IngredientRow: View {
                     .foregroundStyle(isAtHome ? AppColor.success : AppColor.textTertiary)
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
-                Text(name)
-                    .font(AppFont.body)
-                    .foregroundStyle(isAtHome ? AppColor.textSecondary : AppColor.textPrimary)
-                    .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(name)
+                        .font(AppFont.body)
+                        .foregroundStyle(isAtHome ? AppColor.textSecondary : AppColor.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    if isOptional {
+                        Text("Optional extra")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textTertiary)
+                    }
+                }
                 Spacer(minLength: Spacing.sm)
-                Text("\(grams) g")
+                Text(verbatim: amount)
                     .font(AppFont.subheadline)
                     .monospacedDigit()
                     .fixedSize()
@@ -634,7 +677,7 @@ private struct IngredientRow: View {
         // At home while the fridge holds it: a tap couldn't change that.
         .disabled(isInFridge)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(name), \(grams) g"))
+        .accessibilityLabel(isOptional ? Text("\(name), \(amount), optional extra") : Text(verbatim: "\(name), \(amount)"))
         .accessibilityValue(isInFridge ? Text("In your fridge") : (isAtHome ? Text("At home") : Text("Not at home")))
         .accessibilityAddTraits(isAtHome ? .isSelected : [])
         .accessibilityHint(isInFridge ? Text(verbatim: "") : Text("Marks whether you have it at home"))

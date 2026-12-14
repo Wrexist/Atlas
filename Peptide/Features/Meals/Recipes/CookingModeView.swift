@@ -216,11 +216,18 @@ private struct CookingStepPage: View {
                         Divider().overlay(AppColor.glassBorder)
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text(ingredient.name)
-                            .font(AppFont.title3.weight(.regular))
-                            .foregroundStyle(AppColor.textPrimary)
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text(ingredient.name)
+                                .font(AppFont.title3.weight(.regular))
+                                .foregroundStyle(AppColor.textPrimary)
+                            if ingredient.isOptional {
+                                Text("Optional extra")
+                                    .font(AppFont.subheadline)
+                                    .foregroundStyle(AppColor.textTertiary)
+                            }
+                        }
                         Spacer(minLength: Spacing.sm)
-                        Text("\(ingredient.grams) g")
+                        Text(verbatim: ingredient.amount)
                             .font(AppFont.title3.weight(.regular))
                             .monospacedDigit()
                             .foregroundStyle(AppColor.textSecondary)
