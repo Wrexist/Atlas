@@ -61,6 +61,21 @@ final class AIDataConsentTests: XCTestCase {
         XCTAssertNil(UserDefaults.standard.object(forKey: "aiBiologySummaryConsentAt.v3"))
     }
 
+    func test_v3BiologyGrant_stillCoversWeeklyBodyFacts() {
+        AIDataConsent.grant()
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt.v3")
+
+        XCTAssertTrue(AIDataConsent.isWeeklyBodyFactsGranted,
+                      "v3 disclosed the weekly body facts; the lab bump must not drop them")
+    }
+
+    func test_v2BiologyGrant_doesNotCoverWeeklyBodyFacts() {
+        AIDataConsent.grant()
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt.v2")
+
+        XCTAssertFalse(AIDataConsent.isWeeklyBodyFactsGranted)
+    }
+
     func test_revoke_clearsRetiredBiologyGrant() {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "aiBiologySummaryConsentAt")
 
