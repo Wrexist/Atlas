@@ -85,7 +85,8 @@ struct NowCard: View {
     }
 
     /// The icon sits above the text at accessibility sizes, so a title
-    /// that wraps to several lines keeps the card's full width.
+    /// that wraps to several lines keeps the card's full width. A row
+    /// that ticks off keeps its tick circle there too, under the text.
     private func primaryButton(_ action: NowActionEngine.Action, at date: Date) -> some View {
         let stacked = dynamicTypeSize.isAccessibilitySize
         let layout = stacked
@@ -115,7 +116,7 @@ struct NowCard: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !stacked {
+                if !stacked || action.kind.ticksOff {
                     trailingMark(for: action.kind)
                 }
             }
