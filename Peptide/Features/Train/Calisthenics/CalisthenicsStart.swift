@@ -1,0 +1,24 @@
+import Foundation
+
+/// Starts today's calisthenics session from the ladders, lightened by the
+/// same signals the gym workout uses: a lighter day (sleep, recovery,
+/// shift, illness) and a deload week. The Train card's Start and the Now
+/// card's calisthenics row both start it here.
+@MainActor
+enum CalisthenicsStart {
+    static func start(_ preferences: CalisthenicsPreferences, history: [WorkoutSession], dataStore: DataStore, now: Date = .now) {
+        let service = WorkoutSessionService.shared
+        let logs = CalisthenicsSessionEngine.logs(from: history)
+        let lighterDay = NowInputReader.lighterDay(dataStore: dataStore, readiness: service.readiness, now: now) != nil
+        let deload = !service.isDeloadDeclined
+            && DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
+        let routine = CalisthenicsSessionEngine.routine(
+            statuses: CalisthenicsSessionEngine.statuses(preferences, logs: logs, now: now),
+            logs: logs,
+            lighterDay: lighterDay,
+            deload: deload,
+            now: now
+        )
+        service.startWorkout(routine: routine, linksRoutine: false, now: now)
+    }
+}

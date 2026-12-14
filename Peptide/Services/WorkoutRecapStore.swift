@@ -10,6 +10,9 @@ final class WorkoutRecapStore {
     /// XP and level this workout earned. Only for a fresh save: a recap
     /// reopened from history doesn't replay the level-up.
     private(set) var levelGain: TrainingLevelEngine.Gain?
+    /// Calisthenics ladders this workout moved up. Only for a fresh save,
+    /// with calisthenics on.
+    private(set) var unlocks: [SkillLadderEngine.Status] = []
     /// The session `levelGain` was worked out for, so a scene or day
     /// refresh that changed nothing doesn't recount the XP.
     @ObservationIgnored private var levelGainSession: WorkoutSession?
@@ -58,8 +61,24 @@ final class WorkoutRecapStore {
             // save still works: `gain` counts only earlier sessions.
             let history = DataStore.current?.finishedWorkoutHistory() ?? repo.loadAllWorkoutSessions()
             levelGain = TrainingLevelEngine.gain(for: session, history: history)
+            unlocks = Self.ladderUnlocks(for: session, history: history, now: now, calendar: calendar)
             levelGainSession = session
         }
+    }
+
+    /// The ladders' steps without this workout against with it. The
+    /// history cache may already hold the save, so it's taken out first.
+    private static func ladderUnlocks(
+        for session: WorkoutSession, history: [WorkoutSession], now: Date, calendar: Calendar
+    ) -> [SkillLadderEngine.Status] {
+        guard let preferences = DataStore.current?.profile.trainingPreferences?.calisthenics,
+              preferences.enabled else { return [] }
+        let earlier = history.filter { $0.id != session.id }
+        let earlierLogs = CalisthenicsSessionEngine.logs(from: earlier)
+        let before = CalisthenicsSessionEngine.statuses(preferences, logs: earlierLogs, now: now, calendar: calendar)
+        let after = CalisthenicsSessionEngine.statuses(
+            preferences, logs: CalisthenicsSessionEngine.logs(from: earlier + [session]), now: now, calendar: calendar)
+        return CalisthenicsSessionEngine.unlocks(before: before, after: after, earlierLogs: earlierLogs)
     }
 
     func saveEdits(_ edited: WorkoutSession) throws {

@@ -125,6 +125,111 @@ final class PackageMatchEngineTests: XCTestCase {
             nutriScore: nil, novaGroup: nil, fetchedAt: Date(timeIntervalSince1970: 0), isDrink: true)))
     }
 
+    // MARK: - Remembered packages
+
+    private func logged(_ name: String, package: ScannedProduct) -> EditableFoodItem {
+        var food = item(name)
+        food.usePackage(package)
+        return food
+    }
+
+    func test_remembered_nextPhotoOfTheSameFood_getsThePackage() {
+        let entry = PackageMatchEngine.memoryEntry(for: logged("Greek yogurt", package: product("Grekisk yoghurt 10 %")),
+                                                   now: Date(timeIntervalSince1970: 0))
+        let next = PackageMatchEngine.applyingRemembered([try! XCTUnwrap(entry)], to: [item("Greek yogurt", grams: 150)])
+        XCTAssertEqual(next[0].packageBarcode, "7300000000011")
+        XCTAssertEqual(next[0].packageFromMemory, true)
+        XCTAssertEqual(next[0].grams, 150)
+        XCTAssertEqual(next[0].calories, Int((119 * 1.5).rounded()))
+    }
+
+    func test_remembered_scannerUsingTheLoggedName_stillMatches() {
+        let entry = PackageMatchEngine.memoryEntry(for: logged("Greek yogurt", package: product("Grekisk yoghurt 10 %")),
+                                                   now: Date(timeIntervalSince1970: 0))
+        let next = PackageMatchEngine.applyingRemembered([try! XCTUnwrap(entry)], to: [item("Grekisk yoghurt 10 %")])
+        XCTAssertEqual(next[0].packageBarcode, "7300000000011")
+    }
+
+    func test_remembered_otherFoods_keepTheirEstimate() {
+        let entry = PackageMatchEngine.memoryEntry(for: logged("Greek yogurt", package: product("Grekisk yoghurt 10 %")),
+                                                   now: Date(timeIntervalSince1970: 0))
+        let next = PackageMatchEngine.applyingRemembered([try! XCTUnwrap(entry)], to: [item("Granola")])
+        XCTAssertNil(next[0].packageBarcode)
+    }
+
+    func test_remembered_freshScan_canCorrectIt() {
+        let entry = PackageMatchEngine.memoryEntry(for: logged("Greek yogurt", package: product("Grekisk yoghurt 10 %")),
+                                                   now: Date(timeIntervalSince1970: 0))
+        let next = PackageMatchEngine.applyingRemembered([try! XCTUnwrap(entry)], to: [item("Greek yogurt")])
+        XCTAssertTrue(next[0].takesPackage)
+        XCTAssertEqual(PackageMatchEngine.bestMatch(for: product("Turkisk yoghurt"), in: next), next[0].id)
+        var rescanned = next[0]
+        rescanned.usePackage(product("Turkisk yoghurt"))
+        XCTAssertNil(rescanned.packageFromMemory)
+        XCTAssertFalse(rescanned.takesPackage)
+    }
+
+    func test_merged_newerPackageForTheSameFoodReplacesTheOlder() {
+        let old = PackageMatchEngine.memoryEntry(for: logged("Milk", package: product("Mellanmjölk")),
+                                                 now: Date(timeIntervalSince1970: 0))!
+        var other = product("Lättmjölk")
+        other = ScannedProduct(barcode: "7300000000028", name: other.name, brand: nil, imageURL: nil, servingSizeText: nil,
+                               servingGrams: nil, packageGrams: nil, per100g: other.per100g, nutriScore: nil,
+                               novaGroup: nil, fetchedAt: other.fetchedAt)
+        let fresh = PackageMatchEngine.memoryEntry(for: logged("Milk", package: other), now: Date(timeIntervalSince1970: 10))!
+        let merged = PackageMatchEngine.merged([fresh], into: [old], limit: 60)
+        XCTAssertEqual(merged.map(\.product.barcode), ["7300000000028"])
+    }
+
+    func test_merged_keepsTheLimit() {
+        let entries = (0..<5).map { index in
+            PackageMemory.Entry(keys: ["food \(index)"], product: ScannedProduct(
+                barcode: "\(index)", name: "Food \(index)", brand: nil, imageURL: nil, servingSizeText: nil,
+                servingGrams: nil, packageGrams: nil, per100g: .zero, nutriScore: nil, novaGroup: nil,
+                fetchedAt: Date(timeIntervalSince1970: 0)), date: Date(timeIntervalSince1970: 0))
+        }
+        XCTAssertEqual(PackageMatchEngine.merged(Array(entries.prefix(2)), into: Array(entries.suffix(3)), limit: 4).count, 4)
+    }
+
+    // MARK: - Fridge
+
+    private func fridge(_ name: String, kcal: Double?, protein: Double = 10, carbs: Double = 60, fat: Double = 17)
+        -> FridgeProduct {
+        var product = FridgeProduct(name: name)
+        product.per100g = kcal.map { .init(calories: $0, proteinG: protein, carbsG: carbs, fatG: fat, fiberG: nil, sugarsG: nil) }
+        return product
+    }
+
+    func test_fridgePicks_plateMatchFirst_withoutNutritionOrUsed() {
+        let granola = fridge("Rostad granola", kcal: 452)
+        let quark = fridge("Kvarg", kcal: 63, protein: 11, carbs: 4, fat: 0.2)
+        let noLabel = fridge("Ost", kcal: nil)
+        let picks = PackageMatchEngine.fridgePicks([quark, noLabel, granola], in: [item("Granola")],
+                                                   now: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(picks.map(\.name), ["Rostad granola", "Kvarg"])
+        XCTAssertEqual(picks.first?.barcode, "fridge:\(granola.id.uuidString)")
+
+        var used = item("Granola")
+        used.usePackage(try! XCTUnwrap(picks.first))
+        let after = PackageMatchEngine.fridgePicks([quark, granola], in: [used], now: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(after.map(\.name), ["Kvarg"])
+    }
+
+    func test_usePackage_withoutDrinkFlag_keepsTheRowsDrinkReading() {
+        var water = item("Sparkling water", calories: 0).markedAsDrink(true)
+        water.usePackage(product("Bubbelvatten", calories: 0))
+        XCTAssertEqual(water.isDrink, true)
+        XCTAssertNotNil(water.waterMillilitres)
+    }
+
+    func test_fridgeProductInLitres_isADrink() {
+        var milk = FridgeProduct(name: "Mellanmjölk", amount: "1 l")
+        milk.per100g = .init(calories: 46, proteinG: 3.5, carbsG: 4.8, fatG: 1.5, fiberG: nil, sugarsG: nil)
+        XCTAssertEqual(PackageMatchEngine.product(from: milk, now: Date(timeIntervalSince1970: 0))?.isDrink, true)
+        XCTAssertFalse(PackageMatchEngine.isLiquid("500 g"))
+        XCTAssertTrue(PackageMatchEngine.isLiquid("33 cl"))
+    }
+
     func test_draftWithoutPackageField_stillDecodes() throws {
         let encoded = try JSONEncoder().encode(item("Rice"))
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])

@@ -250,6 +250,8 @@ extension TrainingWhyEngine.Tomorrow {
             String(localized: "Likely tomorrow: easy cardio.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is easy cardio.")
         case .plan(.afterDive):
             String(localized: "Likely tomorrow: rest or an easy walk.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is rest or a walk.")
+        case .plan(.calisthenics):
+            String(localized: "Likely tomorrow: calisthenics.", comment: "Today Now card — under \"Nothing left for today\", tomorrow's likely training is a calisthenics session.")
         }
     }
 }
@@ -257,11 +259,13 @@ extension TrainingWhyEngine.Tomorrow {
 extension NowActionEngine.Kind {
     /// A training row whose tap starts or builds the workout, so its
     /// reason sits behind a separate "Why?". The day plan's and a rest or
-    /// walk day's own tap already explain it.
+    /// walk day's own tap already explain it; a calisthenics plan's tap
+    /// starts the session.
     var hasWhy: Bool {
         switch self {
         case .workout(_, .illnessRest?): false
         case .workout(let routine, let lighter): routine != nil || lighter != nil
+        case .dayPlan(.calisthenics): true
         default: false
         }
     }
@@ -310,6 +314,10 @@ extension NowActionEngine.Kind {
             String(localized: "Easy cardio, \(minutes) min", comment: "Today Now card — today's plan is easy, conversational cardio. The value is minutes.")
         case .dayPlan(.easyRun(let km, _, let unit)):
             String(localized: "Easy run, \(CardioWorkoutEngine.plannedDistanceLabel(km: km, unit: unit) ?? "")", comment: "Today Now card — today's plan is an easy run. The value is a distance, e.g. 8 km.")
+        case .dayPlan(.calisthenics(let skill)):
+            // The step leads: before the session is due the detail line
+            // shows its clock time instead.
+            String(localized: "Calisthenics: \(skill.stepName)", comment: "Today Now card — today's plan is a calisthenics session. The value is the step it opens with, e.g. Tuck Front Lever.")
         case .protein(let grams, _):
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
         case .water:
@@ -363,6 +371,8 @@ extension NowActionEngine.Kind {
             String(localized: "Your big muscles are still recovering", comment: "Today Now card — why today's plan is easy cardio")
         case .dayPlan(.afterDive):
             String(localized: "You dived today", comment: "Today Now card — detail under Rest or take an easy walk, after a dive in Health today")
+        case .dayPlan(.calisthenics(let skill)):
+            String(localized: "\(skill.stepName) · \(CalisthenicsCopy.prescription(skill.prescription))")
         case .dayPlan(.easyRun(_, let pace, .imperial)):
             String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .imperial)) per mile, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per mile, e.g. 8:50.")
         case .dayPlan(.easyRun(_, let pace, .metric)):
@@ -407,6 +417,7 @@ extension NowActionEngine.Kind {
         case .dayPlan(.easyCardio):     "figure.outdoor.cycle"
         case .dayPlan(.easyRun):        "figure.run"
         case .dayPlan(.afterDive):      "water.waves.and.arrow.down"
+        case .dayPlan(.calisthenics):   "figure.strengthtraining.functional"
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"

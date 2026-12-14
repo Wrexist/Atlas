@@ -40,6 +40,27 @@ struct SkillMotionFigure: View {
     }
 }
 
+/// The moving figure as the picture of an exercise that has no step
+/// pictures: in the workout and on the exercise page, floating on a
+/// raised disc the size of the pictures it stands in for.
+struct SkillFigureHero: View {
+    let motion: SkillPose.Motion
+    let exerciseName: String
+    let side: CGFloat
+
+    var body: some View {
+        SkillMotionFigure(motion: motion)
+            .tiltParallax(depth: 4)
+            .padding(Spacing.sm)
+            .frame(width: side, height: side)
+            .glassSurface(cornerRadius: side / 2)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isImage)
+            .accessibilityLabel(Text("Animated figure of \(exerciseName)"))
+    }
+}
+
 /// Draws one pose into a canvas: floor and its shadow, the equipment behind
 /// the body, the body back to front, then the rails and roller over it.
 private struct SkillFigurePainter {
