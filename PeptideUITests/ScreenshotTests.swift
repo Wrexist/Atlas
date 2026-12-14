@@ -2079,9 +2079,10 @@ final class ScreenshotTests: XCTestCase {
             app.dismissOverlaysIfNeeded()
             XCTAssertTrue(app.staticTexts[dish.1].firstMatch.waitForExistence(timeout: 10))
             let top = app.windows.firstMatch.frame.minY + 120
-            let ingredients = app.staticTexts["Ingredienser"].firstMatch
-            // The second launch has opened below the header before; look
-            // back up as well as down.
+            // The card header is one combined element: "Ingredienser, Du
+            // har 0 av 15 ingredienser".
+            let ingredients = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH 'Ingredienser,'")).firstMatch
             XCTAssertTrue(findByScrolling(ingredients) || findByScrollingBack(ingredients))
             drag(by: top - ingredients.frame.minY)
             capture(named: "rewritten-\(index)-00-ingredients")
