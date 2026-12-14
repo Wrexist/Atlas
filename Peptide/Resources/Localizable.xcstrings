@@ -8710,12 +8710,52 @@
         }
       }
     },
+    "A coffee before %@ still leaves sleep alone.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffe före %@ påverkar inte sömnen."
+          }
+        }
+      }
+    },
     "A dash means the label or scan doesn't state it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Ett streck betyder att etiketten eller skanningen inte anger värdet."
+          }
+        }
+      }
+    },
+    "A dip around %@ after the fast carbs. A short walk helps more than a snack.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En dipp runt %@ efter de snabba kolhydraterna. En kort promenad hjälper mer än ett mellanmål."
+          }
+        }
+      }
+    },
+    "A dip around %@ as the caffeine wears off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En dipp runt %@ när koffeinet klingar av."
+          }
+        }
+      }
+    },
+    "A drowsy spell around %@ after the big meal. A short walk outside helps.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En trött stund runt %@ efter den stora måltiden. En kort promenad ute hjälper."
           }
         }
       }
@@ -8730,12 +8770,12 @@
         }
       }
     },
-    "A lift that peaks within an hour and halves about every five hours.": {
+    "A lift that peaks within an hour and halves about every five hours. Smaller if you drink it every day, and without it a daily habit weighs on you.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ett lyft som toppar inom en timme och halveras ungefär var femte timme."
+            "value": "Ett lyft som toppar inom en timme och halveras ungefär var femte timme. Mindre om du dricker det varje dag, och utan det tynger en daglig vana."
           }
         }
       }
@@ -8806,6 +8846,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ungefär %lld mg koffein kvar vid läggdags kan göra sömnen lättare."
+          }
+        }
+      }
+    },
+    "About %lld points on an average day, from the energy model": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär %lld poäng en vanlig dag, enligt energimodellen"
           }
         }
       }
@@ -8950,6 +9000,16 @@
         }
       }
     },
+    "Alcohol": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alkohol"
+          }
+        }
+      }
+    },
     "All meals": {
       "localizations": {
         "sv": {
@@ -8986,6 +9046,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Låter kollagenombyggnaden stabiliseras mellan kurerna"
+          }
+        }
+      }
+    },
+    "Another coffee now would still be in you at bedtime.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mer kaffe nu skulle fortfarande finnas kvar i kroppen vid läggdags."
           }
         }
       }
@@ -10253,6 +10323,16 @@
         }
       }
     },
+    "Drained your energy most: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tog mest energi: %@"
+          }
+        }
+      }
+    },
     "Drifting from your weight": {
       "localizations": {
         "sv": {
@@ -10269,6 +10349,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drick ett glas vatten"
+          }
+        }
+      }
+    },
+    "Drowsy around %@ from the alcohol.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dåsig runt %@ av alkoholen."
+          }
+        }
+      }
+    },
+    "Drowsy while your body clears it, about a drink an hour or two. After a heavy evening the morning is slower too.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dåsig medan kroppen bryter ner det, ungefär en drink på en till två timmar. Efter en blöt kväll går morgonen också trögare."
           }
         }
       }
@@ -10433,12 +10533,32 @@
         }
       }
     },
+    "Energy dip around %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energidipp runt %@"
+          }
+        }
+      }
+    },
     "Energy is your Recovery score: HRV, sleep and resting heart rate.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Energi är din återhämtning: HRV, sömn och vilopuls."
+          }
+        }
+      }
+    },
+    "Energy right now": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi just nu"
           }
         }
       }
@@ -23865,6 +23985,16 @@
         }
       }
     },
+    "Fighting something off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen kämpar mot något"
+          }
+        }
+      }
+    },
     "Fill from a photo of the package": {
       "localizations": {
         "sv": {
@@ -24455,12 +24585,32 @@
         }
       }
     },
+    "From the alcohol. Water and a walk help more than coffee.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från alkoholen. Vatten och en promenad hjälper mer än kaffe."
+          }
+        }
+      }
+    },
     "From the height and weight in your profile. It only ever adds a little, because BMI can't tell muscle from fat.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Från längden och vikten i din profil. Den bidrar bara lite, eftersom BMI inte kan skilja muskler från fett."
+          }
+        }
+      }
+    },
+    "From the meal. A 10-minute walk now softens it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från måltiden. En promenad på 10 minuter nu mildrar den."
           }
         }
       }
@@ -24885,12 +25035,32 @@
         }
       }
     },
+    "Half an hour before, at most once a day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En halvtimme innan, högst en gång om dagen"
+          }
+        }
+      }
+    },
     "HDL": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "HDL"
+          }
+        }
+      }
+    },
+    "Heads-up before a dip": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förvarning före en dipp"
           }
         }
       }
@@ -26771,6 +26941,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senaste 90 dagarna · Slutförda arbetsset"
+          }
+        }
+      }
+    },
+    "Last coffee today by %@ to sleep well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sista kaffet idag senast %@ för att sova gott."
           }
         }
       }
@@ -35281,6 +35461,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vilopulsen är signalen som håller tillbaka din poäng. Den stiger av värme, sjukdom och tunga träningsdagar."
+          }
+        }
+      }
+    },
+    "Resting heart rate, temperature or breathing rose together last night, so you tire faster today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilopuls, temperatur eller andning steg tillsammans i natt, så du tröttnar fortare idag."
           }
         }
       }
@@ -61789,22 +61979,52 @@
         }
       }
     },
-    "Time outdoors in daylight keeps you a little more alert.": {
+    "The afternoon low around %@. Daylight or a short walk helps.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tid ute i dagsljus håller dig lite piggare."
+            "value": "Eftermiddagsdippen runt %@. Dagsljus eller en kort promenad hjälper."
           }
         }
       }
     },
-    "Tuned to how your check-ins rate days like this.": {
+    "The afternoon low. Daylight or a 10-minute walk helps.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anpassad efter hur dina check-ins bedömer liknande dagar."
+            "value": "Eftermiddagsdippen. Dagsljus eller en promenad på 10 minuter hjälper."
+          }
+        }
+      }
+    },
+    "The caffeine is wearing off. Daylight or a short walk helps.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koffeinet klingar av. Dagsljus eller en kort promenad hjälper."
+          }
+        }
+      }
+    },
+    "Time outdoors in daylight keeps you a little more alert for about an hour.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tid ute i dagsljus gör dig lite piggare i ungefär en timme."
+          }
+        }
+      }
+    },
+    "Tuned to how energetic your check-ins say you are at times like this.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassad efter hur pigg dina check-ins säger att du är vid sådana här tillfällen."
           }
         }
       }

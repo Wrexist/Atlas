@@ -810,6 +810,7 @@ final class NotificationService {
             || identifier == BedtimeReminderScheduler.identifier
             || identifier == BedtimeReminderScheduler.laterIdentifier
             || identifier == LabRetestReminderScheduler.identifier
+            || identifier == EnergyDipReminderScheduler.identifier
     }
 
     /// Which budget source a pending request counts against (see

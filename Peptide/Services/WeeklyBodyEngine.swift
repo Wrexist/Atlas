@@ -4,14 +4,14 @@ import Foundation
 /// Apple Health, each set against the user's own usual: time asleep
 /// against the week before, overnight HRV and resting heart rate against
 /// the 28-day normal, training load against the usual week, and one
-/// recovery pattern. Information only: a change smaller than the ordinary
+/// recovery pattern, and what drained energy most. Information only: a change smaller than the ordinary
 /// week-to-week wobble reads steady, and nothing here judges a value good
 /// or bad. Pure value-in / value-out so it tests without HealthKit.
 enum WeeklyBodyEngine {
 
     struct Fact: Codable, Hashable, Sendable {
         enum Kind: String, Codable, Hashable, Sendable {
-            case sleep, hrv, restingHeartRate, trainingLoad, recoveryPattern
+            case sleep, hrv, restingHeartRate, trainingLoad, recoveryPattern, energy
         }
 
         enum Direction: String, Codable, Hashable, Sendable {
@@ -28,6 +28,9 @@ enum WeeklyBodyEngine {
         let reference: Double?
         /// The habit a recovery pattern is about.
         var factor: RecoveryDriversEngine.Factor?
+        /// For energy, the one or two drains that cost most, biggest
+        /// first, as `BodyEnergyEngine.Factor` names.
+        var drains: [String]?
     }
 
     /// Already loaded from Apple Health; nights and vitals are keyed by
@@ -42,11 +45,14 @@ enum WeeklyBodyEngine {
         /// its usual week comes from the weeks before.
         var trainingLoad: TrainingLoadEngine.Summary?
         var recoveryPatterns: RecoveryDriversEngine.Result?
+        /// Points each energy factor moved each day, keyed by start of day.
+        var energyDays: [Date: [String: Int]] = [:]
         /// The recap week has ended. A week still running can't yet be
         /// called light, only heavy.
         var weekIsOver = false
     }
 
+    /// Health facts shown; the energy fact comes on top.
     static let maxFacts = 4
     /// Smaller changes than these read as steady.
     static let steadySleep: TimeInterval = 15 * 60
@@ -78,7 +84,7 @@ enum WeeklyBodyEngine {
         if facts.count > maxFacts, let resting = facts.firstIndex(where: { $0.kind == .restingHeartRate }) {
             facts.remove(at: resting)
         }
-        return Array(facts.prefix(maxFacts))
+        return Array(facts.prefix(maxFacts)) + [energyFact(inputs.energyDays, thisWeek: thisWeek)].compactMap { $0 }
     }
 
     // MARK: - Facts
@@ -147,6 +153,38 @@ enum WeeklyBodyEngine {
             value: top.percent,
             reference: nil,
             factor: top.factor
+        )
+    }
+
+    /// Drains worth naming: a day costs at least this on average.
+    static let energyDrainPoints = 3.0
+    /// Always there or not a habit, so never "what drained you".
+    static let unnamedDrains: Set<BodyEnergyEngine.Factor> = [.awake, .personal, .rhythm]
+
+    /// The week's biggest energy drains besides the steady cost of being
+    /// awake: the average a day each cost over the days with a record,
+    /// the top one or two that cost enough to name. `value` is the
+    /// biggest one's average, as a positive number of points.
+    static func energyFact(_ days: [Date: [String: Int]], thisWeek: Range<Date>) -> Fact? {
+        let week = days.filter { thisWeek.contains($0.key) }.map(\.value)
+        guard week.count >= minimumNightsPerWeek else { return nil }
+        var totals: [String: Int] = [:]
+        for day in week {
+            for (factor, points) in day where points < 0 {
+                guard let known = BodyEnergyEngine.Factor(rawValue: factor), !unnamedDrains.contains(known) else { continue }
+                totals[factor, default: 0] += points
+            }
+        }
+        let averages = totals.mapValues { -Double($0) / Double(week.count) }
+            .filter { $0.value >= energyDrainPoints }
+            .sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+        guard let top = averages.first else { return nil }
+        return Fact(
+            kind: .energy,
+            direction: .down,
+            value: top.value,
+            reference: nil,
+            drains: averages.prefix(2).map(\.key)
         )
     }
 

@@ -13,6 +13,7 @@ struct PeptideWidgetBundle: WidgetBundle {
         TrainingWidget()
         NutritionWidget()
         ActivityRingsWidget()
+        EnergyWidget()
         FastingWidget()
         NextDoseWidget()
         ComplianceWidget()

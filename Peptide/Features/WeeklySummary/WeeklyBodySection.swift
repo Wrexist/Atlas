@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// "Your body this week" under the weekly recap: up to four facts from
-/// `WeeklyBodyEngine`, each against the user's own usual. Information,
+/// `WeeklyBodyEngine`, each against the user's own usual, and what drained
+/// energy most. Information,
 /// never a verdict: every direction stays in neutral ink.
 struct WeeklyBodySection: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -77,6 +78,9 @@ struct WeeklyBodySection: View {
             case .lateHome: return String(localized: "After getting home late from work")
             case nil: return String(localized: "Recovery pattern")
             }
+        case .energy:
+            let names = (fact.drains ?? []).compactMap(BodyEnergyEngine.Factor.init(rawValue:)).map(EnergyDaySection.title)
+            return String(localized: "Drained your energy most: \(names.formatted(.list(type: .and)))")
         }
     }
 
@@ -111,6 +115,8 @@ struct WeeklyBodySection: View {
             return fact.value > 0
                 ? String(localized: "HRV tended to run \(percent) higher. A pattern, not proof.")
                 : String(localized: "HRV tended to run \(percent) lower. A pattern, not proof.")
+        case .energy:
+            return String(localized: "About \(Int(fact.value.rounded())) points on an average day, from the energy model")
         }
     }
 
@@ -121,6 +127,7 @@ struct WeeklyBodySection: View {
         case .restingHeartRate: "heart.fill"
         case .trainingLoad: "figure.strengthtraining.traditional"
         case .recoveryPattern: "point.3.connected.trianglepath.dotted"
+        case .energy: "bolt.fill"
         }
     }
 
@@ -167,12 +174,14 @@ struct WeeklyBodySection: View {
         let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
         let restingByDay = await resting.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
         let patterns = await RecoveryPatternsSection.load(meals: meals, workSchedule: workSchedule, now: asOf)
+        let energyDays = EnergyHistory.days(EnergyHistory.days(), in: week.start..<week.end, calendar: calendar)
         let inputs = WeeklyBodyEngine.Inputs(
             nights: nights,
             hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
             restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
             trainingLoad: TrainingLoadEngine.summary(workouts: await workouts, now: asOf, calendar: calendar),
             recoveryPatterns: patterns,
+            energyDays: energyDays,
             weekIsOver: now >= week.end
         )
         return WeeklyBodyEngine.facts(inputs, weekStart: week.start, calendar: calendar)

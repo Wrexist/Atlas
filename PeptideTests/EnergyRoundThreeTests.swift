@@ -1,0 +1,264 @@
+import XCTest
+@testable import Peptide
+
+/// Caffeine tolerance and timing, alcohol, illness, the curve ahead and
+/// its dip, the check-in fit's slope, the weekly drains and the widget's
+/// snapshot.
+final class EnergyRoundThreeTests: XCTestCase {
+
+    /// 2025-10-11 06:00 UTC.
+    private let wake = Date(timeIntervalSince1970: 1_760_162_400)
+
+    private func at(hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
+
+    private func inputs(hours: Double, configure: (inout BodyEnergyEngine.Inputs) -> Void = { _ in }) -> BodyEnergyEngine.Inputs {
+        var inputs = BodyEnergyEngine.Inputs(wake: wake, startEnergy: 80, now: at(hours: hours))
+        configure(&inputs)
+        return inputs
+    }
+
+    private func points(_ day: BodyEnergyEngine.Day, _ factor: BodyEnergyEngine.Factor) -> Int {
+        day.factors.first { $0.factor == factor }?.points ?? 0
+    }
+
+    // MARK: - Caffeine
+
+    func test_caffeineLift_isSmallerForADailyDrinker() {
+        let cup = [CaffeineEngine.Dose(date: at(hours: 1), milligrams: 100)]
+        let fresh = CaffeineEngine.lift(cup, at: at(hours: 2))
+        let habitual = CaffeineEngine.lift(cup, at: at(hours: 2), habit: 400)
+        XCTAssertEqual(habitual, fresh * CaffeineEngine.minimumResponse, accuracy: 0.01)
+        XCTAssertEqual(CaffeineEngine.response(habit: 200), 0.75, accuracy: 0.001)
+    }
+
+    func test_withdrawal_weighsOnADailyDrinkerWithoutCoffee() {
+        XCTAssertEqual(CaffeineEngine.withdrawal([], at: at(hours: 1), wake: wake, habit: 300), 0)
+        XCTAssertEqual(CaffeineEngine.withdrawal([], at: at(hours: 4), wake: wake, habit: 300), -3, accuracy: 0.01)
+        XCTAssertEqual(CaffeineEngine.withdrawal([], at: at(hours: 4), wake: wake, habit: 100), 0)
+        let cup = [CaffeineEngine.Dose(date: at(hours: 1), milligrams: 80)]
+        XCTAssertEqual(CaffeineEngine.withdrawal(cup, at: at(hours: 4), wake: wake, habit: 300), 0)
+    }
+
+    func test_day_withdrawal_isBookedUnderCaffeine() {
+        let day = BodyEnergyEngine.day(inputs(hours: 5) { $0.caffeineHabit = 300 })
+        XCTAssertEqual(points(day, .caffeine), -3)
+    }
+
+    func test_habit_averagesOverTheWeek() {
+        let doses = (0..<7).map { CaffeineEngine.Dose(date: at(hours: Double(-24 * $0)), milligrams: 200) }
+        XCTAssertEqual(CaffeineEngine.habit(doses, days: 7), 200, accuracy: 0.01)
+        XCTAssertEqual(CaffeineEngine.habit([], days: 7), 0)
+    }
+
+    func test_lastCup_leavesLessThanTheWarningAtBedtime() throws {
+        let bedtime = at(hours: 16)
+        let last = try XCTUnwrap(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: bedtime))
+        let left = CaffeineEngine.milligrams([.init(date: last, milligrams: CaffeineEngine.usualCupMilligrams)], at: bedtime)
+        XCTAssertLessThan(left, CaffeineEngine.bedtimeWarningMilligrams)
+        let later = CaffeineEngine.milligrams([.init(date: last.addingTimeInterval(15 * 60), milligrams: CaffeineEngine.usualCupMilligrams)], at: bedtime)
+        XCTAssertGreaterThanOrEqual(later, CaffeineEngine.bedtimeWarningMilligrams)
+        // 80 mg falls under 50 about 3.4 hours later, so the last quarter
+        // hour that works is 3.5 hours before bed.
+        XCTAssertEqual(bedtime.timeIntervalSince(last) / 3600, 3.5, accuracy: 0.01)
+    }
+
+    func test_lastCup_isEarlierAfterAnAfternoonCoffeeAndNilWhenTooLate() throws {
+        let bedtime = at(hours: 16)
+        let plain = try XCTUnwrap(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: bedtime))
+        let afterCoffee = try XCTUnwrap(CaffeineEngine.lastCup([.init(date: at(hours: 6), milligrams: 60)], now: at(hours: 7), bedtime: bedtime))
+        XCTAssertLessThan(afterCoffee, plain)
+        XCTAssertNil(CaffeineEngine.lastCup([], now: at(hours: 14), bedtime: bedtime))
+        XCTAssertNil(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: nil))
+    }
+
+    func test_brandCans_setTheUsualVolume() throws {
+        let redBull = try XCTUnwrap(CaffeineEngine.drink(named: "Red Bull"))
+        XCTAssertEqual(CaffeineEngine.milligrams(in: redBull, millilitres: nil, name: "Red Bull"), 80, accuracy: 0.01)
+        let monster = try XCTUnwrap(CaffeineEngine.drink(named: "Monster Energy Ultra"))
+        XCTAssertEqual(CaffeineEngine.milligrams(in: monster, millilitres: nil, name: "Monster Energy Ultra"), 160, accuracy: 0.01)
+        let celsius = try XCTUnwrap(CaffeineEngine.drink(named: "Celsius"))
+        XCTAssertEqual(CaffeineEngine.milligrams(in: celsius, millilitres: nil, name: "Celsius"), 195, accuracy: 1)
+        // A logged volume still wins.
+        XCTAssertEqual(CaffeineEngine.milligrams(in: monster, millilitres: 250, name: "Monster"), 80, accuracy: 0.01)
+    }
+
+    // MARK: - Alcohol
+
+    func test_alcoholDrinks_areRecognised() throws {
+        XCTAssertEqual(AlcoholEngine.drink(named: "Rödvin"), .wine)
+        XCTAssertEqual(AlcoholEngine.drink(named: "Starköl"), .strongBeer)
+        XCTAssertEqual(AlcoholEngine.drink(named: "Gin och tonic"), .cocktail)
+        XCTAssertEqual(AlcoholEngine.drink(named: "Whisky"), .spirits)
+        XCTAssertNil(AlcoholEngine.drink(named: "Alkoholfri öl"))
+        XCTAssertNil(AlcoholEngine.drink(named: "Rödvinssås"))
+        XCTAssertNil(AlcoholEngine.drink(named: "Vinäger"))
+        XCTAssertNil(AlcoholEngine.drink(named: "Ginger shot"))
+        XCTAssertNil(AlcoholEngine.drink(named: "Löjrom"))
+        XCTAssertNil(AlcoholEngine.drink(named: "Protein drink"))
+        // 15 cl wine at 12.5 %: about 15 g, a standard glass.
+        XCTAssertEqual(AlcoholEngine.grams(in: .wine, millilitres: nil), 14.8, accuracy: 0.1)
+        XCTAssertEqual(AlcoholEngine.grams(in: .beer, millilitres: 500), 17.8, accuracy: 0.1)
+    }
+
+    func test_alcohol_isClearedAtASteadyRate() {
+        let drinks = [AlcoholEngine.Dose(date: at(hours: 0), grams: 24)]
+        XCTAssertEqual(AlcoholEngine.grams(drinks, at: at(hours: 1)), 24 - 7, accuracy: 1)
+        XCTAssertEqual(AlcoholEngine.grams(drinks, at: at(hours: 5)), 0, accuracy: 0.01)
+    }
+
+    func test_day_alcohol_makesDrowsyThenPasses() {
+        let evening = BodyEnergyEngine.day(inputs(hours: 12) {
+            $0.alcohol = [.init(date: self.at(hours: 11), grams: 24), .init(date: self.at(hours: 11.2), grams: 12)]
+        })
+        XCTAssertLessThan(points(evening, .alcohol), -3)
+        let later = BodyEnergyEngine.day(inputs(hours: 17) {
+            $0.alcohol = [.init(date: self.at(hours: 11), grams: 24)]
+        })
+        XCTAssertEqual(points(later, .alcohol), 0)
+    }
+
+    func test_hangover_onlyAfterAHeavyEveningAndFades() {
+        let light = [AlcoholEngine.Dose(date: at(hours: -9), grams: 24)]
+        XCTAssertEqual(AlcoholEngine.hangover(light, wake: wake, at: wake), 0)
+        let heavy = (0..<6).map { AlcoholEngine.Dose(date: at(hours: -10 + Double($0) * 0.5), grams: 12) }
+        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: wake), -6, accuracy: 0.01)
+        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: at(hours: 4)), -3, accuracy: 0.01)
+        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: at(hours: 9)), 0)
+    }
+
+    func test_alcoholMerge_takesAHealthDrinkNearAnAppDrinkAsTheSame() {
+        let app = [AlcoholEngine.Dose(date: at(hours: 12), grams: 15)]
+        let health = [AlcoholEngine.Dose(date: at(hours: 12.2), grams: 12), AlcoholEngine.Dose(date: at(hours: 14), grams: 12)]
+        XCTAssertEqual(AlcoholEngine.merged(app, health: health).map(\.grams), [15, 12])
+    }
+
+    // MARK: - Illness
+
+    func test_day_illness_drainsFasterAndNamesIt() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 10))
+        let ill = BodyEnergyEngine.day(inputs(hours: 10) {
+            $0.illness = .init(signals: [.restingHeartRate, .wristTemperature], twoNights: false)
+        })
+        let worse = BodyEnergyEngine.day(inputs(hours: 10) {
+            $0.illness = .init(signals: [.restingHeartRate, .wristTemperature, .respiratoryRate], twoNights: false)
+        })
+        XCTAssertEqual(points(ill, .illness), -10)
+        XCTAssertEqual(points(worse, .illness), -15)
+        XCTAssertEqual(ill.now, plain.now - 10)
+        XCTAssertNotNil(ill.illness)
+    }
+
+    // MARK: - Ahead and dip
+
+    func test_ahead_runsToBedtimeAndEndsAtTheForecast() throws {
+        let day = BodyEnergyEngine.day(inputs(hours: 4) { $0.bedtime = self.at(hours: 16) })
+        XCTAssertEqual(day.ahead.last?.date, at(hours: 16))
+        XCTAssertEqual(day.ahead.last, day.forecast)
+        XCTAssertEqual(day.ahead.first?.date, at(hours: 4.25))
+        XCTAssertTrue(zip(day.ahead, day.ahead.dropFirst()).allSatisfy { $0.date < $1.date })
+    }
+
+    func test_dip_findsTheAfternoonLow() throws {
+        let day = BodyEnergyEngine.day(inputs(hours: 4) { $0.bedtime = self.at(hours: 16.5) })
+        let dip = try XCTUnwrap(day.dip)
+        XCTAssertEqual(dip.cause, .rhythm)
+        XCTAssertEqual(dip.date.timeIntervalSince(wake) / 3600, 7.5, accuracy: 1.5)
+        XCTAssertGreaterThanOrEqual(Double(dip.depth), BodyEnergyEngine.dipDepth)
+    }
+
+    func test_dip_namesABigLunch() throws {
+        let day = BodyEnergyEngine.day(inputs(hours: 6) {
+            $0.bedtime = self.at(hours: 16.5)
+            $0.calorieTarget = 2500
+            $0.meals = [.init(date: self.at(hours: 5.8), calories: 1200, carbsG: 120, proteinG: 50, fatG: 50)]
+        })
+        let dip = try XCTUnwrap(day.dip)
+        XCTAssertTrue([.meal, .sugar].contains(dip.cause))
+    }
+
+    func test_dip_noneLateInTheEvening() {
+        let day = BodyEnergyEngine.day(inputs(hours: 14) { $0.bedtime = self.at(hours: 16.5) })
+        XCTAssertNil(day.dip)
+    }
+
+    func test_dipReminder_firesHalfAnHourBeforeIfThereIsTime() {
+        let dip = BodyEnergyEngine.Dip(date: at(hours: 7.5), depth: 6, cause: .rhythm)
+        XCTAssertEqual(EnergyDipReminderScheduler.fireDate(dip, now: at(hours: 4)), at(hours: 7))
+        XCTAssertNil(EnergyDipReminderScheduler.fireDate(dip, now: at(hours: 6.95)))
+        XCTAssertNil(EnergyDipReminderScheduler.fireDate(nil, now: at(hours: 4)))
+    }
+
+    // MARK: - Check-in fit
+
+    private func pair(_ index: Int, modelled: Double, rating: Int) -> EnergyCalibrationEngine.Pair {
+        .init(day: "d\(index)", modelled: modelled, rating: rating)
+    }
+
+    func test_personal_fitsASlopeOnlyAfterAMonth() {
+        // Someone whose days swing wider than the model: low days lower,
+        // good days higher.
+        let swingy = (0..<40).map { index -> EnergyCalibrationEngine.Pair in
+            index.isMultiple(of: 2) ? pair(index, modelled: 40, rating: 1) : pair(index, modelled: 60, rating: 5)
+        }
+        let month = EnergyCalibrationEngine.personal(Array(swingy.prefix(29)))
+        XCTAssertEqual(month.slope, 1)
+        let fitted = EnergyCalibrationEngine.personal(swingy)
+        XCTAssertGreaterThan(fitted.slope, 1.1)
+        XCTAssertLessThanOrEqual(fitted.slope, EnergyCalibrationEngine.slopeRange.upperBound)
+        XCTAssertEqual(fitted.pivot, 50, accuracy: 0.5)
+    }
+
+    func test_personal_modelReadingInvertsTheAdjustment() {
+        let fit = EnergyCalibrationEngine.Personal(offset: 4, slope: 1.25, pivot: 48)
+        for reading in [12.0, 48, 77] {
+            XCTAssertEqual(fit.modelReading(reading + fit.adjustment(reading)), reading, accuracy: 0.0001)
+        }
+    }
+
+    // MARK: - Weekly drains
+
+    func test_energyFact_namesTheBiggestDrainsBesidesTimeAwake() throws {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let weekStart = calendar.startOfDay(for: wake)
+        let days = Dictionary(uniqueKeysWithValues: (0..<4).map { offset in
+            (weekStart.addingTimeInterval(Double(offset) * 86_400), ["awake": -30, "meal": -6, "training": -12, "hydration": -1, "rhythm": -3])
+        })
+        let fact = try XCTUnwrap(WeeklyBodyEngine.energyFact(days, thisWeek: weekStart..<weekStart.addingTimeInterval(7 * 86_400)))
+        XCTAssertEqual(fact.drains, ["training", "meal"])
+        XCTAssertEqual(fact.value, 12, accuracy: 0.01)
+        XCTAssertNil(WeeklyBodyEngine.energyFact(Dictionary(uniqueKeysWithValues: Array(days).prefix(2).map { ($0.key, $0.value) }),
+                                                 thisWeek: weekStart..<weekStart.addingTimeInterval(7 * 86_400)))
+    }
+
+    // MARK: - Widget
+
+    func test_widgetSnapshot_stepsAlongTheCurveAndEndsAtBedtime() {
+        let snapshot = EnergyWidgetSnapshot(
+            updated: at(hours: 4),
+            now: 62,
+            ahead: [.init(date: at(hours: 4.25), value: 60), .init(date: at(hours: 4.5), value: 58), .init(date: at(hours: 16), value: 30)],
+            dip: nil
+        )
+        XCTAssertEqual(snapshot.value(at: at(hours: 4.1)), 62)
+        XCTAssertEqual(snapshot.value(at: at(hours: 4.6)), 58)
+        XCTAssertEqual(snapshot.value(at: at(hours: 16)), 30)
+        XCTAssertNil(snapshot.value(at: at(hours: 16.1)))
+        let noCurve = EnergyWidgetSnapshot(updated: at(hours: 4), now: 62, ahead: [], dip: nil)
+        XCTAssertEqual(noCurve.value(at: at(hours: 5)), 62)
+        XCTAssertNil(noCurve.value(at: at(hours: 7)))
+    }
+
+    func test_widgetPublisher_skipsARewriteThatTellsTheSameStory() {
+        let stored = EnergyWidgetSnapshot(
+            updated: at(hours: 4),
+            now: 62,
+            ahead: [.init(date: at(hours: 5), value: 58), .init(date: at(hours: 16), value: 30)],
+            dip: nil
+        )
+        let same = EnergyWidgetSnapshot(updated: at(hours: 5.1), now: 57, ahead: [.init(date: at(hours: 16), value: 31)], dip: nil)
+        let moved = EnergyWidgetSnapshot(updated: at(hours: 5.1), now: 50, ahead: [.init(date: at(hours: 16), value: 25)], dip: nil)
+        XCTAssertTrue(EnergyWidgetPublisher.isClose(stored, same))
+        XCTAssertFalse(EnergyWidgetPublisher.isClose(stored, moved))
+    }
+}

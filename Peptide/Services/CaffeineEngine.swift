@@ -33,6 +33,26 @@ enum CaffeineEngine {
     /// Two logs of the same cup (Health and a meal entry) this close
     /// count once.
     static let duplicateWindow: TimeInterval = 20 * 60
+    /// Tolerance: daily users get less lift from a cup, since much of
+    /// their morning "boost" is withdrawal being reversed (James & Rogers
+    /// 2005, Psychopharmacology 182:1; Rogers et al. 2010,
+    /// Neuropsychopharmacology 35:1973). The lift shrinks linearly to
+    /// `minimumResponse` at `toleranceMilligrams` a day.
+    static let toleranceMilligrams = 400.0
+    static let minimumResponse = 0.5
+    /// Withdrawal: a habit of this much a day, with almost none in the
+    /// body, weighs on alertness from a couple of hours after waking
+    /// (Juliano & Griffiths 2004, Psychopharmacology 176:1).
+    static let withdrawalHabitMilligrams = 150.0
+    static let withdrawalPerHundredMilligrams = 1.0
+    static let maxWithdrawal = 3.0
+    static let withdrawalBelowMilligrams = 30.0
+    static let withdrawalAfterWaking: TimeInterval = 2 * 3600
+    static let withdrawalRamp: TimeInterval = 2 * 3600
+    /// The cup the last-coffee time is planned for: a coffee or a shot.
+    static let usualCupMilligrams = 80.0
+    /// Days the habit is averaged over, before today.
+    static let habitDays = 7
 
     // MARK: - Amounts
 
@@ -48,11 +68,49 @@ enum CaffeineEngine {
     }
 
     /// Points of alertness caffeine adds at `date`: linear up to the full
-    /// effect, half as steep past it, capped.
-    static func lift(_ doses: [Dose], at date: Date) -> Double {
+    /// effect, half as steep past it, capped, and smaller for a daily
+    /// user (`habit`, milligrams a day over the past week).
+    static func lift(_ doses: [Dose], at date: Date, habit: Double = 0) -> Double {
         let level = milligrams(doses, at: date)
         let effective = min(level, fullEffectMilligrams) + max(0, level - fullEffectMilligrams) / 2
-        return min(maxLift, effective / 100 * pointsPer100Milligrams)
+        return min(maxLift, effective / 100 * pointsPer100Milligrams) * response(habit: habit)
+    }
+
+    /// The share of a cup's lift a user with this daily habit still feels.
+    static func response(habit: Double) -> Double {
+        1 - (1 - minimumResponse) * min(1, max(0, habit) / toleranceMilligrams)
+    }
+
+    /// Points a daily habit costs while the body is nearly empty of
+    /// caffeine, rising over a couple of hours from `wake + 2 h`; 0 for
+    /// light users or once a cup is in.
+    static func withdrawal(_ doses: [Dose], at date: Date, wake: Date, habit: Double) -> Double {
+        guard habit >= withdrawalHabitMilligrams, milligrams(doses, at: date) < withdrawalBelowMilligrams else { return 0 }
+        let ramp = min(1, max(0, date.timeIntervalSince(wake.addingTimeInterval(withdrawalAfterWaking)) / withdrawalRamp))
+        return -min(maxWithdrawal, habit / 100 * withdrawalPerHundredMilligrams) * ramp
+    }
+
+    /// Average milligrams a day over the days given, counting days with
+    /// none; `days` is how many days the doses cover.
+    static func habit(_ doses: [Dose], days: Int) -> Double {
+        guard days > 0 else { return 0 }
+        return doses.reduce(0) { $0 + $1.milligrams } / Double(days)
+    }
+
+    /// The latest a usual cup can be had and still leave less than the
+    /// warning amount at bedtime, in quarter hours; nil without a bedtime,
+    /// or when even a cup now would be too late.
+    static func lastCup(_ doses: [Dose], now: Date, bedtime: Date?) -> Date? {
+        guard let bedtime, bedtime > now else { return nil }
+        let quarter: TimeInterval = 15 * 60
+        var time = Date(timeIntervalSinceReferenceDate: (bedtime.timeIntervalSinceReferenceDate / quarter).rounded(.down) * quarter)
+        while time >= now {
+            if milligrams(doses + [Dose(date: time, milligrams: usualCupMilligrams)], at: bedtime) < bedtimeWarningMilligrams {
+                return time
+            }
+            time.addTimeInterval(-quarter)
+        }
+        return nil
     }
 
     /// Caffeine left at bedtime when it's enough to matter, else nil.
@@ -143,14 +201,26 @@ enum CaffeineEngine {
         return matches.min { $0.length == $1.length ? $0.rank < $1.rank : $0.length > $1.length }?.drink
     }
 
-    /// Caffeine in a logged drink of `millilitres`, or a usual serving.
-    static func milligrams(in drink: Drink, millilitres: Double?) -> Double {
+    /// Cans whose usual size differs from the drink's: Red Bull comes in
+    /// 250 ml, Monster in 500, Celsius in 355.
+    static let canMillilitres: [(keyword: String, millilitres: Double)] = [
+        ("red bull", 250), ("redbull", 250), ("monster", 500), ("celsius", 355),
+    ]
+
+    /// Caffeine in a logged drink of `millilitres`, or a usual serving:
+    /// the brand's own can when `name` names one.
+    static func milligrams(in drink: Drink, millilitres: Double?, name: String = "") -> Double {
         switch drink.amount {
         case .perServing(let milligrams):
             return milligrams
         case .byVolume(let perHundred, let usual):
-            let volume = millilitres.flatMap { $0 > 0 ? $0 : nil } ?? usual
+            let volume = millilitres.flatMap { $0 > 0 ? $0 : nil } ?? brandMillilitres(name) ?? usual
             return perHundred * volume / 100
         }
+    }
+
+    private static func brandMillilitres(_ name: String) -> Double? {
+        let words = " " + String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }) + " "
+        return canMillilitres.first { words.contains(" \($0.keyword) ") }?.millilitres
     }
 }

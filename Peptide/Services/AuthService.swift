@@ -369,6 +369,7 @@ final class AuthService {
         FastingLiveActivityService.shared.endAll()
         FastingWidgetPublisher.shared.clear()
         NowWidgetPublisher.shared.clear()
+        EnergyWidgetPublisher.publish(nil)
         ActivityRingsPublisher.shared.stop()
         // After an erase the next meal scan or research question has to
         // ask again before anything reaches the AI proxy.
@@ -382,6 +383,9 @@ final class AuthService {
         // profile: left behind, a fresh onboarding elsewhere would be
         // offered a timezone shift against the erased account's zone.
         UserDefaults.standard.removeObject(forKey: TravelModeLogic.acknowledgedTimezoneKey)
+        // The energy ring's check-in fit and daily drains, device-local too.
+        EnergyCalibrationLedger.erase()
+        EnergyHistory.erase()
         if let store { resetInMemoryState(of: store) }
     }
 

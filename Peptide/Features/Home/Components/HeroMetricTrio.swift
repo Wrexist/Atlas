@@ -393,8 +393,9 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     )
 
     /// What the app knows about today that moves energy: meals, water,
-    /// caffeine logged in the app, age for maximum heart rate, a workout
-    /// still running, and how check-ins have rated the model.
+    /// caffeine and alcohol logged in the app, age for maximum heart rate,
+    /// a workout still running, a night shift, and how check-ins have
+    /// rated the model.
     struct EnergyContext: Sendable {
         var meals: [BodyEnergyEngine.Meal] = []
         /// The user has logged food lately, so an empty log means not eaten.
@@ -407,7 +408,15 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         /// in that order; Health's own log is trusted between the two
         /// when two of them hold the same cup.
         var caffeine: [[CaffeineEngine.Dose]] = []
-        var personalOffset: Double = 0
+        /// Caffeine drinks logged in the app over the week before today,
+        /// for how used to caffeine the user is.
+        var caffeineWeek: [CaffeineEngine.Dose] = []
+        /// Alcohol logged in the app since the evening before today.
+        var alcohol: [AlcoholEngine.Dose] = []
+        /// Yesterday was a night shift, so a vitals rise needs the wrist
+        /// temperature to count as illness.
+        var afterNightShift = false
+        var personal: EnergyCalibrationEngine.Personal = .identity
     }
 
     /// Builds the snapshot. Recovery and Sleep pull from HealthKit via
@@ -464,6 +473,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
                 startEnergy: Double(recoveryScore.value),
                 restingHeartRate: inputs.recentRHR,
                 sleepTargetHours: sleepTargetHours,
+                illness: IllnessWatchEngine.watch(IllnessWatchEngine.nights(await vitals), afterNightShift: energyContext.afterNightShift),
                 context: energyContext
             )
         }
@@ -485,6 +495,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         startEnergy: Double,
         restingHeartRate: Double?,
         sleepTargetHours: Double,
+        illness: IllnessWatchEngine.Watch?,
         context: EnergyContext
     ) async -> BodyEnergyEngine.Day {
         let kit = HealthKitService.shared
@@ -499,7 +510,11 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         // Caffeine from before waking is mostly gone, but a late cup
         // still counts at bedtime.
         async let healthCaffeine = kit.caffeineReadings(from: wake.addingTimeInterval(-12 * 3600), to: now)
-        async let daylight = kit.dailyDaylightMinutes(days: 1)
+        let today = calendar.startOfDay(for: now)
+        let weekAgo = calendar.date(byAdding: .day, value: -CaffeineEngine.habitDays, to: today) ?? today
+        async let healthCaffeineWeek = kit.caffeineReadings(from: weekAgo, to: today)
+        async let healthAlcohol = kit.alcoholReadings(from: wake.addingTimeInterval(-18 * 3600), to: now)
+        async let daylight = kit.daylightReadings(from: wake, to: now)
         async let week = kit.sleepSegments(nights: 7)
 
         var workouts = await healthWorkouts.map {
@@ -528,13 +543,22 @@ struct HeroMetricSnapshot: Equatable, Sendable {
                     + [await healthCaffeine.map { CaffeineEngine.Dose(date: $0.date, milligrams: $0.value) }]
                     + Array(context.caffeine.dropFirst())
             ),
+            caffeineHabit: CaffeineEngine.habit(
+                CaffeineEngine.merged([await healthCaffeineWeek.map { CaffeineEngine.Dose(date: $0.date, milligrams: $0.value) }, context.caffeineWeek]),
+                days: CaffeineEngine.habitDays
+            ),
+            alcohol: AlcoholEngine.merged(
+                context.alcohol,
+                health: await healthAlcohol.map { AlcoholEngine.Dose(date: $0.date, grams: $0.value * AlcoholEngine.standardDrinkGrams) }
+            ),
+            illness: illness,
             sleepDebtHours: BodyEnergyEngine.sleepDebtHours(
                 nights: SleepScoreEngine.nights(from: await week, calendar: calendar),
                 lastNight: night,
                 targetHours: sleepTargetHours
             ),
-            daylightMinutes: await daylight.first { calendar.isDate($0.date, inSameDayAs: now) }?.value,
-            personalOffset: context.personalOffset
+            daylight: await daylight.map { BodyEnergyEngine.Reading(date: $0.date, value: $0.value) },
+            personal: context.personal
         )
         return BodyEnergyEngine.day(inputs)
     }
