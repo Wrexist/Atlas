@@ -63,6 +63,14 @@ struct CarryOverNote: Codable, Equatable, Sendable {
         NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
     }
 
+    /// The tick's Undo: puts `text` back as `day`'s note.
+    static func restore(_ text: String, on day: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) {
+        let note = CarryOverNote(text: text, dayKey: DayKey.dashed(day, calendar: calendar))
+        guard let data = try? JSONEncoder().encode(note) else { return }
+        defaults.set(data, forKey: key)
+        NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
+    }
+
     static func eraseAll(defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key)
         defaults.removeObject(forKey: enabledKey)

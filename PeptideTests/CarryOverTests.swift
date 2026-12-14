@@ -53,6 +53,15 @@ final class CarryOverTests: XCTestCase {
         XCTAssertNil(CarryOverNote.text(on: dec(16, 7), calendar: calendar, defaults: defaults))
     }
 
+    func test_undoAfterTick_bringsTheNoteBackForThatMorning() {
+        CarryOverNote.save("Call the dentist", writtenAt: dec(14, 21, 30), calendar: calendar, defaults: defaults)
+        CarryOverNote.markDone(defaults: defaults)
+        XCTAssertNil(CarryOverNote.text(on: dec(15, 7), calendar: calendar, defaults: defaults))
+        CarryOverNote.restore("Call the dentist", on: dec(15, 7), calendar: calendar, defaults: defaults)
+        XCTAssertEqual(CarryOverNote.text(on: dec(15, 9), calendar: calendar, defaults: defaults), "Call the dentist")
+        XCTAssertNil(CarryOverNote.text(on: dec(16, 7), calendar: calendar, defaults: defaults))
+    }
+
     func test_noteWrittenAfterMidnight_showsTheSameMorning() {
         CarryOverNote.save("Book a haircut", writtenAt: dec(15, 0, 30), calendar: calendar, defaults: defaults)
         XCTAssertEqual(CarryOverNote.text(on: dec(15, 7), calendar: calendar, defaults: defaults), "Book a haircut")

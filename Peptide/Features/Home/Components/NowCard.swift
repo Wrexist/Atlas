@@ -116,10 +116,7 @@ struct NowCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !stacked {
-                    Image(systemName: "chevron.right")
-                        .font(AppFont.scaled(13, weight: .semibold))
-                        .foregroundStyle(AppColor.textTertiary)
-                        .accessibilityHidden(true)
+                    trailingMark(for: action.kind)
                 }
             }
             .padding(.vertical, Spacing.xs)
@@ -128,6 +125,23 @@ struct NowCard: View {
         .buttonStyle(ScalePressStyle(pressedScale: 0.98))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("today-now-primary")
+    }
+
+    /// A row whose tap ticks it off ends in the app's open tick circle;
+    /// one that opens something ends in a chevron.
+    @ViewBuilder
+    private func trailingMark(for kind: NowActionEngine.Kind) -> some View {
+        if kind.ticksOff {
+            Image(systemName: "circle")
+                .font(AppFont.scaled(24, weight: .regular, in: min(dynamicTypeSize, .accessibility1)))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: "chevron.right")
+                .font(AppFont.scaled(13, weight: .semibold))
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+        }
     }
 
     /// "Why?" sits beside the title, or under it at accessibility sizes
@@ -262,6 +276,14 @@ extension NowActionEngine.Kind {
         switch self {
         case .workout(_, .illnessRest?): false
         case .workout(let routine, let lighter): routine != nil || lighter != nil
+        default: false
+        }
+    }
+
+    /// A tap checks the row off right here instead of opening a screen.
+    var ticksOff: Bool {
+        switch self {
+        case .carryOver, .supplements, .habit(_, _, false): true
         default: false
         }
     }

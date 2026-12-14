@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Ticked off": {
+      "comment": "Toast after ticking off last night's carry-over note on Today's Now card, with Undo",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbockad"
+          }
+        }
+      }
+    },
     "Where you train": {
       "comment": "Accessibility label for the session builder place menu at large text sizes",
       "localizations": {

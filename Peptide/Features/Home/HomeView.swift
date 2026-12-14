@@ -104,7 +104,7 @@ struct HomeView: View {
     @State private var prepBoxToastMessage: LocalizedStringResource = ""
     @State private var prepBoxToastID = 0
     @State private var lastHabitTap: HabitTapUndo?
-    /// The Now card's supplement or habit tick, until its toast's Undo goes.
+    /// The Now card's supplement, habit or note tick, until its toast's Undo goes.
     @State private var routineTick: RoutineTick?
     @State private var showRoutineTickToast = false
     @State private var routineTickToastID = 0
@@ -1727,9 +1727,10 @@ struct HomeView: View {
         switch kind {
         case .resumeWorkout:
             appState.selectedTab = .train
-        case .carryOver:
+        case .carryOver(let text):
             Haptics.success()
             CarryOverNote.markDone()
+            showRoutineTick(RoutineTick(kind: .carryOver(text), day: Date(), message: "Ticked off"))
         case .eatNow(let box):
             if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
         case .meal(let category, let box, _, _):
@@ -1855,6 +1856,8 @@ struct HomeView: View {
             else { return }
             dataStore.toggleHabitEntry(habitId: id, on: tick.day)
             Task { await dataStore.rescheduleHabitReminders() }
+        case .carryOver(let text):
+            CarryOverNote.restore(text, on: tick.day)
         }
         Haptics.impact(.light)
     }
@@ -2583,6 +2586,7 @@ private struct RoutineTick {
     enum Kind {
         case supplements([UUID])
         case habit(UUID)
+        case carryOver(String)
     }
 
     let kind: Kind
