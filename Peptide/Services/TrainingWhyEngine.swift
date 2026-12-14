@@ -69,8 +69,8 @@ enum TrainingWhyEngine {
     /// The return ramp lowering the loads in the first sessions back,
     /// after a break or a sick pause, for a "Welcome back" line under the
     /// reason. Nil without a ramp, with progression off (the loads then
-    /// stay as they are), and for easy cardio or a rest or walk day, which
-    /// have no loads to ease.
+    /// stay as they are), and for easy cardio, calisthenics or a rest or
+    /// walk day, which have no loads to ease.
     static func welcomeBack(
         workoutDays: [Date],
         pause: RoutinePause? = nil,
@@ -85,7 +85,8 @@ enum TrainingWhyEngine {
 
     /// Whether the row's Why offers "Short version": a workout with loads
     /// to build in fewer minutes. Easy cardio and a rest or walk day have
-    /// no session to shorten.
+    /// no session to shorten, and calisthenics isn't built by the session
+    /// builder.
     static func offersShortVersion(_ reason: Reason) -> Bool {
         hasLoads(reason)
     }
@@ -101,7 +102,7 @@ enum TrainingWhyEngine {
 
     private static func hasLoads(_ reason: Reason) -> Bool {
         switch reason {
-        case .lighter(.illnessRest), .plan(.easyCardio), .plan(.easyRun), .plan(.afterDive): false
+        case .lighter(.illnessRest), .plan(.easyCardio), .plan(.easyRun), .plan(.afterDive), .plan(.calisthenics): false
         case .lighter, .routine, .plan(.lift): true
         }
     }
@@ -110,7 +111,8 @@ enum TrainingWhyEngine {
     /// but from `states` projected to tomorrow. Only once today's training
     /// is done or on a rest day, and only for a training day tomorrow. Nil
     /// when unsure: no history, or a deload week, which makes tomorrow's
-    /// workout light whatever it is. `plansDay` off leaves only a routine.
+    /// workout light whatever it is. `plansDay` off leaves only a routine;
+    /// `skill` plans a calisthenics-only user's day.
     static func tomorrow(
         todayDone: Bool,
         todayIsTrainingDay: Bool,
@@ -121,11 +123,13 @@ enum TrainingWhyEngine {
         hasHistory: Bool,
         isDeload: Bool = false,
         inCut: Bool = false,
-        plansDay: Bool = true
+        plansDay: Bool = true,
+        skill: DayPlanEngine.Skill? = nil
     ) -> Tomorrow? {
         guard todayDone || !todayIsTrainingDay, tomorrowIsTrainingDay, hasHistory, !isDeload else { return nil }
         if let routine { return .routine(routine) }
         guard plansDay else { return nil }
-        return DayPlanEngine.plan(states: states, experience: experience, hasHistory: hasHistory, inCut: inCut).map(Tomorrow.plan)
+        return DayPlanEngine.plan(states: states, experience: experience, hasHistory: hasHistory, inCut: inCut, skill: skill)
+            .map(Tomorrow.plan)
     }
 }

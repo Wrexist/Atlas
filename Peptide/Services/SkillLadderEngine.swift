@@ -33,7 +33,7 @@ enum SkillLadderEngine {
     }
 
     /// What one session asks for: `sets` sets of `perSet` reps or seconds.
-    struct Prescription: Equatable, Sendable {
+    struct Prescription: Codable, Equatable, Sendable {
         let sets: Int
         let perSet: Int
         let metric: Ladder.Metric

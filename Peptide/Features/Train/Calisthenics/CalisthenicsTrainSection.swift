@@ -199,19 +199,9 @@ struct CalisthenicsTrainSection: View {
         start()
     }
 
-    /// Today's session from the ladders, lightened by the same signals the
-    /// gym workout uses: a lighter day (sleep, recovery, shift, illness)
-    /// and a deload week.
     private func start() {
-        guard activePreferences != nil else { return }
-        let now = Date.now
-        let lighterDay = NowInputReader.lighterDay(dataStore: dataStore, readiness: sessionService.readiness, now: now) != nil
-        let deload = !sessionService.isDeloadDeclined
-            && DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
-        let routine = CalisthenicsSessionEngine.routine(
-            statuses: statuses, logs: logs, lighterDay: lighterDay, deload: deload, now: now
-        )
-        sessionService.startWorkout(routine: routine, linksRoutine: false, now: now)
+        guard let activePreferences else { return }
+        CalisthenicsStart.start(activePreferences, history: history, dataStore: dataStore)
     }
 }
 

@@ -1743,6 +1743,14 @@ struct HomeView: View {
             // short length itself.
             appState.pendingSessionBuilder = true
             appState.selectedTab = .train
+        case .dayPlan(.calisthenics):
+            // Starts the session the Train card's Start would; "Why?"
+            // under the row explains it.
+            if sessionService.activeSession == nil,
+               let preferences = dataStore.profile.trainingPreferences?.calisthenics, preferences.enabled {
+                CalisthenicsStart.start(preferences, history: dataStore.finishedWorkoutHistory(), dataStore: dataStore)
+            }
+            appState.selectedTab = .train
         case .dayPlan(let plan):
             // The runs are read once, here, so the sheet lists the ones
             // the card was sized from even if Health updates under it.

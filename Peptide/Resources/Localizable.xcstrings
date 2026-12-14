@@ -143,6 +143,16 @@
         }
       }
     },
+    "%@ is your next step, and the session puts skills first while you're fresh.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är ditt nästa steg, och passet tar färdigheterna först medan du är pigg."
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "sv": {
@@ -851,6 +861,16 @@
         }
       }
     },
+    "Likely tomorrow: calisthenics.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: calisthenics."
+          }
+        }
+      }
+    },
     "New step unlocked": {
       "localizations": {
         "sv": {
@@ -1027,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Armhävning"
+          }
+        }
+      }
+    },
+    "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity."
           }
         }
       }
