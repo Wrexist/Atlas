@@ -104,7 +104,7 @@ struct MinimumDaySheet: View {
                 Text("Your own part")
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textPrimary)
-                Text(Self.detail(for: choice, state: state))
+                Text(ownPartDetail(for: choice, state: state))
                     .font(AppFont.footnote)
                     .foregroundStyle(state == .done && choice != .off ? AppColor.success : AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -140,7 +140,7 @@ struct MinimumDaySheet: View {
         if running.count == 1, let only = running.first {
             return Text(verbatim: only.name)
         }
-        return Text("Your medicine")
+        return Text("Medicine")
     }
 
     private var header: some View {
@@ -249,13 +249,23 @@ struct MinimumDaySheet: View {
         }
     }
 
-    private static func detail(for choice: MinimumDayEngine.OwnChoice, state: MinimumDayEngine.PartState) -> LocalizedStringKey {
+    private func ownPartDetail(for choice: MinimumDayEngine.OwnChoice, state: MinimumDayEngine.PartState) -> LocalizedStringKey {
         switch (choice, state) {
-        case (.off, _): "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it."
+        case (.off, _): offeredOwnParts
         case (_, .done): "Done today"
         case (_, .notYet): "Not yet today"
         case (.doses, .unmeasured): "No dose planned today, skipped"
         case (_, .unmeasured): "Not due today, skipped"
+        }
+    }
+
+    /// Names only what the menu offers: the medicine while a protocol
+    /// runs, a habit while any is kept.
+    private var offeredOwnParts: LocalizedStringKey {
+        switch (dataStore.activeProtocols.isEmpty, dataStore.activeHabits.isEmpty) {
+        case (false, false): "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it."
+        case (false, true): "Adds your medicine as one more part of your minimum day. Switch off a part above to swap it."
+        case (true, _): "Adds a habit as one more part of your minimum day. Switch off a part above to swap it."
         }
     }
 

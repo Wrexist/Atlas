@@ -585,6 +585,26 @@
         }
       }
     },
+    "Adds a habit as one more part of your minimum day. Switch off a part above to swap it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till en vana som en del till av din minimidag. Stäng av en del ovan för att byta ut den."
+          }
+        }
+      }
+    },
+    "Adds your medicine as one more part of your minimum day. Switch off a part above to swap it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till din medicin som en del till av din minimidag. Stäng av en del ovan för att byta ut den."
+          }
+        }
+      }
+    },
     "After work": {
       "localizations": {
         "en": {
@@ -878,6 +898,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Troligen i morgon: calisthenics."
+          }
+        }
+      }
+    },
+    "Medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medicin"
           }
         }
       }
