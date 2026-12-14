@@ -69305,16 +69305,6 @@
         }
       }
     },
-    "Your medicine": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din medicin"
-          }
-        }
-      }
-    },
     "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it.": {
       "localizations": {
         "sv": {
