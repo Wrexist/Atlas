@@ -238,6 +238,18 @@ final class RecoveryDriversEngineTests: XCTestCase {
         XCTAssertNil(late[day(4)], "The night of a night shift is left out")
     }
 
+    func test_lateHome_shiftEndingAfterMidnight_isWith() {
+        var schedule = WorkSchedule.starter()
+        schedule.isEnabled = true
+        let weekday = calendar.component(.weekday, from: day(2))
+        // 16:00–00:30: home after midnight, not a night shift.
+        schedule.weekly = [weekday: .init(start: 16 * 60, end: 30, breakStart: nil, breakMinutes: 0)]
+
+        let late = RecoveryDriversEngine.lateHomeNights(wakeDays: [day(1)], schedule: schedule, calendar: calendar)
+
+        XCTAssertEqual(late[day(1)], true)
+    }
+
     func test_lateHome_noWorkHours_isEmpty() {
         XCTAssertTrue(RecoveryDriversEngine.lateHomeNights(wakeDays: [day(1)], schedule: nil, calendar: calendar).isEmpty)
         XCTAssertTrue(RecoveryDriversEngine.lateHomeNights(wakeDays: [day(1)], schedule: .starter(), calendar: calendar).isEmpty)

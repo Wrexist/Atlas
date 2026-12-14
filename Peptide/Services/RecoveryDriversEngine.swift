@@ -61,6 +61,9 @@ enum RecoveryDriversEngine {
     static let lateWorkoutGap: TimeInterval = 3 * 3600
     /// Home from work at or after this minute of the day counts as late.
     static let lateHomeMinute = 22 * 60
+    /// A shift still running at 03:00 is a night shift; one ending before,
+    /// such as 16:00–00:30, is a late evening.
+    static let nightShiftEndMinute = 27 * 60
     /// Off turns the two late-evening factors off; the rest stay.
     static let lateEveningKey = "atlas.recoveryPatterns.lateEvening"
 
@@ -191,8 +194,8 @@ enum RecoveryDriversEngine {
 
     /// Late when the shift on the evening before the wake day, plus the
     /// commute, ends at `lateHomeMinute` or later; a day off or an earlier
-    /// shift is without. Nights after a night shift are left out, since
-    /// the user was at work rather than home. Empty without work hours.
+    /// shift is without. Nights of a night shift are left out, since the
+    /// user was at work rather than home. Empty without work hours.
     static func lateHomeNights(wakeDays: [Date], schedule: WorkSchedule?, calendar: Calendar) -> [Date: Bool] {
         guard let schedule, schedule.isEnabled else { return [:] }
         var result: [Date: Bool] = [:]
@@ -202,7 +205,7 @@ enum RecoveryDriversEngine {
                 result[wakeDay] = false
                 continue
             }
-            guard !shift.isOvernight else { continue }
+            guard shift.endOnStartDay < nightShiftEndMinute else { continue }
             result[wakeDay] = shift.endOnStartDay + schedule.commuteMinutes >= lateHomeMinute
         }
         return result
