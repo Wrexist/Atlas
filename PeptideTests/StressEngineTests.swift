@@ -94,6 +94,34 @@ final class StressEngineTests: XCTestCase {
         XCTAssertEqual(result.minutes[.calm], 60)
     }
 
+    func test_baseline_afternoonBlock_getsItsOwnMedian() throws {
+        // 15:00–17:00 runs ten beats higher than the morning.
+        let shifted = history(days: 6).map { bucket in
+            utc.component(.hour, from: bucket.start) >= 15
+                ? StressEngine.Bucket(start: bucket.start, value: bucket.value + 10)
+                : bucket
+        }
+        let baseline = try XCTUnwrap(StressEngine.baseline(
+            heartRate: shifted, steps: [], activeEnergy: [], hrv: [], workouts: [], sleep: [], calendar: utc
+        ))
+        XCTAssertEqual(baseline.byBlock[3] ?? 0, 60, accuracy: 0.01)
+        XCTAssertEqual(baseline.byBlock[5] ?? 0, 70, accuracy: 0.01)
+        XCTAssertNil(baseline.byBlock[2], "No history before 09:00")
+    }
+
+    func test_day_heartRateAtItsTimeOfDayNormal_isCalm() {
+        var withBlock = ready
+        withBlock.byBlock = [2: 68]
+        var inputs = StressEngine.Inputs(wake: wake, now: at(minutes: 60))
+        inputs.calendar = utc
+        inputs.baseline = withBlock
+        inputs.heartRate = buckets(68, from: 0, to: 60)
+        XCTAssertEqual(StressEngine.day(inputs).current?.zone, .calm)
+
+        inputs.baseline = ready
+        XCTAssertEqual(StressEngine.day(inputs).current?.zone, .raised, "Against the all-day normal of 60 it reads raised")
+    }
+
     func test_day_stillWellBelowNormal_isRest() {
         let result = day(minutes: 30) { $0.heartRate = buckets(54, from: 0, to: 30) }
         XCTAssertEqual(result.current?.zone, .rest)
