@@ -822,11 +822,23 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(findByScrolling(plan))
             plan.tap()
             XCTAssertTrue(app.navigationBars["Plan a workout"].waitForExistence(timeout: 10))
-            let away = app.buttons["Away"].firstMatch
-            reveal(away)
-            capture(named: "restpack-kit-gym-\(run.name)")
-            away.tap()
-            XCTAssertTrue(away.isSelected, "Away didn't become the session builder's place")
+            if run.arguments.isEmpty {
+                let away = app.buttons["Away"].firstMatch
+                reveal(away)
+                capture(named: "restpack-kit-gym-\(run.name)")
+                away.tap()
+                XCTAssertTrue(away.isSelected, "Away didn't become the session builder's place")
+            } else {
+                // At AX sizes the place is a menu showing only the current one.
+                let place = app.buttons["Where you train"].firstMatch
+                reveal(place)
+                capture(named: "restpack-kit-gym-\(run.name)")
+                place.tap()
+                let away = app.buttons["Away"].firstMatch
+                XCTAssertTrue(away.waitForExistence(timeout: 5))
+                away.tap()
+                XCTAssertTrue(place.waitForExistence(timeout: 5))
+            }
             capture(named: "restpack-kit-away-\(run.name)")
             app.terminate()
         }
