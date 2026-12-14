@@ -130,25 +130,30 @@ struct StressDaySection: View {
 
     private static func recoveringMark(_ slot: StressEngine.Slot) -> some ChartContent {
         let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds)
-        return RectangleMark(
+        let bottom: Int = 0
+        let top: Int = 100
+        let fill: Color = AppColor.track.opacity(0.6)
+        let mark: RectangleMark = RectangleMark(
             xStart: .value("Start", slot.start),
             xEnd: .value("End", end),
-            yStart: .value("Bottom", 0),
-            yEnd: .value("Top", 100)
+            yStart: .value("Bottom", bottom),
+            yEnd: .value("Top", top)
         )
-        .foregroundStyle(AppColor.track.opacity(0.6))
+        return mark.foregroundStyle(fill)
     }
 
     private static func levelMark(_ slot: StressEngine.Slot) -> some ChartContent {
         let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds * 0.8)
         let level: Int = slot.level ?? 0
-        return BarMark(
+        let bottom: Int = 0
+        let fill: Color = Self.color(slot.zone)
+        let mark: BarMark = BarMark(
             xStart: .value("Start", slot.start),
             xEnd: .value("End", end),
-            yStart: .value("Bottom", 0),
+            yStart: .value("Bottom", bottom),
             yEnd: .value("Level", level)
         )
-        .foregroundStyle(color(slot.zone))
+        return mark.foregroundStyle(fill)
     }
 
     private static var yAxis: some AxisContent {
