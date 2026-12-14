@@ -1,0 +1,194 @@
+import XCTest
+@testable import Peptide
+
+final class StressEngineTests: XCTestCase {
+
+    /// 2025-10-11 07:00 UTC, on the 5-minute grid.
+    private let wake = Date(timeIntervalSince1970: 1_760_166_000)
+
+    private let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    private func at(minutes: Double) -> Date { wake.addingTimeInterval(minutes * 60) }
+
+    /// One bucket per slot from `from` to `to` minutes after waking.
+    private func buckets(_ value: Double, from: Double, to: Double) -> [StressEngine.Bucket] {
+        stride(from: from, to: to, by: 5).map { StressEngine.Bucket(start: at(minutes: $0), value: value) }
+    }
+
+    /// Still days before `wake`: 09:00–17:00 alternating 58/62 bpm.
+    private func history(days: Int) -> [StressEngine.Bucket] {
+        (1...days).flatMap { day -> [StressEngine.Bucket] in
+            let start = wake.addingTimeInterval(Double(-day) * 86_400 + 2 * 3600)
+            return (0..<96).map { slot in
+                StressEngine.Bucket(start: start.addingTimeInterval(Double(slot) * 300), value: slot.isMultiple(of: 2) ? 58 : 62)
+            }
+        }
+    }
+
+    private let ready = StressEngine.Baseline(
+        stillHeartRate: 60, heartRateScale: 5, lnHRV: log(50), lnHRVScale: 0.2, days: 14, slots: 1000
+    )
+
+    private func day(minutes: Double, configure: (inout StressEngine.Inputs) -> Void) -> StressEngine.Day {
+        var inputs = StressEngine.Inputs(wake: wake, now: at(minutes: minutes))
+        inputs.baseline = ready
+        configure(&inputs)
+        return StressEngine.day(inputs)
+    }
+
+    // MARK: - Baseline
+
+    func test_baseline_stillHistory_isMedianWithScaleFloor() throws {
+        let baseline = try XCTUnwrap(StressEngine.baseline(
+            heartRate: history(days: 6), steps: [], activeEnergy: [], hrv: [], workouts: [], sleep: [], calendar: utc
+        ))
+        XCTAssertEqual(baseline.stillHeartRate, 60, accuracy: 0.01)
+        XCTAssertEqual(baseline.heartRateScale, StressEngine.minimumHeartRateScale)
+        XCTAssertEqual(baseline.days, 6)
+        XCTAssertTrue(baseline.isReady)
+        XCTAssertNil(baseline.lnHRV, "No HRV readings, so HRV stays out")
+    }
+
+    func test_baseline_fourDays_isCalibrating() throws {
+        let baseline = try XCTUnwrap(StressEngine.baseline(
+            heartRate: history(days: 4), steps: [], activeEnergy: [], hrv: [], workouts: [], sleep: [], calendar: utc
+        ))
+        XCTAssertFalse(baseline.isReady)
+        var inputs = StressEngine.Inputs(wake: wake, now: at(minutes: 60))
+        inputs.baseline = baseline
+        XCTAssertEqual(StressEngine.day(inputs).status, .calibrating(days: 4))
+    }
+
+    func test_baseline_walkingSlots_areLeftOut() throws {
+        let heartRate = history(days: 6)
+        // 39 walking slots plus the one after (its previous slot walked) drop
+        // an even run, so the 58/62 split stays balanced.
+        let walking = heartRate.prefix(39).map { StressEngine.Bucket(start: $0.start, value: 100) }
+        let steps = walking.map { StressEngine.Bucket(start: $0.start, value: 300) }
+        let baseline = try XCTUnwrap(StressEngine.baseline(
+            heartRate: walking + heartRate.dropFirst(39), steps: steps, activeEnergy: [], hrv: [], workouts: [], sleep: [], calendar: utc
+        ))
+        XCTAssertEqual(baseline.stillHeartRate, 60, accuracy: 0.01)
+    }
+
+    func test_baseline_hrvAsleep_isIgnored() throws {
+        let night = DateInterval(start: wake.addingTimeInterval(-8 * 3600), end: wake)
+        let asleep = (0..<10).map { NightlyVitalsEngine.Reading(date: night.start.addingTimeInterval(Double($0) * 600), value: 90) }
+        let daytime = (0..<6).map { NightlyVitalsEngine.Reading(date: wake.addingTimeInterval(Double(-$0 - 1) * 86_400 + 4 * 3600), value: 40) }
+        let baseline = try XCTUnwrap(StressEngine.baseline(
+            heartRate: history(days: 6), steps: [], activeEnergy: [], hrv: asleep + daytime, workouts: [], sleep: [night], calendar: utc
+        ))
+        XCTAssertEqual(try XCTUnwrap(baseline.hrvMedian), 40, accuracy: 0.01)
+    }
+
+    // MARK: - Levels
+
+    func test_day_stillAtNormal_isCalm() {
+        let result = day(minutes: 60) { $0.heartRate = buckets(60, from: 0, to: 60) }
+        XCTAssertEqual(result.current?.level, 35)
+        XCTAssertEqual(result.current?.zone, .calm)
+        XCTAssertEqual(result.minutes[.calm], 60)
+    }
+
+    func test_day_stillWellBelowNormal_isRest() {
+        let result = day(minutes: 30) { $0.heartRate = buckets(54, from: 0, to: 30) }
+        XCTAssertEqual(result.current?.zone, .rest)
+    }
+
+    func test_day_sustainedHighHeartRateWhileStill_isHigh() {
+        let result = day(minutes: 60) { $0.heartRate = buckets(75, from: 0, to: 60) }
+        XCTAssertEqual(result.current?.zone, .high)
+        XCTAssertEqual(result.longestHigh, 60)
+        XCTAssertEqual(result.current?.heartRateAbove, 15)
+    }
+
+    func test_day_singleHighSlot_readsRaised() {
+        let result = day(minutes: 60) {
+            $0.heartRate = buckets(60, from: 0, to: 30) + buckets(85, from: 30, to: 35) + buckets(60, from: 35, to: 60)
+            $0.baseline = StressEngine.Baseline(stillHeartRate: 60, heartRateScale: 5, lnHRV: nil, lnHRVScale: nil, days: 14, slots: 1000)
+        }
+        XCTAssertNil(result.minutes[.high], "One slot can't be High on its own")
+        XCTAssertNotNil(result.minutes[.raised])
+    }
+
+    func test_day_lowHRVNearby_raisesTheLevel() {
+        let hrOnly = day(minutes: 10) { $0.heartRate = buckets(65, from: 0, to: 10) }
+        let withLowHRV = day(minutes: 10) {
+            $0.heartRate = buckets(65, from: 0, to: 10)
+            $0.hrv = [NightlyVitalsEngine.Reading(date: at(minutes: 5), value: 25)]
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(withLowHRV.current?.level), try XCTUnwrap(hrOnly.current?.level))
+    }
+
+    func test_score_hrvFarOff_isCappedAtTwo() {
+        let tiny = StressEngine.score(bpm: 60, hrv: 1, baseline: ready)
+        XCTAssertEqual(tiny, StressEngine.hrvWeight * StressEngine.maximumHRVZ, accuracy: 0.0001)
+    }
+
+    // MARK: - Filters
+
+    func test_day_walking_isActiveNotStress() {
+        let result = day(minutes: 30) {
+            $0.heartRate = buckets(95, from: 0, to: 30)
+            $0.steps = buckets(400, from: 0, to: 30)
+        }
+        XCTAssertTrue(result.slots.allSatisfy { $0.state == .active })
+        XCTAssertNil(result.current)
+    }
+
+    func test_day_cyclingWithoutSteps_isActiveFromEnergy() {
+        let result = day(minutes: 30) {
+            $0.heartRate = buckets(80, from: 0, to: 30)
+            $0.activeEnergy = buckets(6, from: 0, to: 30)
+        }
+        XCTAssertTrue(result.slots.allSatisfy { $0.state == .active })
+    }
+
+    func test_day_heartRateFarAboveNormal_isActivity() {
+        let result = day(minutes: 15) { $0.heartRate = buckets(95, from: 0, to: 15) }
+        XCTAssertTrue(result.slots.allSatisfy { $0.state == .active })
+    }
+
+    func test_day_afterHardWorkout_isRecoveringFor90Minutes() {
+        let result = day(minutes: 160) {
+            $0.workouts = [StressEngine.Workout(start: at(minutes: 0), end: at(minutes: 60), effort: 8)]
+            $0.heartRate = buckets(72, from: 60, to: 160)
+        }
+        let afterglow = result.slots.filter { $0.start >= at(minutes: 60) && $0.start < at(minutes: 150) }
+        XCTAssertTrue(afterglow.allSatisfy { $0.state == .recovering })
+        XCTAssertNotNil(result.slots.last?.level, "Scored again once settled")
+    }
+
+    func test_day_afterEasyWorkout_isRecoveringFor30Minutes() {
+        let result = day(minutes: 60) {
+            $0.workouts = [StressEngine.Workout(start: at(minutes: 0), end: at(minutes: 20), effort: 3)]
+            $0.heartRate = buckets(60, from: 20, to: 60)
+        }
+        XCTAssertEqual(result.slots.first { $0.start == at(minutes: 45) }?.state, .recovering)
+        XCTAssertNotNil(result.slots.first { $0.start == at(minutes: 50) }?.level)
+    }
+
+    func test_day_nap_isAsleep() {
+        let result = day(minutes: 60) {
+            $0.heartRate = buckets(55, from: 0, to: 60)
+            $0.sleep = [DateInterval(start: at(minutes: 20), end: at(minutes: 40))]
+        }
+        XCTAssertEqual(result.slots.filter { $0.state == .asleep }.count, 4)
+    }
+
+    func test_day_gap_isMissingAndNotInterpolated() {
+        let result = day(minutes: 120) { $0.heartRate = buckets(60, from: 0, to: 30) }
+        XCTAssertEqual(result.minutes[.calm], 30)
+        XCTAssertNil(result.current, "Newest reading is over 30 minutes old")
+        XCTAssertTrue(result.slots.contains { $0.state == .missing })
+    }
+
+    func test_slotStarts_offGridWake_startsOnTheGrid() {
+        let starts = StressEngine.slotStarts(from: at(minutes: 2), to: at(minutes: 12))
+        XCTAssertEqual(starts, [at(minutes: 0), at(minutes: 5), at(minutes: 10)])
+    }
+}
