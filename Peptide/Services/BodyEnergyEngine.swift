@@ -223,7 +223,9 @@ enum BodyEnergyEngine {
         battery: Double,
         inputs: Inputs
     ) -> [(Factor, Double)] {
-        if inputs.naps.contains(where: { $0.contains(window.lowerBound) }) {
+        // Half-open: DateInterval.contains includes the end, which would
+        // credit the step starting the moment the nap ends.
+        if inputs.naps.contains(where: { $0.start <= window.lowerBound && window.lowerBound < $0.end }) {
             return [(.nap, napChargePerHour * minutes / 60)]
         }
         if let workout = inputs.workouts.first(where: { $0.start <= window.lowerBound && window.lowerBound < $0.end }) {
