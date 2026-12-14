@@ -55,8 +55,9 @@ final class HealthKitService {
     /// rate, blood oxygen and breathing disturbances (Biology's
     /// last-night vitals), time in daylight (the sleep card's rhythm),
     /// heart rate recovery and walking heart rate (Heart and fitness),
-    /// workout effort, rated and estimated (Training load), and State of
-    /// Mind (moods logged in Health fill the journal's empty days).
+    /// workout effort, rated and estimated (Training load), State of
+    /// Mind (moods logged in Health fill the journal's empty days), and
+    /// caffeine other apps log (the Energy ring).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -78,6 +79,7 @@ final class HealthKitService {
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
+            HKQuantityType(.dietaryCaffeine),
             // Read-only here so a smart scale's readings feed the body
             // curves before the user logs one by hand; writing still asks
             // separately, the first time they save a measurement.
@@ -928,6 +930,11 @@ final class HealthKitService {
             AppLog.healthKit.error("readings \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
             return []
         }
+    }
+
+    /// Caffeine logged in Health by any app, in milligrams, oldest first.
+    func caffeineReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .dietaryCaffeine, unit: .gramUnit(with: .milli), from: start, to: end)
     }
 
     // MARK: - Movement

@@ -6,12 +6,6 @@ final class MealDigestionEngineTests: XCTestCase {
     /// 2025-10-11 08:00 UTC.
     private let eaten = Date(timeIntervalSince1970: 1_760_169_600)
 
-    private let utc: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }()
-
     private func minutes(_ value: Double) -> Date { eaten.addingTimeInterval(value * 60) }
 
     private func meal(
@@ -20,11 +14,10 @@ final class MealDigestionEngineTests: XCTestCase {
         protein: Double = 0,
         fat: Double = 0,
         fiber: Double? = nil,
-        drink: Bool = false,
-        at date: Date? = nil
+        drink: Bool = false
     ) -> MealDigestionEngine.Meal {
         MealDigestionEngine.Meal(
-            date: date ?? eaten,
+            date: eaten,
             calories: calories,
             carbsG: carbs,
             proteinG: protein,
@@ -81,6 +74,15 @@ final class MealDigestionEngineTests: XCTestCase {
         XCTAssertLessThan(mixed, plain / 2)
     }
 
+    func test_fastLoad_followsWhatTheFoodsAre() {
+        var rice = meal(700, carbs: 100, protein: 30, fat: 15)
+        rice.fastCarbsG = 80
+        var lentils = rice
+        lentils.fastCarbsG = 35
+        XCTAssertGreaterThan(MealDigestionEngine.fastLoad(rice), MealDigestionEngine.fastLoad(meal(700, carbs: 100, protein: 30, fat: 15)))
+        XCTAssertLessThan(MealDigestionEngine.fastLoad(lentils), MealDigestionEngine.fastLoad(meal(700, carbs: 100, protein: 30, fat: 15)))
+    }
+
     func test_sugarDip_sodaDipsAroundTwoAndAHalfHours() {
         let soda = meal(210, carbs: 53, drink: true)
         XCTAssertEqual(MealDigestionEngine.sugarDip(soda, at: minutes(45)), 0)
@@ -102,29 +104,20 @@ final class MealDigestionEngineTests: XCTestCase {
     // MARK: - Drowsiness
 
     func test_slump_usualSizedMeal_isSmall_bigMealIsMore() {
-        let usual = MealDigestionEngine.slump(meal(300), at: minutes(75), calorieTarget: 2400, calendar: utc)
-        let big = MealDigestionEngine.slump(meal(1200), at: minutes(80), calorieTarget: 2400, calendar: utc)
+        let usual = MealDigestionEngine.slump(meal(300), at: minutes(75), calorieTarget: 2400)
+        let big = MealDigestionEngine.slump(meal(1200), at: minutes(80), calorieTarget: 2400)
         XCTAssertEqual(usual, 0)
         XCTAssertGreaterThan(big, 2)
     }
 
-    func test_slump_earlyAfternoon_isDeeper() {
-        let morning = meal(1000, fat: 30, at: utc.date(bySettingHour: 8, minute: 0, second: 0, of: eaten))
-        let lunch = meal(1000, fat: 30, at: utc.date(bySettingHour: 12, minute: 0, second: 0, of: eaten))
-        let peak = 75 * MealDigestionEngine.slowdown(morning) * 60
-        let atMorningPeak = MealDigestionEngine.slump(morning, at: morning.date.addingTimeInterval(peak), calorieTarget: 2400, calendar: utc)
-        let atLunchPeak = MealDigestionEngine.slump(lunch, at: lunch.date.addingTimeInterval(peak), calorieTarget: 2400, calendar: utc)
-        XCTAssertEqual(atLunchPeak, atMorningPeak * MealDigestionEngine.afternoonBoost, accuracy: 0.001)
-    }
-
     func test_slump_isCapped_andPassesWithinFiveHours() {
         let feast = meal(2500, fat: 120)
-        XCTAssertEqual(MealDigestionEngine.slump(feast, at: minutes(100), calorieTarget: 2000, calendar: utc), MealDigestionEngine.maxSlump, accuracy: 0.5)
-        XCTAssertEqual(MealDigestionEngine.slump(feast, at: minutes(300), calorieTarget: 2000, calendar: utc), 0)
+        XCTAssertEqual(MealDigestionEngine.slump(feast, at: minutes(100), calorieTarget: 2000), MealDigestionEngine.maxSlump, accuracy: 0.5)
+        XCTAssertEqual(MealDigestionEngine.slump(feast, at: minutes(300), calorieTarget: 2000), 0)
     }
 
     func test_slump_smallDrink_none() {
         let latte = meal(180, carbs: 15, protein: 9, fat: 8, drink: true)
-        XCTAssertEqual(MealDigestionEngine.slump(latte, at: minutes(75), calorieTarget: 2400, calendar: utc), 0)
+        XCTAssertEqual(MealDigestionEngine.slump(latte, at: minutes(75), calorieTarget: 2400), 0)
     }
 }

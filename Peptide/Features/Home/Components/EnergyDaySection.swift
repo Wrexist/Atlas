@@ -21,6 +21,9 @@ struct EnergyDaySection: View {
                 if let digesting = day.digesting {
                     digestingRow(digesting)
                 }
+                if let caffeine = day.caffeineAtBedtime {
+                    caffeineRow(caffeine)
+                }
             }
             .padding(Spacing.md)
             .glanceSurface(cornerRadius: Spacing.cardCornerRadius)
@@ -100,6 +103,21 @@ struct EnergyDaySection: View {
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "fork.knife")
+                .font(AppFont.caption2)
+                .foregroundStyle(Self.tint)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Caffeine still around at bedtime, which makes sleep lighter.
+    private func caffeineRow(_ milligrams: Int) -> some View {
+        Label {
+            Text("About \(milligrams) mg caffeine left at bedtime can make sleep lighter.")
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "cup.and.saucer.fill")
                 .font(AppFont.caption2)
                 .foregroundStyle(Self.tint)
                 .accessibilityHidden(true)
@@ -209,6 +227,11 @@ struct EnergyDaySection: View {
         case .sugar: "chart.line.downtrend.xyaxis"
         case .meal: "takeoutbag.and.cup.and.straw.fill"
         case .hydration: "drop.fill"
+        case .caffeine: "cup.and.saucer.fill"
+        case .sleepDebt: "bed.double.fill"
+        case .daylight: "sun.max.fill"
+        case .rhythm: "clock.arrow.circlepath"
+        case .personal: "person.fill.checkmark"
         }
     }
 
@@ -224,21 +247,31 @@ struct EnergyDaySection: View {
         case .sugar: "Sugar dip"
         case .meal: "After a big meal"
         case .hydration: "Little water"
+        case .caffeine: "Caffeine"
+        case .sleepDebt: "Sleep debt"
+        case .daylight: "Daylight"
+        case .rhythm: "Body clock"
+        case .personal: "Your check-ins"
         }
     }
 
     private static func detail(_ factor: BodyEnergyEngine.Factor) -> LocalizedStringKey {
         switch factor {
         case .awake: "Every waking hour costs a little."
-        case .training: "By effort, from your rating or heart rate."
-        case .strain: "Moving around, stress or caffeine outside a workout."
-        case .rest: "Heart rate near resting gives some back."
+        case .training: "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour."
+        case .strain: "Moving around or stress outside a workout."
+        case .rest: "Heart rate near resting slows the drain."
         case .nap: "Sleep after waking recharges."
         case .hunger: "Hours with an empty stomach drain you."
         case .food: "Calories reaching the blood give back what hunger took."
         case .sugar: "Lots of fast carbs can leave you low two to three hours later. Protein, fat and fibre soften it."
-        case .meal: "Large and fatty meals make you drowsy for a few hours, most after lunch."
+        case .meal: "Large and fatty meals make you drowsy for a few hours."
         case .hydration: "Well behind your water goal for the time of day."
+        case .caffeine: "A lift that peaks within an hour and halves about every five hours."
+        case .sleepDebt: "Short nights earlier this week make every hour cost a little more."
+        case .daylight: "Time outdoors in daylight keeps you a little more alert."
+        case .rhythm: "Groggy just after waking, a dip in the early afternoon, a second wind before bed."
+        case .personal: "Tuned to how your check-ins rate days like this."
         }
     }
 }

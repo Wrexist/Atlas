@@ -681,16 +681,6 @@
         }
       }
     },
-    "Asks Apple Health for access to your overnight vitals, daylight, workout effort and moods": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus, ansträngning under pass och humör"
-          }
-        }
-      }
-    },
     "Atlas builds each session from your steps, recovery and the week's training.": {
       "localizations": {
         "sv": {
@@ -1597,16 +1587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mindre %@"
-          }
-        }
-      }
-    },
-    "Let Atlas read your overnight vitals, daylight, workout effort and moods": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Låt Atlas läsa dina nattliga värden, dagsljus, ansträngning under pass och humör"
           }
         }
       }
@@ -8750,6 +8730,16 @@
         }
       }
     },
+    "A lift that peaks within an hour and halves about every five hours.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett lyft som toppar inom en timme och halveras ungefär var femte timme."
+          }
+        }
+      }
+    },
     "A screenshot is saved with the note.": {
       "localizations": {
         "sv": {
@@ -8806,6 +8796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cirka %lld g vid varje måltid som är kvar idag"
+          }
+        }
+      }
+    },
+    "About %lld mg caffeine left at bedtime can make sleep lighter.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär %lld mg koffein kvar vid läggdags kan göra sömnen lättare."
           }
         }
       }
@@ -9046,6 +9046,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga vad som påverkar din biologiska ålder."
+          }
+        }
+      }
+    },
+    "Asks Apple Health for access to your overnight vitals, daylight, workout effort, moods and caffeine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ber Apple Hälsa om åtkomst till dina nattliga värden, dagsljus, ansträngning under pass, humör och koffein"
           }
         }
       }
@@ -9341,6 +9351,16 @@
         }
       }
     },
+    "Body clock": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dygnsrytm"
+          }
+        }
+      }
+    },
     "Both activate GLP-1 and GIP receptors. Retatrutide adds glucagon agonism. Combining creates excessive incretin pathway stimulation.": {
       "localizations": {
         "sv": {
@@ -9411,12 +9431,12 @@
         }
       }
     },
-    "By effort, from your rating or heart rate.": {
+    "Caffeine": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Efter ansträngning, från din bedömning eller pulsen."
+            "value": "Koffein"
           }
         }
       }
@@ -9627,6 +9647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Byggt efter tiden du har"
+          }
+        }
+      }
+    },
+    "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter ansträngning, från ditt betyg eller din puls. Ett lätt eller måttligt pass ger också ett lyft i ungefär en timme."
           }
         }
       }
@@ -10043,6 +10073,16 @@
         }
       }
     },
+    "Daylight": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagsljus"
+          }
+        }
+      }
+    },
     "Daylight today": {
       "localizations": {
         "sv": {
@@ -10403,12 +10443,12 @@
         }
       }
     },
-    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and hours on an empty stomach. Food follows its digestion: calories give back what hunger took as they are absorbed, lots of fast carbs can bring a dip a few hours later, and a big meal brings a drowsy spell. Calm rest or a nap give some back.": {
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls och timmar på tom mage. Maten följer matsmältningen: kalorierna ger tillbaka det hungern tog när de tas upp, mycket snabba kolhydrater kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Lugn vila och tupplurar ger tillbaka en del."
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
           }
         }
       }
@@ -24765,6 +24805,16 @@
         }
       }
     },
+    "Groggy just after waking, a dip in the early afternoon, a second wind before bed.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seg direkt efter uppvaknandet, en dipp tidigt på eftermiddagen och en andra vind före läggdags."
+          }
+        }
+      }
+    },
     "Group compatible peptides at the same injection time to reduce needle count and improve adherence.": {
       "localizations": {
         "sv": {
@@ -25165,12 +25215,12 @@
         }
       }
     },
-    "Heart rate near resting gives some back.": {
+    "Heart rate near resting slows the drain.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puls nära vilopulsen ger tillbaka lite."
+            "value": "Puls nära vilopuls bromsar nedgången."
           }
         }
       }
@@ -26515,6 +26565,16 @@
         }
       }
     },
+    "Large and fatty meals make you drowsy for a few hours.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stora och feta måltider gör dig trött i några timmar."
+          }
+        }
+      }
+    },
     "Last night": {
       "localizations": {
         "sv": {
@@ -26631,16 +26691,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Språk"
-          }
-        }
-      }
-    },
-    "Large and fatty meals make you drowsy for a few hours, most after lunch.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stora och feta måltider gör dig trött i några timmar, mest efter lunch."
           }
         }
       }
@@ -26901,6 +26951,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mindre sömn"
+          }
+        }
+      }
+    },
+    "Let Atlas read your overnight vitals, daylight, workout effort, moods and caffeine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt Atlas läsa dina nattliga värden, dagsljus, ansträngning under pass, humör och koffein"
           }
         }
       }
@@ -29155,12 +29215,12 @@
         }
       }
     },
-    "Moving around, stress or caffeine outside a workout.": {
+    "Moving around or stress outside a workout.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rörelse, stress eller koffein utanför ett pass."
+            "value": "Rörelse eller stress utanför ett pass."
           }
         }
       }
@@ -55638,16 +55698,6 @@
         }
       }
     },
-    "Sleep debt": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sömnskuld"
-          }
-        }
-      }
-    },
     "Wrist temp": {
       "localizations": {
         "sv": {
@@ -60105,6 +60155,16 @@
         }
       }
     },
+    "Short nights earlier this week make every hour cost a little more.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korta nätter tidigare i veckan gör att varje timme kostar lite mer."
+          }
+        }
+      }
+    },
     "When do you work?": {
       "localizations": {
         "sv": {
@@ -60661,6 +60721,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "på fastande mage"
+          }
+        }
+      }
+    },
+    "Sleep debt": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnskuld"
           }
         }
       }
@@ -61715,6 +61785,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ng/mL"
+          }
+        }
+      }
+    },
+    "Time outdoors in daylight keeps you a little more alert.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tid ute i dagsljus håller dig lite piggare."
+          }
+        }
+      }
+    },
+    "Tuned to how your check-ins rate days like this.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anpassad efter hur dina check-ins bedömer liknande dagar."
+          }
+        }
+      }
+    },
+    "Your check-ins": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina check-ins"
           }
         }
       }

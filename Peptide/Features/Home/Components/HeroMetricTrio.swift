@@ -393,7 +393,8 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     )
 
     /// What the app knows about today that moves energy: meals, water,
-    /// age for maximum heart rate, and a workout still running.
+    /// caffeine logged in the app, age for maximum heart rate, a workout
+    /// still running, and how check-ins have rated the model.
     struct EnergyContext: Sendable {
         var meals: [BodyEnergyEngine.Meal] = []
         /// The user has logged food lately, so an empty log means not eaten.
@@ -402,6 +403,11 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         var waterShare: Double?
         var age: Int?
         var activeWorkoutStart: Date?
+        /// Caffeine from supplements and from drinks logged in the app,
+        /// in that order; Health's own log is trusted between the two
+        /// when two of them hold the same cup.
+        var caffeine: [[CaffeineEngine.Dose]] = []
+        var personalOffset: Double = 0
     }
 
     /// Builds the snapshot. Recovery and Sleep pull from HealthKit via
@@ -454,7 +460,12 @@ struct HeroMetricSnapshot: Equatable, Sendable {
 
         var energyDay: BodyEnergyEngine.Day?
         if let recoveryScore {
-            energyDay = await Self.energyDay(startEnergy: Double(recoveryScore.value), restingHeartRate: inputs.recentRHR, context: energyContext)
+            energyDay = await Self.energyDay(
+                startEnergy: Double(recoveryScore.value),
+                restingHeartRate: inputs.recentRHR,
+                sleepTargetHours: sleepTargetHours,
+                context: energyContext
+            )
         }
 
         return HeroMetricSnapshot(
@@ -468,16 +479,28 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     }
 
     /// Runs today's energy from waking to now on Health's heart rate,
-    /// workouts and naps plus the app's own meals and water.
-    @MainActor private static func energyDay(startEnergy: Double, restingHeartRate: Double?, context: EnergyContext) async -> BodyEnergyEngine.Day {
+    /// workouts, naps, nights, daylight and caffeine plus the app's own
+    /// meals, water and caffeine.
+    @MainActor private static func energyDay(
+        startEnergy: Double,
+        restingHeartRate: Double?,
+        sleepTargetHours: Double,
+        context: EnergyContext
+    ) async -> BodyEnergyEngine.Day {
         let kit = HealthKitService.shared
         let now = Date()
+        let calendar = Calendar.current
         let segments = await kit.recentSleepSegments()
         let night = SleepScoreEngine.lastNight(from: segments, now: now)
-        let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: .current)
+        let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: calendar)
         async let heartRate = kit.workoutHeartRate(from: wake, to: now)
         async let healthWorkouts = kit.trainingLoadWorkouts(since: wake)
         async let latestResting = kit.latestRestingHeartRate()
+        // Caffeine from before waking is mostly gone, but a late cup
+        // still counts at bedtime.
+        async let healthCaffeine = kit.caffeineReadings(from: wake.addingTimeInterval(-12 * 3600), to: now)
+        async let daylight = kit.dailyDaylightMinutes(days: 1)
+        async let week = kit.sleepSegments(nights: 7)
 
         var workouts = await healthWorkouts.map {
             BodyEnergyEngine.Workout(start: $0.start, end: $0.start.addingTimeInterval($0.minutes * 60), effort: $0.effort)
@@ -493,15 +516,25 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             restingHeartRate: await latestResting ?? restingHeartRate,
             maxHeartRate: BodyEnergyEngine.maxHeartRate(age: context.age),
             workouts: workouts,
-            naps: segments
-                .filter { $0.stage != .awake && $0.start >= wake }
-                .map { DateInterval(start: $0.start, end: $0.end) },
+            naps: BodyEnergyEngine.napBouts(segments, from: wake, to: now),
             // A breakfast logged just before the watch saw waking still counts.
             meals: context.meals.filter { $0.date >= wake.addingTimeInterval(-2 * 3600) && $0.date <= now },
             tracksFood: context.tracksFood,
             calorieTarget: context.calorieTarget,
             waterShare: context.waterShare,
-            bedtime: night.map { $0.start.addingTimeInterval(86_400) }
+            bedtime: night.map { $0.start.addingTimeInterval(86_400) },
+            caffeine: CaffeineEngine.merged(
+                Array(context.caffeine.prefix(1))
+                    + [await healthCaffeine.map { CaffeineEngine.Dose(date: $0.date, milligrams: $0.value) }]
+                    + Array(context.caffeine.dropFirst())
+            ),
+            sleepDebtHours: BodyEnergyEngine.sleepDebtHours(
+                nights: SleepScoreEngine.nights(from: await week, calendar: calendar),
+                lastNight: night,
+                targetHours: sleepTargetHours
+            ),
+            daylightMinutes: await daylight.first { calendar.isDate($0.date, inSameDayAs: now) }?.value,
+            personalOffset: context.personalOffset
         )
         return BodyEnergyEngine.day(inputs)
     }
