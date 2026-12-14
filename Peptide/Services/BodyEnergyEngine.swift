@@ -258,7 +258,10 @@ enum BodyEnergyEngine {
         if absorbed > 0, hungerDebt > 0 {
             result.append((.food, min(hungerDebt, absorbed / caloriesPerPoint)))
         }
-        if inputs.tracksFood, hungerDebt < maxHunger, let empty = emptyFor(at: window.lowerBound, inputs: inputs),
+        // The night's fast gives at least the morning grace, even after a
+        // snack logged just before the watch saw waking.
+        let awakeLongEnough = window.lowerBound.timeIntervalSince(inputs.wake) >= hungerGraceAfterWaking
+        if inputs.tracksFood, awakeLongEnough, hungerDebt < maxHunger, let empty = emptyFor(at: window.lowerBound, inputs: inputs),
            empty.duration >= empty.grace {
             result.append((.hunger, -min(maxHunger - hungerDebt, hungerDrainPerHour * minutes / 60)))
         }

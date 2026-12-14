@@ -2270,9 +2270,11 @@ struct HomeView: View {
             meals: profile.mealHistory
                 .filter { $0.date >= since }
                 .map(Self.energyMeal),
-            // Only a day with food logged reads an empty log as not eaten.
+            // Someone who logs food: an empty stretch of today means not
+            // eaten. Judged over recent days, so logging a late first meal
+            // doesn't suddenly add the morning's hunger.
             tracksFood: profile.mealHistory.contains {
-                $0.date >= Calendar.current.startOfDay(for: now) && $0.calories >= Self.loggedFoodCalories
+                $0.date >= now.addingTimeInterval(-3 * 86_400) && $0.calories >= Self.loggedFoodCalories
             },
             calorieTarget: profile.nutritionTargets?.calories,
             waterShare: waterGoal > 0 ? Double(dataStore.consumption().waterOz) / waterGoal : nil,

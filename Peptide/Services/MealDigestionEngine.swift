@@ -61,6 +61,7 @@ enum MealDigestionEngine {
     /// Drowsiness grows with the meal's size against a usual meal.
     static let usualMealShareOfDay = 0.25
     static let fallbackUsualMeal = 650.0
+    static let minimumUsualMeal = 500.0
     static let slumpFreeRatio = 0.6
     static let slumpPerRatio = 5.0
     static let slumpFatWeight = 0.6
@@ -129,8 +130,8 @@ enum MealDigestionEngine {
     /// Points a large meal's drowsy spell takes at `date`.
     static func slump(_ meal: Meal, at date: Date, calorieTarget: Int?, calendar: Calendar) -> Double {
         if meal.isDrink, meal.calories < slumpFreeDrinkCalories { return 0 }
-        let usual = calorieTarget.map { Double($0) * usualMealShareOfDay } ?? fallbackUsualMeal
-        guard usual > 0 else { return 0 }
+        // A cutting target doesn't make a normal lunch a feast.
+        let usual = max(minimumUsualMeal, calorieTarget.map { Double($0) * usualMealShareOfDay } ?? fallbackUsualMeal)
         let ratio = Double(meal.calories) / usual
         var size = max(0, ratio - slumpFreeRatio) * slumpPerRatio * (1 + slumpFatWeight * fatShareOfCalories(meal))
         guard size > 0 else { return 0 }

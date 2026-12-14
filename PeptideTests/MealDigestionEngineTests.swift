@@ -117,7 +117,7 @@ final class MealDigestionEngineTests: XCTestCase {
         XCTAssertEqual(atLunchPeak, atMorningPeak * MealDigestionEngine.afternoonBoost, accuracy: 0.001)
     }
 
-    func test_slump_isCapped_andPassesWithinFourHours() {
+    func test_slump_isCapped_andPassesWithinFiveHours() {
         let feast = meal(2500, fat: 120)
         XCTAssertEqual(MealDigestionEngine.slump(feast, at: minutes(100), calorieTarget: 2000, calendar: utc), MealDigestionEngine.maxSlump, accuracy: 0.5)
         XCTAssertEqual(MealDigestionEngine.slump(feast, at: minutes(300), calorieTarget: 2000, calendar: utc), 0)
