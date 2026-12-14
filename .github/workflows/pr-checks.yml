@@ -60,9 +60,17 @@ jobs:
     outputs:
       ios: ${{ steps.scope.outputs.ios }}
     steps:
+      # Only the two commits being compared: a full-history checkout
+      # pulls every branch (hundreds of screenshot branches with PNGs)
+      # and ran past the 3-minute timeout. Diffing two trees needs no
+      # history, and a failed fetch still falls back to ios=true below.
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      - name: Fetch the base and head commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" || true
 
       - name: Detect iOS scope
         id: scope
