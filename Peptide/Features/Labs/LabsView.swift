@@ -24,6 +24,7 @@ struct LabsView: View {
     @State private var scanningReport = false
     @State private var showScanPaywall = false
     @State private var showScanConsent = false
+    @AppStorage(LabRetestReminderScheduler.enabledKey) private var showsNextTest = true
 
     private func byCategory(
         _ summaries: [LabDataLogic.LatestSummary]
@@ -219,8 +220,22 @@ struct LabsView: View {
                     .foregroundStyle(AppColor.warning)
                     .contentTransition(.numericText())
             }
+            if showsNextTest,
+               let due = LabRetestEngine.due(history: dataStore.profile.labHistory, sex: sex, calendar: .current) {
+                nextTestLine(due.date)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// When the next draw is due, from `LabRetestEngine`; a past date
+    /// reads as already due rather than as a warning.
+    private func nextTestLine(_ date: Date) -> some View {
+        let day = date.formatted(date: .abbreviated, time: .omitted)
+        let text: LocalizedStringKey = date > Date() ? "Next blood test due \(day)" : "Next blood test was due \(day)"
+        return Label(text, systemImage: "calendar")
+            .font(AppFont.subheadline)
+            .foregroundStyle(AppColor.textSecondary)
     }
 
     private func section(
