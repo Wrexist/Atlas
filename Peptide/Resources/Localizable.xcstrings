@@ -591,6 +591,16 @@
         }
       }
     },
+    "Animated figure of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animerad figur av %@"
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
