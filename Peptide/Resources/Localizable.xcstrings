@@ -70463,12 +70463,12 @@
         }
       }
     },
-    "Stressful days: a shorter session today. You've felt stressed on several of the last days and your watch measured it too. Stress that lasts slows recovery from training, so %lld minutes at your usual weights keeps the progress without adding to the load.": {
+    "Stressful days: a shorter session today. You've felt stressed on several of the last days and your body showed it too. Stress that lasts slows recovery from training, so %lld minutes at your usual weights keeps the progress without adding to the load.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stressiga dagar: ett kortare pass idag. Du har känt dig stressad flera av de senaste dagarna och klockan har mätt det också. Stress som håller i sig gör att kroppen återhämtar sig långsammare efter träning, så %lld minuter med dina vanliga vikter håller kvar framstegen utan att lägga på mer belastning."
+            "value": "Stressiga dagar: ett kortare pass idag. Du har känt dig stressad flera av de senaste dagarna och kroppen har visat det också. Stress som håller i sig gör att kroppen återhämtar sig långsammare efter träning, så %lld minuter med dina vanliga vikter håller kvar framstegen utan att lägga på mer belastning."
           }
         }
       }

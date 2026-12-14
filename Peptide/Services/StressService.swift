@@ -11,8 +11,15 @@ final class StressService {
     static let shared = StressService()
 
     private var baselineCache: (day: Date, task: Task<StressEngine.Baseline?, Never>)?
-    /// The newest day read, for synchronous readers like the Now card.
-    private(set) var latest: StressEngine.Day?
+    private var newest: (day: Date, value: StressEngine.Day)?
+    private var historyCache: (day: Date, task: Task<(days: [StressTrendEngine.DaySummary], marks: StressTrendEngine.Marks), Never>)?
+
+    /// The newest day read, for synchronous readers like the Now card;
+    /// nil once it's from an earlier day.
+    var latest: StressEngine.Day? {
+        guard let newest, Calendar.current.isDateInToday(newest.day) else { return nil }
+        return newest.value
+    }
     /// Yesterday's minutes in High, read once a day.
     private var yesterday: (day: Date, highMinutes: Int?)?
     /// Days with a stressed or anxious State of Mind in Health lately.
@@ -28,7 +35,7 @@ final class StressService {
         let night = SleepScoreEngine.lastNight(from: segments, now: now)
         let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: .current)
 
-        async let baseline = baseline(now: now)
+        async let base = baseline(now: now)
         async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: wake, to: now)
         async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: wake, to: now)
         async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: wake, to: now)
@@ -36,7 +43,7 @@ final class StressService {
         async let workouts = kit.trainingLoadWorkouts(since: wake.addingTimeInterval(-StressEngine.hardAfterglow))
 
         var inputs = StressEngine.Inputs(wake: wake, now: now)
-        inputs.baseline = await baseline
+        inputs.baseline = await base
         inputs.heartRate = await heartRate
         inputs.steps = await steps
         inputs.activeEnergy = await energy
@@ -44,7 +51,7 @@ final class StressService {
         inputs.workouts = await workouts.map(Self.workout) + extraWorkouts
         inputs.sleep = Self.asleep(segments).filter { $0.start >= wake }
         let day = StressEngine.day(inputs)
-        latest = day
+        newest = (now, day)
         await refreshHistory(now: now)
         return day
     }
@@ -74,7 +81,7 @@ final class StressService {
         let moods = await kit.statesOfMind(days: LighterDayEngine.stressWindowDays)
         stressedMoodDays = Set(moods.filter(\.feelsStressed).map { calendar.startOfDay(for: $0.date) })
         guard yesterday?.day != today, let start = calendar.date(byAdding: .day, value: -1, to: today) else { return }
-        async let baseline = baseline(now: now)
+        async let base = baseline(now: now)
         async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: start, to: today)
         async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: start, to: today)
         async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: start, to: today)
@@ -83,7 +90,7 @@ final class StressService {
         async let workouts = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
 
         var inputs = StressEngine.Inputs(wake: start, now: today)
-        inputs.baseline = await baseline
+        inputs.baseline = await base
         inputs.heartRate = await heartRate
         inputs.steps = await steps
         inputs.activeEnergy = await energy
@@ -91,19 +98,32 @@ final class StressService {
         inputs.workouts = await workouts.map(Self.workout)
         inputs.sleep = Self.asleep(await segments)
         let day = StressEngine.day(inputs)
+        // Without a baseline yet, try again on the next refresh.
+        guard inputs.baseline != nil else { return }
         yesterday = (today, day.hasData ? day.minutes[.high] ?? 0 : nil)
     }
 
     /// The last `StressTrendEngine.windowDays` full days, each scored
     /// against today's baseline, with the days that followed a long night
     /// and the days with a workout in Health. Work days come from the
-    /// caller's schedule.
+    /// caller's schedule. Read once a day; Biology and the weekly recap
+    /// share it.
     func history(now: Date = .now) async -> (days: [StressTrendEngine.DaySummary], marks: StressTrendEngine.Marks) {
+        let day = Calendar.current.startOfDay(for: now)
+        if let cache = historyCache, cache.day == day { return await cache.task.value }
+        let task = Task { await self.loadHistory(now: now) }
+        historyCache = (day, task)
+        let result = await task.value
+        if result.days.isEmpty, historyCache?.day == day { historyCache = nil }
+        return result
+    }
+
+    private func loadHistory(now: Date) async -> (days: [StressTrendEngine.DaySummary], marks: StressTrendEngine.Marks) {
         let kit = HealthKitService.shared
         let calendar = Calendar.current
         let end = calendar.startOfDay(for: now)
         guard let start = calendar.date(byAdding: .day, value: -StressTrendEngine.windowDays, to: end) else { return ([], .init()) }
-        async let baseline = baseline(now: now)
+        async let base = baseline(now: now)
         async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: start, to: end)
         async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: start, to: end)
         async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: start, to: end)
@@ -111,38 +131,24 @@ final class StressService {
         async let segments = kit.sleepSegments(nights: StressTrendEngine.windowDays + 1)
         async let loads = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
 
-        guard let base = await baseline else { return ([], .init()) }
-        let workouts = await loads.map(Self.workout)
-        let allSegments = await segments
-        var shared = StressEngine.Inputs(wake: start, now: end)
-        shared.baseline = base
-        shared.heartRate = await heartRate
-        shared.steps = await steps
-        shared.activeEnergy = await energy
-        shared.hrv = await hrv
-        shared.workouts = workouts
-        shared.sleep = Self.asleep(allSegments)
-
-        let template = shared
+        guard let baseline = await base else { return ([], .init()) }
+        let all = StressHistoryInputs(
+            heartRate: await heartRate,
+            steps: await steps,
+            activeEnergy: await energy,
+            hrv: await hrv,
+            workouts: await loads.map(Self.workout),
+            sleep: Self.asleep(await segments)
+        )
+        let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
         // A month of slots is real work; keep it off the main actor.
         let days = await Task.detached(priority: .utility) {
-            var days: [StressTrendEngine.DaySummary] = []
-            var day = start
-            while day < end, let next = calendar.date(byAdding: .day, value: 1, to: day) {
-                var inputs = template
-                inputs.wake = day
-                inputs.now = next
-                if let summary = StressTrendEngine.daySummary(StressEngine.day(inputs), date: day) {
-                    days.append(summary)
-                }
-                day = next
-            }
-            return days
+            all.days(from: start, to: end, baseline: baseline, calendar: calendar)
         }.value
         var marks = StressTrendEngine.Marks()
-        marks.trainingDays = Set(workouts.map { calendar.startOfDay(for: $0.start) })
+        marks.trainingDays = Set(all.workouts.map { calendar.startOfDay(for: $0.start) })
         marks.wellSlept = Set(
-            SleepScoreEngine.nights(from: allSegments, calendar: calendar)
+            nights
                 .filter { $0.asleep >= StressTrendEngine.wellSleptHours * 3600 }
                 .map { calendar.startOfDay(for: $0.end) }
         )
@@ -155,7 +161,10 @@ final class StressService {
         if let cache = baselineCache, cache.day == day { return await cache.task.value }
         let task = Task { await self.loadBaseline(before: day) }
         baselineCache = (day, task)
-        return await task.value
+        let baseline = await task.value
+        // Health not authorised or synced yet: don't hold the empty answer all day.
+        if baseline == nil, baselineCache?.day == day { baselineCache = nil }
+        return baseline
     }
 
     private func loadBaseline(before end: Date) async -> StressEngine.Baseline? {
@@ -190,5 +199,51 @@ final class StressService {
         segments
             .filter { $0.stage != .awake && $0.end > $0.start }
             .map { DateInterval(start: $0.start, end: $0.end) }
+    }
+}
+
+/// A month of Health data, cut into one day at a time so each
+/// `StressEngine.day` run sees only its own slots.
+private struct StressHistoryInputs: Sendable {
+    let heartRate: [StressEngine.Bucket]
+    let steps: [StressEngine.Bucket]
+    let activeEnergy: [StressEngine.Bucket]
+    let hrv: [NightlyVitalsEngine.Reading]
+    let workouts: [StressEngine.Workout]
+    let sleep: [DateInterval]
+
+    /// With no sleep recorded, the day is taken to start at 06:00 so a
+    /// night in bed isn't scored as rest.
+    static let assumedWakeHour = 6
+
+    func days(from start: Date, to end: Date, baseline: StressEngine.Baseline, calendar: Calendar) -> [StressTrendEngine.DaySummary] {
+        var days: [StressTrendEngine.DaySummary] = []
+        var day = start
+        while day < end, let next = calendar.date(byAdding: .day, value: 1, to: day) {
+            if let summary = StressTrendEngine.daySummary(StressEngine.day(inputs(day, next, baseline, calendar)), date: day) {
+                days.append(summary)
+            }
+            day = next
+        }
+        return days
+    }
+
+    private func inputs(_ day: Date, _ next: Date, _ baseline: StressEngine.Baseline, _ calendar: Calendar) -> StressEngine.Inputs {
+        let sleepToday = sleep.filter { $0.end > day && $0.start < next }
+        // The night's last stretch: starts before 10:00, so a lunch nap doesn't count.
+        let morning = day.addingTimeInterval(10 * 3600)
+        let wake = sleepToday.filter { $0.start < morning }.map(\.end).max()
+            ?? calendar.date(bySettingHour: Self.assumedWakeHour, minute: 0, second: 0, of: day) ?? day
+        let from = wake.addingTimeInterval(-StressEngine.slotSeconds)
+        var inputs = StressEngine.Inputs(wake: wake, now: next)
+        inputs.calendar = calendar
+        inputs.baseline = baseline
+        inputs.heartRate = heartRate.filter { $0.start >= from && $0.start < next }
+        inputs.steps = steps.filter { $0.start >= from && $0.start < next }
+        inputs.activeEnergy = activeEnergy.filter { $0.start >= from && $0.start < next }
+        inputs.hrv = hrv.filter { $0.date >= wake && $0.date < next }
+        inputs.workouts = workouts.filter { $0.end > wake.addingTimeInterval(-StressEngine.hardAfterglow) && $0.start < next }
+        inputs.sleep = sleepToday
+        return inputs
     }
 }
