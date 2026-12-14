@@ -24,7 +24,7 @@ enum DeviceLocalData {
         EveningClose.eraseAll()
         CarryOverNote.eraseAll()
         BedtimeReminderScheduler.cancel()
-        EnergyDipReminderScheduler.cancel()
+        EnergyDipReminderScheduler.eraseAll()
         EnergyCalibrationLedger.erase()
         EnergyHistory.erase()
         LabRetestReminderScheduler.cancel()

@@ -39,7 +39,7 @@ final class EnergyRoundThreeTests: XCTestCase {
         XCTAssertEqual(CaffeineEngine.withdrawal(cup, at: at(hours: 4), wake: wake, habit: 300), 0)
     }
 
-    func test_withdrawal_waitsTwelveHoursAfterTheLastCup() {
+    func test_withdrawal_waitsSixteenHoursAfterTheLastCup() {
         // A morning cup that has worn off by bedtime is not withdrawal.
         let cup = [CaffeineEngine.Dose(date: at(hours: 0.5), milligrams: 150)]
         XCTAssertEqual(CaffeineEngine.withdrawal(cup, at: at(hours: 16), wake: wake, habit: 300), 0)
@@ -66,13 +66,13 @@ final class EnergyRoundThreeTests: XCTestCase {
         XCTAssertEqual(CaffeineEngine.habit(fewDays, days: 7, calendar: calendar), 0)
     }
 
-    func test_lastCup_leavesLessThanTheWarningAtBedtime() throws {
+    func test_lastCup_leavesLessThanACupsShareAtBedtime() throws {
         let bedtime = at(hours: 16)
         let last = try XCTUnwrap(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: bedtime))
         let left = CaffeineEngine.milligrams([.init(date: last, milligrams: CaffeineEngine.usualCupMilligrams)], at: bedtime)
-        XCTAssertLessThan(left, CaffeineEngine.bedtimeWarningMilligrams)
+        XCTAssertLessThan(left, CaffeineEngine.lastCupMilligrams)
         let later = CaffeineEngine.milligrams([.init(date: last.addingTimeInterval(15 * 60), milligrams: CaffeineEngine.usualCupMilligrams)], at: bedtime)
-        XCTAssertGreaterThanOrEqual(later, CaffeineEngine.bedtimeWarningMilligrams)
+        XCTAssertGreaterThanOrEqual(later, CaffeineEngine.lastCupMilligrams)
         // 80 mg falls under 25 about 8.4 hours later, so the last quarter
         // hour that works is 8.5 hours before bed.
         XCTAssertEqual(bedtime.timeIntervalSince(last) / 3600, 8.5, accuracy: 0.01)
@@ -81,7 +81,12 @@ final class EnergyRoundThreeTests: XCTestCase {
     func test_lastCup_isEarlierAfterAnAfternoonCoffeeAndNilWhenTooLate() throws {
         let bedtime = at(hours: 16)
         let plain = try XCTUnwrap(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: bedtime))
-        let afterCoffee = try XCTUnwrap(CaffeineEngine.lastCup([.init(date: at(hours: 1), milligrams: 30)], now: at(hours: 2), bedtime: bedtime))
+        // Two morning coffees leave the time alone; a big early-afternoon
+        // energy drink pulls it earlier.
+        let mornings: [CaffeineEngine.Dose] = [.init(date: at(hours: 0.5), milligrams: 90), .init(date: at(hours: 2.5), milligrams: 90)]
+        XCTAssertEqual(CaffeineEngine.lastCup(mornings, now: at(hours: 3), bedtime: bedtime), plain)
+        XCTAssertNil(CaffeineEngine.leftAtBedtime(mornings, bedtime: bedtime))
+        let afterCoffee = try XCTUnwrap(CaffeineEngine.lastCup([.init(date: at(hours: 5), milligrams: 150)], now: at(hours: 2), bedtime: bedtime))
         XCTAssertLessThan(afterCoffee, plain)
         XCTAssertNil(CaffeineEngine.lastCup([], now: at(hours: 14), bedtime: bedtime))
         XCTAssertNil(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: nil))
@@ -189,6 +194,19 @@ final class EnergyRoundThreeTests: XCTestCase {
         XCTAssertNil(day.dip)
     }
 
+    func test_dip_aMorningCoffeeWearingOffIsNoDip() {
+        let cups: [CaffeineEngine.Dose] = [.init(date: at(hours: 0.5), milligrams: 90), .init(date: at(hours: 2.5), milligrams: 90)]
+        for refresh in [1.5, 2.0, 4.0] {
+            let logged = cups.filter { cup in cup.date <= self.at(hours: refresh) }
+            let day = BodyEnergyEngine.day(inputs(hours: refresh) { inputs in
+                inputs.bedtime = self.at(hours: 16.5)
+                inputs.caffeineHabit = 200
+                inputs.caffeine = logged
+            })
+            XCTAssertNil(day.dip, "refresh at \(refresh) h")
+        }
+    }
+
     func test_dip_staysPutBetweenRefreshes() {
         func dip(at hours: Double) -> Date? {
             BodyEnergyEngine.day(inputs(hours: hours) {
@@ -214,6 +232,23 @@ final class EnergyRoundThreeTests: XCTestCase {
     func test_dip_noneLateInTheEvening() {
         let day = BodyEnergyEngine.day(inputs(hours: 14) { $0.bedtime = self.at(hours: 16.5) })
         XCTAssertNil(day.dip)
+    }
+
+    func test_energyHistory_recordsADayAndReadsItBack() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "EnergyHistoryTests"))
+        defaults.removePersistentDomain(forName: "EnergyHistoryTests")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let day = BodyEnergyEngine.day(inputs(hours: 6) {
+            $0.calorieTarget = 2500
+            $0.meals = [.init(date: self.at(hours: 4), calories: 1200, carbsG: 120, proteinG: 50, fatG: 50)]
+        })
+        EnergyHistory.record(day, on: wake, calendar: calendar, in: defaults)
+        let stored = EnergyHistory.days(in: defaults)
+        XCTAssertEqual(stored.count, 1)
+        XCTAssertEqual(stored[DayKey.dashed(wake, calendar: calendar)]?.isEmpty, false)
+        EnergyHistory.erase(in: defaults)
+        XCTAssertTrue(EnergyHistory.days(in: defaults).isEmpty)
     }
 
     func test_dipReminder_firesHalfAnHourBeforeIfThereIsTime() {

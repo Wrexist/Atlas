@@ -478,7 +478,8 @@ enum BodyEnergyEngine {
     /// The point ahead where passing effects (a meal's dip or drowsy
     /// spell, caffeine wearing off, alcohol, the afternoon low) pull
     /// hardest below where they are now, when that is deep enough and not
-    /// just the body clock, while there's still time to act on it. The
+    /// just the body clock or a coffee wearing off, while there's still
+    /// time to act on it. The
     /// day's steady running down is not a dip.
     static func dip(in ahead: [Reading], inputs: Inputs) -> Dip? {
         guard let bedtime = inputs.bedtime else { return nil }
@@ -499,7 +500,10 @@ enum BodyEnergyEngine {
             (.alcohol, then.alcohol - passingNow.alcohol),
             (.rhythm, then.rhythm - passingNow.rhythm),
         ]
-        let beyondRhythm = drops.filter { $0.0 != .rhythm }.reduce(0) { $0 + min(0, $1.1) }
+        // Caffeine wearing off back to where the day would be anyway is
+        // no reason for a heads-up on its own: a meal, sugar or alcohol
+        // has to carry it.
+        let beyondRhythm = drops.filter { $0.0 != .rhythm && $0.0 != .caffeine }.reduce(0) { $0 + min(0, $1.1) }
         guard depth >= dipDepth, beyondRhythm <= -dipBeyondRhythm,
               let cause = drops.min(by: { $0.1 < $1.1 }), cause.1 < 0
         else { return nil }

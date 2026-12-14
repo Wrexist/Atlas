@@ -21,18 +21,24 @@ enum CaffeineEngine {
 
     // MARK: - Tuning
 
-    static let absorptionMinutes = 15.0
+    /// Time constant of uptake: blood levels peak 30-60 minutes after a
+    /// cup (Nehlig 2018, Pharmacol Rev 70:384).
+    static let absorptionMinutes = 25.0
     static let halfLifeHours = 5.0
     /// Points of alertness per 100 mg in the body, with diminishing
     /// returns past `fullEffectMilligrams`.
     static let pointsPer100Milligrams = 4.0
     static let fullEffectMilligrams = 200.0
     static let maxLift = 8.0
-    /// Caffeine still in the body at bedtime worth a warning, and the
-    /// most the last-coffee time leaves: a usual cup about 8.5 hours
-    /// before bed, in line with a meta-analysis advising coffee stop
-    /// 8.8 hours before bedtime (Gardiner et al. 2023, Sleep Med Rev 69:101764).
-    static let bedtimeWarningMilligrams = 25.0
+    /// The most one more usual cup may leave at bedtime: that puts the
+    /// last cup about 8.5 hours before bed, in line with a meta-analysis
+    /// advising coffee stop 8.8 hours before bedtime (Gardiner et al.
+    /// 2023, Sleep Med Rev 69:101764).
+    static let lastCupMilligrams = 25.0
+    /// Caffeine still in the body at bedtime, all cups together, worth a
+    /// warning: about what a 200 mg drink after 3 pm leaves. Two morning
+    /// coffees stay well under it.
+    static let bedtimeWarningMilligrams = 50.0
     /// Two logs of the same cup (Health and a meal entry) this close
     /// count once.
     static let duplicateWindow: TimeInterval = 20 * 60
@@ -110,15 +116,17 @@ enum CaffeineEngine {
         return doses.reduce(0) { $0 + $1.milligrams } / Double(days)
     }
 
-    /// The latest a usual cup can be had and still leave less than the
-    /// warning amount at bedtime, in quarter hours; nil without a bedtime,
-    /// or when even a cup now would be too late.
+    /// The latest a usual cup can be had so that it leaves less than
+    /// `lastCupMilligrams` at bedtime and the day's total stays under the
+    /// warning, in quarter hours; nil without a bedtime, or when even a
+    /// cup now would be too late.
     static func lastCup(_ doses: [Dose], now: Date, bedtime: Date?) -> Date? {
         guard let bedtime, bedtime > now else { return nil }
         let quarter: TimeInterval = 15 * 60
         var time = Date(timeIntervalSinceReferenceDate: (bedtime.timeIntervalSinceReferenceDate / quarter).rounded(.down) * quarter)
         while time >= now {
-            if milligrams(doses + [Dose(date: time, milligrams: usualCupMilligrams)], at: bedtime) < bedtimeWarningMilligrams {
+            let cup = Dose(date: time, milligrams: usualCupMilligrams)
+            if milligrams([cup], at: bedtime) < lastCupMilligrams, milligrams(doses + [cup], at: bedtime) < bedtimeWarningMilligrams {
                 return time
             }
             time.addTimeInterval(-quarter)

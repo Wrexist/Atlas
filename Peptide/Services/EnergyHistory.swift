@@ -19,17 +19,17 @@ enum EnergyHistory {
 
     static func record(_ day: BodyEnergyEngine.Day, on date: Date, calendar: Calendar = .current, in defaults: UserDefaults = .standard) {
         var stored = days(in: defaults)
-        let key = DayKey.dashed(date, calendar: calendar)
-        var factors = stored[key] ?? [:]
+        let dayKey = DayKey.dashed(date, calendar: calendar)
+        var factors = stored[dayKey] ?? [:]
         for contribution in day.factors {
             let held = factors[contribution.factor.rawValue] ?? 0
             factors[contribution.factor.rawValue] = abs(contribution.points) > abs(held) ? contribution.points : held
         }
-        stored[key] = factors
+        stored[dayKey] = factors
         let kept = stored.keys.sorted().suffix(keepDays)
         stored = stored.filter { kept.contains($0.key) }
         guard let data = try? JSONEncoder().encode(stored) else { return }
-        defaults.set(data, forKey: key)
+        defaults.set(data, forKey: Self.key)
     }
 
     static func erase(in defaults: UserDefaults = .standard) {

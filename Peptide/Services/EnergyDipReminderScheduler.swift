@@ -14,13 +14,13 @@ enum EnergyDipReminderScheduler {
 
     nonisolated static let identifier = "atlas.energy.dip"
     /// Whether the user wants it; on until switched off on the Energy sheet.
-    static let enabledKey = "atlas.energyDipReminder.enabled"
+    nonisolated static let enabledKey = "atlas.energyDipReminder.enabled"
     /// When today's reminder is set to ring, so one that has rung isn't
     /// planned again for a later dip the same day.
     private static let plannedKey = "atlas.energyDipReminder.planned"
-    static let leadTime: TimeInterval = 30 * 60
+    nonisolated static let leadTime: TimeInterval = 30 * 60
     /// Closer than this, the reminder would arrive as the dip does.
-    static let minimumNotice: TimeInterval = 5 * 60
+    nonisolated static let minimumNotice: TimeInterval = 5 * 60
 
     static var isEnabled: Bool {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
@@ -75,6 +75,13 @@ enum EnergyDipReminderScheduler {
         NotificationService.shared.trackExternalReminder(identifier, isPending: false)
         let planned = UserDefaults.standard.object(forKey: plannedKey) as? Date
         if let planned, planned > Date() { UserDefaults.standard.removeObject(forKey: plannedKey) }
+    }
+
+    /// Cancels and forgets the switch and today's plan, for erase-all.
+    static func eraseAll() {
+        cancel()
+        UserDefaults.standard.removeObject(forKey: enabledKey)
+        UserDefaults.standard.removeObject(forKey: plannedKey)
     }
 
     private static func body(_ dip: BodyEnergyEngine.Dip, lastCup: Date?, fire: Date) -> String {

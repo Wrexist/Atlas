@@ -58,8 +58,9 @@ struct EnergyTimelineProvider: TimelineProvider {
         case .loaded(let snapshot):
             let bedtime = snapshot.ahead.last
             let end = bedtime?.date ?? snapshot.updated.addingTimeInterval(EnergyWidgetSnapshot.staleAfter)
-            var times = Array(stride(from: now, to: end, by: step))
-            if times.isEmpty { times = [now] }
+            // Now, then on the curve's own quarter hours.
+            let next = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / step).rounded(.down) * step + step)
+            var times = [now] + Array(stride(from: next, to: end, by: step))
             // One more past the end, so the widget empties rather than
             // holding the last guess overnight.
             if let last = times.last, last < end { times.append(end.addingTimeInterval(1)) }
