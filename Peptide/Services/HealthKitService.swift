@@ -1542,6 +1542,42 @@ final class HealthKitService {
         }
     }
 
+    /// One value per 5-minute slot from `start` to `end`, on the same grid
+    /// as `StressEngine` (whole multiples of five minutes since 1970).
+    /// A statistics query, so a step taken with both iPhone and Watch is
+    /// counted once. Empty slots are left out, never zero-filled.
+    func stressBuckets(
+        _ type: HKQuantityTypeIdentifier,
+        unit: HKUnit,
+        options: HKStatisticsOptions,
+        from start: Date,
+        to end: Date
+    ) async -> [StressEngine.Bucket] {
+        guard isAvailable, start < end, Self.canRead(type, in: unit) else { return [] }
+        let slot = StressEngine.slotSeconds
+        let anchor = Date(timeIntervalSince1970: (start.timeIntervalSince1970 / slot).rounded(.down) * slot)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(type), predicate: HKQuery.predicateForSamples(withStart: anchor, end: end)),
+            options: options,
+            anchorDate: anchor,
+            intervalComponents: DateComponents(minute: Int(slot / 60))
+        )
+        do {
+            let collection = try await descriptor.result(for: store)
+            var buckets: [StressEngine.Bucket] = []
+            collection.enumerateStatistics(from: anchor, to: end) { stats, _ in
+                let quantity = options.contains(.cumulativeSum) ? stats.sumQuantity() : stats.averageQuantity()
+                if let quantity {
+                    buckets.append(StressEngine.Bucket(start: stats.startDate, value: quantity.doubleValue(for: unit)))
+                }
+            }
+            return buckets
+        } catch {
+            AppLog.healthKit.error("stressBuckets \(type.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
     /// Bucketed daily values for a quantity type. `extract` chooses which
     /// statistic to read out of each daily bucket (e.g. `averageQuantity`
     /// for HRV, `sumQuantity` for steps). Days with no samples are
