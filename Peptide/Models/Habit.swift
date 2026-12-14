@@ -366,6 +366,24 @@ enum HabitTintCatalog {
 
     static let all: [UInt32] = swatches.map(\.hex)
 
+    /// Spoken name for a swatch, so VoiceOver can tell them apart.
+    static func name(for hex: UInt32) -> String {
+        switch hex {
+        case 0xCF7272: String(localized: "Red")
+        case 0xE89BC4: String(localized: "Pink")
+        case 0xC59FFF: String(localized: "Violet")
+        case 0x9B72CF: String(localized: "Purple")
+        case 0x6B8AFF: String(localized: "Blue")
+        case 0x4CB8C4: String(localized: "Cyan")
+        case 0x5BC489: String(localized: "Green")
+        case 0xD4A844: String(localized: "Amber")
+        case 0xFFB347: String(localized: "Orange")
+        case 0xCFA68B: String(localized: "Brown")
+        case 0x8E9499: String(localized: "Graphite")
+        default:       String(localized: "Color")
+        }
+    }
+
     /// The adaptive colour for a stored tint. A hex outside the catalog
     /// (older data) renders as-is in both schemes.
     static func color(for hex: UInt32) -> Color {
