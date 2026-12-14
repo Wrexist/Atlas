@@ -773,12 +773,12 @@
         }
       }
     },
-    "Call the dentist, book a haircut…": {
+    "Call the dentist": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ring tandläkaren, boka klippning…"
+            "value": "Ring tandläkaren"
           }
         }
       }

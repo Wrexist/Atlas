@@ -154,13 +154,18 @@ struct CloseDaySheet: View {
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            TextField("Call the dentist, book a haircut…", text: $carryOver, axis: .vertical)
-                .font(AppFont.body)
-                .foregroundStyle(AppColor.textPrimary)
-                .lineLimit(1...4)
-                .padding(Spacing.md)
-                .glassControl(.rect(cornerRadius: Spacing.controlCornerRadius), interactive: false)
-                .accessibilityIdentifier("close-day-carry-over")
+            // The app's one text field, so it stands out from the sheet
+            // in light mode as every other field does.
+            GlassTextField(
+                placeholder: "Call the dentist",
+                text: $carryOver,
+                icon: nil,
+                axis: .vertical,
+                label: "Anything to take into tomorrow?"
+            )
+            .font(AppFont.body)
+            .lineLimit(1...4)
+            .accessibilityIdentifier("close-day-carry-over")
             Text("It's the first thing in Now tomorrow morning.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
@@ -347,11 +352,17 @@ struct CloseDaySheet: View {
 
     private func shortRestLine(sleepMinutes: Int) -> some View {
         let sleep = Duration.seconds(sleepMinutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
-        return Text("Short rest between shifts: \(sleep) of sleep possible", comment: "Close-the-day line under the bedtime chips when under 11 hours lie between tonight's shift and tomorrow's, e.g. Short rest between shifts: 6 hr, 20 min of sleep possible")
-            .font(AppFont.footnote)
-            .foregroundStyle(AppColor.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("close-day-short-rest")
+        // A glyph marks it as a note about the night, not another choice.
+        return HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Image(systemName: "moon.zzz")
+                .font(AppFont.footnote)
+                .accessibilityHidden(true)
+            Text("Short rest between shifts: \(sleep) of sleep possible", comment: "Close-the-day line under the bedtime chips when under 11 hours lie between tonight's shift and tomorrow's, e.g. Short rest between shifts: 6 hr, 20 min of sleep possible")
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("close-day-short-rest")
+        }
+        .font(AppFont.footnote)
+        .foregroundStyle(AppColor.textSecondary)
     }
 
     /// The last close's answers when there is one, else tomorrow's
