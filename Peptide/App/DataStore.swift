@@ -4290,8 +4290,14 @@ final class DataStore {
         let dives = workouts.filter { $0.activity == .diving }
         guard runs != recentRunsAndRides || dives != recentDives else { return }
         if runs != recentRunsAndRides { recentRunsAndRides = runs }
+        let now = Date()
+        let wasDiveDay = NowInputEngine.divedToday(recentDives, now: now, calendar: .current)
         if dives != recentDives { recentDives = dives }
         NowWidgetPublisher.shared.setNeedsRefresh(from: self)
+        // A dive that just landed today quiets today's workout reminder.
+        if NowInputEngine.divedToday(dives, now: now, calendar: .current) != wasDiveDay {
+            await DailyReminderScheduler.reconcile(dataStore: self)
+        }
     }
 
     /// Re-read with the other Health pulls: a brief wake at 3 is today's
