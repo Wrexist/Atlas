@@ -362,6 +362,8 @@ struct HabitEditSheet: View {
                 stat(value: history.summary.totalCompletedDays, label: "Days done")
                 Spacer(minLength: 0)
             }
+            // Three stats side by side break mid-word past XXXL.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             HabitHeatmap(
                 columns: history.columns,
                 tint: tint,
@@ -400,6 +402,8 @@ struct HabitEditSheet: View {
                 selected: $scheduleKind,
                 label: { $0.displayName }
             )
+            // Three segments overflow their pills at accessibility sizes.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             switch scheduleKind {
             case .daily:
                 EmptyView()

@@ -1870,11 +1870,15 @@ final class ScreenshotTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
             capture(named: "habit-editor-\(run.name)-04-goal")
 
+            // The open time wheel fills the middle at XXXL and eats a
+            // centred swipe, so scroll from the sheet's side margin.
             let look = app.staticTexts[label("look")].firstMatch
-            reveal(look)
-            app.swipeUp()
+            XCTAssertTrue(look.waitForExistence(timeout: 10))
+            for _ in 0..<12 where !look.isHittable { marginSwipeUp() }
+            XCTAssertTrue(look.isHittable, "Couldn't scroll to the Look section")
+            marginSwipeUp()
             capture(named: "habit-editor-\(run.name)-05-look")
-            app.swipeUp()
+            marginSwipeUp()
             capture(named: "habit-editor-\(run.name)-06-bottom")
             closeSheet(label("cancel"))
             let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
@@ -3267,6 +3271,15 @@ final class ScreenshotTests: XCTestCase {
         if app.buttons["workout-options"].waitForExistence(timeout: 3) {
             discardActiveWorkout()
         }
+    }
+
+    /// Scrolls a sheet up by dragging in its left margin, clear of
+    /// wheels and other controls that would take a centred swipe.
+    private func marginSwipeUp() {
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: end)
     }
 
     private func reveal(_ element: XCUIElement) {
