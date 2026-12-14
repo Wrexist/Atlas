@@ -2315,6 +2315,19 @@ final class ScreenshotTests: XCTestCase {
                 .waitForExistence(timeout: 5), "The plate did not mark the yoghurt as from the package")
             Thread.sleep(forTimeInterval: 1)
             capture(named: "packages-\(variant.name)-04-plate")
+            // The granola is at home: one tap instead of a scan.
+            let fridgeRow = app.buttons["package-scan-fridge"].firstMatch
+            XCTAssertTrue(fridgeRow.waitForExistence(timeout: 5), "Fridge products missing from the package sheet")
+            for _ in 0..<4 where !fridgeRow.isHittable { app.swipeUp() }
+            capture(named: "packages-\(variant.name)-04b-fridge")
+            fridgeRow.tap()
+            XCTAssertTrue(use.waitForExistence(timeout: 5), "Fridge product did not open")
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "packages-\(variant.name)-04c-fridge-found")
+            use.tap()
+            Thread.sleep(forTimeInterval: 1)
+            app.swipeUp()
+            capture(named: "packages-\(variant.name)-04d-plate-two")
             app.buttons["package-scan-done"].firstMatch.tap()
             let packaged = app.staticTexts["Grekisk yoghurt 10 %"].firstMatch
             Thread.sleep(forTimeInterval: 1)
