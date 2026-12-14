@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// "Why?" for a training row on the Now card: one paragraph on why the
-/// muscle, the easy cardio, the lighter day or the routine, the studies
-/// a plan rests on, and the next step. Opened from the plan row, and from
-/// the "Why?" under a lighter-day or routine row.
+/// muscle, the easy cardio, the calisthenics session, the lighter day or
+/// the routine, the studies a plan rests on, and the next step. Opened
+/// from the plan row, and from the "Why?" under a lighter-day, routine or
+/// calisthenics row.
 struct DayPlanSheet: View {
     let reason: TrainingWhyEngine.Reason
     /// The newest runs an easy run was sized from, newest first.
@@ -316,6 +317,8 @@ struct DayPlanSheet: View {
             String(localized: "Your big muscles are still recovering. An easy run at a pace you can talk at builds your aerobic base without costing recovery.", comment: "Today's plan sheet — why an easy run today")
         case .afterDive:
             String(localized: "You dived today. Heavy lifts can wait until tomorrow. The dive counts as today's cardio.", comment: "Today's plan sheet — why rest or an easy walk after a dive in Health today. Never give a number of hours.")
+        case .calisthenics(let skill):
+            String(localized: "\(skill.stepName) is your next step, and the session puts skills first while you're fresh.", comment: "Today's plan sheet — why today's calisthenics session. The value is the step's exercise name, e.g. Tuck Front Lever.")
         }
     }
 
@@ -329,6 +332,8 @@ struct DayPlanSheet: View {
             String(localized: "Milanović et al. 2015, cardio and fitness. Lundberg et al. 2022, cardio and muscle growth.", comment: "Today's plan sheet — the studies behind easy cardio. Author names and years stay as they are.")
         case .easyRun:
             String(localized: "Seiler 2010; Stöggl & Sperlich 2014", comment: "Today's plan sheet — the studies behind easy running. Author names and years stay as they are.")
+        case .calisthenics:
+            String(localized: "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity.", comment: "Today's plan sheet — the sources behind a calisthenics session. Names and years stay as they are.")
         case .afterDive:
             nil
         }

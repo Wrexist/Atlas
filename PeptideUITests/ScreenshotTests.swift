@@ -932,9 +932,9 @@ final class ScreenshotTests: XCTestCase {
 
 
     /// A timed hold in the live workout: a tuck front lever (a static
-    /// exercise, so it opens as a 20 s hold), the idle row, the count-up
-    /// running, the logged hold, the seconds wheel and the "Hurt a joint"
-    /// flag. Light, dark and the largest accessibility text size.
+    /// exercise, so it opens as a 20 s hold), the idle row, the get-ready
+    /// count, the count-up running, the logged hold, the seconds wheel and
+    /// the "Hurt a joint" flag. Light, dark and the largest accessibility text size.
     /// Calisthenics on Train: the invite card, the three intro pages, the
     /// card after the intro, and every ladder in the skills sheet.
     func test_captureCalisthenics() {
@@ -985,6 +985,34 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(addSet.waitForExistence(timeout: 10))
             capture(named: "cali-\(run.name)-08-workout")
             discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
+    /// A calisthenics-only user's row on the Now card, naming the step
+    /// the session opens with, and its "Why?", in light, dark and the
+    /// largest text size.
+    func test_captureCalisthenicsDayPlan() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--calisthenics-day-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tuck Front Lever'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No calisthenics row on the Now card")
+            reveal(row)
+            capture(named: "cali-now-row-\(run.name)")
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the calisthenics row")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "cali-now-why-\(run.name)")
             app.terminate()
         }
     }
@@ -1046,6 +1074,9 @@ final class ScreenshotTests: XCTestCase {
 
             hold.tap()
             Thread.sleep(forTimeInterval: 2.5)
+            capture(named: "hold-\(run.name)-02-get-ready")
+            // Past the five-second get-ready count and into the hold.
+            Thread.sleep(forTimeInterval: 6)
             capture(named: "hold-\(run.name)-02-running")
             reveal(hold)
             hold.tap()

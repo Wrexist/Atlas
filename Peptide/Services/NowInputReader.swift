@@ -89,6 +89,7 @@ enum NowInputReader {
         if DayPlanFixture.isIllnessRequested { return DayPlanFixture.illnessDay }
         if DayPlanFixture.isIllnessRestRequested { return DayPlanFixture.illnessRestDay }
         if DayPlanFixture.isDiveRequested { return DayPlanFixture.diveDay }
+        if DayPlanFixture.isCalisthenicsRequested { return DayPlanFixture.calisthenicsDay }
         if DayPlanFixture.isCloseDayRequested { return DayPlanFixture.closeDay }
         if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
         #endif
@@ -178,6 +179,7 @@ enum NowInputReader {
         let runsKey = cardio.map { DayPlanCache.digest(cardioKey($0, easyRun: easyRun)) }
         let isDeload = isDeloadWeek(dataStore: dataStore, history: history, now: now)
         let inCut = isSteepCut(dataStore: dataStore)
+        let skill = calisthenicsSkill(dataStore: dataStore, history: history, library: library, now: now)
         let basis = [
             String(history.count),
             history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
@@ -188,6 +190,7 @@ enum NowInputReader {
             isDeload ? "deload" : "-",
             inCut ? "cut" : "-",
             legsTomorrow ? "legs-tomorrow" : "-",
+            skill.map { "\($0.ladder.rawValue):\($0.stepName):\($0.prescription.sets)x\($0.prescription.perSet)" } ?? "-",
         ].joined(separator: "|")
         // Health's runs land a moment after launch: until then a cached
         // lift or cardio plan holds rather than flicking, and a first plan
@@ -207,10 +210,25 @@ enum NowInputReader {
             easyRun: easyRun,
             unit: unit,
             isDeload: isDeload,
-            inCut: inCut
+            inCut: inCut,
+            skill: skill
         )
         DayPlanCache(day: day, basis: basis, runs: runsKey, plan: plan).save()
         return plan
+    }
+
+    /// The Train card's headline calisthenics step, for a user who trains
+    /// calisthenics only.
+    private static func calisthenicsSkill(
+        dataStore: DataStore, history: [WorkoutSession], library: ExerciseLibrary, now: Date
+    ) -> DayPlanEngine.Skill? {
+        DayPlanEngine.calisthenics(
+            dataStore.profile.trainingPreferences?.calisthenics,
+            history: history,
+            now: now,
+            calendar: .current,
+            name: { library.displayName(for: $0) }
+        )
     }
 
     /// Each muscle's recovery at `now` and its hard sets in the 7 days
@@ -233,10 +251,12 @@ enum NowInputReader {
         dataStore.profile.dietPhase?.isSteepDeficit(atKg: dataStore.profile.bodyMetrics.weightKg) ?? false
     }
 
-    /// The reason behind a lighter-day or routine row, for its "Why?"
-    /// sheet. Nil for any other row.
+    /// The reason behind a lighter-day, routine or calisthenics row, for
+    /// its "Why?" sheet. Nil for any other row.
     static func why(for kind: NowActionEngine.Kind, dataStore: DataStore, now: Date = Date()) -> TrainingWhyEngine.Reason? {
         switch kind {
+        case .dayPlan(let plan):
+            return .plan(plan)
         case .workout(_, let lighter?):
             return .lighter(lighter)
         case .workout(let routine?, nil):
@@ -298,7 +318,8 @@ enum NowInputReader {
             hasHistory: library.isLoaded && !history.isEmpty,
             isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: ahead),
             inCut: isSteepCut(dataStore: dataStore),
-            plansDay: dataStore.profile.trainingPreferences?.plansDay ?? true
+            plansDay: dataStore.profile.trainingPreferences?.plansDay ?? true,
+            skill: library.isLoaded ? calisthenicsSkill(dataStore: dataStore, history: history, library: library, now: ahead) : nil
         )
     }
 

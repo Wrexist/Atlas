@@ -143,6 +143,16 @@
         }
       }
     },
+    "%@ is your next step, and the session puts skills first while you're fresh.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är ditt nästa steg, och passet tar färdigheterna först medan du är pigg."
+          }
+        }
+      }
+    },
     "%@ kcal": {
       "localizations": {
         "sv": {
@@ -465,6 +475,16 @@
         }
       }
     },
+    "%lld s": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        }
+      }
+    },
     "%lld steps": {
       "localizations": {
         "sv": {
@@ -591,6 +611,16 @@
         }
       }
     },
+    "Animated figure of %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animerad figur av %@"
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -711,6 +741,16 @@
         }
       }
     },
+    "Best set: first %@, latest %@, over %lld sessions.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa set: först %@, senast %@, under %lld pass."
+          }
+        }
+      }
+    },
     "Bodyweight skills, step by step: front lever, handstand, L-sit, more pull-ups.": {
       "localizations": {
         "sv": {
@@ -727,6 +767,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calisthenics"
+          }
+        }
+      }
+    },
+    "Calisthenics: %@": {
+      "comment": "Today Now card — today's plan is a calisthenics session. The value is the step it opens with, e.g. Tuck Front Lever.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calisthenics: %@"
           }
         }
       }
@@ -751,6 +802,16 @@
         }
       }
     },
+    "Counts down %lld seconds, then the seconds you hold": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknar ner %lld sekunder, sedan sekunderna du håller"
+          }
+        }
+      }
+    },
     "Dip": {
       "localizations": {
         "sv": {
@@ -767,6 +828,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Front lever"
+          }
+        }
+      }
+    },
+    "Get ready": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör dig redo"
           }
         }
       }
@@ -801,22 +872,22 @@
         }
       }
     },
+    "Likely tomorrow: calisthenics.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: calisthenics."
+          }
+        }
+      }
+    },
     "New step unlocked": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Nytt steg upplåst"
-          }
-        }
-      }
-    },
-    "Counts the seconds you hold": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Räknar sekunderna du håller"
           }
         }
       }
@@ -867,6 +938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loggar sekunderna du höll och bockar av setet"
+          }
+        }
+      }
+    },
+    "Next session: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa pass: %@"
           }
         }
       }
@@ -977,6 +1058,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Armhävning"
+          }
+        }
+      }
+    },
+    "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity."
           }
         }
       }
@@ -1137,6 +1228,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "Your curve starts after two sessions.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din kurva börjar efter två pass."
           }
         }
       }
