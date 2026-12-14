@@ -2405,18 +2405,14 @@ final class ScreenshotTests: XCTestCase {
 
     /// Every edit sheet from `-editorGallery <id>`, top and scrolled, in
     /// Swedish dark, English light and at the largest accessibility size.
-    /// `EDITOR_GALLERY_IDS` (comma-separated) narrows the run.
     func test_captureEditorSheets() {
-        let all = [
+        let ids = [
             "custom-food", "edit-nutrition", "food-portion", "meal-description",
             "recipe-editor", "recipe-component", "replace-food", "fridge-item",
             "workout-saved", "custom-exercise", "journal-note", "journal-history",
             "lab-entry", "lab-scan", "protocol-note", "edit-today",
             "edit-biomarkers", "weigh-ins",
         ]
-        let only = ProcessInfo.processInfo.environment["EDITOR_GALLERY_IDS"]?
-            .split(separator: ",").map(String.init) ?? []
-        let ids = only.isEmpty ? all : all.filter(only.contains)
         let variants: [(name: String, appearance: String, arguments: [String])] = [
             ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
             ("en-light", "light", []),
