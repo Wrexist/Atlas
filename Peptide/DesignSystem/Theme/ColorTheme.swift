@@ -77,6 +77,57 @@ enum AppColor {
     static let trainingHeatMid = Color(light: 0xFF8C38, dark: 0xFF8C38)
     static let trainingHeatHigh = Color(light: 0xDB451A, dark: 0xDB451A)
 
+    // MARK: - Skill figures
+
+    /// The clay of a calisthenics figure (`SkillPoseFigure`), lit from the
+    /// upper left: each limb runs from `skillClayLit` on its lit edge to
+    /// `skillClayShade` on the far one, so it reads as round, like the
+    /// grey anatomy figure. Muscles take the exercise pictures' orange and
+    /// blue, lit the same way.
+    static let skillClayLit = Color(light: 0xF0EFEB, dark: 0xE8E7E3)
+    static let skillClayBase = Color(light: 0xB8B7B2, dark: 0xB3B2AD)
+    static let skillClayShade = Color(light: 0x767570, dark: 0x5F5E5A)
+    static let skillPrimaryLit = Color(light: 0xFFB672, dark: 0xFFB672)
+    static let skillPrimaryBase = Color(light: 0xF2782E, dark: 0xF2782E)
+    static let skillPrimaryShade = Color(light: 0xA9420F, dark: 0xA9420F)
+    static let skillSecondaryLit = Color(light: 0x9CCBFF, dark: 0x9CCBFF)
+    static let skillSecondaryBase = Color(light: 0x3E82F5, dark: 0x3E82F5)
+    static let skillSecondaryShade = Color(light: 0x1F4FAE, dark: 0x1F4FAE)
+    /// Laid over the far arm and leg so they sit, solid and darker, behind
+    /// the body.
+    static let skillFarVeil = Color.adaptive(
+        light: Color.black.opacity(0.22),
+        dark: Color.black.opacity(0.42)
+    )
+    /// Light catching the shaded edge of each limb, which lifts the figure
+    /// off a dark card.
+    static let skillRim = Color.adaptive(
+        light: Color.white.opacity(0.45),
+        dark: Color.white.opacity(0.3)
+    )
+    /// A hairline just inside every limb's silhouette, so overlapping
+    /// limbs separate and the clay holds its shape on a white card.
+    static let skillEdge = Color.adaptive(
+        light: Color.black.opacity(0.28),
+        dark: Color.black.opacity(0.35)
+    )
+    /// The soft shadow the figure casts on the floor.
+    static let skillContactShadow = Color.adaptive(
+        light: Color.black.opacity(0.2),
+        dark: Color.black.opacity(0.55)
+    )
+    static let skillFloor = Color.adaptive(
+        light: Color.black.opacity(0.1),
+        dark: Color.white.opacity(0.12)
+    )
+    /// Every bar, rail, post and pole, and the edge of every box: one
+    /// flat metal tone, so the equipment reads as one kit.
+    static let skillProp = Color(light: 0x8C8B86, dark: 0x8A8984)
+    /// The faces of boxes, pads, the wall and the ankle roller.
+    static let skillPropFill = Color(light: 0xE8E7E3, dark: 0x3A3936)
+    /// The dip belt, its chain and the plate it carries.
+    static let skillBelt = Color(light: 0x54534F, dark: 0x686763)
+
     // MARK: - Bar plates
 
     // Competition plate bands (25 red, 20 blue, 15 yellow, 10 green,

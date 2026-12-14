@@ -122,6 +122,8 @@ struct TrainOverviewView: View {
                 }
                 startWorkoutButton
                     .sectionAppear(index: 1)
+                CalisthenicsTrainSection(history: allSessions)
+                    .sectionAppear(index: 1)
                 recentWorkoutsCard
                     .sectionAppear(index: 2)
                 // An unlit body map is a full screen of nothing; it shows

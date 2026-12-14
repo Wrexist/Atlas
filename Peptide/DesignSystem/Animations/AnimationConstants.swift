@@ -44,6 +44,11 @@ enum AppAnimation {
     /// "This is live / working": an opacity, scale or beam that swings back
     /// and forth. Slow enough to read as ambient rather than urgent.
     static let breathe = Animation.easeInOut(duration: 1.4)
+    /// One rep of a calisthenics figure (`SkillMotionFigure`), top to
+    /// bottom; autoreversed, so a full rep takes twice this.
+    static let skillRep = Animation.easeInOut(duration: 1.3)
+    /// A held skill's breath: a slow rise and settle.
+    static let skillHold = Animation.easeInOut(duration: 2.2)
     /// A status dot's ring expanding outward and fading, then restarting.
     static let ripple = Animation.easeOut(duration: 1.4)
     /// One skeleton shimmer sweep — the beat Health and the App Store use,

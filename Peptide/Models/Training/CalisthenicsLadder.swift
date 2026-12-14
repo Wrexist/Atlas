@@ -8,7 +8,7 @@ import Foundation
 /// reps, 3×15 s for lever holds, 3×30 s for support and core holds;
 /// negatives and one-sided work stop at 5, pike-type work at 10.
 struct CalisthenicsLadder: Identifiable, Hashable, Sendable {
-    enum ID: String, Codable, Sendable {
+    enum ID: String, CaseIterable, Codable, Sendable {
         case pull, row, dip, push, pistol, nordic, hollow, handstand, lSit, frontLever
     }
 
@@ -41,6 +41,21 @@ struct CalisthenicsLadder: Identifiable, Hashable, Sendable {
     /// every two weeks and share a weekly hold budget.
     let straightArm: Bool
     let steps: [Step]
+
+    var title: String {
+        switch id {
+        case .pull: String(localized: "Pull-up")
+        case .row: String(localized: "Row")
+        case .dip: String(localized: "Dip")
+        case .push: String(localized: "Push-up")
+        case .pistol: String(localized: "Pistol squat")
+        case .nordic: String(localized: "Nordic curl")
+        case .hollow: String(localized: "Hollow body")
+        case .handstand: String(localized: "Handstand")
+        case .lSit: String(localized: "L-sit")
+        case .frontLever: String(localized: "Front lever")
+        }
+    }
 
     /// The step a logged exercise belongs to. A loaded set of a movement
     /// that also has a bodyweight step is the loaded step.
@@ -109,6 +124,9 @@ extension CalisthenicsLadder {
             Step("Front_Lever", .seconds, target: 15),
         ]),
     ]
+
+    /// The skills a user picks as goals. The strength ladders always come.
+    static let skillGoals: [ID] = [.handstand, .lSit, .frontLever]
 
     static func ladder(_ id: ID) -> CalisthenicsLadder {
         all.first { $0.id == id } ?? all[0]

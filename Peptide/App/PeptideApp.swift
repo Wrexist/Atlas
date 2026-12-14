@@ -716,6 +716,9 @@ struct PeptideApp: App {
                 .appAnimation(AppAnimation.toast,
                                value: ScreenshotMode.shared.isEnabled)
         }
+        // `--skill-figures-fixture` captures: the calisthenics figures over
+        // everything, until the calisthenics mode gives them a home.
+        .overlay { SkillFiguresGallery() }
         #endif
         .environment(appState)
         .environment(dataStore)

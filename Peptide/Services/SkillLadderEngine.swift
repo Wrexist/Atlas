@@ -85,7 +85,7 @@ enum SkillLadderEngine {
         // A finished workout can still list the exercise with nothing done:
         // a skipped exercise is no attempt, so it neither unlocks nor demotes.
         let placed = logs
-            .filter { !workingSets($0).isEmpty }
+            .filter(isAttempt)
             .compactMap { log in stepIndex(of: log, on: ladder).map { (step: $0, log: log) } }
             .sorted { $0.log.date > $1.log.date }
         guard let current = placed.first?.step else {
@@ -183,6 +183,11 @@ enum SkillLadderEngine {
 
     static func meetsTarget(_ log: Log, _ step: Ladder.Step) -> Bool {
         workingValues(log, step).filter { $0 >= step.target }.count >= step.sets
+    }
+
+    /// The session did at least one working set of the exercise.
+    static func isAttempt(_ log: Log) -> Bool {
+        !workingSets(log).isEmpty
     }
 
     /// A working set in the session was flagged "Hurt a joint".

@@ -175,9 +175,10 @@ struct SetEditorRow: View {
             .overlay(alignment: .topTrailing) {
                 if set.pain == true {
                     Image(systemName: "bandage.fill")
+                        .symbolRenderingMode(.monochrome)
                         .font(AppFont.badge)
                         .foregroundStyle(AppColor.warning)
-                        .offset(x: Spacing.xs, y: -Spacing.xs)
+                        .offset(x: Spacing.sm, y: -Spacing.sm)
                         .accessibilityHidden(true)
                 }
             }
