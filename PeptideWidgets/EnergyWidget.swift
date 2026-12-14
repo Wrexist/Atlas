@@ -251,6 +251,7 @@ struct RectangularEnergyView: View {
                 if let bedtime = entry.bedtime {
                     Text("~\(bedtime.value)% at \(clock(bedtime.date))")
                         .font(.caption)
+                        .privacySensitive()
                 }
             }
             .lineLimit(1)

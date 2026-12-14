@@ -90,6 +90,9 @@ enum BodyEnergyEngine {
         var caffeineHabit: Double = 0
         /// Drinks since the evening before waking.
         var alcohol: [AlcoholEngine.Dose] = []
+        /// Alcohol on board through the day, worked out once by `day`;
+        /// leave nil.
+        var alcoholLevels: AlcoholEngine.Levels?
         /// Last night's vitals rising together, else nil.
         var illness: IllnessWatchEngine.Watch?
         /// Hours short of the sleep target over the nights before last
@@ -241,14 +244,18 @@ enum BodyEnergyEngine {
     /// night. People fighting an infection tire sooner even before they
     /// feel ill (Dantzer et al. 2008, Nat Rev Neurosci 9:46); the lower
     /// morning charge is already in Recovery.
-    static let illnessDrainPerHour = 1.0
-    static let severeIllnessDrainPerHour = 1.5
+    /// Mild, since a two-signal flag is often a false alarm and Recovery
+    /// already reads the resting heart rate and other vitals behind it.
+    static let illnessDrainPerHour = 0.5
+    static let severeIllnessDrainPerHour = 0.8
     /// A dip worth planning around: passing effects pulling at least
-    /// `dipPassingDrop` below where they are now (the afternoon low alone
-    /// does), leaving energy `dipDepth` below now, between half an hour
-    /// from now and two hours before bed.
-    static let dipDepth = 5.0
-    static let dipPassingDrop = 2.5
+    /// `dipDepth` below where they are now, with at least
+    /// `dipBeyondRhythm` of that from something other than the body clock
+    /// (the afternoon low alone is every day's, not news), between half an
+    /// hour from now and two hours before bed. Withdrawal is left out: the
+    /// heads-up shouldn't send a habit for another coffee.
+    static let dipDepth = 4.0
+    static let dipBeyondRhythm = 1.5
     static let dipEarliest: TimeInterval = 30 * 60
     static let dipLatestBeforeBed: TimeInterval = 2 * 3600
     static let aheadStep: TimeInterval = 15 * 60

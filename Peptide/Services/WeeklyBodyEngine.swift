@@ -159,10 +159,11 @@ enum WeeklyBodyEngine {
     static let unnamedDrains: Set<BodyEnergyEngine.Factor> = [.awake, .personal, .rhythm]
 
     /// The week's biggest energy drains besides the steady cost of being
-    /// awake, from this device's `EnergyHistory`; worked out where the
-    /// recap is shown, never stored with it, so it stays on the device: the average a day each cost over the days with a record,
-    /// the top one or two that cost enough to name. `value` is the
-    /// biggest one's average, as a positive number of points.
+    /// awake: the average a day each cost over the days with a record, the
+    /// top one or two that cost enough to name. `value` is the biggest
+    /// one's average, as a positive number of points. Worked out from this
+    /// device's `EnergyHistory` where the recap is shown, never stored
+    /// with it, so it stays on the device.
     static func energyFact(_ days: [Date: [String: Int]], thisWeek: Range<Date>) -> Fact? {
         let week = days.filter { thisWeek.contains($0.key) }.map(\.value)
         guard week.count >= minimumNightsPerWeek else { return nil }

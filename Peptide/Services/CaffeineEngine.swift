@@ -44,13 +44,14 @@ enum CaffeineEngine {
     static let toleranceMilligrams = 400.0
     static let minimumResponse = 0.5
     /// Withdrawal: a habit of this much a day, with nothing logged for
-    /// 12 hours, weighs on alertness once the morning is under way; it
-    /// sets in 12–24 hours after the last dose (Juliano & Griffiths 2004,
-    /// Psychopharmacology 176:1).
+    /// 16 hours, weighs on alertness once the morning is under way; it
+    /// sets in 12–24 hours after the last dose and is mostly felt the next
+    /// morning (Juliano & Griffiths 2004, Psychopharmacology 176:1), so an
+    /// early last cup doesn't cost every evening.
     static let withdrawalHabitMilligrams = 150.0
     static let withdrawalPerHundredMilligrams = 1.0
     static let maxWithdrawal = 2.0
-    static let withdrawalAfterDose: TimeInterval = 12 * 3600
+    static let withdrawalAfterDose: TimeInterval = 16 * 3600
     static let withdrawalAfterWaking: TimeInterval = 2 * 3600
     static let withdrawalRamp: TimeInterval = 2 * 3600
     /// A habit needs caffeine on this many of the week's days.
@@ -87,9 +88,9 @@ enum CaffeineEngine {
         1 - (1 - minimumResponse) * min(1, max(0, habit) / toleranceMilligrams)
     }
 
-    /// Points a daily habit costs with no caffeine logged in the last 12
+    /// Points a daily habit costs with no caffeine logged in the last 16
     /// hours, rising over a couple of hours from the later of `wake + 2 h`
-    /// and 12 hours after the last dose; 0 for light users or once a cup
+    /// and 16 hours after the last dose; 0 for light users or once a cup
     /// is in.
     static func withdrawal(_ doses: [Dose], at date: Date, wake: Date, habit: Double) -> Double {
         guard habit >= withdrawalHabitMilligrams else { return 0 }

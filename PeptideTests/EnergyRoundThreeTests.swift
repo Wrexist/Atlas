@@ -40,11 +40,11 @@ final class EnergyRoundThreeTests: XCTestCase {
     }
 
     func test_withdrawal_waitsTwelveHoursAfterTheLastCup() {
-        // A morning cup that has worn off by evening is not withdrawal.
+        // A morning cup that has worn off by bedtime is not withdrawal.
         let cup = [CaffeineEngine.Dose(date: at(hours: 0.5), milligrams: 150)]
-        XCTAssertEqual(CaffeineEngine.withdrawal(cup, at: at(hours: 12), wake: wake, habit: 300), 0)
-        // Yesterday's last cup, 14 hours before: it has set in.
-        let yesterday = [CaffeineEngine.Dose(date: at(hours: -14), milligrams: 150)]
+        XCTAssertEqual(CaffeineEngine.withdrawal(cup, at: at(hours: 16), wake: wake, habit: 300), 0)
+        // Yesterday's last cup, 18 hours before: it has set in.
+        let yesterday = [CaffeineEngine.Dose(date: at(hours: -18), milligrams: 150)]
         XCTAssertEqual(CaffeineEngine.withdrawal(yesterday, at: at(hours: 4), wake: wake, habit: 300), -CaffeineEngine.maxWithdrawal, accuracy: 0.01)
     }
 
@@ -112,6 +112,7 @@ final class EnergyRoundThreeTests: XCTestCase {
         XCTAssertNil(AlcoholEngine.drink(named: "Löjrom"))
         XCTAssertNil(AlcoholEngine.drink(named: "Protein drink"))
         XCTAssertNil(AlcoholEngine.drink(named: "Ginger ale"))
+        XCTAssertNil(AlcoholEngine.drink(named: "Ginger beer"))
         XCTAssertEqual(AlcoholEngine.drink(named: "Glass of wine"), .wine)
         XCTAssertNotNil(AlcoholEngine.drink(named: "Rum and ginger beer"))
         // 15 cl wine at 12.5 %: about 15 g, a standard glass.
@@ -140,10 +141,15 @@ final class EnergyRoundThreeTests: XCTestCase {
     func test_hangover_onlyAfterAHeavyEveningAndFades() {
         let light = [AlcoholEngine.Dose(date: at(hours: -9), grams: 24)]
         XCTAssertEqual(AlcoholEngine.hangover(light, wake: wake, at: wake), 0)
+        // Six drinks from 20:00 to 22:30: 72 g, cleared about 06:17, so
+        // the hangover peaks at waking and fades over ten hours.
         let heavy = (0..<6).map { AlcoholEngine.Dose(date: at(hours: -10 + Double($0) * 0.5), grams: 12) }
         XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: wake), -3, accuracy: 0.01)
-        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: at(hours: 4)), -1.5, accuracy: 0.01)
-        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: at(hours: 9)), 0)
+        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: at(hours: 5)), -1.5, accuracy: 0.1)
+        XCTAssertEqual(AlcoholEngine.hangover(heavy, wake: wake, at: at(hours: 11)), 0)
+        // A late night still clearing at waking: full until it is gone.
+        let late = (0..<8).map { AlcoholEngine.Dose(date: at(hours: -6 + Double($0) * 0.5), grams: 12) }
+        XCTAssertEqual(AlcoholEngine.hangover(late, wake: wake, at: at(hours: 6)), -AlcoholEngine.maxHangover, accuracy: 0.01)
     }
 
     func test_alcoholMerge_takesAHealthDrinkNearAnAppDrinkAsTheSame() {

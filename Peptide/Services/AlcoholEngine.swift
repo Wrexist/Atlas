@@ -42,7 +42,7 @@ enum AlcoholEngine {
     static let hangoverFreeDrinks = 4.0
     static let hangoverPerDrink = 1.5
     static let maxHangover = 6.0
-    static let hangoverFade: TimeInterval = 8 * 3600
+    static let hangoverFade: TimeInterval = 10 * 3600
     /// Ethanol's density, for grams from millilitres and strength.
     static let gramsPerMillilitre = 0.789
 
@@ -95,16 +95,25 @@ enum AlcoholEngine {
         -min(maxDrowsiness, max(0, grams - freeGrams) * pointsPerGram)
     }
 
-    /// Points a heavy evening before `wake` takes off at `date`, fading
-    /// out over the morning. Drinks in the 18 hours before waking count.
+    /// Points a heavy evening before `wake` takes off at `date`: full
+    /// until the alcohol is cleared, when a hangover peaks, then fading
+    /// over the hours after. Drinks in the 18 hours before waking count.
     static func hangover(_ doses: [Dose], wake: Date, at date: Date) -> Double {
         let evening = doses.filter { $0.date < wake && $0.date > wake.addingTimeInterval(-18 * 3600) }
         let drinks = evening.reduce(0) { $0 + $1.grams } / standardDrinkGrams
         let heavy = min(maxHangover, max(0, drinks - hangoverFreeDrinks) * hangoverPerDrink)
         guard heavy > 0 else { return 0 }
-        let since = date.timeIntervalSince(wake)
+        let since = date.timeIntervalSince(max(wake, clearedAt(evening)))
         guard since >= 0 else { return -heavy }
         return -heavy * max(0, 1 - since / hangoverFade)
+    }
+
+    /// When drinks taken in full would be gone at the steady clearing
+    /// rate, from the first of them.
+    static func clearedAt(_ doses: [Dose]) -> Date {
+        guard let first = doses.map(\.date).min() else { return .distantPast }
+        let total = doses.reduce(0) { $0 + $1.grams }
+        return max(doses.map(\.date).max() ?? first, first.addingTimeInterval(total / clearedGramsPerHour * 3600))
     }
 
     /// Drinks logged in the app plus Health's, with a Health drink
@@ -156,18 +165,23 @@ enum AlcoholEngine {
         }
     }
 
+    /// Soft drinks whose names carry a drink word, cut out of the name
+    /// before matching, so "rum and ginger beer" is still rum.
+    static let softDrinkPhrases = ["ginger beer", "ginger ale", "root beer"]
+
     /// Words that mean there's little or no alcohol, or that the name is
     /// a food cooked with it.
     static let alcoholFreeKeywords = [
         "alkoholfri", "alkoholfritt", "alkoholfria", "alcohol free", "non alcoholic", "lättöl", "0 0", "zero",
         "vinäger", "vinegar", "vinbär", "vindruvor", "druvor", "ölbröd", "sås", "sauce", "gryta", "stew", "marinad",
-        "rumrussin", "kaka", "tårta", "cake", "ginger ale", "ginger shot", "ingefärashot",
+        "rumrussin", "kaka", "tårta", "cake", "ginger shot", "ingefärashot",
     ]
 
     /// The alcoholic drink a logged name describes, matched on whole
     /// words; the longest match wins, so "gin och tonic" is a drink.
     static func drink(named name: String) -> Drink? {
-        let words = " " + String(name.lowercased().map { $0.isLetter || $0.isNumber || $0 == "&" ? $0 : " " }) + " "
+        var words = " " + String(name.lowercased().map { $0.isLetter || $0.isNumber || $0 == "&" ? $0 : " " }) + " "
+        for phrase in softDrinkPhrases { words = words.replacingOccurrences(of: " \(phrase) ", with: " ") }
         func mentions(_ keyword: String) -> Bool { words.contains(" \(keyword) ") }
         guard !alcoholFreeKeywords.contains(where: mentions) else { return nil }
         let matches = Drink.allCases.enumerated().compactMap { rank, drink in
