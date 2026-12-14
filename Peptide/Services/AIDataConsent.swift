@@ -19,9 +19,12 @@ enum AIDataConsent {
     private static let retiredCoachSummaryKeys = ["aiCoachSummaryConsentAt"]
     /// Versioned: when the Biology summary grows to carry new kinds of
     /// data, bump it so an earlier grant no longer covers the new contents
-    /// and the disclosure is shown again.
-    private static let biologySummaryKey = "aiBiologySummaryConsentAt.v3"
-    private static let retiredBiologySummaryKeys = ["aiBiologySummaryConsentAt", "aiBiologySummaryConsentAt.v2"]
+    /// and the disclosure is shown again. v4 added lab results, waist,
+    /// the training period and the diet phase.
+    private static let biologySummaryKey = "aiBiologySummaryConsentAt.v4"
+    private static let retiredBiologySummaryKeys = [
+        "aiBiologySummaryConsentAt", "aiBiologySummaryConsentAt.v2", "aiBiologySummaryConsentAt.v3",
+    ]
 
     static var isGranted: Bool {
         UserDefaults.standard.object(forKey: key) != nil

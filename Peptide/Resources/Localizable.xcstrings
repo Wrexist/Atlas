@@ -601,6 +601,16 @@
         }
       }
     },
+    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
+          }
+        }
+      }
+    },
     "Ask about effort": {
       "localizations": {
         "sv": {
@@ -627,6 +637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atlas bygger varje pass från dina steg, din återhämtning och veckans träning."
+          }
+        }
+      }
+    },
+    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
           }
         }
       }
@@ -1137,6 +1157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning och ett återhämtningsmönster."
           }
         }
       }

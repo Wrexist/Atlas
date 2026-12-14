@@ -17,6 +17,8 @@ extension BiologyBriefEngine {
         /// What the rest of the app plans for today, so an answer about
         /// recovery knows about the shift, the workout and the food.
         var today: Today?
+        /// Labs, waist, training period and diet phase.
+        var longTerm = LongTerm()
     }
 
     /// Today as the Now card, the workout and Meals see it.

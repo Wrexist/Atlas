@@ -37,6 +37,8 @@ struct BiologyView: View {
     @State private var lateMeal: LateMealSleepEngine.Result?
     @State private var recoveryPatterns: RecoveryDriversEngine.Result?
     @State private var healthMoods: [HealthMood] = []
+    /// The latest waist from Health, for Ask Atlas's brief.
+    @State private var latestWaist: BodyCurveEngine.Reading?
     /// Drives the per-biomarker detail sheet. Identifiable wrapper
     /// so `.sheet(item:)` lifecycle is clean across taps.
     @State private var detailItem: BiomarkerDetailItem?
@@ -238,6 +240,9 @@ struct BiologyView: View {
             let moods = isDemo
                 ? HealthJournalCard.demoHealthMoods
                 : await HealthKitService.shared.statesOfMind(days: StateOfMindEngine.windowDays)
+            let waistStart = BodyCurveEngine.readingsStart(plan: dataStore.profile.program, now: Date(), calendar: .current)
+            let waist: BodyCurveEngine.Reading? = isDemo ? nil : await HealthKitService.shared.bodyCurveReadings(.waist, since: waistStart)
+                .max { $0.date < $1.date }
             // HealthKit reads don't stop on cancellation; a superseded run
             // must not land after the newer one.
             guard !Task.isCancelled else { return }
@@ -249,6 +254,7 @@ struct BiologyView: View {
                 movement = moved
                 trainingLoad = load
                 healthMoods = moods
+                latestWaist = waist
             }
         }
         // Its own task so logging, editing or deleting a meal refreshes the
@@ -576,7 +582,8 @@ struct BiologyView: View {
                         trainingLoad: trainingLoad,
                         lateMeal: lateMeal,
                         recoveryPatterns: recoveryPatterns,
-                        today: todayReading
+                        today: todayReading,
+                        longTerm: longTermReading
                     )
                 )
             )
@@ -600,6 +607,17 @@ struct BiologyView: View {
             proteinTargetG: profile.nutritionTargets?.proteinG,
             supplements: profile.supplements.map(\.name),
             pause: TodayChecklistEngine.isPaused(now, profile: profile, calendar: .current) ? profile.routinePause?.reason : nil
+        )
+    }
+
+    private var longTermReading: BiologyBriefEngine.LongTerm {
+        let profile = dataStore.profile
+        return BiologyBriefEngine.LongTerm(
+            labs: profile.labHistory,
+            sex: profile.bodyMetrics.sex,
+            waist: latestWaist,
+            program: profile.program,
+            dietPhase: profile.dietPhase
         )
     }
 
