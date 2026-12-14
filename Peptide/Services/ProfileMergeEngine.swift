@@ -217,8 +217,8 @@ enum ProfileMergeEngine {
         }
 
         /// The minimum day: met days from both copies (a met day is never
-        /// lost), the chosen parts taken from `remote` unless this device
-        /// changed them. Recording a day alone doesn't count as choosing
+        /// lost), the chosen parts and own part taken from `remote` unless
+        /// this device changed them. Recording a day alone doesn't count as choosing
         /// parts, so it can't overwrite a choice made elsewhere.
         static var minimumDay: BlobField {
             BlobField(
@@ -226,11 +226,14 @@ enum ProfileMergeEngine {
                 rebase: { merged, baseline, remote in
                     let local = merged.minimumDay
                     guard local != nil || remote.minimumDay != nil else { return }
-                    let localParts = (local ?? .default).parts
-                    let choseHere = localParts != (baseline.minimumDay ?? .default).parts
+                    let localChoice = local ?? .default
+                    let base = baseline.minimumDay ?? .default
+                    let choseHere = localChoice.parts != base.parts || localChoice.ownPart != base.ownPart
+                    let chosen = choseHere ? localChoice : (remote.minimumDay ?? .default)
                     merged.minimumDay = MinimumDay(
-                        parts: choseHere ? localParts : (remote.minimumDay ?? .default).parts,
-                        metDayKeys: (local?.metDayKeys ?? []).union(remote.minimumDay?.metDayKeys ?? [])
+                        parts: chosen.parts,
+                        metDayKeys: (local?.metDayKeys ?? []).union(remote.minimumDay?.metDayKeys ?? []),
+                        ownPart: chosen.ownPart
                     )
                 }
             )
