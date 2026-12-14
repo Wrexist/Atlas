@@ -2251,7 +2251,7 @@ struct HomeView: View {
             : await HeroMetricSnapshot.build(
                 healthConnected: dataStore.profile.healthConnected,
                 sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
-                energyContext: energyContext
+                energyContext: tunedEnergyContext
             )
         AppAnimation.with(AppAnimation.springSmooth) {
             heroSnapshot = snapshot
@@ -2275,7 +2275,15 @@ struct HomeView: View {
         ))
     }
 
-    /// Today's meals, water and running workout, which move the energy ring.
+    /// `energyContext` with the offset the user's check-ins have taught it.
+    private var tunedEnergyContext: HeroMetricSnapshot.EnergyContext {
+        var context = energyContext
+        context.personalOffset = EnergyCalibrationEngine.offset(EnergyCalibrationLedger.pairs())
+        return context
+    }
+
+    /// Today's meals, water, caffeine and running workout, which move the
+    /// energy ring.
     private var energyContext: HeroMetricSnapshot.EnergyContext {
         let profile = dataStore.profile
         let now = Date()
@@ -2298,8 +2306,7 @@ struct HomeView: View {
             caffeine: [
                 Self.supplementCaffeine(profile.supplements, now: now),
                 profile.mealHistory.filter { $0.date >= since }.flatMap(Self.drinkCaffeine),
-            ],
-            personalOffset: EnergyCalibrationEngine.offset(EnergyCalibrationLedger.pairs())
+            ]
         )
     }
 
@@ -2309,6 +2316,11 @@ struct HomeView: View {
             let parts = components.compactMap { part in part.macros.map { (name: part.name, carbsG: Double($0.carbsG)) } }
             return parts.count == components.count ? parts : nil
         } ?? [(name: entry.name, carbsG: Double(entry.carbsG))]
+        // The entry's carbs can be edited apart from its parts, so the
+        // parts' fast share is scaled to the total.
+        let partsCarbs = parts.reduce(0) { $0 + $1.carbsG }
+        let fast = GlycemicIndexEngine.fastCarbs(parts: parts, defaultShare: isDrink ? MealDigestionEngine.drinkFastShare : MealDigestionEngine.fastShare)
+            .map { partsCarbs > 0 ? $0 / partsCarbs * Double(entry.carbsG) : 0 }
         return BodyEnergyEngine.Meal(
             date: entry.date,
             calories: entry.calories,
@@ -2317,7 +2329,7 @@ struct HomeView: View {
             fatG: Double(entry.fatG),
             fiberG: entry.fiberG,
             isDrink: isDrink,
-            fastCarbsG: GlycemicIndexEngine.fastCarbs(parts: parts, defaultShare: isDrink ? MealDigestionEngine.drinkFastShare : MealDigestionEngine.fastShare)
+            fastCarbsG: fast
         )
     }
 
@@ -2328,7 +2340,7 @@ struct HomeView: View {
         return supplements.compactMap { supplement in
             guard supplement.latestTakenDay == today, let minute = supplement.takenMinutes?.last,
                   let milligrams = SupplementLabelEngine.amounts(in: supplement).first(where: { $0.id == "caffeine" })?.amount,
-                  let date = calendar.date(byAdding: .minute, value: minute, to: calendar.startOfDay(for: now))
+                  let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: now)
             else { return nil }
             return CaffeineEngine.Dose(date: date, milligrams: milligrams)
         }
@@ -2350,12 +2362,18 @@ struct HomeView: View {
     private static let loggedFoodCalories = 50
 
     /// Changes when something the energy model reads from the app changes:
-    /// a meal logged or edited, water, or a workout starting or ending.
+    /// a meal logged or edited, water, a supplement checked off, or a
+    /// workout starting or ending. Hashes the raw entries, so a render
+    /// doesn't rebuild the whole energy context.
     private var energyInputsKey: Int {
+        let profile = dataStore.profile
+        let since = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-6 * 3600)
         var hasher = Hasher()
-        let context = energyContext
-        for meal in context.meals { hasher.combine(meal) }
-        for dose in context.caffeine.joined() { hasher.combine(dose) }
+        for meal in profile.mealHistory where meal.date >= since { hasher.combine(meal) }
+        for supplement in profile.supplements {
+            hasher.combine(supplement.latestTakenDay)
+            hasher.combine(supplement.takenMinutes)
+        }
         hasher.combine(dataStore.consumption().waterOz)
         hasher.combine(sessionService.activeSession?.id)
         return hasher.finalize()

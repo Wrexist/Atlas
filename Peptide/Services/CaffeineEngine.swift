@@ -63,16 +63,20 @@ enum CaffeineEngine {
     }
 
     /// Doses from several sources with a cup that two of them logged
-    /// counted once: earlier sources win. Two cups in one source both stay.
+    /// counted once: close in time and in amount, earlier sources win. Two
+    /// cups in one source, or a pre-workout next to a coffee, both stay.
     static func merged(_ sources: [[Dose]]) -> [Dose] {
         var kept: [Dose] = []
         for source in sources {
             let earlier = kept
-            kept += source.filter { dose in
-                !earlier.contains { abs($0.date.timeIntervalSince(dose.date)) < duplicateWindow }
-            }
+            kept += source.filter { dose in !earlier.contains { isSameCup($0, dose) } }
         }
         return kept.sorted { $0.date < $1.date }
+    }
+
+    private static func isSameCup(_ a: Dose, _ b: Dose) -> Bool {
+        abs(a.date.timeIntervalSince(b.date)) < duplicateWindow
+            && abs(a.milligrams - b.milligrams) <= max(40, 0.5 * max(a.milligrams, b.milligrams))
     }
 
     // MARK: - Recognising drinks
@@ -86,7 +90,7 @@ enum CaffeineEngine {
             case .espresso: 200
             case .coffee: 40
             case .tea: 20
-            case .energyDrink: 50
+            case .energyDrink: 32
             case .cola: 10
             }
         }
@@ -106,25 +110,32 @@ enum CaffeineEngine {
             switch self {
             case .espresso: ["espresso", "ristretto", "lungo"]
             case .coffee: ["kaffe", "coffee", "latte", "cappuccino", "americano", "flat white", "cortado", "macchiato", "bryggkaffe", "snabbkaffe", "iskaffe"]
-            case .tea: ["matcha", "chai", "te", "tea", "teh"]
-            case .energyDrink: ["nocco", "celsius", "red bull", "monster energy", "energidryck", "energy drink", "pre workout", "preworkout", "powerking"]
-            case .cola: ["cola", "pepsi", "coca"]
+            case .tea: ["matcha", "chai", "chai latte", "matcha latte", "te", "tea", "teh", "mate", "yerba mate"]
+            case .energyDrink: ["nocco", "celsius", "red bull", "redbull", "monster", "monster energy", "energidryck", "energy drink", "pre workout", "preworkout", "powerking"]
+            case .cola: ["cola", "pepsi", "coca", "guarana"]
             }
         }
     }
 
-    /// Words that mean the drink has no caffeine.
-    static let decafKeywords = ["koffeinfri", "koffeinfritt", "decaf", "rooibos", "örtte", "herbal", "caffeine free", "zero caffeine", "kamomill", "chamomile"]
+    /// Words that mean the drink has no caffeine, or that the name is a
+    /// food flavoured with it or something taken with it.
+    static let decafKeywords = [
+        "koffeinfri", "koffeinfritt", "decaf", "rooibos", "örtte", "herbal", "caffeine free", "zero caffeine", "kamomill", "chamomile",
+        "kaka", "kakor", "cake", "tårta", "bulle", "glass", "ice cream", "till kaffe", "for coffee", "creamer",
+    ]
 
     /// The caffeinated drink a logged name describes, matched on whole
-    /// words so "steak" is not tea. Energy drinks first: one named after
-    /// coffee is still an energy drink.
+    /// words so "steak" is not tea. The longest match wins, so a chai
+    /// latte is tea; on a tie an energy drink beats coffee.
     static func drink(named name: String) -> Drink? {
         let words = " " + String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }) + " "
         func mentions(_ keyword: String) -> Bool { words.contains(" \(keyword) ") }
         guard !decafKeywords.contains(where: mentions) else { return nil }
         let order: [Drink] = [.energyDrink, .espresso, .coffee, .tea, .cola]
-        return order.first { $0.keywords.contains(where: mentions) }
+        let matches = order.enumerated().compactMap { rank, drink in
+            drink.keywords.filter(mentions).map(\.count).max().map { (drink: drink, length: $0, rank: rank) }
+        }
+        return matches.min { $0.length == $1.length ? $0.rank < $1.rank : $0.length > $1.length }?.drink
     }
 
     /// Caffeine in a logged drink of `millilitres`, or a usual serving.

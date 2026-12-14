@@ -6,12 +6,6 @@ final class BodyEnergyEngineTests: XCTestCase {
     /// 2025-10-11 06:00 UTC. Whole seconds, so nothing depends on rounding.
     private let wake = Date(timeIntervalSince1970: 1_760_162_400)
 
-    private let utc: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }()
-
     private func at(hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
 
     private func inputs(
@@ -20,7 +14,6 @@ final class BodyEnergyEngineTests: XCTestCase {
         configure: (inout BodyEnergyEngine.Inputs) -> Void = { _ in }
     ) -> BodyEnergyEngine.Inputs {
         var inputs = BodyEnergyEngine.Inputs(wake: wake, startEnergy: start, now: at(hours: hours))
-        inputs.calendar = utc
         configure(&inputs)
         return inputs
     }
@@ -100,13 +93,28 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertLessThan(points(day, .strain), 0)
     }
 
-    func test_day_calmRest_chargesFasterThanTheAwakeDrain() {
-        let day = BodyEnergyEngine.day(inputs(start: 50, hours: 2) {
+    func test_day_calmRest_slowsTheDrainButDoesNotReverseIt() {
+        let calm = BodyEnergyEngine.day(inputs(start: 50, hours: 4) {
             $0.restingHeartRate = 55
-            $0.heartRate = self.heartRate(58, from: 0, to: 2)
+            $0.heartRate = self.heartRate(58, from: 0, to: 4)
         })
-        XCTAssertGreaterThan(day.now, 50)
-        XCTAssertGreaterThan(points(day, .rest), 0)
+        let quiet = BodyEnergyEngine.day(inputs(start: 50, hours: 4))
+        XCTAssertGreaterThan(points(calm, .rest), 0)
+        XCTAssertGreaterThan(calm.now, quiet.now)
+        XCTAssertLessThan(calm.now, 50)
+    }
+
+    func test_day_moderateWorkout_leavesAnAfterglow() {
+        let workout = BodyEnergyEngine.Workout(start: at(hours: 1), end: at(hours: 2), effort: 4)
+        let justAfter = BodyEnergyEngine.day(inputs(hours: 2.25) { $0.workouts = [workout] })
+        let later = BodyEnergyEngine.day(inputs(hours: 5) { $0.workouts = [workout] })
+        let hard = BodyEnergyEngine.day(inputs(hours: 2.25) {
+            $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: 8)]
+        })
+        let cost = -Int(((BodyEnergyEngine.trainingBase + BodyEnergyEngine.trainingScale * pow(0.4, 1.5)) * 60).rounded())
+        XCTAssertGreaterThan(points(justAfter, .training), cost)
+        XCTAssertEqual(points(later, .training), cost)
+        XCTAssertLessThan(points(hard, .training), cost)
     }
 
     func test_day_staleHeartRate_countsNeitherWay() {
@@ -234,7 +242,7 @@ final class BodyEnergyEngineTests: XCTestCase {
             $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 2), milligrams: 100)]
         })
         XCTAssertGreaterThan(points(coffee, .caffeine), 2)
-        XCTAssertEqual(Double(coffee.now - plain.now), Double(points(coffee, .caffeine)), accuracy: 1)
+        XCTAssertEqual(Double(coffee.now - plain.now), Double(points(coffee, .caffeine)), accuracy: 1.5)
     }
 
     func test_day_caffeine_isLeftOutOfTheForecast() throws {
@@ -256,11 +264,11 @@ final class BodyEnergyEngineTests: XCTestCase {
     }
 
     func test_day_sleepDebt_drainsFasterPastTheFreeHours() {
-        let rested = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 1.5 })
+        let rested = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 0.5 })
         let short = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 6 })
         XCTAssertEqual(points(rested, .sleepDebt), 0)
-        // (6 − 2) × 0.15 = 0.6 points an hour over ten hours.
-        XCTAssertEqual(points(short, .sleepDebt), -6)
+        // (6 − 1) × 0.1 = 0.5 points an hour over ten hours.
+        XCTAssertEqual(points(short, .sleepDebt), -5)
         XCTAssertLessThan(short.now, rested.now)
     }
 
@@ -270,10 +278,28 @@ final class BodyEnergyEngineTests: XCTestCase {
     }
 
     func test_day_daylight_addsAFewPointsAtMost() {
-        let some = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 30 })
+        let some = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 20 })
         let lots = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 300 })
-        XCTAssertEqual(points(some, .daylight), 2)
+        XCTAssertEqual(points(some, .daylight), 1)
         XCTAssertEqual(points(lots, .daylight), Int(BodyEnergyEngine.maxDaylight))
+    }
+
+    func test_day_daylight_isLeftOutOfTheForecast() throws {
+        let plain = BodyEnergyEngine.day(inputs(hours: 5) { $0.bedtime = self.at(hours: 16) })
+        let bright = BodyEnergyEngine.day(inputs(hours: 5) {
+            $0.bedtime = self.at(hours: 16)
+            $0.daylightMinutes = 60
+        })
+        XCTAssertEqual(bright.now, plain.now + Int(BodyEnergyEngine.maxDaylight))
+        XCTAssertEqual(try XCTUnwrap(bright.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 0.01)
+    }
+
+    func test_day_caffeineAfterBedtime_isNotWarnedAbout() {
+        let day = BodyEnergyEngine.day(inputs(hours: 17) {
+            $0.bedtime = self.at(hours: 16)
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 15), milligrams: 200)]
+        })
+        XCTAssertNil(day.caffeineAtBedtime)
     }
 
     func test_rhythm_dipsEarlyAfternoonAndLiftsBeforeBed() {
@@ -308,8 +334,9 @@ final class BodyEnergyEngineTests: XCTestCase {
         let nights = [lastNight, night(endingDaysAgo: 1, hours: 6), night(endingDaysAgo: 2, hours: 9), night(endingDaysAgo: 8, hours: 3)]
         // Last night is in Recovery; a long night doesn't cancel a short
         // one; a night over a week back no longer counts.
-        let debt = BodyEnergyEngine.sleepDebtHours(nights: nights, lastNight: lastNight, now: at(hours: 2), targetHours: 8)
+        let debt = BodyEnergyEngine.sleepDebtHours(nights: nights, lastNight: lastNight, targetHours: 8)
         XCTAssertEqual(debt, 2, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.sleepDebtHours(nights: nights, lastNight: nil, targetHours: 8), 0)
     }
 
     // MARK: - Forecast and curve

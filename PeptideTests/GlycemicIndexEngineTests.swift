@@ -6,7 +6,10 @@ final class GlycemicIndexEngineTests: XCTestCase {
     func test_speed_readsCommonFoods() {
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Jasminris"), .fast)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Kokt potatis"), .fast)
-        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Pasta bolognese"), .medium)
+        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Pasta bolognese"), .slow)
+        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Basmatiris"), .medium)
+        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Apelsinjuice"), .slow)
+        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Vattenmelon"), .fast)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Havregrynsgröt"), .medium)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Grekisk yoghurt"), .slow)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Red lentils"), .slow)
@@ -14,7 +17,7 @@ final class GlycemicIndexEngineTests: XCTestCase {
 
     func test_speed_longestNameWins() {
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Brown rice"), .medium)
-        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Mörk choklad 70 %"), .slow)
+        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Corn flakes"), .fast)
     }
 
     func test_speed_matchesWholeWordsOnly() {

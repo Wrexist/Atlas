@@ -18,8 +18,8 @@ import Foundation
 ///   a dip below baseline that brings hunger and lower energy; protein,
 ///   fat and fibre flatten the rise (Wyatt et al. 2021, Nat Metab 3:523).
 /// - Large meals make people sleepier for 1–3 hours, more so when rich
-///   in fat, and more in the early afternoon when the body clock already
-///   dips (Wells et al. 1997; Reyner et al. 2012; Monk 2005).
+///   in fat (Wells et al. 1997; Reyner et al. 2012). The body clock's own
+///   early-afternoon dip is in `BodyEnergyEngine`, not added here again.
 enum MealDigestionEngine {
 
     struct Meal: Hashable, Sendable {
@@ -69,9 +69,6 @@ enum MealDigestionEngine {
     static let slumpPerRatio = 5.0
     static let slumpFatWeight = 0.6
     static let maxSlump = 8.0
-    /// The early-afternoon body-clock dip that adds to a meal's slump.
-    static let afternoonHours = 12.5..<16.0
-    static let afternoonBoost = 1.2
     /// Drinks this small bring no slump.
     static let slumpFreeDrinkCalories = 300
 
@@ -131,18 +128,15 @@ enum MealDigestionEngine {
     // MARK: - Drowsiness
 
     /// Points a large meal's drowsy spell takes at `date`.
-    static func slump(_ meal: Meal, at date: Date, calorieTarget: Int?, calendar: Calendar) -> Double {
+    static func slump(_ meal: Meal, at date: Date, calorieTarget: Int?) -> Double {
         if meal.isDrink, meal.calories < slumpFreeDrinkCalories { return 0 }
         // A cutting target doesn't make a normal lunch a feast.
         let usual = max(minimumUsualMeal, calorieTarget.map { Double($0) * usualMealShareOfDay } ?? fallbackUsualMeal)
         let ratio = Double(meal.calories) / usual
-        var size = max(0, ratio - slumpFreeRatio) * slumpPerRatio * (1 + slumpFatWeight * fatShareOfCalories(meal))
+        let size = max(0, ratio - slumpFreeRatio) * slumpPerRatio * (1 + slumpFatWeight * fatShareOfCalories(meal))
         guard size > 0 else { return 0 }
         let pace = slowdown(meal)
         let peak = 75 * pace, end = 200 * pace
-        if afternoonHours.contains(localHour(meal.date.addingTimeInterval(peak * 60), calendar: calendar)) {
-            size *= afternoonBoost
-        }
         let minutes = date.timeIntervalSince(meal.date) / 60
         return min(maxSlump, size) * triangle(minutes, rise: peak, end: end)
     }
@@ -164,10 +158,6 @@ enum MealDigestionEngine {
         return min(1, 9 * meal.fatG / Double(meal.calories))
     }
 
-    private static func localHour(_ date: Date, calendar: Calendar) -> Double {
-        let parts = calendar.dateComponents([.hour, .minute], from: date)
-        return Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
-    }
 
     /// 0 → 1 at `rise`, back to 0 at `end`.
     private static func triangle(_ x: Double, rise: Double, end: Double) -> Double {

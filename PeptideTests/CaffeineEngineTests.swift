@@ -45,6 +45,12 @@ final class CaffeineEngineTests: XCTestCase {
         XCTAssertEqual(merged.map(\.milligrams), [80, 60])
     }
 
+    func test_merged_keepsDifferentDosesCloseInTime() {
+        let preWorkout = [CaffeineEngine.Dose(date: morning, milligrams: 200)]
+        let coffee = [CaffeineEngine.Dose(date: at(hours: 0.15), milligrams: 80)]
+        XCTAssertEqual(CaffeineEngine.merged([preWorkout, coffee]).count, 2)
+    }
+
     func test_merged_keepsTwoCupsFromOneSource() {
         let doubleShot = [
             CaffeineEngine.Dose(date: morning, milligrams: 80),
@@ -60,6 +66,8 @@ final class CaffeineEngineTests: XCTestCase {
         XCTAssertEqual(CaffeineEngine.drink(named: "Grönt te"), .tea)
         XCTAssertEqual(CaffeineEngine.drink(named: "Coca-Cola Zero"), .cola)
         XCTAssertEqual(CaffeineEngine.drink(named: "Dubbel espresso"), .espresso)
+        XCTAssertEqual(CaffeineEngine.drink(named: "Chai latte"), .tea)
+        XCTAssertEqual(CaffeineEngine.drink(named: "Monster Ultra White"), .energyDrink)
     }
 
     func test_drink_ignoresDecafAndLookalikes() {
@@ -68,11 +76,14 @@ final class CaffeineEngineTests: XCTestCase {
         XCTAssertNil(CaffeineEngine.drink(named: "Steak"))
         XCTAssertNil(CaffeineEngine.drink(named: "Tekaka"))
         XCTAssertNil(CaffeineEngine.drink(named: "Chokladboll"))
+        XCTAssertNil(CaffeineEngine.drink(named: "Kaffekaka"))
+        XCTAssertNil(CaffeineEngine.drink(named: "Coffee cake"))
+        XCTAssertNil(CaffeineEngine.drink(named: "Mjölk till kaffe"))
     }
 
     func test_milligrams_followsTheLoggedAmount() {
         XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: 400), 160)
         XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: nil), 80)
-        XCTAssertEqual(CaffeineEngine.milligrams(in: .energyDrink, millilitres: 0), 165)
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .energyDrink, millilitres: 0), 105.6, accuracy: 0.01)
     }
 }

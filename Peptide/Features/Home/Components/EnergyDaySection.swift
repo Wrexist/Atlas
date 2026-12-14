@@ -258,9 +258,9 @@ struct EnergyDaySection: View {
     private static func detail(_ factor: BodyEnergyEngine.Factor) -> LocalizedStringKey {
         switch factor {
         case .awake: "Every waking hour costs a little."
-        case .training: "By effort, from your rating or heart rate."
+        case .training: "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour."
         case .strain: "Moving around or stress outside a workout."
-        case .rest: "Heart rate near resting gives some back."
+        case .rest: "Heart rate near resting slows the drain."
         case .nap: "Sleep after waking recharges."
         case .hunger: "Hours with an empty stomach drain you."
         case .food: "Calories reaching the blood give back what hunger took."

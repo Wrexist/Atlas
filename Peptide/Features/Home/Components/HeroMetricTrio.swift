@@ -533,7 +533,6 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             sleepDebtHours: BodyEnergyEngine.sleepDebtHours(
                 nights: SleepScoreEngine.nights(from: await week, calendar: calendar),
                 lastNight: night,
-                now: now,
                 targetHours: sleepTargetHours
             ),
             daylightMinutes: await daylight.first { calendar.isDate($0.date, inSameDayAs: now) }?.value,

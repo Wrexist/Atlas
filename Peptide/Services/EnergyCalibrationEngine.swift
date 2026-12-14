@@ -1,10 +1,10 @@
 import Foundation
 
 /// Fits the energy model to the user: each daily check-in's energy rating
-/// is set against what the model said at the time of the check-in, and
-/// the average gap becomes a personal offset. Few days move it little,
-/// so one odd day can't swing the ring. Pure; `EnergyCalibrationLedger`
-/// keeps the pairs.
+/// is set against what the model said when the check-in was first saved,
+/// and the gap, recent days weighing most, becomes a personal offset. Few
+/// days move it little, so one odd day can't swing the ring. Pure;
+/// `EnergyCalibrationLedger` keeps the pairs.
 enum EnergyCalibrationEngine {
 
     struct Pair: Codable, Hashable, Sendable {
@@ -18,8 +18,8 @@ enum EnergyCalibrationEngine {
 
     // MARK: - Tuning
 
-    /// Ratings 1–5 read as these energy levels.
-    static let ratingEnergy: [Int: Double] = [1: 15, 2: 35, 3: 55, 4: 72, 5: 88]
+    /// Ratings 1–5 read as evenly spaced energy levels across the scale.
+    static let ratingEnergy: [Int: Double] = [1: 10, 2: 30, 3: 50, 4: 70, 5: 90]
     /// No offset before this many check-ins.
     static let minimumPairs = 7
     /// Shrinks the offset towards zero: with `n` pairs it keeps
@@ -28,19 +28,30 @@ enum EnergyCalibrationEngine {
     static let maxOffset = 15.0
     /// Pairs older than this many are dropped.
     static let keep = 60
+    /// A check-in this many check-ins back counts half as much as today's.
+    static let halfLife = 21.0
 
     /// Points to add to the model, or 0 until enough check-ins agree.
     static func offset(_ pairs: [Pair]) -> Double {
         let gaps = pairs.compactMap { pair in ratingEnergy[pair.rating].map { $0 - pair.modelled } }
         guard gaps.count >= minimumPairs else { return 0 }
-        let mean = gaps.reduce(0, +) / Double(gaps.count)
-        let weight = Double(gaps.count) / (Double(gaps.count) + shrink)
-        return min(maxOffset, max(-maxOffset, mean * weight))
+        let weights = gaps.indices.map { pow(0.5, Double(gaps.count - 1 - $0) / halfLife) }
+        let mean = zip(gaps, weights).reduce(0) { $0 + $1.0 * $1.1 } / weights.reduce(0, +)
+        let trust = Double(gaps.count) / (Double(gaps.count) + shrink)
+        return min(maxOffset, max(-maxOffset, mean * trust))
     }
 
-    /// The pairs with today's replaced and the oldest dropped.
+    /// The pairs with `pair` added and the oldest dropped. A day already
+    /// held keeps the model's value from its first check-in, so editing
+    /// the check-in later, or food logged after it, can't move what the
+    /// rating is compared against; only the rating changes.
     static func recording(_ pair: Pair, into pairs: [Pair]) -> [Pair] {
-        (pairs.filter { $0.day != pair.day } + [pair]).suffix(keep).map { $0 }
+        if let held = pairs.firstIndex(where: { $0.day == pair.day }) {
+            var updated = pairs
+            updated[held] = Pair(day: pair.day, modelled: pairs[held].modelled, rating: pair.rating)
+            return updated
+        }
+        return (pairs + [pair]).suffix(keep).map { $0 }
     }
 
     /// The model's reading at `date` from a day's curve, without the

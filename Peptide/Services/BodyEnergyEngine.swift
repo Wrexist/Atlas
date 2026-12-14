@@ -86,8 +86,6 @@ enum BodyEnergyEngine {
         /// Points the user's check-ins have shown the model to run high
         /// (negative) or low (positive); see `EnergyCalibrationEngine`.
         var personalOffset: Double = 0
-        /// Local time decides the early-afternoon dip.
-        var calendar: Calendar = .current
     }
 
     struct Reading: Equatable, Sendable {
@@ -145,7 +143,9 @@ enum BodyEnergyEngine {
     static let maxStrainPerMinute = 0.25
     /// Heart rate within this of resting counts as calm rest.
     static let calmBand = 6.0
-    static let restChargePerHour = 3.0
+    /// Calm rest slows the awake drain but doesn't reverse it: only sleep
+    /// clears sleep pressure.
+    static let restChargePerHour = 1.5
     static let napChargePerHour = 9.0
     /// A reading this old no longer describes the current step.
     static let heartRateMaxAge: TimeInterval = 15 * 60
@@ -164,20 +164,28 @@ enum BodyEnergyEngine {
     static let caloriesPerPoint = 100.0
     /// Water: the share of the goal expected by each waking hour.
     static let drinkingDayHours = 13.0
-    /// Sleep debt: the first two hours short over the week cost nothing;
-    /// each hour past them adds to the hourly drain, up to a cap.
-    /// Performance falls steadily under repeated short nights
-    /// (Van Dongen et al. 2003, Sleep 26:117).
-    static let sleepDebtFreeHours = 2.0
-    static let sleepDebtDrainPerHourOwed = 0.15
-    static let maxSleepDebtDrain = 1.5
-    /// Daylight: a point per 15 minutes, up to 4. Bright light lifts
-    /// alertness a little by day (Lok et al. 2018, J Biol Rhythms 33:589).
-    static let daylightMinutesPerPoint = 15.0
-    static let maxDaylight = 4.0
+    /// Sleep debt: past an hour's slack for measurement noise, each hour
+    /// short over the week adds to the hourly drain, up to a cap. Function
+    /// falls steadily under repeated short nights while felt sleepiness
+    /// levels off, so the cap is modest (Van Dongen et al. 2003, Sleep 26:117).
+    static let sleepDebtFreeHours = 1.0
+    static let sleepDebtDrainPerHourOwed = 0.1
+    static let maxSleepDebtDrain = 0.8
+    /// Daylight: a point per 20 minutes, up to 2, while it lasts. Bright
+    /// light's daytime lift is small and short-lived (Lok et al. 2018,
+    /// J Biol Rhythms 33:589), so it is left out of the forecast. Health
+    /// gives only the day's total, so it counts for now, not as a curve.
+    static let daylightMinutesPerPoint = 20.0
+    static let maxDaylight = 2.0
+    /// Light and moderate workouts (effort up to 6) leave people feeling
+    /// more energetic for about an hour afterwards (Loy, Dishman &
+    /// O'Connor 2013, Fatigue 1:223), on top of their cost.
+    static let exerciseLift = 4.0
+    static let exerciseLiftMaxEffort = 6.0
+    static let exerciseLiftFade: TimeInterval = 45 * 60
     /// Body clock. Grogginess on waking fades within about half an hour
     /// (Tassi & Muzet 2000, Sleep Med Rev 4:341). Alertness dips in the
-    /// early afternoon with or without lunch (Monk 2005, Sleep 28:1349),
+    /// early afternoon with or without lunch (Monk 2005, Clin Sports Med 24:e15),
     /// and lifts again in the hours before habitual bedtime, the "wake
     /// maintenance zone" (Strogatz et al. 1987; Lavie 1986).
     static let wakeGrogginess = 4.0
@@ -206,8 +214,8 @@ enum BodyEnergyEngine {
     /// Hours short of `targetHours` over the six nights before last night.
     /// Last night is already in the morning's Recovery, so it isn't
     /// counted twice; nights without a record count as nothing owed.
-    static func sleepDebtHours(nights: [SleepScoreEngine.Night], lastNight: SleepScoreEngine.Night?, now: Date, targetHours: Double) -> Double {
-        let lastEnd = lastNight?.end ?? now
+    static func sleepDebtHours(nights: [SleepScoreEngine.Night], lastNight: SleepScoreEngine.Night?, targetHours: Double) -> Double {
+        guard let lastEnd = lastNight?.end else { return 0 }
         let earlier = nights.filter {
             $0.end < lastEnd.addingTimeInterval(-6 * 3600) && $0.end > lastEnd.addingTimeInterval(-6.5 * 86_400)
         }
@@ -286,12 +294,13 @@ enum BodyEnergyEngine {
         if passingNow.slump != 0 { booked[.meal] = passingNow.slump }
         if passingNow.caffeine != 0 { booked[.caffeine] = passingNow.caffeine }
         if passingNow.rhythm != 0 { booked[.rhythm] = passingNow.rhythm }
+        if passingNow.exercise != 0 { booked[.training, default: 0] += passingNow.exercise }
         let thirst = thirstPenalty(inputs)
         if thirst > 0 { booked[.hydration] = -thirst }
         let light = daylight(inputs)
         if light > 0 { booked[.daylight] = light }
-        let carried = battery - thirst + light
-        let now = clamp(carried + passingNow.total)
+        let carried = battery - thirst
+        let now = clamp(carried + passingNow.total + light)
         if let last = curve.indices.last { curve[last] = Reading(date: curve[last].date, value: now) }
 
         return Day(
@@ -302,12 +311,16 @@ enum BodyEnergyEngine {
             factors: ordered(booked),
             forecast: forecast(from: carried, hungerDebt: hungerDebt, inputs: inputs),
             digesting: digesting(inputs),
-            caffeineAtBedtime: CaffeineEngine.leftAtBedtime(inputs.caffeine.filter { $0.date <= inputs.now }, bedtime: inputs.bedtime)
+            caffeineAtBedtime: CaffeineEngine.leftAtBedtime(
+                inputs.caffeine.filter { $0.date <= inputs.now },
+                bedtime: inputs.bedtime.flatMap { $0 > inputs.now ? $0 : nil }
+            )
         )
     }
 
     /// Energy carried into the forecast: a meal's sugar dip and drowsy
-    /// spell, caffeine and the body clock pass, so they are left out; food
+    /// spell, caffeine, daylight, a workout's afterglow and the body clock
+    /// pass, so they are left out; food
     /// still being taken up gives back what hunger took, and the rest of
     /// the day costs the awake drain plus any sleep debt. Hunger to come
     /// isn't counted: the user will likely eat.
@@ -355,8 +368,8 @@ enum BodyEnergyEngine {
     }
 
     struct Passing {
-        var dip = 0.0, slump = 0.0, caffeine = 0.0, rhythm = 0.0
-        var total: Double { dip + slump + caffeine + rhythm }
+        var dip = 0.0, slump = 0.0, caffeine = 0.0, rhythm = 0.0, exercise = 0.0
+        var total: Double { dip + slump + caffeine + rhythm + exercise }
     }
 
     /// What lifts or weighs on energy only for a while and leaves the
@@ -367,14 +380,25 @@ enum BodyEnergyEngine {
         var dip = 0.0, slump = 0.0
         for meal in inputs.meals where meal.date < date {
             dip += MealDigestionEngine.sugarDip(meal, at: date)
-            slump += MealDigestionEngine.slump(meal, at: date, calorieTarget: inputs.calorieTarget, calendar: inputs.calendar)
+            slump += MealDigestionEngine.slump(meal, at: date, calorieTarget: inputs.calorieTarget)
         }
         return Passing(
             dip: -min(MealDigestionEngine.maxDip, dip),
             slump: -min(MealDigestionEngine.maxSlump, slump),
             caffeine: CaffeineEngine.lift(inputs.caffeine, at: date),
-            rhythm: rhythm(at: date, inputs: inputs)
+            rhythm: rhythm(at: date, inputs: inputs),
+            exercise: afterglow(at: date, inputs: inputs)
         )
+    }
+
+    /// The lift after the latest light or moderate workout, fading over
+    /// the hour after it. Hard sessions only cost.
+    private static func afterglow(at date: Date, inputs: Inputs) -> Double {
+        let finished = inputs.workouts.filter {
+            $0.end <= date && ($0.effort ?? defaultEffort) <= exerciseLiftMaxEffort
+        }
+        guard let latest = finished.max(by: { $0.end < $1.end }) else { return 0 }
+        return exerciseLift * exp(-date.timeIntervalSince(latest.end) / exerciseLiftFade)
     }
 
     /// The body clock's pull at `date`, timed from waking and bedtime.

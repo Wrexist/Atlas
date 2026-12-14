@@ -13,7 +13,7 @@ final class EnergyCalibrationEngineTests: XCTestCase {
     }
 
     func test_offset_modelRunsHigh_pullsDown() {
-        // Rated 2 (35) while the model said 60: 25 too high.
+        // Rated 2 (30) while the model said 60: 30 too high.
         let offset = EnergyCalibrationEngine.offset(pairs(14, modelled: 60, rating: 2))
         XCTAssertLessThan(offset, -10)
         XCTAssertGreaterThanOrEqual(offset, -EnergyCalibrationEngine.maxOffset)
@@ -26,18 +26,26 @@ final class EnergyCalibrationEngineTests: XCTestCase {
     }
 
     func test_offset_agreeingDays_changeNothing() {
-        XCTAssertEqual(EnergyCalibrationEngine.offset(pairs(20, modelled: 55, rating: 3)), 0, accuracy: 0.001)
+        XCTAssertEqual(EnergyCalibrationEngine.offset(pairs(20, modelled: 50, rating: 3)), 0, accuracy: 0.001)
     }
 
     func test_offset_isCapped() {
         XCTAssertEqual(EnergyCalibrationEngine.offset(pairs(60, modelled: 5, rating: 5)), EnergyCalibrationEngine.maxOffset)
     }
 
-    func test_recording_replacesTheSameDayAndKeepsTheNewest() {
+    func test_offset_recentDays_weighMore() {
+        let oldHigh = pairs(30, modelled: 30, rating: 4) + pairs(10, modelled: 70, rating: 4).enumerated().map {
+            EnergyCalibrationEngine.Pair(day: "2027-01-\(String(format: "%02d", $0.offset + 1))", modelled: $0.element.modelled, rating: $0.element.rating)
+        }
+        // Equal weights would give (30·40 + 10·0)/40 = 30 · 40/47.
+        XCTAssertLessThan(EnergyCalibrationEngine.offset(oldHigh), 30.0 * 40 / 47)
+    }
+
+    func test_recording_sameDay_keepsTheFirstModelValue() {
         var stored = pairs(EnergyCalibrationEngine.keep, modelled: 50, rating: 3)
         stored = EnergyCalibrationEngine.recording(.init(day: "2026-12-01", modelled: 70, rating: 4), into: stored)
         XCTAssertEqual(stored.count, EnergyCalibrationEngine.keep)
-        XCTAssertEqual(stored.filter { $0.day == "2026-12-01" }.map(\.rating), [4])
+        XCTAssertEqual(stored.filter { $0.day == "2026-12-01" }, [.init(day: "2026-12-01", modelled: 50, rating: 4)])
         stored = EnergyCalibrationEngine.recording(.init(day: "2027-03-01", modelled: 70, rating: 4), into: stored)
         XCTAssertEqual(stored.count, EnergyCalibrationEngine.keep)
         XCTAssertEqual(stored.last?.day, "2027-03-01")

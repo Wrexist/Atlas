@@ -9431,16 +9431,6 @@
         }
       }
     },
-    "By effort, from your rating or heart rate.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efter ansträngning, från din bedömning eller pulsen."
-          }
-        }
-      }
-    },
     "Caffeine": {
       "localizations": {
         "sv": {
@@ -9657,6 +9647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Byggt efter tiden du har"
+          }
+        }
+      }
+    },
+    "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter ansträngning, från ditt betyg eller din puls. Ett lätt eller måttligt pass ger också ett lyft i ungefär en timme."
           }
         }
       }
@@ -10443,12 +10443,12 @@
         }
       }
     },
-    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest or a nap give some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila och tupplurar ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
           }
         }
       }
@@ -25215,12 +25215,12 @@
         }
       }
     },
-    "Heart rate near resting gives some back.": {
+    "Heart rate near resting slows the drain.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puls nära vilopulsen ger tillbaka lite."
+            "value": "Puls nära vilopuls bromsar nedgången."
           }
         }
       }
