@@ -105,6 +105,14 @@ final class ExerciseAnatomyEngineTests: XCTestCase {
         XCTAssertFalse(secondary.contains("Quads"))
     }
 
+    func test_names_headPrimaryOnOneSide_isNotAlsoSecondary() throws {
+        let lit = ExerciseAnatomyEngine.highlights(for: try exercise("Chest-To-Wall_Handstand"))
+        let primary = Set(ExerciseAnatomyEngine.names(in: lit, tier: .primary))
+        let secondary = Set(ExerciseAnatomyEngine.names(in: lit, tier: .secondary))
+        XCTAssertFalse(primary.isEmpty)
+        XCTAssertTrue(primary.isDisjoint(with: secondary))
+    }
+
     // MARK: - Side
 
     func test_preferredSide_followsWhereTheStimulusIs() throws {

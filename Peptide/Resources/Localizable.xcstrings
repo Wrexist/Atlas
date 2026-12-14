@@ -2002,6 +2002,17 @@
         }
       }
     },
+    "Cue, e.g. squeeze the glutes": {
+      "comment": "Placeholder of the note under a bodyweight exercise's name in a workout: a form cue that comes back next time.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelse, t.ex. spänn sätet"
+          }
+        }
+      }
+    },
     "Short night, so this one is %lld minutes. Keep the loads easy.": {
       "localizations": {
         "sv": {

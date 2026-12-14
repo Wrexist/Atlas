@@ -1,19 +1,22 @@
 import SwiftUI
 
 /// One quiet line under the exercise name for a machine setting or a cue
-/// ("Seat height 4, backrest 2"). It comes back by itself the next time the exercise
+/// ("Seat height 4, backrest 2"); a bodyweight exercise has no setting, so
+/// its placeholder asks for a cue. It comes back by itself the next time the exercise
 /// is in a workout, so it is written once. Saved a moment after typing
 /// stops and when the field goes away, so the finish sheet, an exercise
 /// switch or minimizing never drops it.
 struct ExerciseNoteField: View {
     let note: String
+    let bodyweight: Bool
     let onCommit: (String) -> Void
 
     @State private var draft: String
     @FocusState private var isFocused: Bool
 
-    init(note: String, onCommit: @escaping (String) -> Void) {
+    init(note: String, bodyweight: Bool = false, onCommit: @escaping (String) -> Void) {
         self.note = note
+        self.bodyweight = bodyweight
         self.onCommit = onCommit
         _draft = State(initialValue: note)
     }
@@ -24,7 +27,7 @@ struct ExerciseNoteField: View {
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textTertiary)
                 .accessibilityHidden(true)
-            TextField("Setting, e.g. seat height 4", text: $draft)
+            TextField(placeholder, text: $draft)
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .submitLabel(.done)
@@ -45,6 +48,10 @@ struct ExerciseNoteField: View {
             commitIfChanged()
         }
         .onDisappear { commitIfChanged() }
+    }
+
+    private var placeholder: LocalizedStringKey {
+        bodyweight ? "Cue, e.g. squeeze the glutes" : "Setting, e.g. seat height 4"
     }
 
     private func commitIfChanged() {

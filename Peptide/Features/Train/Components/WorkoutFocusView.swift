@@ -415,21 +415,16 @@ struct WorkoutFocusView: View {
             for: entry.sets, previous: service.previousSessionSets(forExerciseID: entry.exerciseID)
         )
         return VStack(alignment: .leading, spacing: Spacing.sm) {
-            // Name and pill share a row while both fit whole; a long name or
-            // a large text size puts the pill on its own line under it.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    exerciseTitle
-                    Spacer(minLength: Spacing.xs)
-                    exerciseActions(entry)
-                }
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    exerciseTitle
-                    exerciseActions(entry)
-                }
+            // The pills always sit under the name, so the panel keeps one
+            // shape from exercise to exercise whatever the name's length.
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                exerciseTitle
+                exerciseActions(entry)
             }
-            ExerciseNoteField(note: entry.note ?? "") { service.updateNote($0, inExerciseEntryID: entry.id) }
-                .id(entry.id)
+            ExerciseNoteField(note: entry.note ?? "", bodyweight: exercise?.equipmentKind == .bodyweight) {
+                service.updateNote($0, inExerciseEntryID: entry.id)
+            }
+            .id(entry.id)
             if let letter = session.supersetLetter(for: entry.id) {
                 Label(supersetCaption(letter: letter, entryID: entry.id), systemImage: "link")
                     .font(AppFont.caption2.weight(.semibold))
