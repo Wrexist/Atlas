@@ -2399,7 +2399,7 @@ final class DataStore {
             .flatMap { DayKey.date(dashed: $0, calendar: calendar) }
         let newestPerHistory = [
             newest(profile.mealHistory.lazy.map(\.date)),
-            newest(profile.habitEntries.lazy.map(\.date)),
+            newest(profile.habitEntries.lazy.filter { $0.value > 0 }.map(\.date)),
             newest(profile.weightHistory.lazy.map(\.date)),
             newest(profile.outcomeHistory.lazy.map(\.date)),
             newest(entries.lazy.filter(\.completed).map { $0.actualTime ?? $0.date }),
@@ -2484,7 +2484,8 @@ final class DataStore {
             dosesPlanned: doses.count,
             dosesTaken: doses.filter(\.completed).count,
             habitDue: habit?.schedule.isDue(on: day, calendar: calendar) ?? false,
-            habitDone: habit.map { HabitReminderEngine.isDone($0, on: day, entries: profile.habitEntries, calendar: calendar) } ?? false
+            // Letting the habit go doesn't do the minimum day's part of it.
+            habitDone: habit.map { HabitsService.summary(for: $0, entries: profile.habitEntries, on: day, calendar: calendar).isCompletedToday } ?? false
         )
     }
 

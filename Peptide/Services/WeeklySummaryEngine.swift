@@ -57,7 +57,8 @@ enum WeeklySummaryEngine {
         activityDates.append(contentsOf: workoutDates)
         activityDates.append(contentsOf: profile.mealHistory.map(\.date))
         activityDates.append(contentsOf: profile.dailyConsumption.values.filter { $0.caloriesKcal > 0 }.map(\.date))
-        activityDates.append(contentsOf: profile.habitEntries.map(\.date))
+        // A day let go with "Not today" is no activity.
+        activityDates.append(contentsOf: profile.habitEntries.filter { $0.value > 0 }.map(\.date))
         activityDates.append(contentsOf: profile.outcomeHistory.map(\.date))
         let activeDays = activeDayCount(
             of: activityDates.filter { weekRange.contains($0) },

@@ -175,7 +175,7 @@ struct HabitRowCard: View {
     /// Yesterday was missed and today is still open: a neutral nudge in
     /// the streak's place, never a count of what broke.
     private var isBackOnTrackDay: Bool {
-        summary.missedYesterday && summary.isDueToday && !summary.isCompletedToday
+        summary.missedYesterday && summary.isDueToday && !summary.isCompletedToday && summary.totalCompletedDays > 0
     }
 
     private var isCountAtTarget: Bool {
