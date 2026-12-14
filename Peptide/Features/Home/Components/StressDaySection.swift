@@ -147,7 +147,7 @@ struct StressDaySection: View {
         let level: Int = slot.level ?? 0
         let bottom: Int = 0
         let fill: Color = Self.color(slot.zone)
-        let mark: BarMark = BarMark(
+        let mark: RectangleMark = RectangleMark(
             xStart: .value("Start", slot.start),
             xEnd: .value("End", end),
             yStart: .value("Bottom", bottom),
