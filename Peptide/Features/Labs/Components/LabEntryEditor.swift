@@ -177,11 +177,12 @@ struct LabEntryEditor: View {
                         }
                         if let siUnit = panel.siUnit {
                             EditorLabeledRow("Unit") {
-                                GlassSegmentedControl(
-                                    options: [false, true],
-                                    selected: $reportedInSI,
-                                    label: { LocalizedStringKey($0 ? siUnit : panel.canonicalUnit) }
-                                )
+                                Picker("Unit", selection: $reportedInSI) {
+                                    Text(verbatim: panel.canonicalUnit).tag(false)
+                                    Text(verbatim: siUnit).tag(true)
+                                }
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
                                 .fixedSize()
                             }
                         }

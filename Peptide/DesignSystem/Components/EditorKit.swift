@@ -218,6 +218,8 @@ struct EditorStepperField<Field: View>: View {
                     Text(verbatim: unit)
                         .font(AppFont.scaled(13, weight: .medium, in: controlSize))
                         .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
+                        .fixedSize()
                         .accessibilityHidden(true)
                 }
             }
