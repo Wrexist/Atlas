@@ -771,6 +771,17 @@
         }
       }
     },
+    "Calisthenics: %@": {
+      "comment": "Today Now card — today's plan is a calisthenics session. The value is the step it opens with, e.g. Tuck Front Lever.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calisthenics: %@"
+          }
+        }
+      }
+    },
     "Calisthenics only": {
       "localizations": {
         "sv": {

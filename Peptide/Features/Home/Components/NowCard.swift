@@ -314,8 +314,10 @@ extension NowActionEngine.Kind {
             String(localized: "Easy cardio, \(minutes) min", comment: "Today Now card — today's plan is easy, conversational cardio. The value is minutes.")
         case .dayPlan(.easyRun(let km, _, let unit)):
             String(localized: "Easy run, \(CardioWorkoutEngine.plannedDistanceLabel(km: km, unit: unit) ?? "")", comment: "Today Now card — today's plan is an easy run. The value is a distance, e.g. 8 km.")
-        case .dayPlan(.calisthenics):
-            String(localized: "Calisthenics")
+        case .dayPlan(.calisthenics(let skill)):
+            // The step leads: before the session is due the detail line
+            // shows its clock time instead.
+            String(localized: "Calisthenics: \(skill.stepName)", comment: "Today Now card — today's plan is a calisthenics session. The value is the step it opens with, e.g. Tuck Front Lever.")
         case .protein(let grams, _):
             String(localized: "\(grams) g protein left", comment: "Today Now card — protein still to eat today. The value is grams.")
         case .water:
