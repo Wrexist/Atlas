@@ -97,7 +97,9 @@ enum ExerciseAnatomyEngine {
     /// User-facing names of the heads lit at one tier, deduplicated (three
     /// quad heads read "Quads" once) and in head order.
     static func names(in highlights: [AnatomicalMuscle: MuscleHighlight], tier: MuscleHighlight) -> [String] {
-        var seen = Set<String>()
+        // A head drawn on both sides (side delts) can be primary on one and
+        // secondary on the other; the primary list keeps it.
+        var seen = tier == .primary ? Set<String>() : Set(names(in: highlights, tier: .primary))
         return AnatomicalMuscle.allCases.compactMap { muscle in
             guard highlights[muscle] == tier, seen.insert(muscle.displayName).inserted else { return nil }
             return muscle.displayName
