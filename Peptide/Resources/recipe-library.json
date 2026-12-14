@@ -4972,7 +4972,7 @@
     "steps_sv": [
       "Blanda bären med honung och citronskal och låt dem tina i 10 minuter (eller 30 sekunder i mikron) så att de släpper en saft.",
       "Rosta mandlarna i en torr panna i 3 minuter och hacka grovt.",
-      "Lägg kesot i en skål och toppa med bären och deras saft, mandlarna och lite kanel."
+      "Lägg keson i en skål och toppa med bären och deras saft, mandlarna och lite kanel."
     ],
     "calories": 247,
     "proteinG": 21.6,
@@ -5029,25 +5029,25 @@
       }
     ],
     "steps": [
-      "Core and slice the apple.",
+      "Rinse an apple, core it and slice thinly.",
       "Spoon the peanut butter into a small dish.",
       "Dip and enjoy, with a pinch of cinnamon if you like."
     ],
     "steps_sv": [
-      "Kärna ur och skiva äpplet.",
+      "Skölj ett äpple, kärna ur det och skiva tunt.",
       "Lägg jordnötssmöret i en liten skål.",
       "Doppa och njut, gärna med en nypa kanel."
     ],
     "calories": 198,
     "proteinG": 5.5,
-    "carbsG": 20.6,
+    "carbsG": 20.1,
     "fatG": 10.3,
-    "fiberG": 4.8,
+    "fiberG": 4.7,
     "micros": {
-      "sodiumMg": 5,
-      "potassiumMg": 290,
-      "ironMg": 0.5,
-      "calciumMg": 18,
+      "sodiumMg": 6,
+      "potassiumMg": 295,
+      "ironMg": 0.6,
+      "calciumMg": 16,
       "vitaminDUg": 0.0,
       "vitaminB12Ug": 0.0
     },
@@ -5386,46 +5386,55 @@
     ],
     "seasonings": [
       {
-        "name": "Black pepper",
-        "name_sv": "Svartpeppar",
-        "amount": 0.5,
-        "unit": "ml",
-        "step": 2,
+        "pantryKey": "flaky-salt",
+        "amount": 0.25,
+        "step": 0,
         "optional": false,
-        "pantryKey": "black-pepper"
+        "name": "Flaky sea salt",
+        "name_sv": "Flingsalt",
+        "unit": "ml"
       },
       {
-        "name": "Chives, chopped",
-        "name_sv": "Gräslök, hackad",
+        "pantryKey": "black-pepper",
+        "amount": 0.5,
+        "step": 1,
+        "optional": false,
+        "name": "Black pepper",
+        "name_sv": "Svartpeppar",
+        "unit": "ml"
+      },
+      {
+        "pantryKey": "chives",
         "amount": 5.0,
-        "unit": "ml",
         "step": 1,
         "optional": true,
-        "pantryKey": "chives"
+        "name": "Chives, chopped",
+        "name_sv": "Gräslök, hackad",
+        "unit": "ml"
       }
     ],
     "steps": [
-      "Spread cottage cheese on the crispbread.",
-      "Top with sliced tomato and cucumber.",
-      "Finish with black pepper."
+      "Slice the tomato and cucumber; sprinkle the tomato with flaky salt and leave 2 minutes so it turns juicy.",
+      "Stir chives and plenty of black pepper into the cottage cheese and spread it thickly on the crispbread.",
+      "Top with the salted tomato and the cucumber and eat straight away so the crispbread stays crisp."
     ],
     "steps_sv": [
-      "Bred keso på knäckebrödet.",
-      "Toppa med skivad tomat och gurka.",
-      "Avsluta med svartpeppar."
+      "Skiva tomat och gurka; strö flingsalt över tomaten och låt stå 2 minuter så den blir saftig.",
+      "Rör ner gräslök och rikligt med svartpeppar i keson och bred ett tjockt lager på knäckebrödet.",
+      "Toppa med den saltade tomaten och gurkan och ät direkt så att knäckebrödet håller sig krispigt."
     ],
-    "calories": 216,
-    "proteinG": 15.7,
-    "carbsG": 23.7,
+    "calories": 212,
+    "proteinG": 16.5,
+    "carbsG": 24.5,
     "fatG": 4.8,
-    "fiberG": 6.6,
+    "fiberG": 6.3,
     "micros": {
-      "sodiumMg": 475,
+      "sodiumMg": 490,
       "potassiumMg": 483,
-      "ironMg": 1.4,
+      "ironMg": 1.5,
       "calciumMg": 93,
       "vitaminDUg": 0.1,
-      "vitaminB12Ug": 0.6
+      "vitaminB12Ug": 0.5
     },
     "image": "recipe-crispbread-cottage-tomato"
   },
@@ -8062,7 +8071,7 @@
     "steps": [
       "Heat the oven to 180 °C and grease a 12-hole muffin tin well (or use silicone cups). Finely chop the onion and dice the pepper; fry both in the oil for 4 minutes until soft and sweet. Add the spinach and stir until wilted and the liquid has evaporated, then tip onto a board, cool slightly and chop – excess water makes spongy muffins.",
       "Whisk the eggs with the cottage cheese, Dijon, salt, pepper and nutmeg.",
-      "Divide the vegetables and both cheeses between the holes, then pour in the egg mixture to about three-quarters full. Sprinkle with chives and a pinch of smoked paprika.",
+      "Divide the vegetables, the grated cheese and the aged Västerbotten between the holes, then pour in the egg mixture to about three-quarters full. Sprinkle with chives and a pinch of smoked paprika.",
       "Bake in the middle of the oven for 18–20 minutes until puffed and just set in the centre. Leave in the tin for 5 minutes, then loosen with a knife.",
       "Cool completely on a rack before packing so they don't sweat. Keep in the fridge for up to 4 days. Eat cold or reheat at 600 W for 30–40 seconds per two muffins – longer and they turn rubbery."
     ],
@@ -10071,16 +10080,16 @@
     ],
     "steps": [
       "Rinse the rice and cook in lightly salted water according to the packet. Toast the sesame seeds in a dry pan until golden.",
-      "Teriyaki: bring soy sauce, honey, wine, vinegar, grated garlic and ginger to the boil in a small pan. Stir the cornstarch into 2 tbsp cold water, whisk it in and simmer 1 minute until glossy and syrupy. Set aside a third for the vegetables.",
-      "Cut the salmon into portions, pat dry and season lightly with pepper. Heat the oil in a non-stick pan over medium-high heat and fry skin side (or best side) down for 3–4 minutes until crisp. Turn, lower the heat, brush with the glaze and fry 2–3 minutes more, spooning the glaze over until lacquered and the centre is just opaque (about 52 °C).",
+      "Teriyaki: bring soy sauce, honey, wine, vinegar, grated garlic and ginger to the boil in a small pan. Stir the cornflour into 2 tbsp cold water, whisk it in and simmer 1 minute until glossy and syrupy. Set aside a third for the vegetables.",
+      "Cut the salmon into portions, pat dry and season lightly with pepper. Heat the oil in a non-stick pan over medium-high heat and fry skin side (or best side) down for 3–4 minutes until crisp. Turn, lower the heat, brush with the glaze and fry 2–3 minutes more, spooning the glaze over until lacquered and the centre is just opaque (about 55 °C – a touch firmer so it stays safe and moist through 3 days and reheating).",
       "Cut the broccoli into florets. Fry them in the same pan with 3 tbsp water and a pinch of salt over high heat, lid on, for 2 minutes; add the sugar snaps for the last minute, then toss with the reserved teriyaki.",
       "Pack the rice, salmon and vegetables and sprinkle with sesame seeds, chives and lime zest.",
       "Cool quickly; keeps 3 days in the fridge. Reheat covered at 600 W for about 2 minutes with a few drops of water so the salmon doesn't dry out."
     ],
     "steps_sv": [
-      "Skölj riset och koka i lätt saltat vatten enligt förpackningen. Rosta sesamfröna gyllene i en torr panna.",
+      "Skölj basmatiriset och koka i lätt saltat vatten enligt förpackningen. Rosta sesamfröna gyllene i en torr panna.",
       "Teriyaki: koka upp soja, honung, vin, vinäger, riven vitlök och ingefära i en liten kastrull. Rör ut majsstärkelsen i 2 msk kallt vatten, vispa ner och låt sjuda i 1 minut tills såsen är blank och sirapsaktig. Spara en tredjedel till grönsakerna.",
-      "Skär laxen i portionsbitar, torka torrt och krydda lätt med peppar. Hetta upp oljan i en teflonpanna på medelhög värme och stek med skinnsidan (eller finsidan) nedåt i 3–4 minuter tills den är krispig. Vänd, sänk värmen, pensla med glazen och stek ytterligare 2–3 minuter medan du öser glazen över tills den är blank och laxen precis är ogenomskinlig i mitten (cirka 52 °C).",
+      "Skär laxen i portionsbitar, torka torrt och krydda lätt med peppar. Hetta upp oljan i en teflonpanna på medelhög värme och stek med skinnsidan (eller finsidan) nedåt i 3–4 minuter tills den är krispig. Vänd, sänk värmen, pensla med glazen och stek ytterligare 2–3 minuter medan du öser glazen över tills den är blank och laxen precis är ogenomskinlig i mitten (cirka 55 °C – lite fastare så att den håller sig säker och saftig i 3 dagar och vid uppvärmning).",
       "Dela broccolin i buketter. Stek dem i samma panna med 3 msk vatten och en nypa salt på hög värme under lock i 2 minuter; lägg i sockerärtorna den sista minuten och vänd sedan med den sparade teriyakin.",
       "Packa ris, lax och grönsaker och strö över sesamfrön, gräslök och limeskal.",
       "Kyl snabbt; håller 3 dagar i kylen. Värm under lock på 600 W i cirka 2 minuter med några droppar vatten så att laxen inte blir torr."
@@ -11793,6 +11802,15 @@
         "unit": "ml"
       },
       {
+        "pantryKey": "lemon-zest",
+        "amount": 0.5,
+        "step": 0,
+        "optional": false,
+        "name": "Grated lemon zest",
+        "name_sv": "Rivet citronskal",
+        "unit": "ml"
+      },
+      {
         "pantryKey": "parsley",
         "amount": 4,
         "step": 4,
@@ -11803,17 +11821,17 @@
       }
     ],
     "steps": [
-      "Mix 20 g of the yogurt with the oil, half the lemon juice, half the garlic (grated), all the spices and most of the salt into a paste. Coat the chicken thighs and marinate at least 1 hour, ideally overnight in the fridge.",
-      "Heat the oven to 250 °C (or the grill). Spread the thighs flat on a lined tray and roast high in the oven for 18–22 minutes until cooked through and charred at the edges; switch on the grill for the last 2–3 minutes for extra char. Rest 5 minutes, then slice thinly and toss with the pan juices.",
-      "Garlic sauce: stir the rest of the yogurt with the rest of the garlic (finely grated), a squeeze of lemon and a pinch of salt. Let it stand 10 minutes so the garlic mellows.",
+      "Mix 20 g of the yogurt with the oil, half the lemon juice, the grated lemon zest, half the garlic (grated), all the spices and most of the salt into a paste. Coat the chicken thighs and marinate at least 1 hour, ideally overnight in the fridge.",
+      "Heat the oven to 250 °C (or the grill). Spread the thighs flat on a lined tray and roast high in the oven for 18–22 minutes until cooked through (at least 75 °C in the thickest part) and charred at the edges; switch on the grill for the last 2–3 minutes for extra char. Rest 5 minutes, then slice thinly and toss with the pan juices.",
+      "Garlic sauce: stir the rest of the yogurt with the rest of the garlic (finely grated), a little of the remaining lemon juice and a pinch of salt. Let it stand 10 minutes so the garlic mellows.",
       "Toss the cabbage and red onion with the vinegar, the rest of the lemon juice and a pinch of salt and squeeze lightly so it softens. Dice tomato and cucumber.",
       "Pack chicken and salad with the sauce and pita separately and sprinkle with parsley.",
       "Keeps 4 days in the fridge. Reheat the chicken covered at 600 W for 1–1½ minutes (or crisp it in a hot pan), warm the pita in a toaster and fill with salad and cold garlic sauce."
     ],
     "steps_sv": [
-      "Blanda 20 g av yoghurten med oljan, hälften av citronsaften, hälften av vitlöken (riven), alla kryddor och det mesta av saltet till en pasta. Vänd kycklinglåren i pastan och marinera minst 1 timme, helst över natten i kylen.",
-      "Sätt ugnen på 250 °C (eller grillen). Bred ut låren platt på en plåt med bakplåtspapper och rosta högt upp i ugnen i 18–22 minuter tills de är genomstekta och har svedda kanter; slå på grillen de sista 2–3 minuterna för extra färg. Låt vila i 5 minuter, skiva tunt och vänd med skyn från plåten.",
-      "Vitlökssås: rör ihop resten av yoghurten med resten av vitlöken (finriven), en skvätt citron och en nypa salt. Låt stå i 10 minuter så att vitlöken mjuknar i smaken.",
+      "Blanda 20 g av yoghurten med oljan, hälften av citronsaften, det rivna citronskalet, hälften av vitlöken (riven), alla kryddor och det mesta av saltet till en pasta. Vänd kycklinglåren i pastan och marinera minst 1 timme, helst över natten i kylen.",
+      "Sätt ugnen på 250 °C (eller grillen). Bred ut låren platt på en plåt med bakplåtspapper och rosta högt upp i ugnen i 18–22 minuter tills de är genomstekta (minst 75 °C i den tjockaste delen) och har svedda kanter; slå på grillen de sista 2–3 minuterna för extra färg. Låt vila i 5 minuter, skiva tunt och vänd med skyn från plåten.",
+      "Vitlökssås: rör ihop resten av yoghurten med resten av vitlöken (finriven), lite av den resterande citronsaften och en nypa salt. Låt stå i 10 minuter så att vitlöken mjuknar i smaken.",
       "Vänd kål och rödlök med vinäger, resten av citronsaften och en nypa salt och krama lätt så att kålen mjuknar. Tärna tomat och gurka.",
       "Packa kyckling och sallad med såsen och pitabrödet separat och strö över persilja.",
       "Håller 4 dagar i kylen. Värm kycklingen under lock på 600 W i 1–1½ minut (eller gör den krispig i en het panna), värm pitabrödet i brödrosten och fyll med sallad och kall vitlökssås."
@@ -13377,7 +13395,7 @@
       {
         "name": "Rapeseed oil",
         "name_sv": "Rapsolja",
-        "grams": 4,
+        "grams": 3,
         "pantryKey": "rapeseed oil"
       },
       {
@@ -13431,7 +13449,7 @@
       {
         "name": "Chickpeas, drained",
         "name_sv": "Kikärtor, avrunna",
-        "grams": 110,
+        "grams": 75,
         "pantryKey": "chickpea"
       },
       {
@@ -13455,7 +13473,7 @@
       {
         "name": "Firm tofu",
         "name_sv": "Fast tofu",
-        "grams": 100,
+        "grams": 145,
         "pantryKey": "tofu"
       }
     ],
@@ -13508,7 +13526,7 @@
     ],
     "steps": [
       "Heat the oven to 225 °C. Peel the squash and cut into 2 cm cubes; press the tofu dry and cut into 2 cm cubes. Toss both with half the oil and a pinch of the salt and roast on a lined tray for 20–25 minutes until the squash is soft and caramelised at the edges and the tofu golden. Cook the rice according to the packet.",
-      "Meanwhile heat the rest of the oil in a pot over medium heat and fry the onion with a pinch of salt for 8 minutes until golden. Add garlic and ginger for 1 minute, then the curry powder, cumin and tomato paste for 1 minute until fragrant.",
+      "Meanwhile heat the rest of the oil in a pot over medium heat and fry the onion with a pinch of salt for 8 minutes until golden. Add garlic and ginger for 1 minute, then the curry powder, cumin and tomato purée for 1 minute until fragrant.",
       "Add the crushed tomatoes, coconut milk, stock and chickpeas and simmer 10 minutes until thickened.",
       "Add the roasted squash and tofu (mash a few pieces of squash into the sauce to make it creamy) and the garam masala and simmer 3 minutes. Stir in the spinach until it wilts, then the lime juice. Taste and adjust with salt – it should be rich, warm and gently tangy.",
       "Pack the curry with the rice and sprinkle with coriander and lime zest.",
@@ -13523,15 +13541,15 @@
       "Kyl snabbt; håller 4 dagar i kylen (eller frys). Värm under lock på 600 W i 2–3 minuter, rör om halvvägs och späd med en skvätt vatten vid behov."
     ],
     "calories": 667,
-    "proteinG": 31.3,
-    "carbsG": 82.3,
-    "fatG": 21.3,
-    "fiberG": 16.6,
+    "proteinG": 35.1,
+    "carbsG": 76.3,
+    "fatG": 22.8,
+    "fiberG": 15.0,
     "micros": {
-      "sodiumMg": 1159,
-      "potassiumMg": 1594,
-      "ironMg": 9.2,
-      "calciumMg": 570,
+      "sodiumMg": 1076,
+      "potassiumMg": 1609,
+      "ironMg": 9.8,
+      "calciumMg": 714,
       "vitaminDUg": 0.0,
       "vitaminB12Ug": 0.0
     },
@@ -14044,18 +14062,18 @@
     ],
     "steps": [
       "Mild harissa-style paste: stir together the tomato paste, two-thirds of the oil, half the garlic (grated), half the lemon juice, the honey, smoked paprika, paprika, cumin, ground coriander and most of the salt. Rub the chicken thighs with half of it and marinate at least 30 minutes.",
-      "Heat the oven to 225 °C. Cut the potatoes into small wedges, parboil 5 minutes in salted water and drain well. Toss potatoes, pepper strips and red onion wedges with the rest of the paste and oil and spread on a large lined tray.",
-      "Lay the chicken on top and roast 20 minutes. Add the chickpeas, toss them in the juices on the tray and roast another 10–15 minutes until the chicken is charred at the edges and cooked through and the potatoes are crisp.",
-      "Stir the yogurt with the rest of the garlic, a squeeze of lemon, the mint and a pinch of salt.",
-      "Squeeze the rest of the lemon over the tray, sprinkle with zest and pack with the yogurt sauce on the side.",
+      "Heat the oven to 225 °C. Cut the potatoes into small wedges, parboil 5 minutes in salted water and drain well. Cut the bell pepper into strips and the red onion into wedges. Toss potatoes, pepper and onion with the rest of the paste and oil and spread on a large lined tray.",
+      "Lay the chicken on top and roast 20 minutes. Add the chickpeas, toss them in the juices on the tray and roast another 10–15 minutes until the chicken is charred at the edges and at least 75 °C inside and the potatoes are crisp.",
+      "Stir the yogurt with the rest of the garlic, a little of the remaining lemon juice, the mint and a pinch of salt.",
+      "Drizzle the rest of the lemon juice over the tray, sprinkle with zest and pack with the yogurt sauce on the side.",
       "Cool quickly; keeps 4 days in the fridge. Reheat covered at 600 W for 2–3 minutes, or 10 minutes at 200 °C in the oven for crisp potatoes; add the cold sauce afterwards."
     ],
     "steps_sv": [
       "Mild harissainspirerad pasta: rör ihop tomatpuré, två tredjedelar av oljan, hälften av vitlöken (riven), hälften av citronsaften, honung, rökt paprikapulver, paprikapulver, spiskummin, malen koriander och det mesta av saltet. Gnid in kycklinglåren med hälften och låt marinera minst 30 minuter.",
-      "Sätt ugnen på 225 °C. Skär potatisen i små klyftor, förkoka i 5 minuter i saltat vatten och låt rinna av väl. Vänd potatis, paprikastrimlor och rödlöksklyftor med resten av pastan och oljan och bred ut på en stor plåt med bakplåtspapper.",
-      "Lägg kycklingen ovanpå och rosta i 20 minuter. Tillsätt kikärtorna, vänd dem i skyn på plåten och rosta ytterligare 10–15 minuter tills kycklingen har svedda kanter och är genomstekt och potatisen är krispig.",
-      "Rör ihop yoghurten med resten av vitlöken, en skvätt citron, mynta och en nypa salt.",
-      "Pressa resten av citronen över plåten, strö över citronskal och packa med yoghurtsåsen vid sidan.",
+      "Sätt ugnen på 225 °C. Skär potatisen i små klyftor, förkoka i 5 minuter i saltat vatten och låt rinna av väl. Skär paprikan i strimlor och rödlöken i klyftor. Vänd potatis, paprika och rödlök med resten av pastan och oljan och bred ut på en stor plåt med bakplåtspapper.",
+      "Lägg kycklingen ovanpå och rosta i 20 minuter. Tillsätt kikärtorna, vänd dem i skyn på plåten och rosta ytterligare 10–15 minuter tills kycklingen har svedda kanter och är minst 75 °C inuti och potatisen är krispig.",
+      "Rör ihop yoghurten med resten av vitlöken, lite av den resterande citronsaften, mynta och en nypa salt.",
+      "Ringla resten av citronsaften över plåten, strö över citronskal och packa med yoghurtsåsen vid sidan.",
       "Kyl snabbt; håller 4 dagar i kylen. Värm under lock på 600 W i 2–3 minuter, eller i 10 minuter på 200 °C i ugnen för krispig potatis; lägg på den kalla såsen efteråt."
     ],
     "calories": 596,
@@ -15227,9 +15245,9 @@
       },
       {
         "pantryKey": "tarragon",
-        "amount": 0.3,
+        "amount": 0.5,
         "step": 3,
-        "optional": true,
+        "optional": false,
         "name": "Dried tarragon",
         "name_sv": "Dragon",
         "unit": "ml"
@@ -15248,7 +15266,7 @@
       "Heat the oven to 150 °C. Boil the potatoes in well-salted water until tender.",
       "Trim the tenderloin of sinew, pat dry and season all over with salt and pepper. Brown it in the oil in an ovenproof pan over high heat for 5–6 minutes until golden on all sides. Move the pan to the oven for 12–18 minutes until 63 °C in the centre. Rest on a board for 8 minutes – it rises to about 65 °C and stays rosy and juicy.",
       "Blanch the green beans in salted water for 3 minutes and toss with a little of the butter.",
-      "Sauce: melt the rest of the butter in the meat pan over medium heat and soften the shallot for 2 minutes. Pour in the stock and fond, scrape up the browned bits and boil hard for 2–3 minutes until reduced by half. Whisk in both mustards, the crème fraîche and tarragon and simmer 2 minutes until it coats a spoon. Finish with lemon juice and the resting juices from the meat.",
+      "Sauce: melt the rest of the butter in the meat pan over medium heat and soften the shallot for 2 minutes. Pour in the stock and fond, scrape up the browned bits and boil hard for 2–3 minutes until reduced by half. Whisk in the Dijon, the coarse mustard, the crème fraîche and the tarragon and simmer 2 minutes until it coats a spoon. Finish with lemon juice and the resting juices from the meat.",
       "Slice the pork and pack with potatoes, beans and the sauce over the potatoes; sprinkle with parsley.",
       "Cool quickly; keeps 4 days in the fridge. Reheat covered at 500 W for 2 minutes, stirring the sauce halfway – gentle heat keeps the pork pink and tender."
     ],
@@ -15256,7 +15274,7 @@
       "Sätt ugnen på 150 °C. Koka potatisen mjuk i rikligt saltat vatten.",
       "Putsa bort senor från fläskfilén, torka den torr och krydda runt om med salt och peppar. Bryn den i oljan i en ugnsfast panna på hög värme i 5–6 minuter tills den är gyllene runt om. Ställ in pannan i ugnen i 12–18 minuter tills innertemperaturen är 63 °C. Låt vila på en skärbräda i 8 minuter – den går upp till cirka 65 °C och förblir rosa och saftig.",
       "Förväll haricots verts i saltat vatten i 3 minuter och vänd med lite av smöret.",
-      "Sås: smält resten av smöret i köttpannan på medelvärme och fräs schalottenlöken mjuk i 2 minuter. Häll i buljong och fond, skrapa loss stekskorpan och koka kraftigt i 2–3 minuter tills det har reducerats till hälften. Vispa ner båda senapssorterna, crème fraiche och dragon och låt sjuda i 2 minuter tills såsen lägger sig på en sked. Avsluta med citronsaft och vilosky från köttet.",
+      "Sås: smält resten av smöret i köttpannan på medelvärme och fräs schalottenlöken mjuk i 2 minuter. Häll i buljong och fond, skrapa loss stekskorpan och koka kraftigt i 2–3 minuter tills det har reducerats till hälften. Vispa ner dijonsenap, grovkornig senap, crème fraiche och dragon och låt sjuda i 2 minuter tills såsen lägger sig på en sked. Avsluta med citronsaft och vilosky från köttet.",
       "Skiva fläskfilén och packa med potatis, bönor och såsen över potatisen; strö över persilja.",
       "Kyl snabbt; håller 4 dagar i kylen. Värm under lock på 500 W i 2 minuter och rör om i såsen halvvägs – låg värme håller fläsket rosa och mört."
     ],
@@ -17002,7 +17020,7 @@
     ],
     "steps_sv": [
       "Sätt ugnen på 180 °C och smörj en ugnsform på cirka 20 × 25 cm.",
-      "Vispa ihop mjölk, ägg, kvarg, honung, kanel, salt, kardemumma och vanilj. Riv ner hälften av äpplet i skålen, rör ner havregrynen och låt stå i 10 minuter så att havregrynen sväller.",
+      "Vispa ihop mjölk, ägg, kvarg, honung, kanel, salt, kardemumma och vanilj. Riv ner hälften av äpple i skålen, rör ner havregrynen och låt stå i 10 minuter så att havregrynen sväller.",
       "Häll i formen, toppa med resten av äpplet i tunna skivor och de hackade valnötterna och pudra över lite extra kanel.",
       "Grädda i 25–30 minuter tills gröten har stannat i mitten och är gyllene på ytan. Låt svalna lite och skär i bitar.",
       "Håller 4 dagar i kylen. Ät kall eller värm en bit på 600 W i 1 minut, med en klick kvarg eller en skvätt kall mjölk."
@@ -17430,10 +17448,16 @@
         "pantryKey": "soy sauce"
       },
       {
-        "name": "Oat drink, fortified",
-        "name_sv": "Havredryck, berikad",
+        "name": "Semi-skimmed milk",
+        "name_sv": "Mellanmjölk",
         "grams": 20,
-        "pantryKey": "oat drink"
+        "pantryKey": "milk"
+      },
+      {
+        "name": "Dijon mustard",
+        "name_sv": "Dijonsenap",
+        "grams": 3,
+        "pantryKey": "dijon mustard"
       },
       {
         "name": "Baby spinach",
@@ -17465,6 +17489,15 @@
         "unit": "ml"
       },
       {
+        "pantryKey": "cumin",
+        "amount": 0.25,
+        "step": 1,
+        "optional": false,
+        "name": "Ground cumin",
+        "name_sv": "Spiskummin",
+        "unit": "ml"
+      },
+      {
         "pantryKey": "garlic-powder",
         "amount": 0.5,
         "step": 1,
@@ -17474,21 +17507,21 @@
         "unit": "ml"
       },
       {
-        "pantryKey": "salt",
-        "amount": 0.3,
-        "step": 1,
-        "optional": false,
-        "name": "Salt",
-        "name_sv": "Salt",
-        "unit": "ml"
-      },
-      {
         "pantryKey": "black-pepper",
         "amount": 0.3,
         "step": 1,
         "optional": false,
         "name": "Black pepper",
         "name_sv": "Svartpeppar",
+        "unit": "ml"
+      },
+      {
+        "pantryKey": "salt",
+        "amount": 0.6,
+        "step": 1,
+        "optional": false,
+        "name": "Salt",
+        "name_sv": "Salt",
         "unit": "ml"
       },
       {
@@ -17503,27 +17536,27 @@
     ],
     "steps": [
       "Pat the tofu dry and crumble it with your fingers into uneven pieces – some larger chunks make it more like scrambled egg.",
-      "Fry the onion in the oil over medium-high heat for 3 minutes. Add the tofu and fry 4–5 minutes, stirring only now and then, until lightly golden. Add the turmeric, garlic powder, salt and pepper, then the soy sauce and oat drink and stir until creamy.",
-      "Fold in the spinach until it wilts. Toast the bread and slice the tomatoes, seasoning them with a pinch of salt and pepper.",
+      "Whisk the milk with the soy sauce, Dijon mustard, turmeric, cumin and garlic powder. Fry the onion in the oil over medium-high heat with a pinch of the salt for 3 minutes. Add the tofu and fry 4–5 minutes, stirring only now and then, until lightly golden. Lower the heat, pour in the milk mixture and stir 1–2 minutes until creamy, then season with the rest of the salt and the pepper.",
+      "Fold in the spinach until it wilts. Toast the bread and slice the tomatoes, seasoning them with a little pepper.",
       "Pile the scramble on the toast with the tomatoes and sprinkle with chives."
     ],
     "steps_sv": [
       "Torka tofun torr och smula den med fingrarna i ojämna bitar – några större bitar gör den mer lik äggröra.",
-      "Fräs löken i oljan på medelhög värme i 3 minuter. Lägg i tofun och stek i 4–5 minuter, rör bara då och då, tills den fått lite färg. Tillsätt gurkmeja, vitlökspulver, salt och peppar, sedan soja och havredryck och rör tills röran är krämig.",
-      "Vänd ner spenaten tills den mjuknat. Rosta brödet och skiva tomaterna, krydda dem med en nypa salt och peppar.",
+      "Vispa ihop mjölken med soja, dijonsenap, gurkmeja, spiskummin och vitlökspulver. Fräs löken i oljan på medelhög värme med en nypa av saltet i 3 minuter. Lägg i tofun och stek i 4–5 minuter, rör bara då och då, tills den fått lite färg. Sänk värmen, häll i mjölkblandningen och rör 1–2 minuter tills röran är krämig. Smaka av med resten av saltet och peppar.",
+      "Vänd ner spenaten tills den mjuknat. Rosta brödet och skiva tomaterna, krydda dem med lite peppar.",
       "Lägg röran på brödet med tomaterna och strö över gräslök."
     ],
-    "calories": 421,
-    "proteinG": 28.6,
-    "carbsG": 31.5,
-    "fatG": 18.9,
-    "fiberG": 8.4,
+    "calories": 425,
+    "proteinG": 29.3,
+    "carbsG": 31.3,
+    "fatG": 19.2,
+    "fiberG": 8.3,
     "micros": {
-      "sodiumMg": 742,
-      "potassiumMg": 755,
+      "sodiumMg": 928,
+      "potassiumMg": 764,
       "ironMg": 6.4,
-      "calciumMg": 621,
-      "vitaminDUg": 0.1,
+      "calciumMg": 622,
+      "vitaminDUg": 0.2,
       "vitaminB12Ug": 0.1
     },
     "image": "recipe-tofu-scramble-toast"
@@ -19301,7 +19334,7 @@
     "steps_sv": [
       "Bred ett tunt lager dijonsenap på knäckebrödet och lägg osten ovanpå.",
       "Toppa med skinka.",
-      "Lägg på paprikastrimlor, lite nymald svartpeppar och gräslök."
+      "Lägg på strimlad paprika, lite nymald svartpeppar och gräslök."
     ],
     "calories": 222,
     "proteinG": 17.1,
@@ -20204,6 +20237,12 @@
         "pantryKey": "lettuce"
       },
       {
+        "name": "Capers",
+        "name_sv": "Kapris",
+        "grams": 5,
+        "pantryKey": "capers"
+      },
+      {
         "name": "Red onion",
         "name_sv": "Rödlök",
         "grams": 10,
@@ -20238,7 +20277,7 @@
       {
         "name": "Salt",
         "name_sv": "Salt",
-        "amount": 0.75,
+        "amount": 0.6,
         "unit": "ml",
         "step": 0,
         "optional": false,
@@ -20285,24 +20324,24 @@
       "Boil the potatoes in well-salted water. Add the egg for the last 7 minutes and the green beans for the last 3, then cool the egg and beans in cold water.",
       "Whisk the oil, vinegar, Dijon, finely grated garlic, salt and pepper into a vinaigrette.",
       "Halve the warm potatoes and toss them with half the vinaigrette and the thinly sliced red onion so they soak up the flavour. Drain the tuna, flake it and season with the lemon juice and black pepper.",
-      "Arrange lettuce, potatoes, beans, halved cherry tomatoes, olives, tuna and the halved jammy egg. Drizzle over the rest of the vinaigrette and finish with chives and parsley."
+      "Arrange the salad leaves, potatoes, beans, halved cherry tomatoes, olives, capers, tuna and the halved jammy egg. Drizzle over the rest of the vinaigrette and finish with chives and parsley."
     ],
     "steps_sv": [
       "Koka potatisen i rikligt saltat vatten. Lägg i ägget de sista 7 minuterna och haricots verts de sista 3, och kyl sedan ägg och bönor i kallt vatten.",
       "Vispa ihop oljan, vinäger, dijonsenap, finriven vitlök, salt och peppar till en vinägrett.",
       "Halvera den varma potatisen och vänd den med hälften av vinägretten och den tunt skivade rödlöken så att den suger åt sig smaken. Låt tonfisken rinna av, dela den i flagor och smaka av med citronsaft och svartpeppar.",
-      "Lägg upp sallad, potatis, bönor, halverade körsbärstomater, oliver, tonfisk och det halverade krämiga ägget. Ringla över resten av vinägretten och avsluta med gräslök och persilja."
+      "Lägg upp sallad, potatis, bönor, halverade körsbärstomater, oliver, kapris, tonfisk och det halverade krämiga ägget. Ringla över resten av vinägretten och avsluta med gräslök och persilja."
     ],
-    "calories": 411,
-    "proteinG": 36.6,
-    "carbsG": 26.7,
-    "fatG": 16.2,
-    "fiberG": 6.2,
+    "calories": 412,
+    "proteinG": 36.7,
+    "carbsG": 26.8,
+    "fatG": 16.3,
+    "fiberG": 6.3,
     "micros": {
-      "sodiumMg": 973,
-      "potassiumMg": 1256,
+      "sodiumMg": 1020,
+      "potassiumMg": 1258,
       "ironMg": 3.8,
-      "calciumMg": 105,
+      "calciumMg": 107,
       "vitaminDUg": 3.0,
       "vitaminB12Ug": 3.0
     },
@@ -21257,27 +21296,27 @@
         "pantryKey": "onion"
       },
       {
-        "name": "Aged cheese, grated",
-        "name_sv": "Lagrad ost, riven",
-        "grams": 15,
-        "pantryKey": "full-fat cheese"
+        "name": "Cheese 17%, grated",
+        "name_sv": "Ost 17 %, riven",
+        "grams": 20,
+        "pantryKey": "cheese"
       },
       {
         "name": "Rapeseed oil",
         "name_sv": "Rapsolja",
-        "grams": 5,
+        "grams": 4,
         "pantryKey": "rapeseed oil"
       },
       {
         "name": "Sweet potato",
         "name_sv": "Sötpotatis",
-        "grams": 140,
+        "grams": 100,
         "pantryKey": "sweet potato"
       },
       {
         "name": "Plain quark",
         "name_sv": "Kvarg naturell",
-        "grams": 40,
+        "grams": 110,
         "pantryKey": "quark"
       },
       {
@@ -21359,28 +21398,28 @@
       "Heat the oven to 225 °C. Cut the sweet potato into wedges, toss with a third of the oil, salt and half the smoked paprika and roast for 25 minutes. Spread the rinsed beans on a tray alongside for the first 10 minutes so they dry out – this keeps the burgers firm.",
       "Fry the finely chopped onion in a little oil until soft and golden, 5 minutes, adding the crushed garlic, cumin and the rest of the smoked paprika for the last minute.",
       "Mash the dried beans roughly with a fork (leave some whole), mix in the onion, oats, egg, grated cheese, salt and pepper. Leave 10 minutes so the oats absorb moisture, then shape into firm patties.",
-      "Fry the patties in the rest of the oil over medium heat for 4 minutes per side until crusty. Stir lime juice, a pinch of salt and a pinch of smoked paprika into the quark, loosened with a splash of water until creamy.",
+      "Fry the patties in the rest of the oil over medium heat for 4 minutes per side until crusty. Stir lime juice, a pinch of salt and a pinch of smoked paprika into the quark and loosen with a splash of water until creamy – a generous, protein-rich dip.",
       "Serve the burgers on lettuce with thin red onion, the wedges and the smoky quark sauce, topped with chives."
     ],
     "steps_sv": [
       "Sätt ugnen på 225 °C. Skär sötpotatisen i klyftor, vänd med en tredjedel av oljan, salt och hälften av det rökta paprikapulvret och rosta i 25 minuter. Bred ut de sköljda bönorna på en plåt bredvid de första 10 minuterna så att de torkar – då blir biffarna fasta.",
       "Stek den finhackade löken i lite olja tills den är mjuk och gyllene, 5 minuter, och tillsätt pressad vitlök, spiskummin och resten av det rökta paprikapulvret den sista minuten.",
       "Mosa de torkade bönorna grovt med en gaffel (låt några vara hela) och blanda med löken, havregryn, ägg, riven ost, salt och peppar. Låt stå i 10 minuter så att havregrynen suger upp vätskan och forma sedan fasta biffar.",
-      "Stek biffarna i resten av oljan på medelvärme i 4 minuter per sida tills de fått en fin skorpa. Rör ner limesaft, en nypa salt och en nypa rökt paprikapulver i kvargen och späd med en skvätt vatten tills den är krämig.",
+      "Stek biffarna i resten av oljan på medelvärme i 4 minuter per sida tills de fått en fin skorpa. Rör ner limejuicen, en nypa salt och en nypa rökt paprikapulver i kvargen och späd med en skvätt vatten tills den är krämig – en rejäl, proteinrik dipp.",
       "Servera biffarna på sallad med tunt skivad rödlök, klyftorna och den rökiga kvargsåsen och toppa med gräslök."
     ],
-    "calories": 504,
-    "proteinG": 26.4,
-    "carbsG": 60.4,
-    "fatG": 13.4,
-    "fiberG": 17.1,
+    "calories": 505,
+    "proteinG": 35.6,
+    "carbsG": 56.2,
+    "fatG": 11.7,
+    "fiberG": 15.9,
     "micros": {
-      "sodiumMg": 1138,
-      "potassiumMg": 1140,
-      "ironMg": 5.0,
-      "calciumMg": 286,
-      "vitaminDUg": 0.4,
-      "vitaminB12Ug": 0.7
+      "sodiumMg": 1177,
+      "potassiumMg": 1114,
+      "ironMg": 4.9,
+      "calciumMg": 387,
+      "vitaminDUg": 0.5,
+      "vitaminB12Ug": 1.2
     },
     "image": "recipe-black-bean-burgers"
   },
@@ -21877,27 +21916,18 @@
         "step": 3,
         "optional": false,
         "pantryKey": "parsley"
-      },
-      {
-        "name": "Chili flakes",
-        "name_sv": "Chiliflakes",
-        "amount": 0.25,
-        "unit": "ml",
-        "step": 2,
-        "optional": true,
-        "pantryKey": "chili-flakes"
       }
     ],
     "steps": [
       "Cook the pasta in well-salted water until 1 minute short of al dente. Save a cup of the pasta water.",
       "Cut the zucchini into half-moons. Fry in half the oil over high heat without stirring too much until well browned, 4–5 minutes, season with a pinch of salt and move to a plate.",
-      "Lower the heat, add the rest of the oil, the sliced garlic and chili if you like and fry gently until pale golden. Add the cherry tomatoes and cook until they burst, then pour in the wine and let it bubble down by half.",
+      "Lower the heat, add the rest of the oil, and the sliced garlic and fry gently until pale golden. Add the cherry tomatoes and cook until they burst, then pour in the wine and let it bubble down by half.",
       "Add the pasta, the zucchini and a splash of pasta water and toss for 1 minute. Add the shrimp, the butter, the lemon juice and zest and half the parmesan and toss until glossy and the shrimp are just hot. Finish with pepper, parsley and the rest of the parmesan."
     ],
     "steps_sv": [
       "Koka pastan i rikligt saltat vatten 1 minut kortare än al dente. Spara en kopp pastavatten.",
       "Skär zucchinin i halvmånar. Stek den i hälften av oljan på hög värme utan att röra för mycket tills den fått ordentlig färg, 4–5 minuter. Salta lätt och lägg upp på en tallrik.",
-      "Sänk värmen, häll i resten av oljan, den skivade vitlöken och eventuellt chiliflakes och fräs försiktigt tills vitlöken är ljust gyllene. Lägg i körsbärstomaterna och låt dem spricka, häll sedan i vinet och koka ner till hälften.",
+      "Sänk värmen, häll i resten av oljan och den skivade vitlöken och fräs försiktigt tills vitlöken är ljust gyllene. Lägg i körsbärstomaterna och låt dem spricka, häll sedan i vinet och koka ner till hälften.",
       "Lägg i pastan, zucchinin och en skvätt pastavatten och vänd runt i 1 minut. Tillsätt räkorna, smöret, citronsaft och citronskal och hälften av parmesanen och vänd tills det blir blankt och räkorna precis är varma. Avsluta med peppar, persilja och resten av parmesanen."
     ],
     "calories": 497,
@@ -23093,7 +23123,7 @@
       "Add the mince, salt, white pepper, allspice and the cooled onion to the breadcrumb mix and work it well with your hands for a minute – this gives juicy, springy meatballs. No egg needed. Roll into small balls with wet hands.",
       "Fry the meatballs in the rest of the butter in batches over medium-high heat, shaking the pan, until browned all over and cooked through, 7–8 minutes. Lift out but keep the pan with all its fat and browned bits.",
       "Pour the stock and veal fond into the pan and scrape up the fond; boil 2 minutes. Add cream, soy and Dijon and simmer 4–5 minutes, then thicken with the cornflour stirred into 1 tbsp cold water. Add the meatballs and turn in the sauce. Season with black pepper and taste – it should be savoury, peppery and rich.",
-      "Pack with the potatoes and lingonberries on the side. Keeps 4 days in the fridge. Reheat covered at 600 W for 2–3 minutes, adding a splash of water to the sauce. Meatballs and sauce freeze well, but the potatoes may change texture after freezing."
+      "Pack with the potatoes and lingonberry jam on the side. Keeps 4 days in the fridge. Reheat covered at 600 W for 2–3 minutes, adding a splash of water to the sauce. Meatballs and sauce freeze well, but the potatoes may change texture after freezing."
     ],
     "steps_sv": [
       "Koka potatisen i saltat vatten. Rör ihop ströbröd och mjölk och låt svälla i 5 minuter. Riv löken fint och fräs den i en tredjedel av smöret i 3 minuter utan att den tar färg. Låt svalna.",
@@ -25151,6 +25181,12 @@
         "pantryKey": "butter"
       },
       {
+        "name": "Yellow onion, finely chopped",
+        "name_sv": "Gul lök, finhackad",
+        "grams": 20,
+        "pantryKey": "yellow onion"
+      },
+      {
         "name": "Garlic",
         "name_sv": "Vitlök",
         "grams": 3,
@@ -25183,8 +25219,14 @@
       {
         "name": "Cheese 26%",
         "name_sv": "Ost 26 %",
-        "grams": 25,
+        "grams": 18,
         "pantryKey": "full-fat cheese"
+      },
+      {
+        "name": "Parmesan",
+        "name_sv": "Parmesan",
+        "grams": 7,
+        "pantryKey": "parmesan"
       }
     ],
     "seasonings": [
@@ -25226,29 +25268,29 @@
       }
     ],
     "steps": [
-      "Heat the oven to 225 °C and cook the rice. Cut the broccoli into florets and blanch for 1 minute, then drain well.",
+      "Heat the oven to 225 °C and cook the rice in lightly salted water. Cut the broccoli into florets and blanch for 1 minute, then drain well and let it steam dry.",
       "Cut the chicken into bite-sized pieces, pat dry, season with salt and pepper and brown in the oil over high heat until golden, 3 minutes – not cooked through. Put in an oven dish with the broccoli.",
-      "Melt the butter in the same pan, add the grated garlic for 30 seconds, then the flour and stir 1 minute. Whisk in the stock, scraping up the browned bits, then the cooking cream.",
-      "Simmer 2 minutes until thickened, take off the heat and stir in Dijon, thyme, nutmeg and half the cheese until smooth. Pour over chicken and broccoli, top with the rest of the cheese and bake for 15 minutes until bubbling and golden and the chicken is 72 °C.",
+      "Melt the butter in the same pan and soften the onion for 3 minutes until sweet, add the grated garlic for 30 seconds, then the flour and stir 1 minute. Whisk in the stock, scraping up the browned bits, then the cooking cream.",
+      "Simmer 2 minutes until thickened, take off the heat and stir in Dijon, thyme, nutmeg and the cheese until smooth. Pour over chicken and broccoli, top with the parmesan and bake for 15 minutes until bubbling with a golden, nutty crust and the chicken is 72 °C.",
       "Pack with the rice. Chill quickly and eat within 4 days. Reheat covered at 600 W for 2–3 minutes until piping hot. Freezes well for up to 3 months."
     ],
     "steps_sv": [
-      "Sätt ugnen på 225 °C och koka riset. Dela broccolin i buketter, förväll i 1 minut och låt rinna av ordentligt.",
+      "Sätt ugnen på 225 °C och koka riset i lätt saltat vatten. Dela broccolin i buketter, förväll i 1 minut, låt rinna av ordentligt och ånga av.",
       "Skär kycklingen i lagom bitar, torka dem torra, krydda med salt och peppar och bryn i oljan på hög värme tills den är gyllene, 3 minuter – inte genomstekt. Lägg i en ugnsform med broccolin.",
-      "Smält smöret i samma panna, fräs den rivna vitlöken i 30 sekunder, tillsätt mjölet och rör i 1 minut. Vispa ner buljongen och skrapa loss stekfonden, sedan matlagningsgrädden.",
-      "Sjud i 2 minuter tills såsen tjocknat. Dra från värmen och rör ner dijonsenap, timjan, muskot och hälften av osten tills såsen är slät. Häll över kyckling och broccoli, strö över resten av osten och gratinera i 15 minuter tills det bubblar och är gyllene och kycklingen är 72 °C.",
+      "Smält smöret i samma panna och fräs löken mjuk och söt i 3 minuter. Tillsätt den rivna vitlöken i 30 sekunder, sedan mjölet och rör i 1 minut. Vispa ner buljongen och skrapa loss stekfonden, sedan matlagningsgrädden.",
+      "Sjud i 2 minuter tills såsen tjocknat. Dra från värmen och rör ner dijonsenap, timjan, muskot och osten tills såsen är slät. Häll över kyckling och broccoli, strö över parmesanen och gratinera i 15 minuter tills det bubblar, ytan är gyllene och nötig och kycklingen är 72 °C.",
       "Packa med riset. Kyl snabbt och ät inom 4 dagar. Värm under lock på 600 W i 2–3 minuter tills det är rykande varmt. Går bra att frysa i upp till 3 månader."
     ],
-    "calories": 695,
-    "proteinG": 52.9,
-    "carbsG": 56.8,
+    "calories": 703,
+    "proteinG": 53.6,
+    "carbsG": 58.1,
     "fatG": 27.6,
-    "fiberG": 4.1,
+    "fiberG": 4.4,
     "micros": {
-      "sodiumMg": 1055,
-      "potassiumMg": 1060,
-      "ironMg": 2.1,
-      "calciumMg": 332,
+      "sodiumMg": 1115,
+      "potassiumMg": 1093,
+      "ironMg": 2.2,
+      "calciumMg": 361,
       "vitaminDUg": 0.3,
       "vitaminB12Ug": 1.1
     },
@@ -26288,7 +26330,7 @@
       {
         "name": "Pork loin",
         "name_sv": "Fläskkarré",
-        "grams": 200,
+        "grams": 170,
         "pantryKey": "pork loin"
       },
       {
@@ -26410,32 +26452,32 @@
     ],
     "steps": [
       "Heat the oven to 225 °C. Cut the potatoes into wedges, toss with most of the oil, salt and half the thyme and roast for 30–35 minutes, turning once.",
-      "Cut the pork loin into 4 thick chops and take them out 15 minutes ahead. Pat dry and season with salt and pepper. Fry in the rest of the oil and half the butter over high heat, 2–3 minutes per side, until deeply browned and 65 °C inside. Rest under foil.",
+      "Cut the pork loin into 4 thick chops and take them out 15 minutes ahead. Pat dry and season with salt and pepper. Brown in the rest of the oil and half the butter over high heat, 2 minutes per side, then move the chops to a tray in the oven next to the potatoes for 6–8 minutes until 65 °C inside. Rest under foil and keep the pan with its browned bits.",
       "Cut the apple into wedges and fry in the rest of the butter with the sugar for 3–4 minutes until caramelised but still holding shape. Lift out.",
       "Soften the chopped shallot in the pan for 2 minutes. Add vinegar, stock, fond and the rest of the thyme, scrape up the browned bits and boil until reduced by half.",
-      "Add cream and both mustards and simmer 3 minutes; thicken with the cornflour stirred into a little cold water. Pour in the resting juices and taste with pepper.",
+      "Add cream and the wholegrain and Dijon mustards and simmer 3 minutes; thicken with the cornflour stirred into a little cold water. Pour in the resting juices and taste with pepper.",
       "Pack the pork with apples, sauce and potato wedges and sprinkle with parsley. Chill quickly and eat within 4 days. Reheat until piping hot. Meat and sauce freeze well for up to 3 months; the potatoes turn mealy, so don't freeze them."
     ],
     "steps_sv": [
       "Sätt ugnen på 225 °C. Skär potatisen i klyftor, vänd med det mesta av oljan, salt och hälften av timjan och rosta i 30–35 minuter. Vänd en gång.",
-      "Skär fläskkarrén i 4 tjocka kotletter och ta fram dem 15 minuter innan. Torka dem torra och krydda med salt och peppar. Stek i resten av oljan och hälften av smöret på hög värme, 2–3 minuter per sida, tills de fått djup färg och är 65 °C inuti. Låt vila under folie.",
-      "Skär äpplet i klyftor och stek i resten av smöret med sockret i 3–4 minuter tills de karamelliserats men fortfarande håller formen. Lyft upp.",
+      "Skär fläskkarrén i 4 tjocka kotletter och ta fram dem 15 minuter innan. Torka dem torra och krydda med salt och peppar. Bryn i resten av oljan och hälften av smöret på hög värme, 2 minuter per sida, och flytta sedan kotletterna till en plåt i ugnen bredvid potatisen i 6–8 minuter tills de är 65 °C inuti. Låt vila under folie och spara pannan med stekskorpan.",
+      "Skär äpplet i klyftor och stek i resten av smöret med socker i 3–4 minuter tills de karamelliserats men fortfarande håller formen. Lyft upp.",
       "Fräs den hackade schalottenlöken mjuk i pannan i 2 minuter. Tillsätt vinäger, buljong, fond och resten av timjan, skrapa loss stekskorpan och koka tills det har reducerats till hälften.",
-      "Tillsätt grädde och båda senaperna och sjud i 3 minuter. Red med majsstärkelsen utrörd i lite kallt vatten. Häll i vilosaften från köttet och smaka av med peppar.",
+      "Tillsätt grädde och den grovkorniga senapen och dijonsenapen och sjud i 3 minuter. Red med majsstärkelsen utrörd i lite kallt vatten. Häll i vilosaften från köttet och smaka av med peppar.",
       "Packa köttet med äpplen, sås och klyftpotatis och strö över persilja. Kyl snabbt och ät inom 4 dagar. Värm tills det är rykande varmt. Kött och sås går bra att frysa i upp till 3 månader. Potatisen blir mjölig i frysen, så frys den inte."
     ],
-    "calories": 801,
-    "proteinG": 45.1,
+    "calories": 747,
+    "proteinG": 39.4,
     "carbsG": 54.8,
-    "fatG": 43.1,
+    "fatG": 39.7,
     "fiberG": 6.1,
     "micros": {
-      "sodiumMg": 1105,
-      "potassiumMg": 1860,
-      "ironMg": 3.1,
-      "calciumMg": 62,
-      "vitaminDUg": 1.1,
-      "vitaminB12Ug": 1.2
+      "sodiumMg": 1087,
+      "potassiumMg": 1761,
+      "ironMg": 2.8,
+      "calciumMg": 60,
+      "vitaminDUg": 0.9,
+      "vitaminB12Ug": 1.1
     },
     "image": "recipe-prep-pork-loin-apple-cream-sauce"
   },
@@ -26751,14 +26793,14 @@
     ],
     "steps": [
       "Boil the peeled potatoes in salted water until soft, drain, steam dry and mash with hot milk, 5 g butter per portion, nutmeg and salt.",
-      "Cut the beef across the grain into thin strips and pat dry. Brown in batches in the oil over high heat, about 1 minute per batch, so it fries rather than boils. Season with salt and pepper and lift out.",
+      "Cut the beef topside across the grain into thin strips and pat dry. Brown in batches in the oil over high heat, about 1 minute per batch, so it fries rather than boils. Season with salt and pepper and lift out.",
       "Fry the sliced mushrooms in the rest of the butter until golden and dry, add the sliced onion and fry 3 minutes more. Add garlic and tomato paste and fry 1 minute.",
       "Pour in stock, fond and soy, scrape up the browned bits and boil for 3 minutes. Stir in crème fraîche, mustard and thyme and simmer for 3 minutes; thicken with the cornflour stirred into a little cold water. Put the beef and its juices back just to heat through so it stays tender.",
       "Pack with the mash and sprinkle with parsley. Chill quickly and eat within 4 days. Reheat stirring a splash of milk into the mash. Meat and sauce freeze well; mash freezes too but turns a little looser."
     ],
     "steps_sv": [
       "Koka den skalade potatisen mjuk i saltat vatten, häll av, låt ånga av och mosa med varm mjölk, 5 g smör per portion, muskot och salt.",
-      "Skär köttet tvärs över fibrerna i tunna strimlor och torka dem torra. Bryn i omgångar i oljan på hög värme, cirka 1 minut per omgång, så att köttet steks i stället för kokar. Krydda med salt och peppar och lyft upp.",
+      "Skär innanlåret tvärs över fibrerna i tunna strimlor och torka dem torra. Bryn i omgångar i oljan på hög värme, cirka 1 minut per omgång, så att köttet steks i stället för kokar. Krydda med salt och peppar och lyft upp.",
       "Stek de skivade champinjonerna i resten av smöret tills de är gyllene och torra, tillsätt den skivade löken och stek 3 minuter till. Tillsätt vitlök och tomatpuré och fräs 1 minut.",
       "Häll i buljong, fond och soja, skrapa loss stekskorpan och koka i 3 minuter. Rör ner crème fraîche, senap och timjan och sjud i 3 minuter. Red med majsstärkelsen utrörd i lite kallt vatten. Lägg tillbaka köttet med köttsaften så att det bara blir varmt och håller sig mört.",
       "Packa med moset och strö över persilja. Kyl snabbt och ät inom 4 dagar. Värm och rör ner en skvätt mjölk i moset. Kött och sås går bra att frysa. Moset går också att frysa men blir lite lösare."
@@ -28012,14 +28054,14 @@
     "steps": [
       "Heat the oven to 200 °C. Rub a dish with a cut garlic clove and the butter. Slice the potatoes thinly – don't rinse them, the starch thickens the gratin.",
       "Put the potatoes in a saucepan with cream, milk, the rest of the garlic (grated), salt, nutmeg and half the thyme. Simmer, stirring gently, for 5 minutes until the liquid thickens. Pour into the dish, sprinkle with the cheese and bake for 40–45 minutes until soft and golden.",
-      "Season the chicken with salt, paprika, pepper and the rest of the thyme. Sear in half the oil in a hot pan, 2–3 minutes per side until golden, then put on a tray in the oven for the last 15 minutes until 80 °C inside and juicy.",
+      "Season the chicken with salt, paprika, pepper and the rest of the thyme. Sear in half the oil in a hot pan, 2–3 minutes per side until golden, then put on a tray in the oven for the last 15 minutes until 75 °C inside and juicy.",
       "Toss the broccoli florets with the rest of the oil and a pinch of salt, roast next to the chicken for 12 minutes and squeeze over the lemon.",
       "Rest the gratin for 10 minutes, then pack the chicken with gratin and broccoli. Chill quickly and eat within 4 days. Reheat until piping hot. Freezes well for up to 3 months."
     ],
     "steps_sv": [
       "Sätt ugnen på 200 °C. Gnid en form med en delad vitlöksklyfta och smöret. Skiva potatisen tunt – skölj den inte, stärkelsen gör gratängen krämig.",
       "Lägg potatisen i en kastrull med grädde, mjölk, resten av vitlöken (riven), salt, muskot och hälften av timjan. Sjud under försiktig omrörning i 5 minuter tills vätskan tjocknar. Häll i formen, strö över osten och baka i 40–45 minuter tills potatisen är mjuk och ytan gyllene.",
-      "Krydda kycklingen med salt, paprikapulver, peppar och resten av timjan. Bryn i hälften av oljan i het panna, 2–3 minuter per sida tills den är gyllene, och lägg sedan på en plåt i ugnen de sista 15 minuterna tills den är 80 °C inuti och saftig.",
+      "Krydda kycklingen med salt, paprikapulver, peppar och resten av timjan. Bryn i hälften av oljan i het panna, 2–3 minuter per sida tills den är gyllene, och lägg sedan på en plåt i ugnen de sista 15 minuterna tills den är 75 °C inuti och saftig.",
       "Vänd broccolibuketterna med resten av oljan och en nypa salt, rosta bredvid kycklingen i 12 minuter och pressa över citronen.",
       "Låt gratängen vila i 10 minuter och packa sedan kycklingen med gratäng och broccoli. Kyl snabbt och ät inom 4 dagar. Värm tills det är rykande varmt. Går bra att frysa i upp till 3 månader."
     ],
@@ -28449,6 +28491,15 @@
     ],
     "seasonings": [
       {
+        "amount": 0.5,
+        "step": 0,
+        "optional": false,
+        "pantryKey": "salt",
+        "name": "Salt",
+        "name_sv": "Salt",
+        "unit": "ml"
+      },
+      {
         "amount": 0.25,
         "step": 1,
         "optional": false,
@@ -28477,14 +28528,14 @@
       }
     ],
     "steps": [
-      "Heat the oven to 225 °C and cook the rice.",
-      "Brown the mince in the oil over high heat until it gets crispy edges, then add the chopped onion and fry 3 minutes. Stir in garlic, tomato paste, taco seasoning, cumin and smoked paprika and fry for 1 minute so the spices bloom.",
-      "Add the crushed tomatoes and a splash of water and simmer for 10 minutes until thick. Finish with the lime juice. Spread in an ovenproof dish, scatter over corn and diced pepper, dot with crème fraîche and top with the grated cheese.",
+      "Heat the oven to 225 °C and cook the rice in lightly salted water.",
+      "Brown the mince in the oil over high heat until it gets crispy edges, then add the chopped onion and fry 3 minutes. Stir in garlic, tomato purée, taco seasoning, cumin and smoked paprika and fry for 1 minute so the spices bloom.",
+      "Add the crushed tomatoes and a splash of water and simmer for 10 minutes until thick. Finish with the lime juice. Spread in an ovenproof dish, scatter over sweetcorn and diced pepper, dot with crème fraîche and top with the grated cheese.",
       "Bake for 12–15 minutes until the cheese is golden and bubbling.",
       "Pack with the rice and sprinkle with coriander. Chill quickly and eat within 4 days. Reheat in the microwave. Freezes well."
     ],
     "steps_sv": [
-      "Sätt ugnen på 225 °C och koka riset.",
+      "Sätt ugnen på 225 °C och koka riset i lätt saltat vatten.",
       "Bryn färsen i oljan på hög värme tills den fått krispiga kanter och tillsätt sedan den hackade löken och stek i 3 minuter. Rör ner vitlök, tomatpuré, tacokrydda, spiskummin och rökt paprikapulver och fräs 1 minut så att kryddorna fräser fram.",
       "Häll i de krossade tomaterna och en skvätt vatten och låt sjuda i 10 minuter tills det tjocknat. Smaka av med limejuicen. Bred ut i en ugnsform, strö över majs och tärnad paprika, klicka över crème fraiche och toppa med den rivna osten.",
       "Gratinera i 12–15 minuter tills osten är gyllene och bubblar.",
@@ -28496,7 +28547,7 @@
     "fatG": 33.5,
     "fiberG": 6.2,
     "micros": {
-      "sodiumMg": 978,
+      "sodiumMg": 1214,
       "potassiumMg": 1407,
       "ironMg": 6.8,
       "calciumMg": 392,
@@ -30100,6 +30151,15 @@
         "pantryKey": "paprika"
       },
       {
+        "pantryKey": "cinnamon",
+        "amount": 0.25,
+        "step": 1,
+        "optional": false,
+        "name": "Cinnamon",
+        "name_sv": "Kanel",
+        "unit": "ml"
+      },
+      {
         "pantryKey": "parsley",
         "amount": 5,
         "step": 1,
@@ -30128,17 +30188,17 @@
       }
     ],
     "steps": [
-      "Rinse the rice and cook it in lightly salted water.",
-      "Grate the onion and squeeze out the juice with your hands so the kebabs hold together. Mix the mince with the onion, half the garlic, cumin, paprika, ground coriander, half the parsley, salt and pepper and knead for 1 minute until sticky, then shape into long flat kebabs.",
+      "Rinse the rice and cook it in salted water.",
+      "Grate the onion and squeeze out the liquid with your hands so the kebabs hold together. Mix the mince with the onion, half the garlic, cumin, paprika, a pinch of cinnamon, ground coriander, half the parsley, salt and pepper and knead for 1 minute until sticky, then shape into long flat kebabs.",
       "Fry or grill the kebabs over high heat for 3–4 minutes per side until well browned and 72 °C inside. Rest 2 minutes, then slice.",
-      "Stir the yogurt, crème fraîche, the rest of the garlic, half the lemon juice and the mint into a sauce with a pinch of salt and let it stand 10 minutes so the garlic mellows. Slice the red onion thinly and toss with the rest of the lemon juice and parsley. Shred the lettuce and dice tomato and cucumber.",
+      "Stir the yogurt, crème fraîche, the rest of the garlic, half the lemon juice and the mint into a sauce with a pinch of salt and chill it at least 15 minutes so the garlic mellows and the flavours meld. Slice the red onion thinly and toss with the rest of the lemon juice and parsley. Shred the salad leaves and dice tomato and cucumber.",
       "Pack the meat with rice, with sauce and salad (with the lemony onion on top) in separate tubs. Chill quickly and eat within 4 days. Reheat only the meat and rice."
     ],
     "steps_sv": [
-      "Skölj riset och koka det i lätt saltat vatten.",
-      "Riv löken och krama ur saften med händerna så att kebaben håller ihop. Blanda färsen med löken, hälften av vitlöken, spiskummin, paprikapulver, malen koriander, hälften av persiljan, salt och peppar och knåda i 1 minut tills smeten är kladdig. Forma avlånga platta kebabbiffar.",
+      "Skölj riset och koka det i saltat vatten.",
+      "Riv löken och krama ur vätskan med händerna så att kebaben håller ihop. Blanda färsen med löken, hälften av vitlöken, spiskummin, paprikapulver, en nypa kanel, malen koriander, hälften av persiljan, salt och peppar och knåda i 1 minut tills smeten är kladdig. Forma avlånga platta kebabbiffar.",
       "Stek eller grilla kebaben på hög värme 3–4 minuter per sida tills den fått fin färg och håller 72 °C inuti. Låt vila 2 minuter och skiva.",
-      "Rör ihop yoghurt, crème fraiche, resten av vitlöken, hälften av citronsaften och myntan till en sås med en nypa salt och låt stå 10 minuter så att vitlöken mjuknar. Skiva rödlöken tunt och vänd med resten av citronsaften och persiljan. Strimla salladen och tärna tomat och gurka.",
+      "Rör ihop yoghurt, crème fraiche, resten av vitlöken, hälften av citronsaften och myntan till en sås med en nypa salt och låt stå kallt minst 15 minuter så att vitlöken mjuknar och smakerna sätter sig. Skiva rödlöken tunt och vänd med resten av citronsaften och persiljan. Strimla salladen och tärna tomat och gurka.",
       "Packa köttet med riset och lägg sås och sallad (med citronlöken överst) i egna burkar. Kyl snabbt och ät inom 4 dagar. Värm bara köttet och riset."
     ],
     "calories": 687,
@@ -32896,14 +32956,14 @@
     ],
     "steps": [
       "Heat the oven to 225 °C. Cut the potatoes and carrots into bite-size pieces and the red onion into wedges. Toss with most of the oil and salt on a tray and roast for 15 minutes.",
-      "Stir both mustards, honey, grated garlic, lemon juice, thyme, paprika and pepper with the rest of the oil. Toss the chicken in two-thirds of the glaze, salt it and leave while the vegetables roast.",
+      "Stir the Dijon and Skånsk mustard, honey, grated garlic, lemon juice, thyme, paprika and pepper with the rest of the oil. Toss the chicken in two-thirds of the glaze, salt it and leave while the vegetables roast.",
       "Push the vegetables aside, lay the chicken flat on the tray and roast for 15 minutes.",
       "Brush the rest of the glaze over the chicken, turn the vegetables and roast 8–10 minutes more until the chicken is sticky, browned at the edges and 80 °C inside and the potatoes are crisp.",
       "Pack into boxes, spoon the tray juices over and sprinkle with parsley. Chill quickly and eat within 4 days. Reheat in the microwave or oven."
     ],
     "steps_sv": [
       "Sätt ugnen på 225 °C. Skär potatis och morötter i munsbitar och rödlöken i klyftor. Vänd med det mesta av oljan och salt i en långpanna och rosta i 15 minuter.",
-      "Rör ihop båda senaperna, honung, riven vitlök, citronsaft, timjan, paprikapulver och peppar med resten av oljan. Vänd kycklingen i två tredjedelar av glacyren, salta och låt stå medan grönsakerna rostas.",
+      "Rör ihop dijonsenap, grovkornig senap, honung, riven vitlök, citronsaft, timjan, paprikapulver och peppar med resten av oljan. Vänd kycklingen i två tredjedelar av glacyren, salta och låt stå medan grönsakerna rostas.",
       "Skjut grönsakerna åt sidan, lägg kycklingen platt i långpannan och rosta i 15 minuter.",
       "Pensla resten av glacyren över kycklingen, vänd grönsakerna och rosta 8–10 minuter till tills kycklingen är klibbig, har fått färg i kanterna och är 80 °C inuti och potatisen är krispig.",
       "Packa i lådor, ös över skyn från långpannan och strö över persilja. Kyl snabbt och ät inom 4 dagar. Värm i mikro eller ugn."
@@ -33379,7 +33439,7 @@
     ],
     "steps": [
       "Heat the oven to 225 °C and boil the macaroni in salted water 2 minutes short of the packet time.",
-      "Brown the mince hard in the oil until crispy in places, add the chopped onion and fry 4 minutes. Stir in garlic and tomato paste for 1 minute, then crushed tomatoes, stock, thyme, oregano, salt and pepper and simmer 10 minutes.",
+      "Brown the mince hard in the oil until crispy in places, add the chopped onion and fry 4 minutes. Stir in garlic and tomato purée for 1 minute, then crushed tomatoes, stock, thyme, oregano, salt and pepper and simmer 10 minutes.",
       "Stir the cream and mustard into the sauce, mix with the macaroni and a third of the cheese and spread in a dish. Top with the rest of the cheese.",
       "Bake for 15 minutes until golden and bubbling.",
       "Pack into boxes and sprinkle with parsley. Chill quickly and eat within 4 days. Reheat with a splash of water. Freezes well."
@@ -36113,7 +36173,7 @@
       "Chill quickly and eat within 4 days. Reheat covered at 600 W for 2–3 minutes, stirring the gravy halfway; add a splash of water if it has thickened."
     ],
     "steps_sv": [
-      "Sätt ugnen på 225 °C. Skär potatisen i klyftor, vänd med oljan, salt och rosmarin och rosta i övre delen av ugnen i 30–35 minuter. Vänd en gång. Rör lingonen med sockret tills det har löst sig – rårörda lingon.",
+      "Sätt ugnen på 225 °C. Skär potatisen i klyftor, vänd med oljan, salt och rosmarin och rosta i övre delen av ugnen i 30–35 minuter. Vänd en gång. Rör lingonen med socker tills det har löst sig – rårörda lingon.",
       "Krydda kalkonen med salt, peppar och hälften av timjan. Bryn i hälften av smöret i en ugnsfast panna på medelhög värme, 2–3 minuter per sida, och ställ in pannan i ugnen bredvid potatisen i 10–15 minuter tills den är 70 °C i mitten. Låt vila under folie i 5 minuter – den går upp till 72 °C.",
       "Koka haricots verts i saltat vatten i 4 minuter och häll av.",
       "Gräddsås: fräs den finhackade schalottenlöken i resten av smöret i kalkonpannan i 2 minuter. Tillsätt buljong, fond, resten av timjan och kryddpepparn och skrapa loss stekskorpan. Koka 2 minuter. Häll i grädde och soja och sjud 4 minuter. Red med majsstärkelsen utrörd i 1 msk kallt vatten. Rör ner vilosky och 1 tsk lingon per portion för den klassiska balansen mellan sött och salt.",
