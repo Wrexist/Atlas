@@ -237,6 +237,18 @@ final class FridgeEngineTests: XCTestCase {
         XCTAssertEqual(reminder?.useBy, date(day: 30, hour: 0))
     }
 
+    func test_nextReminder_leavesTheFreezerOut() {
+        let peas = FridgeProduct(name: "Ärtor")
+        let milk = FridgeProduct(name: "Mjölk")
+        let frozen = FridgeItem(productID: peas.id, place: .freezer, expiresOn: date(day: 31, hour: 0), addedAt: date())
+        let fresh = item(milk, expiresOn: date(day: 5, month: 11, hour: 0))
+
+        let reminder = FridgeEngine.nextReminder(for: [frozen, fresh], now: date(), calendar: calendar)
+
+        XCTAssertEqual(reminder?.itemIDs, [fresh.id])
+        XCTAssertNil(FridgeEngine.nextReminder(for: [frozen], now: date(), calendar: calendar))
+    }
+
     func test_nextReminder_skipsDaysAlreadyGone() {
         let milk = FridgeProduct(name: "Mjölk")
         let items = [item(milk, expiresOn: date(day: 28, hour: 0))]
@@ -321,5 +333,29 @@ final class FridgeEngineTests: XCTestCase {
 
         XCTAssertEqual(frozen, calendar.date(byAdding: .day, value: 90, to: date(hour: 0)))
         XCTAssertEqual(back, useBy)
+    }
+
+    // MARK: - Delivered reminder
+
+    func test_deliveredReminderStale_useByDayPassed_isStale() {
+        XCTAssertTrue(FridgeEngine.isDeliveredReminderStale(
+            useBy: date(day: 29, hour: 0), itemIDs: nil, deliveredAt: date(day: 28, hour: 18),
+            items: [], now: date(day: 30, hour: 12), calendar: calendar
+        ))
+    }
+
+    func test_deliveredReminderStale_onUseByDayWithItemKept_staysDelivered() {
+        let kept = FridgeItem(productID: UUID(), place: .fridge, expiresOn: date(day: 29, hour: 0), addedAt: date())
+        XCTAssertFalse(FridgeEngine.isDeliveredReminderStale(
+            useBy: date(day: 29, hour: 0), itemIDs: [kept.id.uuidString], deliveredAt: date(day: 28, hour: 18),
+            items: [kept], now: date(day: 29, hour: 12), calendar: calendar
+        ))
+    }
+
+    func test_deliveredReminderStale_everyNamedItemUsedUp_isStale() {
+        XCTAssertTrue(FridgeEngine.isDeliveredReminderStale(
+            useBy: date(day: 29, hour: 0), itemIDs: [UUID().uuidString], deliveredAt: date(day: 28, hour: 18),
+            items: [], now: date(day: 29, hour: 12), calendar: calendar
+        ))
     }
 }

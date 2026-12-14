@@ -23,7 +23,7 @@ struct WorkoutFinishView: View {
         self.onClose = onClose
         self.celebratesSave = celebratesSave
         self.savedPRs = detectedPRs
-        _store = State(initialValue: WorkoutRecapStore(session: session, anchorsWeekOnSession: !celebratesSave))
+        _store = State(initialValue: WorkoutRecapStore(session: session, isReopened: !celebratesSave))
     }
 
     var body: some View {
@@ -182,7 +182,7 @@ struct WorkoutFinishView: View {
     @ViewBuilder
     private func hero(_ summary: WorkoutRecapEngine.Summary) -> some View {
         if celebratesSave, let gain = store.levelGain, gain.earnedXP > 0 {
-            RecapLevelHero(gain: gain, name: summary.name, date: summary.session.finishedAt) {
+            RecapLevelHero(gain: gain, name: summary.name, date: summary.session.dayAnchor) {
                 Task { await burst() }
             }
         } else {
@@ -199,14 +199,12 @@ struct WorkoutFinishView: View {
                     .symbolEffect(.bounce, value: celebrated)
                 Text("Workout saved").font(AppFont.title)
                 Text(summary.name).font(AppFont.headline).multilineTextAlignment(.center)
-                if let date = summary.session.finishedAt {
-                    Text(date.formatted(date: .abbreviated, time: .shortened))
-                        .font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
-                }
+                // The day and time it started, like history and the detail
+                // header, so a workout past midnight reads as one day everywhere.
+                Text(summary.session.dayAnchor.formatted(date: .abbreviated, time: .shortened))
+                    .font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)
             } else {
                 Text(summary.name).font(AppFont.title).multilineTextAlignment(.center)
-                // The day it started, like history and the detail header, so
-                // a workout past midnight reads as one day everywhere.
                 if summary.session.finishedAt != nil {
                     Text(summary.session.dayAnchor.formatted(date: .complete, time: .shortened))
                         .font(AppFont.subheadline).foregroundStyle(AppColor.textSecondary)

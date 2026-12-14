@@ -59,16 +59,24 @@ struct FoodArtwork: Equatable {
         "chocolate", "cookie", "candy", "berries", "banana", "apple", "orange", "grapes", "tropical-fruit", "onion",
     ]
 
-    /// Per text, a phrase ("corn flakes", "taco sauce") says the most, so
-    /// any phrase wins over single words; otherwise every word's own food
-    /// is a candidate and the most specific catalog entry wins, so in
-    /// "Chocolate milk" chocolate beats milk.
+    /// Per text, a phrase that starts it ("corn flakes", "taco sauce")
+    /// says the most and wins. Otherwise every word's own food and every
+    /// phrase later in the text is a candidate and the most specific
+    /// catalog entry wins, so in "Chocolate milk" chocolate beats milk
+    /// and in "Grilled salmon with sweet potato" the salmon names it.
     private static func firstMatch(in texts: [String], pool: [Entry]) -> FoodArtwork? {
         for text in texts {
             let lowered = text.lowercased()
             let words = lowered.split(whereSeparator: { !$0.isLetter }).map(String.init)
             let phrases = pool.indices.filter { pool[$0].keywords.contains { $0.contains(" ") && lowered.contains($0) } }
-            let candidates = phrases.isEmpty ? words.compactMap { entryIndex(for: $0, in: pool) } : phrases
+            let leading = phrases.filter { pool[$0].keywords.contains { $0.contains(" ") && lowered.hasPrefix($0) } }
+            // A word inside a matched phrase ("milkshake" in "protein
+            // milkshake") is that phrase's, so it doesn't compete with it.
+            let phraseWords = Set(phrases.flatMap { index in
+                pool[index].keywords.filter { $0.contains(" ") && lowered.contains($0) }.flatMap { $0.split(separator: " ").map(String.init) }
+            })
+            let looseWords = words.filter { !phraseWords.contains($0) }
+            let candidates = leading.isEmpty ? phrases + looseWords.compactMap { entryIndex(for: $0, in: pool) } : leading
             if let best = candidates.min() { return FoodArtwork(image: pool[best].image, tint: pool[best].tint) }
         }
         return nil
@@ -234,7 +242,7 @@ struct FoodArtwork: Equatable {
         Entry(image: "butter", tint: AppColor.warning, keywords: "butter|smör|margarine|bregott|lätta|becel|flora|naturli|vegan block|växtbaserat smör|smörgåsmargarin"),
         Entry(image: "olive-oil", tint: AppColor.success, keywords: "olive|oliv|oil|oils|olja|rapsolja"),
         Entry(image: "sauce", tint: AppColor.warning,
-              keywords: "sauce|sauces|sås|såser|dressing|dressings|bearnaise|béarnaise|majonnäs|mayonnaise|mayo|aioli|pesto|salsa|senap|mustard|hummus|tzatziki|dip|dipsås|johnny's|slotts|hellmann|heinz|=senap|ketchup|tomatketchup|taco sauce|tacosås|pastasås|tomatsås|currysås|gräddsås|grillsås|bbq sauce|vaniljsås|sweet chili|soja|sojasås|=soy sauce"),
+              keywords: "sauce|sauces|sås|såser|dressing|dressings|bearnaise|béarnaise|majonnäs|mayonnaise|mayo|aioli|pesto|salsa|senap|mustard|hummus|tzatziki|dip|dipsås|johnny's|slotts|hellmann|heinz|=senap|ketchup|tomatketchup|taco sauce|tacosås|pastasås|tomatsås|currysås|gräddsås|grillsås|bbq sauce|vaniljsås|sweet chili|soja|sojasås|soy sauce"),
         Entry(image: "jam", tint: AppColor.destructive,
               keywords: "sylt|jam|jams|marmelad|marmalade|honung|honey|lingonsylt|fruktpålägg|spreads"),
         Entry(image: "iced-coffee", tint: AppColor.macroFat,
@@ -246,7 +254,7 @@ struct FoodArtwork: Equatable {
               keywords: "grädde|vispgrädde|matlagningsgrädde|kaffegrädde|crème fraiche|creme fraiche|crème fraîche|=cream|creams|sour cream|cooking cream|gräddfil|imat|havrefraiche|fraiche|matlagning|kokosmjölk|coconut milk"),
         Entry(image: "milk", tint: AppColor.macroWater,
               keywords: "milk|milks|mjölk|skummjölk|mellanmjölk|standardmjölk|lättmjölk|pucko|=pucko|o'boy|oboy|chokladmjölk|chokladdryck|choklad drink|=mjölkdryck", drink: true),
-        Entry(image: "beer", tint: AppColor.warning, keywords: "beer|beers|öl|lager|ipa|cider|ciders|=pilsner|mariestads|norrlands|sofiero|falcon|pripps|spendrups|kopparberg|somersby|briska|lättöl|folköl|alkoholfri öl|heineken|carlsberg|corona|alkoholfri öl|=0.0|=öl", drink: true),
+        Entry(image: "beer", tint: AppColor.warning, keywords: "beer|beers|öl|lager|ipa|cider|ciders|=pilsner|mariestads|norrlands|sofiero|falcon|pripps|spendrups|kopparberg|somersby|briska|lättöl|folköl|alkoholfri öl|heineken|carlsberg|corona|alkoholfri öl|=öl", drink: true),
         Entry(image: "wine", tint: AppColor.destructive, keywords: "wine|wines|vin|prosecco|champagne|pierre zéro|alkoholfritt vin|alkoholfritt|chardonnay|merlot|cabernet|=rosé|sauvignon|riesling|shiraz|tempranillo", drink: true),
         Entry(image: "sports-drink", tint: AppColor.macroWater,
               keywords: "powerade|gatorade|sportdryck|sports drink|sports drinks|isotonic|isotonisk|resorb|vätskeersättning|elektrolyt|electrolyte", drink: true),

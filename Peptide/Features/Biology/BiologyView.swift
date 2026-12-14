@@ -341,7 +341,8 @@ struct BiologyView: View {
                     estimate: estimate,
                     unit: dataStore.profile.bodyMetrics.unit,
                     age: resolved.inputs?.chronologicalAge,
-                    sex: resolved.inputs?.sex ?? .unspecified
+                    sex: resolved.inputs?.sex ?? .unspecified,
+                    vo2MaxBetterThan: heartFitness?.cardioFitness?.betterThan
                 )
                     .biologyCardReveal()
                 BioAgeTrendCard(points: resolved.trend, chronologicalAge: resolved.chronologicalAge)

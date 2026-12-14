@@ -75,10 +75,11 @@ enum MuscleGainsEngine {
                 guard let exercise = library.lookup(id: entry.exerciseID) else { continue }
                 guard !entry.completedWorkingSets.isEmpty else { continue }
 
+                // Every head stimulusHeads keeps, as the history sheet a
+                // tap on the map opens lists, so a muscle never shows dark
+                // over a list of logged exercises.
                 let heads = WeeklyMuscleHeatmap.stimulusHeads(for: exercise)
-                let stimulated = heads.primary.filter { $0.value > 0.25 }.keys
-                let assisted = heads.secondary.filter { $0.value > 0.25 }.keys
-                for muscle in Set(stimulated).union(assisted) {
+                for muscle in Set(heads.primary.keys).union(heads.secondary.keys) {
                     weeksHit[muscle, default: []].insert(week)
                 }
             }

@@ -189,5 +189,24 @@ class UntranslatedArgumentTests(unittest.TestCase):
         self.assertEqual(loc.untranslated_arguments(loc.localized_key_arguments(), catalog["strings"], shipped), [])
 
 
+class SwedishStyleTests(unittest.TestCase):
+    def sv(self, value):
+        return {"strings": {"k": {"localizations": {"sv": {"stringUnit": {"state": "translated", "value": value}}}}}}
+
+    def test_spaced_day_words_and_denna_are_reported(self):
+        for value in ("Klar i dag.", "Sent skift i går", "Set denna vecka", "Ändra bara denna dag"):
+            self.assertEqual(len(loc.swedish_style_slips("C", self.sv(value))), 1, value)
+
+    def test_house_forms_and_lookalikes_pass(self):
+        for value in ("Klar idag.", "igår", "den här veckan", "i dagboken", "i morgon"):
+            self.assertEqual(loc.swedish_style_slips("C", self.sv(value)), [], value)
+
+    def test_plural_forms_are_checked(self):
+        catalog = {"strings": {"k": {"localizations": {"sv": {"variations": {"plural": {
+            "one": {"stringUnit": {"state": "translated", "value": "%lld i dag"}},
+            "other": {"stringUnit": {"state": "translated", "value": "%lld idag"}}}}}}}}}
+        self.assertEqual(len(loc.swedish_style_slips("C", catalog)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

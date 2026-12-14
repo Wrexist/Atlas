@@ -40,6 +40,20 @@ final class FieldNoteStoreTests: XCTestCase {
         XCTAssertNotNil(reloaded.notes.first?.screenshotFilename)
     }
 
+    func test_add_afterUnreadableNotesFile_keepsTheOriginalBytesAside() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let corrupt = Data("[{\"id\": \"not a note\"".utf8)
+        try corrupt.write(to: directory.appendingPathComponent("notes.json"))
+
+        let store = FieldNoteStore(directory: directory)
+        store.add(text: "New note", screen: "Train", screenshot: nil)
+
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        let aside = try XCTUnwrap(files.first { $0.hasPrefix("notes-unreadable-") })
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(aside)), corrupt)
+        XCTAssertEqual(FieldNoteStore(directory: directory).notes.map(\.text), ["New note"])
+    }
+
     func test_exportFiles_givesMarkdownFirstThenEachScreenshot() throws {
         let store = FieldNoteStore(directory: directory)
         store.add(text: "One", screen: "Today", screenshot: screenshot())

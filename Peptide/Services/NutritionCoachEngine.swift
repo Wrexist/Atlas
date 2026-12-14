@@ -8,7 +8,9 @@ enum NutritionCoachEngine {
 
     struct Summary: Equatable, Sendable {
         let days: Int
-        /// Days in the window with any calories logged.
+        /// Days in the window logged in full: at least
+        /// `AdaptiveTDEEEngine.minLoggedDayKcal`, as the expenditure
+        /// estimate counts them.
         let loggedDays: Int
         let targets: NutritionTargets?
         let averageCalories: Int?
@@ -33,6 +35,9 @@ enum NutritionCoachEngine {
         /// Window days left out: paused or marked incomplete
         /// (`UncountedDaysEngine`).
         var uncountedDays = 0
+        /// Window days with something logged but too little to be a full
+        /// day (a lone coffee), left out of the averages.
+        var partialLogDays = 0
     }
 
     static let weightWindowDays = 14
@@ -52,9 +57,10 @@ enum NutritionCoachEngine {
         let fullWindow = (0..<max(days, 0)).compactMap { calendar.date(byAdding: .day, value: -($0 + 1), to: today) }
         let uncounted = UncountedDaysEngine.intakeDayKeys(of: profile)
         let window = fullWindow.filter { !UncountedDaysEngine.contains(uncounted, $0, calendar: calendar) }
-        let logged = window
+        let consumed = window
             .map { LifestyleDataLogic.consumption(in: profile, for: $0, calendar: calendar) }
             .filter { $0.caloriesKcal > 0 }
+        let logged = consumed.filter { $0.caloriesKcal >= AdaptiveTDEEEngine.minLoggedDayKcal }
 
         func average(_ value: (DailyConsumption) -> Int) -> Int? {
             guard !logged.isEmpty else { return nil }
@@ -95,7 +101,8 @@ enum NutritionCoachEngine {
             lowFiberG: MicronutrientEngine.lowWeeklyFiber(window.map {
                 LifestyleDataLogic.mealEntries(in: profile, for: $0, calendar: calendar)
             }),
-            uncountedDays: fullWindow.count - window.count
+            uncountedDays: fullWindow.count - window.count,
+            partialLogDays: consumed.count - logged.count
         )
     }
 
@@ -108,7 +115,10 @@ enum NutritionCoachEngine {
         } else {
             lines.append("Daily targets: not set.")
         }
-        lines.append("Days with food logged: \(summary.loggedDays) of \(summary.days).")
+        lines.append("Fully logged days: \(summary.loggedDays) of \(summary.days).")
+        if summary.partialLogDays > 0 {
+            lines.append("Days with only a partial log (under \(AdaptiveTDEEEngine.minLoggedDayKcal) kcal), left out of these numbers: \(summary.partialLogDays).")
+        }
         if summary.uncountedDays > 0 {
             lines.append("Days left out of these numbers (paused or marked incomplete by the user): \(summary.uncountedDays).")
         }
@@ -118,7 +128,7 @@ enum NutritionCoachEngine {
            let fat = summary.averageFatG {
             lines.append("Average on logged days: \(calories) kcal, protein \(protein) g, carbs \(carbs) g, fat \(fat) g.")
         } else {
-            lines.append("Average intake: no meals logged this week.")
+            lines.append("Average intake: no fully logged days this week.")
         }
         if let targets = summary.targets, summary.loggedDays > 0 {
             lines.append("Protein target (\(targets.proteinG) g) reached on \(summary.proteinDaysHit) of \(summary.loggedDays) logged days.")

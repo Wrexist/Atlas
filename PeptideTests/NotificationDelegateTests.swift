@@ -44,6 +44,24 @@ final class NotificationDelegateTests: XCTestCase {
         XCTAssertEqual(Set(due.map(\.id)), [bpc.id, tb.id])
     }
 
+    func test_entriesDue_doseTimeShiftedSinceDelivery_isEmptyAndSlotNotLogged() {
+        let now = calendar.date(bySettingHour: 8, minute: 5, second: 0, of: Date())!
+        let shifted = entry(MockPeptides.bpc157, at: date(daysAgo: 0, hour: 7, minute: 30, from: now))
+
+        let due = NotificationDelegate.entriesDue(in: [shifted], protocolId: protocolId, hour: 8, minute: 0, now: now)
+        let logged = NotificationDelegate.isSlotLogged(in: [shifted], protocolId: protocolId, hour: 8, minute: 0, now: now)
+
+        XCTAssertTrue(due.isEmpty)
+        XCTAssertFalse(logged, "nothing matched, so the user must be told the dose wasn't logged")
+    }
+
+    func test_isSlotLogged_doseAlreadyTaken_isTrue() {
+        let now = calendar.date(bySettingHour: 8, minute: 5, second: 0, of: Date())!
+        let taken = entry(MockPeptides.bpc157, at: date(daysAgo: 0, hour: 8, minute: 0, from: now), completed: true)
+
+        XCTAssertTrue(NotificationDelegate.isSlotLogged(in: [taken], protocolId: protocolId, hour: 8, minute: 0, now: now))
+    }
+
     func test_entriesDue_todaysSlotStillAhead_returnsYesterdaysDose() {
         let now = calendar.date(bySettingHour: 20, minute: 30, second: 0, of: Date())!
         let yesterday = entry(MockPeptides.bpc157, at: date(daysAgo: 1, hour: 20, minute: 45, from: now))

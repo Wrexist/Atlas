@@ -277,7 +277,7 @@ enum ProtocolRecommendationEngine {
                     missingCategories.append(goal.category)
                 }
                 suggestions.append(
-                    String(localized: "Add a \(goal.category.displayName) peptide for your \"\(goal.displayName)\" goal")
+                    String(localized: "Add a \(goal.category.displayName) peptide for your “\(goal.displayName)” goal")
                 )
             }
 

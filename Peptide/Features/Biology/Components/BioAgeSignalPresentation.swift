@@ -40,7 +40,7 @@ extension BiologicalAgeEngine.Driver.Kind {
     var explanation: String {
         switch self {
         case .vo2Max:
-            String(localized: "Apple Health's VO2 max estimate, compared with what's typical for your age and sex. Higher cardio fitness reads younger.")
+            String(localized: "Apple Health's VO₂ max estimate, compared with what's typical for your age and sex. Higher cardio fitness reads younger.")
         case .hrv:
             String(localized: "Your 30-day median, compared with what's typical for your age. Higher variability reads as a better-recovered nervous system.")
         case .rhr:

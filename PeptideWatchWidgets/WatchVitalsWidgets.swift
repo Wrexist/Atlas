@@ -135,7 +135,7 @@ struct WatchRecoveryEntryView: View {
                     .font(.system(.title2, design: .rounded, weight: .bold))
                     .widgetAccentable()
                 Text(vitals.isStale(at: entry.date)
-                     ? String(localized: "Updated \(vitals.measuredAt.formatted(.relative(presentation: .named)))")
+                     ? String(localized: "Updated \(WatchFormat.relative(vitals.measuredAt, to: entry.date))")
                      : detail(vitals))
                     .font(.caption2)
                     .foregroundStyle(.secondary)

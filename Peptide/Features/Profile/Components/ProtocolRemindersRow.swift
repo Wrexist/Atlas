@@ -36,8 +36,12 @@ struct ProtocolRemindersRow: View {
         }
         .task(id: scenePhase) {
             // Re-checked on return from iOS Settings, so the row clears as
-            // soon as the user grants notifications there.
-            guard scenePhase == .active, notificationsDenied else { return }
+            // soon as the user grants notifications there. The switch is
+            // synced and never turned off for a denied permission, so a
+            // switch left on also shows this device can't ring.
+            guard scenePhase == .active,
+                  notificationsDenied || dataStore.profile.doseRemindersEnabled
+            else { return }
             notificationsDenied = await NotificationService.shared.checkAuthorization() == .denied
         }
     }

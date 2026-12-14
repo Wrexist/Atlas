@@ -166,8 +166,13 @@ UI_INKS = [
 SURFACES = ["background", "surfaceElevated", "surfaceSecondary"]
 ON_ACCENT_FILLS = ["macroWaterFill"]
 # (ink, wash token, wash opacity): the destructive GlassButton label on its
-# 0.15 red wash, the water quick-add chip label on its 0.18 blue wash.
-WASH_INKS = [("destructiveInk", "destructive", 0.15), ("macroWaterInk", "macroWater", 0.18)]
+# 0.15 red wash, the water quick-add chip label on its 0.18 blue wash, the
+# out-of-range nightly vital's value on its 0.08 amber wash.
+WASH_INKS = [
+    ("destructiveInk", "destructive", 0.15),
+    ("macroWaterInk", "macroWater", 0.18),
+    ("warningInk", "warning", 0.08),
+]
 
 
 def main() -> int:

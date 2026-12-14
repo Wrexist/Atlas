@@ -71,7 +71,7 @@ struct ProtocolCompletenessCard: View {
                 score: 0.65,
                 coveredGoals: ["Muscle Recovery", "Anti-Aging"],
                 missingCategories: [.cognitive],
-                suggestions: ["Add a Cognitive peptide for your \"Cognitive Enhancement\" goal"]
+                suggestions: ["Add a Cognitive peptide for your “Cognitive Enhancement” goal"]
             )
         )
         .padding(Spacing.screenPadding)

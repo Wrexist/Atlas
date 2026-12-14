@@ -328,7 +328,7 @@ struct PlateTableView: View {
         let calories = dishes.reduce(0) { $0 + $1.calories }
         let protein = dishes.reduce(0) { $0 + $1.proteinG }
         return HStack(spacing: Spacing.sm) {
-            TableStatTile(icon: .symbol("clock"), value: moment.date.formatted(date: .omitted, time: .shortened), unit: String(localized: "time"))
+            TableStatTile(icon: .symbol("clock"), value: moment.date.formatted(date: .omitted, time: .shortened), unit: String(localized: "table.stat.time", defaultValue: "time", comment: "Unit label under the clock time on a scanned table"))
             TableStatTile(icon: .symbol("fork.knife"), value: "\(dishes.count)", unit: dishes.count == 1 ? String(localized: "dish") : String(localized: "dishes"))
             TableStatTile(icon: .symbol("flame.fill"), value: "\(calories)", unit: String(localized: "kcal"))
             TableStatTile(icon: .macro(.protein), value: "\(protein) g", unit: String(localized: "protein"))

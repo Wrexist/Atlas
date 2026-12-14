@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A block of the Today scroll the user can move or hide from the
-/// "Edit Today" sheet. Raw values are persisted on the profile, so they
+/// "Edit today" sheet. Raw values are persisted on the profile, so they
 /// are stable ids — rename a case freely, never its raw value. Case
 /// order is the default layout — the whole body first (recovery and
 /// sleep, food, movement), the day's checklist and habits next, and a

@@ -167,6 +167,12 @@ final class ReturnRampEngineTests: XCTestCase {
         XCTAssertEqual(result?.step, .secondWeek)
     }
 
+    func test_backToBackSickPauses_countAllDays() {
+        let first = sickPause(days: 3, from: -6)
+        let second = PauseEngine.start(.sick, days: 2, now: day(-3), previous: first, calendar: calendar)
+        XCTAssertEqual(ramp([-8], pause: second), ReturnRampEngine.Ramp(step: .secondWeek, daysOff: 5, afterIllness: true))
+    }
+
     func test_longBreakAndSickPause_breakFirstWeekWins() {
         let result = ramp([-30], pause: sickPause(days: 5, from: -6))
         XCTAssertEqual(result, ReturnRampEngine.Ramp(step: .firstWeek, daysOff: 30))

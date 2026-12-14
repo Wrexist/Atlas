@@ -567,7 +567,7 @@ struct NutritionWidgetView: View {
 }
 
 struct NutritionWidget: Widget {
-    let kind = "NutritionWidget"
+    let kind = WidgetData.nutritionWidgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NutritionTimelineProvider()) { entry in

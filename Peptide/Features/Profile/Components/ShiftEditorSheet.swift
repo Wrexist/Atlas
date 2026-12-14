@@ -81,6 +81,9 @@ struct ShiftEditorSheet: View {
             .padding(.bottom, Spacing.md)
         }
         .onAppear(perform: pickInitial)
+        .onChange(of: [shift.start, shift.end, shift.breakMinutes]) {
+            shift = Self.keepingBreakInside(shift)
+        }
         .liquidGlassPresentation(detents: [.large])
     }
 
@@ -173,6 +176,7 @@ struct ShiftEditorSheet: View {
         var result = shift
         if hasBreak {
             result.breakStart = shift.breakStart ?? Self.middle(of: shift)
+            result = Self.keepingBreakInside(result)
         } else {
             result.breakStart = nil
         }
@@ -189,6 +193,15 @@ struct ShiftEditorSheet: View {
         Haptics.success()
         onSave(choice, alsoOn)
         dismiss()
+    }
+
+    /// A break the moved hours left outside the shift goes back to the
+    /// middle of it: one outside is ignored by the ring and reminders.
+    static func keepingBreakInside(_ shift: WorkSchedule.Shift) -> WorkSchedule.Shift {
+        guard shift.breakStart != nil, shift.pause == nil else { return shift }
+        var moved = shift
+        moved.breakStart = middle(of: shift)
+        return moved
     }
 
     /// Halfway through the shift, on the half hour.

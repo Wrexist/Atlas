@@ -57,4 +57,27 @@ final class DataStoreDaysLoggedTests: XCTestCase {
         store.logOutcome(OutcomeEntry(date: longAgo(5), energy: 3, sleepQuality: 3, recovery: 3, mood: 3, focus: 3))
         XCTAssertEqual(store.daysLogged, before + 2)
     }
+
+    // MARK: - Welcome back
+
+    private func daysAgo(_ days: Int, hour: Int = 12) -> Date {
+        let day = Calendar.current.date(byAdding: .day, value: -days, to: Date())!
+        return Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: day)!
+    }
+
+    func test_welcomeBack_waterOnlyDays_areNotOffered() {
+        let store = makeDataStore()
+        store.logMealEntry(meal(at: daysAgo(4)))
+        store.logWater(fluidOunces: 8, date: daysAgo(1))
+        XCTAssertTrue(store.welcomeBackDays().isEmpty)
+    }
+
+    func test_welcomeBack_supplementOnlyDays_areNotOffered() {
+        let store = makeDataStore()
+        let supplement = Supplement(name: "Creatine")
+        store.saveSupplement(supplement)
+        store.logMealEntry(meal(at: daysAgo(4)))
+        store.toggleSupplement(id: supplement.id, on: daysAgo(1))
+        XCTAssertTrue(store.welcomeBackDays().isEmpty)
+    }
 }

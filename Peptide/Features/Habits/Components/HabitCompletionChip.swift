@@ -155,9 +155,10 @@ struct HabitCompletionChip: View {
     }
 
     private var accessibilityValue: String {
-        var parts = [isCompleted ? String(localized: "completed today") : String(localized: "not yet completed")]
+        // The chip also shows a browsed past day, so it names no day.
+        var parts = [isCompleted ? String(localized: "completed") : String(localized: "not yet completed")]
         if let target {
-            parts.append(String(localized: "\(todayValue) of \(target) today"))
+            parts.append(String(localized: "\(todayValue) of \(target)"))
         }
         if let weeklyCount, let weeklyTarget {
             parts.append(String(localized: "\(weeklyCount) of \(weeklyTarget) this week"))

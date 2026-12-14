@@ -40,6 +40,16 @@ final class SmartFoodSearchEngineTests: XCTestCase {
         XCTAssertEqual(Engine.parse("3 st korv"), Engine.Query(text: "korv", grams: nil, pieces: 3))
     }
 
+    func test_parse_brandStartingWithDigit_staysText() {
+        XCTAssertEqual(Engine.parse("7up"), Engine.Query(text: "7up", grams: nil, pieces: nil))
+        XCTAssertEqual(Engine.parse("5gum"), Engine.Query(text: "5gum", grams: nil, pieces: nil))
+    }
+
+    func test_parse_gluedPieceUnit_readsAsPieces() {
+        XCTAssertEqual(Engine.parse("2st korv"), Engine.Query(text: "korv", grams: nil, pieces: 2))
+        XCTAssertEqual(Engine.parse("200gram ris"), Engine.Query(text: "ris", grams: 200, pieces: nil))
+    }
+
     func test_parse_onlyNumber_searchesForIt() {
         XCTAssertEqual(Engine.parse("200").text, "200")
     }

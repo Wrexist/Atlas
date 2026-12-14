@@ -17,7 +17,9 @@ struct MealFoodRow: View {
     /// Glyphs and circles grow with text up to the largest non-accessibility
     /// size, so the controls never crowd the name.
     private var controlSize: DynamicTypeSize { min(dynamicTypeSize, .xxxLarge) }
-    private var range: ClosedRange<Double> { FoodPortionInput.gramsRange }
+    /// The scanner's range, so a logged 3 g pinch or a 2.5 L bottle can
+    /// still be nudged instead of jumping to a limit.
+    private var range: ClosedRange<Double> { MealScannerService.itemGramRange }
     private var isDrink: Bool { component.isDrink == true }
 
     private var amountText: String {

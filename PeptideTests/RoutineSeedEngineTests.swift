@@ -80,6 +80,15 @@ final class RoutineSeedEngineTests: XCTestCase {
         XCTAssertTrue(sets.allSatisfy { $0.rpe == nil })
     }
 
+    func test_sessionExercises_staticSlotWithoutTarget_seedsDefaultHolds() {
+        let routine = Routine(name: "Core", exercises: [slot("Plank", index: 0, sets: 2)])
+
+        let sets = RoutineSeedEngine.sessionExercises(for: routine, isHold: { $0 == "Plank" })[0].sets
+
+        XCTAssertEqual(sets.count, 2)
+        XCTAssertTrue(sets.allSatisfy { $0.isTimed && $0.heldSeconds == Int(SetEntry.defaultHoldSeconds) })
+    }
+
     func test_sessionExercises_zeroTargetSets_stillSeedsOneRow() {
         let routine = Routine(name: "Broken", exercises: [slot("Plank", index: 0, sets: 0)])
 
@@ -122,6 +131,55 @@ final class RoutineSeedEngineTests: XCTestCase {
                       "Reps come from the routine's target, not from history")
         XCTAssertEqual(entries[1].sets[0].weightKg, 0,
                        "No history for this lift means no guess")
+    }
+
+    // MARK: - Holds
+
+    func test_sessionExercises_slotWithTargetSeconds_seedsHolds() {
+        var lever = slot("Tuck_Front_Lever", index: 0, sets: 3)
+        lever.targetSeconds = 15
+
+        let sets = RoutineSeedEngine.sessionExercises(for: Routine(name: "Lever", exercises: [lever]))[0].sets
+
+        XCTAssertEqual(sets.count, 3)
+        XCTAssertTrue(sets.allSatisfy(\.isTimed))
+        XCTAssertEqual(sets.map(\.heldSeconds), [15, 15, 15])
+        XCTAssertTrue(sets.allSatisfy { $0.reps == 0 && $0.weightKg == 0 && !$0.completed })
+    }
+
+    func test_sessionExercises_lastLoggedHold_keepsAnUntargetedSlotTimed() {
+        let history = ["Plank": SetEntry(index: 1, weightKg: 0, reps: 0, completed: true,
+                                         measurement: .init(kind: .timed, seconds: 45))]
+
+        let entries = RoutineSeedEngine.sessionExercises(
+            for: Routine(name: "Core", exercises: [slot("Plank", index: 0, sets: 2)]),
+            isHold: { $0 == "Plank" }
+        ) { history[$0] }
+        let sets = entries[0].sets
+
+        XCTAssertEqual(sets.map(\.heldSeconds), [45, 45])
+        XCTAssertTrue(sets.allSatisfy(\.isTimed))
+    }
+
+    func test_sessionExercises_targetSecondsWin_overTheLastHold() {
+        var plank = slot("Plank", index: 0, sets: 1)
+        plank.targetSeconds = 60
+        let previous = SetEntry(index: 1, weightKg: 0, reps: 0, completed: true,
+                                measurement: .init(kind: .timed, seconds: 30))
+
+        let entries = RoutineSeedEngine.sessionExercises(for: Routine(name: "Core", exercises: [plank])) { _ in previous }
+        let sets = entries[0].sets
+
+        XCTAssertEqual(sets.map(\.heldSeconds), [60])
+    }
+
+    func test_heldSeconds_readsWholeSeconds_andZeroForRepSets() {
+        XCTAssertEqual(SetEntry.hold(index: 1, seconds: 12.8).heldSeconds, 12)
+        XCTAssertEqual(SetEntry.hold(index: 1, seconds: .infinity).heldSeconds, 0)
+        XCTAssertEqual(SetEntry.hold(index: 1, seconds: 99_999).heldSeconds, SetEntryLimits.holdSeconds.upperBound)
+        let reps = SetEntry(index: 1, weightKg: 60, reps: 8)
+        XCTAssertFalse(reps.isTimed)
+        XCTAssertEqual(reps.heldSeconds, 0)
     }
 
     // MARK: - Rest resolution

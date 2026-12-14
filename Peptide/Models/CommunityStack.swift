@@ -17,4 +17,9 @@ struct CommunityStack: Identifiable, Hashable, Codable, Sendable {
     let scheduleTimesPerDay: Int
     let popularityScore: Int
     let featured: Bool
+
+    /// The bundled English description, through the string catalog.
+    var localizedDescription: String {
+        String(localized: String.LocalizationValue(description))
+    }
 }

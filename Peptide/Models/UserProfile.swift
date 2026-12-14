@@ -119,6 +119,12 @@ extension MeasurementUnit {
         "\(weightValue(kilograms, fractionDigits: fractionDigits...fractionDigits)) \(weightSuffix)"
     }
 
+    /// A workout's total volume, rounded and grouped ("12 345 kg") so a
+    /// five-digit total reads at a glance. Single loads stay ungrouped.
+    func workoutVolumeLabel(_ kilograms: Double) -> String {
+        "\(weightForDisplay(kilograms).formatted(.number.precision(.fractionLength(0)))) \(weightSuffix)"
+    }
+
     // MARK: - Volume
 
     /// Water is persisted in fluid ounces, so these are its read/write
@@ -298,6 +304,12 @@ struct DailyChecklistGoals: Codable, Hashable, Sendable {
     var meals: [MealCategory]
 
     static let `default` = DailyChecklistGoals(waterFluidOunces: 100, meals: [.breakfast, .lunch, .dinner])
+
+    /// The default on the unit's own grid: 100 oz, or 3 L rather than
+    /// 2.96 L, so every screen shows the same metric goal.
+    static func defaultGoals(for unit: MeasurementUnit) -> DailyChecklistGoals {
+        DailyChecklistGoals(waterFluidOunces: snappedWater(Self.default.waterFluidOunces, for: unit), meals: Self.default.meals)
+    }
 
     /// The water goals the editor offers, as fluid ounces, by unit: half
     /// a litre or 16 oz up to 6 L / 200 oz.
@@ -575,7 +587,7 @@ struct UserProfile: Codable, Sendable {
     /// `BiologyConfig.default` cleanly.
     var biologyConfig: BiologyConfig
     /// Today screen arrangement — section order and hidden sections
-    /// from the "Edit Today" sheet. Defaults so profiles decoded
+    /// from the "Edit today" sheet. Defaults so profiles decoded
     /// without this field land on `TodayLayout.default`.
     var todayLayout: TodayLayout
     /// Training preferences (days/week, equipment access, plate
@@ -839,16 +851,18 @@ struct UserProfile: Codable, Sendable {
         workoutTypeOverrides = try container.decodeIfPresent([String: String].self, forKey: .workoutTypeOverrides) ?? [:]
         customPeptides = try container.decodeIfPresent([Peptide].self, forKey: .customPeptides) ?? []
         adaptiveTargets = try container.decodeIfPresent(AdaptiveTargetsSetting.self, forKey: .adaptiveTargets)
-        minimumDay = try container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
-        program = try container.decodeIfPresent(ProgramPlan.self, forKey: .program)
-        dietPhase = try container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
+        // A newer build may add a case these can't read: losing the one
+        // field beats failing a whole backup or restore point.
+        minimumDay = try? container.decodeIfPresent(MinimumDay.self, forKey: .minimumDay)
+        program = try? container.decodeIfPresent(ProgramPlan.self, forKey: .program)
+        dietPhase = try? container.decodeIfPresent(DietPhase.self, forKey: .dietPhase)
         workSchedule = try? container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule)
         healthFacts = try? container.decodeIfPresent(HealthFacts.self, forKey: .healthFacts)
         routinePause = try? container.decodeIfPresent(RoutinePause.self, forKey: .routinePause)
     }
 
     var checklistGoalsOrDefault: DailyChecklistGoals {
-        checklistGoals ?? .default
+        checklistGoals ?? .defaultGoals(for: bodyMetrics.unit)
     }
 
     static var fresh: UserProfile {

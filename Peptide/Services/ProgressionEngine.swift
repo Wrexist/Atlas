@@ -12,6 +12,9 @@ enum ProgressionEngine {
             case addWeight
             /// Short of the ceiling: same load, one more rep.
             case addRep
+            /// Isolation work rated 3+ reps left, short of the ceiling:
+            /// same load, two more reps.
+            case addTwoReps
             /// Below the range's floor: same load, build up to the floor.
             case reachRange
             /// Short of a fixed target, or the last sets were near failure.
@@ -85,8 +88,9 @@ enum ProgressionEngine {
         return mechanic == .compound ? 6...10 : 8...12
     }
 
-    /// The smallest jump the equipment usually allows, in kilograms. Zero
-    /// for bodyweight (progress by reps); nil where load isn't comparable
+    /// The smallest jump the equipment usually allows, in kilograms. For
+    /// bodyweight it's the added-load step of a weighted pull-up or dip;
+    /// nil where load isn't comparable
     /// session to session (bands, balls, rollers, loose plates, unknown
     /// kit). A plate-loaded bar moves by one of the user's lightest
     /// plates a side when `plates` (in `unit`) is given; dumbbells and
@@ -103,7 +107,9 @@ enum ProgressionEngine {
         case .dumbbell, .kettlebell, .machine, .cable:
             return equipment.loadStepKind.map { unit.kilograms(fromDisplayed: loadStep ?? $0.standardStep(for: unit)) }
         case .bodyweight:
-            return 0
+            // A belt or vest loads by the smallest common plate. Unloaded
+            // work still progresses by reps (`suggestion`).
+            return unit == .metric ? 2.5 : unit.kilograms(fromDisplayed: 5)
         case .band, .plate, .medicineBall, .swissBall, .foamRoller, .other:
             return nil
         }
@@ -121,18 +127,29 @@ enum ProgressionEngine {
         mechanic == .compound && adjustment == nil
     }
 
+    /// Whether an easy isolation session may add two reps instead of one.
+    /// Sets ending 3+ reps from failure grow muscle less (Robinson et al.
+    /// 2024), and lifters tend to underrate how much they had left, so the
+    /// lift reaches the 0–2 reps-left zone sooner. Isolation only: its
+    /// load step is large next to its load, so reps are its fine control.
+    static func allowsRepJump(for mechanic: Exercise.Mechanic?, adjustment: Adjustment?) -> Bool {
+        mechanic == .isolation && adjustment == nil
+    }
+
     /// `snapsToStep` is for kit that only comes in multiples of the step
     /// (a dumbbell rack, a pin stack): adding weight lands on the next
     /// multiple, so a load logged off the grid moves to a real one.
     /// `allowsDoubleStep` lets a session whose top sets were rated
-    /// `easyRPE` or easier climb two steps; never more.
+    /// `easyRPE` or easier climb two steps; never more. `allowsRepJump`
+    /// lets such a session short of the ceiling add two reps.
     static func suggestion(
         previous: [SetEntry],
         repRange: ClosedRange<Int>,
         incrementKg: Double?,
         snapsToStep: Bool = false,
         grindRPE: Double = grindRPE,
-        allowsDoubleStep: Bool = false
+        allowsDoubleStep: Bool = false,
+        allowsRepJump: Bool = false
     ) -> Suggestion? {
         guard let incrementKg else { return nil }
         let working = workingSets(previous)
@@ -147,6 +164,14 @@ enum ProgressionEngine {
         let hardestRPE = topRPE ?? working.last?.rpe ?? 0
 
         if topWeight <= 0 || incrementKg <= 0 {
+            // The load can't move, so reps climb, but a routine's fixed
+            // target and a set taken to failure hold them as they do a load.
+            if repRange.lowerBound == repRange.upperBound {
+                return Suggestion(weightKg: topWeight, reps: repRange.lowerBound, reason: .repeatLoad)
+            }
+            if hardestRPE >= grindRPE {
+                return Suggestion(weightKg: topWeight, reps: fewestReps, reason: .repeatLoad)
+            }
             return Suggestion(weightKg: topWeight, reps: SetEntryLimits.clampReps(fewestReps + 1), reason: .addRep)
         }
         if fewestReps >= repRange.upperBound && hardestRPE < grindRPE {
@@ -164,8 +189,16 @@ enum ProgressionEngine {
             let reps = min(max(fewestReps, repRange.lowerBound), repRange.upperBound)
             return Suggestion(weightKg: topWeight, reps: reps, reason: .repeatLoad)
         }
-        let reps = min(max(fewestReps + 1, repRange.lowerBound), repRange.upperBound)
-        return Suggestion(weightKg: topWeight, reps: reps, reason: reps == fewestReps + 1 ? .addRep : .reachRange)
+        let ratedEasy = topRPE.map { $0 <= easyRPE } == true
+        let jump = allowsRepJump && ratedEasy && fewestReps >= repRange.lowerBound ? 2 : 1
+        let reps = min(max(fewestReps + jump, repRange.lowerBound), repRange.upperBound)
+        let reason: Suggestion.Reason
+        switch reps - fewestReps {
+        case 2: reason = .addTwoReps
+        case 1: reason = .addRep
+        default: reason = .reachRange
+        }
+        return Suggestion(weightKg: topWeight, reps: reps, reason: reason)
     }
 
     private static func workingSets(_ sets: [SetEntry]) -> [SetEntry] {

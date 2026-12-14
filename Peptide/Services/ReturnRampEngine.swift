@@ -69,7 +69,7 @@ enum ReturnRampEngine {
     static func afterIllness(pause: RoutinePause?, workoutDays: [Date], now: Date, calendar: Calendar) -> Ramp? {
         guard let pause, pause.reason == .sick else { return nil }
         let today = calendar.startOfDay(for: now)
-        let firstSick = calendar.startOfDay(for: pause.start)
+        let firstSick = firstPausedDay(endingRunAt: calendar.startOfDay(for: pause.start), in: pause, calendar: calendar)
         // Ended early, the pause keeps today; otherwise it ends at midnight.
         let lastSick = calendar.startOfDay(for: pause.resumeAt.addingTimeInterval(-1))
         let sickDays = dayCount(from: firstSick, to: lastSick, calendar: calendar) + 1
@@ -78,6 +78,18 @@ enum ReturnRampEngine {
         let back = Set(workoutDays.map { calendar.startOfDay(for: $0) }).filter { $0 >= firstBack && $0 <= today }
         guard back.count < sessionsAfterIllness else { return nil }
         return Ramp(step: sickDays >= longSickDays ? .firstWeek : .secondWeek, daysOff: sickDays, afterIllness: true)
+    }
+
+    /// The first day of the run of paused days leading up to `day`, so a
+    /// second sick pause started right after the first counts both:
+    /// starting a pause moves its `start` to now.
+    private static func firstPausedDay(endingRunAt day: Date, in pause: RoutinePause, calendar: Calendar) -> Date {
+        var first = day
+        while let previous = calendar.date(byAdding: .day, value: -1, to: first).map({ calendar.startOfDay(for: $0) }),
+              pause.dayKeys.contains(DayKey.compact(previous, calendar: calendar)) {
+            first = previous
+        }
+        return first
     }
 
     /// The ramp a workout at `now` falls in, read from the days of the

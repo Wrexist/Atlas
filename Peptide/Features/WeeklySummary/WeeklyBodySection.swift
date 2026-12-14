@@ -4,6 +4,7 @@ import SwiftUI
 /// `WeeklyBodyEngine`, each against the user's own usual. Information,
 /// never a verdict: every direction stays in neutral ink.
 struct WeeklyBodySection: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let facts: [WeeklyBodyEngine.Fact]
 
     var body: some View {
@@ -26,7 +27,7 @@ struct WeeklyBodySection: View {
     private func row(_ fact: WeeklyBodyEngine.Fact) -> some View {
         HStack(spacing: Spacing.md) {
             Image(systemName: Self.icon(fact.kind))
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.textSecondary)
                 .frame(width: 40, height: 40)
                 .background { Circle().fill(AppColor.textSecondary.opacity(0.15)) }

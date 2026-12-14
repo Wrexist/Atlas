@@ -9,6 +9,14 @@ inputs:
       PR Checks included, uses it, so bump it here.
     required: false
     default: "2.46.0"
+  sha256:
+    description: >
+      SHA-256 of that release's xcodegen.zip. A release asset can be
+      replaced under the same tag, and the TestFlight lane runs this with
+      the match signing key in ssh-agent, so the binary is checked before
+      it runs. Bump it with the version.
+    required: false
+    default: "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
 runs:
   using: composite
   steps:
@@ -22,12 +30,14 @@ runs:
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
       run: |
         DIR="$HOME/.ci-tools/xcodegen-$VERSION"
         if [ ! -x "$DIR/xcodegen/bin/xcodegen" ]; then
           mkdir -p "$DIR"
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${VERSION}/xcodegen.zip"
+          echo "$SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$DIR"
         fi
         # Only XcodeGen lives in this directory, so prepending it cannot

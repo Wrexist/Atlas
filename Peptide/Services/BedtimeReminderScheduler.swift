@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// "Bedtime in 30 min" for tonight's bedtime (see `BedtimeReminderEngine`
 /// for which one), naming the sleep it gives before tomorrow's wake when
@@ -53,6 +53,7 @@ enum BedtimeReminderScheduler {
     }
 
     static func reconcile(dataStore: DataStore) async {
+        await withdrawStaleDeliveries(now: Date())
         // Switched off, a put-off ring goes too.
         guard isEnabled else {
             cancel()
@@ -141,6 +142,23 @@ enum BedtimeReminderScheduler {
         cancelReminder()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [laterIdentifier])
         NotificationService.shared.trackExternalReminder(laterIdentifier, isPending: false)
+    }
+
+    /// Last night's "Bedtime in 30 min" and "Time for bed" have no use by
+    /// morning; without "Going to bed" they would sit on the lock screen.
+    nonisolated static let staleAfter: TimeInterval = 6 * 3600
+
+    nonisolated static func isStaleDelivery(deliveredAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(deliveredAt) > staleAfter
+    }
+
+    private static func withdrawStaleDeliveries(now: Date) async {
+        let center = UNUserNotificationCenter.current()
+        let stale = await center.deliveredNotifications()
+            .filter { [identifier, laterIdentifier].contains($0.request.identifier) }
+            .filter { isStaleDelivery(deliveredAt: $0.date, now: now) }
+            .map(\.request.identifier)
+        if !stale.isEmpty { center.removeDeliveredNotifications(withIdentifiers: stale) }
     }
 
     private static func cancelReminder() {

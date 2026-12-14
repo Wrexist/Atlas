@@ -70,6 +70,8 @@ struct TrainingPreferences: Codable, Hashable, Sendable {
     /// Whether the workout asks for reps left after an exercise's last
     /// set. Nil until switched (reads as on).
     var effortPromptEnabled: Bool?
+    /// The calisthenics setup, nil until the intro is finished.
+    var calisthenics: CalisthenicsPreferences?
 
     init(
         daysPerWeek: Int = 3,

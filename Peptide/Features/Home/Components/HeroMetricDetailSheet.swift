@@ -393,7 +393,7 @@ struct HeroMetricDetailSheet: View {
         } label: {
             HStack(spacing: Spacing.md) {
                 Image(systemName: driver.icon)
-                    .font(AppFont.scaled(16, weight: .semibold))
+                    .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(driver.tint)
                     .frame(width: 40, height: 40)
                     .background { Circle().fill(driver.tint.opacity(0.18)) }
@@ -437,7 +437,7 @@ struct HeroMetricDetailSheet: View {
         let penalty = min(RecoveryScoreEngine.maxStrainPenalty, RecoveryScoreEngine.strainPenaltyPerSignal * Double(signals.count))
         return HStack(spacing: Spacing.md) {
             Image(systemName: "lungs.fill")
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.warning)
                 .frame(width: 40, height: 40)
                 .background { Circle().fill(AppColor.warning.opacity(0.18)) }
@@ -491,7 +491,7 @@ struct HeroMetricDetailSheet: View {
     private func tipCard(_ tip: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: "sparkles")
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(ringTint)
                 .frame(width: 40, height: 40)
                 .background { Circle().fill(ringTint.opacity(0.18)) }

@@ -172,7 +172,7 @@ private struct SmallFastingView: View {
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 6)
                 WidgetBar(progress: active.window.progress(at: entry.date), tint: entry.tint, height: 6)
-                Text("Goal at \(active.window.targetEnd.formatted(date: .omitted, time: .shortened))")
+                Text("Goal at \(active.window.goalLabel(relativeTo: entry.date))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

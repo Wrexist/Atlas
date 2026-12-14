@@ -347,6 +347,26 @@ final class FastingStoreTests: XCTestCase {
         super.tearDown()
     }
 
+    func test_deliveredAlertsStillTrue_activeFastPastItsGoal_keepsFastComplete() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        let fast = FastSession(startedAt: start, targetHours: 16, plan: .sixteen, remindsAtEnd: true)
+
+        let kept = FastingStore.deliveredAlertsStillTrue(for: fast, now: start.addingTimeInterval(16 * 3600 + 600))
+
+        XCTAssertTrue(kept.complete)
+        XCTAssertFalse(kept.overrun)
+    }
+
+    func test_deliveredAlertsStillTrue_endedOrBeforeGoal_withdrawsThem() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        var fast = FastSession(startedAt: start, targetHours: 16, plan: .sixteen, remindsAtEnd: true)
+
+        XCTAssertFalse(FastingStore.deliveredAlertsStillTrue(for: fast, now: start.addingTimeInterval(3600)).complete)
+        fast.endedAt = start.addingTimeInterval(17 * 3600)
+        XCTAssertFalse(FastingStore.deliveredAlertsStillTrue(for: fast, now: start.addingTimeInterval(18 * 3600)).complete)
+        XCTAssertFalse(FastingStore.deliveredAlertsStillTrue(for: nil, now: start).complete)
+    }
+
     func test_startThenEnd_persistsOneEndedFast() {
         let start = Date(timeIntervalSince1970: 1_790_000_000)
         store.start(plan: .eighteen, targetHours: 18, remindsAtEnd: false, at: start)

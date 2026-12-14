@@ -36,7 +36,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Atlas uses the microphone only while you tap Dictate to say what you ate. Atlas does not record or keep the audio.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Atlas reads your phone's tilt only while a meal table is in play, so the plates roll the way you tilt. Motion data never leaves the screen.</string>
+	<string>Atlas reads your phone's tilt only while a meal table is in play, so the plates roll the way you tilt. Motion data stays on your iPhone and is never stored.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Atlas turns what you say into text when you tap Dictate to describe a meal, on your device when it can and otherwise through Apple's speech recognition. The text then works like typed text.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

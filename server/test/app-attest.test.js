@@ -265,6 +265,19 @@ test('checkAppAttest gate: missing config refuses in enforce mode and passes in 
   assert.deepEqual(await checkAppAttest({ headers }, { logLabel: 'test' }), { ok: true });
 });
 
+test('test_defaultReportModeWithoutAppId_logsOnceAtInfoAndNoError', async (t) => {
+  setEnv(t, { ...REDIS_ENV, APP_ATTEST_MODE: undefined, APP_ATTEST_APP_ID: undefined });
+  const logged = { info: 0, warn: 0, error: 0 };
+  for (const level of Object.keys(logged)) {
+    t.mock.method(console, level, () => { logged[level] += 1; });
+  }
+  assert.deepEqual(await checkAppAttest({ headers: {} }, { logLabel: 'test' }), { ok: true });
+  assert.deepEqual(await checkAppAttest({ headers: {} }, { logLabel: 'test' }), { ok: true });
+  assert.ok(logged.info <= 1, `info logged ${logged.info} times`);
+  assert.equal(logged.warn, 0);
+  assert.equal(logged.error, 0);
+});
+
 test('test_enforce_redisUnreachable_returnsAttestUnavailableNotAttestRequired', async (t) => {
   setEnv(t, {
     ...REDIS_ENV,

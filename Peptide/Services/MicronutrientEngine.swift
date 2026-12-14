@@ -126,11 +126,12 @@ enum MicronutrientEngine {
     static let fiberLineRestDays = 7
 
     /// The average fiber a day across `days` (one array of meals per day),
-    /// when it is under `lowFiberG`. Only days with a full day's calories
+    /// when it is under `threshold`: the user's fiber target, else
+    /// `lowFiberG`. Only days with a full day's calories
     /// where every meal states its fiber count, and at least
     /// `minFiberDays` of them, so a gap in the labels never reads as a
     /// gap in the diet.
-    static func lowWeeklyFiber(_ days: [[MealEntry]]) -> Double? {
+    static func lowWeeklyFiber(_ days: [[MealEntry]], threshold: Double = lowFiberG) -> Double? {
         let totals = days.compactMap { meals -> Double? in
             guard meals.reduce(0, { $0 + $1.calories }) >= AdaptiveTDEEEngine.minLoggedDayKcal else { return nil }
             let fiber = meals.map(\.fiberG)
@@ -139,7 +140,7 @@ enum MicronutrientEngine {
         }
         guard totals.count >= minFiberDays else { return nil }
         let average = totals.reduce(0, +) / Double(totals.count)
-        return average < lowFiberG ? average : nil
+        return average < threshold ? average : nil
     }
 
     /// Whether the weekly fiber line may show today: never shown, shown

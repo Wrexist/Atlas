@@ -72,6 +72,8 @@ enum NowInputEngine {
         /// time and not done; empty with the setting off.
         var openSupplements: [NowActionEngine.OpenSupplement] = []
         var openHabits: [NowActionEngine.OpenHabit] = []
+        /// A pause covers today.
+        var isPaused = false
     }
 
     /// "Habits and supplements in Now", on until turned off.
@@ -156,7 +158,8 @@ enum NowInputEngine {
             deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil,
             milestoneDay: sources.milestoneDay,
             openSupplements: sources.openSupplements,
-            openHabits: sources.openHabits
+            openHabits: sources.openHabits,
+            isPaused: sources.isPaused
         )
     }
 

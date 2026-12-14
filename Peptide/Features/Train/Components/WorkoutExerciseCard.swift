@@ -214,7 +214,7 @@ struct WorkoutExerciseCard: View {
                 Text("Add set")
             }
             .font(AppFont.callout.weight(.semibold))
-            .foregroundStyle(AppColor.accentPrimary)
+            .foregroundStyle(AppColor.accentInkOnWash)
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.sm)
             .background(

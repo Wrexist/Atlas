@@ -1859,7 +1859,7 @@ private struct FoodItemEditCard: View {
             }
         }
         .sheet(isPresented: $replacingFood) {
-            ReplaceScannedFoodSheet(grams: item.grams) { item.replace(with: $0) }
+            ReplaceScannedFoodSheet(grams: item.grams, isDrink: item.isDrink == true) { item.replace(with: $0) }
         }
     }
 

@@ -63,7 +63,7 @@ struct ProtocolDetailView: View {
                 MiniStat(value: CyclePhaseEngine.labels(for: washout).title, label: String(localized: "Current"))
                 MiniStat(
                     value: "\(CyclePhaseEngine.daysUntilPhaseEnd(washout))",
-                    label: String(localized: "To Next Cycle")
+                    label: String(localized: "To next cycle")
                 )
             } else if let outside = CyclePhaseEngine.outsideCycleStatus(for: liveProtocol) {
                 outsideCycleStats(outside)
@@ -75,9 +75,9 @@ struct ProtocolDetailView: View {
                     ? String(localized: "C\(liveProtocol.cycleNumber) · W\(liveProtocol.weekNumber)", comment: "Protocol detail — abbreviation for 'Cycle N · Week M' when the user is on their second or later cycle")
                     : String(localized: "Week \(liveProtocol.weekNumber)", comment: "Protocol detail — first-cycle week label")
                 MiniStat(value: weekLabel, label: String(localized: "Current"))
-                MiniStat(value: "\(liveProtocol.daysRemaining)", label: String(localized: "Days Left"))
+                MiniStat(value: "\(liveProtocol.daysRemaining)", label: String(localized: "Days left"))
             } else {
-                MiniStat(value: "\(dosesLogged)", label: String(localized: "Doses Logged"))
+                MiniStat(value: "\(dosesLogged)", label: String(localized: "Doses logged"))
             }
             if let adherencePercent {
                 MiniStat(value: "\(adherencePercent)%", label: String(localized: "Adherence"))
@@ -93,10 +93,10 @@ struct ProtocolDetailView: View {
     private func outsideCycleStats(_ status: CyclePhaseEngine.Status) -> some View {
         switch status.phase {
         case .upcoming(let days):
-            MiniStat(value: "\(days)", label: String(localized: "Days to Start"))
+            MiniStat(value: "\(days)", label: String(localized: "Days to start"))
         case .completed, .onCycle, .washout:
             MiniStat(value: CyclePhaseEngine.labels(for: status).title, label: String(localized: "Current"))
-            MiniStat(value: "\(dosesLogged)", label: String(localized: "Doses Logged"))
+            MiniStat(value: "\(dosesLogged)", label: String(localized: "Doses logged"))
         }
     }
 
@@ -200,7 +200,7 @@ struct ProtocolDetailView: View {
 
                         Rectangle().fill(AppColor.glassBorder).frame(height: 0.5)
 
-                        scheduleDetailRow(label: String(localized: "Times/Day"), value: "\(liveProtocol.schedule.timesPerDay)x")
+                        scheduleDetailRow(label: String(localized: "Times/day"), value: "\(liveProtocol.schedule.timesPerDay)x")
 
                         // Interval protocols imported from the library carry
                         // no preferred times; an empty row reads as broken.
@@ -219,13 +219,13 @@ struct ProtocolDetailView: View {
 
                         if let washout = activeWashout {
                             scheduleDetailRow(
-                                label: String(localized: "Next Cycle"),
+                                label: String(localized: "Next cycle"),
                                 value: formattedDate(washout.phaseEndDate)
                             )
                         } else {
                             scheduleDetailRow(
                                 label: String(localized: "Cycle"),
-                                value: "\(formattedDate(liveProtocol.currentCycleStartDay)) – \(formattedDate(liveProtocol.endDate))"
+                                value: "\(formattedDate(liveProtocol.currentCycleStartDay)) – \(formattedDate(liveProtocol.currentCycleLastDay))"
                             )
                         }
 
@@ -276,7 +276,7 @@ struct ProtocolDetailView: View {
                 .sectionAppear(index: 6)
 
                 // Delete button
-                GlassButton(title: "Delete Protocol", icon: "trash", style: .destructive, isFullWidth: true) {
+                GlassButton(title: "Delete protocol", icon: "trash", style: .destructive, isFullWidth: true) {
                     Haptics.warning()
                     showDeleteConfirmation = true
                 }
@@ -300,21 +300,21 @@ struct ProtocolDetailView: View {
                 .accessibilityLabel("Share cycle card")
             }
         }
-        .alert("Delete Protocol", isPresented: $showDeleteConfirmation) {
+        .alert("Delete protocol", isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
                 dataStore.deleteProtocol(id: protocol_.id)
                 Haptics.success()
             }
         } message: {
-            Text("This will permanently delete \"\(liveProtocol.name)\" and all its logged entries.")
+            Text("This will permanently delete \"\(liveProtocol.name)\" and all its logged doses and notes.")
         }
         .confirmationDialog(
             "Complete \(liveProtocol.name)?",
             isPresented: $showCompleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Complete Protocol") { setStatus(.completed) }
+            Button("Complete protocol") { setStatus(.completed) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It moves to Completed and stops scheduling doses. You can restart it later.")

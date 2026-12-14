@@ -6,6 +6,7 @@ import SwiftUI
 /// it and they all agree. A failed save stays up with Retry until the
 /// user dismisses it — the scanned table exists nowhere else.
 struct TableSaveToast: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(DataStore.self) private var dataStore
     private var store: TableMomentStore { TableMomentStore.shared }
@@ -110,7 +111,7 @@ struct TableSaveToast: View {
         switch progress.outcome {
         case .done:
             Image(systemName: "checkmark")
-                .font(AppFont.scaled(13, weight: .bold))
+                .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.onAccent)
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(AppColor.accentFill))

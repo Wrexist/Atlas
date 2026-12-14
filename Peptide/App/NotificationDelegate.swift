@@ -47,6 +47,13 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 completionHandler()
                 return
             }
+            if let followUp = NotificationService.followUpID(
+                ofDoseReminder: content.userInfo,
+                deliveredAt: deliveredAt,
+                calendar: .current
+            ) {
+                center.removePendingNotificationRequests(withIdentifiers: [followUp])
+            }
             let snoozeID = "\(NotificationService.snoozeIDPrefix)\(UUID().uuidString)"
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: snoozeSeconds, repeats: false)
             let request = UNNotificationRequest(identifier: snoozeID, content: content, trigger: trigger)
@@ -92,13 +99,18 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                     dataStore.markEntryComplete(entry.id, at: takenAt)
                 }
                 dataStore.flushPendingSave()
+                if due.isEmpty && !Self.isSlotLogged(
+                    in: dataStore.entries, protocolId: protocolId, hour: hour, minute: minute, now: takenAt
+                ) {
+                    await Self.reportDoseNotLogged()
+                }
             }
             return
 
         case DailyReminderScheduler.repeatMealAction:
             let userInfo = response.notification.request.content.userInfo
             let categoryRaw = userInfo["mealCategory"] as? String
-            let firedAt = response.notification.date
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let categoryRaw, let category = MealCategory(rawValue: categoryRaw) else { return }
@@ -164,9 +176,10 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             return
 
         case DailyReminderScheduler.supplementTakenAction:
-            let ids = (response.notification.request.content.userInfo["supplementIds"] as? [String] ?? [])
+            let userInfo = response.notification.request.content.userInfo
+            let ids = (userInfo["supplementIds"] as? [String] ?? [])
                 .compactMap(UUID.init(uuidString:))
-            let firedAt = response.notification.date
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 let calendar = Calendar.current
@@ -180,8 +193,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             return
 
         case NotificationService.habitDoneAction:
-            let habitID = (response.notification.request.content.userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
-            let firedAt = response.notification.date
+            let userInfo = response.notification.request.content.userInfo
+            let habitID = (userInfo["habitId"] as? String).flatMap(UUID.init(uuidString:))
+            let firedAt = DailyReminderScheduler.remindedAt(in: userInfo, deliveredAt: response.notification.date)
             Task { @MainActor [dataStore] in
                 defer { completionHandler() }
                 guard let habitID,
@@ -265,7 +279,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let deliveredAt = notification.date
         let info = notification.request.content.userInfo
         let putOff = DailyReminderScheduler.PutOffSubject(
-            remindedAt: (info[DailyReminderScheduler.remindedAtKey] as? Double).map(Date.init(timeIntervalSince1970:)) ?? deliveredAt,
+            remindedAt: DailyReminderScheduler.remindedAt(in: info, deliveredAt: deliveredAt),
             supplementIDs: info["supplementIds"] as? [String] ?? [],
             habitIDs: info["habitIds"] as? [String] ?? []
         )
@@ -314,6 +328,18 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
             body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
             deeplink: QuickAction.logWeight.url?.absoluteString
+        )
+    }
+
+    /// The dose was paused, moved or left too long since the reminder
+    /// rang, so the tap matched nothing; the user would otherwise believe
+    /// it was logged.
+    private static func reportDoseNotLogged() async {
+        await postNotice(
+            id: "dose-not-logged",
+            title: String(localized: "Dose not logged", comment: "Notification title when 'Mark as taken' found no matching dose to log"),
+            body: String(localized: "Couldn't find this dose. Open Atlas to log it.", comment: "Notification body when 'Mark as taken' found no matching dose to log"),
+            deeplink: "peptidex://today"
         )
     }
 
@@ -544,5 +570,27 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
         guard let newest = inSlot.map(\.date).max() else { return [] }
         return inSlot.filter { calendar.isDate($0.date, inSameDayAs: newest) }
+    }
+
+    /// True when a dose at `hour:minute` for `protocolId` was already
+    /// logged in the last 24 hours: "Mark as taken" finding nothing due
+    /// then has nothing to report.
+    static func isSlotLogged(
+        in entries: [ProtocolEntry],
+        protocolId: UUID,
+        hour: Int,
+        minute: Int,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Bool {
+        let cutoff = now.addingTimeInterval(-24 * 60 * 60)
+        return entries.contains { entry in
+            entry.protocolId == protocolId
+                && entry.completed
+                && entry.date >= cutoff
+                && entry.date <= now
+                && calendar.component(.hour, from: entry.date) == hour
+                && calendar.component(.minute, from: entry.date) == minute
+        }
     }
 }

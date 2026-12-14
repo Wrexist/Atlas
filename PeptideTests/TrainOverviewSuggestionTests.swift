@@ -36,6 +36,26 @@ final class TrainOverviewSuggestionTests: XCTestCase {
         XCTAssertEqual(next?.id, legs.id)
     }
 
+    func test_todaysRoutine_plannedRoutineNotDoneToday_isThePlannedOne() {
+        let push = routine("Push"), pull = routine("Pull")
+        let history = [finished(wednesday.addingTimeInterval(-86_400), routineID: push.id)]
+
+        let today = TrainOverviewView.todaysRoutine(planned: push.id, from: [push, pull], history: history,
+                                                    now: wednesday, calendar: calendar)
+
+        XCTAssertEqual(today?.id, push.id)
+    }
+
+    func test_todaysRoutine_plannedRoutineAlreadyDoneToday_movesOnToTheNext() {
+        let push = routine("Push"), pull = routine("Pull")
+        let history = [finished(wednesday.addingTimeInterval(-3 * 3_600), routineID: push.id)]
+
+        let today = TrainOverviewView.todaysRoutine(planned: push.id, from: [push, pull], history: history,
+                                                    now: wednesday, calendar: calendar)
+
+        XCTAssertEqual(today?.id, pull.id)
+    }
+
     func test_suggestedRoutine_afterLastRoutineInLibrary_wrapsToTheFirst() {
         let push = routine("Push"), pull = routine("Pull")
         let history = [finished(wednesday, routineID: pull.id)]

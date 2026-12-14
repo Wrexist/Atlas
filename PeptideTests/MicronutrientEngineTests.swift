@@ -171,6 +171,15 @@ final class MicronutrientEngineTests: XCTestCase {
         XCTAssertNil(MicronutrientEngine.lowWeeklyFiber(Array(repeating: fiberDay(25), count: 5)))
     }
 
+    func test_lowWeeklyFiber_aboveTheUsersLowerTarget_isNil() {
+        XCTAssertNil(MicronutrientEngine.lowWeeklyFiber(Array(repeating: fiberDay(22), count: 5), threshold: 20))
+    }
+
+    func test_lowWeeklyFiber_underTheUsersHigherTarget_isTheAverage() throws {
+        let average = try XCTUnwrap(MicronutrientEngine.lowWeeklyFiber(Array(repeating: fiberDay(30), count: 5), threshold: 40))
+        XCTAssertEqual(average, 30, accuracy: 0.0001)
+    }
+
     func test_dayWithAMealWithoutFiber_doesNotCount() {
         var partial = fiberDay(5)
         partial.append(MealEntry(date: day, category: .dinner, name: "Photo meal", calories: 600, proteinG: 30, carbsG: 60, fatG: 20,

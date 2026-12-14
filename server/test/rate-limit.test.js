@@ -206,6 +206,28 @@ test('test_refusedDeviceQuotaRequest_givesUnitsBackSoSmallerRequestFits', async 
   assert.equal(await withinDeviceQuota({ principal, cost: 2 }), true, 'the refused charges were given back');
 });
 
+test('test_refundAfterUtcMidnight_returnsTheDayThatWasCharged', async (t) => {
+  // A scan charged seconds before UTC midnight whose upstream fails
+  // after it: the refund must clear the old day, not hand the new day
+  // extra headroom. Days 41-42 keep the global budget bucket to itself.
+  setEnv(t, { ...NO_REDIS, DEVICE_DAILY_QUOTA: '10', ANTHROPIC_DAILY_REQUEST_BUDGET: '10' });
+  const chargedAt = 42 * 86_400_000 - 10_000;
+  t.mock.timers.enable({ apis: ['Date'], now: chargedAt });
+  const principal = 'quota-midnight-refund';
+  assert.equal(await withinDeviceQuota({ principal, cost: 8, at: chargedAt }), true);
+  assert.equal(await withinDailyBudget({ cost: 8, at: chargedAt }), true);
+
+  t.mock.timers.tick(20_000);
+  await refundSpend({ principal, cost: 8, at: chargedAt });
+
+  assert.equal(await withinDeviceQuota({ principal, cost: 10, at: chargedAt }), true, 'old day quota back to 0');
+  assert.equal(await withinDailyBudget({ cost: 10, at: chargedAt }), true, 'old day budget back to 0');
+  assert.equal(await withinDeviceQuota({ principal, cost: 10 }), true);
+  assert.equal(await withinDeviceQuota({ principal, cost: 1 }), false, 'new day quota untouched');
+  assert.equal(await withinDailyBudget({ cost: 10 }), true);
+  assert.equal(await withinDailyBudget({ cost: 1 }), false, 'new day budget untouched');
+});
+
 test('device quota disabled at 0', async (t) => {
   setEnv(t, { ...NO_REDIS, DEVICE_DAILY_QUOTA: '0' });
   for (let i = 0; i < 50; i += 1) {

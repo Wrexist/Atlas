@@ -391,22 +391,22 @@
         }
       }
     },
-    "Bio age %@": {
+    "Biological Age %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bioålder %@"
+            "value": "Biologisk ålder %@"
           }
         }
       }
     },
-    "Bio age —": {
+    "Biological Age —": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bioålder —"
+            "value": "Biologisk ålder —"
           }
         }
       }
@@ -1061,12 +1061,12 @@
         }
       }
     },
-    "Your Biological Age against your calendar age.": {
+    "Your Biological Age against your chronological age.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din biologiska ålder jämfört med din kalenderålder."
+            "value": "Din biologiska ålder jämfört med din kronologiska ålder."
           }
         }
       }

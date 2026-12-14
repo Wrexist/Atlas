@@ -19,7 +19,7 @@ enum PendingWorkoutActionStore {
     }
 
     private static let inboxKey = "com.peptidesai.app.pendingWorkoutActions"
-    /// The last Complete set queued. `drain` never clears it, so a
+    /// The last Complete set claimed or queued. `drain` never clears it, so a
     /// double tap still matches after the app has drained the first.
     private static let lastCompleteSetKey = "com.peptidesai.app.lastWorkoutCompleteSet"
 
@@ -62,13 +62,31 @@ enum PendingWorkoutActionStore {
     }
 
     /// Whether `tap` doubles the last Complete set queued, drained or
-    /// not. The button checks before queuing, so a double tap neither
-    /// logs nor shows a second set; `drain` repeats the check within a
-    /// batch as a backstop.
+    /// not. The button checks through `claim` before queuing, so a
+    /// double tap neither logs nor shows a second set; `drain` repeats
+    /// the check within a batch as a backstop.
     static func isDoubleTap(_ tap: Pending, defaults: UserDefaults? = nil) -> Bool {
         let store = defaults ?? sharedDefaults
         return isDoubleTap(tap, after: [readLastCompleteSet(store)].compactMap { $0 } + read(store))
     }
+
+    /// The button's guard: false for a double tap, otherwise records
+    /// `tap` as the last Complete set and returns true. Check and record
+    /// are one locked step taken before the button awaits anything, so
+    /// two taps whose intents run at once can't both pass before either
+    /// is queued.
+    static func claim(_ tap: Pending, defaults: UserDefaults? = nil) -> Bool {
+        let store = defaults ?? sharedDefaults
+        return claimLock.withLock {
+            guard !isDoubleTap(tap, defaults: store) else { return false }
+            if tap.action == .completeSet {
+                writeLastCompleteSet(tap, to: store)
+            }
+            return true
+        }
+    }
+
+    private static let claimLock = NSLock()
 
     private static func isDoubleTap(_ tap: Pending, after earlier: [Pending]) -> Bool {
         guard tap.action == .completeSet,
@@ -159,7 +177,7 @@ struct WorkoutActivityActionIntent: LiveActivityIntent {
             return .result()
         }
         let tap = PendingWorkoutActionStore.Pending(sessionId: sessionId, action: action, tappedAt: Date())
-        guard !PendingWorkoutActionStore.isDoubleTap(tap) else { return .result() }
+        guard PendingWorkoutActionStore.claim(tap) else { return .result() }
 
         if let activity = Activity<WorkoutActivityAttributes>.activities.first(where: {
             $0.attributes.sessionId == sessionId

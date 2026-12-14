@@ -54,6 +54,18 @@ final class SessionBuilderEngineTests: XCTestCase {
                       "\(Engine.lengthenedFavourites.subtracting(shortlist))")
     }
 
+    func test_lengthenedFavourites_allExistInTheDataset() {
+        XCTAssertTrue(Engine.lengthenedFavourites.allSatisfy { byID[$0] != nil },
+                      "\(Engine.lengthenedFavourites.filter { byID[$0] == nil })")
+    }
+
+    func test_build_armAndHamstringDays_includeALengthenedLift() {
+        for focus in [Engine.Target.triceps, .biceps, .hamstrings] {
+            let ids = build(focus: focus, companions: [], minutes: 45).exercises.map(\.exerciseID)
+            XCTAssertFalse(Set(ids).isDisjoint(with: Engine.lengthenedFavourites), "\(focus): \(ids)")
+        }
+    }
+
     // MARK: - Companions
 
     func test_companions_restingMuscleIsNeverSuggested() {
@@ -132,6 +144,19 @@ final class SessionBuilderEngineTests: XCTestCase {
         let start = lowerBack.firstIndex(of: .backExtension)
         XCTAssertTrue(lowerBack[(start ?? lowerBack.count)...].allSatisfy(trunk.contains), "\(lowerBack)")
         XCTAssertNotNil(start, "lower back focus should include back extensions")
+    }
+
+    func test_build_lowerBackFocus_shortSession_keepsFocusVolume() {
+        for minutes in [30, 20] {
+            let routine = build(focus: .lowerBack, companions: [.hamstrings, .glutes], minutes: minutes)
+            let focusSets = routine.exercises.filter { pattern(of: $0.exerciseID) == .backExtension }
+                .map(\.targetSets).reduce(0, +)
+            let companionSets = routine.exercises.filter { pattern(of: $0.exerciseID) != .backExtension }
+                .map(\.targetSets)
+            XCTAssertGreaterThan(focusSets, 0, "\(minutes) min: \(routine.exercises.map(\.exerciseID))")
+            XCTAssertTrue(companionSets.allSatisfy { $0 <= focusSets },
+                          "\(minutes) min: focus \(focusSets), companions \(companionSets)")
+        }
     }
 
     func test_build_neverAddsASmallMuscleToFillTime() {

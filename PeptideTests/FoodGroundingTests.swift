@@ -36,6 +36,24 @@ final class FoodGroundingTests: XCTestCase {
         XCTAssertNil(grounded.first?.question, "the estimate's answers no longer apply")
     }
 
+    func test_match_zeroCalorieDrinkInMyFoods_matchesZeroEstimate() {
+        let water = CustomFood(name: "Water", per100g: .init(calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: nil, sugarsG: nil),
+                               pricePer100g: nil)
+        XCTAssertEqual(FoodGrounding.match(item("Water", kcal: 0), in: [water])?.id, water.id)
+    }
+
+    func test_match_nearZeroSodaAgainstSmallEstimate_matches() {
+        let soda = CustomFood(name: "Pepsi Max", per100g: .init(calories: 0.3, proteinG: 0, carbsG: 0, fatG: 0, fiberG: nil, sugarsG: nil),
+                              pricePer100g: nil)
+        XCTAssertNotNil(FoodGrounding.match(item("Pepsi Max", kcal: 1), in: [soda]))
+    }
+
+    func test_match_foodWithFarOffCalories_stillRejected() {
+        let mine = CustomFood(name: "Havremjölk", per100g: .init(calories: 46, proteinG: 1, carbsG: 7, fatG: 1.5, fiberG: nil, sugarsG: nil),
+                              pricePer100g: nil)
+        XCTAssertNil(FoodGrounding.match(item("Havremjölk", kcal: 300), in: [mine]))
+    }
+
     func test_brandedItem_takesSameProductFromOpenFoodFacts() async {
         let hits = [product("Oat Drink Chocolate", brand: "Oatly", kcal: 70),
                     product("Barista Edition Oat Drink", brand: "Oatly", kcal: 59)]

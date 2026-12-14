@@ -66,8 +66,8 @@ async function redisCount(key, ttlSeconds, cost = 1) {
 // lambda instance run its own floating "day", which for the spend budget
 // means the reset point drifts per instance. The window size is part of
 // the key because minute, hour and day windows share this one Map.
-function memoryBucket(key, windowMs) {
-  return `${key}:${windowMs}:${Math.floor(Date.now() / windowMs)}`;
+function memoryBucket(key, windowMs, at = Date.now()) {
+  return `${key}:${windowMs}:${Math.floor(at / windowMs)}`;
 }
 
 // Drops buckets whose own window has ended. Comparing against the
@@ -81,8 +81,8 @@ function pruneExpiredBuckets() {
   }
 }
 
-function memoryAllow(key, limit, windowMs, cost) {
-  const bucketKey = memoryBucket(key, windowMs);
+function memoryAllow(key, limit, windowMs, cost, at = Date.now()) {
+  const bucketKey = memoryBucket(key, windowMs, at);
   const count = (memory.get(bucketKey) ?? 0) + cost;
   memory.set(bucketKey, count);
   // The map would otherwise grow without bound across windows.
@@ -98,36 +98,38 @@ function memoryAllow(key, limit, windowMs, cost) {
  * `cost` lets one request consume more than one unit — see
  * `costForBody`.
  */
-export async function allowRate({ name, key, limit, windowSeconds, cost = 1 }) {
+export async function allowRate({ name, key, limit, windowSeconds, cost = 1, at = Date.now() }) {
   if (!Number.isFinite(limit) || limit <= 0) return true;
   const windowMs = windowSeconds * 1000;
-  const windowIndex = Math.floor(Date.now() / windowMs);
+  const windowIndex = Math.floor(at / windowMs);
   const count = await redisCount(`rl:${name}:${key}:${windowIndex}`, windowSeconds * 2, cost);
   if (count !== null) return count <= limit;
-  return memoryAllow(`${name}:${key}`, limit, windowMs, cost);
+  return memoryAllow(`${name}:${key}`, limit, windowMs, cost, at);
 }
 
-function memoryRefund(key, windowMs, cost) {
-  const bucketKey = memoryBucket(key, windowMs);
+function memoryRefund(key, windowMs, cost, at = Date.now()) {
+  const bucketKey = memoryBucket(key, windowMs, at);
   const current = memory.get(bucketKey);
   if (current !== undefined) memory.set(bucketKey, Math.max(0, current - cost));
 }
 
 /**
  * Gives back units an `allowRate` call charged, on whichever store took
- * them. The EXPIRE matters when the charge landed in memory during a
- * Redis blip: DECRBY then creates a negative key, which must not
- * outlive its window and keep raising the ceiling.
+ * them, in the window `at` fell in: pass the charge's own time, or a
+ * refund that lands after midnight comes off the new day. The EXPIRE
+ * matters when the charge landed in memory during a Redis blip: DECRBY
+ * then creates a negative key, which must not outlive its window and
+ * keep raising the ceiling.
  */
-async function refundRate({ name, key, windowSeconds, cost }) {
+async function refundRate({ name, key, windowSeconds, cost, at = Date.now() }) {
   const windowMs = windowSeconds * 1000;
-  const windowIndex = Math.floor(Date.now() / windowMs);
+  const windowIndex = Math.floor(at / windowMs);
   const redisKey = `rl:${name}:${key}:${windowIndex}`;
   const results = await redisPipeline([
     ['DECRBY', redisKey, String(cost)],
     ['EXPIRE', redisKey, String(windowSeconds * 2)],
   ]);
-  if (!results) memoryRefund(`${name}:${key}`, windowMs, cost);
+  if (!results) memoryRefund(`${name}:${key}`, windowMs, cost, at);
 }
 
 /** Seconds until the current window of `windowSeconds` ends. */
@@ -225,10 +227,10 @@ export function costForBody(body, bytes) {
  * by their own quota long before the global ceiling is reached, so
  * legitimate users keep working.
  */
-export async function withinDeviceQuota({ principal, cost = 1 }) {
+export async function withinDeviceQuota({ principal, cost = 1, at = Date.now() }) {
   const quota = intEnv('DEVICE_DAILY_QUOTA', 300);
   if (quota <= 0) return true;
-  const counter = { name: 'quota:device', key: principal, windowSeconds: DAY_SECONDS, cost };
+  const counter = { name: 'quota:device', key: principal, windowSeconds: DAY_SECONDS, cost, at };
   if (await allowRate({ ...counter, limit: principalLimit(principal, quota) })) return true;
   // A refused request never reaches Anthropic, so it gives its units
   // back. Kept charged, one large photo scan would park the counter
@@ -242,14 +244,16 @@ export async function withinDeviceQuota({ principal, cost = 1 }) {
  * Returns a request's charge to the device quota and the global
  * budget when it never produced upstream tokens — otherwise client
  * retries during an Anthropic outage drain both without a single
- * token spent.
+ * token spent. `at` is the time both were charged with, so a refund
+ * after a slow upstream that crossed UTC midnight returns the day
+ * that paid.
  */
-export async function refundSpend({ principal, cost, budget = true }) {
+export async function refundSpend({ principal, cost, budget = true, at = Date.now() }) {
   if (intEnv('DEVICE_DAILY_QUOTA', 300) > 0) {
-    await refundRate({ name: 'quota:device', key: principal, windowSeconds: DAY_SECONDS, cost });
+    await refundRate({ name: 'quota:device', key: principal, windowSeconds: DAY_SECONDS, cost, at });
   }
   if (budget && dailyBudgetLimit() > 0) {
-    await refundRate({ name: 'budget:anthropic', key: 'global', windowSeconds: DAY_SECONDS, cost });
+    await refundRate({ name: 'budget:anthropic', key: 'global', windowSeconds: DAY_SECONDS, cost, at });
   }
 }
 
@@ -262,11 +266,11 @@ export async function refundSpend({ principal, cost, budget = true }) {
  * Fails closed when Redis is configured but unreachable; see the
  * module header.
  */
-export async function withinDailyBudget({ cost = 1 } = {}) {
+export async function withinDailyBudget({ cost = 1, at = Date.now() } = {}) {
   const budget = dailyBudgetLimit();
   if (budget <= 0) return true;
 
-  const windowIndex = Math.floor(Date.now() / (DAY_SECONDS * 1000));
+  const windowIndex = Math.floor(at / (DAY_SECONDS * 1000));
   const key = `rl:budget:anthropic:global:${windowIndex}`;
   const count = await redisCount(key, DAY_SECONDS * 2, cost);
   if (count !== null) {
@@ -287,8 +291,8 @@ export async function withinDailyBudget({ cost = 1 } = {}) {
   // is an outage, and an uncapped spend ceiling is worse than a brief
   // 503.
   if (redisConfigured() && process.env.BUDGET_FAIL_OPEN !== '1') return false;
-  const allowed = memoryAllow('budget:anthropic:global', budget, DAY_SECONDS * 1000, cost);
-  if (!allowed) memoryRefund('budget:anthropic:global', DAY_SECONDS * 1000, cost);
+  const allowed = memoryAllow('budget:anthropic:global', budget, DAY_SECONDS * 1000, cost, at);
+  if (!allowed) memoryRefund('budget:anthropic:global', DAY_SECONDS * 1000, cost, at);
   return allowed;
 }
 

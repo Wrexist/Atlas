@@ -31,6 +31,17 @@ struct FastingWindow: Codable, Hashable, Sendable {
 
     func isGoalReached(at now: Date) -> Bool { now >= targetEnd }
 
+    /// The goal's clock time ("08:00"), with the weekday ("Wed 08:00")
+    /// once it is a day or more away: a custom fast runs up to 72 hours,
+    /// and a bare time would read as the next one. Within a day the bare
+    /// time can only mean the next one, so it stays true as `now` moves.
+    func goalLabel(relativeTo now: Date, locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        let style: Date.FormatStyle = targetEnd.timeIntervalSince(now) >= 24 * 3600
+            ? Date.FormatStyle(locale: locale, timeZone: timeZone).weekday(.abbreviated).hour().minute()
+            : Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone)
+        return targetEnd.formatted(style)
+    }
+
     /// The goal as a range, for a `ProgressView(timerInterval:)` ring the
     /// system fills on its own between pushes. Bounds ordered so a
     /// malformed window can't trap the range initialiser.

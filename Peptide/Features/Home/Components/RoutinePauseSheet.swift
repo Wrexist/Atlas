@@ -5,8 +5,12 @@ import SwiftUI
 /// and Sunday reminders hold until the day picked; dose reminders keep
 /// ringing. Opened from Settings → Reminders and the evening close.
 struct RoutinePauseSheet: View {
+    /// Set from the evening close, where the pause is for a day ahead:
+    /// today is left out of it.
+    var startsTomorrow = false
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var reason: RoutinePause.Reason = .sick
     @State private var days = PauseEngine.defaultDays
     @State private var untilTurnedOn = false
@@ -53,7 +57,12 @@ struct RoutinePauseSheet: View {
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: Spacing.chipSpacing) {
+            // Stacked at accessibility sizes, so the chips don't run off
+            // the sheet's edge.
+            let chips = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.chipSpacing))
+                : AnyLayout(HStackLayout(spacing: Spacing.chipSpacing))
+            chips {
                 ForEach(RoutinePause.Reason.allCases, id: \.self) { option in
                     GlassChip(option.title, icon: option.systemImage, isSelected: reason == option) {
                         reason = option
@@ -83,17 +92,23 @@ struct RoutinePauseSheet: View {
             GlassChip("Until I turn it back on", isSelected: untilTurnedOn) {
                 untilTurnedOn.toggle()
             }
-            Text("Reminders come back \(Self.dayLabel(returnDay)) by themselves.")
+            returnLine
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
+    private var returnLine: Text {
+        startsTomorrow
+            ? Text("Starts tomorrow. Reminders come back on \(Self.dayLabel(returnDay)).")
+            : Text("Reminders come back on \(Self.dayLabel(returnDay)).")
+    }
+
     private func runningCard(_ pause: RoutinePause) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Label {
-                Text("Paused until \(Self.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+                Text("Paused, back on \(Self.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
             } icon: {
                 Image(systemName: pause.reason.systemImage)
                     .foregroundStyle(AppColor.textSecondary)
@@ -123,7 +138,7 @@ struct RoutinePauseSheet: View {
         } else {
             PrimaryCTAButton(title: "Pause reminders", icon: "pause.fill") {
                 Haptics.success()
-                dataStore.startPause(reason, days: chosenDays)
+                dataStore.startPause(reason, days: chosenDays, startsTomorrow: startsTomorrow)
                 dismiss()
             }
             .accessibilityIdentifier("pause-start")
@@ -135,8 +150,7 @@ struct RoutinePauseSheet: View {
     private var chosenDays: Int { untilTurnedOn ? PauseEngine.maxDays : days }
 
     private var returnDay: Date {
-        let today = Calendar.current.startOfDay(for: Date())
-        return Calendar.current.date(byAdding: .day, value: chosenDays, to: today) ?? today
+        PauseEngine.resumeDay(startsTomorrow: startsTomorrow, days: chosenDays, now: Date(), calendar: .current)
     }
 
     /// "Thu 10 Dec".
@@ -163,37 +177,39 @@ extension RoutinePause.Reason {
     }
 }
 
-/// "Paused until Thu 10 Dec · End": one calm line while a pause runs, on
-/// Today's Now card and in Settings. The whole line ends the pause.
+/// "Paused, back on Thu 10 Dec · End": one calm line while a pause runs, on
+/// Today's Now card and in Settings. Only "End" ends the pause, so a tap
+/// that starts a scroll across the line doesn't.
 struct PauseStatusLine: View {
     let pause: RoutinePause
     let onEnd: () -> Void
 
     var body: some View {
-        Button(action: onEnd) {
-            HStack(spacing: Spacing.sm) {
-                Image(systemName: "pause.circle")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .accessibilityHidden(true)
-                Text("Paused until \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textSecondary)
-                Text(verbatim: "·")
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textTertiary)
-                    .accessibilityHidden(true)
+        HStack(spacing: Spacing.sm) {
+            Image(systemName: "pause.circle")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+                .accessibilityHidden(true)
+            Text("Paused, back on \(RoutinePauseSheet.dayLabel(PauseEngine.returnDay(of: pause, calendar: .current)))")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textSecondary)
+            Text(verbatim: "·")
+                .font(AppFont.subheadline)
+                .foregroundStyle(AppColor.textTertiary)
+                .accessibilityHidden(true)
+            Button(action: onEnd) {
                 Text("End")
                     .font(AppFont.subheadline.weight(.semibold))
                     .foregroundStyle(AppColor.accentPrimary)
-                Spacer(minLength: 0)
+                    .minimumHitArea()
             }
-            .frame(minHeight: Spacing.minimumHitTarget)
-            .contentShape(Rectangle())
+            .buttonStyle(ScalePressStyle())
+            .accessibilityHint(Text("Turns your reminders back on now"))
+            .accessibilityIdentifier("pause-status-end")
+            Spacer(minLength: 0)
         }
-        .buttonStyle(ScalePressStyle(pressedScale: 0.98))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(Text("Turns your reminders back on now"))
+        .frame(minHeight: Spacing.minimumHitTarget)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pause-status-line")
     }
 }

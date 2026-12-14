@@ -80,21 +80,25 @@ struct MealStreakBadge: View {
     @ViewBuilder
     private var headlineRow: some View {
         if currentStreak > 0 {
-            HStack(spacing: 4) {
-                Text("\(currentStreak)")
-                    .font(AppFont.scaled(16, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(AppColor.textPrimary)
-                    .contentTransition(.numericText())
-                Text("day streak")
-                    .font(AppFont.scaled(13, weight: .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-            }
+            Text(streakHeadline)
+                .foregroundStyle(AppColor.textPrimary)
+                .contentTransition(.numericText())
         } else {
             Text("Streak paused")
                 .font(AppFont.scaled(13, weight: .semibold))
                 .foregroundStyle(AppColor.textPrimary)
         }
+    }
+
+    /// One localized phrase, so the hyphen and Swedish word order come
+    /// from the catalog, with the number set larger inside it.
+    private var streakHeadline: AttributedString {
+        var text = AttributedString(localized: "\(currentStreak)-day streak")
+        text.font = AppFont.scaled(13, weight: .semibold)
+        if let number = text.range(of: currentStreak.formatted()) {
+            text[number].font = AppFont.scaled(16, weight: .semibold).monospacedDigit()
+        }
+        return text
     }
 
     @ViewBuilder

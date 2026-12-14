@@ -63,6 +63,10 @@ actor BarcodeScanHistory {
         var scanCount: Int
         var lastScanned: Date
         var lastPortion: PortionRecord?
+        /// What the latest log replaced, so its Undo puts them back
+        /// rather than leaving the undone portion as the next default.
+        var previousPortion: PortionRecord? = nil
+        var previousLastScanned: Date? = nil
     }
 
     /// Codable mirror of `ScannedProduct.Portion`. The enum's
@@ -157,6 +161,8 @@ actor BarcodeScanHistory {
         var store = load()
         var entry = store[barcode] ?? Entry(scanCount: 0, lastScanned: date, lastPortion: nil)
         entry.scanCount += 1
+        entry.previousLastScanned = entry.lastScanned
+        entry.previousPortion = entry.lastPortion
         entry.lastScanned = date
         entry.lastPortion = PortionRecord(portion)
         store[barcode] = entry
@@ -174,8 +180,12 @@ actor BarcodeScanHistory {
         if entry.scanCount <= 0 {
             store.removeValue(forKey: barcode)
         } else {
-            // Keep lastPortion populated — the user has logged this
-            // product before the undone one. Don't clobber that.
+            // The user logged this product before the undone one: that
+            // log's portion is the default again.
+            entry.lastPortion = entry.previousPortion ?? entry.lastPortion
+            entry.lastScanned = entry.previousLastScanned ?? entry.lastScanned
+            entry.previousPortion = nil
+            entry.previousLastScanned = nil
             store[barcode] = entry
         }
         save(store)

@@ -5,12 +5,14 @@ import SwiftUI
 /// once the line has actually scrolled into view.
 struct WeeklyFiberLine: View {
     @Environment(DataStore.self) private var dataStore
+    /// The user's daily fiber target, which the week is measured against.
+    let targetG: Int
     /// The day the line last showed, so it shows once a week.
     @AppStorage("meals.fiberLineShownOn") private var fiberLineShownOn: Double = 0
 
     var body: some View {
         if isDue, let averageG = lowWeeklyFiber {
-            Text("Fiber has averaged \(Int(averageG.rounded())) g a day this week. Vegetables, berries or whole-grain rice move you toward 25–30 g.")
+            Text("Fiber has averaged \(Int(averageG.rounded())) g a day this week. Vegetables, berries or whole-grain rice move you toward your \(targetG) g.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -37,6 +39,6 @@ struct WeeklyFiberLine: View {
         #endif
         let today = Calendar.current.startOfDay(for: .now)
         let week = (1...7).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: today) }
-        return MicronutrientEngine.lowWeeklyFiber(week.map { dataStore.mealEntries(for: $0) })
+        return MicronutrientEngine.lowWeeklyFiber(week.map { dataStore.mealEntries(for: $0) }, threshold: Double(targetG))
     }
 }

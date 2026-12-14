@@ -35,7 +35,7 @@ struct SupplementRhythmCard: View {
                     .frame(width: Spacing.xxl)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text("You usually take \(suggestion.supplement.name) around \(clock(rounded(suggestion.usualMinute))).")
+                    Text("You usually take \(suggestion.supplement.name) around \(clock(usualTime(suggestion))).")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -97,10 +97,12 @@ struct SupplementRhythmCard: View {
         .buttonStyle(ScalePressStyle(pressedScale: 0.97))
     }
 
-    /// The usual time to the nearest quarter hour: "around 12:37" claims
-    /// a precision the check-offs don't have.
-    private func rounded(_ minute: Int) -> Int {
-        (minute + 7) / 15 * 15 % (24 * 60)
+    /// The time Move reminder sets when it sets one, so the card never
+    /// promises one time and saves another; otherwise the usual time to
+    /// the nearest quarter hour, as "around 12:37" claims a precision the
+    /// check-offs don't have.
+    private func usualTime(_ suggestion: SupplementRhythmEngine.Suggestion) -> Int {
+        suggestion.minute ?? (suggestion.usualMinute + 7) / 15 * 15 % (24 * 60)
     }
 
     private func clock(_ minute: Int) -> String {

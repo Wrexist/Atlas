@@ -70,7 +70,26 @@ final class FieldNoteStore {
         guard let notesURL, let data = try? Data(contentsOf: notesURL) else { return [] }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([FieldNote].self, from: data)) ?? []
+        do {
+            return try decoder.decode([FieldNote].self, from: data)
+        } catch {
+            setAside(notesURL, error: error)
+            return []
+        }
+    }
+
+    /// A file this build can't read (a later build changed `FieldNote`,
+    /// or a write was cut short) is moved aside rather than left for the
+    /// next note's save to overwrite.
+    private func setAside(_ url: URL, error: Error) {
+        let aside = url.deletingLastPathComponent()
+            .appendingPathComponent("notes-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+        do {
+            try FileManager.default.moveItem(at: url, to: aside)
+            AppLog.persistence.error("Field notes unreadable, kept as \(aside.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        } catch {
+            AppLog.persistence.error("Field notes unreadable and not moved: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func save() {

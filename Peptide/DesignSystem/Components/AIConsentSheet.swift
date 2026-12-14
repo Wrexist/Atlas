@@ -34,9 +34,15 @@ struct AIConsentSheet: View {
                             icon: "checkmark.shield",
                             text: "Used only to answer your request. Atlas holds no account for you and never sells your data."
                         )
+                        // One grant covers every AI feature, so a sheet
+                        // naming one feature's data must say so.
+                        ConsentRow(
+                            icon: "square.stack",
+                            text: "It also lets Atlas's other AI features, like Ask Atlas and meal photos, send what you give them without asking again."
+                        )
                         ConsentRow(
                             icon: "hand.raised",
-                            text: "Nothing is sent until you allow it. You can turn this off in Profile → Settings → About → Privacy at a glance."
+                            text: "Nothing is sent until you allow it. You can turn this off in Profile → Settings → AI & privacy."
                         )
                     }
 

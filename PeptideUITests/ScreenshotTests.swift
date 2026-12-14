@@ -931,6 +931,149 @@ final class ScreenshotTests: XCTestCase {
     }
 
 
+    /// A timed hold in the live workout: a tuck front lever (a static
+    /// exercise, so it opens as a 20 s hold), the idle row, the count-up
+    /// running, the logged hold, the seconds wheel and the "Hurt a joint"
+    /// flag. Light, dark and the largest accessibility text size.
+    /// Calisthenics on Train: the invite card, the three intro pages, the
+    /// card after the intro, and every ladder in the skills sheet.
+    func test_captureCalisthenics() {
+        let runs: [(name: String, appearance: String, extra: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            turnOffCalisthenicsIfOn()
+
+            let invite = app.buttons["calisthenics-invite"]
+            reveal(invite)
+            capture(named: "cali-\(run.name)-01-invite")
+            invite.tap()
+            let next = app.buttons["calisthenics-intro-next"]
+            XCTAssertTrue(next.waitForExistence(timeout: 10))
+            capture(named: "cali-\(run.name)-02-goals")
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "cali-\(run.name)-03-levels")
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "cali-\(run.name)-04-layout")
+            next.tap()
+
+            let card = app.buttons["calisthenics-card"]
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            reveal(card)
+            capture(named: "cali-\(run.name)-05-card")
+            card.tap()
+            let start = app.buttons["calisthenics-skills-start"]
+            XCTAssertTrue(start.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "cali-\(run.name)-06-skills")
+            app.swipeUp()
+            capture(named: "cali-\(run.name)-07-strength")
+            start.tap()
+            let addSet = app.buttons["Add set"].firstMatch
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            capture(named: "cali-\(run.name)-08-workout")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
+    /// A previous run's intro may have stuck: turn it off from the sheet's
+    /// options so the invite card shows.
+    private func turnOffCalisthenicsIfOn() {
+        let card = app.buttons["calisthenics-card"]
+        guard card.waitForExistence(timeout: 3) else { return }
+        reveal(card)
+        card.tap()
+        let options = app.buttons["Options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let off = app.buttons["Turn off calisthenics"]
+        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        off.tap()
+    }
+
+    func test_captureHoldLogging() {
+        let runs: [(name: String, appearance: String, extra: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let start = app.buttons["Empty workout"]
+            reveal(start)
+            start.tap()
+            let add = app.buttons["Add exercise"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("Tuck Front Lever")
+            let exercise = app.staticTexts["Tuck Front Lever"].firstMatch
+            XCTAssertTrue(exercise.waitForExistence(timeout: 10))
+            exercise.tap()
+            let commit = app.buttons["Add (1)"]
+            XCTAssertTrue(commit.waitForExistence(timeout: 5))
+            commit.tap()
+            let addSet = app.buttons["Add set"]
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            reveal(addSet)
+            addSet.tap()
+
+            let hold = app.buttons["workout-hold-1"]
+            reveal(hold)
+            capture(named: "hold-\(run.name)-01-idle")
+
+            hold.tap()
+            Thread.sleep(forTimeInterval: 2.5)
+            capture(named: "hold-\(run.name)-02-running")
+            reveal(hold)
+            hold.tap()
+            let first = app.buttons["workout-complete-1"]
+            XCTAssertEqual(first.label, "Set 1 complete")
+            capture(named: "hold-\(run.name)-03-logged")
+
+            let seconds = app.buttons["workout-seconds-2"]
+            reveal(seconds)
+            seconds.tap()
+            let done = app.buttons["set-picker-done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5))
+            capture(named: "hold-\(run.name)-04-wheel")
+            done.tap()
+
+            let options = app.buttons["Options for set 1"]
+            scrollOnScreen(options)
+            options.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let hurt = app.descendants(matching: .any)["Hurt a joint"].firstMatch
+            XCTAssertTrue(hurt.waitForExistence(timeout: 5))
+            hurt.tap()
+            XCTAssertEqual(options.value as? String, "Joint pain marked")
+            capture(named: "hold-\(run.name)-05-pain")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
     /// The live muscle progress card under the set panel: two lifts, the
     /// first one two sets in, so the map, percentage and bars all show.
     func test_captureWorkoutMuscleProgress() {
@@ -1842,6 +1985,32 @@ final class ScreenshotTests: XCTestCase {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1)
             capture(named: "routine-figures-\(variant.name)-02-more")
+            app.terminate()
+        }
+    }
+
+    /// The calisthenics figures: every ladder strip (the front lever playing
+    /// its unlock first), then every step's top and bottom, in Swedish dark,
+    /// English light and the largest text size.
+    func test_captureSkillFigures() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-light", "light", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: ["--skill-figures-fixture"] + variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let gallery = app.descendants(matching: .any)["skill-figures-gallery"].firstMatch
+            XCTAssertTrue(gallery.waitForExistence(timeout: 15), app.debugDescription)
+            // Mid-unlock: the ring has filled and the figure is moving into
+            // the new step.
+            captureNow(named: "skill-figures-\(variant.name)-00-unlocking", after: 1.4)
+            capture(named: "skill-figures-\(variant.name)-01-top")
+            for page in 2...12 {
+                app.swipeUp()
+                capture(named: String(format: "skill-figures-%@-%02d", variant.name, page))
+            }
             app.terminate()
         }
     }

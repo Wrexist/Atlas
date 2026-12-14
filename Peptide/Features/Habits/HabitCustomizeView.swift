@@ -130,7 +130,7 @@ struct HabitCustomizeView: View {
                             .frame(width: 32, height: 32)
                         if tintHex == hex {
                             Image(systemName: "checkmark")
-                                .font(AppFont.scaled(13, weight: .bold))
+                                .font(AppFont.scaled(13, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                                 .foregroundStyle(AppColor.background)
                         }
                     }

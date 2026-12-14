@@ -23,6 +23,9 @@ const EFFORTS = new Set(['low', 'medium', 'high']);
 const MAX_TOKENS = 6000;
 // Under the proxy's 4.4 MB body cap, which the rest of the payload shares.
 const MAX_IMAGE_CHARS = 4_300_000;
+// Base64 of a JPEG always starts with the SOI marker FF D8 FF.
+const JPEG_BASE64_PREFIX = '/9j/';
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const MAX_FIELD_CHARS = 200;
 const MAX_CORRECTIONS = 15;
 
@@ -251,6 +254,10 @@ function userText(raw, ...parts) {
 
 function photoContent(raw) {
   if (typeof raw.image !== 'string' || !raw.image || raw.image.length > MAX_IMAGE_CHARS) return null;
+  // The app only sends JPEG; anything else would be charged and then
+  // fail upstream as a generic 502, so it is refused here like the
+  // other scan routes refuse it.
+  if (!raw.image.startsWith(JPEG_BASE64_PREFIX) || !BASE64.test(raw.image)) return null;
   const hint = cleanString(raw.hint, 300);
   return [
     { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: raw.image } },
