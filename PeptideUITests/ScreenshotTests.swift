@@ -819,7 +819,11 @@ final class ScreenshotTests: XCTestCase {
             app.dismissOverlaysIfNeeded()
             discardLeftoverWorkout()
             let plan = app.buttons["Plan a workout"].firstMatch
-            XCTAssertTrue(findByScrolling(plan))
+            // Slow swipes: a fast one can fling past the button at AX sizes.
+            for _ in 0..<14 where !(plan.exists && plan.isHittable) {
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(plan.isHittable)
             plan.tap()
             XCTAssertTrue(app.navigationBars["Plan a workout"].waitForExistence(timeout: 10))
             if run.arguments.isEmpty {
