@@ -110,45 +110,68 @@ struct StressDaySection: View {
 
     // MARK: - Chart
 
+    private var recoveringSlots: [StressEngine.Slot] { day.slots.filter { $0.state == .recovering } }
+    private var scoredSlots: [StressEngine.Slot] { day.slots.filter { $0.level != nil } }
+    private static let axisLevels: [Int] = [StressEngine.Zone.raised.floor, StressEngine.Zone.high.floor]
+
     private var chart: some View {
         Chart {
-            ForEach(day.slots.filter { $0.state == .recovering }, id: \.start) { slot in
-                RectangleMark(
-                    xStart: .value("Start", slot.start),
-                    xEnd: .value("End", slot.start.addingTimeInterval(StressEngine.slotSeconds)),
-                    yStart: .value("Bottom", 0),
-                    yEnd: .value("Top", 100)
-                )
-                .foregroundStyle(AppColor.track.opacity(0.6))
+            ForEach(recoveringSlots, id: \.start) { slot in
+                Self.recoveringMark(slot)
             }
-            ForEach(day.slots.filter { $0.level != nil }, id: \.start) { slot in
-                BarMark(
-                    xStart: .value("Start", slot.start),
-                    xEnd: .value("End", slot.start.addingTimeInterval(StressEngine.slotSeconds * 0.8)),
-                    yStart: .value("Bottom", 0),
-                    yEnd: .value("Level", slot.level ?? 0)
-                )
-                .foregroundStyle(Self.color(slot.zone))
+            ForEach(scoredSlots, id: \.start) { slot in
+                Self.levelMark(slot)
             }
         }
         .chartYScale(domain: 0...100)
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: [StressEngine.Zone.raised.floor, StressEngine.Zone.high.floor]) { value in
-                AxisGridLine().foregroundStyle(AppColor.track)
-                AxisValueLabel {
-                    if let level = value.as(Int.self) {
-                        Self.name(StressEngine.Zone.of(level: level))
-                            .font(AppFont.caption2)
-                            .foregroundStyle(AppColor.textTertiary)
-                    }
+        .chartYAxis { Self.yAxis }
+        .chartXAxis { Self.xAxis }
+    }
+
+    private static func recoveringMark(_ slot: StressEngine.Slot) -> some ChartContent {
+        let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds)
+        return RectangleMark(
+            xStart: .value("Start", slot.start),
+            xEnd: .value("End", end),
+            yStart: .value("Bottom", 0),
+            yEnd: .value("Top", 100)
+        )
+        .foregroundStyle(AppColor.track.opacity(0.6))
+    }
+
+    private static func levelMark(_ slot: StressEngine.Slot) -> some ChartContent {
+        let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds * 0.8)
+        let level: Int = slot.level ?? 0
+        return BarMark(
+            xStart: .value("Start", slot.start),
+            xEnd: .value("End", end),
+            yStart: .value("Bottom", 0),
+            yEnd: .value("Level", level)
+        )
+        .foregroundStyle(color(slot.zone))
+    }
+
+    private static var yAxis: some AxisContent {
+        AxisMarks(position: .trailing, values: axisLevels) { value in
+            AxisGridLine().foregroundStyle(AppColor.track)
+            AxisValueLabel {
+                if let level = value.as(Int.self) {
+                    zoneLabel(level)
                 }
             }
         }
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                AxisValueLabel(format: .dateTime.hour())
-                    .foregroundStyle(AppColor.textTertiary)
-            }
+    }
+
+    private static func zoneLabel(_ level: Int) -> some View {
+        name(StressEngine.Zone.of(level: level))
+            .font(AppFont.caption2)
+            .foregroundStyle(AppColor.textTertiary)
+    }
+
+    private static var xAxis: some AxisContent {
+        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            AxisValueLabel(format: .dateTime.hour())
+                .foregroundStyle(AppColor.textTertiary)
         }
     }
 
