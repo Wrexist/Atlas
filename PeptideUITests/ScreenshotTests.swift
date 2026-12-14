@@ -790,8 +790,13 @@ final class ScreenshotTests: XCTestCase {
             biology.tap()
             app.dismissOverlaysIfNeeded()
             let labs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Labs'")).firstMatch
-            // At AX sizes a swipe flings past the row, so scroll by drag.
-            scrollOnScreen(labs)
+            // A fast swipe flings past the row at AX sizes; slow swipes
+            // move about half a screen each.
+            XCTAssertTrue(labs.waitForExistence(timeout: 10))
+            let window = app.windows.firstMatch.frame
+            for _ in 0..<15 where labs.frame.maxY > window.maxY - 120 {
+                app.swipeUp(velocity: .slow)
+            }
             labs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             let nextTest = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Next blood test'")).firstMatch
             XCTAssertTrue(nextTest.waitForExistence(timeout: 10), "No next blood test line under the demo's lab draws")
