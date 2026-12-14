@@ -86,14 +86,10 @@ enum EnergyDipReminderScheduler {
 
     private static func body(_ dip: BodyEnergyEngine.Dip, lastCup: Date?, fire: Date) -> String {
         let help: String = switch dip.cause {
-        case .meal, .sugar:
-            String(localized: "From the meal. A 10-minute walk now softens it.", comment: "Energy dip reminder: the dip comes from a meal")
-        case .caffeine:
-            String(localized: "The caffeine is wearing off. Daylight or a short walk helps.", comment: "Energy dip reminder: the dip comes from caffeine wearing off")
         case .alcohol:
             String(localized: "From the alcohol. Water and a walk help more than coffee.", comment: "Energy dip reminder: the dip comes from alcohol")
         default:
-            String(localized: "The afternoon low. Daylight or a 10-minute walk helps.", comment: "Energy dip reminder: the body clock's afternoon low")
+            String(localized: "From the meal. A 10-minute walk now softens it.", comment: "Energy dip reminder: the dip comes from a meal")
         }
         guard dip.cause != .alcohol, let lastCup, lastCup >= fire else { return help }
         return help + " " + String(

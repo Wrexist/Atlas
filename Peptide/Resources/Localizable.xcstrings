@@ -8740,16 +8740,6 @@
         }
       }
     },
-    "A dip around %@ as the caffeine wears off.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En dipp runt %@ när koffeinet klingar av."
-          }
-        }
-      }
-    },
     "A drowsy spell around %@ after the big meal. A short walk outside helps.": {
       "localizations": {
         "sv": {
@@ -61975,36 +61965,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ng/mL"
-          }
-        }
-      }
-    },
-    "The afternoon low around %@. Daylight or a short walk helps.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eftermiddagsdippen runt %@. Dagsljus eller en kort promenad hjälper."
-          }
-        }
-      }
-    },
-    "The afternoon low. Daylight or a 10-minute walk helps.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eftermiddagsdippen. Dagsljus eller en promenad på 10 minuter hjälper."
-          }
-        }
-      }
-    },
-    "The caffeine is wearing off. Daylight or a short walk helps.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koffeinet klingar av. Dagsljus eller en kort promenad hjälper."
           }
         }
       }

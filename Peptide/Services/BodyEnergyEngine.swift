@@ -477,9 +477,9 @@ enum BodyEnergyEngine {
 
     /// The point ahead where passing effects (a meal's dip or drowsy
     /// spell, caffeine wearing off, alcohol, the afternoon low) pull
-    /// hardest below where they are now, when that is deep enough and not
-    /// just the body clock or a coffee wearing off, while there's still
-    /// time to act on it. The
+    /// hardest below where they are now, when that is deep enough and a
+    /// meal, sugar or alcohol carries it, while there's still time to act
+    /// on it. The
     /// day's steady running down is not a dip.
     static func dip(in ahead: [Reading], inputs: Inputs) -> Dip? {
         guard let bedtime = inputs.bedtime else { return nil }
@@ -493,21 +493,16 @@ enum BodyEnergyEngine {
         guard let bottom = candidates.min(by: { $0.passing.forDip < $1.passing.forDip }) else { return nil }
         let then = bottom.passing
         let depth = passingNow.forDip - then.forDip
+        // The body clock deepens a dip but never carries one alone: a
+        // meal, sugar or alcohol has to, and the dip is named for it.
         let drops: [(Factor, Double)] = [
             (.sugar, then.dip - passingNow.dip),
             (.meal, then.slump - passingNow.slump),
-            (.caffeine, then.caffeine - passingNow.caffeine),
             (.alcohol, then.alcohol - passingNow.alcohol),
-            (.rhythm, then.rhythm - passingNow.rhythm),
         ]
-        // Caffeine wearing off back to where the day would be anyway is
-        // no reason for a heads-up on its own: a meal, sugar or alcohol
-        // has to carry it.
-        let beyondRhythm = drops.filter { $0.0 != .rhythm && $0.0 != .caffeine }.reduce(0) { $0 + min(0, $1.1) }
-        // Named for the biggest drop other than caffeine, which only ever
-        // rides along on a dip that something else carries.
+        let beyondRhythm = drops.reduce(0) { $0 + min(0, $1.1) }
         guard depth >= dipDepth, beyondRhythm <= -dipBeyondRhythm,
-              let cause = drops.filter({ $0.0 != .caffeine }).min(by: { $0.1 < $1.1 }), cause.1 < 0
+              let cause = drops.min(by: { $0.1 < $1.1 }), cause.1 < 0
         else { return nil }
         return Dip(date: bottom.date, depth: Int(depth.rounded()), cause: cause.0)
     }
@@ -585,8 +580,10 @@ enum BodyEnergyEngine {
     struct Passing {
         var dip = 0.0, slump = 0.0, caffeine = 0.0, withdrawal = 0.0, alcohol = 0.0, rhythm = 0.0, exercise = 0.0, daylight = 0.0
         var total: Double { dip + slump + caffeine + withdrawal + alcohol + rhythm + exercise + daylight }
-        /// What a dip heads-up looks at: all but withdrawal.
-        var forDip: Double { total - withdrawal }
+        /// What a dip heads-up looks at: all but caffeine. A cup wearing
+        /// off only takes back its own lift, and withdrawal is a slow ache,
+        /// not a dip.
+        var forDip: Double { total - withdrawal - caffeine }
     }
 
     /// What lifts or weighs on energy only for a while and leaves the

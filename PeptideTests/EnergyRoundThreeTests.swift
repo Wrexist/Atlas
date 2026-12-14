@@ -207,14 +207,15 @@ final class EnergyRoundThreeTests: XCTestCase {
         }
     }
 
-    func test_dip_aSmallSnackUnderABigCoffeeIsNoDip() {
+    func test_dip_aLunchUnderACoffeeIsNamedForTheLunch() throws {
         let day = BodyEnergyEngine.day(inputs(hours: 5) {
             $0.bedtime = self.at(hours: 16.5)
             $0.calorieTarget = 2500
             $0.caffeine = [.init(date: self.at(hours: 4.5), milligrams: 200)]
-            $0.meals = [.init(date: self.at(hours: 4.8), calories: 180, carbsG: 5, proteinG: 25, fatG: 5)]
+            $0.meals = [.init(date: self.at(hours: 4.8), calories: 800, carbsG: 70, proteinG: 30, fatG: 30)]
         })
-        XCTAssertNil(day.dip)
+        let dip = try XCTUnwrap(day.dip)
+        XCTAssertTrue([.meal, .sugar].contains(dip.cause))
     }
 
     func test_dip_staysPutBetweenRefreshes() {
@@ -262,7 +263,7 @@ final class EnergyRoundThreeTests: XCTestCase {
     }
 
     func test_dipReminder_firesHalfAnHourBeforeIfThereIsTime() {
-        let dip = BodyEnergyEngine.Dip(date: at(hours: 7.5), depth: 6, cause: .rhythm)
+        let dip = BodyEnergyEngine.Dip(date: at(hours: 7.5), depth: 6, cause: .meal)
         XCTAssertEqual(EnergyDipReminderScheduler.fireDate(dip, now: at(hours: 4)), at(hours: 7))
         XCTAssertNil(EnergyDipReminderScheduler.fireDate(dip, now: at(hours: 6.95)))
         XCTAssertNil(EnergyDipReminderScheduler.fireDate(nil, now: at(hours: 4)))

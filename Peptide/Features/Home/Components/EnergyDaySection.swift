@@ -149,10 +149,8 @@ struct EnergyDaySection: View {
         let time = dip.date.formatted(date: .omitted, time: .shortened)
         switch dip.cause {
         case .sugar: return Text("A dip around \(time) after the fast carbs. A short walk helps more than a snack.")
-        case .meal: return Text("A drowsy spell around \(time) after the big meal. A short walk outside helps.")
-        case .caffeine: return Text("A dip around \(time) as the caffeine wears off.")
         case .alcohol: return Text("Drowsy around \(time) from the alcohol.")
-        default: return Text("The afternoon low around \(time). Daylight or a short walk helps.")
+        default: return Text("A drowsy spell around \(time) after the big meal. A short walk outside helps.")
         }
     }
 
