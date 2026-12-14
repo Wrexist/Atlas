@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The exercise tile on picker rows, routines, workout strips and recaps:
-/// the middle step picture when the exercise has one, otherwise the Atlas
-/// body zoomed to the muscles it works, with an equipment badge.
+/// the middle step picture when the exercise has one, a calisthenics step's
+/// clay figure, otherwise the Atlas body zoomed to the muscles it works,
+/// with an equipment badge.
 struct ExerciseImageView: View {
     let exercise: Exercise?
     var cornerRadius: CGFloat = Spacing.smallCornerRadius
@@ -15,6 +16,9 @@ struct ExerciseImageView: View {
                 Image(step)
                     .resizable()
                     .scaledToFit()
+                    .padding(Spacing.xxs)
+            } else if let exercise, let pose = SkillPose.pose(for: exercise.id) {
+                SkillPoseFigure(pose: pose)
                     .padding(Spacing.xxs)
             } else if let exercise {
                 ExerciseMuscleThumbnail(highlights: ExerciseAnatomyEngine.highlights(for: exercise))

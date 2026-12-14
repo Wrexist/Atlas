@@ -86,6 +86,7 @@ private struct SkillFigurePainter {
     private static let tube = 0.026
     private static let line = 0.008
     private static let plateRadius = 0.085
+    private static let wallThickness = 0.07
 
     func paint(in context: inout GraphicsContext) {
         let points = SkillFigureEngine.points(joints)
@@ -280,7 +281,9 @@ private struct SkillFigurePainter {
         case let .box(from, to, height), let .pad(from, to, height):
             paintSlab(rectangle(minX: from, minY: 0, maxX: to, maxY: height), in: &context)
         case let .wall(x):
-            paintSlab(rectangle(minX: left - 0.1, minY: -0.1, maxX: x, maxY: top + 0.1), in: &context)
+            // A thin wall seen edge-on, so it frames the body rather than
+            // filling half the disc.
+            paintSlab(rectangle(minX: x - Self.wallThickness, minY: -0.1, maxX: x, maxY: top + 0.1), in: &context)
         case .pole, .roller:
             break
         }
