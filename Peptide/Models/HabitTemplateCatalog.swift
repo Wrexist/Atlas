@@ -132,7 +132,7 @@ struct HabitCatalogTemplate: Identifiable, Sendable {
         )
     }
 
-    /// Already on the user's lists under its name, in either language.
+    /// Already on the user's lists under its name in the app's language or in English.
     func isAdded(among names: Set<String>) -> Bool {
         names.contains(Self.normalized(name)) || names.contains(Self.normalized(title.key))
     }
