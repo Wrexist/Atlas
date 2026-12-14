@@ -71,7 +71,15 @@ enum DayPlanEngine {
         guard let preferences, preferences.enabled, !preferences.withGym else { return nil }
         let logs = CalisthenicsSessionEngine.logs(from: history)
         let statuses = CalisthenicsSessionEngine.statuses(preferences, logs: logs, now: now, calendar: calendar)
-        return CalisthenicsSessionEngine.headline(statuses, preferences: preferences).map { lead in
+        // The session's opening step, so the row never names a skill the
+        // session leaves out today (paused for pain, or a lever trained
+        // yesterday). The headline when the session has none of them.
+        let session = CalisthenicsSessionEngine.routine(
+            statuses: statuses, logs: logs, lighterDay: false, deload: false, now: now, calendar: calendar)
+        let opening = session.exercises.sorted { $0.index < $1.index }.first.flatMap { slot in
+            statuses.first { $0.step.exerciseID == slot.exerciseID }
+        }
+        return (opening ?? CalisthenicsSessionEngine.headline(statuses, preferences: preferences)).map { lead in
             Skill(ladder: lead.ladder, stepName: name(lead.step.exerciseID), prescription: lead.prescription)
         }
     }
