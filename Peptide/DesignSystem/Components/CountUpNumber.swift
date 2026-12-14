@@ -8,6 +8,8 @@ import SwiftUI
 struct CountUpNumber: View {
     let value: Int
     var delay: Double = 0
+    /// Match the paired ring's `fillAnimation` so both land together.
+    var animation: Animation = AppAnimation.springSmooth
     /// Builds the text for one step of the count, e.g. `Text("\($0)%")`.
     let text: (Int) -> Text
 
@@ -33,7 +35,7 @@ struct CountUpNumber: View {
     private func count(to target: Int, delay: Double) {
         let target = Double(target)
         ceiling = max(shown, target)
-        withAnimation(AppAnimation.motionAware(AppAnimation.springSmooth.delay(delay), reduceMotion: reduceMotion)) {
+        withAnimation(AppAnimation.motionAware(animation.delay(delay), reduceMotion: reduceMotion)) {
             shown = target
         }
     }

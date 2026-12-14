@@ -83,6 +83,12 @@ struct HomeView: View {
     /// appear + on each .active scene transition so the rings reflect
     /// the freshest HealthKit reads without blocking the view body.
     @State private var heroSnapshot: HeroMetricSnapshot = .empty
+    /// Last night's sleep and the energy the body woke up with, shown once
+    /// on the first open after each night.
+    @State private var morningSummary: MorningSleepEngine.Summary?
+    /// The morning sheet's check-in button opens the check-in only once
+    /// the sheet is gone; two sheets racing on one tick drop the second.
+    @State private var checkInAfterMorning = false
     /// True until the first `refreshHeroSnapshot()` lands, so the trio
     /// shows a skeleton instead of flashing "—" rings before real values.
     @State private var isHeroLoading = true
@@ -986,6 +992,17 @@ struct HomeView: View {
                 .liquidGlassPresentation()
             }
             .dailyCheckInSheet(isPresented: $showCheckIn)
+            .sheet(item: $morningSummary, onDismiss: openCheckInAfterMorning) { summary in
+                MorningSleepSheet(
+                    summary: summary,
+                    greeting: greeting,
+                    offersCheckIn: dataStore.outcome() == nil
+                ) {
+                    checkInAfterMorning = true
+                    morningSummary = nil
+                }
+                .liquidGlassPresentation(detents: [.large])
+            }
             // The builder opens once this sheet is gone: Train presenting
             // its sheet while this one still dismisses would be dropped.
             .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
@@ -1986,11 +2003,13 @@ struct HomeView: View {
             || completionPrompt != nil || quickLogAction != nil || heroDetailKind != nil
             || showCheckIn || showWeightSheet || showSupplements || showQuickLogSheet
             || closeDayPrompt != nil || showProgramStart || showWorkHours
-            || dayPlanSheet != nil || milestoneReview != nil
+            || dayPlanSheet != nil || milestoneReview != nil || morningSummary != nil
     }
 
     private func closeSheets() {
         selectedEntry = nil
+        morningSummary = nil
+        checkInAfterMorning = false
         showProgress = false
         showResearchAssistant = false
         showEditToday = false
@@ -2181,6 +2200,49 @@ struct HomeView: View {
             heroSnapshot = snapshot
             isHeroLoading = false
         }
+        await presentMorningSleepIfNew()
+    }
+
+    /// Greets the first open after a night's sleep with that night and the
+    /// energy the body woke up with. Runs after each hero refresh, so the
+    /// energy shown is the Recovery number on the ring underneath, and a
+    /// night that syncs from the watch while the app is open still lands.
+    private func presentMorningSleepIfNew() async {
+        #if DEBUG
+        if ScreenshotMode.shared.isEnabled {
+            if ProcessInfo.processInfo.arguments.contains("--morning-sleep-fixture"), morningSummary == nil {
+                morningSummary = MorningSleepEngine.demo()
+            }
+            return
+        }
+        #endif
+        guard dataStore.profile.healthConnected,
+              isViewingToday,
+              appState.selectedTab == .today,
+              sessionService.activeSession == nil,
+              !isPresentingSheet
+        else { return }
+        let segments = await HealthKitService.shared.recentSleepSegments()
+        let now = Date()
+        let night = SleepScoreEngine.lastNight(from: segments, now: now)
+        guard let night,
+              MorningSleepEngine.shouldShow(night: night, lastShownEnd: MorningSleepLedger.lastShownEnd(), now: now),
+              appState.selectedTab == .today,
+              !isPresentingSheet,
+              !Self.isAnotherPromptShowing
+        else { return }
+        MorningSleepLedger.markShown(night)
+        morningSummary = MorningSleepEngine.summary(
+            night: night,
+            energy: heroSnapshot.recovery.isAvailable ? heroSnapshot.recovery.displayPercent : nil,
+            targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+        )
+    }
+
+    private func openCheckInAfterMorning() {
+        guard checkInAfterMorning else { return }
+        checkInAfterMorning = false
+        showCheckIn = true
     }
 
     /// Builds the Health Monitor grid's personal-range snapshot.

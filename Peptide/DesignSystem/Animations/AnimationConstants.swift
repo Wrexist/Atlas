@@ -29,6 +29,9 @@ enum AppAnimation {
     static let shakeSettle = Animation.spring(response: 0.18, dampingFraction: 0.6)
     /// A chart line or path drawing itself in.
     static let draw = Animation.easeOut(duration: 1.2)
+    /// A ring filling up like a charge: quick out of the gate, then a long
+    /// settle into its value, so the last stretch reads as topping up.
+    static let charge = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 2.2)
     /// Slow backdrop cross-fades behind content (onboarding, tours).
     static let ambient = Animation.easeInOut(duration: 1.2)
     /// One top-to-bottom sweep of the muscle map's scan beam.

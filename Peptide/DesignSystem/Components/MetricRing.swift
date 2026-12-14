@@ -50,6 +50,9 @@ struct MetricRing<Center: View>: View {
     /// Lays a soft bloom in the arc's own gradient under it. Only drawn
     /// with `raised`, and only while there is an arc to bloom.
     let glows: Bool
+    /// How the arc travels to its value. Rings default to the app's smooth
+    /// spring; a hero that fills like a charge passes `AppAnimation.charge`.
+    let fillAnimation: Animation
     /// Content centred inside the ring, typically the value and its label.
     @ViewBuilder let center: () -> Center
 
@@ -70,6 +73,7 @@ struct MetricRing<Center: View>: View {
         raised: Bool = false,
         appearDelay: Double = 0,
         glows: Bool = false,
+        fillAnimation: Animation = AppAnimation.springSmooth,
         @ViewBuilder center: @escaping () -> Center
     ) {
         self.progress = progress.unitClamped
@@ -82,6 +86,7 @@ struct MetricRing<Center: View>: View {
         self.raised = raised
         self.appearDelay = appearDelay
         self.glows = glows
+        self.fillAnimation = fillAnimation
         self.center = center
     }
 
@@ -150,7 +155,7 @@ struct MetricRing<Center: View>: View {
                 style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
             )
             .rotationEffect(.degrees(-90))
-            .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: renderedProgress)
+            .animation(AppAnimation.motionAware(fillAnimation, reduceMotion: reduceMotion), value: renderedProgress)
 
         if raised {
             ZStack {
@@ -164,7 +169,7 @@ struct MetricRing<Center: View>: View {
                     strokeWidth: strokeWidth,
                     tipColor: color(at: renderedProgress)
                 )
-                .animation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion), value: renderedProgress)
+                .animation(AppAnimation.motionAware(fillAnimation, reduceMotion: reduceMotion), value: renderedProgress)
             }
         } else {
             arc
@@ -227,7 +232,7 @@ struct MetricRing<Center: View>: View {
             animatedProgress = progress
         } else {
             hasAppeared = true
-            withAnimation(AppAnimation.motionAware(AppAnimation.springSmooth.delay(appearDelay), reduceMotion: reduceMotion)) {
+            withAnimation(AppAnimation.motionAware(fillAnimation.delay(appearDelay), reduceMotion: reduceMotion)) {
                 animatedProgress = progress
             }
         }
@@ -235,7 +240,7 @@ struct MetricRing<Center: View>: View {
 
     private func handleProgressChange(from old: Double, to new: Double) {
         if appearAnimated {
-            withAnimation(AppAnimation.motionAware(AppAnimation.springSmooth, reduceMotion: reduceMotion)) {
+            withAnimation(AppAnimation.motionAware(fillAnimation, reduceMotion: reduceMotion)) {
                 animatedProgress = new
             }
         }
