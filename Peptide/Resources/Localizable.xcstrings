@@ -1242,12 +1242,12 @@
         }
       }
     },
-    "Your medicine or a habit, beside or instead of a part above": {
+    "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din medicin eller en vana, utöver eller i stället för en del ovan"
+            "value": "Lägger till din medicin eller en vana som en del till av din minimidag. Stäng av en del ovan för att byta ut den."
           }
         }
       }

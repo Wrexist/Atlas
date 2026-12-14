@@ -7,6 +7,7 @@ struct MinimumDaySheet: View {
     let todaySteps: Double?
 
     @Environment(DataStore.self) private var dataStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let summary = dataStore.minimumDaySummary(todaySteps: todaySteps)
@@ -71,11 +72,33 @@ struct MinimumDaySheet: View {
         }
     }
 
-    /// The medicine or one habit, beside the parts above or in place of
-    /// one switched off. It counts from the day it's picked.
+    /// The medicine or one habit, as one more part beside the parts
+    /// above. It counts from the day it's picked. The picker goes under
+    /// the text at accessibility sizes, where beside it would wrap both
+    /// one letter a line.
     private func ownPartRow(state: MinimumDayEngine.PartState) -> some View {
         let choice = ownChoice
-        return HStack(spacing: Spacing.md) {
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    ownPartLabel(choice: choice, state: state)
+                    ownPartPicker(choice: choice)
+                }
+            } else {
+                HStack(spacing: Spacing.md) {
+                    ownPartLabel(choice: choice, state: state)
+                    Spacer(minLength: Spacing.sm)
+                    ownPartPicker(choice: choice)
+                }
+            }
+        }
+        .frame(minHeight: Spacing.minimumHitTarget)
+        .padding(.vertical, Spacing.sm)
+        .accessibilityIdentifier("minimum-day-own-part")
+    }
+
+    private func ownPartLabel(choice: MinimumDayEngine.OwnChoice, state: MinimumDayEngine.PartState) -> some View {
+        HStack(spacing: Spacing.md) {
             IconTile(Self.icon(for: choice), size: Spacing.minimumHitTarget)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text("Your own part")
@@ -86,29 +109,38 @@ struct MinimumDaySheet: View {
                     .foregroundStyle(state == .done && choice != .off ? AppColor.success : AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: Spacing.sm)
-            Picker("Your own part", selection: Binding(
-                get: { choice },
-                set: { picked in
-                    Haptics.selection()
-                    dataStore.setMinimumDayOwnPart(picked)
-                }
-            )) {
-                Text("None").tag(MinimumDayEngine.OwnChoice.off)
-                if !dataStore.activeProtocols.isEmpty {
-                    Text("Your medicine").tag(MinimumDayEngine.OwnChoice.doses)
-                }
-                ForEach(dataStore.activeHabits) { habit in
-                    Text(verbatim: habit.name).tag(MinimumDayEngine.OwnChoice.habit(habit.id))
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .tint(AppColor.accentPrimary)
         }
-        .frame(minHeight: Spacing.minimumHitTarget)
-        .padding(.vertical, Spacing.sm)
-        .accessibilityIdentifier("minimum-day-own-part")
+    }
+
+    private func ownPartPicker(choice: MinimumDayEngine.OwnChoice) -> some View {
+        Picker("Your own part", selection: Binding(
+            get: { choice },
+            set: { picked in
+                Haptics.selection()
+                dataStore.setMinimumDayOwnPart(picked)
+            }
+        )) {
+            Text("None").tag(MinimumDayEngine.OwnChoice.off)
+            if !dataStore.activeProtocols.isEmpty {
+                medicineOption.tag(MinimumDayEngine.OwnChoice.doses)
+            }
+            ForEach(dataStore.activeHabits) { habit in
+                Text(verbatim: habit.name).tag(MinimumDayEngine.OwnChoice.habit(habit.id))
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .tint(AppColor.accentPrimary)
+    }
+
+    /// The one running protocol by its name; with several, the doses of
+    /// any of them count, so the option stays generic.
+    private var medicineOption: Text {
+        let running = dataStore.activeProtocols
+        if running.count == 1, let only = running.first {
+            return Text(verbatim: only.name)
+        }
+        return Text("Your medicine")
     }
 
     private var header: some View {
@@ -219,7 +251,7 @@ struct MinimumDaySheet: View {
 
     private static func detail(for choice: MinimumDayEngine.OwnChoice, state: MinimumDayEngine.PartState) -> LocalizedStringKey {
         switch (choice, state) {
-        case (.off, _): "Your medicine or a habit, beside or instead of a part above"
+        case (.off, _): "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it."
         case (_, .done): "Done today"
         case (_, .notYet): "Not yet today"
         case (.doses, .unmeasured): "No dose planned today, skipped"
