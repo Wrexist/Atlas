@@ -2080,7 +2080,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[dish.1].firstMatch.waitForExistence(timeout: 10))
             let top = app.windows.firstMatch.frame.minY + 120
             let ingredients = app.staticTexts["Ingredienser"].firstMatch
-            XCTAssertTrue(findByScrolling(ingredients))
+            // The second launch has opened below the header before; look
+            // back up as well as down.
+            XCTAssertTrue(findByScrolling(ingredients) || findByScrollingBack(ingredients))
             drag(by: top - ingredients.frame.minY)
             capture(named: "rewritten-\(index)-00-ingredients")
             let method = app.staticTexts["Gör så här"].firstMatch
@@ -2956,6 +2958,14 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return true }
             app.swipeUp()
+        }
+        return element.exists && element.isHittable
+    }
+
+    private func findByScrollingBack(_ element: XCUIElement) -> Bool {
+        for _ in 0..<12 {
+            if element.exists && element.isHittable { return true }
+            app.swipeDown()
         }
         return element.exists && element.isHittable
     }
