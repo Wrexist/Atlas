@@ -5,7 +5,8 @@ import Foundation
 /// and its editor would only ever be captured empty. `--habits-fixture`
 /// gives four habits with eight weeks of history: a daily one reminded
 /// half an hour before bed, a countable one, one on weekdays and one a
-/// few times a week. Beside them, three reminders (see `lifeReminders`),
+/// few times a week, with Stretch done at a steady time shortly before
+/// bed so a reminder suggestion shows. Beside them, three reminders (see `lifeReminders`),
 /// and work hours with a bedtime so "before bed" has a time to show.
 enum HabitsFixture {
     static var isRequested: Bool {
@@ -71,10 +72,18 @@ enum HabitsFixture {
                 guard !skip, habit.schedule.isDue(on: day, calendar: calendar) else { continue }
                 let value = habit.targetValue ?? 1
                 entries.append(HabitEntry(habitId: habit.id, date: day, value: value, target: habit.targetValue,
+                                          loggedAt: stretchTime(index: index, back: back, day: day, calendar: calendar),
                                           calendar: calendar))
             }
         }
         return entries
+    }
+
+    /// Stretch, which has no reminder, is done at a steady time shortly
+    /// before bed, so the Habits tab offers to remind it before bed.
+    private static func stretchTime(index: Int, back: Int, day: Date, calendar: Calendar) -> Date? {
+        guard index == 2 else { return nil }
+        return calendar.date(bySettingHour: 21, minute: 40 + (back % 3) * 5, second: 0, of: day)
     }
 }
 #endif

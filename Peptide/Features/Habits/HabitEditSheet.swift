@@ -20,6 +20,9 @@ struct HabitEditSheet: View {
     /// Work & sleep, which places a before-bed, after-waking or after-work
     /// reminder. After work is offered only while work hours are on.
     let work: WorkSchedule?
+    /// Opens scrolled to Remind me, for a suggestion that asks the user
+    /// to pick a time.
+    let focusesReminder: Bool
 
     struct History {
         let summary: HabitsService.Summary
@@ -79,12 +82,14 @@ struct HabitEditSheet: View {
         editing: Habit?,
         history: History? = nil,
         work: WorkSchedule? = nil,
+        focusesReminder: Bool = false,
         onSave: @escaping (Habit) -> Void,
         onDelete: ((UUID) -> Void)? = nil
     ) {
         self.editing = editing
         self.history = history
         self.work = work
+        self.focusesReminder = focusesReminder
         self.onSave = onSave
         self.onDelete = onDelete
 
@@ -216,6 +221,7 @@ struct HabitEditSheet: View {
                         scheduleSection
                             .staggeredAppear(index: 2)
                         reminderSection
+                            .id(Self.reminderAnchor)
                             .staggeredAppear(index: 3)
                         goalSection
                             .staggeredAppear(index: 4)
@@ -230,6 +236,14 @@ struct HabitEditSheet: View {
                     .padding(.top, Spacing.lg)
                     .padding(.bottom, Spacing.xl)
                     .readableContentWidth()
+                }
+                .task {
+                    guard focusesReminder else { return }
+                    // After the sheet has risen, so the scroll is seen.
+                    try? await Task.sleep(for: .milliseconds(450))
+                    AppAnimation.with(AppAnimation.springSmooth) {
+                        proxy.scrollTo(Self.reminderAnchor, anchor: .top)
+                    }
                 }
             }
             .background(AppColor.background.ignoresSafeArea())
@@ -272,6 +286,7 @@ struct HabitEditSheet: View {
     }
 
     private static let lookAnchor = "habit-look"
+    private static let reminderAnchor = "habit-reminder"
 
     private func scrollToLook(_ proxy: ScrollViewProxy) {
         nameFocused = false

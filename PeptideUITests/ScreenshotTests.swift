@@ -1850,6 +1850,8 @@ final class ScreenshotTests: XCTestCase {
             tab.tap()
             let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
             XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
+            // The suggestion card above the rows can push the first one down.
+            reveal(floss)
             capture(named: "habit-editor-\(run.name)-00-list")
 
             floss.tap()
@@ -1926,6 +1928,8 @@ final class ScreenshotTests: XCTestCase {
             tab.tap()
             let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
             XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
+            // The suggestion card above the rows can push the first one down.
+            reveal(floss)
             capture(named: "habit-anchors-\(run.name)-00-list")
 
             floss.tap()
@@ -1955,6 +1959,44 @@ final class ScreenshotTests: XCTestCase {
             closeSheet(label("cancel"))
             let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
             if discard.waitForExistence(timeout: 3) { discard.tap() }
+            app.terminate()
+        }
+    }
+
+    /// The one reminder suggestion above the habit rows: the fixture's
+    /// Stretch is done shortly before bed, so the card offers a before-bed
+    /// reminder; Yes takes it, the card leaves and the row names it.
+    func test_captureHabitSuggestion() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "beforeBed": "Före läggdags"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "beforeBed": "Before bed"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "beforeBed": "Before bed"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let card = app.descendants(matching: .any)["habit-suggestion"].firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "The fixture's suggestion didn't show")
+            capture(named: "habit-suggestion-\(run.name)-00-card")
+
+            let yes = app.buttons["habit-suggestion-yes"].firstMatch
+            reveal(yes)
+            yes.tap()
+            XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Yes didn't take the suggestion")
+            let stretch = app.buttons.matching(NSPredicate(
+                format: "label CONTAINS 'Stretch' AND label CONTAINS %@", label("beforeBed")
+            )).firstMatch
+            XCTAssertTrue(stretch.waitForExistence(timeout: 5), "Stretch's row didn't name its new reminder")
+            capture(named: "habit-suggestion-\(run.name)-01-taken")
             app.terminate()
         }
     }

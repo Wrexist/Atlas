@@ -70992,6 +70992,66 @@
           }
         }
       }
+    },
+    "You usually do %@ around %@. Remind you at %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra %@ runt %@. Påminna dig kl. %@?"
+          }
+        }
+      }
+    },
+    "You usually do %@ before bed. Remind you %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra %@ före läggdags. Påminna dig %@?"
+          }
+        }
+      }
+    },
+    "You usually do %@ around %@. Move the reminder from %@ to %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra %@ runt %@. Flytta påminnelsen från %@ till %@?"
+          }
+        }
+      }
+    },
+    "Want a nudge for %@? Pick a time that suits you.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vill du ha en påminnelse för %@? Välj en tid som passar dig."
+          }
+        }
+      }
+    },
+    "Don't ask again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga inte igen"
+          }
+        }
+      }
+    },
+    "Reminder on: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelse på: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

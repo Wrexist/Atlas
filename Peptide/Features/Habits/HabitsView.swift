@@ -25,16 +25,25 @@ struct HabitsView: View {
     @State private var lastCompletedReminder: LifeReminder?
     @State private var showingReminderUndo = false
     @State private var reminderUndoID = 0
+    /// The one reminder suggestion shown above the rows, if any.
+    @State private var suggestion: HabitSuggestion?
+    /// The habit as it was before a suggestion was taken, for its Undo toast.
+    @State private var habitBeforeSuggestion: Habit?
+    @State private var showingSuggestionUndo = false
+    @State private var suggestionUndoID = 0
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
     enum HabitEditTarget: Identifiable {
         case new
         case existing(Habit)
+        /// An existing habit opened at its reminder, from a suggestion.
+        case reminder(Habit)
         var id: String {
             switch self {
             case .new: return "new"
             case .existing(let h): return h.id.uuidString
+            case .reminder(let h): return "reminder-\(h.id.uuidString)"
             }
         }
     }
@@ -81,6 +90,8 @@ struct HabitsView: View {
         let entries: [HabitEntry]
         let frozenDayKeys: Set<String>
         let pausedDayKeys: Set<String>
+        let work: WorkSchedule?
+        let pause: RoutinePause?
         let day: Date
     }
 
@@ -101,6 +112,19 @@ struct HabitsView: View {
                         // the completion pulse for a day finished hours ago.
                         if !visibleRows.isEmpty {
                             habitsSummaryHeader(rows: visibleRows)
+                        }
+                        if let suggestion, showsSuggestions {
+                            HabitSuggestionCard(
+                                suggestion: suggestion,
+                                onAccept: { accept(suggestion) },
+                                onNotNow: { setAside(suggestion, days: HabitSuggestionEngine.notNowDays) },
+                                onNever: { setAside(suggestion, days: HabitSuggestionEngine.neverDays) }
+                            )
+                            .id(suggestion.id)
+                            .transition(.asymmetric(
+                                insertion: .opacity.combined(with: .move(edge: .top)),
+                                removal: .opacity.combined(with: .scale(scale: 0.96))
+                            ))
                         }
                         ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
                             HabitRowCard(
@@ -154,6 +178,7 @@ struct HabitsView: View {
                 }
                 .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
                 .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
+                .appAnimation(AppAnimation.springSmooth, value: suggestion?.id)
                 // The first-habit swap from the empty state slides in
                 // rather than popping.
                 .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
@@ -166,9 +191,12 @@ struct HabitsView: View {
                 entries: dataStore.profile.habitEntries,
                 frozenDayKeys: dataStore.profile.streakFreezeDays,
                 pausedDayKeys: dataStore.pausedDayKeys,
+                work: dataStore.profile.workSchedule,
+                pause: dataStore.profile.routinePause,
                 day: day
             )) {
                 rebuildRows()
+                refreshSuggestion()
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { day = Calendar.current.startOfDay(for: .now) }
@@ -182,6 +210,7 @@ struct HabitsView: View {
             }
             .habitTapUndoToast($lastHabitTap)
             .overlay(alignment: .top) { reminderUndoToast }
+            .overlay(alignment: .top) { suggestionUndoToast }
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
@@ -281,6 +310,15 @@ struct HabitsView: View {
                         } onDelete: { _ in }
                     case .existing(let habit):
                         HabitEditSheet(editing: habit, history: history(for: habit), work: dataStore.profile.workSchedule) { updated in
+                            dataStore.updateHabit(updated)
+                        } onDelete: { id in
+                            dataStore.deleteHabit(id: id)
+                        }
+                    case .reminder(let habit):
+                        HabitEditSheet(
+                            editing: habit, history: history(for: habit), work: dataStore.profile.workSchedule,
+                            focusesReminder: true
+                        ) { updated in
                             dataStore.updateHabit(updated)
                         } onDelete: { id in
                             dataStore.deleteHabit(id: id)
@@ -431,6 +469,84 @@ struct HabitsView: View {
             ? Text(", ^[\(best) day](inflect: true) streak")
             : bestWeeks > 0 ? Text(", ^[\(bestWeeks) week](inflect: true) streak") : Text(verbatim: "")
         return today + streak
+    }
+
+    // MARK: - Suggestions
+
+    /// Screenshot runs show a suggestion only with the habits fixture, so
+    /// the other captures keep their usual Habits tab.
+    private var showsSuggestions: Bool {
+        guard ScreenshotMode.shared.isEnabled else { return true }
+        #if DEBUG
+        return HabitsFixture.isRequested
+        #else
+        return false
+        #endif
+    }
+
+    private func refreshSuggestion() {
+        let calendar = Calendar.current
+        let next = HabitSuggestionEngine.suggestions(
+            habits: habits,
+            entries: dataStore.profile.habitEntries,
+            now: Date(),
+            calendar: calendar,
+            work: dataStore.profile.workSchedule,
+            pause: dataStore.profile.routinePause,
+            dismissed: HabitSuggestionDismissals.load(),
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        ).first
+        guard next != suggestion else { return }
+        AppAnimation.with(AppAnimation.springSmooth) { suggestion = next }
+    }
+
+    /// Yes: the reminder is set, or, for a habit with no time to read,
+    /// the editor opens at its reminder so the user picks one. The system
+    /// asks about notifications only now, after the user said yes.
+    private func accept(_ taken: HabitSuggestion) {
+        guard let updated = taken.applied(now: Date()) else {
+            Haptics.selection()
+            editing = .reminder(taken.habit)
+            return
+        }
+        Haptics.success()
+        habitBeforeSuggestion = taken.habit
+        AppAnimation.with(AppAnimation.springSmooth) {
+            suggestion = nil
+            dataStore.updateHabit(updated)
+        }
+        suggestionUndoID += 1
+        showingSuggestionUndo = true
+        if !ScreenshotMode.shared.isEnabled {
+            Task { _ = await NotificationService.shared.requestAuthorization() }
+        }
+    }
+
+    /// Not now or Don't ask again: hidden for `days`, and the next
+    /// suggestion, if any, takes its place.
+    private func setAside(_ dismissed: HabitSuggestion, days: Int) {
+        Haptics.selection()
+        HabitSuggestionDismissals.dismiss(dismissed.id, days: days)
+        refreshSuggestion()
+    }
+
+    /// "Reminder on: Stretch · Undo", which puts the habit back as it was.
+    private var suggestionUndoToast: some View {
+        SyncToast(
+            isShowing: $showingSuggestionUndo,
+            message: LocalizedStringResource("Reminder on: \(habitBeforeSuggestion?.name ?? "")"),
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                guard let previous = habitBeforeSuggestion else { return }
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.updateHabit(previous)
+                }
+                habitBeforeSuggestion = nil
+            },
+            presentationID: suggestionUndoID
+        )
+        .padding(.top, Spacing.sm)
     }
 
     // MARK: - Reminders
