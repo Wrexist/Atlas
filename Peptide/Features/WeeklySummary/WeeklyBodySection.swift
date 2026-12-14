@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// "Your body this week" under the weekly recap: up to four facts from
-/// `WeeklyBodyEngine`, each against the user's own usual, and what drained
-/// energy most. Information,
+/// `WeeklyBodyEngine`, each against the user's own usual, plus what
+/// drained energy most when this device has that week's energy. Information,
 /// never a verdict: every direction stays in neutral ink.
 struct WeeklyBodySection: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -174,16 +174,25 @@ struct WeeklyBodySection: View {
         let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
         let restingByDay = await resting.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
         let patterns = await RecoveryPatternsSection.load(meals: meals, workSchedule: workSchedule, now: asOf)
-        let energyDays = EnergyHistory.days(EnergyHistory.days(), in: week.start..<week.end, calendar: calendar)
         let inputs = WeeklyBodyEngine.Inputs(
             nights: nights,
             hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),
             restingHeartRate: NightlyVitalsEngine.perWakeDay(restingByDay, calendar: calendar),
             trainingLoad: TrainingLoadEngine.summary(workouts: await workouts, now: asOf, calendar: calendar),
             recoveryPatterns: patterns,
-            energyDays: energyDays,
             weekIsOver: now >= week.end
         )
         return WeeklyBodyEngine.facts(inputs, weekStart: week.start, calendar: calendar)
+    }
+
+    /// What drained energy most in the week starting `weekStart`
+    /// (`yyyy-MM-dd`), from this device's energy history.
+    static func energyFact(weekStart: String) -> WeeklyBodyEngine.Fact? {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.firstWeekday = 2
+        guard let start = DayKey.date(dashed: weekStart, calendar: calendar),
+              let end = calendar.date(byAdding: .day, value: 7, to: start) else { return nil }
+        let days = EnergyHistory.days(EnergyHistory.days(), in: start..<end, calendar: calendar)
+        return WeeklyBodyEngine.energyFact(days, thisWeek: start..<end)
     }
 }

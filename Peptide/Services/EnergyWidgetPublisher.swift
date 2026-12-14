@@ -22,7 +22,9 @@ enum EnergyWidgetPublisher {
             updated: now,
             now: day.now,
             ahead: day.ahead.map { EnergyWidgetSnapshot.Point(date: $0.date, value: Int($0.value.rounded())) },
-            dip: day.dip.map { EnergyWidgetSnapshot.Point(date: $0.date, value: day.now - $0.depth) }
+            dip: day.dip.map { dip in
+                EnergyWidgetSnapshot.Point(date: dip.date, value: day.ahead.first { $0.date == dip.date }.map { Int($0.value.rounded()) } ?? day.now)
+            }
         )
         if let stored = stored(url), isClose(stored, snapshot) { return }
         do {
@@ -41,10 +43,19 @@ enum EnergyWidgetPublisher {
     nonisolated static func isClose(_ stored: EnergyWidgetSnapshot, _ fresh: EnergyWidgetSnapshot) -> Bool {
         guard let storedNow = stored.value(at: fresh.updated),
               abs(storedNow - fresh.now) <= tolerance,
-              stored.dip?.date == fresh.dip?.date,
+              isSameDip(stored.dip, fresh.dip),
               stored.ahead.last?.date == fresh.ahead.last?.date
         else { return false }
         return abs((stored.ahead.last?.value ?? 0) - (fresh.ahead.last?.value ?? 0)) <= tolerance
+    }
+
+    /// Both without a dip, or dips within a quarter hour of each other.
+    nonisolated private static func isSameDip(_ a: EnergyWidgetSnapshot.Point?, _ b: EnergyWidgetSnapshot.Point?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): true
+        case let (a?, b?): abs(a.date.timeIntervalSince(b.date)) <= 15 * 60
+        default: false
+        }
     }
 
     private static func stored(_ url: URL) -> EnergyWidgetSnapshot? {

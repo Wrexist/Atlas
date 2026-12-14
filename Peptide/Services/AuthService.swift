@@ -383,9 +383,6 @@ final class AuthService {
         // profile: left behind, a fresh onboarding elsewhere would be
         // offered a timezone shift against the erased account's zone.
         UserDefaults.standard.removeObject(forKey: TravelModeLogic.acknowledgedTimezoneKey)
-        // The energy ring's check-in fit and daily drains, device-local too.
-        EnergyCalibrationLedger.erase()
-        EnergyHistory.erase()
         if let store { resetInMemoryState(of: store) }
     }
 

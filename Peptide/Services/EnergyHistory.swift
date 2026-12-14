@@ -1,8 +1,10 @@
 import Foundation
 
 /// What moved each day's energy, kept by day for the weekly recap's "what
-/// drained you most". Today's entry is overwritten on every energy
-/// refresh, so a day ends holding its last reading. On this device only.
+/// drained you most". Each refresh keeps, per factor, the furthest it has
+/// moved the day so far: a running total's end-of-day size, and a passing
+/// effect's (a meal's drowsy spell, caffeine) worst moment, whenever the
+/// app was last opened. On this device only.
 enum EnergyHistory {
     private static let key = "com.peptidesai.app.energyHistory.v1"
     /// Days kept, enough for the recap week and the one before.
@@ -17,7 +19,13 @@ enum EnergyHistory {
 
     static func record(_ day: BodyEnergyEngine.Day, on date: Date, calendar: Calendar = .current, in defaults: UserDefaults = .standard) {
         var stored = days(in: defaults)
-        stored[DayKey.dashed(date, calendar: calendar)] = Dictionary(day.factors.map { ($0.factor.rawValue, $0.points) }, uniquingKeysWith: +)
+        let key = DayKey.dashed(date, calendar: calendar)
+        var factors = stored[key] ?? [:]
+        for contribution in day.factors {
+            let held = factors[contribution.factor.rawValue] ?? 0
+            factors[contribution.factor.rawValue] = abs(contribution.points) > abs(held) ? contribution.points : held
+        }
+        stored[key] = factors
         let kept = stored.keys.sorted().suffix(keepDays)
         stored = stored.filter { kept.contains($0.key) }
         guard let data = try? JSONEncoder().encode(stored) else { return }

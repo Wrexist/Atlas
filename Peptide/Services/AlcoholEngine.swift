@@ -5,9 +5,9 @@ import Foundation
 /// morning on top of what the night's sleep and heart rate already show.
 /// Pure, so the energy model and the tests share one curve.
 ///
-/// - Taken up over the first half hour or so, then cleared at a steady
-///   7 g an hour or so, whatever the amount (zero-order; Jones 2010,
-///   Forensic Sci Int 200:1).
+/// - Taken up over the first hour or so, peaking 30–90 minutes after a
+///   drink, then cleared at a steady 7 g an hour or so, whatever the
+///   amount (zero-order; Jones 2010, Forensic Sci Int 200:1).
 /// - Past the first rise, alcohol sedates: sleepiness grows with the
 ///   amount on board (Roehrs & Roth 2001, Alcohol Res Health 25:101).
 /// - Heavy drinking leaves next-day fatigue and slower reactions beyond
@@ -27,7 +27,8 @@ enum AlcoholEngine {
     /// A Swedish standard drink: 12 g, a small beer, a glass of wine or
     /// 4 cl of spirits. Health logs drinks as a count of these.
     static let standardDrinkGrams = 12.0
-    static let absorptionMinutes = 30.0
+    /// Time constant of uptake: about 95 % is in within an hour.
+    static let absorptionMinutes = 20.0
     static let clearedGramsPerHour = 7.0
     /// Points of drowsiness per gram still in the body, past the first
     /// small amount, up to a cap.
@@ -35,42 +36,63 @@ enum AlcoholEngine {
     static let freeGrams = 6.0
     static let maxDrowsiness = 10.0
     /// The evening before: past this many standard drinks, each more
-    /// costs points the next morning, fading out over the morning.
-    static let hangoverFreeDrinks = 3.0
-    static let hangoverPerDrink = 2.0
-    static let maxHangover = 8.0
+    /// costs points the next morning, fading out over the morning. Modest,
+    /// since a heavy evening already lowers HRV and so the morning's
+    /// Recovery (Pietilä et al. 2018, JMIR Ment Health 5:e23).
+    static let hangoverFreeDrinks = 4.0
+    static let hangoverPerDrink = 1.5
+    static let maxHangover = 6.0
     static let hangoverFade: TimeInterval = 8 * 3600
     /// Ethanol's density, for grams from millilitres and strength.
     static let gramsPerMillilitre = 0.789
 
     // MARK: - Amounts
 
-    /// Grams still in the body at `date`: each drink taken up over its
-    /// first half hour, the total cleared at a steady rate.
-    static func grams(_ doses: [Dose], at date: Date) -> Double {
-        var level = 0.0
-        var time = doses.map(\.date).min() ?? date
-        let step: TimeInterval = 5 * 60
-        while time < date {
-            let end = min(time.addingTimeInterval(step), date)
-            let hours = end.timeIntervalSince(time) / 3600
-            let taken = doses.reduce(0) { $0 + absorbed($1, by: end) - absorbed($1, by: time) }
-            level = max(0, level + taken - clearedGramsPerHour * hours)
-            time = end
+    /// Grams in the body every five minutes from the first drink to
+    /// `end`, worked out once so a day's many readings just look it up.
+    struct Levels: Sendable {
+        static let step: TimeInterval = 5 * 60
+        let start: Date
+        let grams: [Double]
+
+        init(_ doses: [Dose], until end: Date) {
+            start = doses.map(\.date).min() ?? end
+            var level = 0.0
+            var values = [0.0]
+            var time = start
+            while time < end {
+                let next = time.addingTimeInterval(Self.step)
+                let taken = doses.reduce(0) { $0 + absorbed($1, by: next) - absorbed($1, by: time) }
+                level = max(0, level + taken - clearedGramsPerHour * Self.step / 3600)
+                values.append(level)
+                time = next
+            }
+            grams = values
         }
-        return level
+
+        /// Grams at `date`, from the nearest step at or before it.
+        func at(_ date: Date) -> Double {
+            let index = Int((date.timeIntervalSince(start) / Self.step).rounded(.down))
+            guard index >= 0, !grams.isEmpty else { return 0 }
+            return grams[min(index, grams.count - 1)]
+        }
+    }
+
+    /// Grams still in the body at `date`: each drink taken up over its
+    /// first hour, the total cleared at a steady rate.
+    static func grams(_ doses: [Dose], at date: Date) -> Double {
+        Levels(doses, until: date).at(date)
     }
 
     private static func absorbed(_ dose: Dose, by date: Date) -> Double {
         let minutes = date.timeIntervalSince(dose.date) / 60
         guard minutes > 0 else { return 0 }
-        return dose.grams * (1 - exp(-minutes / (absorptionMinutes / 3)))
+        return dose.grams * (1 - exp(-minutes / absorptionMinutes))
     }
 
-    /// Points alcohol on board takes off at `date`.
-    static func drowsiness(_ doses: [Dose], at date: Date) -> Double {
-        let level = grams(doses.filter { $0.date < date }, at: date)
-        return -min(maxDrowsiness, max(0, level - freeGrams) * pointsPerGram)
+    /// Points `grams` on board take off.
+    static func drowsiness(grams: Double) -> Double {
+        -min(maxDrowsiness, max(0, grams - freeGrams) * pointsPerGram)
     }
 
     /// Points a heavy evening before `wake` takes off at `date`, fading
@@ -138,8 +160,8 @@ enum AlcoholEngine {
     /// a food cooked with it.
     static let alcoholFreeKeywords = [
         "alkoholfri", "alkoholfritt", "alkoholfria", "alcohol free", "non alcoholic", "lättöl", "0 0", "zero",
-        "vinäger", "vinegar", "vinbär", "vindruvor", "druvor", "ölbröd", "sås", "sauce", "gryta", "stew", "marinad", "glass",
-        "rumrussin", "kaka", "tårta", "cake", "ginger", "ingefära",
+        "vinäger", "vinegar", "vinbär", "vindruvor", "druvor", "ölbröd", "sås", "sauce", "gryta", "stew", "marinad",
+        "rumrussin", "kaka", "tårta", "cake", "ginger ale", "ginger shot", "ingefärashot",
     ]
 
     /// The alcoholic drink a logged name describes, matched on whole

@@ -110,11 +110,8 @@ final class WeeklySummaryService {
         ) else {
             throw GenerationError.insufficientData
         }
-        // The energy fact stays on the device: the consent covers Health's
-        // weekly averages, not the energy model's drains.
-        let sharedFacts = bodyFacts.filter { $0.kind != .energy }
-        if !sharedFacts.isEmpty, isBodyConsentGranted() {
-            aggregate.body = sharedFacts
+        if !bodyFacts.isEmpty, isBodyConsentGranted() {
+            aggregate.body = bodyFacts
         }
 
         // Cache hit — return without re-firing the API call unless the

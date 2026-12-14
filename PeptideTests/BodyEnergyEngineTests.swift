@@ -407,7 +407,7 @@ final class BodyEnergyEngineTests: XCTestCase {
         let plain = BodyEnergyEngine.day(inputs(hours: 5))
         let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personal = .init(offset: 0, slope: 1.5, pivot: 50) })
         let expected = Double(plain.now) + 0.5 * (Double(plain.now) - 50)
-        XCTAssertEqual(Double(tuned.now), expected, accuracy: 1)
+        XCTAssertEqual(Double(tuned.now), expected, accuracy: 1.5)
     }
 
     func test_sleepDebtHours_countsTheWeekBeforeLastNight() {

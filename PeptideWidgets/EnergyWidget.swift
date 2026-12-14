@@ -220,6 +220,7 @@ struct CircularEnergyView: View {
         } currentValueLabel: {
             Text(verbatim: entry.value.map(String.init) ?? "–")
                 .monospacedDigit()
+                .privacySensitive()
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .accessibilityLabel(spokenSummary(entry))
@@ -237,6 +238,7 @@ struct RectangularEnergyView: View {
             } currentValueLabel: {
                 Text(verbatim: entry.value.map(String.init) ?? "–")
                     .monospacedDigit()
+                    .privacySensitive()
             }
             .gaugeStyle(.accessoryCircularCapacity)
             VStack(alignment: .leading, spacing: 0) {
@@ -268,6 +270,7 @@ struct InlineEnergyView: View {
         Group {
             if let value = entry.value {
                 Text("Energy \(value)%")
+                    .privacySensitive()
             } else {
                 Text("Energy")
             }

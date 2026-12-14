@@ -545,7 +545,8 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             ),
             caffeineHabit: CaffeineEngine.habit(
                 CaffeineEngine.merged([await healthCaffeineWeek.map { CaffeineEngine.Dose(date: $0.date, milligrams: $0.value) }, context.caffeineWeek]),
-                days: CaffeineEngine.habitDays
+                days: CaffeineEngine.habitDays,
+                calendar: calendar
             ),
             alcohol: AlcoholEngine.merged(
                 context.alcohol,

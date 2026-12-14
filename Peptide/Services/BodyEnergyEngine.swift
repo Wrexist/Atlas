@@ -145,7 +145,7 @@ enum BodyEnergyEngine {
     struct Dip: Equatable, Sendable {
         /// The bottom of the dip.
         let date: Date
-        /// Points below the curve's level now.
+        /// Points the passing effects pull below where they are now.
         let depth: Int
         /// What mostly causes it.
         let cause: Factor
@@ -363,6 +363,9 @@ enum BodyEnergyEngine {
     static func day(_ given: Inputs) -> Day {
         var inputs = given
         inputs.meals = given.meals.filter(MealDigestionEngine.isFood)
+        if !inputs.alcohol.isEmpty {
+            inputs.alcoholLevels = AlcoholEngine.Levels(inputs.alcohol, until: max(inputs.now, inputs.bedtime ?? inputs.now))
+        }
         let start = clamp(inputs.startEnergy)
         var battery = start
         var booked: [Factor: Double] = [:]
@@ -397,7 +400,7 @@ enum BodyEnergyEngine {
         let passingNow = passing(at: inputs.now, inputs: inputs)
         if passingNow.dip != 0 { booked[.sugar] = passingNow.dip }
         if passingNow.slump != 0 { booked[.meal] = passingNow.slump }
-        if passingNow.caffeine != 0 { booked[.caffeine] = passingNow.caffeine }
+        if passingNow.caffeine + passingNow.withdrawal != 0 { booked[.caffeine] = passingNow.caffeine + passingNow.withdrawal }
         if passingNow.alcohol != 0 { booked[.alcohol] = passingNow.alcohol }
         if passingNow.rhythm != 0 { booked[.rhythm] = passingNow.rhythm }
         if passingNow.daylight != 0 { booked[.daylight] = passingNow.daylight }
@@ -423,7 +426,7 @@ enum BodyEnergyEngine {
             factors: ordered(booked),
             forecast: ahead.last.flatMap { $0.date == bedtime ? $0 : nil },
             ahead: ahead,
-            dip: Self.dip(in: ahead, now: now, inputs: inputs),
+            dip: Self.dip(in: ahead, inputs: inputs),
             lastCup: CaffeineEngine.lastCup(doses, now: inputs.now, bedtime: bedtime),
             digesting: digesting(inputs),
             caffeineAtBedtime: CaffeineEngine.leftAtBedtime(doses, bedtime: bedtime),
@@ -450,7 +453,10 @@ enum BodyEnergyEngine {
         let awake = inputs.now.timeIntervalSince(inputs.wake) / 3600
         let lateAfter = lateDrainStart(inputs)
         let steady = sleepDebtDrain(inputs) + illnessDrain(inputs)
-        var times = Array(stride(from: inputs.now.addingTimeInterval(aheadStep), to: bedtime, by: aheadStep))
+        // On the clock's quarter hours, so a refresh five minutes later
+        // finds the same points and the same dip.
+        let first = (inputs.now.timeIntervalSinceReferenceDate / aheadStep).rounded(.down) * aheadStep + aheadStep
+        var times = Array(stride(from: Date(timeIntervalSinceReferenceDate: first), to: bedtime, by: aheadStep))
         times.append(bedtime)
         return times.map { time in
             let hours = time.timeIntervalSince(inputs.now) / 3600
@@ -462,33 +468,35 @@ enum BodyEnergyEngine {
         }
     }
 
-    /// The point ahead where passing effects (a meal's dip, the
-    /// afternoon low, caffeine wearing off) pull hardest below where they
-    /// are now, when that leaves energy well below now, while there's
-    /// still time to act on it. The day's steady running down is not a dip.
-    static func dip(in ahead: [Reading], now: Double, inputs: Inputs) -> Dip? {
+    /// The point ahead where passing effects (a meal's dip or drowsy
+    /// spell, caffeine wearing off, alcohol, the afternoon low) pull
+    /// hardest below where they are now, when that is deep enough and not
+    /// just the body clock, while there's still time to act on it. The
+    /// day's steady running down is not a dip.
+    static func dip(in ahead: [Reading], inputs: Inputs) -> Dip? {
         guard let bedtime = inputs.bedtime else { return nil }
         let earliest = inputs.now.addingTimeInterval(dipEarliest)
         let latest = bedtime.addingTimeInterval(-dipLatestBeforeBed)
         guard earliest < latest else { return nil }
         let passingNow = passing(at: inputs.now, inputs: inputs)
         let candidates = ahead.filter { $0.date >= earliest && $0.date <= latest }.map { reading in
-            (reading: reading, passing: passing(at: reading.date, inputs: inputs))
+            (date: reading.date, passing: passing(at: reading.date, inputs: inputs))
         }
-        guard let bottom = candidates.min(by: { $0.passing.total < $1.passing.total }),
-              bottom.passing.total - passingNow.total <= -dipPassingDrop,
-              now - bottom.reading.value >= dipDepth
-        else { return nil }
+        guard let bottom = candidates.min(by: { $0.passing.forDip < $1.passing.forDip }) else { return nil }
         let then = bottom.passing
+        let depth = passingNow.forDip - then.forDip
         let drops: [(Factor, Double)] = [
             (.sugar, then.dip - passingNow.dip),
             (.meal, then.slump - passingNow.slump),
-            (.rhythm, then.rhythm - passingNow.rhythm),
             (.caffeine, then.caffeine - passingNow.caffeine),
             (.alcohol, then.alcohol - passingNow.alcohol),
+            (.rhythm, then.rhythm - passingNow.rhythm),
         ]
-        guard let cause = drops.min(by: { $0.1 < $1.1 }), cause.1 < 0 else { return nil }
-        return Dip(date: bottom.reading.date, depth: Int((now - bottom.reading.value).rounded()), cause: cause.0)
+        let beyondRhythm = drops.filter { $0.0 != .rhythm }.reduce(0) { $0 + min(0, $1.1) }
+        guard depth >= dipDepth, beyondRhythm <= -dipBeyondRhythm,
+              let cause = drops.min(by: { $0.1 < $1.1 }), cause.1 < 0
+        else { return nil }
+        return Dip(date: bottom.date, depth: Int(depth.rounded()), cause: cause.0)
     }
 
     /// Workout cost given back by `date`: a share of each, returning over
@@ -562,8 +570,10 @@ enum BodyEnergyEngine {
     }
 
     struct Passing {
-        var dip = 0.0, slump = 0.0, caffeine = 0.0, alcohol = 0.0, rhythm = 0.0, exercise = 0.0, daylight = 0.0
-        var total: Double { dip + slump + caffeine + alcohol + rhythm + exercise + daylight }
+        var dip = 0.0, slump = 0.0, caffeine = 0.0, withdrawal = 0.0, alcohol = 0.0, rhythm = 0.0, exercise = 0.0, daylight = 0.0
+        var total: Double { dip + slump + caffeine + withdrawal + alcohol + rhythm + exercise + daylight }
+        /// What a dip heads-up looks at: all but withdrawal.
+        var forDip: Double { total - withdrawal }
     }
 
     /// What lifts or weighs on energy only for a while and leaves the
@@ -580,8 +590,8 @@ enum BodyEnergyEngine {
         return Passing(
             dip: -min(MealDigestionEngine.maxDip, dip),
             slump: -min(MealDigestionEngine.maxSlump, slump),
-            caffeine: CaffeineEngine.lift(inputs.caffeine, at: date, habit: inputs.caffeineHabit)
-                + CaffeineEngine.withdrawal(inputs.caffeine, at: date, wake: inputs.wake, habit: inputs.caffeineHabit),
+            caffeine: CaffeineEngine.lift(inputs.caffeine, at: date, habit: inputs.caffeineHabit),
+            withdrawal: CaffeineEngine.withdrawal(inputs.caffeine, at: date, wake: inputs.wake, habit: inputs.caffeineHabit),
             alcohol: alcohol(at: date, inputs: inputs),
             rhythm: rhythm(at: date, inputs: inputs),
             exercise: afterglow(at: date, inputs: inputs),
@@ -644,8 +654,8 @@ enum BodyEnergyEngine {
     /// morning after.
     private static func alcohol(at date: Date, inputs: Inputs) -> Double {
         guard !inputs.alcohol.isEmpty else { return 0 }
-        return AlcoholEngine.drowsiness(inputs.alcohol, at: date)
-            + AlcoholEngine.hangover(inputs.alcohol, wake: inputs.wake, at: date)
+        let onBoard = inputs.alcoholLevels?.at(date) ?? AlcoholEngine.grams(inputs.alcohol, at: date)
+        return AlcoholEngine.drowsiness(grams: onBoard) + AlcoholEngine.hangover(inputs.alcohol, wake: inputs.wake, at: date)
     }
 
     /// A smooth hump: 1 at `centre`, 0 from `halfWidth` either side.

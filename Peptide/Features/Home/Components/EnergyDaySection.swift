@@ -180,7 +180,7 @@ struct EnergyDaySection: View {
                     LineMark(x: .value("Time", reading.date), y: .value("Energy", reading.value), series: .value("Part", "forecast"))
                         .foregroundStyle(AppColor.textTertiary)
                         .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
                 }
             }
             if let last = day.curve.last {

@@ -28,8 +28,11 @@ enum CaffeineEngine {
     static let pointsPer100Milligrams = 4.0
     static let fullEffectMilligrams = 200.0
     static let maxLift = 8.0
-    /// Caffeine still in the body at bedtime worth a warning.
-    static let bedtimeWarningMilligrams = 50.0
+    /// Caffeine still in the body at bedtime worth a warning, and the
+    /// most the last-coffee time leaves: a usual cup about 8.5 hours
+    /// before bed, in line with a meta-analysis advising coffee stop
+    /// 8.8 hours before bedtime (Gardiner et al. 2023, Sleep Med Rev 69:101764).
+    static let bedtimeWarningMilligrams = 25.0
     /// Two logs of the same cup (Health and a meal entry) this close
     /// count once.
     static let duplicateWindow: TimeInterval = 20 * 60
@@ -40,15 +43,18 @@ enum CaffeineEngine {
     /// `minimumResponse` at `toleranceMilligrams` a day.
     static let toleranceMilligrams = 400.0
     static let minimumResponse = 0.5
-    /// Withdrawal: a habit of this much a day, with almost none in the
-    /// body, weighs on alertness from a couple of hours after waking
-    /// (Juliano & Griffiths 2004, Psychopharmacology 176:1).
+    /// Withdrawal: a habit of this much a day, with nothing logged for
+    /// 12 hours, weighs on alertness once the morning is under way; it
+    /// sets in 12–24 hours after the last dose (Juliano & Griffiths 2004,
+    /// Psychopharmacology 176:1).
     static let withdrawalHabitMilligrams = 150.0
     static let withdrawalPerHundredMilligrams = 1.0
-    static let maxWithdrawal = 3.0
-    static let withdrawalBelowMilligrams = 30.0
+    static let maxWithdrawal = 2.0
+    static let withdrawalAfterDose: TimeInterval = 12 * 3600
     static let withdrawalAfterWaking: TimeInterval = 2 * 3600
     static let withdrawalRamp: TimeInterval = 2 * 3600
+    /// A habit needs caffeine on this many of the week's days.
+    static let habitMinimumDays = 5
     /// The cup the last-coffee time is planned for: a coffee or a shot.
     static let usualCupMilligrams = 80.0
     /// Days the habit is averaged over, before today.
@@ -81,19 +87,25 @@ enum CaffeineEngine {
         1 - (1 - minimumResponse) * min(1, max(0, habit) / toleranceMilligrams)
     }
 
-    /// Points a daily habit costs while the body is nearly empty of
-    /// caffeine, rising over a couple of hours from `wake + 2 h`; 0 for
-    /// light users or once a cup is in.
+    /// Points a daily habit costs with no caffeine logged in the last 12
+    /// hours, rising over a couple of hours from the later of `wake + 2 h`
+    /// and 12 hours after the last dose; 0 for light users or once a cup
+    /// is in.
     static func withdrawal(_ doses: [Dose], at date: Date, wake: Date, habit: Double) -> Double {
-        guard habit >= withdrawalHabitMilligrams, milligrams(doses, at: date) < withdrawalBelowMilligrams else { return 0 }
-        let ramp = min(1, max(0, date.timeIntervalSince(wake.addingTimeInterval(withdrawalAfterWaking)) / withdrawalRamp))
+        guard habit >= withdrawalHabitMilligrams else { return 0 }
+        var onset = wake.addingTimeInterval(withdrawalAfterWaking)
+        if let last = doses.filter({ $0.date <= date }).map(\.date).max() {
+            onset = max(onset, last.addingTimeInterval(withdrawalAfterDose))
+        }
+        let ramp = min(1, max(0, date.timeIntervalSince(onset) / withdrawalRamp))
         return -min(maxWithdrawal, habit / 100 * withdrawalPerHundredMilligrams) * ramp
     }
 
-    /// Average milligrams a day over the days given, counting days with
-    /// none; `days` is how many days the doses cover.
-    static func habit(_ doses: [Dose], days: Int) -> Double {
-        guard days > 0 else { return 0 }
+    /// Average milligrams a day over the `days` before today, counting
+    /// days with none; 0 unless caffeine came on `habitMinimumDays` of
+    /// them, since a few cups aren't a habit to withdraw from.
+    static func habit(_ doses: [Dose], days: Int, calendar: Calendar) -> Double {
+        guard days > 0, Set(doses.map { calendar.startOfDay(for: $0.date) }).count >= habitMinimumDays else { return 0 }
         return doses.reduce(0) { $0 + $1.milligrams } / Double(days)
     }
 

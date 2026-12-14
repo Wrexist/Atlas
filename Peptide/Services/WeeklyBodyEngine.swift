@@ -45,14 +45,11 @@ enum WeeklyBodyEngine {
         /// its usual week comes from the weeks before.
         var trainingLoad: TrainingLoadEngine.Summary?
         var recoveryPatterns: RecoveryDriversEngine.Result?
-        /// Points each energy factor moved each day, keyed by start of day.
-        var energyDays: [Date: [String: Int]] = [:]
         /// The recap week has ended. A week still running can't yet be
         /// called light, only heavy.
         var weekIsOver = false
     }
 
-    /// Health facts shown; the energy fact comes on top.
     static let maxFacts = 4
     /// Smaller changes than these read as steady.
     static let steadySleep: TimeInterval = 15 * 60
@@ -84,7 +81,7 @@ enum WeeklyBodyEngine {
         if facts.count > maxFacts, let resting = facts.firstIndex(where: { $0.kind == .restingHeartRate }) {
             facts.remove(at: resting)
         }
-        return Array(facts.prefix(maxFacts)) + [energyFact(inputs.energyDays, thisWeek: thisWeek)].compactMap { $0 }
+        return Array(facts.prefix(maxFacts))
     }
 
     // MARK: - Facts
@@ -162,7 +159,8 @@ enum WeeklyBodyEngine {
     static let unnamedDrains: Set<BodyEnergyEngine.Factor> = [.awake, .personal, .rhythm]
 
     /// The week's biggest energy drains besides the steady cost of being
-    /// awake: the average a day each cost over the days with a record,
+    /// awake, from this device's `EnergyHistory`; worked out where the
+    /// recap is shown, never stored with it, so it stays on the device: the average a day each cost over the days with a record,
     /// the top one or two that cost enough to name. `value` is the
     /// biggest one's average, as a positive number of points.
     static func energyFact(_ days: [Date: [String: Int]], thisWeek: Range<Date>) -> Fact? {

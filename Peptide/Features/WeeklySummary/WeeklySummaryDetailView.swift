@@ -46,7 +46,8 @@ struct WeeklySummaryDetailView: View {
                 }
                 statsGrid
                 bodyText
-                if let bodyFacts = summary.bodyFacts, !bodyFacts.isEmpty {
+                let bodyFacts = (summary.bodyFacts ?? []) + [WeeklyBodySection.energyFact(weekStart: summary.weekStart)].compactMap { $0 }
+                if !bodyFacts.isEmpty {
                     WeeklyBodySection(facts: bodyFacts)
                 }
                 metadataRow
