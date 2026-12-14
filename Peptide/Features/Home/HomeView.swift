@@ -613,7 +613,27 @@ struct HomeView: View {
         )
     }
 
+    // The morning sheet and energy refresh hang off the outside of Today:
+    // one more modifier inside `todayStack` tips its long chain past the
+    // compiler's type-check budget.
     var body: some View {
+        todayStack
+            // A meal, water or workout moves the energy ring right away.
+            .onChange(of: energyInputsKey) { Task { await refreshHeroSnapshot() } }
+            .sheet(item: $morningSummary, onDismiss: openCheckInAfterMorning) { summary in
+                MorningSleepSheet(
+                    summary: summary,
+                    greeting: greeting,
+                    offersCheckIn: dataStore.outcome() == nil
+                ) {
+                    checkInAfterMorning = true
+                    morningSummary = nil
+                }
+                .liquidGlassPresentation(detents: [.large])
+            }
+    }
+
+    private var todayStack: some View {
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
@@ -854,8 +874,6 @@ struct HomeView: View {
                 refreshDerived()
             }
             .onChange(of: NowInputReader.sourcesKey) { refreshDerived() }
-            // A meal, water or workout moves the energy ring right away.
-            .onChange(of: energyInputsKey) { Task { await refreshHeroSnapshot() } }
             // Refetch steps for a newly browsed day and once Health connects.
             // Today's count keeps moving while the screen stays open, so it
             // is re-read every few minutes; past days are final.
@@ -996,17 +1014,6 @@ struct HomeView: View {
                 .liquidGlassPresentation()
             }
             .dailyCheckInSheet(isPresented: $showCheckIn)
-            .sheet(item: $morningSummary, onDismiss: openCheckInAfterMorning) { summary in
-                MorningSleepSheet(
-                    summary: summary,
-                    greeting: greeting,
-                    offersCheckIn: dataStore.outcome() == nil
-                ) {
-                    checkInAfterMorning = true
-                    morningSummary = nil
-                }
-                .liquidGlassPresentation(detents: [.large])
-            }
             // The builder opens once this sheet is gone: Train presenting
             // its sheet while this one still dismisses would be dropped.
             .sheet(item: $dayPlanSheet, onDismiss: openPlannedBuilder) { item in
