@@ -9,7 +9,9 @@ enum CalisthenicsStart {
     static func start(_ preferences: CalisthenicsPreferences, history: [WorkoutSession], dataStore: DataStore, now: Date = .now) {
         let service = WorkoutSessionService.shared
         let logs = CalisthenicsSessionEngine.logs(from: history)
-        let lighterDay = NowInputReader.lighterDay(dataStore: dataStore, readiness: service.readiness, now: now) != nil
+        // Stress shortens the session but keeps the usual work.
+        let reason = NowInputReader.lighterDay(dataStore: dataStore, readiness: service.readiness, now: now)
+        let lighterDay = reason != nil && reason != .highStress
         let deload = !service.isDeloadDeclined
             && DeloadEngine.reason(history: history, now: now, calendar: .current, plan: dataStore.profile.program) != nil
         let routine = CalisthenicsSessionEngine.routine(

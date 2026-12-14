@@ -77,7 +77,7 @@ struct BreathingSessionView: View {
                             .font(AppFont.scaled(16, weight: .semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget + Spacing.md)
-                            .glassControl(.rect(radius: Spacing.controlCornerRadius))
+                            .glassControl(.rect(cornerRadius: Spacing.controlCornerRadius))
                     }
                     .buttonStyle(ScalePressStyle(pressedScale: 0.96))
                     .accessibilityLabel(Text("Breathe for \(minutes) minutes"))

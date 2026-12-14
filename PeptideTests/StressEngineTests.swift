@@ -35,6 +35,7 @@ final class StressEngineTests: XCTestCase {
 
     private func day(minutes: Double, configure: (inout StressEngine.Inputs) -> Void) -> StressEngine.Day {
         var inputs = StressEngine.Inputs(wake: wake, now: at(minutes: minutes))
+        inputs.calendar = utc
         inputs.baseline = ready
         configure(&inputs)
         return StressEngine.day(inputs)
