@@ -1737,8 +1737,12 @@ struct HomeView: View {
         ) { close in
             close.save()
             // A rest day picked for tomorrow drops its workout reminder;
-            // tonight's bedtime reminder is planned with the daily ones.
-            Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+            // tonight's bedtime reminder is planned with the daily ones,
+            // and a picked bedtime moves the before-bed habits.
+            Task {
+                await DailyReminderScheduler.reconcile(dataStore: dataStore)
+                await dataStore.rescheduleHabitReminders()
+            }
         }
     }
 

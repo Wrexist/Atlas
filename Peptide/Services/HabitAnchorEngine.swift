@@ -76,7 +76,7 @@ enum HabitAnchorEngine {
         let bed = bedMinute.flatMap { BedtimeReminderEngine.date(minute: $0, after: evening, calendar: calendar) }
         if let shiftWake = BedtimeReminderEngine.wake(work: work, evening: evening, calendar: calendar),
            bed.map({ BedtimeReminderEngine.sleepMinutes(from: $0, to: shiftWake) != nil }) ?? true {
-            return minutes(from: day, to: shiftWake)
+            return minutes(from: day, to: shiftWake, calendar: calendar)
         }
         guard let bedMinute, let work else { return nil }
         let minute = bedMinute + work.sleepNeed - 24 * 60
@@ -91,14 +91,17 @@ enum HabitAnchorEngine {
 
     /// The before-bed habits the bedtime reminder at `ring` names instead
     /// of each ringing on its own: due that evening, not done yet, and
-    /// placed within `bedtimeFoldMinutes` of it. `HabitReminderEngine`
-    /// leaves exactly these out, so one evening rings once.
+    /// placed within `bedtimeFoldMinutes` of it, and not held by the
+    /// habits' pause (`heldUntil`), which silences them on their own too.
+    /// `HabitReminderEngine` leaves exactly these out, so one evening
+    /// rings once.
     static func bedtimeHabits(
         _ habits: [Habit],
         entries: [HabitEntry],
         ring: Date,
         work: WorkSchedule?,
         calendar: Calendar,
+        heldUntil: Date? = nil,
         close: (Date) -> EveningClose? = { _ in nil }
     ) -> [Habit] {
         let today = calendar.startOfDay(for: ring)
@@ -110,14 +113,20 @@ enum HabitAnchorEngine {
             return evenings.contains { evening in
                 guard habit.schedule.isDue(on: evening, calendar: calendar),
                       !HabitReminderEngine.isDone(habit, on: evening, entries: entries, calendar: calendar),
-                      let fire = fireDate(for: anchor, on: evening, work: work, calendar: calendar, close: close)
+                      let fire = fireDate(for: anchor, on: evening, work: work, calendar: calendar, close: close),
+                      !PauseEngine.isHeld(fire, until: heldUntil)
                 else { return false }
                 return foldsIntoBedtime(fire, ring: ring)
             }
         }
     }
 
-    private static func minutes(from day: Date, to date: Date) -> Int {
-        Int(date.timeIntervalSince(day) / 60)
+    /// Wall-clock minutes after `day`'s midnight, as
+    /// `BedtimeReminderEngine.date(minute:after:calendar:)` reads them, so
+    /// a daylight-saving day is not an hour off.
+    private static func minutes(from day: Date, to date: Date, calendar: Calendar) -> Int {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: day), to: calendar.startOfDay(for: date)).day ?? 0
+        let clock = calendar.dateComponents([.hour, .minute], from: date)
+        return days * 24 * 60 + (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
     }
 }

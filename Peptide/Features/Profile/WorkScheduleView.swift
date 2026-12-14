@@ -398,8 +398,10 @@ struct WorkScheduleView: View {
                     isOn: $remindsAtBedtime
                 )
                 .accessibilityIdentifier("work-bedtime-reminder")
+                // The habit re-plan ends with the bedtime reminder, so the
+                // before-bed habits it named ring on their own again.
                 .onChange(of: remindsAtBedtime) {
-                    Task { await BedtimeReminderScheduler.reconcile(dataStore: dataStore) }
+                    Task { await dataStore.rescheduleHabitReminders() }
                 }
                 Divider().overlay(AppColor.glassBorder)
                 SettingsToggleRow(

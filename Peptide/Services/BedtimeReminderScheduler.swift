@@ -91,6 +91,7 @@ enum BedtimeReminderScheduler {
         let habits = HabitAnchorEngine.bedtimeHabits(
             dataStore.activeHabits, entries: dataStore.profile.habitEntries, ring: plan.fireDate,
             work: dataStore.profile.workSchedule, calendar: calendar,
+            heldUntil: PauseEngine.heldUntil(.habit, pause: dataStore.profile.routinePause, now: now),
             close: { EveningClose.closed(on: $0, calendar: calendar) }
         )
         if !habits.isEmpty {
@@ -115,11 +116,14 @@ enum BedtimeReminderScheduler {
 
     /// When tonight's reminder rings as `reconcile` plans it: nil while
     /// switched off, with no bedtime, or held by a pause. The habit pass
-    /// reads it to leave out the before-bed habits this ring names.
+    /// reads it to leave out the before-bed habits this ring names, so
+    /// it still counts a ring up to `HabitAnchorEngine.bedtimeFoldMinutes`
+    /// ago: a habit it already named must not ring again on its own.
     static func plannedRing(work: WorkSchedule?, pause: RoutinePause?, now: Date, calendar: Calendar) -> Date? {
+        let since = now.addingTimeInterval(-TimeInterval(HabitAnchorEngine.bedtimeFoldMinutes * 60))
         guard isEnabled,
               let plan = BedtimeReminderEngine.plan(
-                now: now, work: work, calendar: calendar,
+                now: since, work: work, calendar: calendar,
                 close: { EveningClose.closed(on: $0, calendar: calendar) }
               ),
               !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: pause, now: now))

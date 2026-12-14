@@ -170,6 +170,42 @@ final class HabitAnchorEngineTests: XCTestCase {
         XCTAssertTrue(HabitAnchorEngine.bedtimeHabits([habit], entries: [done], ring: dec(15, 22), work: work(), calendar: calendar).isEmpty)
     }
 
+    @MainActor
+    func test_bedtimeRingJustFired_habitItNamedDoesNotRingAgain() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: BedtimeReminderScheduler.enabledKey)
+        defer { defaults.set(saved, forKey: BedtimeReminderScheduler.enabledKey) }
+        defaults.set(true, forKey: BedtimeReminderScheduler.enabledKey)
+        // The ring went at 22:00; the habit's own 22:10 is still ahead.
+        let habit = floss(.beforeBed(minutes: 20))
+        let now = dec(15, 22, 5)
+        let ring = BedtimeReminderScheduler.plannedRing(work: work(), pause: nil, now: now, calendar: calendar)
+        XCTAssertEqual(ring, dec(15, 22))
+        let planned = HabitReminderEngine.plan(
+            habits: [habit], entries: [], now: now, calendar: calendar, work: work(), bedtime: ring
+        )
+        XCTAssertFalse(planned.contains { $0.fireDate == dec(15, 22, 10) })
+        XCTAssertEqual(planned.first?.fireDate, dec(16, 22, 10))
+    }
+
+    func test_beforeBedAfterMidnight_stillRingsJustAfterMidnight() {
+        // Bed at 00:30 picked last evening; the ring at 00:15 is still ahead.
+        let habit = floss(.beforeBed(minutes: 15))
+        let closes = [close(on: 15, bedtime: 24 * 60 + 30)]
+        let planned = HabitReminderEngine.plan(
+            habits: [habit], entries: [], now: dec(16, 0, 10), calendar: calendar, work: work()
+        ) { evening in closes.first { self.calendar.isDate($0.closedOn, inSameDayAs: evening) } }
+        XCTAssertEqual(planned.first?.fireDate, dec(16, 0, 15))
+        XCTAssertEqual(planned.count, ReminderTriggerEngine.horizonDays)
+    }
+
+    func test_bedtimeReminder_leavesOutHabitsHeldByAPause() {
+        let named = HabitAnchorEngine.bedtimeHabits(
+            [floss()], entries: [], ring: dec(15, 22), work: work(), calendar: calendar, heldUntil: dec(17)
+        )
+        XCTAssertTrue(named.isEmpty)
+    }
+
     func test_beforeBedTonight_isHalfAnHourBeforeBedWhileAhead() {
         XCTAssertEqual(HabitAnchorEngine.beforeBedTonight(work: work(), now: dec(15, 18), calendar: calendar), dec(15, 22))
         XCTAssertNil(HabitAnchorEngine.beforeBedTonight(work: work(), now: dec(15, 22, 30), calendar: calendar))

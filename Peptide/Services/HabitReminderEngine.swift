@@ -55,6 +55,11 @@ enum HabitReminderEngine {
         let week = (0..<ReminderTriggerEngine.horizonDays).compactMap {
             calendar.date(byAdding: .day, value: $0, to: today)
         }
+        // Yesterday too for an anchored habit: last evening's before-bed
+        // ring can fall after midnight, still ahead at 00:10.
+        let anchoredDays = (-1..<ReminderTriggerEngine.horizonDays).compactMap {
+            calendar.date(byAdding: .day, value: $0, to: today)
+        }
         var groups: [(owner: Habit, triggers: [ReminderTriggerEngine.Trigger])] = []
         let active = habits.filter { !$0.archived }
         // Rings a little before the usual tick on each kind of day once
@@ -79,7 +84,7 @@ enum HabitReminderEngine {
         for habit in active {
             if let anchor = habit.reminderAnchor, let fallback = habit.reminderMinute(calendar: calendar) {
                 let triggers = anchoredTriggers(
-                    habit, anchor: anchor, fallback: fallback, days: week, entries: entries, now: now,
+                    habit, anchor: anchor, fallback: fallback, days: anchoredDays, entries: entries, now: now,
                     calendar: calendar, occupied: occupied, work: work, bedtime: bedtime, close: close
                 )
                 // A paused day simply has no ring: each one is already dated.
@@ -142,7 +147,9 @@ enum HabitReminderEngine {
     /// habit's own time on a day the anchor can't place. Neither moves
     /// around work (the anchor already is about work and sleep) nor to a
     /// learned time; a dose slot still wins. A before-bed ring the bedtime
-    /// reminder carries is left out.
+    /// reminder carries is left out. Only rings ahead and within the
+    /// horizon count, so `days` may start yesterday (its ring after
+    /// midnight) and a habit still needs at most `horizonDays` requests.
     private static func anchoredTriggers(
         _ habit: Habit,
         anchor: HabitReminderAnchor,
@@ -156,7 +163,8 @@ enum HabitReminderEngine {
         bedtime: Date?,
         close: (Date) -> EveningClose?
     ) -> [ReminderTriggerEngine.Trigger] {
-        days.compactMap { day -> ReminderTriggerEngine.Trigger? in
+        let horizonEnd = calendar.date(byAdding: .day, value: ReminderTriggerEngine.horizonDays, to: now) ?? now
+        return days.compactMap { day -> ReminderTriggerEngine.Trigger? in
             guard habit.schedule.isDue(on: day, calendar: calendar),
                   !isDone(habit, on: day, entries: entries, calendar: calendar)
             else { return nil }
@@ -172,7 +180,7 @@ enum HabitReminderEngine {
                 hour: clock.hour ?? 0, minute: clock.minute ?? 0, weekday: weekday, avoiding: occupied
             )
             guard let fire = calendar.date(bySettingHour: resolved.hour, minute: resolved.minute, second: 0, of: planned),
-                  fire > now
+                  fire > now, fire < horizonEnd
             else { return nil }
             return ReminderTriggerEngine.Trigger(
                 key: "d\(DayKey.dashed(day, calendar: calendar))",
