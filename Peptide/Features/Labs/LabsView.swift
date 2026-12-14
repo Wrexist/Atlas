@@ -223,6 +223,9 @@ struct LabsView: View {
             if showsNextTest,
                let due = LabRetestEngine.due(history: dataStore.profile.labHistory, sex: sex, calendar: .current) {
                 nextTestLine(due.date)
+                    // A breath under the count, so the date reads as its
+                    // own line rather than the count's second line.
+                    .padding(.top, Spacing.xs)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
