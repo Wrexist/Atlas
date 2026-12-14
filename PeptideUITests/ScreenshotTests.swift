@@ -932,9 +932,9 @@ final class ScreenshotTests: XCTestCase {
 
 
     /// A timed hold in the live workout: a tuck front lever (a static
-    /// exercise, so it opens as a 20 s hold), the idle row, the count-up
-    /// running, the logged hold, the seconds wheel and the "Hurt a joint"
-    /// flag. Light, dark and the largest accessibility text size.
+    /// exercise, so it opens as a 20 s hold), the idle row, the get-ready
+    /// count, the count-up running, the logged hold, the seconds wheel and
+    /// the "Hurt a joint" flag. Light, dark and the largest accessibility text size.
     /// Calisthenics on Train: the invite card, the three intro pages, the
     /// card after the intro, and every ladder in the skills sheet.
     func test_captureCalisthenics() {
@@ -1046,6 +1046,9 @@ final class ScreenshotTests: XCTestCase {
 
             hold.tap()
             Thread.sleep(forTimeInterval: 2.5)
+            capture(named: "hold-\(run.name)-02-get-ready")
+            // Past the five-second get-ready count and into the hold.
+            Thread.sleep(forTimeInterval: 6)
             capture(named: "hold-\(run.name)-02-running")
             reveal(hold)
             hold.tap()

@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 
 /// Single-set row inside the active-workout exercise card. Renders
@@ -37,7 +38,8 @@ struct SetEditorRow: View {
     @ScaledMetric(relativeTo: .callout) private var compactInputHeight: CGFloat = Spacing.minimumHitTarget
     @State private var pickerField: SetValuePickerSheet.Field?
     @State private var completionTrigger = 0
-    /// When the running hold started; nil while no hold is timed.
+    /// When Start was tapped; the hold clock starts after the get-ready
+    /// count (`HoldTimerEngine`). Nil while no hold is timed.
     @State private var holdStartedAt: Date?
 
     var body: some View {
@@ -95,7 +97,7 @@ struct SetEditorRow: View {
         .onChange(of: isPaused) { _, paused in
             if paused { holdStartedAt = nil }
         }
-        .task(id: holdStartedAt) { await signalHoldTarget() }
+        .task(id: holdStartedAt) { await playHoldCues() }
         .sheet(item: $pickerField) { field in
             if field == .seconds {
                 HoldSecondsPickerSheet(set: $set, title: pickerTitle)
@@ -330,7 +332,7 @@ struct SetEditorRow: View {
         .accessibilityIdentifier("workout-hold-\(set.index)")
         .accessibilityLabel(isRunning ? Text("Stop hold") : Text("Start hold"))
         .accessibilityHint(isRunning ? Text("Logs the seconds held and checks the set off")
-                                     : Text("Counts the seconds you hold"))
+                                     : Text("Counts down \(HoldTimerEngine.getReadySeconds) seconds, then the seconds you hold"))
     }
 
     private func toggleHold() {
@@ -339,10 +341,11 @@ struct SetEditorRow: View {
             AppAnimation.with(AppAnimation.quick) { holdStartedAt = Date() }
             return
         }
-        let seconds = HoldTimerReadout.elapsedSeconds(since: start, now: Date())
+        let phase = HoldTimerEngine.phase(tappedAt: start, now: Date())
         AppAnimation.with(AppAnimation.quick) { holdStartedAt = nil }
-        // A stop within the first second was a mistaken start, not a hold.
-        guard seconds > 0 else { return }
+        // A stop during the get-ready count, or within the hold's first
+        // second, cancels: nothing was held.
+        guard case let .holding(seconds) = phase, seconds > 0 else { return }
         var held = set
         held.measurement?.seconds = Double(seconds)
         held.completed = true
@@ -350,16 +353,35 @@ struct SetEditorRow: View {
         set = held
     }
 
-    /// A light tap, and a spoken line, when the running hold reaches the
-    /// set's seconds. Cancelled with the hold.
-    private func signalHoldTarget() async {
-        guard let start = holdStartedAt, set.heldSeconds > 0 else { return }
-        let remaining = Double(set.heldSeconds) - Date().timeIntervalSince(start)
-        guard remaining > 0 else { return }
-        try? await Task.sleep(for: .seconds(remaining))
-        guard !Task.isCancelled else { return }
-        Haptics.impact(.light)
-        AccessibilityNotification.Announcement(String(localized: "Target reached")).post()
+    /// The hold followed without looking: a light tap each get-ready
+    /// second, a firmer one as the clock starts, a tap three seconds out
+    /// and a chime at the target. Cues already past when the row comes
+    /// back on screen are skipped. Cancelled with the hold.
+    private func playHoldCues() async {
+        guard let tappedAt = holdStartedAt else { return }
+        for cue in HoldTimerEngine.cues(targetSeconds: set.heldSeconds) {
+            let wait = cue.offset - Date().timeIntervalSince(tappedAt)
+            guard wait >= 0 else { continue }
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            play(cue.kind)
+        }
+    }
+
+    /// A short system chime; the ring switch silences it.
+    private static let targetSound: SystemSoundID = 1057
+
+    private func play(_ cue: HoldTimerEngine.Cue.Kind) {
+        switch cue {
+        case .tick, .warning:
+            Haptics.impact(.light)
+        case .go:
+            Haptics.impact(.medium)
+        case .target:
+            Haptics.success()
+            AudioServicesPlaySystemSound(Self.targetSound)
+            AccessibilityNotification.Announcement(String(localized: "Target reached")).post()
+        }
     }
 
     private var fieldShape: RoundedRectangle {
@@ -448,40 +470,98 @@ struct SetEditorRow: View {
     }
 }
 
-/// A running hold, counted up big enough to read from under the bar, with
-/// the seconds it aims for. The count turns accent once it gets there.
+/// A running hold, big enough to read from under the bar: first the
+/// get-ready count, then the seconds held inside a ring that fills toward
+/// the target and turns accent once it gets there.
 private struct HoldTimerReadout: View {
     let startedAt: Date
     let targetSeconds: Int
     let isLarge: Bool
 
-    static func elapsedSeconds(since start: Date, now: Date) -> Int {
-        let seconds = max(0, now.timeIntervalSince(start))
-        return Int(min(seconds, Double(SetEntryLimits.holdSeconds.upperBound)))
-    }
-
     var body: some View {
         TimelineView(.periodic(from: startedAt, by: 1)) { context in
-            let elapsed = Self.elapsedSeconds(since: startedAt, now: context.date)
-            let reached = targetSeconds > 0 && elapsed >= targetSeconds
-            VStack(spacing: Spacing.xxs) {
-                Text(verbatim: "\(elapsed)")
-                    .font(isLarge ? AppFont.statValue : AppFont.statValueSmall)
-                    .monospacedDigit()
-                    .foregroundStyle(reached ? AppColor.accentPrimary : AppColor.textPrimary)
-                if targetSeconds > 0 {
-                    Text("Target \(targetSeconds) sec")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textSecondary)
-                }
+            let phase = HoldTimerEngine.phase(tappedAt: startedAt, now: context.date)
+            VStack(spacing: Spacing.xs) {
+                dial(phase)
+                caption(phase)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.sm)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Hold time"))
-            .accessibilityValue(targetSeconds > 0
-                ? Text("\(WorkoutClock.spoken(elapsed)) of \(WorkoutClock.spoken(targetSeconds))")
-                : Text(verbatim: WorkoutClock.spoken(elapsed)))
+            .accessibilityLabel(label(phase))
+            .accessibilityValue(value(phase))
+        }
+    }
+
+    @ViewBuilder
+    private func dial(_ phase: HoldTimerEngine.Phase) -> some View {
+        if targetSeconds > 0 {
+            MetricRing(
+                progress: progress(phase),
+                diameter: isLarge ? 148 : 104,
+                strokeWidth: isLarge ? 8 : 6,
+                gradient: isReached(phase)
+                    ? [AppColor.accentDark, AppColor.accentPrimary]
+                    : [AppColor.textTertiary, AppColor.textSecondary],
+                celebrateAtCompletion: true,
+                raised: true
+            ) {
+                count(phase)
+            }
+        } else {
+            count(phase)
+        }
+    }
+
+    private func count(_ phase: HoldTimerEngine.Phase) -> some View {
+        let number: Int
+        switch phase {
+        case let .getReady(remaining): number = remaining
+        case let .holding(seconds): number = seconds
+        }
+        return Text(verbatim: "\(number)")
+            .font(isLarge ? AppFont.statValue : AppFont.statValueSmall)
+            .monospacedDigit()
+            .foregroundStyle(isReached(phase) ? AppColor.accentPrimary : AppColor.textPrimary)
+            .rollingNumber(number)
+    }
+
+    @ViewBuilder
+    private func caption(_ phase: HoldTimerEngine.Phase) -> some View {
+        if case .getReady = phase {
+            Text("Get ready")
+                .font(AppFont.caption2.weight(.semibold))
+                .foregroundStyle(AppColor.textSecondary)
+        } else if targetSeconds > 0 {
+            Text("Target \(targetSeconds) sec")
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+        }
+    }
+
+    private func progress(_ phase: HoldTimerEngine.Phase) -> Double {
+        guard case let .holding(seconds) = phase, targetSeconds > 0 else { return 0 }
+        return Double(seconds) / Double(targetSeconds)
+    }
+
+    private func isReached(_ phase: HoldTimerEngine.Phase) -> Bool {
+        guard case let .holding(seconds) = phase else { return false }
+        return targetSeconds > 0 && seconds >= targetSeconds
+    }
+
+    private func label(_ phase: HoldTimerEngine.Phase) -> Text {
+        if case .getReady = phase { return Text("Get ready") }
+        return Text("Hold time")
+    }
+
+    private func value(_ phase: HoldTimerEngine.Phase) -> Text {
+        switch phase {
+        case let .getReady(remaining):
+            return Text(verbatim: WorkoutClock.spoken(remaining))
+        case let .holding(seconds):
+            return targetSeconds > 0
+                ? Text("\(WorkoutClock.spoken(seconds)) of \(WorkoutClock.spoken(targetSeconds))")
+                : Text(verbatim: WorkoutClock.spoken(seconds))
         }
     }
 }

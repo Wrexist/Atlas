@@ -761,6 +761,16 @@
         }
       }
     },
+    "Counts down %lld seconds, then the seconds you hold": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räknar ner %lld sekunder, sedan sekunderna du håller"
+          }
+        }
+      }
+    },
     "Dip": {
       "localizations": {
         "sv": {
@@ -777,6 +787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Front lever"
+          }
+        }
+      }
+    },
+    "Get ready": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör dig redo"
           }
         }
       }
@@ -817,16 +837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nytt steg upplåst"
-          }
-        }
-      }
-    },
-    "Counts the seconds you hold": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Räknar sekunderna du håller"
           }
         }
       }
