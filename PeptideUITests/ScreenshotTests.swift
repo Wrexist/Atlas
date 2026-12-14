@@ -1849,9 +1849,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(tab.waitForExistence(timeout: 10))
             tab.tap()
             let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
-            XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
             // The suggestion card above the rows can push the first one down.
-            reveal(floss)
+            XCTAssertTrue(findByScrolling(floss), "The fixture's habits didn't load")
             capture(named: "habit-editor-\(run.name)-00-list")
 
             floss.tap()
@@ -1927,9 +1926,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(tab.waitForExistence(timeout: 10))
             tab.tap()
             let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
-            XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
             // The suggestion card above the rows can push the first one down.
-            reveal(floss)
+            XCTAssertTrue(findByScrolling(floss), "The fixture's habits didn't load")
             capture(named: "habit-anchors-\(run.name)-00-list")
 
             floss.tap()
@@ -1995,7 +1993,8 @@ final class ScreenshotTests: XCTestCase {
             let stretch = app.buttons.matching(NSPredicate(
                 format: "label CONTAINS 'Stretch' AND label CONTAINS %@", label("beforeBed")
             )).firstMatch
-            XCTAssertTrue(stretch.waitForExistence(timeout: 5), "Stretch's row didn't name its new reminder")
+            scrollToTop()
+            XCTAssertTrue(findByScrolling(stretch), "Stretch's row didn't name its new reminder")
             capture(named: "habit-suggestion-\(run.name)-01-taken")
             app.terminate()
         }

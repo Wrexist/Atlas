@@ -29,6 +29,7 @@ struct HabitsView: View {
     @State private var suggestion: HabitSuggestion?
     /// The habit as it was before a suggestion was taken, for its Undo toast.
     @State private var habitBeforeSuggestion: Habit?
+    @State private var takenSuggestionID: String?
     @State private var showingSuggestionUndo = false
     @State private var suggestionUndoID = 0
 
@@ -511,14 +512,21 @@ struct HabitsView: View {
         }
         Haptics.success()
         habitBeforeSuggestion = taken.habit
+        takenSuggestionID = taken.id
         AppAnimation.with(AppAnimation.springSmooth) {
             suggestion = nil
             dataStore.updateHabit(updated)
         }
         suggestionUndoID += 1
         showingSuggestionUndo = true
+        // The first Yes may be what grants notifications; plan again once
+        // it does, or the new reminder waits for the next launch.
         if !ScreenshotMode.shared.isEnabled {
-            Task { _ = await NotificationService.shared.requestAuthorization() }
+            Task {
+                if await NotificationService.shared.requestAuthorization() {
+                    await dataStore.rescheduleHabitReminders()
+                }
+            }
         }
     }
 
@@ -538,6 +546,10 @@ struct HabitsView: View {
             autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
             action: .init(label: "Undo") {
                 guard let previous = habitBeforeSuggestion else { return }
+                // Undone, the same offer would come straight back.
+                if let takenSuggestionID {
+                    HabitSuggestionDismissals.dismiss(takenSuggestionID, days: HabitSuggestionEngine.notNowDays)
+                }
                 Haptics.impact(.light)
                 AppAnimation.with(AppAnimation.springSnappy) {
                     dataStore.updateHabit(previous)
