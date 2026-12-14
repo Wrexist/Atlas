@@ -303,6 +303,16 @@
         }
       }
     },
+    "%@, %@, optional extra": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, frivilligt"
+          }
+        }
+      }
+    },
     "%@, %@, per 100 milliliters:": {
       "localizations": {
         "sv": {
@@ -511,6 +521,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld × %lld s"
+          }
+        }
+      }
+    },
+    "(optional extra)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(frivilligt)"
           }
         }
       }
@@ -1022,6 +1042,16 @@
         }
       }
     },
+    "Optional extra": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frivilligt"
+          }
+        }
+      }
+    },
     "Options": {
       "localizations": {
         "sv": {
@@ -1118,6 +1148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rodd"
+          }
+        }
+      }
+    },
+    "Seasonings": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kryddor"
           }
         }
       }

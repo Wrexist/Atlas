@@ -229,7 +229,8 @@ struct StepIngredientLine: View {
                 let separator = position == 0 ? Text(verbatim: "") : Text(verbatim: "\u{00A0}\u{00A0}·  ").foregroundStyle(AppColor.textTertiary)
                 return line + separator
                     + Text(verbatim: Self.unbroken(ingredient.name)).foregroundStyle(AppColor.textSecondary)
-                    + Text(verbatim: Self.unbroken(" \(ingredient.grams) g")).foregroundStyle(AppColor.textTertiary).monospacedDigit()
+                    + Text(verbatim: Self.unbroken(" \(ingredient.amount)")).foregroundStyle(AppColor.textTertiary).monospacedDigit()
+                    + (ingredient.isOptional ? Text(verbatim: "\u{00A0}") + Text("(optional extra)").foregroundStyle(AppColor.textTertiary) : Text(verbatim: ""))
             }
             .font(AppFont.subheadline)
             .fixedSize(horizontal: false, vertical: true)

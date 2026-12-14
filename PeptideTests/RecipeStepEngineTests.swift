@@ -96,7 +96,7 @@ final class RecipeStepEngineTests: XCTestCase {
         let firstOne = try XCTUnwrap(one.flatMap(\.ingredients).first)
         let firstTwo = try XCTUnwrap(two.flatMap(\.ingredients).first)
         XCTAssertEqual(firstOne.name, firstTwo.name)
-        XCTAssertGreaterThan(firstTwo.grams, firstOne.grams)
+        XCTAssertNotEqual(firstTwo.amount, firstOne.amount)
         XCTAssertEqual(one.map(\.id), Array(0..<recipe.steps.count))
     }
 

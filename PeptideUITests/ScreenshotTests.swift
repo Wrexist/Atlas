@@ -2009,6 +2009,57 @@ final class ScreenshotTests: XCTestCase {
     /// the step layout: the list untouched, then with step 1 ticked, then
     /// cooking mode on a step with a timer (idle and running) and on a
     /// later step.
+    /// The seasonings under a recipe's ingredients (needed ones, then the
+    /// optional extras), the method line that lists them, and cooking mode
+    /// with an optional one on its step.
+    func test_captureRecipeSeasonings() {
+        let variants: [(name: String, appearance: String, args: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["meals": "Måltider", "title": "Lax med rostade rotfrukter", "seasonings": "Kryddor",
+              "method": "Gör så här", "cook": "Laga steg för steg", "next": "Nästa steg"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["meals": "Meals", "title": "Salmon with roasted root vegetables", "seasonings": "Seasonings",
+              "method": "Method", "cook": "Cook step by step", "next": "Next step"]),
+        ]
+        for variant in variants {
+            let label = { (key: String) in variant.labels[key] ?? key }
+            launch(appearance: variant.appearance,
+                   extraArguments: variant.args + ["--recipe-fixture", "prep-salmon-root-vegetables"])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons[label("meals")]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            XCTAssertTrue(app.staticTexts[label("title")].firstMatch.waitForExistence(timeout: 10))
+
+            let seasonings = app.staticTexts[label("seasonings")].firstMatch
+            XCTAssertTrue(findByScrolling(seasonings))
+            let top = app.windows.firstMatch.frame.minY + 160
+            drag(by: top - seasonings.frame.minY)
+            capture(named: "seasonings-\(variant.name)-00-list")
+
+            let method = app.staticTexts[label("method")].firstMatch
+            XCTAssertTrue(findByScrolling(method))
+            drag(by: app.windows.firstMatch.frame.minY + 120 - method.frame.minY)
+            capture(named: "seasonings-\(variant.name)-01-method")
+
+            let cook = app.buttons[label("cook")].firstMatch
+            XCTAssertTrue(findByScrolling(cook))
+            let midline = app.windows.firstMatch.frame.midY
+            if cook.frame.midY > midline { drag(by: midline - cook.frame.midY) }
+            cook.tap()
+            capture(named: "seasonings-\(variant.name)-02-cook-step1")
+            let next = app.buttons[label("next")].firstMatch
+            if next.waitForExistence(timeout: 3) {
+                next.tap()
+                next.tap()
+                capture(named: "seasonings-\(variant.name)-03-cook-step3")
+            }
+            app.terminate()
+        }
+    }
+
     func test_captureRecipeSteps() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance, extraArguments: ["--recipe-fixture", "prep-meatballs-cream-sauce"])
