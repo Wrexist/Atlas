@@ -69081,6 +69081,22 @@
           }
         }
       }
+    },
+    "location.away": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Away"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borta"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
