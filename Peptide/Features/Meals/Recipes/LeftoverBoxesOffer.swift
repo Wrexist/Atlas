@@ -8,6 +8,8 @@ struct LeftoverBoxesOffer: View {
     let save: () -> Void
     let dismiss: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private static let range = WeeklyPrepEngine.servingRange
 
     var body: some View {
@@ -32,17 +34,41 @@ struct LeftoverBoxesOffer: View {
                 .buttonStyle(.scalePress)
                 .accessibilityLabel("Not now")
             }
-            HStack(spacing: Spacing.sm) {
-                stepButton(icon: "minus", label: "Fewer boxes", delta: -1)
-                    .disabled(count <= Self.range.lowerBound)
-                stepButton(icon: "plus", label: "More boxes", delta: 1)
-                    .disabled(count >= Self.range.upperBound)
-                Spacer(minLength: Spacing.sm)
-                GlassButton(title: "Save boxes", icon: "refrigerator.fill", style: .primary, action: save)
+            // At accessibility sizes the save button takes its own row:
+            // beside the stepper it broke "Save boxes" mid-word.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    stepper
+                    GlassButton(title: "Save boxes", icon: "refrigerator.fill", style: .primary,
+                                isFullWidth: true, action: save)
+                }
+            } else {
+                HStack(spacing: Spacing.sm) {
+                    stepper
+                    Spacer(minLength: Spacing.sm)
+                    GlassButton(title: "Save boxes", icon: "refrigerator.fill", style: .primary, action: save)
+                }
             }
         }
         .padding(Spacing.md)
         .glassSurface(cornerRadius: Spacing.controlCornerRadius)
+    }
+
+    /// − count +, the count between the buttons it changes.
+    private var stepper: some View {
+        HStack(spacing: Spacing.sm) {
+            stepButton(icon: "minus", label: "Fewer boxes", delta: -1)
+                .disabled(count <= Self.range.lowerBound)
+            Text(count, format: .number)
+                .font(AppFont.headline)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(AppColor.textPrimary)
+                .frame(minWidth: AppFont.scaledValue(24))
+                .accessibilityHidden(true)
+            stepButton(icon: "plus", label: "More boxes", delta: 1)
+                .disabled(count >= Self.range.upperBound)
+        }
     }
 
     @ViewBuilder

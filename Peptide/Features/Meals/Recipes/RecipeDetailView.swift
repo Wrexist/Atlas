@@ -62,75 +62,87 @@ struct RecipeDetailView: View {
 
     private static let servingRange = 1...12
     private static let heroHeight: CGFloat = 360
+    private static let leftoverRowID = "leftover-boxes"
 
     private var coverage: (have: Int, total: Int) {
         RecipeLibraryEngine.pantryCoverage(recipe, pantry: pantry.keys)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                hero
+        ScrollViewReader { proxy in
+            ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
-                    header
-                    quickFacts
-                    nutritionCard
-                    ingredientsCard
-                    if !steps.isEmpty { methodCard }
-                    Text("General guidance, not medical or dietetic advice.")
-                        .font(AppFont.caption2)
-                        .foregroundStyle(AppColor.textTertiary)
+                    hero
+                    VStack(alignment: .leading, spacing: Spacing.lg) {
+                        header
+                        quickFacts
+                        nutritionCard
+                        // In the page under the servings it's about, so it
+                        // never covers a card the way a pinned footer did.
+                        leftoverRow
+                            .id(Self.leftoverRowID)
+                            .appAnimation(AppAnimation.toast, value: leftoverBoxes == nil)
+                            .appAnimation(AppAnimation.toast, value: isBoxesToastShowing)
+                        ingredientsCard
+                        if !steps.isEmpty { methodCard }
+                        Text("General guidance, not medical or dietetic advice.")
+                            .font(AppFont.caption2)
+                            .foregroundStyle(AppColor.textTertiary)
+                    }
+                    .padding(.horizontal, Spacing.screenPadding)
+                    .readableContentWidth()
                 }
-                .padding(.horizontal, Spacing.screenPadding)
-                .readableContentWidth()
+                .padding(.bottom, Spacing.xl)
             }
-            .padding(.bottom, Spacing.xl)
-        }
-        .ignoresSafeArea(edges: .top)
-        // On iOS 26 the bar's soft edge let the steps read through the
-        // title once it moved into the bar; past the photo it goes solid.
-        .solidTopScrollEdge(showsTitle)
-        .background(AppColor.background.ignoresSafeArea())
-        // The big title under the photo names the screen; the bar only
-        // repeats it once that title has scrolled away.
-        .onScrollGeometryChange(for: Bool.self) { [heroHeight = Self.heroHeight] geometry in
-            geometry.contentOffset.y > heroHeight
-        } action: { _, pastHero in
-            AppAnimation.with(AppAnimation.quick) { showsTitle = pastHero }
-        }
-        .navigationTitle(showsTitle ? recipe.displayName(locale: locale) : "")
-        .navigationBarTitleDisplayMode(.inline)
-        // Over the photo the bar stays clear; once the title moves into it,
-        // the bar gets its backdrop so steps don't scroll legibly under it.
-        .toolbarBackground(showsTitle ? .visible : .hidden, for: .navigationBar)
-        // Step amounts follow the servings stepper.
-        .onChange(of: servings) { rebuildSteps() }
-        .onChange(of: locale) {
-            rebuildSteps()
-            timers.recipeName = recipe.displayName(locale: locale)
-        }
-        .onAppear { CookingTimerStore.shared.keep(timers, recipeName: recipe.displayName(locale: locale)) }
-        .onDisappear { CookingTimerStore.shared.release(timers) }
-        .closesSheetForRouting($showsCookingMode)
-        .fullScreenCover(isPresented: $showsCookingMode) {
-            CookingModeView(
-                recipeName: recipe.displayName(locale: locale),
-                steps: steps,
-                done: $timers.doneSteps,
-                timers: timers
-            )
-        }
-        .pinnedFooter {
-            VStack(spacing: Spacing.sm) {
-                leftoverRow
-                    .appAnimation(AppAnimation.toast, value: leftoverBoxes == nil)
-                    .appAnimation(AppAnimation.toast, value: isBoxesToastShowing)
+            .ignoresSafeArea(edges: .top)
+            // On iOS 26 the bar's soft edge let the steps read through the
+            // title once it moved into the bar; past the photo it goes solid.
+            .solidTopScrollEdge(showsTitle)
+            .background(AppColor.background.ignoresSafeArea())
+            // The big title under the photo names the screen; the bar only
+            // repeats it once that title has scrolled away.
+            .onScrollGeometryChange(for: Bool.self) { [heroHeight = Self.heroHeight] geometry in
+                geometry.contentOffset.y > heroHeight
+            } action: { _, pastHero in
+                AppAnimation.with(AppAnimation.quick) { showsTitle = pastHero }
+            }
+            .navigationTitle(showsTitle ? recipe.displayName(locale: locale) : "")
+            .navigationBarTitleDisplayMode(.inline)
+            // Over the photo the bar stays clear; once the title moves into it,
+            // the bar gets its backdrop so steps don't scroll legibly under it.
+            .toolbarBackground(showsTitle ? .visible : .hidden, for: .navigationBar)
+            // Step amounts follow the servings stepper.
+            .onChange(of: servings) { rebuildSteps() }
+            .onChange(of: locale) {
+                rebuildSteps()
+                timers.recipeName = recipe.displayName(locale: locale)
+            }
+            .onAppear { CookingTimerStore.shared.keep(timers, recipeName: recipe.displayName(locale: locale)) }
+            .onDisappear { CookingTimerStore.shared.release(timers) }
+            .closesSheetForRouting($showsCookingMode)
+            .fullScreenCover(isPresented: $showsCookingMode) {
+                CookingModeView(
+                    recipeName: recipe.displayName(locale: locale),
+                    steps: steps,
+                    done: $timers.doneSteps,
+                    timers: timers
+                )
+            }
+            .pinnedFooter {
                 logButton
                     .appAnimation(AppAnimation.toast, value: isLoggedToastShowing)
+                    .padding(.horizontal, Spacing.screenPadding)
+                    .padding(.top, Spacing.lg)
+                    .padding(.bottom, Spacing.sm)
             }
-            .padding(.horizontal, Spacing.screenPadding)
-            .padding(.top, Spacing.lg)
-            .padding(.bottom, Spacing.sm)
+            // Asked after a log, with the Log button at the bottom: the
+            // offer is scrolled into view so it isn't missed.
+            .onChange(of: leftoverBoxes != nil) { _, isAsked in
+                guard isAsked else { return }
+                AppAnimation.with(AppAnimation.toast) {
+                    proxy.scrollTo(Self.leftoverRowID, anchor: .center)
+                }
+            }
         }
     }
 
