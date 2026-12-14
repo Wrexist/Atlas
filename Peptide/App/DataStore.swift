@@ -3935,7 +3935,10 @@ final class DataStore {
             hrv: await latestHRV.map { Int($0.rounded()) },
             hrvBaseline: hrvBaseline.map { Int($0.rounded()) },
             sleep: sleep,
-            measuredAt: Date()
+            measuredAt: Date(),
+            stress: await StressService.shared.today().current.map {
+                WatchStressSnapshot(level: $0.level, zone: $0.zone.rawValue, at: $0.at)
+            }
         )
         let hasAnything = snapshot.recoveryScore != nil
             || snapshot.restingHeartRate != nil

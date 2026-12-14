@@ -1428,6 +1428,46 @@
           }
         }
       }
+    },
+    "Rest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vila"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn"
+          }
+        }
+      }
+    },
+    "Raised": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhöjd"
+          }
+        }
+      }
+    },
+    "Stress %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
