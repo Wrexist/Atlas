@@ -790,8 +790,9 @@ final class ScreenshotTests: XCTestCase {
             biology.tap()
             app.dismissOverlaysIfNeeded()
             let labs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Labs'")).firstMatch
-            reveal(labs)
-            labs.tap()
+            // At AX sizes a swipe flings past the row, so scroll by drag.
+            scrollOnScreen(labs)
+            labs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             let nextTest = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Next blood test'")).firstMatch
             XCTAssertTrue(nextTest.waitForExistence(timeout: 10), "No next blood test line under the demo's lab draws")
             reveal(nextTest)
