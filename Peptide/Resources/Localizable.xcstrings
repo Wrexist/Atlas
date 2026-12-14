@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Where you train": {
+      "comment": "Accessibility label for the session builder place menu at large text sizes",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var du tränar"
+          }
+        }
+      }
+    },
     " +%lld more": {
       "localizations": {
         "sv": {
