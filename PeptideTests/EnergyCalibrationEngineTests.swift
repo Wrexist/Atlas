@@ -34,11 +34,12 @@ final class EnergyCalibrationEngineTests: XCTestCase {
     }
 
     func test_offset_recentDays_weighMore() {
-        let oldHigh = pairs(30, modelled: 30, rating: 4) + pairs(10, modelled: 70, rating: 4).enumerated().map {
+        let oldHigh = pairs(30, modelled: 40, rating: 3) + pairs(10, modelled: 50, rating: 3).enumerated().map {
             EnergyCalibrationEngine.Pair(day: "2027-01-\(String(format: "%02d", $0.offset + 1))", modelled: $0.element.modelled, rating: $0.element.rating)
         }
-        // Equal weights would give (30·40 + 10·0)/40 = 30 · 40/47.
-        XCTAssertLessThan(EnergyCalibrationEngine.offset(oldHigh), 30.0 * 40 / 47)
+        // Equal weights would give (30·10 + 10·0)/40 = 7.5, times 40/47:
+        // under the cap, so only the weighting can bring it lower.
+        XCTAssertLessThan(EnergyCalibrationEngine.offset(oldHigh), 7.5 * 40 / 47 - 0.5)
     }
 
     func test_recording_sameDay_keepsTheFirstModelValue() {

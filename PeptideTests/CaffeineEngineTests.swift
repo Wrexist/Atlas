@@ -61,8 +61,11 @@ final class CaffeineEngineTests: XCTestCase {
 
     func test_drink_readsSwedishAndEnglishNames() {
         XCTAssertEqual(CaffeineEngine.drink(named: "Bryggkaffe med mjölk"), .coffee)
-        XCTAssertEqual(CaffeineEngine.drink(named: "Caffè latte"), .coffee)
-        XCTAssertEqual(CaffeineEngine.drink(named: "NOCCO BCAA Caribbean"), .energyDrink)
+        XCTAssertEqual(CaffeineEngine.drink(named: "Caffè latte"), .milkCoffee)
+        XCTAssertEqual(CaffeineEngine.drink(named: "NOCCO BCAA Caribbean"), .strongEnergyDrink)
+        XCTAssertEqual(CaffeineEngine.drink(named: "Red Bull"), .energyDrink)
+        XCTAssertEqual(CaffeineEngine.drink(named: "Pre workout, citron"), .preWorkout)
+        XCTAssertEqual(CaffeineEngine.drink(named: "Glass of cola"), .cola)
         XCTAssertEqual(CaffeineEngine.drink(named: "Grönt te"), .tea)
         XCTAssertEqual(CaffeineEngine.drink(named: "Coca-Cola Zero"), .cola)
         XCTAssertEqual(CaffeineEngine.drink(named: "Dubbel espresso"), .espresso)
@@ -85,5 +88,9 @@ final class CaffeineEngineTests: XCTestCase {
         XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: 400), 160)
         XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: nil), 80)
         XCTAssertEqual(CaffeineEngine.milligrams(in: .energyDrink, millilitres: 0), 105.6, accuracy: 0.01)
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .strongEnergyDrink, millilitres: 330), 181.5, accuracy: 0.01)
+        // A scoop logged as 10 g is still a full serving.
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .preWorkout, millilitres: 10), 200)
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .milkCoffee, millilitres: 400), 80)
     }
 }

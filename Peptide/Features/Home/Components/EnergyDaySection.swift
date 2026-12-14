@@ -265,7 +265,7 @@ struct EnergyDaySection: View {
         case .hunger: "Hours with an empty stomach drain you."
         case .food: "Calories reaching the blood give back what hunger took."
         case .sugar: "Lots of fast carbs can leave you low two to three hours later. Protein, fat and fibre soften it."
-        case .meal: "Large and fatty meals make you drowsy for a few hours, most after lunch."
+        case .meal: "Large and fatty meals make you drowsy for a few hours."
         case .hydration: "Well behind your water goal for the time of day."
         case .caffeine: "A lift that peaks within an hour and halves about every five hours."
         case .sleepDebt: "Short nights earlier this week make every hour cost a little more."

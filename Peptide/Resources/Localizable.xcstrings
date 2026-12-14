@@ -26565,6 +26565,16 @@
         }
       }
     },
+    "Large and fatty meals make you drowsy for a few hours.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stora och feta måltider gör dig trött i några timmar."
+          }
+        }
+      }
+    },
     "Last night": {
       "localizations": {
         "sv": {
@@ -26681,16 +26691,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Språk"
-          }
-        }
-      }
-    },
-    "Large and fatty meals make you drowsy for a few hours, most after lunch.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stora och feta måltider gör dig trött i några timmar, mest efter lunch."
           }
         }
       }

@@ -54,13 +54,13 @@ enum EnergyCalibrationEngine {
         return (pairs + [pair]).suffix(keep).map { $0 }
     }
 
-    /// The model's reading at `date` from a day's curve, without the
-    /// personal offset already in it.
+    /// What the model said of the day up to `date`, before the check-ins'
+    /// offset: the mean of its readings from waking, since the check-in
+    /// rates how the day has felt, not one moment of it.
     static func modelled(_ day: BodyEnergyEngine.Day, at date: Date) -> Double? {
-        let reading = day.curve.last { $0.date <= date } ?? day.curve.first
-        guard let reading else { return nil }
-        let offset = day.factors.first { $0.factor == .personal }.map { Double($0.points) } ?? 0
-        return reading.value - offset
+        let readings = day.curve.filter { $0.date <= date }
+        guard !readings.isEmpty else { return nil }
+        return readings.reduce(0) { $0 + $1.value } / Double(readings.count) - day.personalOffset
     }
 }
 

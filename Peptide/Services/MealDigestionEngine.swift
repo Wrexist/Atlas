@@ -158,7 +158,6 @@ enum MealDigestionEngine {
         return min(1, 9 * meal.fatG / Double(meal.calories))
     }
 
-
     /// 0 → 1 at `rise`, back to 0 at `end`.
     private static func triangle(_ x: Double, rise: Double, end: Double) -> Double {
         guard x > 0, x < end, rise > 0, end > rise else { return 0 }

@@ -14,11 +14,10 @@ final class MealDigestionEngineTests: XCTestCase {
         protein: Double = 0,
         fat: Double = 0,
         fiber: Double? = nil,
-        drink: Bool = false,
-        at date: Date? = nil
+        drink: Bool = false
     ) -> MealDigestionEngine.Meal {
         MealDigestionEngine.Meal(
-            date: date ?? eaten,
+            date: eaten,
             calories: calories,
             carbsG: carbs,
             proteinG: protein,

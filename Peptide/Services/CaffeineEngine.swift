@@ -82,15 +82,20 @@ enum CaffeineEngine {
     // MARK: - Recognising drinks
 
     enum Drink: CaseIterable {
-        case espresso, coffee, tea, energyDrink, cola
+        case espresso, milkCoffee, coffee, tea, energyDrink, strongEnergyDrink, preWorkout, cola
 
-        /// Milligrams per 100 ml, and a usual serving when no volume is logged.
+        /// Milligrams per 100 ml, and a usual serving when no volume is
+        /// logged. Nocco and Celsius carry about 180–200 mg a can, most
+        /// energy drinks about 105 (EFSA 2015; brand labels).
         var perHundredMillilitres: Double {
             switch self {
             case .espresso: 200
+            case .milkCoffee: 30
             case .coffee: 40
             case .tea: 20
             case .energyDrink: 32
+            case .strongEnergyDrink: 55
+            case .preWorkout: 0
             case .cola: 10
             }
         }
@@ -98,10 +103,21 @@ enum CaffeineEngine {
         var usualMillilitres: Double {
             switch self {
             case .espresso: 40
+            case .milkCoffee: 270
             case .coffee: 200
             case .tea: 250
-            case .energyDrink: 330
-            case .cola: 330
+            case .energyDrink, .strongEnergyDrink, .cola: 330
+            case .preWorkout: 0
+            }
+        }
+
+        /// Drinks whose caffeine comes per serving, not per volume: a
+        /// pre-workout scoop, and the shot or two in a milk coffee.
+        var milligramsPerServing: Double? {
+            switch self {
+            case .preWorkout: 200
+            case .milkCoffee: 80
+            default: nil
             }
         }
 
@@ -109,9 +125,12 @@ enum CaffeineEngine {
         var keywords: [String] {
             switch self {
             case .espresso: ["espresso", "ristretto", "lungo"]
-            case .coffee: ["kaffe", "coffee", "latte", "cappuccino", "americano", "flat white", "cortado", "macchiato", "bryggkaffe", "snabbkaffe", "iskaffe"]
+            case .milkCoffee: ["latte", "caffè latte", "cappuccino", "flat white", "cortado", "macchiato", "café au lait"]
+            case .coffee: ["kaffe", "coffee", "americano", "bryggkaffe", "snabbkaffe", "iskaffe", "kokkaffe"]
             case .tea: ["matcha", "chai", "chai latte", "matcha latte", "te", "tea", "teh", "mate", "yerba mate"]
-            case .energyDrink: ["nocco", "celsius", "red bull", "redbull", "monster", "monster energy", "energidryck", "energy drink", "pre workout", "preworkout", "powerking"]
+            case .energyDrink: ["red bull", "redbull", "monster", "monster energy", "energidryck", "energy drink", "powerking", "battery"]
+            case .strongEnergyDrink: ["nocco", "celsius"]
+            case .preWorkout: ["pre workout", "preworkout", "pwo"]
             case .cola: ["cola", "pepsi", "coca", "guarana"]
             }
         }
@@ -121,17 +140,17 @@ enum CaffeineEngine {
     /// food flavoured with it or something taken with it.
     static let decafKeywords = [
         "koffeinfri", "koffeinfritt", "decaf", "rooibos", "örtte", "herbal", "caffeine free", "zero caffeine", "kamomill", "chamomile",
-        "kaka", "kakor", "cake", "tårta", "bulle", "glass", "ice cream", "till kaffe", "for coffee", "creamer",
+        "kaka", "kakor", "cake", "tårta", "bulle", "kaffeglass", "ice cream", "till kaffe", "for coffee", "creamer",
     ]
 
     /// The caffeinated drink a logged name describes, matched on whole
     /// words so "steak" is not tea. The longest match wins, so a chai
-    /// latte is tea; on a tie an energy drink beats coffee.
+    /// latte is tea; on a tie a pre-workout or energy drink beats coffee.
     static func drink(named name: String) -> Drink? {
         let words = " " + String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }) + " "
         func mentions(_ keyword: String) -> Bool { words.contains(" \(keyword) ") }
         guard !decafKeywords.contains(where: mentions) else { return nil }
-        let order: [Drink] = [.energyDrink, .espresso, .coffee, .tea, .cola]
+        let order: [Drink] = [.preWorkout, .strongEnergyDrink, .energyDrink, .espresso, .milkCoffee, .coffee, .tea, .cola]
         let matches = order.enumerated().compactMap { rank, drink in
             drink.keywords.filter(mentions).map(\.count).max().map { (drink: drink, length: $0, rank: rank) }
         }
@@ -140,6 +159,7 @@ enum CaffeineEngine {
 
     /// Caffeine in a logged drink of `millilitres`, or a usual serving.
     static func milligrams(in drink: Drink, millilitres: Double?) -> Double {
+        if let serving = drink.milligramsPerServing { return serving }
         let volume = millilitres.flatMap { $0 > 0 ? $0 : nil } ?? drink.usualMillilitres
         return drink.perHundredMillilitres * volume / 100
     }

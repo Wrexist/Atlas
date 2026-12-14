@@ -27,25 +27,27 @@ enum GlycemicIndexEngine {
             switch self {
             case .fast:
                 [
-                    "ris", "rice", "jasminris", "risnudlar", "rice noodles", "risgrynsgröt", "rice pudding",
-                    "potatis", "potato", "potatoes", "potatismos", "mos", "mashed potatoes", "pommes", "fries", "klyftpotatis",
+                    "ris", "rice", "jasminris", "risgrynsgröt", "rice pudding",
+                    "potatis", "potato", "potatoes", "potatismos", "mos", "mashed potatoes", "klyftpotatis",
                     "vitt bröd", "white bread", "baguette", "toast", "rostbröd", "bagel", "fralla", "frallor", "hamburgerbröd", "bun",
-                    "cornflakes", "corn flakes", "puffat ris", "riskakor", "rice cakes", "godis", "candy", "gummies", "läsk", "soda", "soft drink",
-                    "saft", "sportdryck", "sports drink", "gatorade", "powerade", "vattenmelon", "watermelon",
-                    "druvsocker", "glucose", "couscous", "kex", "crackers", "pannkakor", "pancakes", "våfflor", "waffles",
+                    "cornflakes", "corn flakes", "puffat ris", "riskakor", "rice cakes", "godis", "candy", "gummies",
+                    "sportdryck", "sports drink", "gatorade", "powerade", "vattenmelon", "watermelon",
+                    "druvsocker", "glucose", "crackers", "våfflor", "waffles",
                 ]
             case .medium:
                 [
-                    "basmatiris", "basmati", "nudlar", "noodles", "ramen",
+                    "basmatiris", "basmati", "pommes", "fries", "läsk", "soda", "soft drink", "saft",
+                    "couscous", "kex", "pannkakor", "pancakes",
                     "fullkornsbröd", "rågbröd", "rye bread", "knäckebröd", "crispbread", "wholemeal bread", "whole wheat bread",
                     "banan", "banana", "ananas", "pineapple", "melon", "russin", "raisins",
-                    "sushi", "pizza", "tortilla", "wrap", "honung", "honey", "socker", "sugar", "müsli", "muesli", "granola",
+                    "sushi", "pizza", "honung", "honey", "socker", "sugar", "müsli", "muesli", "granola",
                     "gröt", "havregrynsgröt", "porridge", "sötpotatis", "sweet potato",
                     "fullkornsris", "brown rice", "brunt ris",
                 ]
             case .slow:
                 [
                     "pasta", "spaghetti", "makaroner", "penne", "fusilli", "lasagne", "lasagna",
+                    "nudlar", "noodles", "ramen", "risnudlar", "rice noodles", "tortilla", "wrap",
                     "juice", "apelsinjuice", "orange juice", "äppeljuice", "apple juice", "dadlar", "dates", "mango",
                     "bulgur", "majs", "corn", "ice cream", "choklad", "chocolate",
                     "havregryn", "havre", "oats", "oatmeal", "overnight oats", "linser", "lentils", "bönor", "beans",
