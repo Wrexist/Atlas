@@ -83,6 +83,12 @@ struct HomeView: View {
     /// appear + on each .active scene transition so the rings reflect
     /// the freshest HealthKit reads without blocking the view body.
     @State private var heroSnapshot: HeroMetricSnapshot = .empty
+    /// Last night's sleep and the energy the body woke up with, shown once
+    /// on the first open after each night.
+    @State private var morningSummary: MorningSleepEngine.Summary?
+    /// The morning sheet's check-in button opens the check-in only once
+    /// the sheet is gone; two sheets racing on one tick drop the second.
+    @State private var checkInAfterMorning = false
     /// True until the first `refreshHeroSnapshot()` lands, so the trio
     /// shows a skeleton instead of flashing "—" rings before real values.
     @State private var isHeroLoading = true
@@ -607,7 +613,27 @@ struct HomeView: View {
         )
     }
 
+    // The morning sheet and energy refresh hang off the outside of Today:
+    // one more modifier inside `todayStack` tips its long chain past the
+    // compiler's type-check budget.
     var body: some View {
+        todayStack
+            // A meal, water or workout moves the energy ring right away.
+            .onChange(of: energyInputsKey) { Task { await refreshHeroSnapshot() } }
+            .sheet(item: $morningSummary, onDismiss: openCheckInAfterMorning) { summary in
+                MorningSleepSheet(
+                    summary: summary,
+                    greeting: greeting,
+                    offersCheckIn: dataStore.outcome() == nil
+                ) {
+                    checkInAfterMorning = true
+                    morningSummary = nil
+                }
+                .liquidGlassPresentation(detents: [.large])
+            }
+    }
+
+    private var todayStack: some View {
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
@@ -857,6 +883,8 @@ struct HomeView: View {
                     try? await Task.sleep(for: .seconds(StepGoalEngine.liveRefreshSeconds))
                     guard !Task.isCancelled, scenePhase == .active else { continue }
                     await refreshSteps(recentOnly: true)
+                    // Energy drains by the minute, so the ring follows.
+                    await refreshHeroSnapshot()
                 }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -1998,11 +2026,13 @@ struct HomeView: View {
             || completionPrompt != nil || quickLogAction != nil || heroDetailKind != nil
             || showCheckIn || showWeightSheet || showSupplements || showQuickLogSheet
             || closeDayPrompt != nil || showProgramStart || showWorkHours
-            || dayPlanSheet != nil || milestoneReview != nil
+            || dayPlanSheet != nil || milestoneReview != nil || morningSummary != nil
     }
 
     private func closeSheets() {
         selectedEntry = nil
+        morningSummary = nil
+        checkInAfterMorning = false
         showProgress = false
         showResearchAssistant = false
         showEditToday = false
@@ -2204,12 +2234,86 @@ struct HomeView: View {
             ? HeroMetricSnapshot.demo
             : await HeroMetricSnapshot.build(
                 healthConnected: dataStore.profile.healthConnected,
-                sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+                sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
+                energyContext: energyContext
             )
         AppAnimation.with(AppAnimation.springSmooth) {
             heroSnapshot = snapshot
             isHeroLoading = false
         }
+        await presentMorningSleepIfNew()
+    }
+
+    /// Today's meals, water and running workout, which move the energy ring.
+    private var energyContext: HeroMetricSnapshot.EnergyContext {
+        let profile = dataStore.profile
+        let since = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-6 * 3600)
+        let waterGoal = profile.checklistGoalsOrDefault.waterFluidOunces
+        return HeroMetricSnapshot.EnergyContext(
+            meals: profile.mealHistory
+                .filter { $0.date >= since }
+                .map { BodyEnergyEngine.Meal(date: $0.date, calories: $0.calories) },
+            calorieTarget: profile.nutritionTargets?.calories,
+            waterShare: waterGoal > 0 ? Double(dataStore.consumption().waterOz) / waterGoal : nil,
+            age: profile.bodyMetrics.age,
+            activeWorkoutStart: sessionService.activeSession?.startedAt
+        )
+    }
+
+    /// Changes when something the energy model reads from the app changes:
+    /// a meal logged or edited, water, or a workout starting or ending.
+    private var energyInputsKey: Int {
+        var hasher = Hasher()
+        for meal in energyContext.meals {
+            hasher.combine(meal.date)
+            hasher.combine(meal.calories)
+        }
+        hasher.combine(dataStore.consumption().waterOz)
+        hasher.combine(sessionService.activeSession?.id)
+        return hasher.finalize()
+    }
+
+    /// Greets the first open after a night's sleep with that night and the
+    /// energy the body woke up with. Runs after each hero refresh, so the
+    /// energy shown is the Recovery number on the ring underneath, and a
+    /// night that syncs from the watch while the app is open still lands.
+    private func presentMorningSleepIfNew() async {
+        #if DEBUG
+        if ScreenshotMode.shared.isEnabled {
+            if ProcessInfo.processInfo.arguments.contains("--morning-sleep-fixture"), morningSummary == nil {
+                morningSummary = MorningSleepEngine.demo()
+            }
+            return
+        }
+        #endif
+        guard dataStore.profile.healthConnected,
+              isViewingToday,
+              appState.selectedTab == .today,
+              sessionService.activeSession == nil,
+              !isPresentingSheet
+        else { return }
+        let segments = await HealthKitService.shared.recentSleepSegments()
+        let now = Date()
+        let night = SleepScoreEngine.lastNight(from: segments, now: now)
+        guard let night,
+              MorningSleepEngine.shouldShow(night: night, lastShownEnd: MorningSleepLedger.lastShownEnd(), now: now),
+              appState.selectedTab == .today,
+              !isPresentingSheet,
+              !Self.isAnotherPromptShowing
+        else { return }
+        MorningSleepLedger.markShown(night)
+        morningSummary = MorningSleepEngine.summary(
+            night: night,
+            // The energy ring's own number, so the sheet and Today agree.
+            energy: heroSnapshot.energy.isAvailable ? heroSnapshot.energy.displayPercent : nil,
+            targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+        )
+    }
+
+    private func openCheckInAfterMorning() {
+        guard checkInAfterMorning else { return }
+        checkInAfterMorning = false
+        showCheckIn = true
     }
 
     /// Builds the Health Monitor grid's personal-range snapshot.

@@ -1476,6 +1476,49 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The morning sleep sheet: mid-charge, settled, and scrolled to the
+    /// night card, in Swedish light/dark, English and at AX XXXL.
+    func test_captureMorningSleep() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let fixture = ["--morning-sleep-fixture"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish + fixture),
+            ("sv-light", "light", swedish + fixture),
+            ("en-dark", "dark", fixture),
+            ("sv-xxxl", "dark", swedish + fixture + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            let sheet = app.descendants(matching: .any)["morning-sleep"].firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 20), "morning sleep sheet never appeared")
+            Thread.sleep(forTimeInterval: 0.9)
+            attach(app.screenshot(), named: "morning-\(run.name)-00-charging")
+            Thread.sleep(forTimeInterval: 2.5)
+            attach(app.screenshot(), named: "morning-\(run.name)-01-top")
+            sheet.swipeUp()
+            capture(named: "morning-\(run.name)-02-night")
+            sheet.swipeUp()
+            capture(named: "morning-\(run.name)-03-end")
+            // Close it and open the live Energy ring underneath.
+            app.buttons["morning-sleep-close"].firstMatch.tap()
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            if ring.waitForExistence(timeout: 10), findByScrolling(ring) {
+                ring.tap()
+                let energy = app.descendants(matching: .any)["energy-day"].firstMatch
+                if energy.waitForExistence(timeout: 10) {
+                    capture(named: "morning-\(run.name)-04-energy")
+                    app.swipeUp()
+                    capture(named: "morning-\(run.name)-05-energy-factors")
+                }
+            }
+            app.terminate()
+        }
+    }
+
     /// Batch A of the glance refresh: Today's Daily goals and Atlas Score,
     /// the Meals macro card, and Profile's level card, each brought
     /// mid-screen and captured as a card.

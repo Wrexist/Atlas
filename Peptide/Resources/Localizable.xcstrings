@@ -8659,12 +8659,52 @@
         }
       }
     },
+    "A good night's sleep.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En god natts sömn."
+          }
+        }
+      }
+    },
+    "A heavy meal brings a slump that passes in a couple of hours.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tung måltid ger en dipp som går över på ett par timmar."
+          }
+        }
+      }
+    },
     "A screenshot is saved with the note.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "En skärmdump sparas med anteckningen."
+          }
+        }
+      }
+    },
+    "A shorter night than you need. Take it easy where you can.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kortare natt än du behöver. Ta det lugnt där du kan."
+          }
+        }
+      }
+    },
+    "A solid night. Train as planned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En stabil natt. Träna som planerat."
           }
         }
       }
@@ -8819,6 +8859,16 @@
         }
       }
     },
+    "After a big meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en stor måltid"
+          }
+        }
+      }
+    },
     "Age-group comparisons: FRIEND registry (VO₂ max) and CDC NHANES (resting heart rate).": {
       "localizations": {
         "sv": {
@@ -8929,6 +8979,16 @@
         }
       }
     },
+    "Asleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sovit"
+          }
+        }
+      }
+    },
     "Assess metabolic response and prevent GI tolerance issues": {
       "localizations": {
         "sv": {
@@ -8975,6 +9035,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Snitt sömn"
+          }
+        }
+      }
+    },
+    "Awake": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaken"
           }
         }
       }
@@ -9266,6 +9336,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Båda verkar på GHS-R1a. GHRP-2 höjer ACTH till 350% av utgångsvärdet och ökar kortisol. Att lägga till Ipamorelin ger ingen ytterligare nytta på receptornivå."
+          }
+        }
+      }
+    },
+    "By effort, from your rating or heart rate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter ansträngning, från din bedömning eller pulsen."
+          }
+        }
+      }
+    },
+    "Calm rest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn vila"
           }
         }
       }
@@ -10032,6 +10122,16 @@
         }
       }
     },
+    "Do today's check-in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör dagens check-in"
+          }
+        }
+      }
+    },
     "Drifting from your weight": {
       "localizations": {
         "sv": {
@@ -10188,6 +10288,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slutar nästa morgon."
+          }
+        }
+      }
+    },
+    "Energy %lld percent. Sleep score %lld.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld procent. Sömnpoäng %lld."
+          }
+        }
+      }
+    },
+    "Energy %lld%%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi %lld%%"
+          }
+        }
+      }
+    },
+    "Energy is your Recovery score: HRV, sleep and resting heart rate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energi är din återhämtning: HRV, sömn och vilopuls."
+          }
+        }
+      }
+    },
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and long gaps without food or water, and calm rest or a nap give some back.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls och långa stunder utan mat eller vatten. Lugn vila och tupplurar ger tillbaka en del."
           }
         }
       }
@@ -23014,6 +23154,16 @@
         }
       }
     },
+    "Every waking hour costs a little.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje vaken timme kostar lite."
+          }
+        }
+      }
+    },
     "Every week": {
       "localizations": {
         "sv": {
@@ -23514,6 +23664,16 @@
         }
       }
     },
+    "Fell asleep": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somnade"
+          }
+        }
+      }
+    },
     "Female": {
       "localizations": {
         "sv": {
@@ -23530,6 +23690,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ferritin"
+          }
+        }
+      }
+    },
+    "Fewer calories than this time of day needs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färre kalorier än vad tiden på dagen kräver."
           }
         }
       }
@@ -24910,6 +25080,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hjärta"
+          }
+        }
+      }
+    },
+    "Heart rate near resting gives some back.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puls nära vilopulsen ger tillbaka lite."
           }
         }
       }
@@ -26780,6 +26960,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lyssnar"
+          }
+        }
+      }
+    },
+    "Little water": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite vatten"
           }
         }
       }
@@ -28844,6 +29034,16 @@
         }
       }
     },
+    "Moving around, stress or caffeine outside a workout.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörelse, stress eller koffein utanför ett pass."
+          }
+        }
+      }
+    },
     "Multi-Tasker": {
       "localizations": {
         "sv": {
@@ -29052,6 +29252,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Namn: %@"
+          }
+        }
+      }
+    },
+    "Nap": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tupplur"
           }
         }
       }
@@ -30442,6 +30652,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kosten låg under målet, på %lld kcal/dag."
+          }
+        }
+      }
+    },
+    "of %@ h target": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "av %@ h mål"
           }
         }
       }
@@ -31858,6 +32078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panel"
+          }
+        }
+      }
+    },
+    "Part": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Del"
           }
         }
       }
@@ -33584,6 +33814,16 @@
         }
       }
     },
+    "Raised heart rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhöjd puls"
+          }
+        }
+      }
+    },
     "Range: %@": {
       "localizations": {
         "sv": {
@@ -35260,6 +35500,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Löpning"
+          }
+        }
+      }
+    },
+    "Running low today. Go lighter and rest well.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite energi idag. Kör lättare och vila ordentligt."
           }
         }
       }
@@ -36998,6 +37248,16 @@
         }
       }
     },
+    "Sleep score": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng"
+          }
+        }
+      }
+    },
     "Sleep tracked nightly": {
       "localizations": {
         "sv": {
@@ -37416,6 +37676,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Starta min plan"
+          }
+        }
+      }
+    },
+    "Start the day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta dagen"
           }
         }
       }
@@ -39484,6 +39754,16 @@
         }
       }
     },
+    "Time awake": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaken tid"
+          }
+        }
+      }
+    },
     "Time for %@": {
       "localizations": {
         "sv": {
@@ -39710,6 +39990,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slå av och på peptider nedan eller lägg till en ny för att förhandsvisa ändringen."
+          }
+        }
+      }
+    },
+    "Too little food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För lite mat"
           }
         }
       }
@@ -67560,6 +67850,26 @@
         }
       }
     },
+    "Sleep after waking recharges.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn efter att du vaknat laddar."
+          }
+        }
+      }
+    },
+    "Sleep score %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnpoäng %lld"
+          }
+        }
+      }
+    },
     "Sleep vs 8h target": {
       "localizations": {
         "sv": {
@@ -68130,12 +68440,42 @@
         }
       }
     },
+    "Well behind your water goal for the time of day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Långt efter ditt vattenmål för tiden på dagen."
+          }
+        }
+      }
+    },
+    "What charged you this morning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här laddade dig i morse"
+          }
+        }
+      }
+    },
     "What gear do you have?": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Vilken utrustning har du?"
+          }
+        }
+      }
+    },
+    "What moved it today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här påverkade idag"
           }
         }
       }
@@ -68176,6 +68516,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utan spårning"
+          }
+        }
+      }
+    },
+    "Woke up": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaknade"
+          }
+        }
+      }
+    },
+    "Woke with": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaknade med"
+          }
+        }
+      }
+    },
+    "Woke with %lld%% after a Recovery of HRV, sleep and resting heart rate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaknade med %lld%% från återhämtningen: HRV, sömn och vilopuls."
           }
         }
       }
@@ -69139,6 +69509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Förra gången kändes lätt: samma vikt, två reps mer."
+          }
+        }
+      }
+    },
+    "Your body is charged. A good day to push.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen är laddad. En bra dag att köra hårt."
           }
         }
       }
