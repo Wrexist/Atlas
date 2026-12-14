@@ -1,0 +1,80 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "48247A4C-8825-4A34-8B00-3138C69195F2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-en-light-03-cook-step3_0_CD758338-26F9-4F49-9EAC-1A0291B8F6D0.png",
+        "timestamp" : 1797270589.882
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "AD460400-25D4-4DEB-969F-5ABE56D537BB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-en-light-02-cook-step1_0_C38F3176-9709-4A95-9200-AF6ADBDD6078.png",
+        "timestamp" : 1797270585.482
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "C98A3414-D820-4424-8BFD-A9C2C62ED3BA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-en-light-01-method_0_96B55DEE-D62F-4BCE-A1C1-08AC874C8E3D.png",
+        "timestamp" : 1797270577.753
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "9B5E4538-E78D-4726-98EB-CF51DE40AAB0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-en-light-00-list_0_82CE41AC-9652-4CA0-985B-1A6583CE0365.png",
+        "timestamp" : 1797270571.166
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "8FFD6AD0-3715-42D9-A7CA-7A978132FCB9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-sv-dark-03-cook-step3_0_6CF68642-2DC8-4C4B-9A6B-3197D53BC30C.png",
+        "timestamp" : 1797270529.858
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "EA9E218B-5826-4216-9CBD-FA5BC94A426B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-sv-dark-02-cook-step1_0_1D4599E1-050C-490A-9FAF-C7DEC429ED69.png",
+        "timestamp" : 1797270524.796
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A591D375-2FDD-4838-8555-83DD26504CD3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-sv-dark-01-method_0_E5A590AF-5D87-46B6-9537-846F0C06E70D.png",
+        "timestamp" : 1797270517.538
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "AD54B4A4-1DA5-4A6E-9046-C4506DFA7559",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "EE0E1387-57A5-41E0-BE2C-5D2E66D7FDB4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasonings-sv-dark-00-list_0_388FD2F8-EDDE-4F37-ADA8-410DA6A048F0.png",
+        "timestamp" : 1797270510.078
+      }
+    ],
+    "testIdentifier" : "ScreenshotTests/test_captureRecipeSeasonings()",
+    "testIdentifierURL" : "test://com.apple.xcode/Peptide/PeptideUITests/ScreenshotTests/test_captureRecipeSeasonings"
+  }
+]
