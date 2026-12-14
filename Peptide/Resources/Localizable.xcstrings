@@ -891,6 +891,16 @@
         }
       }
     },
+    "Next session: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa pass: %@"
+          }
+        }
+      }
+    },
     "Next to the gym": {
       "localizations": {
         "sv": {

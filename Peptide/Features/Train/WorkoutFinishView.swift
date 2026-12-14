@@ -32,6 +32,11 @@ struct WorkoutFinishView: View {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     hero(summary)
                         .sectionAppear(index: 0)
+                    // A ladder moving up is rarer than a PR: it leads.
+                    if celebratesSave, !store.unlocks.isEmpty {
+                        RecapSkillUnlocks(unlocks: store.unlocks)
+                            .sectionAppear(index: 1)
+                    }
                     // The peak of the workout goes straight under the
                     // headline, not below the weekly roll-up.
                     if !detectedPRs.isEmpty {

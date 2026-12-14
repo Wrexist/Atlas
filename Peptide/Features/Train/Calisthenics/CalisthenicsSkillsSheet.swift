@@ -13,12 +13,12 @@ struct CalisthenicsSkillsSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The unlocks already celebrated, as "ladder:step", so reopening the
-    /// sheet doesn't replay them.
-    @AppStorage("calisthenics.celebratedSteps") private var celebrated = ""
     /// Read before the first frame: the strip sets up its unlock in init.
     @State private var unseen: Set<String>
 
+    /// The unlocks already celebrated, as "ladder:step", so reopening the
+    /// sheet, or opening it after the workout recap showed the unlock,
+    /// doesn't replay them.
     private static let celebratedKey = "calisthenics.celebratedSteps"
 
     init(
@@ -192,6 +192,12 @@ struct CalisthenicsSkillsSheet: View {
 
     /// Marks the unlocks playing now as seen, so the next open is calm.
     private func noteUnlocks() {
-        celebrated = Self.seen(celebrated).union(unseen).sorted().joined(separator: ",")
+        Self.markCelebrated(statuses.filter { unseen.contains(Self.key($0)) })
+    }
+
+    static func markCelebrated(_ unlocks: [SkillLadderEngine.Status]) {
+        let defaults = UserDefaults.standard
+        let stored = seen(defaults.string(forKey: celebratedKey) ?? "")
+        defaults.set(stored.union(unlocks.map(key)).sorted().joined(separator: ","), forKey: celebratedKey)
     }
 }

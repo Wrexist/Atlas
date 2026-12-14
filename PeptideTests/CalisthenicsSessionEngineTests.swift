@@ -140,4 +140,48 @@ final class CalisthenicsSessionEngineTests: XCTestCase {
         XCTAssertEqual(logs.map(\.exerciseID), ["Pullups", "Pushups"])
         XCTAssertEqual(logs.first?.sets.count, 3)
     }
+
+    // MARK: - Unlocks
+
+    private func unlocked(earlier: [SkillLadderEngine.Log], workout: [SkillLadderEngine.Log]) -> [CalisthenicsLadder.ID] {
+        let preferences = CalisthenicsPreferences()
+        let before = CalisthenicsSessionEngine.statuses(preferences, logs: earlier, now: now, calendar: calendar)
+        let after = CalisthenicsSessionEngine.statuses(preferences, logs: earlier + workout, now: now, calendar: calendar)
+        return CalisthenicsSessionEngine.unlocks(before: before, after: after).map(\.ladder)
+    }
+
+    func test_unlocks_secondSessionAtTarget_unlocksTheLadder() {
+        let result = unlocked(
+            earlier: [log("Tuck_Hollow_Hold", seconds: [30, 30, 30], daysAgo: 3)],
+            workout: [log("Tuck_Hollow_Hold", seconds: [30, 31, 30], daysAgo: 0)]
+        )
+        XCTAssertEqual(result, [.hollow])
+    }
+
+    func test_unlocks_workoutUnderTheTarget_unlocksNothing() {
+        let result = unlocked(
+            earlier: [log("Tuck_Hollow_Hold", seconds: [30, 30, 30], daysAgo: 3)],
+            workout: [log("Tuck_Hollow_Hold", seconds: [30, 20, 20], daysAgo: 0)]
+        )
+        XCTAssertEqual(result, [])
+    }
+
+    func test_unlocks_stepUnlockedByAnEarlierWorkout_isNotNew() {
+        let result = unlocked(
+            earlier: [
+                log("Tuck_Hollow_Hold", seconds: [30, 30, 30], daysAgo: 6),
+                log("Tuck_Hollow_Hold", seconds: [30, 30, 30], daysAgo: 4),
+            ],
+            workout: [log("Hollow_Body_Hold", seconds: [10, 10, 10], daysAgo: 0)]
+        )
+        XCTAssertEqual(result, [])
+    }
+
+    func test_unlocks_stepRegainedAfterPain_isNotNew() {
+        let result = unlocked(
+            earlier: [log("Hollow_Body_Hold", seconds: [10, 10, 10], daysAgo: 4, pain: true)],
+            workout: [log("Hollow_Body_Hold", seconds: [12, 12, 12], daysAgo: 0)]
+        )
+        XCTAssertEqual(result, [])
+    }
 }

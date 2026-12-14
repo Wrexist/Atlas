@@ -46,6 +46,16 @@ enum CalisthenicsSessionEngine {
         return statuses.first { $0.ladder == lead } ?? statuses.first
     }
 
+    /// The ladders a workout moved up: unlocked after it, on a higher step
+    /// than before it. A step regained after a pain step-down isn't new.
+    static func unlocks(before: [Status], after: [Status]) -> [Status] {
+        after.filter { status in
+            guard status.move == .advanced else { return false }
+            guard let earlier = before.first(where: { $0.ladder == status.ladder }) else { return true }
+            return status.stepIndex > earlier.stepIndex
+        }
+    }
+
     // MARK: - Session
 
     /// Straight-arm holds per session, in seconds: two sessions a week
