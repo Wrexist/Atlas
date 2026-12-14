@@ -994,10 +994,7 @@ struct HomeView: View {
                     runs: item.runs,
                     welcomeBack: item.welcomeBack,
                     onNotToday: skipTodaysTraining,
-                    onShortVersion: {
-                        dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes
-                        dayPlanBuildFocus = Self.shortVersionFocus(item.reason)
-                    },
+                    onShortVersion: shortVersionAction(for: item.reason),
                     onBuild: { target in dayPlanBuildFocus = target }
                 )
             }
@@ -1742,8 +1739,7 @@ struct HomeView: View {
             // A lighter day opens the session builder, which offers the
             // short length itself. Calisthenics only starts its own
             // session instead: it already drops the levers on a lighter day.
-            if let preferences = dataStore.profile.trainingPreferences?.calisthenics,
-               preferences.enabled, !preferences.withGym {
+            if let preferences = calisthenicsOnly {
                 if sessionService.activeSession == nil {
                     CalisthenicsStart.start(preferences, history: dataStore.finishedWorkoutHistory(), dataStore: dataStore)
                 }
@@ -2109,6 +2105,23 @@ struct HomeView: View {
         let dismissedAt = welcomeBackDismissedAt > 0 ? Date(timeIntervalSince1970: welcomeBackDismissedAt) : nil
         guard welcomeBackEnabled, !WelcomeBackEngine.isDismissed(at: Date(), dismissedAt: dismissedAt) else { return [] }
         return derived.missedDays
+    }
+
+    /// Calisthenics replaces the lift sessions: no gym alongside it.
+    private var calisthenicsOnly: CalisthenicsPreferences? {
+        guard let preferences = dataStore.profile.trainingPreferences?.calisthenics,
+              preferences.enabled, !preferences.withGym else { return nil }
+        return preferences
+    }
+
+    /// "Short version" builds a short lift session, so calisthenics-only
+    /// days don't offer it: their own session already eases a lighter day.
+    private func shortVersionAction(for reason: TrainingWhyEngine.Reason) -> (() -> Void)? {
+        guard calisthenicsOnly == nil else { return nil }
+        return {
+            dayPlanBuildMinutes = SessionBuilderEngine.shortVersionMinutes
+            dayPlanBuildFocus = Self.shortVersionFocus(reason)
+        }
     }
 
     /// The muscle a short version keeps: the plan's, or the one the

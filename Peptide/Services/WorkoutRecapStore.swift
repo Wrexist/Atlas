@@ -74,11 +74,11 @@ final class WorkoutRecapStore {
         guard let preferences = DataStore.current?.profile.trainingPreferences?.calisthenics,
               preferences.enabled else { return [] }
         let earlier = history.filter { $0.id != session.id }
-        let before = CalisthenicsSessionEngine.statuses(
-            preferences, logs: CalisthenicsSessionEngine.logs(from: earlier), now: now, calendar: calendar)
+        let earlierLogs = CalisthenicsSessionEngine.logs(from: earlier)
+        let before = CalisthenicsSessionEngine.statuses(preferences, logs: earlierLogs, now: now, calendar: calendar)
         let after = CalisthenicsSessionEngine.statuses(
             preferences, logs: CalisthenicsSessionEngine.logs(from: earlier + [session]), now: now, calendar: calendar)
-        return CalisthenicsSessionEngine.unlocks(before: before, after: after)
+        return CalisthenicsSessionEngine.unlocks(before: before, after: after, earlierLogs: earlierLogs)
     }
 
     func saveEdits(_ edited: WorkoutSession) throws {

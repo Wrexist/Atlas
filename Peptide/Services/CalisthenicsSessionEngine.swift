@@ -46,14 +46,22 @@ enum CalisthenicsSessionEngine {
         return statuses.first { $0.ladder == lead } ?? statuses.first
     }
 
-    /// The ladders a workout moved up: unlocked after it, on a higher step
-    /// than before it. A step regained after a pain step-down isn't new.
-    static func unlocks(before: [Status], after: [Status]) -> [Status] {
+    /// The ladders a workout moved up: unlocked after it, on a step higher
+    /// than before it and than any step trained before. A step regained
+    /// after a pain or floor step-down was already celebrated once.
+    static func unlocks(before: [Status], after: [Status], earlierLogs: [SkillLadderEngine.Log]) -> [Status] {
         after.filter { status in
             guard status.move == .advanced else { return false }
-            guard let earlier = before.first(where: { $0.ladder == status.ladder }) else { return true }
-            return status.stepIndex > earlier.stepIndex
+            if let earlier = before.first(where: { $0.ladder == status.ladder }),
+               status.stepIndex <= earlier.stepIndex { return false }
+            return status.stepIndex > highestTrainedStep(on: .ladder(status.ladder), logs: earlierLogs)
         }
+    }
+
+    private static func highestTrainedStep(on ladder: SkillLadderEngine.Ladder, logs: [SkillLadderEngine.Log]) -> Int {
+        logs.filter(SkillLadderEngine.isAttempt)
+            .compactMap { SkillLadderEngine.stepIndex(of: $0, on: ladder) }
+            .max() ?? -1
     }
 
     // MARK: - Session

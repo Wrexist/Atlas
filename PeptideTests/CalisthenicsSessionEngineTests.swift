@@ -147,7 +147,7 @@ final class CalisthenicsSessionEngineTests: XCTestCase {
         let preferences = CalisthenicsPreferences()
         let before = CalisthenicsSessionEngine.statuses(preferences, logs: earlier, now: now, calendar: calendar)
         let after = CalisthenicsSessionEngine.statuses(preferences, logs: earlier + workout, now: now, calendar: calendar)
-        return CalisthenicsSessionEngine.unlocks(before: before, after: after).map(\.ladder)
+        return CalisthenicsSessionEngine.unlocks(before: before, after: after, earlierLogs: earlier).map(\.ladder)
     }
 
     func test_unlocks_secondSessionAtTarget_unlocksTheLadder() {
@@ -181,6 +181,17 @@ final class CalisthenicsSessionEngineTests: XCTestCase {
         let result = unlocked(
             earlier: [log("Hollow_Body_Hold", seconds: [10, 10, 10], daysAgo: 4, pain: true)],
             workout: [log("Hollow_Body_Hold", seconds: [12, 12, 12], daysAgo: 0)]
+        )
+        XCTAssertEqual(result, [])
+    }
+
+    func test_unlocks_stepReachedAgainAfterAPainStepDown_isNotNew() {
+        let result = unlocked(
+            earlier: [
+                log("Hollow_Body_Hold", seconds: [10, 10, 10], daysAgo: 8, pain: true),
+                log("Tuck_Hollow_Hold", seconds: [30, 30, 30], daysAgo: 4),
+            ],
+            workout: [log("Tuck_Hollow_Hold", seconds: [30, 30, 30], daysAgo: 0)]
         )
         XCTAssertEqual(result, [])
     }
