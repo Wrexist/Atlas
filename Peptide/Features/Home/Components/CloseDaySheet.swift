@@ -55,6 +55,14 @@ struct CloseDaySheet: View {
     @State private var asksIfComplete = false
     /// Nil until answered; false when the day is marked incomplete.
     @State private var loggedEverything: Bool?
+    /// Habits due and undone when the sheet opened, settled then so a
+    /// habit answered here keeps its row.
+    @State private var openHabitIDs: [UUID] = []
+    /// Of those, the ones "Not today" was on offer for.
+    @State private var skippableHabitIDs: Set<UUID> = []
+    /// Each open habit's count when the sheet opened, which taking an
+    /// answer back puts back.
+    @State private var countsBefore: [UUID: Int] = [:]
 
     /// The bedtime picked when no close has been made yet.
     static let usualBedtime = 23 * 60
@@ -75,6 +83,9 @@ struct CloseDaySheet: View {
                 header
                 if !shownPlan.isEmpty {
                     timeline
+                }
+                if !openHabits.isEmpty {
+                    openHabitsSection
                 }
                 if asksIfComplete {
                     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -146,6 +157,100 @@ struct CloseDaySheet: View {
         .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
         .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    private var openHabits: [Habit] {
+        openHabitIDs.compactMap { id in dataStore.activeHabits.first { $0.id == id } }
+    }
+
+    /// Today's habits still open: each gets Done, and "Not today" while
+    /// this week's one is unused, so the day closes without a miss.
+    private var openHabitsSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            Text("Habits still open")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(openHabits) { habit in
+                openHabitRow(habit)
+            }
+        }
+        .accessibilityIdentifier("close-day-habits")
+    }
+
+    private func openHabitRow(_ habit: Habit) -> some View {
+        let summary = HabitsService.summary(for: habit, entries: dataStore.profile.habitEntries, on: closedOn)
+        let offersSkip = skippableHabitIDs.contains(habit.id)
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            Label {
+                Text(verbatim: habit.name)
+            } icon: {
+                Image(systemName: habit.iconSymbol)
+                    .foregroundStyle(habit.tint)
+            }
+            .font(AppFont.subheadline)
+            .foregroundStyle(AppColor.textPrimary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.chipSpacing) {
+                    GlassChip("Done", icon: "checkmark", isSelected: summary.isCompletedToday) {
+                        answerDone(habit, wasDone: summary.isCompletedToday)
+                    }
+                    .accessibilityIdentifier("close-day-habit-done")
+                    if offersSkip {
+                        GlassChip("Not today", icon: "moon.zzz", isSelected: summary.isSkippedToday) {
+                            answerSkip(habit, wasSkipped: summary.isSkippedToday)
+                        }
+                        .accessibilityIdentifier("close-day-habit-skip")
+                    }
+                }
+            }
+            .scrollClipDisabled()
+            if !offersSkip {
+                Text("Not today is already used this week")
+                    .font(AppFont.footnote)
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Done marks the day at its full target; a second tap takes it back.
+    private func answerDone(_ habit: Habit, wasDone: Bool) {
+        AppAnimation.with(AppAnimation.springSnappy) {
+            if wasDone {
+                restoreCount(habit)
+            } else {
+                dataStore.completeHabit(habitId: habit.id, on: closedOn)
+            }
+        }
+    }
+
+    /// "Not today" lets the day go, done or not; a second tap takes it back.
+    private func answerSkip(_ habit: Habit, wasSkipped: Bool) {
+        AppAnimation.with(AppAnimation.springSnappy) {
+            restoreCount(habit)
+            if !wasSkipped {
+                dataStore.skipHabit(habitId: habit.id, on: closedOn)
+            }
+        }
+    }
+
+    private func restoreCount(_ habit: Habit) {
+        dataStore.setHabitEntry(habitId: habit.id, date: closedOn, value: countsBefore[habit.id] ?? 0, celebrates: false)
+    }
+
+    /// The habits to ask about, read once as the sheet opens.
+    private func settleOpenHabits() {
+        let entries = dataStore.profile.habitEntries
+        let open = HabitSkipEngine.openAtClose(
+            habits: dataStore.activeHabits, entries: entries, pausedDayKeys: dataStore.pausedDayKeys, on: closedOn
+        )
+        openHabitIDs = open.map(\.id)
+        skippableHabitIDs = Set(open.filter { HabitSkipEngine.canSkip($0, entries: entries, on: closedOn) }.map(\.id))
+        countsBefore = Dictionary(
+            open.map { ($0.id, dataStore.habitCount(habitId: $0.id, on: closedOn)) },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     /// One line out of the head and onto tomorrow morning's Now card.
@@ -381,6 +486,7 @@ struct CloseDaySheet: View {
         if DayPlanFixture.isCloseDayRequested { asks = true }
         #endif
         asksIfComplete = asksAboutIncomplete && asks
+        settleOpenHabits()
         carryOver = CarryOverNote.written(at: Date()) ?? ""
         let ids = Set(routines.map(\.id))
         if let initial {

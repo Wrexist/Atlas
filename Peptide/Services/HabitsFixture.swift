@@ -6,8 +6,10 @@ import Foundation
 /// gives four habits with eight weeks of history: a daily one reminded
 /// half an hour before bed, a countable one, one on weekdays and one a
 /// few times a week, with Stretch done at a steady time shortly before
-/// bed so a reminder suggestion shows. Beside them, three reminders (see `lifeReminders`),
-/// and work hours with a bedtime so "before bed" has a time to show.
+/// bed so a reminder suggestion shows. Floss was let go yesterday with
+/// "Not today" and water was done today as the 2-minute version. Beside
+/// them, three reminders (see `lifeReminders`), and work hours with a
+/// bedtime so "before bed" has a time to show.
 enum HabitsFixture {
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains("--habits-fixture")
@@ -68,6 +70,11 @@ enum HabitsFixture {
         for (index, habit) in habits.enumerated() {
             for back in 1...60 {
                 guard let day = calendar.date(byAdding: .day, value: -back, to: now) else { continue }
+                if index == 0 && back == 1 {
+                    entries.append(HabitEntry(habitId: habit.id, date: day, value: 0, target: habit.targetValue,
+                                              skipped: true, calendar: calendar))
+                    continue
+                }
                 let skip = (back * (index + 3)) % 7 == 0 || (index == 3 && back % 2 == 0)
                 guard !skip, habit.schedule.isDue(on: day, calendar: calendar) else { continue }
                 let value = habit.targetValue ?? 1
@@ -75,6 +82,11 @@ enum HabitsFixture {
                                           loggedAt: stretchTime(index: index, back: back, day: day, calendar: calendar),
                                           calendar: calendar))
             }
+        }
+        if habits.count > 1 {
+            let water = habits[1]
+            entries.append(HabitEntry(habitId: water.id, date: now, value: water.targetValue ?? 1, target: water.targetValue,
+                                      loggedAt: now, short: true, calendar: calendar))
         }
         return entries
     }

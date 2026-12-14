@@ -511,6 +511,12 @@ enum ProfileMergeEngine {
                     merged[index].value = entry.value
                     merged[index].target = entry.target
                     merged[index].loggedAt = entry.loggedAt ?? merged[index].loggedAt
+                    merged[index].short = entry.short
+                    merged[index].skipped = entry.skipped
+                } else if merged[index].value <= 0 {
+                    // Nothing logged on either side: a "Not today" from
+                    // the other device still stands.
+                    merged[index].skipped = merged[index].skipped ?? entry.skipped
                 }
                 merged[index].target = merged[index].target ?? entry.target
                 merged[index].loggedAt = merged[index].loggedAt ?? entry.loggedAt

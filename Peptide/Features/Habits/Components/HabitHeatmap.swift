@@ -183,17 +183,25 @@ struct HabitHeatmap: View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(tint)
                 .frame(width: size, height: size)
+        case .short:
+            // Done, the short way: a lighter fill inside the full outline.
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(tint.opacity(0.45))
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(tint, lineWidth: 1)
+                )
+                .frame(width: size, height: size)
         }
     }
 
     private var accessibilityLabel: String {
         let completed = columns.flatMap { $0 }.compactMap { $0 }.filter {
-            if case .completed = $0 { return true }
-            return false
+            $0 == .completed || $0 == .short
         }.count
         let total = columns.flatMap { $0 }.compactMap { $0 }.filter {
             switch $0 {
-            case .due, .frozen, .partial, .completed: return true
+            case .due, .frozen, .partial, .completed, .short: return true
             case .notDue: return false
             }
         }.count

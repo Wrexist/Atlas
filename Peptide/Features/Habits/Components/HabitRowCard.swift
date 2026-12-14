@@ -72,7 +72,7 @@ struct HabitRowCard: View {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(habit.name)
                     .font(AppFont.headline)
-                    .foregroundStyle(AppColor.textPrimary)
+                    .foregroundStyle(summary.isSkippedToday ? AppColor.textSecondary : AppColor.textPrimary)
                     .lineLimit(2)
                 Text(detailLine)
                     .font(AppFont.footnote)
@@ -103,7 +103,11 @@ struct HabitRowCard: View {
 
     private var todayStatus: String {
         let done: String
-        if summary.isCompletedToday {
+        if summary.isSkippedToday {
+            return String(localized: "Not today")
+        } else if summary.isShortToday {
+            done = String(localized: "Done today, 2-minute version")
+        } else if summary.isCompletedToday {
             done = String(localized: "Done today")
         } else if habit.isCountable {
             done = String(localized: "\(summary.todayValue) of \(summary.todayTarget) today")
@@ -116,6 +120,7 @@ struct HabitRowCard: View {
     /// Off-day and weekly-target state, so a row that needs nothing today
     /// doesn't read like one still waiting.
     private var dueStatus: String? {
+        if summary.isSkippedToday { return String(localized: "Not today") }
         if let weekly {
             return weekly.count >= weekly.target
                 ? String(localized: "Done for this week")
@@ -158,8 +163,19 @@ struct HabitRowCard: View {
         parts.append(habit.schedule.displayName)
         if habit.reminderTime != nil, let anchor = habit.reminderAnchor { parts.append(anchor.title) }
         if let dueStatus { parts.append(dueStatus) }
-        if summary.currentStreak > 0 { parts.append(streakLabel) }
+        if summary.isShortToday { parts.append(String(localized: "2-minute version")) }
+        if summary.currentStreak > 0 {
+            parts.append(streakLabel)
+        } else if isBackOnTrackDay {
+            parts.append(String(localized: "Back on track today"))
+        }
         return parts.joined(separator: " · ")
+    }
+
+    /// Yesterday was missed and today is still open: a neutral nudge in
+    /// the streak's place, never a count of what broke.
+    private var isBackOnTrackDay: Bool {
+        summary.missedYesterday && summary.isDueToday && !summary.isCompletedToday
     }
 
     private var isCountAtTarget: Bool {
@@ -195,6 +211,11 @@ struct HabitRowCard: View {
                         .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
                         .foregroundStyle(AppColor.background)
                         .symbolEffect(.bounce, value: summary.isCompletedToday)
+                        .transition(.scale.combined(with: .opacity))
+                } else if summary.isSkippedToday {
+                    Image(systemName: "minus")
+                        .font(AppFont.scaled(11, weight: .bold, in: min(dynamicTypeSize, .xxxLarge)))
+                        .foregroundStyle(AppColor.textTertiary)
                         .transition(.scale.combined(with: .opacity))
                 } else if summary.todayProgress > 0 {
                     Circle()

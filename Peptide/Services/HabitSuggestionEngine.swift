@@ -102,7 +102,12 @@ enum HabitSuggestionEngine {
             guard !done.isEmpty else { return nil }
             guard habit.reminderTime != nil else {
                 return usualTime(habit, done: done, today: today, paused: paused, bedtime: bedtime, calendar: calendar)
-                    ?? forgotten(habit, done: done, now: now, paused: paused, calendar: calendar)
+                    ?? forgotten(
+                        habit, done: done, now: now,
+                        // A day let go with "Not today" wasn't forgotten.
+                        paused: paused.union(HabitsService.skippedDayKeys(for: habit, entries: entries, calendar: calendar)),
+                        calendar: calendar
+                    )
             }
             guard habit.reminderAnchor == nil else { return nil }
             return moved(habit, done: done, now: now, calendar: calendar)
