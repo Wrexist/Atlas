@@ -24,6 +24,7 @@ enum DeviceLocalData {
         EveningClose.eraseAll()
         CarryOverNote.eraseAll()
         BedtimeReminderScheduler.cancel()
+        LabRetestReminderScheduler.cancel()
         DailyReminderSettings.erase()
         UserDefaults.standard.removeObject(forKey: TodayDoneEngine.enabledKey)
         UserDefaults.standard.removeObject(forKey: SleepDebtBedtimeEngine.enabledKey)

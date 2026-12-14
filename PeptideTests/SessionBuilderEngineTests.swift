@@ -423,6 +423,42 @@ final class SessionBuilderEngineTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
+    func test_equipmentProfileStore_savedBeforeAway_decodesAndAwayStartsWithBands() throws {
+        let suite = "EquipmentProfileStoreAwayTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        // Two places, in the array form a Swift dictionary with enum keys
+        // is encoded as, from before `.away` existed.
+        let saved = #"["home",{"kinds":["kettlebell"],"accessories":[],"machines":[]}]"#
+        defaults.set(Data(saved.utf8), forKey: "equipmentProfile.profiles.v1")
+        defaults.set("home", forKey: "equipmentProfile.location.v1")
+
+        let store = EquipmentProfileStore(defaults: defaults)
+
+        XCTAssertEqual(store.location, .home)
+        XCTAssertEqual(store.current.kinds, [.kettlebell])
+        XCTAssertEqual(store.profile(for: .away), .standard(for: .away))
+        XCTAssertEqual(store.profile(for: .away).kinds, [.band])
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func test_equipmentProfileStore_awayKit_isKeptApartFromHome() throws {
+        let suite = "EquipmentProfileStoreAwayEditTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let store = EquipmentProfileStore(defaults: defaults)
+        var away = store.profile(for: .away)
+        away.kinds.insert(.dumbbell)
+        store.set(away, for: .away)
+        store.select(.away)
+
+        let reopened = EquipmentProfileStore(defaults: defaults)
+        XCTAssertEqual(reopened.location, .away)
+        XCTAssertEqual(reopened.current.kinds, [.band, .dumbbell])
+        XCTAssertEqual(reopened.profile(for: .home), .standard(for: .home))
+        defaults.removePersistentDomain(forName: suite)
+    }
+
     func test_equipmentProfileStore_deleteAll_forgetsPlaceAndKit() throws {
         let suite = "EquipmentProfileStoreDeleteTests"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

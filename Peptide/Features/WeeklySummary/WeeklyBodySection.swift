@@ -73,6 +73,8 @@ struct WeeklyBodySection: View {
             case .lateMeal: return String(localized: "After a late meal")
             case .hardTraining: return String(localized: "After a hard training day")
             case .shortSleep: return String(localized: "After a short night")
+            case .lateWorkout: return String(localized: "After a late workout")
+            case .lateHome: return String(localized: "After getting home late from work")
             case nil: return String(localized: "Recovery pattern")
             }
         }
@@ -146,7 +148,7 @@ struct WeeklyBodySection: View {
     /// the training-load weeks and the recovery patterns, all as of the
     /// week's end or now, whichever is earlier. Empty when Health has
     /// nothing readable, a locked device included.
-    static func load(weekContaining referenceDate: Date, meals: [MealEntry], now: Date = .now) async -> [WeeklyBodyEngine.Fact] {
+    static func load(weekContaining referenceDate: Date, meals: [MealEntry], workSchedule: WorkSchedule?, now: Date = .now) async -> [WeeklyBodyEngine.Fact] {
         // Monday weeks, matching `WeeklySummaryEngine`'s week key.
         var calendar = Calendar(identifier: .iso8601)
         calendar.firstWeekday = 2
@@ -164,7 +166,7 @@ struct WeeklyBodySection: View {
 
         let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
         let restingByDay = await resting.map { NightlyVitalsEngine.Reading(date: $0.date, value: $0.value) }
-        let patterns = await RecoveryPatternsSection.load(meals: meals, now: asOf)
+        let patterns = await RecoveryPatternsSection.load(meals: meals, workSchedule: workSchedule, now: asOf)
         let inputs = WeeklyBodyEngine.Inputs(
             nights: nights,
             hrv: NightlyVitalsEngine.duringSleep(await hrv, nights: nights, calendar: calendar),

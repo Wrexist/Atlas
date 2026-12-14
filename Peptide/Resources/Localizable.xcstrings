@@ -69162,6 +69162,232 @@
           }
         }
       }
+    },
+    "%lld boxes saved to the fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lådor sparade i kylen"
+          }
+        }
+      }
+    },
+    "1 box saved to the fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 låda sparad i kylen"
+          }
+        }
+      }
+    },
+    "After you log a recipe serving, save the rest as fridge boxes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du loggar en portion av ett recept kan du spara resten som lådor i kylen"
+          }
+        }
+      }
+    },
+    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
+          }
+        }
+      }
+    },
+    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
+          }
+        }
+      }
+    },
+    "Offer to save leftovers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbjud att spara rester"
+          }
+        }
+      }
+    },
+    "Save %lld as boxes?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara %lld som lådor?"
+          }
+        }
+      }
+    },
+    "Save 1 as a box?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara 1 som låda?"
+          }
+        }
+      }
+    },
+    "Save boxes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara lådor"
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning och ett återhämtningsmönster."
+          }
+        }
+      }
+    },
+    "After a late workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter ett sent pass"
+          }
+        }
+      }
+    },
+    "After getting home late from work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter sen hemkomst från jobbet"
+          }
+        }
+      }
+    },
+    "Late evenings in recovery patterns": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sena kvällar i återhämtningsmönster"
+          }
+        }
+      }
+    },
+    "Compare your overnight HRV after late workouts and late shifts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämför din HRV under natten efter sena pass och sena skift"
+          }
+        }
+      }
+    },
+    "location.away": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Away"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borta"
+          }
+        }
+      }
+    },
+    "Next blood test due %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa blodprov: %@"
+          }
+        }
+      }
+    },
+    "Next blood test was due %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa blodprov skulle ha tagits %@"
+          }
+        }
+      }
+    },
+    "Next blood test": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa blodprov"
+          }
+        }
+      }
+    },
+    "Time to book a blood test": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dags att boka blodprov"
+          }
+        }
+      }
+    },
+    "Your last one was on %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt senaste togs %@."
+          }
+        }
+      }
+    },
+    "Your last one was on %@. Some markers were outside the typical range.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt senaste togs %@. Några markörer låg utanför det typiska intervallet."
+          }
+        }
+      }
+    },
+    "Show the due date in Labs and remind you a week before": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar datumet under Labbvärden och påminner dig en vecka innan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

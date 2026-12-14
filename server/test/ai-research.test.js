@@ -124,3 +124,12 @@ test('test_aiResearch_systemPrefix_forbidsEmoji', async (t) => {
   await handler(makeReq('10.3.0.9', PRO), makeRes());
   assert.match(JSON.stringify(JSON.parse(calls[0][1].body).system), /Never use emoji/);
 });
+
+test('test_aiResearch_systemPrefix_refersLabInterpretationToHealthcare', async (t) => {
+  setEnv(t, BASE_ENV);
+  const calls = stubUpstream(t);
+  await handler(makeReq('10.3.0.10', PRO), makeRes());
+  const system = JSON.parse(calls[0][1].body).system;
+  assert.match(system, /Lab results: .*never diagnose/);
+  assert.match(system, /doctor or healthcare provider/);
+});

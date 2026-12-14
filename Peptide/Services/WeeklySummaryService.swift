@@ -40,7 +40,7 @@ final class WeeklySummaryService {
         endpointOverride: URL? = nil,
         secretOverride: String? = nil,
         isConsentGranted: @escaping () -> Bool = { AIDataConsent.isGranted },
-        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isBiologySummaryGranted }
+        isBodyConsentGranted: @escaping () -> Bool = { AIDataConsent.isWeeklyBodyFactsGranted }
     ) {
         self.session = session
         self.endpointOverride = endpointOverride

@@ -14,6 +14,7 @@ struct DailyRemindersSection: View {
     @AppStorage(NotificationUrgency.quietSettingKey) private var quietCanWait = true
     @AppStorage(NowInputEngine.routinesSettingKey) private var routinesInNow = true
     @AppStorage(WelcomeBackEngine.enabledKey) private var welcomeBack = true
+    @AppStorage(LabRetestReminderScheduler.enabledKey) private var nextBloodTest = true
 
     var body: some View {
         GlassCard {
@@ -59,6 +60,19 @@ struct DailyRemindersSection: View {
                 )
                 .onChange(of: quietCanWait) {
                     Task { await replanQuietReminders() }
+                }
+
+                // Only means something once a lab value is logged.
+                if !dataStore.profile.labHistory.isEmpty {
+                    SettingsToggleRow(
+                        icon: "drop",
+                        title: "Next blood test",
+                        subtitle: "Show the due date in Labs and remind you a week before",
+                        isOn: $nextBloodTest
+                    )
+                    .onChange(of: nextBloodTest) {
+                        Task { await LabRetestReminderScheduler.reconcile(dataStore: dataStore) }
+                    }
                 }
 
                 Divider().overlay(AppColor.glassBorder)
@@ -172,6 +186,7 @@ struct DailyRemindersSection: View {
         await FridgeStore.shared.reconcileReminders()
         await WeeklySummaryNotificationScheduler.reconcile(dataStore: dataStore, isPro: StoreService.shared.isProUser)
         FastingStore.shared.syncReminder()
+        await LabRetestReminderScheduler.reconcile(dataStore: dataStore)
     }
 
     /// Re-plans supplements and habits, the reminders the cap moves.

@@ -381,6 +381,17 @@ enum WeeklyPrepEngine {
     /// For a recipe that doesn't say how long it keeps.
     static let defaultFridgeDays = 3
 
+    /// Settings switch for offering to box a recipe's leftovers after a
+    /// serving is logged; on by default. Device-local.
+    static let leftoverOfferKey = "atlas.leftoverBoxes.offer"
+
+    /// Servings left to box after eating `eaten` of `cooked`, capped to
+    /// what prep allows; nil when nothing is left.
+    static func leftoverServings(cooked: Int, eaten: Int = 1) -> Int? {
+        let left = min(cooked, servingRange.upperBound) - eaten
+        return left >= servingRange.lowerBound ? left : nil
+    }
+
     /// The boxes prep day makes: one batch per dish, a box per serving.
     static func boxes(for dishes: [PrepDish], cookedAt: Date) -> [PrepBoxBatch] {
         dishes.filter { $0.servings > 0 }.map {

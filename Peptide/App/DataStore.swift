@@ -2174,6 +2174,7 @@ final class DataStore {
         LabDataLogic.saveLabValue(into: &profile, value: value)
         if isNew { lastCreatedLabID = value.id }
         save()
+        Task { await LabRetestReminderScheduler.reconcile(dataStore: self) }
     }
 
     /// The lab entry most recently created here, as it now stands in
@@ -2196,6 +2197,7 @@ final class DataStore {
             LabReportStorage.delete(orphanedReport)
         }
         save()
+        Task { await LabRetestReminderScheduler.reconcile(dataStore: self) }
     }
 
     /// All entries for one panel, oldest-first. Used by the per-

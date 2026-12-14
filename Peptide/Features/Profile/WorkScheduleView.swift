@@ -22,6 +22,7 @@ struct WorkScheduleView: View {
     /// The same switch as the close sheet's "Remind me 30 min before".
     @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
     @AppStorage(CarryOverNote.enabledKey) private var asksForCarryOver = true
+    @AppStorage(RecoveryDriversEngine.lateEveningKey) private var lateEveningPatterns = true
 
     private struct RingDrag: Equatable {
         let handle: DayRingDragEngine.Handle
@@ -412,6 +413,14 @@ struct WorkScheduleView: View {
                 .onChange(of: asksForCarryOver) {
                     NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
                 }
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "waveform.path.ecg",
+                    title: "Late evenings in recovery patterns",
+                    subtitle: "Compare your overnight HRV after late workouts and late shifts",
+                    isOn: $lateEveningPatterns
+                )
+                .accessibilityIdentifier("work-late-evening-patterns")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

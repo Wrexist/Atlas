@@ -65,6 +65,8 @@ struct NutritionTargetsEditor: View {
     @State private var useAdaptiveDraft = true
     /// Device-local, so it saves at once rather than with the draft.
     @AppStorage(UncountedDaysEngine.asksKey) private var asksAboutIncomplete = true
+    /// Device-local too, so it saves at once.
+    @AppStorage(WeeklyPrepEngine.leftoverOfferKey) private var offersLeftovers = true
     @State private var goalsDraft: DailyChecklistGoals = .default
     /// Seeded from `savedPhase` on appear; the recommendation plans
     /// calories for it. Nil until a pace is picked.
@@ -768,6 +770,16 @@ struct NutritionTargetsEditor: View {
                         }
                     }
                 }
+
+                rowDivider
+
+                SettingsToggleRow(
+                    icon: "shippingbox",
+                    title: "Offer to save leftovers",
+                    subtitle: "After you log a recipe serving, save the rest as fridge boxes",
+                    isOn: $offersLeftovers
+                )
+                .accessibilityIdentifier("targets-offer-leftovers")
             }
         }
     }
