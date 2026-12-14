@@ -28,7 +28,7 @@ enum NowInputReader {
         // A pause set for tomorrow leaves tonight's routines on the card.
         let pausedToday = TodayChecklistEngine.isPaused(now, profile: profile, calendar: .current)
         let routinesDue = NowInputEngine.showsRoutines() && !pausedToday
-        let result = NowInputEngine.input(NowInputEngine.Sources(
+        var result = NowInputEngine.input(NowInputEngine.Sources(
             checklist: checklist,
             reminders: reminders,
             proteinTargetG: profile.nutritionTargets?.proteinG,
@@ -84,6 +84,7 @@ enum NowInputReader {
             openHabits: routinesDue ? openHabits(dataStore: dataStore, now: now) : [],
             isPaused: pausedToday
         ))
+        result.carryOver = CarryOverNote.text(on: now)
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
         if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }

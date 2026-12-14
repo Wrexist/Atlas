@@ -21,6 +21,7 @@ struct WorkScheduleView: View {
     @AppStorage(SleepDebtBedtimeEngine.enabledKey) private var catchesUpSleep = true
     /// The same switch as the close sheet's "Remind me 30 min before".
     @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
+    @AppStorage(CarryOverNote.enabledKey) private var asksForCarryOver = true
 
     private struct RingDrag: Equatable {
         let handle: DayRingDragEngine.Handle
@@ -398,6 +399,18 @@ struct WorkScheduleView: View {
                 .accessibilityIdentifier("work-bedtime-reminder")
                 .onChange(of: remindsAtBedtime) {
                     Task { await BedtimeReminderScheduler.reconcile(dataStore: dataStore) }
+                }
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "note.text",
+                    title: "Empty your head",
+                    subtitle: "Closing the day asks for one thing to take into tomorrow. It shows first in Now that morning.",
+                    isOn: $asksForCarryOver
+                )
+                .accessibilityIdentifier("work-carry-over")
+                // Off takes a note already written off tomorrow's card.
+                .onChange(of: asksForCarryOver) {
+                    NotificationCenter.default.post(name: .eveningCloseDidChange, object: nil)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

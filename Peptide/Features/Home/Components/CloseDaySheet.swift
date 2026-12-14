@@ -44,6 +44,9 @@ struct CloseDaySheet: View {
     @State private var bedtime = 0
     @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
     @AppStorage(UncountedDaysEngine.asksKey) private var asksAboutIncomplete = true
+    @AppStorage(CarryOverNote.enabledKey) private var asksForCarryOver = true
+    /// "Empty your head": tomorrow morning's first Now row.
+    @State private var carryOver = ""
     /// Settled when the sheet opens, so answering doesn't hide the question.
     @State private var asksIfComplete = false
     /// Nil until answered; false when the day is marked incomplete.
@@ -110,6 +113,9 @@ struct CloseDaySheet: View {
                         if !isOn { BedtimeReminderScheduler.cancel() }
                     }
                 }
+                if asksForCarryOver {
+                    carryOverField
+                }
                 pauseRow
             }
             .padding(.horizontal, Spacing.screenPadding)
@@ -127,10 +133,33 @@ struct CloseDaySheet: View {
             .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.md)
         }
+        .scrollDismissesKeyboard(.interactively)
         .onAppear(perform: pickDefaults)
         .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
         .liquidGlassPresentation(detents: [.medium, .large])
+    }
+
+    /// One line out of the head and onto tomorrow morning's Now card.
+    /// Kept on this phone only; never sent anywhere.
+    private var carryOverField: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Anything to take into tomorrow?")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            TextField("Call the dentist, book a haircut…", text: $carryOver, axis: .vertical)
+                .font(AppFont.body)
+                .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(1...4)
+                .padding(Spacing.md)
+                .glassControl(.rect(cornerRadius: Spacing.controlCornerRadius), interactive: false)
+                .accessibilityIdentifier("close-day-carry-over")
+            Text("It's the first thing in Now tomorrow morning.")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// A small way out for a sick or travel day ahead: the pause, never
@@ -333,6 +362,7 @@ struct CloseDaySheet: View {
         if DayPlanFixture.isCloseDayRequested { asks = true }
         #endif
         asksIfComplete = asksAboutIncomplete && asks
+        carryOver = CarryOverNote.written(at: Date()) ?? ""
         let ids = Set(routines.map(\.id))
         if let initial {
             isRestDay = initial.isRestDay
@@ -359,6 +389,9 @@ struct CloseDaySheet: View {
 
     private func save() {
         Haptics.success()
+        if asksForCarryOver {
+            CarryOverNote.save(carryOver, writtenAt: Date())
+        }
         onSave(EveningClose(
             closedOn: Calendar.current.startOfDay(for: closedOn),
             routineID: isRestDay ? nil : routineID,

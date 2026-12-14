@@ -591,6 +591,16 @@
         }
       }
     },
+    "Anything to take into tomorrow?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Något att ta med till i morgon?"
+          }
+        }
+      }
+    },
     "Apple Watch, last three months": {
       "localizations": {
         "sv": {
@@ -741,6 +751,16 @@
         }
       }
     },
+    "Call the dentist, book a haircut…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring tandläkaren, boka klippning…"
+          }
+        }
+      }
+    },
     "Change goals and levels": {
       "localizations": {
         "sv": {
@@ -751,12 +771,42 @@
         }
       }
     },
+    "Closing the day asks for one thing to take into tomorrow. It shows first in Now that morning.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du avslutar dagen kan du skriva en sak att ta med till i morgon. Den visas först i Nu på morgonen."
+          }
+        }
+      }
+    },
     "Dip": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Dips"
+          }
+        }
+      }
+    },
+    "Empty your head": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töm huvudet"
+          }
+        }
+      }
+    },
+    "From last night. Tap when it's done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från igår kväll. Tryck när det är klart."
           }
         }
       }
@@ -787,6 +837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hollow body"
+          }
+        }
+      }
+    },
+    "It's the first thing in Now tomorrow morning.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det blir det första i Nu i morgon bitti."
           }
         }
       }
@@ -881,12 +941,32 @@
         }
       }
     },
+    "No dose planned today, skipped": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen dos planerad idag, hoppas över"
+          }
+        }
+      }
+    },
     "Nordic curl": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Nordic curl"
+          }
+        }
+      }
+    },
+    "Not due today, skipped": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte planerad idag, hoppas över"
           }
         }
       }
@@ -1137,6 +1217,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "Your medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din medicin"
+          }
+        }
+      }
+    },
+    "Your medicine or a habit, beside or instead of a part above": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din medicin eller en vana, utöver eller i stället för en del ovan"
+          }
+        }
+      }
+    },
+    "Your own part": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din egen del"
           }
         }
       }

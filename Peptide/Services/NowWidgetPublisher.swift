@@ -119,6 +119,10 @@ final class NowWidgetPublisher {
         actions: NowWidgetDoneEngine.Context = .off,
         calendar: Calendar = .current
     ) -> NowWidgetSnapshot {
+        // Last night's note is free text the user wrote for themselves:
+        // it stays in the app, off the Lock Screen.
+        var input = input
+        input.carryOver = nil
         let dayStart = calendar.startOfDay(for: date)
         let midnight = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
         // Set by wall clock: adding hours lands at 11 or 13 on a

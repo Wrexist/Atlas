@@ -24,6 +24,9 @@ struct MinimumDaySheet: View {
                         ForEach(MinimumDay.Part.allCases, id: \.self) { part in
                             partRow(part, state: MinimumDayEngine.state(of: part, in: input))
                         }
+                        if hasOwnPartChoices {
+                            ownPartRow(state: MinimumDayEngine.ownPartState(in: input))
+                        }
                     }
                     .padding(.horizontal, Spacing.cardPadding)
                     .glassSurface(cornerRadius: Spacing.cardCornerRadius)
@@ -50,6 +53,62 @@ struct MinimumDaySheet: View {
     /// no day can ever be met.
     private func countsAnything(_ input: MinimumDayEngine.DayInput) -> Bool {
         dataStore.minimumDay.parts.contains { MinimumDayEngine.state(of: $0, in: input) != .unmeasured }
+            || MinimumDayEngine.ownPartState(in: input) != .unmeasured
+    }
+
+    /// The medicine is offered while a protocol runs, a habit while any is kept.
+    private var hasOwnPartChoices: Bool {
+        !dataStore.activeProtocols.isEmpty || !dataStore.activeHabits.isEmpty
+    }
+
+    /// The pick as the menu shows it: a habit since removed reads as off.
+    private var ownChoice: MinimumDayEngine.OwnChoice {
+        let choice = MinimumDayEngine.choice(of: dataStore.minimumDay.ownPart)
+        switch choice {
+        case .habit(let id) where !dataStore.activeHabits.contains(where: { $0.id == id }): return .off
+        case .doses where dataStore.activeProtocols.isEmpty: return .off
+        default: return choice
+        }
+    }
+
+    /// The medicine or one habit, beside the parts above or in place of
+    /// one switched off. It counts from the day it's picked.
+    private func ownPartRow(state: MinimumDayEngine.PartState) -> some View {
+        let choice = ownChoice
+        return HStack(spacing: Spacing.md) {
+            IconTile(Self.icon(for: choice), size: Spacing.minimumHitTarget)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text("Your own part")
+                    .font(AppFont.body)
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(Self.detail(for: choice, state: state))
+                    .font(AppFont.footnote)
+                    .foregroundStyle(state == .done && choice != .off ? AppColor.success : AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Spacing.sm)
+            Picker("Your own part", selection: Binding(
+                get: { choice },
+                set: { picked in
+                    Haptics.selection()
+                    dataStore.setMinimumDayOwnPart(picked)
+                }
+            )) {
+                Text("None").tag(MinimumDayEngine.OwnChoice.off)
+                if !dataStore.activeProtocols.isEmpty {
+                    Text("Your medicine").tag(MinimumDayEngine.OwnChoice.doses)
+                }
+                ForEach(dataStore.activeHabits) { habit in
+                    Text(verbatim: habit.name).tag(MinimumDayEngine.OwnChoice.habit(habit.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(AppColor.accentPrimary)
+        }
+        .frame(minHeight: Spacing.minimumHitTarget)
+        .padding(.vertical, Spacing.sm)
+        .accessibilityIdentifier("minimum-day-own-part")
     }
 
     private var header: some View {
@@ -147,6 +206,24 @@ struct MinimumDaySheet: View {
         case .protein: "fish.fill"
         case .walk: "figure.walk"
         case .checkIn: "checkmark.circle"
+        }
+    }
+
+    private static func icon(for choice: MinimumDayEngine.OwnChoice) -> String {
+        switch choice {
+        case .off: "plus.circle"
+        case .doses: "pills.fill"
+        case .habit: "checkmark.seal"
+        }
+    }
+
+    private static func detail(for choice: MinimumDayEngine.OwnChoice, state: MinimumDayEngine.PartState) -> LocalizedStringKey {
+        switch (choice, state) {
+        case (.off, _): "Your medicine or a habit, beside or instead of a part above"
+        case (_, .done): "Done today"
+        case (_, .notYet): "Not yet today"
+        case (.doses, .unmeasured): "No dose planned today, skipped"
+        case (_, .unmeasured): "Not due today, skipped"
         }
     }
 

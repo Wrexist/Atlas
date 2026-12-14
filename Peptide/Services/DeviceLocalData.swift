@@ -22,6 +22,7 @@ enum DeviceLocalData {
         WorkoutTypeOverrideStore.deleteLegacy()
         AdaptiveTDEESettings.followedTargets = nil
         EveningClose.eraseAll()
+        CarryOverNote.eraseAll()
         BedtimeReminderScheduler.cancel()
         DailyReminderSettings.erase()
         UserDefaults.standard.removeObject(forKey: TodayDoneEngine.enabledKey)
