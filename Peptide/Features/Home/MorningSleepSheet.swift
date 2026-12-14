@@ -73,16 +73,16 @@ struct MorningSleepSheet: View {
     private var header: some View {
         VStack(spacing: Spacing.sm) {
             Label("Last night", systemImage: "moon.zzz.fill")
-                .font(AppFont.eyebrow)
+                .font(AppFont.scaled(11, weight: .semibold, in: min(dynamicTypeSize, Self.centreCap)))
                 .tracking(0.8)
                 .textCase(.uppercase)
                 .foregroundStyle(AppColor.ringSleepStart)
             Text(greeting)
-                .font(AppFont.scaled(30, weight: .bold, relativeTo: .largeTitle))
+                .font(AppFont.scaled(30, weight: .bold, relativeTo: .largeTitle, in: min(dynamicTypeSize, .accessibility1)))
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(headline)
-                .font(AppFont.body)
+                .font(AppFont.scaled(16, in: min(dynamicTypeSize, .xxxLarge)))
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -114,7 +114,7 @@ struct MorningSleepSheet: View {
             pills
             if summary.energy != nil {
                 Text("Energy is your Recovery score: HRV, sleep and resting heart rate.")
-                    .font(AppFont.scaled(13))
+                    .font(AppFont.scaled(13, in: min(dynamicTypeSize, .xxxLarge)))
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
