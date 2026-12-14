@@ -2403,9 +2403,23 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// Every edit sheet from `-editorGallery <id>`, top and scrolled, in
-    /// Swedish dark, English light and at the largest accessibility size.
-    func test_captureEditorSheets() {
+    /// Every edit sheet from `-editorGallery <id>`, top and scrolled. One
+    /// test per variant, so each fits a Screenshots run's time budget.
+    func test_captureEditorSheetsSwedishDark() {
+        captureEditorSheets(variant: "sv-dark", appearance: "dark",
+                            arguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"])
+    }
+
+    func test_captureEditorSheetsEnglishLight() {
+        captureEditorSheets(variant: "en-light", appearance: "light", arguments: [])
+    }
+
+    func test_captureEditorSheetsLargestText() {
+        captureEditorSheets(variant: "xxxl-dark", appearance: "dark",
+                            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    private func captureEditorSheets(variant: String, appearance: String, arguments: [String]) {
         let ids = [
             "custom-food", "edit-nutrition", "food-portion", "meal-description",
             "recipe-editor", "recipe-component", "replace-food", "fridge-item",
@@ -2413,29 +2427,20 @@ final class ScreenshotTests: XCTestCase {
             "lab-entry", "lab-scan", "protocol-note", "edit-today",
             "edit-biomarkers", "weigh-ins",
         ]
-        let variants: [(name: String, appearance: String, arguments: [String])] = [
-            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
-            ("en-light", "light", []),
-            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
-        ]
-        continueAfterFailure = true
-        for variant in variants {
-            for id in ids {
-                launch(appearance: variant.appearance, extraArguments: ["-editorGallery", id] + variant.arguments)
-                continueAfterFailure = true
-                _ = app.wait(for: .runningForeground, timeout: 15)
-                let sheet = app.descendants(matching: .any)["editor-gallery-\(id)"].firstMatch
-                if !sheet.waitForExistence(timeout: 12) {
-                    app.dismissOverlaysIfNeeded()
-                    _ = sheet.waitForExistence(timeout: 8)
-                }
-                Thread.sleep(forTimeInterval: 1.2)
-                capture(named: "editor-\(id)-\(variant.name)-01-top")
-                app.swipeUp()
-                Thread.sleep(forTimeInterval: 0.6)
-                capture(named: "editor-\(id)-\(variant.name)-02-scrolled")
-                app.terminate()
+        for id in ids {
+            launch(appearance: appearance, extraArguments: ["-editorGallery", id] + arguments)
+            continueAfterFailure = true
+            _ = app.wait(for: .runningForeground, timeout: 15)
+            let sheet = app.descendants(matching: .any)["editor-gallery-\(id)"].firstMatch
+            if !sheet.waitForExistence(timeout: 8) {
+                app.dismissOverlaysIfNeeded()
+                _ = sheet.waitForExistence(timeout: 5)
             }
+            capture(named: "editor-\(id)-\(variant)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            attach(app.screenshot(), named: "editor-\(id)-\(variant)-02-scrolled")
+            app.terminate()
         }
     }
 
