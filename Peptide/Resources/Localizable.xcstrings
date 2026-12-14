@@ -70142,6 +70142,156 @@
           }
         }
       }
+    },
+    "Now · %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu · %lld"
+          }
+        }
+      }
+    },
+    "Average today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt idag"
+          }
+        }
+      }
+    },
+    "In High": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Hög"
+          }
+        }
+      }
+    },
+    "Stress today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress idag"
+          }
+        }
+      }
+    },
+    "Raised": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhöjd"
+          }
+        }
+      }
+    },
+    "Measured only while you sit still. Walking, workouts and the time after them are left out, so this is your body's stress, not how busy you were.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäts bara när du sitter still. Promenader, pass och tiden efter dem räknas inte, så det här är kroppens stress, inte hur mycket du hade att göra."
+          }
+        }
+      }
+    },
+    "Latest HRV %lld ms, your daytime normal %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senaste HRV %lld ms, din normal dagtid %lld ms"
+          }
+        }
+      }
+    },
+    "Shaded: settling after a workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skuggat: återhämtning efter träning"
+          }
+        }
+      }
+    },
+    "Heart rate while still %lld bpm above your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen i stillhet %lld slag/min över din normal"
+          }
+        }
+      }
+    },
+    "Heart rate while still %lld bpm below your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen i stillhet %lld slag/min under din normal"
+          }
+        }
+      }
+    },
+    "Heart rate while still right at your normal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen i stillhet precis på din normal"
+          }
+        }
+      }
+    },
+    "Learning your normal: %lld of %lld days with still heart rate from your watch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig din normal: %lld av %lld dagar med stillhetspuls från klockan."
+          }
+        }
+      }
+    },
+    "Stress now: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress just nu: %@"
+          }
+        }
+      }
+    },
+    "Stress today: mostly %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress idag: mest %@"
+          }
+        }
+      }
+    },
+    "Opens Energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar Energi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

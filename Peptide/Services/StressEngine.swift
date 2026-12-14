@@ -185,6 +185,18 @@ enum StressEngine {
 
         var scoredMinutes: Int { minutes.values.reduce(0, +) }
         var hasData: Bool { status == .ready && scoredMinutes > 0 }
+
+        /// Scored today, or learning from a watch that has started to
+        /// send still heart rate. A phone with no watch shows nothing.
+        var isWorthShowing: Bool {
+            if case .calibrating(let days) = status { return days > 0 }
+            return hasData
+        }
+
+        /// The zone the day spent most scored time in.
+        var mostlyZone: Zone? {
+            minutes.max { $0.value < $1.value || ($0.value == $1.value && $0.key.floor > $1.key.floor) }?.key
+        }
     }
 
     // MARK: Day
@@ -241,6 +253,27 @@ enum StressEngine {
 
     static func level(score: Double) -> Int {
         Int(min(100, max(0, (35 + 20 * score).rounded())))
+    }
+
+    /// A believable working day for screenshots: calm morning, a tense
+    /// late-morning stretch, a walk, a hard session and its afterglow.
+    static func demo(now: Date = .now) -> Day {
+        let wake = now.addingTimeInterval(-9 * 3600)
+        func at(_ hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
+        func run(_ bpm: Double, _ from: Double, _ to: Double) -> [Bucket] {
+            stride(from: from, to: to, by: slotSeconds / 3600).map { Bucket(start: at($0), value: bpm) }
+        }
+        var inputs = Inputs(wake: wake, now: now)
+        inputs.baseline = Baseline(stillHeartRate: 62, heartRateScale: 5, lnHRV: log(48), lnHRVScale: 0.25, days: 14, slots: 1600)
+        inputs.heartRate = run(58, 0, 1.2) + run(63, 1.2, 2.5) + run(73, 2.5, 3.4) + run(67, 3.4, 4)
+            + run(92, 4, 4.5) + run(64, 4.5, 5) + run(120, 5, 6) + run(70, 6, 7.5) + run(61, 7.5, 9)
+        inputs.steps = run(600, 4, 4.5)
+        inputs.hrv = [
+            NightlyVitalsEngine.Reading(date: at(3), value: 31),
+            NightlyVitalsEngine.Reading(date: at(8.2), value: 55),
+        ]
+        inputs.workouts = [Workout(start: at(5), end: at(6), effort: 8)]
+        return day(inputs)
     }
 
     // MARK: Baseline

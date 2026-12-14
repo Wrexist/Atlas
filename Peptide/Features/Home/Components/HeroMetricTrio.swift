@@ -51,6 +51,10 @@ struct HeroMetricTrio: View {
         VStack(spacing: Spacing.sm) {
             ringRowContainer
 
+            if !isLoading, let stress = snapshot.stressDay, stress.hasData {
+                stressLine(stress)
+            }
+
             if !isLoading {
                 if snapshot.needsHealthConnection {
                     healthConnectionFooter
@@ -189,6 +193,52 @@ struct HeroMetricTrio: View {
             celebrates: celebrates,
             number: number
         )
+    }
+
+    // MARK: - Stress
+
+    /// One line under the rings: stress now, or what most of today was.
+    /// It opens the Energy sheet, where stress sits under the curve it
+    /// drains. Accent only at High, so a calm day stays quiet.
+    private func stressLine(_ stress: StressEngine.Day) -> some View {
+        let isHigh = stress.current?.zone == .high
+        return Button {
+            onTapRing?(.recovery)
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "waveform.path.ecg")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(isHigh ? AppColor.accentPrimary : AppColor.textSecondary)
+                    .accessibilityHidden(true)
+                stressText(stress)
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(isHigh ? AppColor.textPrimary : AppColor.textSecondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Spacing.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+        .minimumHitArea()
+        .accessibilityLabel(stressText(stress))
+        .accessibilityHint("Opens Energy")
+        .accessibilityIdentifier("hero-stress")
+    }
+
+    private func stressText(_ stress: StressEngine.Day) -> Text {
+        if let current = stress.current {
+            return Text("Stress now: \(StressDaySection.name(current.zone))")
+        }
+        if let zone = stress.mostlyZone {
+            return Text("Stress today: mostly \(StressDaySection.name(zone))")
+        }
+        return Text("Stress today")
     }
 
     // MARK: - Footer
@@ -346,6 +396,9 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     /// drains or recharges from there. The first ring shows it, so it
     /// reads the morning's Recovery at waking and falls through the day.
     var energyDay: BodyEnergyEngine.Day?
+    /// Today's body stress; nil without Health or before a watch has
+    /// sent any still heart rate.
+    var stressDay: StressEngine.Day?
 
     /// The first ring: energy now, or the morning's Recovery before the
     /// day's model has run.
@@ -389,7 +442,8 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         healthConnected: true,
         recoveryComponents: .init(hrv: 0.82, sleep: 0.86, rhr: 0.66, strainSignals: [.respiratoryRate]),
         lastSleepHours: 6.9,
-        energyDay: BodyEnergyEngine.demo()
+        energyDay: BodyEnergyEngine.demo(),
+        stressDay: StressEngine.demo()
     )
 
     /// What the app knows about today that moves energy: meals, water,
@@ -468,14 +522,23 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             )
         }
 
+        let stressDay = await StressService.shared.today(extraWorkouts: Self.runningWorkout(energyContext))
+
         return HeroMetricSnapshot(
             recovery: recoveryValue,
             sleep: sleepValue,
             healthConnected: true,
             recoveryComponents: recoveryScore?.components,
             lastSleepHours: inputs.lastSleepHours,
-            energyDay: energyDay
+            energyDay: energyDay,
+            stressDay: stressDay
         )
+    }
+
+    /// A workout running in Atlas that Health doesn't hold yet.
+    private static func runningWorkout(_ context: EnergyContext) -> [StressEngine.Workout] {
+        guard let start = context.activeWorkoutStart else { return [] }
+        return [StressEngine.Workout(start: start, end: .now, effort: nil)]
     }
 
     /// Runs today's energy from waking to now on Health's heart rate,

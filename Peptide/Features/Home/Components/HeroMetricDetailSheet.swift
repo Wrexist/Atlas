@@ -301,7 +301,7 @@ struct HeroMetricDetailSheet: View {
         switch kind {
         case .recovery:
             if let day = snapshot.energyDay {
-                EnergyDaySection(day: day)
+                EnergyDaySection(day: day, stress: snapshot.stressDay)
             }
             recoveryBreakdown
         case .sleep:

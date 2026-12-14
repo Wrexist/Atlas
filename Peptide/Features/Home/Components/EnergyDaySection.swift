@@ -6,6 +6,8 @@ import SwiftUI
 /// at bedtime), and what moved it, biggest first, each in points.
 struct EnergyDaySection: View {
     let day: BodyEnergyEngine.Day
+    /// Today's body stress, shown under the curve it drains.
+    var stress: StressEngine.Day?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -28,6 +30,10 @@ struct EnergyDaySection: View {
             .padding(Spacing.md)
             .glanceSurface(cornerRadius: Spacing.cardCornerRadius)
             .accessibilityElement(children: .combine)
+
+            if let stress, stress.isWorthShowing {
+                StressDaySection(day: stress)
+            }
 
             if !day.factors.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
