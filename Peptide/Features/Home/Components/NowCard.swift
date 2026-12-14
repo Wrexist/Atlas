@@ -278,6 +278,8 @@ extension NowActionEngine.Kind {
         switch self {
         case .resumeWorkout:
             String(localized: "Resume your workout", comment: "Today Now card — a workout is in progress")
+        case .carryOver(let note):
+            note
         case .eatNow:
             String(localized: "Eat something now", comment: "Today Now card — lunch is still unlogged in the afternoon")
         case .beforeLeaving(_?, _):
@@ -369,6 +371,8 @@ extension NowActionEngine.Kind {
             String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .metric)) per km, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per kilometre, e.g. 5:30.")
         case .closeDay:
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
+        case .carryOver:
+            String(localized: "From last night. Tap when it's done.", comment: "Today Now card — detail under the line the user wrote in last night's close; a tap ticks it off")
         case .bedtime:
             String(localized: "Phone away, lights out soon", comment: "Today Now card — detail under Time to wind down")
         case .deloadAhead(let week):
@@ -391,6 +395,7 @@ extension NowActionEngine.Kind {
     var systemImage: String {
         switch self {
         case .resumeWorkout:            "play.fill"
+        case .carryOver:                "note.text"
         case .eatNow:                   "fork.knife"
         case .beforeLeaving(_?, _):     "shippingbox.fill"
         case .beforeLeaving:            "takeoutbag.and.cup.and.straw.fill"

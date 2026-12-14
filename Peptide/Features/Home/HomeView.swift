@@ -1717,6 +1717,9 @@ struct HomeView: View {
         switch kind {
         case .resumeWorkout:
             appState.selectedTab = .train
+        case .carryOver:
+            Haptics.success()
+            CarryOverNote.markDone()
         case .eatNow(let box):
             if box == nil { openMealScan(.lunch) } else { eatPrepBox(as: .lunch) }
         case .meal(let category, let box, _, _):
