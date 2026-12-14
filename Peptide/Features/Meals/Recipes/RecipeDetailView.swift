@@ -28,6 +28,17 @@ struct RecipeDetailView: View {
     /// the steps ticked off.
     @State private var timers: CookingTimers
     @State private var showsCookingMode = false
+    @AppStorage(WeeklyPrepEngine.leftoverOfferKey) private var offersLeftovers = true
+    /// The boxes "Save as boxes?" would put in the fridge; nil when there
+    /// is no question to ask.
+    @State private var leftoverBoxes: Int?
+    /// Asked once a visit: a second serving logged doesn't ask again.
+    @State private var hasOfferedLeftovers = false
+    /// The leftovers just boxed, which the boxes toast's Undo takes back.
+    @State private var savedBatch: PrepBoxBatch?
+    @State private var isBoxesToastShowing = false
+    @State private var boxesMessage: LocalizedStringResource = ""
+    @State private var boxesToastID = 0
 
     /// The diary day "Log 1 serving" lands on: the day the Meals tab was
     /// showing when the recipe was opened, today from anywhere else.
@@ -110,11 +121,16 @@ struct RecipeDetailView: View {
             )
         }
         .pinnedFooter {
-            logButton
-                .appAnimation(AppAnimation.toast, value: isLoggedToastShowing)
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.top, Spacing.lg)
-                .padding(.bottom, Spacing.sm)
+            VStack(spacing: Spacing.sm) {
+                leftoverRow
+                    .appAnimation(AppAnimation.toast, value: leftoverBoxes == nil)
+                    .appAnimation(AppAnimation.toast, value: isBoxesToastShowing)
+                logButton
+                    .appAnimation(AppAnimation.toast, value: isLoggedToastShowing)
+            }
+            .padding(.horizontal, Spacing.screenPadding)
+            .padding(.top, Spacing.lg)
+            .padding(.bottom, Spacing.sm)
         }
     }
 
@@ -455,7 +471,14 @@ struct RecipeDetailView: View {
         fridgeBefore = FridgeStore.shared.take(FridgeDeductEngine.needs(forServingOf: recipe), eatenOn: logDay)
         loggedMessage = RecipeLibraryEngine.loggedMessage(entry, takenFromFridge: fridgeBefore.count)
         loggedToastID += 1
-        AppAnimation.with(AppAnimation.toast) { isLoggedToastShowing = true }
+        let leftovers = offeredLeftovers
+        AppAnimation.with(AppAnimation.toast) {
+            isLoggedToastShowing = true
+            if let leftovers {
+                hasOfferedLeftovers = true
+                leftoverBoxes = leftovers
+            }
+        }
     }
 
     private func undoLog() {
@@ -464,6 +487,62 @@ struct RecipeDetailView: View {
         dataStore.unlogMealEntry(id: loggedEntry.id)
         FridgeStore.shared.putBack(fridgeBefore)
         fridgeBefore = []
+        // Nothing was eaten after all, so an unanswered question goes and
+        // may come back; boxes already saved keep it from asking twice.
+        AppAnimation.with(AppAnimation.toast) { leftoverBoxes = nil }
+        if savedBatch == nil { hasOfferedLeftovers = false }
+        Haptics.impact(.light)
+    }
+
+    // MARK: - Leftovers
+
+    /// The servings cooked less the one eaten, when the switch is on, the
+    /// question hasn't been asked this visit and the boxes could be shown.
+    private var offeredLeftovers: Int? {
+        guard offersLeftovers, !hasOfferedLeftovers, WeeklyPrepStore.shared.recipes[recipe.id] != nil else { return nil }
+        return WeeklyPrepEngine.leftoverServings(cooked: servings)
+    }
+
+    @ViewBuilder
+    private var leftoverRow: some View {
+        if isBoxesToastShowing {
+            SyncToast(
+                isShowing: $isBoxesToastShowing,
+                message: boxesMessage,
+                autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+                action: .init(label: "Undo", perform: undoBoxes),
+                presentationID: boxesToastID
+            )
+            .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        } else if let count = leftoverBoxes {
+            LeftoverBoxesOffer(
+                count: Binding(get: { count }, set: { leftoverBoxes = $0 }),
+                save: { saveLeftovers(count) },
+                dismiss: { AppAnimation.with(AppAnimation.toast) { leftoverBoxes = nil } }
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    private func saveLeftovers(_ count: Int) {
+        guard let batch = WeeklyPrepStore.shared.addBoxes(recipeID: recipe.id, count: count) else { return }
+        savedBatch = batch
+        boxesMessage = count == 1
+            ? LocalizedStringResource("1 box saved to the fridge")
+            : LocalizedStringResource("\(count) boxes saved to the fridge")
+        boxesToastID += 1
+        Haptics.success()
+        AppAnimation.with(AppAnimation.toast) {
+            leftoverBoxes = nil
+            isBoxesToastShowing = true
+        }
+    }
+
+    private func undoBoxes() {
+        guard let savedBatch else { return }
+        self.savedBatch = nil
+        WeeklyPrepStore.shared.removeBatch(savedBatch.id)
         Haptics.impact(.light)
     }
 }

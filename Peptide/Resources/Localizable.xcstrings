@@ -395,6 +395,16 @@
         }
       }
     },
+    "%lld boxes saved to the fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lådor sparade i kylen"
+          }
+        }
+      }
+    },
     "%lld of %lld days, %lld paused": {
       "localizations": {
         "sv": {
@@ -495,6 +505,16 @@
         }
       }
     },
+    "1 box saved to the fridge": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 låda sparad i kylen"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -577,6 +597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Efter jobbet"
+          }
+        }
+      }
+    },
+    "After you log a recipe serving, save the rest as fridge boxes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du loggar en portion av ett recept kan du spara resten som lådor i kylen"
           }
         }
       }
@@ -921,6 +951,16 @@
         }
       }
     },
+    "Offer to save leftovers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erbjud att spara rester"
+          }
+        }
+      }
+    },
     "Opens a wheel to set the seconds": {
       "localizations": {
         "sv": {
@@ -1017,6 +1057,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rodd"
+          }
+        }
+      }
+    },
+    "Save %lld as boxes?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara %lld som lådor?"
+          }
+        }
+      }
+    },
+    "Save 1 as a box?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara 1 som låda?"
+          }
+        }
+      }
+    },
+    "Save boxes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara lådor"
           }
         }
       }
