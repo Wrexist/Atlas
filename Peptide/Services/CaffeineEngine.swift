@@ -1,0 +1,135 @@
+import Foundation
+
+/// Caffeine in the body over the day: absorbed within the first hour,
+/// then halved roughly every five hours. Pure, so the energy model, the
+/// bedtime warning and the tests share one curve.
+///
+/// - Absorption peaks 30–60 minutes after intake; the mean half-life in
+///   healthy adults is about 5 hours, ranging 2–10 (Nehlig 2018,
+///   Pharmacol Rev 70:384; EFSA 2015).
+/// - 75–200 mg lifts alertness and reaction time for a few hours; more
+///   adds little and adds jitter (EFSA 2011 claim on 75 mg; McLellan et
+///   al. 2016, Neurosci Biobehav Rev 71:294).
+/// - 400 mg as late as 6 hours before bed cut sleep by about an hour
+///   (Drake et al. 2013, J Clin Sleep Med 9:1195).
+enum CaffeineEngine {
+
+    struct Dose: Hashable, Sendable {
+        let date: Date
+        let milligrams: Double
+    }
+
+    // MARK: - Tuning
+
+    static let absorptionMinutes = 15.0
+    static let halfLifeHours = 5.0
+    /// Points of alertness per 100 mg in the body, with diminishing
+    /// returns past `fullEffectMilligrams`.
+    static let pointsPer100Milligrams = 4.0
+    static let fullEffectMilligrams = 200.0
+    static let maxLift = 8.0
+    /// Caffeine still in the body at bedtime worth a warning.
+    static let bedtimeWarningMilligrams = 50.0
+    /// Two logs of the same cup (Health and a meal entry) this close
+    /// count once.
+    static let duplicateWindow: TimeInterval = 20 * 60
+
+    // MARK: - Amounts
+
+    /// Milligrams in the body at `date` from every dose before it.
+    static func milligrams(_ doses: [Dose], at date: Date) -> Double {
+        doses.reduce(0) { total, dose in
+            let minutes = date.timeIntervalSince(dose.date) / 60
+            guard minutes > 0 else { return total }
+            let absorbed = 1 - exp(-minutes / absorptionMinutes)
+            let left = pow(0.5, minutes / 60 / halfLifeHours)
+            return total + dose.milligrams * absorbed * left
+        }
+    }
+
+    /// Points of alertness caffeine adds at `date`: linear up to the full
+    /// effect, half as steep past it, capped.
+    static func lift(_ doses: [Dose], at date: Date) -> Double {
+        let level = milligrams(doses, at: date)
+        let effective = min(level, fullEffectMilligrams) + max(0, level - fullEffectMilligrams) / 2
+        return min(maxLift, effective / 100 * pointsPer100Milligrams)
+    }
+
+    /// Caffeine left at bedtime when it's enough to matter, else nil.
+    static func leftAtBedtime(_ doses: [Dose], bedtime: Date?) -> Int? {
+        guard let bedtime else { return nil }
+        let left = milligrams(doses, at: bedtime)
+        return left >= bedtimeWarningMilligrams ? Int(left.rounded()) : nil
+    }
+
+    /// Doses from several sources with a cup that two of them logged
+    /// counted once: earlier sources win. Two cups in one source both stay.
+    static func merged(_ sources: [[Dose]]) -> [Dose] {
+        var kept: [Dose] = []
+        for source in sources {
+            let earlier = kept
+            kept += source.filter { dose in
+                !earlier.contains { abs($0.date.timeIntervalSince(dose.date)) < duplicateWindow }
+            }
+        }
+        return kept.sorted { $0.date < $1.date }
+    }
+
+    // MARK: - Recognising drinks
+
+    enum Drink: CaseIterable {
+        case espresso, coffee, tea, energyDrink, cola
+
+        /// Milligrams per 100 ml, and a usual serving when no volume is logged.
+        var perHundredMillilitres: Double {
+            switch self {
+            case .espresso: 200
+            case .coffee: 40
+            case .tea: 20
+            case .energyDrink: 50
+            case .cola: 10
+            }
+        }
+
+        var usualMillilitres: Double {
+            switch self {
+            case .espresso: 40
+            case .coffee: 200
+            case .tea: 250
+            case .energyDrink: 330
+            case .cola: 330
+            }
+        }
+
+        /// Lowercased whole words or phrases, in Swedish and English.
+        var keywords: [String] {
+            switch self {
+            case .espresso: ["espresso", "ristretto", "lungo"]
+            case .coffee: ["kaffe", "coffee", "latte", "cappuccino", "americano", "flat white", "cortado", "macchiato", "bryggkaffe", "snabbkaffe", "iskaffe"]
+            case .tea: ["matcha", "chai", "te", "tea", "teh"]
+            case .energyDrink: ["nocco", "celsius", "red bull", "monster energy", "energidryck", "energy drink", "pre workout", "preworkout", "powerking"]
+            case .cola: ["cola", "pepsi", "coca"]
+            }
+        }
+    }
+
+    /// Words that mean the drink has no caffeine.
+    static let decafKeywords = ["koffeinfri", "koffeinfritt", "decaf", "rooibos", "örtte", "herbal", "caffeine free", "zero caffeine", "kamomill", "chamomile"]
+
+    /// The caffeinated drink a logged name describes, matched on whole
+    /// words so "steak" is not tea. Energy drinks first: one named after
+    /// coffee is still an energy drink.
+    static func drink(named name: String) -> Drink? {
+        let words = " " + String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " }) + " "
+        func mentions(_ keyword: String) -> Bool { words.contains(" \(keyword) ") }
+        guard !decafKeywords.contains(where: mentions) else { return nil }
+        let order: [Drink] = [.energyDrink, .espresso, .coffee, .tea, .cola]
+        return order.first { $0.keywords.contains(where: mentions) }
+    }
+
+    /// Caffeine in a logged drink of `millilitres`, or a usual serving.
+    static func milligrams(in drink: Drink, millilitres: Double?) -> Double {
+        let volume = millilitres.flatMap { $0 > 0 ? $0 : nil } ?? drink.usualMillilitres
+        return drink.perHundredMillilitres * volume / 100
+    }
+}

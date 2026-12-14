@@ -2257,7 +2257,22 @@ struct HomeView: View {
             heroSnapshot = snapshot
             isHeroLoading = false
         }
+        if !ScreenshotMode.shared.isEnabled { recordEnergyCheckIn(snapshot.energyDay) }
         await presentMorningSleepIfNew()
+    }
+
+    /// Pairs today's check-in energy with what the model said at that
+    /// moment, so the ring learns how the user's days actually feel.
+    private func recordEnergyCheckIn(_ day: BodyEnergyEngine.Day?) {
+        guard let day, let checkIn = dataStore.outcome(for: Date()),
+              checkIn.updatedAt >= day.wake,
+              let modelled = EnergyCalibrationEngine.modelled(day, at: checkIn.updatedAt)
+        else { return }
+        EnergyCalibrationLedger.record(.init(
+            day: SupplementEngine.dayKey(for: checkIn.date, calendar: .current),
+            modelled: modelled,
+            rating: checkIn.energy
+        ))
     }
 
     /// Today's meals, water and running workout, which move the energy ring.
@@ -2279,20 +2294,57 @@ struct HomeView: View {
             calorieTarget: profile.nutritionTargets?.calories,
             waterShare: waterGoal > 0 ? Double(dataStore.consumption().waterOz) / waterGoal : nil,
             age: profile.bodyMetrics.age,
-            activeWorkoutStart: sessionService.activeSession?.startedAt
+            activeWorkoutStart: sessionService.activeSession?.startedAt,
+            caffeine: [
+                Self.supplementCaffeine(profile.supplements, now: now),
+                profile.mealHistory.filter { $0.date >= since }.flatMap(Self.drinkCaffeine),
+            ],
+            personalOffset: EnergyCalibrationEngine.offset(EnergyCalibrationLedger.pairs())
         )
     }
 
     private static func energyMeal(_ entry: MealEntry) -> BodyEnergyEngine.Meal {
-        BodyEnergyEngine.Meal(
+        let isDrink = entry.components.map { !$0.isEmpty && $0.allSatisfy { $0.isDrink == true } } ?? false
+        let parts: [(name: String, carbsG: Double)] = entry.components.flatMap { components in
+            let parts = components.compactMap { part in part.macros.map { (name: part.name, carbsG: Double($0.carbsG)) } }
+            return parts.count == components.count ? parts : nil
+        } ?? [(name: entry.name, carbsG: Double(entry.carbsG))]
+        return BodyEnergyEngine.Meal(
             date: entry.date,
             calories: entry.calories,
             carbsG: Double(entry.carbsG),
             proteinG: Double(entry.proteinG),
             fatG: Double(entry.fatG),
             fiberG: entry.fiberG,
-            isDrink: entry.components.map { !$0.isEmpty && $0.allSatisfy { $0.isDrink == true } } ?? false
+            isDrink: isDrink,
+            fastCarbsG: GlycemicIndexEngine.fastCarbs(parts: parts, defaultShare: isDrink ? MealDigestionEngine.drinkFastShare : MealDigestionEngine.fastShare)
         )
+    }
+
+    /// Caffeine supplements checked off today, at the time they were.
+    private static func supplementCaffeine(_ supplements: [Supplement], now: Date) -> [CaffeineEngine.Dose] {
+        let calendar = Calendar.current
+        let today = SupplementEngine.dayKey(for: now, calendar: calendar)
+        return supplements.compactMap { supplement in
+            guard supplement.latestTakenDay == today, let minute = supplement.takenMinutes?.last,
+                  let milligrams = SupplementLabelEngine.amounts(in: supplement).first(where: { $0.id == "caffeine" })?.amount,
+                  let date = calendar.date(byAdding: .minute, value: minute, to: calendar.startOfDay(for: now))
+            else { return nil }
+            return CaffeineEngine.Dose(date: date, milligrams: milligrams)
+        }
+    }
+
+    /// Coffee, tea, energy drinks and cola in a logged meal, by the drink's
+    /// logged amount when it has one, else a usual cup.
+    private static func drinkCaffeine(_ entry: MealEntry) -> [CaffeineEngine.Dose] {
+        let named: [(name: String, millilitres: Double?)] = entry.components.map { components in
+            components.map { (name: $0.name, millilitres: $0.isDrink == true ? $0.grams : nil) }
+        } ?? [(name: entry.name, millilitres: nil)]
+        return named.compactMap { part in
+            CaffeineEngine.drink(named: part.name).map {
+                CaffeineEngine.Dose(date: entry.date, milligrams: CaffeineEngine.milligrams(in: $0, millilitres: part.millilitres))
+            }
+        }
     }
 
     private static let loggedFoodCalories = 50
@@ -2301,7 +2353,9 @@ struct HomeView: View {
     /// a meal logged or edited, water, or a workout starting or ending.
     private var energyInputsKey: Int {
         var hasher = Hasher()
-        for meal in energyContext.meals { hasher.combine(meal) }
+        let context = energyContext
+        for meal in context.meals { hasher.combine(meal) }
+        for dose in context.caffeine.joined() { hasher.combine(dose) }
         hasher.combine(dataStore.consumption().waterOz)
         hasher.combine(sessionService.activeSession?.id)
         return hasher.finalize()

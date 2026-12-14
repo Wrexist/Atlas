@@ -39,7 +39,8 @@ final class BodyEnergyEngineTests: XCTestCase {
     func test_day_atWaking_isTheMorningCharge() {
         let day = BodyEnergyEngine.day(inputs(hours: 0))
         XCTAssertEqual(day.start, 80)
-        XCTAssertEqual(day.now, 80)
+        // Just awake, grogginess still weighs on the morning's charge.
+        XCTAssertEqual(day.now, 80 - Int(BodyEnergyEngine.wakeGrogginess))
     }
 
     func test_day_quietDay_drainsAboutTwoPointsAnHour() {
@@ -225,12 +226,101 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertEqual(points(early, .hydration), 0)
     }
 
+    // MARK: - Caffeine, sleep debt, daylight, body clock, check-ins
+
+    func test_day_coffee_liftsForAFewHours() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 3))
+        let coffee = BodyEnergyEngine.day(inputs(hours: 3) {
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 2), milligrams: 100)]
+        })
+        XCTAssertGreaterThan(points(coffee, .caffeine), 2)
+        XCTAssertEqual(Double(coffee.now - plain.now), Double(points(coffee, .caffeine)), accuracy: 1)
+    }
+
+    func test_day_caffeine_isLeftOutOfTheForecast() throws {
+        let plain = BodyEnergyEngine.day(inputs(hours: 3) { $0.bedtime = self.at(hours: 16) })
+        let coffee = BodyEnergyEngine.day(inputs(hours: 3) {
+            $0.bedtime = self.at(hours: 16)
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 2), milligrams: 100)]
+        })
+        XCTAssertEqual(try XCTUnwrap(coffee.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 0.01)
+    }
+
+    func test_day_lateEnergyDrink_warnsAtBedtime() {
+        let day = BodyEnergyEngine.day(inputs(hours: 10) {
+            $0.bedtime = self.at(hours: 16)
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 9.5), milligrams: 160)]
+        })
+        XCTAssertNotNil(day.caffeineAtBedtime)
+        XCTAssertNil(BodyEnergyEngine.day(inputs(hours: 10) { $0.bedtime = self.at(hours: 16) }).caffeineAtBedtime)
+    }
+
+    func test_day_sleepDebt_drainsFasterPastTheFreeHours() {
+        let rested = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 1.5 })
+        let short = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 6 })
+        XCTAssertEqual(points(rested, .sleepDebt), 0)
+        // (6 − 2) × 0.15 = 0.6 points an hour over ten hours.
+        XCTAssertEqual(points(short, .sleepDebt), -6)
+        XCTAssertLessThan(short.now, rested.now)
+    }
+
+    func test_day_sleepDebt_isCapped() {
+        let day = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 40 })
+        XCTAssertEqual(points(day, .sleepDebt), -Int(BodyEnergyEngine.maxSleepDebtDrain * 10))
+    }
+
+    func test_day_daylight_addsAFewPointsAtMost() {
+        let some = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 30 })
+        let lots = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 300 })
+        XCTAssertEqual(points(some, .daylight), 2)
+        XCTAssertEqual(points(lots, .daylight), Int(BodyEnergyEngine.maxDaylight))
+    }
+
+    func test_rhythm_dipsEarlyAfternoonAndLiftsBeforeBed() {
+        let given = inputs(hours: 16) { $0.bedtime = self.at(hours: 16.5) }
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: at(hours: 7.5), inputs: given), -BodyEnergyEngine.afternoonDip, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: at(hours: 13.5), inputs: given), BodyEnergyEngine.eveningLift, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: at(hours: 4), inputs: given), 0, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: wake, inputs: given), -BodyEnergyEngine.wakeGrogginess, accuracy: 0.01)
+    }
+
+    func test_day_personalOffset_shiftsTheDay() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 5))
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personalOffset = -8 })
+        XCTAssertEqual(points(tuned, .personal), -8)
+        XCTAssertEqual(tuned.now, plain.now - 8)
+        XCTAssertEqual(tuned.start, plain.start)
+    }
+
+    func test_calibration_readsTheModelWithoutItsOwnOffset() throws {
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personalOffset = -8 })
+        let plain = BodyEnergyEngine.day(inputs(hours: 5))
+        let modelled = try XCTUnwrap(EnergyCalibrationEngine.modelled(tuned, at: at(hours: 5)))
+        XCTAssertEqual(modelled, Double(plain.now), accuracy: 1)
+    }
+
+    func test_sleepDebtHours_countsTheWeekBeforeLastNight() {
+        func night(endingDaysAgo days: Double, hours: Double) -> SleepScoreEngine.Night {
+            let end = wake.addingTimeInterval(-days * 86_400)
+            return SleepScoreEngine.Night(start: end.addingTimeInterval(-hours * 3600), end: end, deep: 0, core: hours * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+        let lastNight = night(endingDaysAgo: 0, hours: 5)
+        let nights = [lastNight, night(endingDaysAgo: 1, hours: 6), night(endingDaysAgo: 2, hours: 9), night(endingDaysAgo: 8, hours: 3)]
+        // Last night is in Recovery; a long night doesn't cancel a short
+        // one; a night over a week back no longer counts.
+        let debt = BodyEnergyEngine.sleepDebtHours(nights: nights, lastNight: lastNight, now: at(hours: 2), targetHours: 8)
+        XCTAssertEqual(debt, 2, accuracy: 0.01)
+    }
+
     // MARK: - Forecast and curve
 
     func test_forecast_drainsToBedtime() throws {
-        let day = BodyEnergyEngine.day(inputs(hours: 8) { $0.bedtime = self.at(hours: 16) })
+        let given = inputs(hours: 8) { $0.bedtime = self.at(hours: 16) }
+        let day = BodyEnergyEngine.day(given)
         let forecast = try XCTUnwrap(day.forecast)
-        XCTAssertEqual(forecast.value, Double(day.now) - 8 * BodyEnergyEngine.awakeDrainPerHour, accuracy: 1)
+        // The afternoon dip passes, so the forecast starts from without it.
+        let carried = Double(day.now) - BodyEnergyEngine.rhythm(at: given.now, inputs: given)
+        XCTAssertEqual(forecast.value, carried - 8 * BodyEnergyEngine.awakeDrainPerHour, accuracy: 1)
     }
 
     func test_forecast_afterBedtime_isNil() {

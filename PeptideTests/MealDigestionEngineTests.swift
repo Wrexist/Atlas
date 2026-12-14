@@ -81,6 +81,15 @@ final class MealDigestionEngineTests: XCTestCase {
         XCTAssertLessThan(mixed, plain / 2)
     }
 
+    func test_fastLoad_followsWhatTheFoodsAre() {
+        var rice = meal(700, carbs: 100, protein: 30, fat: 15)
+        rice.fastCarbsG = 80
+        var lentils = rice
+        lentils.fastCarbsG = 35
+        XCTAssertGreaterThan(MealDigestionEngine.fastLoad(rice), MealDigestionEngine.fastLoad(meal(700, carbs: 100, protein: 30, fat: 15)))
+        XCTAssertLessThan(MealDigestionEngine.fastLoad(lentils), MealDigestionEngine.fastLoad(meal(700, carbs: 100, protein: 30, fat: 15)))
+    }
+
     func test_sugarDip_sodaDipsAroundTwoAndAHalfHours() {
         let soda = meal(210, carbs: 53, drink: true)
         XCTAssertEqual(MealDigestionEngine.sugarDip(soda, at: minutes(45)), 0)

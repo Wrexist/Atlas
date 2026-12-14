@@ -32,6 +32,9 @@ enum MealDigestionEngine {
         var fiberG: Double?
         /// Drinks skip the solid lag and leave the stomach faster.
         var isDrink = false
+        /// Grams of fast carbohydrate from what the meal's foods are (see
+        /// `GlycemicIndexEngine`); nil uses the mixed-meal share.
+        var fastCarbsG: Double?
     }
 
     // MARK: - Tuning
@@ -109,7 +112,7 @@ enum MealDigestionEngine {
     /// and fibre have flattened them. Fibre isn't subtracted from carbs:
     /// EU labels already leave it out.
     static func fastLoad(_ meal: Meal) -> Double {
-        let fast = (meal.isDrink ? drinkFastShare : fastShare) * meal.carbsG
+        let fast = meal.fastCarbsG ?? (meal.isDrink ? drinkFastShare : fastShare) * meal.carbsG
         let blunt = 1 / (1 + 0.015 * meal.proteinG + 0.02 * meal.fatG + 0.04 * fiberGrams(meal))
         return fast * blunt
     }
