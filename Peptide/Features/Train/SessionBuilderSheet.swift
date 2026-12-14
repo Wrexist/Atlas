@@ -356,9 +356,12 @@ struct SessionBuilderSheet: View {
         .accessibilityHint(Text("Choose the equipment you have"))
     }
 
+    /// The glyph sits in a fixed frame, so it stops growing at xxxLarge
+    /// instead of spilling onto the label and the card's inset.
     private var equipmentTitle: some View {
         HStack(spacing: Spacing.md) {
-            GlyphImage(glyph: EquipmentKind.dumbbell.glyph, size: 15)
+            GlyphImage(glyph: EquipmentKind.dumbbell.glyph, size: 15,
+                       dynamicTypeSize: min(dynamicTypeSize, .xxxLarge))
                 .foregroundStyle(AppColor.textSecondary)
                 .frame(width: 28, height: 28)
             Text("Equipment")
