@@ -516,9 +516,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             restingHeartRate: await latestResting ?? restingHeartRate,
             maxHeartRate: BodyEnergyEngine.maxHeartRate(age: context.age),
             workouts: workouts,
-            naps: segments
-                .filter { $0.stage != .awake && $0.start >= wake && $0.start <= now }
-                .map { DateInterval(start: $0.start, end: $0.end) },
+            naps: BodyEnergyEngine.napBouts(segments, from: wake, to: now),
             // A breakfast logged just before the watch saw waking still counts.
             meals: context.meals.filter { $0.date >= wake.addingTimeInterval(-2 * 3600) && $0.date <= now },
             tracksFood: context.tracksFood,

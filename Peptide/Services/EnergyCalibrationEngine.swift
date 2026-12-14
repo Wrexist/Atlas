@@ -56,10 +56,12 @@ enum EnergyCalibrationEngine {
 
     /// What the model said of the day up to `date`, before the check-ins'
     /// offset: the mean of its readings from waking, since the check-in
-    /// rates how the day has felt, not one moment of it.
+    /// rates how the day has felt, not one moment of it. Nil when a
+    /// reading hit empty or full, where the offset can't be taken back
+    /// off exactly.
     static func modelled(_ day: BodyEnergyEngine.Day, at date: Date) -> Double? {
         let readings = day.curve.filter { $0.date <= date }
-        guard !readings.isEmpty else { return nil }
+        guard !readings.isEmpty, readings.allSatisfy({ $0.value > 0 && $0.value < 100 }) else { return nil }
         return readings.reduce(0) { $0 + $1.value } / Double(readings.count) - day.personalOffset
     }
 }

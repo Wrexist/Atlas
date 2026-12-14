@@ -85,8 +85,8 @@ final class CaffeineEngineTests: XCTestCase {
     }
 
     func test_milligrams_followsTheLoggedAmount() {
-        XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: 400), 160)
-        XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: nil), 80)
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: 400), 180)
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .coffee, millilitres: nil), 90)
         XCTAssertEqual(CaffeineEngine.milligrams(in: .energyDrink, millilitres: 0), 105.6, accuracy: 0.01)
         XCTAssertEqual(CaffeineEngine.milligrams(in: .strongEnergyDrink, millilitres: 330), 181.5, accuracy: 0.01)
         // A scoop logged as 10 g is still a full serving.

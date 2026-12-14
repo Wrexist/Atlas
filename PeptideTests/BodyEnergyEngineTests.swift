@@ -59,7 +59,7 @@ final class BodyEnergyEngineTests: XCTestCase {
     // MARK: - Training
 
     func test_day_hardHour_costsAboutTwentyPoints() {
-        let day = BodyEnergyEngine.day(inputs(hours: 3) {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
             $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: 7)]
         })
         XCTAssertEqual(points(day, .training), -21)
@@ -121,17 +121,36 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertLessThan(calm.now, 50)
     }
 
-    func test_day_moderateWorkout_leavesAnAfterglow() {
-        let workout = BodyEnergyEngine.Workout(start: at(hours: 1), end: at(hours: 2), effort: 4)
-        let justAfter = BodyEnergyEngine.day(inputs(hours: 2.25) { $0.workouts = [workout] })
-        let later = BodyEnergyEngine.day(inputs(hours: 5) { $0.workouts = [workout] })
-        let hard = BodyEnergyEngine.day(inputs(hours: 2.25) {
-            $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: 8)]
+    func test_day_lightWorkout_endsAboutWhereItStarted() throws {
+        let day = BodyEnergyEngine.day(inputs(hours: 2.25) {
+            $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: 3)]
         })
-        let cost = -Int(((BodyEnergyEngine.trainingBase + BodyEnergyEngine.trainingScale * pow(0.4, 1.5)) * 60).rounded())
-        XCTAssertGreaterThan(points(justAfter, .training), cost)
-        XCTAssertEqual(points(later, .training), cost)
-        XCTAssertLessThan(points(hard, .training), cost)
+        let before = try XCTUnwrap(day.curve.first { $0.date == self.at(hours: 1) })
+        XCTAssertGreaterThanOrEqual(Double(day.now), before.value - 1)
+        XCTAssertGreaterThan(points(day, .training), -3)
+    }
+
+    func test_day_hardWorkout_partlyComesBackWithinHours() {
+        let workout = BodyEnergyEngine.Workout(start: at(hours: 1), end: at(hours: 2), effort: 8)
+        let justAfter = BodyEnergyEngine.day(inputs(hours: 2.25) { $0.workouts = [workout] })
+        let later = BodyEnergyEngine.day(inputs(hours: 6) { $0.workouts = [workout] })
+        XCTAssertLessThan(points(justAfter, .training), -20)
+        // Half of it returns, two hours a step: most of that by four hours on.
+        XCTAssertGreaterThan(points(later, .training), points(justAfter, .training) + 8)
+        XCTAssertLessThan(points(later, .training), points(justAfter, .training) / 2 + 2)
+    }
+
+    func test_napBouts_joinStagesAndKeepOneSource() {
+        func segment(_ from: Double, _ to: Double, _ source: String, _ stage: SleepScoreEngine.Stage = .core) -> SleepScoreEngine.Segment {
+            SleepScoreEngine.Segment(stage: stage, start: at(hours: from), end: at(hours: to), source: source)
+        }
+        let segments = [
+            segment(-1, 0, "watch"),
+            segment(6, 6.3, "watch"), segment(6.3, 6.6, "watch", .rem), segment(6.62, 7, "watch"),
+            segment(6, 6.5, "ring"),
+        ]
+        let bouts = BodyEnergyEngine.napBouts(segments, from: wake, to: at(hours: 8))
+        XCTAssertEqual(bouts, [DateInterval(start: at(hours: 6), end: at(hours: 7))])
     }
 
     func test_day_runningUnratedWorkout_hasNoAfterglow() {

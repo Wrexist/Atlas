@@ -36,6 +36,9 @@ struct OutcomeEntry: Codable, Hashable, Identifiable, Sendable {
     /// Stamp on create / edit. Useful for the "edited" badge in
     /// the timeline if a user fills in a retroactive day.
     var updatedAt: Date
+    /// True when the energy rating is yesterday's pre-fill, saved
+    /// untouched. The energy ring doesn't learn from those.
+    var energyCarriedOver: Bool?
 
     init(
         id: UUID = UUID(),
@@ -46,7 +49,8 @@ struct OutcomeEntry: Codable, Hashable, Identifiable, Sendable {
         mood: Int,
         focus: Int,
         note: String? = nil,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        energyCarriedOver: Bool? = nil
     ) {
         self.id = id
         self.date = Calendar.current.startOfDay(for: date)
@@ -57,6 +61,7 @@ struct OutcomeEntry: Codable, Hashable, Identifiable, Sendable {
         self.focus = focus
         self.note = note
         self.updatedAt = updatedAt
+        self.energyCarriedOver = energyCarriedOver
     }
 
     /// Composite "wellness" score. Simple average across the five

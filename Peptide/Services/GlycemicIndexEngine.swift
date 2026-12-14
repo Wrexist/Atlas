@@ -33,21 +33,22 @@ enum GlycemicIndexEngine {
                     "cornflakes", "corn flakes", "puffat ris", "riskakor", "rice cakes", "godis", "candy", "gummies",
                     "sportdryck", "sports drink", "gatorade", "powerade", "vattenmelon", "watermelon",
                     "druvsocker", "glucose", "crackers", "våfflor", "waffles",
+                    "fullkornsbröd", "wholemeal bread", "whole wheat bread",
                 ]
             case .medium:
                 [
                     "basmatiris", "basmati", "pommes", "fries", "läsk", "soda", "soft drink", "saft",
                     "couscous", "kex", "pannkakor", "pancakes",
-                    "fullkornsbröd", "rågbröd", "rye bread", "knäckebröd", "crispbread", "wholemeal bread", "whole wheat bread",
+                    "rågbröd", "rye bread", "knäckebröd", "crispbread",
                     "banan", "banana", "ananas", "pineapple", "melon", "russin", "raisins",
-                    "sushi", "pizza", "honung", "honey", "socker", "sugar", "müsli", "muesli", "granola",
+                    "pizza", "honung", "honey", "socker", "sugar", "müsli", "muesli", "granola",
                     "gröt", "havregrynsgröt", "porridge", "sötpotatis", "sweet potato",
                     "fullkornsris", "brown rice", "brunt ris",
                 ]
             case .slow:
                 [
                     "pasta", "spaghetti", "makaroner", "penne", "fusilli", "lasagne", "lasagna",
-                    "nudlar", "noodles", "ramen", "risnudlar", "rice noodles", "tortilla", "wrap",
+                    "nudlar", "noodles", "ramen", "risnudlar", "rice noodles", "tortilla", "wrap", "sushi",
                     "juice", "apelsinjuice", "orange juice", "äppeljuice", "apple juice", "dadlar", "dates", "mango",
                     "bulgur", "majs", "corn", "ice cream", "choklad", "chocolate",
                     "havregryn", "havre", "oats", "oatmeal", "overnight oats", "linser", "lentils", "bönor", "beans",

@@ -2265,6 +2265,7 @@ struct HomeView: View {
     /// moment, so the ring learns how the user's days actually feel.
     private func recordEnergyCheckIn(_ day: BodyEnergyEngine.Day?) {
         guard let day, let checkIn = dataStore.outcome(for: Date()),
+              checkIn.energyCarriedOver != true,
               checkIn.updatedAt >= day.wake,
               let modelled = EnergyCalibrationEngine.modelled(day, at: checkIn.updatedAt)
         else { return }

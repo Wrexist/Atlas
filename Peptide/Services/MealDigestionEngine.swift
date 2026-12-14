@@ -8,7 +8,7 @@ import Foundation
 /// The shapes and timings follow the digestion research; the point sizes
 /// are this app's calibration on a 0–100 energy scale, which no study
 /// measures directly.
-/// - Stomach emptying runs at roughly 2–3 kcal a minute after a short lag
+/// - Stomach emptying runs at roughly 2–4 kcal a minute after a short lag
 ///   for solids, so the meal's size sets most of its length; fat and
 ///   fibre stretch it a little more, drinks go faster
 ///   (Hunt & Stubbs 1975, J Physiol 245:209).

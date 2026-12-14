@@ -95,6 +95,8 @@ enum BodyEnergyEngine {
 
     struct Day: Equatable, Sendable {
         let wake: Date
+        /// The morning's charge, before grogginess and other passing
+        /// effects, so the first point of the curve can sit below it.
         let start: Int
         let now: Int
         /// One reading per step from waking to now, for the day's curve.
@@ -140,15 +142,21 @@ enum BodyEnergyEngine {
     static let lateDrainAfterHours = 12.0
     static let lateDrainSlope = 1.0
     static let maxAwakeDrainPerHour = 5.0
-    /// Workout drain per minute is `trainingBase + trainingScale * (effort/10)^1.5`.
+    /// Workout drain per minute is `trainingBase + trainingScale * (effort/10)^1.5`;
+    /// light sessions (effort up to `lightEffort`) skip the base.
     static let trainingBase = 0.05
+    static let lightEffort = 4.0
+    /// Half of a workout's cost comes back over the hours after it, as
+    /// post-exercise tiredness passes; the rest stays until sleep.
+    static let trainingRecoveryShare = 0.5
+    static let trainingRecoveryTime: TimeInterval = 2 * 3600
     static let trainingScale = 0.5
     /// A workout with neither a rating nor heart rate counts as this effort.
     static let defaultEffort = 5.0
     /// Heart rate past this share of its reserve (resting to max), outside
     /// a workout, starts to cost. Light activity like walking lifts felt
-    /// energy rather than draining it (Puetz et al. 2006, Psychol Bull
-    /// 132:866), so it is left out.
+    /// energy rather than draining it (Loy, O'Connor & Dishman 2013,
+    /// Fatigue 1:223), so it is left out.
     static let strainReserveShare = 0.5
     /// Extra points per minute for each beat over the strain threshold.
     static let strainPerBeatMinute = 0.004
@@ -190,11 +198,13 @@ enum BodyEnergyEngine {
     static let daylightMinutesPerPoint = 20.0
     static let maxDaylight = 2.0
     /// Light and moderate workouts (effort up to 6) leave people feeling
-    /// more energetic for about an hour afterwards (Loy, Dishman &
-    /// O'Connor 2013, Fatigue 1:223), on top of their cost.
-    static let exerciseLift = 4.0
+    /// more energetic for about an hour afterwards (Loy, O'Connor &
+    /// Dishman 2013, Fatigue 1:223): most after the lightest, so an easy
+    /// session ends about where it started.
+    static let exerciseLiftLight = 8.0
+    static let exerciseLiftModerate = 4.0
     static let exerciseLiftMaxEffort = 6.0
-    static let exerciseLiftFade: TimeInterval = 45 * 60
+    static let exerciseLiftFade: TimeInterval = 60 * 60
     /// Body clock. Grogginess on waking fades within about half an hour
     /// (Tassi & Muzet 2000, Sleep Med Rev 4:341). Alertness dips in the
     /// early afternoon with or without lunch (Monk 2005, Clin Sports Med 24:e15),
@@ -222,6 +232,28 @@ enum BodyEnergyEngine {
     }
 
     // MARK: - Public
+
+    /// Naps after waking as whole bouts: one source's sleep (the one with
+    /// most of it, so a second tracker doesn't double it), with stages a
+    /// few minutes apart joined into one nap.
+    static func napBouts(_ segments: [SleepScoreEngine.Segment], from wake: Date, to now: Date) -> [DateInterval] {
+        let asleep = segments.filter { $0.stage != .awake && $0.start >= wake && $0.start <= now }
+        let bySource = Dictionary(grouping: asleep, by: \.source)
+        guard let main = bySource.max(by: {
+            $0.value.reduce(0) { $0 + $1.duration } < $1.value.reduce(0) { $0 + $1.duration }
+        })?.value else { return [] }
+        var bouts: [DateInterval] = []
+        for segment in main.sorted(by: { $0.start < $1.start }) {
+            if let last = bouts.last, segment.start.timeIntervalSince(last.end) < napJoinGap {
+                bouts[bouts.count - 1] = DateInterval(start: last.start, end: max(last.end, min(segment.end, now)))
+            } else {
+                bouts.append(DateInterval(start: segment.start, end: max(segment.start, min(segment.end, now))))
+            }
+        }
+        return bouts
+    }
+
+    static let napJoinGap: TimeInterval = 5 * 60
 
     /// Hours short of `targetHours` over the six nights before last night.
     /// Last night is already in the morning's Recovery, so it isn't
@@ -282,6 +314,8 @@ enum BodyEnergyEngine {
         var curve = [Reading(date: inputs.wake, value: clamp(battery + passing(at: inputs.wake, inputs: inputs).total))]
         let heartRate = inputs.heartRate.sorted { $0.date < $1.date }
         var cursor = 0
+        // Points each workout cost, by its index, for the recovery after it.
+        var spent: [Int: Double] = [:]
 
         var time = inputs.wake
         while time < inputs.now {
@@ -290,14 +324,17 @@ enum BodyEnergyEngine {
             let bpm = latestHeartRate(heartRate, cursor: &cursor, at: end)
             var stepChanges = changes(in: time..<end, minutes: minutes, bpm: bpm, battery: battery, inputs: inputs)
             stepChanges += foodChanges(in: time..<end, hungerDebt: hungerDebt, inputs: inputs)
+            let workout = inputs.workouts.firstIndex { $0.start <= time && time < $0.end }
             for (factor, delta) in stepChanges {
                 let applied = clamp(battery + delta) - battery
                 battery += applied
                 booked[factor, default: 0] += applied
+                if factor == .training, let workout { spent[workout, default: 0] -= applied }
                 if factor == .hunger { hungerDebt -= applied }
                 if factor == .food { hungerDebt = max(0, hungerDebt - applied) }
             }
-            curve.append(Reading(date: end, value: clamp(battery + passing(at: end, inputs: inputs).total)))
+            let recovered = recovery(at: end, spent: spent, inputs: inputs)
+            curve.append(Reading(date: end, value: clamp(battery + recovered + passing(at: end, inputs: inputs).total)))
             time = end
         }
 
@@ -306,13 +343,14 @@ enum BodyEnergyEngine {
         if passingNow.slump != 0 { booked[.meal] = passingNow.slump }
         if passingNow.caffeine != 0 { booked[.caffeine] = passingNow.caffeine }
         if passingNow.rhythm != 0 { booked[.rhythm] = passingNow.rhythm }
-        if passingNow.exercise != 0 { booked[.training, default: 0] += passingNow.exercise }
+        let recovered = recovery(at: inputs.now, spent: spent, inputs: inputs)
+        if passingNow.exercise + recovered != 0 { booked[.training, default: 0] += passingNow.exercise + recovered }
         let thirst = thirstPenalty(inputs)
         if thirst > 0 { booked[.hydration] = -thirst }
         let light = daylight(inputs)
         if light > 0 { booked[.daylight] = light }
         let carried = battery - thirst
-        let now = clamp(carried + passingNow.total + light)
+        let now = clamp(carried + recovered + passingNow.total + light)
         if let last = curve.indices.last { curve[last] = Reading(date: curve[last].date, value: now) }
 
         return Day(
@@ -321,7 +359,7 @@ enum BodyEnergyEngine {
             now: Int(now.rounded()),
             curve: curve,
             factors: ordered(booked),
-            forecast: forecast(from: carried, hungerDebt: hungerDebt, inputs: inputs),
+            forecast: forecast(from: carried, hungerDebt: hungerDebt, inputs: inputs, recovered: { recovery(at: $0, spent: spent, inputs: inputs) }),
             digesting: digesting(inputs),
             caffeineAtBedtime: CaffeineEngine.leftAtBedtime(
                 inputs.caffeine.filter { $0.date <= inputs.now },
@@ -338,14 +376,24 @@ enum BodyEnergyEngine {
     /// the day costs the awake drain plus any sleep debt. Hunger to come
     /// isn't counted: the user will likely eat. The check-ins' offset
     /// still applies.
-    static func forecast(from battery: Double, hungerDebt: Double, inputs: Inputs) -> Reading? {
+    static func forecast(from battery: Double, hungerDebt: Double, inputs: Inputs, recovered: (Date) -> Double) -> Reading? {
         guard let bedtime = inputs.bedtime, bedtime > inputs.now else { return nil }
         let hours = bedtime.timeIntervalSince(inputs.now) / 3600
         let awake = inputs.now.timeIntervalSince(inputs.wake) / 3600
         let pending = inputs.meals.reduce(0) { $0 + MealDigestionEngine.remainingCalories($1, after: inputs.now) }
         let refuel = min(hungerDebt, pending / caloriesPerPoint)
         let drain = awakeCost(fromHours: awake, toHours: awake + hours) + hours * sleepDebtDrain(inputs)
-        return Reading(date: bedtime, value: clamp(battery + refuel - drain + inputs.personalOffset))
+        return Reading(date: bedtime, value: clamp(battery + recovered(bedtime) + refuel - drain + inputs.personalOffset))
+    }
+
+    /// Workout cost given back by `date`: a share of each, returning over
+    /// the hours after it ends.
+    private static func recovery(at date: Date, spent: [Int: Double], inputs: Inputs) -> Double {
+        spent.reduce(0) { total, item in
+            let since = date.timeIntervalSince(inputs.workouts[item.key].end)
+            guard since > 0 else { return total }
+            return total + trainingRecoveryShare * item.value * (1 - exp(-since / trainingRecoveryTime))
+        }
     }
 
     /// Points an hour for being awake, `hours` after waking.
@@ -434,8 +482,10 @@ enum BodyEnergyEngine {
         let finished = inputs.workouts.filter {
             $0.end < date && ($0.effort.map { $0 <= exerciseLiftMaxEffort } ?? false)
         }
-        guard let latest = finished.max(by: { $0.end < $1.end }) else { return 0 }
-        return exerciseLift * exp(-date.timeIntervalSince(latest.end) / exerciseLiftFade)
+        guard let latest = finished.max(by: { $0.end < $1.end }), let effort = latest.effort else { return 0 }
+        let lightness = min(1, max(0, (exerciseLiftMaxEffort - effort) / (exerciseLiftMaxEffort - 3)))
+        let lift = exerciseLiftModerate + (exerciseLiftLight - exerciseLiftModerate) * lightness
+        return lift * exp(-date.timeIntervalSince(latest.end) / exerciseLiftFade)
     }
 
     /// The body clock's pull at `date`, timed from waking and bedtime, and
@@ -495,7 +545,8 @@ enum BodyEnergyEngine {
         }
         if let workout = inputs.workouts.first(where: { $0.start <= window.lowerBound && window.lowerBound < $0.end }) {
             let effort = workout.effort ?? bpm.flatMap { effortFromHeartRate($0, inputs: inputs) } ?? defaultEffort
-            let perMinute = trainingBase + trainingScale * pow(min(10, max(1, effort)) / 10, 1.5)
+            let base = effort > lightEffort ? trainingBase : 0
+            let perMinute = base + trainingScale * pow(min(10, max(1, effort)) / 10, 1.5)
             return [(.training, -perMinute * minutes)]
         }
         let midpoint = window.lowerBound.addingTimeInterval(minutes * 30).timeIntervalSince(inputs.wake) / 3600
