@@ -35,7 +35,7 @@ final class CarryOverTests: XCTestCase {
         var input = NowActionEngine.Input(
             checkedIn: true,
             weighedIn: true,
-            loggedMeals: [.breakfast],
+            loggedMeals: [.breakfast, .lunch, .dinner],
             mealMinutes: [.breakfast: at(8, 30), .lunch: at(12, 30), .dinner: at(19)],
             weighInMinute: at(7, 30),
             waterDone: true
