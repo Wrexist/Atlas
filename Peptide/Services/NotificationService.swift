@@ -85,6 +85,16 @@ final class NotificationService {
     /// Countable habits and several at once: no Done, only "Later".
     nonisolated static let habitLaterCategoryID = "HABIT_REMINDER_LATER"
 
+    /// Prefix for the user's own reminders (`LifeReminder`): one
+    /// non-repeating request per reminder, owned by
+    /// `scheduleLifeReminders`. They count as external requests, outside
+    /// the daily reminder cap: the user set each one by hand.
+    nonisolated static let lifeIDPrefix = "life-"
+    nonisolated static let lifeCategoryID = "LIFE_REMINDER"
+    nonisolated static let lifeDoneAction = "LIFE_DONE"
+    nonisolated static let lifeLaterAction = "LIFE_LATER"
+    nonisolated static let lifeReminderIDKey = "lifeReminderId"
+
     /// Prefix for one-shot local notifications scheduled outside the dose
     /// and habit calendar schedulers — the workout rest timer's "Rest's
     /// up" buzz and the fasting tracker's end-of-fast reminder. Before
@@ -517,6 +527,72 @@ final class NotificationService {
         }
     }
 
+    @ObservationIgnored private var lifeReminderPass: Task<Void, Never>?
+
+    /// Replaces every pending life reminder with the soonest ones still to
+    /// come (`LifeReminderEngine.toSchedule`), each at its exact date.
+    /// They ring through a routine pause: each was set by hand for that
+    /// moment. Runs after any pass already in flight.
+    func scheduleLifeReminders(_ reminders: [LifeReminder]) async {
+        let previous = lifeReminderPass
+        let pass = Task {
+            await previous?.value
+            await replaceLifeReminders(reminders)
+        }
+        lifeReminderPass = pass
+        await pass.value
+    }
+
+    private func replaceLifeReminders(_ reminders: [LifeReminder]) async {
+        let pending = await center.pendingNotificationRequests().map(\.identifier)
+        let stale = pending.filter { $0.hasPrefix(Self.lifeIDPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        currentIDs = currentIDs.filter { !$0.hasPrefix(Self.lifeIDPrefix) }
+        await withdrawFinishedLifeDeliveries(reminders)
+
+        let calendar = Calendar.current
+        for reminder in LifeReminderEngine.toSchedule(reminders, now: Date()) {
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.dueAt)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            let identifier = Self.lifeIDPrefix + reminder.id.uuidString
+            let request = UNNotificationRequest(identifier: identifier, content: lifeReminderContent(reminder), trigger: trigger)
+            do {
+                try await center.add(request)
+                currentIDs.insert(identifier)
+            } catch {
+                AppLog.notifications.error("Life reminder add failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// Clears a delivered reminder once it is done, moved or deleted.
+    private func withdrawFinishedLifeDeliveries(_ reminders: [LifeReminder]) async {
+        let byID = Dictionary(reminders.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        let finished = await center.deliveredNotifications()
+            .filter { $0.request.identifier.hasPrefix(Self.lifeIDPrefix) }
+            .filter { delivered in
+                let id = delivered.request.content.userInfo[Self.lifeReminderIDKey] as? String ?? ""
+                guard let reminder = byID[id], !reminder.isFinished else { return true }
+                return reminder.dueAt > delivered.date
+            }
+            .map(\.request.identifier)
+        if !finished.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: finished)
+        }
+    }
+
+    private func lifeReminderContent(_ reminder: LifeReminder) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = reminder.title
+        content.body = reminder.repeatRule?.displayName
+            ?? String(localized: "Reminder", comment: "Body of a one-off reminder the user set for themselves.")
+        content.categoryIdentifier = Self.lifeCategoryID
+        content.userInfo = [Self.lifeReminderIDKey: reminder.id.uuidString, "deeplink": "peptidex://habits"]
+        content.sound = .default
+        content.threadIdentifier = "atlas.lifeReminders"
+        return content
+    }
+
     /// Clears delivered habit reminders that no longer ask for anything:
     /// every habit it names is done since, archived or deleted, or the
     /// reminder is from an earlier day.
@@ -736,11 +812,30 @@ final class NotificationService {
         )
         let habitCategories = DailyReminderScheduler.laterCategories(Self.habitCategoryID, actions: [habitDone])
             + DailyReminderScheduler.laterCategories(Self.habitLaterCategoryID, actions: [])
+        let lifeCategory = UNNotificationCategory(
+            identifier: Self.lifeCategoryID,
+            actions: [
+                UNNotificationAction(
+                    identifier: Self.lifeDoneAction,
+                    title: String(localized: "Done", comment: "Supplement or habit reminder action — ticks it off for the day"),
+                    options: [.authenticationRequired],
+                    icon: UNNotificationActionIcon(systemImageName: "checkmark")
+                ),
+                UNNotificationAction(
+                    identifier: Self.lifeLaterAction,
+                    title: String(localized: "In 1 h", comment: "Reminder action — rings again in an hour. Keep it very short."),
+                    options: [],
+                    icon: UNNotificationActionIcon(systemImageName: "clock.arrow.circlepath")
+                ),
+            ],
+            intentIdentifiers: []
+        )
         center.setNotificationCategories(
             DailyReminderScheduler.categories.union(habitCategories).union(BedtimeReminderScheduler.categories).union([
                 category,
                 FastingStore.reminderCategory,
                 FridgeReminderScheduler.category,
+                lifeCategory,
                 WeeklySummaryNotificationScheduler.category,
             ])
         )
@@ -801,7 +896,10 @@ final class NotificationService {
     /// reminder, the bedtime reminder and its put-off, the next blood test reminder, and recipe cooking timers. Shared by the dose set-diff, its slot reservation and
     /// `cancelProtocolReminders` so the three can never disagree.
     static func isOwnedByAnotherScheduler(_ identifier: String) -> Bool {
-        let prefixes = [Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix, CookingTimers.identifierPrefix]
+        let prefixes = [
+            Self.snoozeIDPrefix, Self.habitIDPrefix, Self.dailyIDPrefix, Self.adHocIDPrefix,
+            Self.lifeIDPrefix, CookingTimers.identifierPrefix,
+        ]
         return prefixes.contains { identifier.hasPrefix($0) }
             || identifier == Self.trialReminderID
             || identifier == WeeklySummaryNotificationScheduler.identifier

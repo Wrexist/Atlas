@@ -208,6 +208,24 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             }
             return
 
+        case NotificationService.lifeDoneAction, NotificationService.lifeLaterAction:
+            let reminderID = (response.notification.request.content.userInfo[NotificationService.lifeReminderIDKey] as? String)
+                .flatMap(UUID.init(uuidString:))
+            let isDone = action == NotificationService.lifeDoneAction
+            Task { @MainActor [dataStore] in
+                defer { completionHandler() }
+                guard let reminderID else { return }
+                if isDone {
+                    dataStore.completeLifeReminder(id: reminderID)
+                } else {
+                    dataStore.postponeLifeReminder(id: reminderID, by: LaterReminderEngine.hour)
+                }
+                // A background action: iOS may suspend once the handler runs.
+                dataStore.flushPendingSave()
+                await dataStore.rescheduleHabitReminders()
+            }
+            return
+
         case DailyReminderScheduler.startWorkoutAction:
             // The button names the thing it does, so start the session
             // rather than only switching tabs.

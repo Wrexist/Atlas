@@ -936,7 +936,7 @@ struct HabitEditSheet: View {
 
 /// A selected chip reads as a tinted glass control, not just a brighter
 /// outline.
-private struct SelectedChipGlass: ViewModifier {
+struct SelectedChipGlass: ViewModifier {
     enum Silhouette { case rounded, capsule }
 
     let isSelected: Bool

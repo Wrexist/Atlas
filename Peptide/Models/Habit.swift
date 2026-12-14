@@ -295,6 +295,9 @@ enum HabitIconCatalog {
         // misc
         "sparkles", "sun.max.fill", "flame.fill", "bolt.fill",
         "shoeprints.fill", "fork.knife",
+        // home & errands, for reminders
+        "house.fill", "washer.fill", "trash.fill", "cart.fill",
+        "creditcard.fill", "phone.fill", "scissors",
     ]
 
     /// Spoken name for an icon in the picker. VoiceOver would otherwise
@@ -333,6 +336,13 @@ enum HabitIconCatalog {
         case "bolt.fill":                           String(localized: "Energy")
         case "shoeprints.fill":                     String(localized: "Walking")
         case "fork.knife":                          String(localized: "Meals")
+        case "house.fill":                          String(localized: "Home")
+        case "washer.fill":                         String(localized: "Laundry")
+        case "trash.fill":                          String(localized: "Trash")
+        case "cart.fill":                           String(localized: "Shopping")
+        case "creditcard.fill":                     String(localized: "Bills")
+        case "phone.fill":                          String(localized: "Phone call")
+        case "scissors":                            String(localized: "Haircut")
         default:                                    String(localized: "Icon")
         }
     }

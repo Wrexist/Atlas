@@ -1830,14 +1830,14 @@ final class ScreenshotTests: XCTestCase {
     func test_captureHabitEditor() {
         let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
             ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
-             ["habits": "Vanor", "edit": "Redigera vana", "new": "Ny vana", "add": "Lägg till vana",
+             ["habits": "Vanor", "edit": "Redigera vana", "new": "Ny vana", "add": "Lägg till",
               "perWeek": "Per vecka", "goal": "Räkna mot ett antal", "look": "Utseende", "cancel": "Avbryt"]),
             ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
-             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add habit",
+             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add",
               "perWeek": "Per week", "goal": "Count toward a number", "look": "Look", "cancel": "Cancel"]),
             ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
-             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add habit",
+             ["habits": "Habits", "edit": "Edit habit", "new": "New habit", "add": "Add",
               "perWeek": "Per week", "goal": "Count toward a number", "look": "Look", "cancel": "Cancel"]),
         ]
         for run in runs {
@@ -1887,9 +1887,78 @@ final class ScreenshotTests: XCTestCase {
             let add = app.buttons[label("add")].firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 10))
             add.tap()
-            XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Add habit didn't open the editor")
+            let newHabit = app.buttons[label("new")].firstMatch
+            XCTAssertTrue(newHabit.waitForExistence(timeout: 5), "The add menu didn't open")
+            newHabit.tap()
+            XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "New habit didn't open the editor")
             app.typeText("Brush teeth")
             capture(named: "habit-editor-\(run.name)-07-new")
+            app.terminate()
+        }
+    }
+
+    /// Reminders under the habits: the list with its section, the add
+    /// menu, a new reminder with each repeat, and an existing one.
+    func test_captureLifeReminders() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "add": "Lägg till", "newReminder": "Ny påminnelse", "editReminder": "Redigera påminnelse",
+              "interval": "Intervall", "monthly": "Månadsvis", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "add": "Add", "newReminder": "New reminder", "editReminder": "Edit reminder",
+              "interval": "Interval", "monthly": "Monthly", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "add": "Add", "newReminder": "New reminder", "editReminder": "Edit reminder",
+              "interval": "Interval", "monthly": "Monthly", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let bills = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pay bills'")).firstMatch
+            XCTAssertTrue(findByScrolling(bills), "The fixture's reminders didn't load")
+            capture(named: "life-reminders-\(run.name)-00-list")
+
+            scrollToTop()
+            let add = app.buttons[label("add")].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let newReminder = app.buttons[label("newReminder")].firstMatch
+            XCTAssertTrue(newReminder.waitForExistence(timeout: 5), "The add menu didn't open")
+            capture(named: "life-reminders-\(run.name)-01-menu")
+            newReminder.tap()
+            XCTAssertTrue(app.navigationBars[label("newReminder")].waitForExistence(timeout: 5), "New reminder didn't open the editor")
+            app.typeText("Water the plants")
+            capture(named: "life-reminders-\(run.name)-02-new")
+
+            let interval = app.buttons[label("interval")].firstMatch
+            reveal(interval)
+            interval.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "life-reminders-\(run.name)-03-interval")
+
+            let monthly = app.buttons[label("monthly")].firstMatch
+            reveal(monthly)
+            monthly.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            app.swipeUp()
+            capture(named: "life-reminders-\(run.name)-04-monthly")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let sheets = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Change bed sheets'")).firstMatch
+            XCTAssertTrue(findByScrolling(sheets))
+            sheets.tap()
+            XCTAssertTrue(app.navigationBars[label("editReminder")].waitForExistence(timeout: 5), "Tapping a reminder didn't open its editor")
+            capture(named: "life-reminders-\(run.name)-05-edit")
+            app.swipeUp()
+            capture(named: "life-reminders-\(run.name)-06-edit-bottom")
             app.terminate()
         }
     }
