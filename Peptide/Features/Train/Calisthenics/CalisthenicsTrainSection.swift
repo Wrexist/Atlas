@@ -46,6 +46,7 @@ struct CalisthenicsTrainSection: View {
                         CalisthenicsSkillsSheet(
                             preferences: activePreferences,
                             statuses: statuses,
+                            logs: logs,
                             onStart: { startsAfterDismiss = true },
                             onEdit: { showsIntroAfterSkills() },
                             onTurnOff: turnOff
@@ -227,6 +228,13 @@ enum CalisthenicsCopy {
         switch step.metric {
         case .reps: String(localized: "\(step.sets) × \(step.target) reps")
         case .seconds: String(localized: "\(step.sets) × \(step.target) s")
+        }
+    }
+
+    static func value(_ value: Int, metric: CalisthenicsLadder.Metric) -> String {
+        switch metric {
+        case .reps: String(localized: "\(value) reps")
+        case .seconds: String(localized: "\(value) s")
         }
     }
 }

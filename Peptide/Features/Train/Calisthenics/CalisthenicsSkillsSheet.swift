@@ -2,11 +2,14 @@ import SwiftUI
 
 /// Every ladder the setup trains. The goal skills lead, each as its moving
 /// figure in a ring with the whole ladder under it; a step unlocked since
-/// the user last looked plays its unlock once. The strength ladders follow
-/// as compact rows with today's target.
+/// the user last looked plays its unlock once, and the best set of each
+/// recent session draws its curve. The strength ladders follow as compact
+/// rows with today's target.
 struct CalisthenicsSkillsSheet: View {
     let preferences: CalisthenicsPreferences
     let statuses: [SkillLadderEngine.Status]
+    /// Every finished workout as ladder logs, for the goal curves.
+    let logs: [SkillLadderEngine.Log]
     let onStart: () -> Void
     let onEdit: () -> Void
     let onTurnOff: () -> Void
@@ -24,12 +27,14 @@ struct CalisthenicsSkillsSheet: View {
     init(
         preferences: CalisthenicsPreferences,
         statuses: [SkillLadderEngine.Status],
+        logs: [SkillLadderEngine.Log],
         onStart: @escaping () -> Void,
         onEdit: @escaping () -> Void,
         onTurnOff: @escaping () -> Void
     ) {
         self.preferences = preferences
         self.statuses = statuses
+        self.logs = logs
         self.onStart = onStart
         self.onEdit = onEdit
         self.onTurnOff = onTurnOff
@@ -38,6 +43,8 @@ struct CalisthenicsSkillsSheet: View {
     }
 
     private static let rowFigure: CGFloat = 56
+    /// How far back a goal's curve reaches.
+    private static let curveWeeks = 12
 
     private var goalStatuses: [SkillLadderEngine.Status] {
         statuses.filter { preferences.goals.contains($0.ladder) }
@@ -110,6 +117,7 @@ struct CalisthenicsSkillsSheet: View {
                 .monospacedDigit()
                 .foregroundStyle(status.paused ? AppColor.warning : AppColor.textPrimary)
                 .multilineTextAlignment(.center)
+            SkillCurveChart(ladder: ladder, points: SkillLadderEngine.history(of: ladder, logs: logs, since: curveStart))
         }
         .padding(Spacing.cardPadding)
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
@@ -160,6 +168,10 @@ struct CalisthenicsSkillsSheet: View {
         }
         .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: .combine)
+    }
+
+    private var curveStart: Date {
+        Calendar.current.date(byAdding: .weekOfYear, value: -Self.curveWeeks, to: .now) ?? .distantPast
     }
 
     private func statusLine(_ status: SkillLadderEngine.Status) -> String {

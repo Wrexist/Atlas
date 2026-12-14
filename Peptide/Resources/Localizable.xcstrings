@@ -465,6 +465,16 @@
         }
       }
     },
+    "%lld s": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        }
+      }
+    },
     "%lld steps": {
       "localizations": {
         "sv": {
@@ -717,6 +727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bästa träffar"
+          }
+        }
+      }
+    },
+    "Best set: first %@, latest %@, over %lld sessions.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa set: först %@, senast %@, under %lld pass."
           }
         }
       }
@@ -1167,6 +1187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hela kroppen, tre till fyra pass i veckan, ben ingår."
+          }
+        }
+      }
+    },
+    "Your curve starts after two sessions.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din kurva börjar efter två pass."
           }
         }
       }

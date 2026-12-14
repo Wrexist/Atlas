@@ -174,6 +174,27 @@ enum SkillLadderEngine {
         return Prescription(sets: min(max(sets, step.sets), maxClusterSets), perSet: perSet, metric: step.metric)
     }
 
+    /// One session on a ladder's curve: the best working set, on the step
+    /// it was trained at.
+    struct Point: Equatable, Sendable {
+        let date: Date
+        let stepIndex: Int
+        let best: Int
+    }
+
+    /// The ladder's sessions from `since` on, oldest first, as the best
+    /// working set of each: reps on a rep step, seconds on a hold.
+    static func history(of ladder: Ladder, logs: [Log], since: Date) -> [Point] {
+        logs
+            .filter { $0.date >= since && isAttempt($0) }
+            .compactMap { log in
+                stepIndex(of: log, on: ladder).map {
+                    Point(date: log.date, stepIndex: $0, best: best(of: log, ladder.steps[$0]))
+                }
+            }
+            .sorted { $0.date < $1.date }
+    }
+
     // MARK: - Reading a log
 
     static func stepIndex(of log: Log, on ladder: Ladder) -> Int? {
