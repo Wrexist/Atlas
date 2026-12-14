@@ -194,6 +194,21 @@ final class WeeklyMuscleHeatmapTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(freqs[.tricepsLateral]), 1.7, accuracy: 0.0001)
     }
 
+    func test_frequencies_completedHolds_countLikeRepSets() {
+        let repsSession = session(daysAgo: 1, exerciseID: "Tuck_Front_Lever", workingSets: 3)
+        var holdSession = repsSession
+        holdSession.exercises[0].sets = (1...3).map { index in
+            SetEntry(index: index, weightKg: 0, reps: 0, completed: true,
+                     measurement: .init(kind: .timed, seconds: 12))
+        } + [SetEntry.hold(index: 4, seconds: 12)]
+
+        let holds = WeeklyMuscleHeatmap.frequencies(from: [holdSession], library: library)
+
+        XCTAssertFalse(holds.isEmpty, "A held lever is training, not a skipped set")
+        XCTAssertEqual(holds, WeeklyMuscleHeatmap.frequencies(from: [repsSession], library: library),
+                       "Three completed holds count as three sets; the unchecked fourth doesn't")
+    }
+
     func test_frequencies_emptySessionsListReturnsEmpty() {
         let freqs = WeeklyMuscleHeatmap.frequencies(from: [], library: library)
         XCTAssertTrue(freqs.isEmpty)

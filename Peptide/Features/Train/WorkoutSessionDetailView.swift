@@ -454,11 +454,13 @@ extension RoutineExercise {
         let completed = working.filter(\.completed)
         let basis = completed.isEmpty ? working : completed
         let reps = basis.first(where: { $0.supportsRepLogging && $0.reps > 0 })?.reps ?? Self.fallbackTargetReps
+        let hold = basis.first(where: { $0.isTimed && $0.heldSeconds > 0 })
         self.init(
             exerciseID: entry.exerciseID,
             index: index,
             targetSets: Self.clamped(basis.count, to: RoutineEditEngine.targetSets),
             targetReps: Self.clamped(reps, to: RoutineEditEngine.targetReps),
+            targetSeconds: hold?.heldSeconds,
             restSeconds: entry.restSeconds,
             note: entry.note,
             supersetGroup: entry.supersetGroup

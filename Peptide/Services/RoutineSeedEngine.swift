@@ -28,8 +28,11 @@ enum RoutineSeedEngine {
     /// so the first row opens at the weight they actually lift instead of
     /// 0 kg. Reps still come from the routine — that target is the reason
     /// the user wrote the routine down.
+    /// `isHold` names static exercises, so a slot with no seconds target
+    /// still opens as a timed hold rather than reps.
     static func sessionExercises(
         for routine: Routine,
+        isHold: (String) -> Bool = { _ in false },
         previousSet: (String) -> SetEntry? = { _ in nil }
     ) -> [WorkoutExerciseEntry] {
         let supersets = supersetMembers(in: routine)
@@ -40,7 +43,7 @@ enum RoutineSeedEngine {
                 WorkoutExerciseEntry(
                     exerciseID: slot.exerciseID,
                     index: position,
-                    sets: seededSets(for: slot, previous: previousSet(slot.exerciseID)),
+                    sets: seededSets(for: slot, isHold: isHold(slot.exerciseID), previous: previousSet(slot.exerciseID)),
                     note: slot.note,
                     restSeconds: slot.restSeconds ?? routine.defaultRestSeconds,
                     supersetGroup: slot.supersetGroup.flatMap { supersets[$0] == nil ? nil : $0 }
@@ -62,9 +65,13 @@ enum RoutineSeedEngine {
 
     private static func seededSets(
         for slot: RoutineExercise,
+        isHold: Bool,
         previous: SetEntry?
     ) -> [SetEntry] {
         let count = clampedSets(slot)
+        if let seconds = holdSeconds(for: slot, isHold: isHold, previous: previous) {
+            return (1...count).map { SetEntry.hold(index: $0, seconds: seconds) }
+        }
         let compatible = previous.flatMap { $0.supportsRepLogging ? $0 : nil }
         let weight = SetEntryLimits.clampWeightKg(compatible?.weightKg ?? 0)
         let reps = SetEntryLimits.clampReps(slot.targetReps)
@@ -74,6 +81,17 @@ enum RoutineSeedEngine {
         return (1...count).map { index in
             SetEntry(index: index, weightKg: weight, reps: reps, measurement: compatible?.measurement)
         }
+    }
+
+    /// A slot with a seconds target seeds holds of that length. A static
+    /// exercise without one opens at what the user last held, or the
+    /// default hold. A rep exercise stays reps even if its last set was
+    /// logged timed: that seed is a mislabelled set, not a plan.
+    private static func holdSeconds(for slot: RoutineExercise, isHold: Bool, previous: SetEntry?) -> Double? {
+        if let target = slot.targetSeconds { return Double(SetEntryLimits.clampHoldSeconds(target)) }
+        guard isHold else { return nil }
+        guard let previous, previous.isTimed, previous.heldSeconds > 0 else { return SetEntry.defaultHoldSeconds }
+        return Double(previous.heldSeconds)
     }
 
     // MARK: - Derived figures

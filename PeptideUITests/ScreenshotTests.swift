@@ -931,6 +931,80 @@ final class ScreenshotTests: XCTestCase {
     }
 
 
+    /// A timed hold in the live workout: a tuck front lever (a static
+    /// exercise, so it opens as a 20 s hold), the idle row, the count-up
+    /// running, the logged hold, the seconds wheel and the "Hurt a joint"
+    /// flag. Light, dark and the largest accessibility text size.
+    func test_captureHoldLogging() {
+        let runs: [(name: String, appearance: String, extra: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.extra)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let start = app.buttons["Empty workout"]
+            reveal(start)
+            start.tap()
+            let add = app.buttons["Add exercise"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("Tuck Front Lever")
+            let exercise = app.staticTexts["Tuck Front Lever"].firstMatch
+            XCTAssertTrue(exercise.waitForExistence(timeout: 10))
+            exercise.tap()
+            let commit = app.buttons["Add (1)"]
+            XCTAssertTrue(commit.waitForExistence(timeout: 5))
+            commit.tap()
+            let addSet = app.buttons["Add set"]
+            XCTAssertTrue(addSet.waitForExistence(timeout: 10))
+            reveal(addSet)
+            addSet.tap()
+
+            let hold = app.buttons["workout-hold-1"]
+            reveal(hold)
+            capture(named: "hold-\(run.name)-01-idle")
+
+            hold.tap()
+            Thread.sleep(forTimeInterval: 2.5)
+            capture(named: "hold-\(run.name)-02-running")
+            reveal(hold)
+            hold.tap()
+            let first = app.buttons["workout-complete-1"]
+            XCTAssertEqual(first.label, "Set 1 complete")
+            capture(named: "hold-\(run.name)-03-logged")
+
+            let seconds = app.buttons["workout-seconds-2"]
+            reveal(seconds)
+            seconds.tap()
+            let done = app.buttons["set-picker-done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5))
+            capture(named: "hold-\(run.name)-04-wheel")
+            done.tap()
+
+            let options = app.buttons["Options for set 1"]
+            scrollOnScreen(options)
+            options.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let hurt = app.descendants(matching: .any)["Hurt a joint"].firstMatch
+            XCTAssertTrue(hurt.waitForExistence(timeout: 5))
+            hurt.tap()
+            XCTAssertEqual(options.value as? String, "Joint pain marked")
+            capture(named: "hold-\(run.name)-05-pain")
+            discardActiveWorkout()
+            app.terminate()
+        }
+    }
+
     /// The live muscle progress card under the set panel: two lifts, the
     /// first one two sets in, so the map, percentage and bars all show.
     func test_captureWorkoutMuscleProgress() {

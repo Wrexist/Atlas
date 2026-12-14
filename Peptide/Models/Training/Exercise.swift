@@ -44,6 +44,11 @@ struct Exercise: Codable, Hashable, Identifiable, Sendable {
         case push, pull, `static`
     }
 
+    /// Held still for time (a lever, a plank, a stretch), so it logs seconds.
+    var isHold: Bool {
+        force == .static
+    }
+
     enum Level: String, Codable, Sendable {
         case beginner, intermediate, expert
     }

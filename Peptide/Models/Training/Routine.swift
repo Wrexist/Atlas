@@ -62,6 +62,10 @@ struct RoutineExercise: Codable, Hashable, Identifiable, Sendable {
     /// `SetEntry` rows on session start.
     var targetSets: Int
     var targetReps: Int
+    /// Seconds each set holds, for a timed slot (plank, L-sit, lever):
+    /// the session seeds holds instead of reps. Optional so routines saved
+    /// before holds existed still decode.
+    var targetSeconds: Int?
     /// Optional target RPE — drives the "@RPE 8" badge.
     var targetRPE: Double?
     /// Optional percentage of 1RM for percentage-based programs
@@ -84,6 +88,7 @@ struct RoutineExercise: Codable, Hashable, Identifiable, Sendable {
         index: Int,
         targetSets: Int = 3,
         targetReps: Int = 10,
+        targetSeconds: Int? = nil,
         targetRPE: Double? = nil,
         targetPercentOf1RM: Double? = nil,
         restSeconds: Int? = nil,
@@ -95,6 +100,7 @@ struct RoutineExercise: Codable, Hashable, Identifiable, Sendable {
         self.index = index
         self.targetSets = targetSets
         self.targetReps = targetReps
+        self.targetSeconds = targetSeconds
         self.targetRPE = targetRPE
         self.targetPercentOf1RM = targetPercentOf1RM
         self.restSeconds = restSeconds

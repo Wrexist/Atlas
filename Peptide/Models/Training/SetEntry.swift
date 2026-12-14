@@ -19,6 +19,8 @@ import Foundation
 enum SetEntryLimits {
     static let weightKg: ClosedRange<Double> = 0...1000
     static let reps: ClosedRange<Int> = 0...500
+    /// An hour: past any plank or lever, short of a stopwatch left running.
+    static let holdSeconds: ClosedRange<Int> = 0...3600
 
     static func clampWeightKg(_ value: Double) -> Double {
         guard value.isFinite else { return weightKg.lowerBound }
@@ -27,6 +29,10 @@ enum SetEntryLimits {
 
     static func clampReps(_ value: Int) -> Int {
         min(max(value, reps.lowerBound), reps.upperBound)
+    }
+
+    static func clampHoldSeconds(_ value: Int) -> Int {
+        min(max(value, holdSeconds.lowerBound), holdSeconds.upperBound)
     }
 }
 
@@ -68,6 +74,9 @@ struct SetEntry: Codable, Hashable, Identifiable, Sendable {
     /// Used to compute realized rest intervals for future analytics.
     var completedAt: Date?
     var measurement: Measurement?
+    /// The lifter flagged a joint hurting on this set. Optional so sets
+    /// saved before the flag existed still decode; nil reads as no pain.
+    var pain: Bool?
 
     init(
         id: UUID = UUID(),
@@ -79,7 +88,8 @@ struct SetEntry: Codable, Hashable, Identifiable, Sendable {
         completed: Bool = false,
         isWarmup: Bool = false,
         completedAt: Date? = nil,
-        measurement: Measurement? = nil
+        measurement: Measurement? = nil,
+        pain: Bool? = nil
     ) {
         self.id = id
         self.index = index
@@ -91,6 +101,27 @@ struct SetEntry: Codable, Hashable, Identifiable, Sendable {
         self.isWarmup = isWarmup
         self.completedAt = completedAt
         self.measurement = measurement
+        self.pain = pain
+    }
+
+    /// Seconds a hold opens at when it has no target and no history.
+    static let defaultHoldSeconds = 20.0
+
+    /// An unlogged hold of `seconds`: no load, no reps.
+    static func hold(id: UUID = UUID(), index: Int, seconds: Double) -> SetEntry {
+        SetEntry(id: id, index: index, weightKg: 0, reps: 0, measurement: Measurement(kind: .timed, seconds: seconds))
+    }
+
+    /// A hold (plank, L-sit, lever) logged in seconds rather than reps.
+    var isTimed: Bool {
+        measurement?.kind == .timed
+    }
+
+    /// Whole seconds held, or the seconds still to hold before it's logged.
+    var heldSeconds: Int {
+        guard let seconds = measurement?.seconds, seconds.isFinite else { return 0 }
+        // Clamped as a Double first: Int() traps past Int.max.
+        return Int(min(max(seconds, 0), Double(SetEntryLimits.holdSeconds.upperBound)))
     }
 
     /// Volume contribution of this set: `weight * reps`, in kg. Zero

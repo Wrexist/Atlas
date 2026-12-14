@@ -30,6 +30,13 @@ final class SkillLadderEngineTests: XCTestCase {
         }
     }
 
+    /// `sets` with the set at `index` flagged "Hurt a joint".
+    private func hurting(_ sets: [SetEntry], at index: Int = 0) -> [SetEntry] {
+        var flagged = sets
+        flagged[index].pain = true
+        return flagged
+    }
+
     private func log(_ id: String, _ sets: [SetEntry], daysAgo: Int) -> SkillLadderEngine.Log {
         .init(date: day(-daysAgo), exerciseID: id, sets: sets)
     }
@@ -185,5 +192,89 @@ final class SkillLadderEngineTests: XCTestCase {
             log("Pullups", sets, daysAgo: 4),
         ])
         XCTAssertEqual(result.step.exerciseID, "Pullups")
+    }
+
+    func test_skippedExerciseInAFinishedWorkout_isNoAttempt() {
+        let skipped = [SetEntry(index: 1, weightKg: 0, reps: 8, completed: false)]
+        let result = status(.frontLever, [
+            log("Advanced_Tuck_Front_Lever", skipped, daysAgo: 1),
+            log("Advanced_Tuck_Front_Lever", skipped, daysAgo: 3),
+            log("Advanced_Tuck_Front_Lever", skipped, daysAgo: 5),
+            log("Advanced_Tuck_Front_Lever", holds([6, 6, 6]), daysAgo: 7),
+        ])
+        XCTAssertEqual(result.step.exerciseID, "Advanced_Tuck_Front_Lever")
+        XCTAssertEqual(result.move, .hold)
+    }
+
+    // MARK: - Pain
+
+    func test_painInTheNewestSession_stepsDownWithSeventyPercentOfTheSets() {
+        let result = status(.frontLever, [
+            log("Advanced_Tuck_Front_Lever", hurting(holds([10, 10, 10]), at: 1), daysAgo: 2),
+            log("Tuck_Front_Lever", holds([15, 15, 15]), daysAgo: 20),
+        ])
+        XCTAssertEqual(result.step.exerciseID, "Tuck_Front_Lever")
+        XCTAssertEqual(result.move, .regressed)
+        // 3 sets × 0.7 rounds to 2.
+        XCTAssertEqual(result.prescription, .init(sets: 2, perSet: 15, metric: .seconds))
+        XCTAssertFalse(result.paused)
+    }
+
+    func test_painOnTheFirstStep_staysThereWithFewerSets() {
+        let result = status(.pull, [log("Negative_Pull-Up", hurting(reps([5, 5, 5])), daysAgo: 2)])
+        XCTAssertEqual(result.stepIndex, 0)
+        XCTAssertEqual(result.move, .hold)
+        XCTAssertEqual(result.prescription, .init(sets: 2, perSet: 5, metric: .reps))
+    }
+
+    func test_painAtTheTarget_beatsTheUnlock() {
+        let result = status(.push, [
+            log("Pushups", hurting(reps([8, 8, 8])), daysAgo: 2),
+            log("Pushups", reps([8, 8, 8]), daysAgo: 4),
+        ])
+        XCTAssertEqual(result.step.exerciseID, "Incline_Push-Up")
+        XCTAssertEqual(result.move, .regressed)
+    }
+
+    func test_painInTheTwoNewestSessions_pausesTheSkill() {
+        let result = status(.lSit, [
+            log("Tuck_L-Sit", hurting(holds([20, 20, 20])), daysAgo: 2),
+            log("One-Leg_L-Sit", hurting(holds([10, 10, 10])), daysAgo: 5),
+        ])
+        XCTAssertTrue(result.paused)
+        XCTAssertEqual(result.step.exerciseID, "Tuck_L-Sit")
+    }
+
+    func test_painPause_endsAWeekAfterTheSessionThatHurt() {
+        let result = status(.lSit, [
+            log("Tuck_L-Sit", hurting(holds([20, 20, 20])), daysAgo: 8),
+            log("One-Leg_L-Sit", hurting(holds([10, 10, 10])), daysAgo: 11),
+        ])
+        XCTAssertFalse(result.paused)
+        XCTAssertEqual(result.step.exerciseID, "Tuck_L-Sit")
+    }
+
+    func test_painInAnOlderSessionOnly_changesNothing() {
+        let result = status(.push, [
+            log("Pushups", reps([8, 8, 7]), daysAgo: 2),
+            log("Pushups", hurting(reps([8, 8, 8])), daysAgo: 4),
+        ])
+        XCTAssertEqual(result.step.exerciseID, "Pushups")
+        XCTAssertEqual(result.move, .hold)
+        XCTAssertFalse(result.paused)
+    }
+
+    func test_painOnAWarmup_doesNotCount() {
+        var sets = reps([5, 5, 5])
+        sets.append(SetEntry(index: 0, weightKg: 0, reps: 5, completed: true, isWarmup: true, pain: true))
+        let result = status(.pull, [log("Pullups", sets, daysAgo: 2)])
+        XCTAssertEqual(result.step.exerciseID, "Pullups")
+        XCTAssertEqual(result.move, .hold)
+    }
+
+    func test_eased_neverDropsBelowOneSet() {
+        let eased = SkillLadderEngine.eased(.init(sets: 1, perSet: 15, metric: .seconds))
+        XCTAssertEqual(eased.sets, 1)
+        XCTAssertEqual(SkillLadderEngine.eased(.init(sets: 8, perSet: 3, metric: .seconds)).sets, 6)
     }
 }

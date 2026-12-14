@@ -31,6 +31,11 @@ enum SetValueWheelEngine {
         0...min(SetEntryLimits.reps.upperBound, max(100, reps))
     }
 
+    /// Five minutes of hold, or more when the set already holds longer.
+    static func secondsRange(holding seconds: Int) -> ClosedRange<Int> {
+        0...min(SetEntryLimits.holdSeconds.upperBound, max(300, seconds))
+    }
+
     /// The nearest point on the wheels, carrying into the next whole
     /// unit when the fraction rounds up past the last one.
     static func split(_ displayValue: Double, unit: MeasurementUnit) -> Weight {
