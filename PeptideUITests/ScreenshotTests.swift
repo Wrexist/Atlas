@@ -989,6 +989,34 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// A calisthenics-only user's row on the Now card, naming the step
+    /// the session opens with, and its "Why?", in light, dark and the
+    /// largest text size.
+    func test_captureCalisthenicsDayPlan() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--calisthenics-day-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tuck Front Lever'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "No calisthenics row on the Now card")
+            reveal(row)
+            capture(named: "cali-now-row-\(run.name)")
+            let why = app.buttons
+                .matching(NSPredicate(format: "identifier == 'why-button' OR label BEGINSWITH 'Why: '"))
+                .firstMatch
+            XCTAssertTrue(why.waitForExistence(timeout: 10), "No Why? under the calisthenics row")
+            why.tap()
+            XCTAssertTrue(app.buttons["Got it"].firstMatch.waitForExistence(timeout: 5), "The Why sheet didn't open")
+            capture(named: "cali-now-why-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// A previous run's intro may have stuck: turn it off from the sheet's
     /// options so the invite card shows.
     private func turnOffCalisthenicsIfOn() {
