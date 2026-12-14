@@ -504,8 +504,10 @@ enum BodyEnergyEngine {
         // no reason for a heads-up on its own: a meal, sugar or alcohol
         // has to carry it.
         let beyondRhythm = drops.filter { $0.0 != .rhythm && $0.0 != .caffeine }.reduce(0) { $0 + min(0, $1.1) }
+        // Named for the biggest drop other than caffeine, which only ever
+        // rides along on a dip that something else carries.
         guard depth >= dipDepth, beyondRhythm <= -dipBeyondRhythm,
-              let cause = drops.min(by: { $0.1 < $1.1 }), cause.1 < 0
+              let cause = drops.filter({ $0.0 != .caffeine }).min(by: { $0.1 < $1.1 }), cause.1 < 0
         else { return nil }
         return Dip(date: bottom.date, depth: Int(depth.rounded()), cause: cause.0)
     }

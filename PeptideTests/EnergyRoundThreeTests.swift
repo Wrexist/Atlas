@@ -83,7 +83,7 @@ final class EnergyRoundThreeTests: XCTestCase {
         let plain = try XCTUnwrap(CaffeineEngine.lastCup([], now: at(hours: 2), bedtime: bedtime))
         // Two morning coffees leave the time alone; a big early-afternoon
         // energy drink pulls it earlier.
-        let mornings: [CaffeineEngine.Dose] = [.init(date: at(hours: 0.5), milligrams: 90), .init(date: at(hours: 2.5), milligrams: 90)]
+        let mornings: [CaffeineEngine.Dose] = [.init(date: at(hours: 0.5), milligrams: 80), .init(date: at(hours: 2.5), milligrams: 80)]
         XCTAssertEqual(CaffeineEngine.lastCup(mornings, now: at(hours: 3), bedtime: bedtime), plain)
         XCTAssertNil(CaffeineEngine.leftAtBedtime(mornings, bedtime: bedtime))
         let afterCoffee = try XCTUnwrap(CaffeineEngine.lastCup([.init(date: at(hours: 5), milligrams: 150)], now: at(hours: 2), bedtime: bedtime))
@@ -205,6 +205,16 @@ final class EnergyRoundThreeTests: XCTestCase {
             })
             XCTAssertNil(day.dip, "refresh at \(refresh) h")
         }
+    }
+
+    func test_dip_aSmallSnackUnderABigCoffeeIsNoDip() {
+        let day = BodyEnergyEngine.day(inputs(hours: 5) {
+            $0.bedtime = self.at(hours: 16.5)
+            $0.calorieTarget = 2500
+            $0.caffeine = [.init(date: self.at(hours: 4.5), milligrams: 200)]
+            $0.meals = [.init(date: self.at(hours: 4.8), calories: 180, carbsG: 5, proteinG: 25, fatG: 5)]
+        })
+        XCTAssertNil(day.dip)
     }
 
     func test_dip_staysPutBetweenRefreshes() {

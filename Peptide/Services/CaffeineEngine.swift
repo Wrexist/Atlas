@@ -21,9 +21,10 @@ enum CaffeineEngine {
 
     // MARK: - Tuning
 
-    /// Time constant of uptake: blood levels peak 30-60 minutes after a
-    /// cup (Nehlig 2018, Pharmacol Rev 70:384).
-    static let absorptionMinutes = 25.0
+    /// Time constant of uptake: with the 5-hour half-life, blood levels
+    /// peak about 50 minutes after a cup, within the 30-60 minutes
+    /// reported (Nehlig 2018, Pharmacol Rev 70:384).
+    static let absorptionMinutes = 15.0
     static let halfLifeHours = 5.0
     /// Points of alertness per 100 mg in the body, with diminishing
     /// returns past `fullEffectMilligrams`.
@@ -36,8 +37,9 @@ enum CaffeineEngine {
     /// 2023, Sleep Med Rev 69:101764).
     static let lastCupMilligrams = 25.0
     /// Caffeine still in the body at bedtime, all cups together, worth a
-    /// warning: about what a 200 mg drink after 3 pm leaves. Two morning
-    /// coffees stay well under it.
+    /// warning: what a 200 mg energy drink 10 hours before bed leaves.
+    /// Above a single cup's share, since a few morning coffees add up
+    /// without one of them being late.
     static let bedtimeWarningMilligrams = 50.0
     /// Two logs of the same cup (Health and a meal entry) this close
     /// count once.
@@ -125,8 +127,10 @@ enum CaffeineEngine {
         let quarter: TimeInterval = 15 * 60
         var time = Date(timeIntervalSinceReferenceDate: (bedtime.timeIntervalSinceReferenceDate / quarter).rounded(.down) * quarter)
         while time >= now {
-            let cup = Dose(date: time, milligrams: usualCupMilligrams)
-            if milligrams([cup], at: bedtime) < lastCupMilligrams, milligrams(doses + [cup], at: bedtime) < bedtimeWarningMilligrams {
+            // The cup judged as fully taken up, so one just before bed
+            // doesn't pass for having been absorbed too little to count.
+            let cup = usualCupMilligrams * pow(0.5, bedtime.timeIntervalSince(time) / 3600 / halfLifeHours)
+            if cup < lastCupMilligrams, milligrams(doses, at: bedtime) + cup < bedtimeWarningMilligrams {
                 return time
             }
             time.addTimeInterval(-quarter)
