@@ -174,16 +174,22 @@ enum WeeklyBodyEngine {
                 totals[factor, default: 0] += points
             }
         }
-        let averages = totals.mapValues { -Double($0) / Double(week.count) }
-            .filter { $0.value >= energyDrainPoints }
-            .sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+        let days = Double(week.count)
+        var averages: [(factor: String, points: Double)] = []
+        for (factor, total) in totals {
+            let points = -Double(total) / days
+            if points >= energyDrainPoints { averages.append((factor, points)) }
+        }
+        averages.sort { lhs, rhs in
+            lhs.points == rhs.points ? lhs.factor < rhs.factor : lhs.points > rhs.points
+        }
         guard let top = averages.first else { return nil }
         return Fact(
             kind: .energy,
             direction: .down,
-            value: top.value,
+            value: top.points,
             reference: nil,
-            drains: averages.prefix(2).map(\.key)
+            drains: averages.prefix(2).map { $0.factor }
         )
     }
 
