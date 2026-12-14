@@ -38,10 +38,10 @@ enum LabRetestReminderScheduler {
         if due.outOfRange.isEmpty {
             content.body = String(localized: "Your last one was on \(last).", comment: "Blood test reminder body. The value is the date of the last blood draw.")
         } else {
-            let markers = ListFormatter.localizedString(byJoining: due.outOfRange.map(\.displayName))
+            // Which markers stays in Labs: a lock screen is no place for them.
             content.body = String(
-                localized: "Your last one was on \(last). Outside the typical range then: \(markers).",
-                comment: "Blood test reminder body. The first value is the date of the last blood draw, the second a list of lab markers."
+                localized: "Your last one was on \(last). Some markers were outside the typical range.",
+                comment: "Blood test reminder body. The value is the date of the last blood draw."
             )
         }
         content.sound = .default

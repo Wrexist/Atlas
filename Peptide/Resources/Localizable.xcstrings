@@ -69248,12 +69248,12 @@
         }
       }
     },
-    "Your last one was on %@. Outside the typical range then: %@.": {
+    "Your last one was on %@. Some markers were outside the typical range.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ditt senaste togs %@. Utanför det typiska intervallet då: %@."
+            "value": "Ditt senaste togs %@. Några markörer låg utanför det typiska intervallet."
           }
         }
       }
