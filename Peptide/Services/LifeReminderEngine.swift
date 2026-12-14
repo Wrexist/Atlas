@@ -36,7 +36,8 @@ enum LifeReminderEngine {
     /// day it was due, so doing it early doesn't bring it back tomorrow.
     static func nextDue(after done: Date, reminder: LifeReminder, calendar: Calendar) -> Date? {
         guard let rule = reminder.repeatRule else { return nil }
-        let clock = calendar.dateComponents([.hour, .minute], from: reminder.dueAt)
+        let clock = reminder.timeOfDay.map { DateComponents(hour: $0 / 60, minute: $0 % 60) }
+            ?? calendar.dateComponents([.hour, .minute], from: reminder.dueAt)
         let doneDay = calendar.startOfDay(for: done)
         let anchor = max(doneDay, calendar.startOfDay(for: reminder.dueAt))
         let day: Date?
@@ -67,9 +68,12 @@ enum LifeReminderEngine {
 
     /// The reminder rung again `interval` from now, as the notification's
     /// "In 1 hour" does.
+    /// Whole minutes, as the notification trigger fires, so the ring
+    /// isn't taken for an earlier, finished one.
     static func postponed(_ reminder: LifeReminder, by interval: TimeInterval, now: Date) -> LifeReminder {
         var next = reminder
-        next.dueAt = now.addingTimeInterval(interval)
+        let later = now.addingTimeInterval(interval)
+        next.dueAt = Calendar.current.dateInterval(of: .minute, for: later)?.start ?? later
         next.updatedAt = now
         return next
     }

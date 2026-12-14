@@ -169,11 +169,10 @@ struct LifeReminderEditSheet: View {
             .onAppear {
                 if editing == nil { titleFocused = true }
             }
-            // A reminder is only a notification, so ask here: this is
-            // what lets it ring for someone who skipped notifications in
-            // onboarding. Answers at once when already decided.
+            // Only reads the answer: the question itself waits for Save,
+            // so opening the sheet never puts a system alert over it.
             .task {
-                notificationsDenied = !(await NotificationService.shared.requestAuthorization())
+                notificationsDenied = await NotificationService.shared.checkAuthorization() == .denied
             }
         }
     }
@@ -563,8 +562,13 @@ struct LifeReminderEditSheet: View {
         reminder.iconSymbol = iconSymbol
         reminder.dueAt = effectiveDue
         reminder.repeatRule = draftRule
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: effectiveDue)
+        reminder.timeOfDay = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
         Haptics.success()
         onSave(reminder)
+        if !ScreenshotMode.shared.isEnabled {
+            Task { _ = await NotificationService.shared.requestAuthorization() }
+        }
         dismiss()
     }
 }

@@ -21,6 +21,11 @@ struct LifeReminder: Codable, Identifiable, Hashable, Sendable {
     var lastDoneAt: Date?
     /// When a one-off reminder was ticked off; it leaves the list then.
     var completedAt: Date?
+    /// The clock time, in minutes after midnight, a repeating reminder
+    /// comes back at. Kept apart from `dueAt` so an "In 1 hour" snooze
+    /// moves only this ring, not every later one. Nil on reminders saved
+    /// before it was kept; they read the time off `dueAt`.
+    var timeOfDay: Int?
 
     static let defaultIcon = "checkmark.circle.fill"
 
@@ -33,7 +38,8 @@ struct LifeReminder: Codable, Identifiable, Hashable, Sendable {
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         lastDoneAt: Date? = nil,
-        completedAt: Date? = nil
+        completedAt: Date? = nil,
+        timeOfDay: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -44,13 +50,14 @@ struct LifeReminder: Codable, Identifiable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.lastDoneAt = lastDoneAt
         self.completedAt = completedAt
+        self.timeOfDay = timeOfDay
     }
 
     /// A one-off reminder that was ticked off. Repeating ones never finish.
     var isFinished: Bool { completedAt != nil }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, iconSymbol, dueAt, repeatRule, createdAt, updatedAt, lastDoneAt, completedAt
+        case id, title, iconSymbol, dueAt, repeatRule, createdAt, updatedAt, lastDoneAt, completedAt, timeOfDay
     }
 
     /// Every field past the identity tolerates a missing key, so a
@@ -66,6 +73,7 @@ struct LifeReminder: Codable, Identifiable, Hashable, Sendable {
         updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? createdAt
         lastDoneAt = try container.decodeIfPresent(Date.self, forKey: .lastDoneAt)
         completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
+        timeOfDay = try container.decodeIfPresent(Int.self, forKey: .timeOfDay)
     }
 }
 

@@ -86,6 +86,14 @@ final class LifeReminderEngineTests: XCTestCase {
 
     // MARK: - aligned
 
+    func test_snoozedRepeating_comesBackAtItsOwnTime() {
+        var item = reminder(due: date(2026, 12, 14, 8), repeat: .everyDays(7))
+        item.timeOfDay = 8 * 60
+        let snoozed = Engine.postponed(item, by: 3600, now: date(2026, 12, 14, 8, 7))
+        let done = Engine.completed(snoozed, at: date(2026, 12, 14, 9, 10), calendar: calendar)
+        XCTAssertEqual(done.dueAt, date(2026, 12, 21, 8))
+    }
+
     func test_aligned_weekly_movesToFirstMatchingDay() {
         // Tuesday the 15th, every Monday: the 21st.
         XCTAssertEqual(Engine.aligned(date(2026, 12, 15, 9), to: .weekly(.monday), calendar: calendar), date(2026, 12, 21, 9))
