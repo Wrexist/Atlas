@@ -3,7 +3,9 @@ import Foundation
 /// The body's energy through the day, like a battery: it wakes at the
 /// morning's Recovery score and drains with time awake, training and a
 /// heart rate held above resting, recharges with calm rest and naps, and
-/// dips after a heavy meal or when the day runs short on food or water.
+/// follows food: hunger once the stomach has been empty a while, the
+/// calories given back as they are taken up, the dip after a big rise in
+/// blood sugar and the drowsy spell after a big meal (see `MealDigestionEngine`), and water.
 /// Pure value-in / value-out, so every rule tests without HealthKit.
 ///
 /// The model walks the day in short steps from waking to now. Every
@@ -23,9 +25,13 @@ enum BodyEnergyEngine {
         case rest
         /// Sleep after waking.
         case nap
-        /// Far fewer calories eaten than the time of day calls for.
-        case fuel
-        /// The slump in the hours after a heavy meal. Passes on its own.
+        /// The stomach empty for a while: hunger drains.
+        case hunger
+        /// Calories being taken up give back what hunger took.
+        case food
+        /// The dip a couple of hours after a lot of fast carbs.
+        case sugar
+        /// The drowsy spell after a big meal. Passes on its own.
         case meal
         /// Little water logged by the afternoon.
         case hydration
@@ -38,10 +44,7 @@ enum BodyEnergyEngine {
         let effort: Double?
     }
 
-    struct Meal: Equatable, Sendable {
-        let date: Date
-        let calories: Int
-    }
+    typealias Meal = MealDigestionEngine.Meal
 
     struct Inputs: Sendable {
         let wake: Date
@@ -54,11 +57,16 @@ enum BodyEnergyEngine {
         var workouts: [Workout] = []
         var naps: [DateInterval] = []
         var meals: [Meal] = []
+        /// Hunger only counts for someone who logs food; otherwise an
+        /// empty log would read as an empty stomach.
+        var tracksFood = false
         var calorieTarget: Int?
         /// Today's water against the goal, 0…; nil when no goal is known.
         var waterShare: Double?
         /// When the user usually goes to bed, for the forecast.
         var bedtime: Date?
+        /// Local time decides the early-afternoon dip.
+        var calendar: Calendar = .current
     }
 
     struct Reading: Equatable, Sendable {
@@ -78,6 +86,13 @@ enum BodyEnergyEngine {
         let factors: [Contribution]
         /// Expected energy at bedtime if the rest of the day is quiet.
         let forecast: Reading?
+        /// Calories still being taken up, and until when.
+        let digesting: Digesting?
+    }
+
+    struct Digesting: Equatable, Sendable {
+        let calories: Int
+        let until: Date
     }
 
     struct Contribution: Equatable, Sendable {
@@ -110,18 +125,21 @@ enum BodyEnergyEngine {
     static let napChargePerHour = 9.0
     /// A reading this old no longer describes the current step.
     static let heartRateMaxAge: TimeInterval = 15 * 60
-    /// Food: the share of the day's calories expected by each waking hour,
-    /// and how far behind it costs.
-    static let fuelGraceHours = 3.0
-    static let eatingDayHours = 13.0
-    static let fuelShortfall = 0.3
-    static let fuelDrainPerHour = 1.5
-    /// A meal this large (or this share of the target) brings a slump.
-    static let heavyMealCalories = 800
-    static let heavyMealShare = 0.35
-    static let mealDipPeak: TimeInterval = 60 * 60
-    static let mealDipEnd: TimeInterval = 150 * 60
-    static let maxMealDip = 8.0
+    /// Hunger: starts a while after the last real meal has been taken up
+    /// (longer after a bigger one), or three hours after waking, which
+    /// follows the night's fast. It drains gently and levels off: a day of
+    /// fasting tires people only modestly.
+    static let hungerResetCalories = 100
+    static let hungerGraceMinutesPerKcal = 0.1
+    static let hungerGraceAfterMeal: ClosedRange<TimeInterval> = (20 * 60)...(90 * 60)
+    static let hungerGraceAfterWaking: TimeInterval = 3 * 3600
+    static let hungerDrainPerHour = 1.5
+    static let maxHunger = 12.0
+    /// Calories taken up give back one point per this many, but only what
+    /// hunger took: food refuels, it doesn't add sleep's charge.
+    static let caloriesPerPoint = 100.0
+    /// Water: the share of the goal expected by each waking hour.
+    static let drinkingDayHours = 13.0
     /// Water: past this many hours awake, being this far behind the
     /// goal's even pace costs a flat few points.
     static let hydrationGraceHours = 6.0
@@ -158,17 +176,24 @@ enum BodyEnergyEngine {
             heartRate: calm + busy,
             restingHeartRate: 55,
             workouts: [Workout(start: at(1.5), end: at(2.6), effort: 7)],
-            meals: [Meal(date: at(0.5), calories: 550), Meal(date: at(5.8), calories: 950)],
+            meals: [
+                Meal(date: at(0.5), calories: 550, carbsG: 60, proteinG: 35, fatG: 18),
+                Meal(date: at(5.8), calories: 950, carbsG: 95, proteinG: 45, fatG: 40, fiberG: 8),
+            ],
+            tracksFood: true,
             calorieTarget: 2700,
             waterShare: 0.45,
             bedtime: at(16.5)
         ))
     }
 
-    static func day(_ inputs: Inputs) -> Day {
+    static func day(_ given: Inputs) -> Day {
+        var inputs = given
+        inputs.meals = given.meals.filter(MealDigestionEngine.isFood)
         let start = clamp(inputs.startEnergy)
         var battery = start
         var booked: [Factor: Double] = [:]
+        var hungerDebt = 0.0
         var curve = [Reading(date: inputs.wake, value: start)]
         let heartRate = inputs.heartRate.sorted { $0.date < $1.date }
         var cursor = 0
@@ -178,20 +203,25 @@ enum BodyEnergyEngine {
             let end = min(time.addingTimeInterval(step), inputs.now)
             let minutes = end.timeIntervalSince(time) / 60
             let bpm = latestHeartRate(heartRate, cursor: &cursor, at: end)
-            for (factor, delta) in changes(in: time..<end, minutes: minutes, bpm: bpm, battery: battery, inputs: inputs) {
+            var stepChanges = changes(in: time..<end, minutes: minutes, bpm: bpm, battery: battery, inputs: inputs)
+            stepChanges += foodChanges(in: time..<end, hungerDebt: hungerDebt, inputs: inputs)
+            for (factor, delta) in stepChanges {
                 let applied = clamp(battery + delta) - battery
                 battery += applied
                 booked[factor, default: 0] += applied
+                if factor == .hunger { hungerDebt -= applied }
+                if factor == .food { hungerDebt = max(0, hungerDebt - applied) }
             }
-            curve.append(Reading(date: end, value: clamp(battery - mealDip(at: end, inputs: inputs))))
+            curve.append(Reading(date: end, value: clamp(battery + passing(at: end, inputs: inputs).total)))
             time = end
         }
 
-        let dip = mealDip(at: inputs.now, inputs: inputs)
-        if dip > 0 { booked[.meal] = -dip }
+        let passingNow = passing(at: inputs.now, inputs: inputs)
+        if passingNow.dip != 0 { booked[.sugar] = passingNow.dip }
+        if passingNow.slump != 0 { booked[.meal] = passingNow.slump }
         let thirst = thirstPenalty(inputs)
         if thirst > 0 { booked[.hydration] = -thirst }
-        let now = clamp(battery - dip - thirst)
+        let now = clamp(battery + passingNow.total - thirst)
         if let last = curve.indices.last { curve[last] = Reading(date: curve[last].date, value: now) }
 
         return Day(
@@ -200,18 +230,74 @@ enum BodyEnergyEngine {
             now: Int(now.rounded()),
             curve: curve,
             factors: ordered(booked),
-            forecast: forecast(from: battery - thirst, inputs: inputs)
+            forecast: forecast(from: battery - thirst, hungerDebt: hungerDebt, inputs: inputs),
+            digesting: digesting(inputs)
         )
     }
 
-    /// Energy carried into the forecast: the slump of a meal passes, so it
-    /// is left out; the rest of the day costs only the awake drain, plus
-    /// the fuel drain while food stays short.
-    static func forecast(from battery: Double, inputs: Inputs) -> Reading? {
+    /// Energy carried into the forecast: a meal's sugar dip and drowsy
+    /// spell pass, so they are left out; food still being taken up gives
+    /// back what hunger took, and the rest of the day costs the awake
+    /// drain. Hunger to come isn't counted: the user will likely eat.
+    static func forecast(from battery: Double, hungerDebt: Double, inputs: Inputs) -> Reading? {
         guard let bedtime = inputs.bedtime, bedtime > inputs.now else { return nil }
         let hours = bedtime.timeIntervalSince(inputs.now) / 3600
-        let fuel = isShortOnFuel(at: inputs.now, inputs: inputs) ? fuelDrainPerHour : 0
-        return Reading(date: bedtime, value: clamp(battery - hours * (awakeDrainPerHour + fuel)))
+        let pending = inputs.meals.reduce(0) { $0 + MealDigestionEngine.remainingCalories($1, after: inputs.now) }
+        let refuel = min(hungerDebt, pending / caloriesPerPoint)
+        return Reading(date: bedtime, value: clamp(battery + refuel - hours * awakeDrainPerHour))
+    }
+
+    // MARK: - Food
+
+    /// Hunger once the stomach has been empty past its grace, and the
+    /// calories taken up this step paying that hunger back.
+    private static func foodChanges(in window: Range<Date>, hungerDebt: Double, inputs: Inputs) -> [(Factor, Double)] {
+        let minutes = window.upperBound.timeIntervalSince(window.lowerBound) / 60
+        let absorbed = inputs.meals.reduce(0) { $0 + MealDigestionEngine.absorbedCalories($1, in: window) }
+        var result: [(Factor, Double)] = []
+        if absorbed > 0, hungerDebt > 0 {
+            result.append((.food, min(hungerDebt, absorbed / caloriesPerPoint)))
+        }
+        if inputs.tracksFood, hungerDebt < maxHunger, let empty = emptyFor(at: window.lowerBound, inputs: inputs),
+           empty.duration >= empty.grace {
+            result.append((.hunger, -min(maxHunger - hungerDebt, hungerDrainPerHour * minutes / 60)))
+        }
+        return result
+    }
+
+    /// How long the stomach has been empty of a real meal at `date`, and
+    /// the grace before that turns to hunger; nil while one is still in
+    /// it. Snacks pay hunger back as they are taken up but don't reset it.
+    private static func emptyFor(at date: Date, inputs: Inputs) -> (duration: TimeInterval, grace: TimeInterval)? {
+        let meals = inputs.meals.filter { $0.date <= date && $0.calories >= hungerResetCalories }
+        let ends = meals.map { (end: MealDigestionEngine.absorption($0).end, calories: $0.calories) }
+        if ends.contains(where: { date < $0.end }) { return nil }
+        guard let last = ends.max(by: { $0.end < $1.end }) else {
+            return (date.timeIntervalSince(inputs.wake), hungerGraceAfterWaking)
+        }
+        let grace = Double(last.calories) * hungerGraceMinutesPerKcal * 60
+        return (date.timeIntervalSince(last.end), min(hungerGraceAfterMeal.upperBound, max(hungerGraceAfterMeal.lowerBound, grace)))
+    }
+
+    /// The parts of today's meals that pass on their own: the sugar dip
+    /// and the drowsy spell, in points taken (negative). Overlapping meals
+    /// stack only up to one meal's worst.
+    private static func passing(at date: Date, inputs: Inputs) -> (dip: Double, slump: Double, total: Double) {
+        var dip = 0.0, slump = 0.0
+        for meal in inputs.meals where meal.date < date {
+            dip += MealDigestionEngine.sugarDip(meal, at: date)
+            slump += MealDigestionEngine.slump(meal, at: date, calorieTarget: inputs.calorieTarget, calendar: inputs.calendar)
+        }
+        dip = -min(MealDigestionEngine.maxDip, dip)
+        slump = -min(MealDigestionEngine.maxSlump, slump)
+        return (dip, slump, dip + slump)
+    }
+
+    private static func digesting(_ inputs: Inputs) -> Digesting? {
+        let open = inputs.meals.filter { $0.date <= inputs.now && MealDigestionEngine.absorption($0).end > inputs.now }
+        guard let until = open.map({ MealDigestionEngine.absorption($0).end }).max() else { return nil }
+        let calories = open.reduce(0) { $0 + MealDigestionEngine.remainingCalories($1, after: inputs.now) }
+        return Digesting(calories: Int(calories.rounded()), until: until)
     }
 
     // MARK: - Steps
@@ -243,9 +329,6 @@ enum BodyEnergyEngine {
                 result.append((.rest, restChargePerHour * minutes / 60))
             }
         }
-        if isShortOnFuel(at: window.lowerBound, inputs: inputs) {
-            result.append((.fuel, -fuelDrainPerHour * minutes / 60))
-        }
         return result
     }
 
@@ -265,37 +348,11 @@ enum BodyEnergyEngine {
         return date.timeIntervalSince(sample.date) <= heartRateMaxAge ? sample.bpm : nil
     }
 
-    private static func isShortOnFuel(at date: Date, inputs: Inputs) -> Bool {
-        guard let target = inputs.calorieTarget, target > 0 else { return false }
-        let hours = date.timeIntervalSince(inputs.wake) / 3600
-        guard hours >= fuelGraceHours else { return false }
-        let expected = min(1, (hours - 1) / eatingDayHours)
-        let eaten = Double(inputs.meals.filter { $0.date <= date }.reduce(0) { $0 + $1.calories }) / Double(target)
-        return eaten < expected - fuelShortfall
-    }
-
-    /// The post-meal slump at `date`: rising to its peak an hour after a
-    /// heavy meal, gone by two and a half hours.
-    static func mealDip(at date: Date, inputs: Inputs) -> Double {
-        inputs.meals.reduce(0) { total, meal in
-            let heavy = meal.calories >= heavyMealCalories
-                || inputs.calorieTarget.map { Double(meal.calories) >= heavyMealShare * Double($0) } == true
-            guard heavy else { return total }
-            let elapsed = date.timeIntervalSince(meal.date)
-            guard elapsed > 0, elapsed < mealDipEnd else { return total }
-            let size = min(maxMealDip, Double(meal.calories) / 150)
-            let shape = elapsed <= mealDipPeak
-                ? elapsed / mealDipPeak
-                : (mealDipEnd - elapsed) / (mealDipEnd - mealDipPeak)
-            return total + size * shape
-        }
-    }
-
     private static func thirstPenalty(_ inputs: Inputs) -> Double {
         guard let share = inputs.waterShare else { return 0 }
         let hours = inputs.now.timeIntervalSince(inputs.wake) / 3600
         guard hours >= hydrationGraceHours else { return 0 }
-        let expected = min(1, (hours - 1) / eatingDayHours)
+        let expected = min(1, (hours - 1) / drinkingDayHours)
         return share < expected - hydrationShortfall ? hydrationPenalty : 0
     }
 

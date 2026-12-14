@@ -6,6 +6,12 @@ final class BodyEnergyEngineTests: XCTestCase {
     /// 2025-10-11 06:00 UTC. Whole seconds, so nothing depends on rounding.
     private let wake = Date(timeIntervalSince1970: 1_760_162_400)
 
+    private let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
     private func at(hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
 
     private func inputs(
@@ -14,6 +20,7 @@ final class BodyEnergyEngineTests: XCTestCase {
         configure: (inout BodyEnergyEngine.Inputs) -> Void = { _ in }
     ) -> BodyEnergyEngine.Inputs {
         var inputs = BodyEnergyEngine.Inputs(wake: wake, startEnergy: start, now: at(hours: hours))
+        inputs.calendar = utc
         configure(&inputs)
         return inputs
     }
@@ -127,23 +134,88 @@ final class BodyEnergyEngineTests: XCTestCase {
 
     // MARK: - Food and water
 
-    func test_day_skippedMeals_drainExtra() {
-        let fed = BodyEnergyEngine.day(inputs(hours: 9) {
-            $0.calorieTarget = 2500
-            $0.meals = [.init(date: self.at(hours: 1), calories: 600), .init(date: self.at(hours: 5), calories: 700)]
-        })
-        let fasted = BodyEnergyEngine.day(inputs(hours: 9) { $0.calorieTarget = 2500 })
-        XCTAssertEqual(points(fed, .fuel), 0)
-        XCTAssertLessThan(points(fasted, .fuel), 0)
-        XCTAssertLessThan(fasted.now, fed.now)
+    private func meal(_ hours: Double, _ calories: Int, carbs: Double = 0, protein: Double = 0, fat: Double = 0) -> BodyEnergyEngine.Meal {
+        BodyEnergyEngine.Meal(date: at(hours: hours), calories: calories, carbsG: carbs, proteinG: protein, fatG: fat)
     }
 
-    func test_day_heavyMeal_dipsAndThenPasses() {
-        let meal = BodyEnergyEngine.Meal(date: at(hours: 5), calories: 1100)
-        let during = BodyEnergyEngine.day(inputs(hours: 6) { $0.meals = [meal]; $0.calorieTarget = 2500 })
-        let after = BodyEnergyEngine.day(inputs(hours: 8) { $0.meals = [meal]; $0.calorieTarget = 2500 })
+    func test_day_foodNotLogged_bringsNoHunger() {
+        let day = BodyEnergyEngine.day(inputs(hours: 9))
+        XCTAssertEqual(points(day, .hunger), 0)
+    }
+
+    func test_day_hunger_startsThreeHoursAfterWaking() {
+        let early = BodyEnergyEngine.day(inputs(hours: 3) { $0.tracksFood = true })
+        let later = BodyEnergyEngine.day(inputs(hours: 4) { $0.tracksFood = true })
+        XCTAssertEqual(points(early, .hunger), 0)
+        XCTAssertLessThan(points(later, .hunger), 0)
+    }
+
+    func test_day_fasting_hungerLevelsOff() {
+        let day = BodyEnergyEngine.day(inputs(hours: 15) { $0.tracksFood = true })
+        XCTAssertEqual(points(day, .hunger), -Int(BodyEnergyEngine.maxHunger))
+    }
+
+    func test_day_lateMeal_paysBackTheHunger() {
+        let day = BodyEnergyEngine.day(inputs(hours: 10) {
+            $0.tracksFood = true
+            $0.meals = [self.meal(5.5, 950, carbs: 95, protein: 45, fat: 40)]
+        })
+        XCTAssertLessThan(points(day, .hunger), 0)
+        XCTAssertEqual(points(day, .food), -points(day, .hunger))
+    }
+
+    func test_day_breakfast_addsNothingWithoutHunger() {
+        let day = BodyEnergyEngine.day(inputs(hours: 3) {
+            $0.tracksFood = true
+            $0.meals = [self.meal(0.5, 550, carbs: 60, protein: 35, fat: 18)]
+        })
+        XCTAssertEqual(points(day, .food), 0)
+        XCTAssertEqual(points(day, .hunger), 0)
+    }
+
+    func test_day_smallSnack_doesNotResetHunger() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 8) { $0.tracksFood = true })
+        let snacked = BodyEnergyEngine.day(inputs(hours: 8) {
+            $0.tracksFood = true
+            $0.meals = [self.meal(4, 60)]
+        })
+        XCTAssertEqual(points(snacked, .hunger), points(plain, .hunger))
+    }
+
+    func test_day_zeroCalorieEntry_isIgnored() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 8) { $0.tracksFood = true })
+        let water = BodyEnergyEngine.day(inputs(hours: 8) {
+            $0.tracksFood = true
+            $0.meals = [self.meal(7.9, 0)]
+        })
+        XCTAssertEqual(water, plain)
+        XCTAssertNil(water.digesting)
+    }
+
+    func test_day_bigMeal_slumpsAndThenPasses() {
+        let lunch = meal(5, 1100, carbs: 150, protein: 30, fat: 35)
+        let during = BodyEnergyEngine.day(inputs(hours: 6.5) { $0.meals = [lunch]; $0.calorieTarget = 2500 })
+        let after = BodyEnergyEngine.day(inputs(hours: 10) { $0.meals = [lunch]; $0.calorieTarget = 2500 })
         XCTAssertLessThan(points(during, .meal), 0)
         XCTAssertEqual(points(after, .meal), 0)
+        XCTAssertEqual(points(after, .sugar), 0)
+    }
+
+    func test_day_overlappingFeasts_slumpStaysCapped() {
+        let day = BodyEnergyEngine.day(inputs(hours: 7.5) {
+            $0.meals = [self.meal(5, 1500, fat: 80), self.meal(6, 1500, fat: 80)]
+            $0.calorieTarget = 2000
+        })
+        XCTAssertGreaterThanOrEqual(points(day, .meal), -Int(MealDigestionEngine.maxSlump))
+    }
+
+    func test_day_digesting_showsWhatIsLeft() throws {
+        let breakfast = meal(1, 600, carbs: 70, protein: 30, fat: 20)
+        let day = BodyEnergyEngine.day(inputs(hours: 2) { $0.meals = [breakfast] })
+        let digesting = try XCTUnwrap(day.digesting)
+        XCTAssertEqual(digesting.until, MealDigestionEngine.absorption(breakfast).end)
+        XCTAssertGreaterThan(digesting.calories, 300)
+        XCTAssertLessThan(digesting.calories, 600)
     }
 
     func test_day_littleWaterByAfternoon_costsAFewPoints() {

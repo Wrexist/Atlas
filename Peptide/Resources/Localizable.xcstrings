@@ -8699,16 +8699,6 @@
         }
       }
     },
-    "A heavy meal brings a slump that passes in a couple of hours.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En tung måltid ger en dipp som går över på ett par timmar."
-          }
-        }
-      }
-    },
     "A screenshot is saved with the note.": {
       "localizations": {
         "sv": {
@@ -9600,6 +9590,16 @@
         }
       }
     },
+    "Calories reaching the blood give back what hunger took.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalorier som når blodet ger tillbaka det hungern tog."
+          }
+        }
+      }
+    },
     "Changed from the usual week": {
       "localizations": {
         "sv": {
@@ -10352,12 +10352,12 @@
         }
       }
     },
-    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and long gaps without food or water, and calm rest or a nap give some back.": {
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and hours on an empty stomach. Food follows its digestion: calories give back what hunger took as they are absorbed, lots of fast carbs can bring a dip a few hours later, and a big meal brings a drowsy spell. Calm rest or a nap give some back.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls och långa stunder utan mat eller vatten. Lugn vila och tupplurar ger tillbaka en del."
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls och timmar på tom mage. Maten följer matsmältningen: kalorierna ger tillbaka det hungern tog när de tas upp, mycket snabba kolhydrater kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Lugn vila och tupplurar ger tillbaka en del."
           }
         }
       }
@@ -10560,6 +10560,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flexibel tidpunkt. Topikalt på huden; subkutant för systemisk verkan"
+          }
+        }
+      }
+    },
+    "Food absorbed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mat som tas upp i blodet"
           }
         }
       }
@@ -23724,16 +23734,6 @@
         }
       }
     },
-    "Fewer calories than this time of day needs.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Färre kalorier än vad tiden på dagen kräver."
-          }
-        }
-      }
-    },
     "Fewer servings": {
       "localizations": {
         "sv": {
@@ -25374,6 +25374,16 @@
         }
       }
     },
+    "Hours with an empty stomach drain you.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timmar på tom mage drar ner dig."
+          }
+        }
+      }
+    },
     "How are you feeling today?": {
       "localizations": {
         "sv": {
@@ -25610,6 +25620,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Hunger": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hunger"
           }
         }
       }
@@ -26560,6 +26580,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Språk"
+          }
+        }
+      }
+    },
+    "Large and fatty meals make you drowsy for a few hours, most after lunch.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stora och feta måltider gör dig trött i några timmar, mest efter lunch."
           }
         }
       }
@@ -27920,6 +27950,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bränna fett"
+          }
+        }
+      }
+    },
+    "Lots of fast carbs can leave you low two to three hours later. Protein, fat and fibre soften it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mycket snabba kolhydrater kan ge en dipp två till tre timmar senare. Protein, fett och fibrer dämpar den."
           }
         }
       }
@@ -40020,16 +40060,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slå av och på peptider nedan eller lägg till en ny för att förhandsvisa ändringen."
-          }
-        }
-      }
-    },
-    "Too little food": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "För lite mat"
           }
         }
       }
@@ -60584,6 +60614,16 @@
         }
       }
     },
+    "Sugar dip": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blodsockerdipp"
+          }
+        }
+      }
+    },
     "with breakfast": {
       "localizations": {
         "sv": {
@@ -60630,6 +60670,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "före sänggåendet"
+          }
+        }
+      }
+    },
+    "Still digesting about %lld kcal, until %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smälter fortfarande cirka %lld kcal, till kl. %@"
           }
         }
       }
