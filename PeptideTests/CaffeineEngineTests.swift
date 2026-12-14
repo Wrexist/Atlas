@@ -92,5 +92,6 @@ final class CaffeineEngineTests: XCTestCase {
         // A scoop logged as 10 g is still a full serving.
         XCTAssertEqual(CaffeineEngine.milligrams(in: .preWorkout, millilitres: 10), 200)
         XCTAssertEqual(CaffeineEngine.milligrams(in: .milkCoffee, millilitres: 400), 80)
+        XCTAssertEqual(CaffeineEngine.milligrams(in: .espresso, millilitres: 110), 80)
     }
 }

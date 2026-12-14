@@ -84,28 +84,26 @@ enum CaffeineEngine {
     enum Drink: CaseIterable {
         case espresso, milkCoffee, coffee, tea, energyDrink, strongEnergyDrink, preWorkout, cola
 
-        /// Milligrams per 100 ml and a usual volume when none is logged;
-        /// nil for drinks whose caffeine comes per serving. Nocco and
-        /// Celsius carry about 180–200 mg a can, most energy drinks about
-        /// 105, filter coffee about 90 a cup (EFSA 2015; brand labels).
-        var byVolume: (perHundredMillilitres: Double, usualMillilitres: Double)? {
-            switch self {
-            case .espresso: (200, 40)
-            case .coffee: (45, 200)
-            case .tea: (20, 250)
-            case .energyDrink: (32, 330)
-            case .strongEnergyDrink: (55, 330)
-            case .cola: (10, 330)
-            case .milkCoffee, .preWorkout: nil
-            }
+        enum Amount {
+            /// Milligrams per 100 ml, and the volume of a usual serving.
+            case byVolume(perHundredMillilitres: Double, usualMillilitres: Double)
+            /// A fixed amount whatever volume is logged.
+            case perServing(Double)
         }
 
-        /// A pre-workout scoop, and the shot or two in a milk coffee,
-        /// whatever the logged volume.
-        var milligramsPerServing: Double {
+        /// Nocco and Celsius carry about 180–200 mg a can, most energy
+        /// drinks about 105, filter coffee about 90 a cup; a shot of
+        /// espresso, alone or in a milk coffee, about 80; a pre-workout
+        /// scoop about 200 (EFSA 2015; brand labels).
+        var amount: Amount {
             switch self {
-            case .preWorkout: 200
-            default: 80
+            case .espresso, .milkCoffee: .perServing(80)
+            case .preWorkout: .perServing(200)
+            case .coffee: .byVolume(perHundredMillilitres: 45, usualMillilitres: 200)
+            case .tea: .byVolume(perHundredMillilitres: 20, usualMillilitres: 250)
+            case .energyDrink: .byVolume(perHundredMillilitres: 32, usualMillilitres: 330)
+            case .strongEnergyDrink: .byVolume(perHundredMillilitres: 55, usualMillilitres: 330)
+            case .cola: .byVolume(perHundredMillilitres: 10, usualMillilitres: 330)
             }
         }
 
@@ -147,8 +145,12 @@ enum CaffeineEngine {
 
     /// Caffeine in a logged drink of `millilitres`, or a usual serving.
     static func milligrams(in drink: Drink, millilitres: Double?) -> Double {
-        guard let byVolume = drink.byVolume else { return drink.milligramsPerServing }
-        let volume = millilitres.flatMap { $0 > 0 ? $0 : nil } ?? byVolume.usualMillilitres
-        return byVolume.perHundredMillilitres * volume / 100
+        switch drink.amount {
+        case .perServing(let milligrams):
+            return milligrams
+        case .byVolume(let perHundred, let usual):
+            let volume = millilitres.flatMap { $0 > 0 ? $0 : nil } ?? usual
+            return perHundred * volume / 100
+        }
     }
 }

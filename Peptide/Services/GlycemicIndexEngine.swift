@@ -29,7 +29,7 @@ enum GlycemicIndexEngine {
                 [
                     "ris", "rice", "jasminris", "risgrynsgröt", "rice pudding",
                     "potatis", "potato", "potatoes", "potatismos", "mos", "mashed potatoes", "klyftpotatis",
-                    "vitt bröd", "white bread", "baguette", "toast", "rostbröd", "bagel", "fralla", "frallor", "hamburgerbröd", "bun",
+                    "vitt bröd", "white bread", "baguette", "toast", "rostbröd", "bagel", "fralla", "frallor",
                     "cornflakes", "corn flakes", "puffat ris", "riskakor", "rice cakes", "godis", "candy", "gummies",
                     "sportdryck", "sports drink", "gatorade", "powerade", "vattenmelon", "watermelon",
                     "druvsocker", "glucose", "crackers", "våfflor", "waffles",
@@ -39,10 +39,10 @@ enum GlycemicIndexEngine {
                 [
                     "basmatiris", "basmati", "pommes", "fries", "läsk", "soda", "soft drink", "saft",
                     "couscous", "kex", "pannkakor", "pancakes",
-                    "rågbröd", "rye bread", "knäckebröd", "crispbread",
-                    "banan", "banana", "ananas", "pineapple", "melon", "russin", "raisins",
+                    "hamburgerbröd", "bun", "rågbröd", "rye bread", "knäckebröd", "crispbread",
+                    "ananas", "pineapple", "melon", "russin", "raisins",
                     "pizza", "honung", "honey", "socker", "sugar", "müsli", "muesli", "granola",
-                    "gröt", "havregrynsgröt", "porridge", "sötpotatis", "sweet potato",
+                    "sötpotatis", "sweet potato",
                     "fullkornsris", "brown rice", "brunt ris",
                 ]
             case .slow:
@@ -51,7 +51,7 @@ enum GlycemicIndexEngine {
                     "nudlar", "noodles", "ramen", "risnudlar", "rice noodles", "tortilla", "wrap", "sushi",
                     "juice", "apelsinjuice", "orange juice", "äppeljuice", "apple juice", "dadlar", "dates", "mango",
                     "bulgur", "majs", "corn", "ice cream", "choklad", "chocolate",
-                    "havregryn", "havre", "oats", "oatmeal", "overnight oats", "linser", "lentils", "bönor", "beans",
+                    "havregryn", "havre", "oats", "gröt", "havregrynsgröt", "porridge", "banan", "banana", "oatmeal", "overnight oats", "linser", "lentils", "bönor", "beans",
                     "kidneybönor", "kikärtor", "chickpeas", "hummus", "ärtor", "peas", "quinoa",
                     "äpple", "apple", "päron", "pear", "apelsin", "orange", "clementin", "mandarin", "kiwi", "persika", "peach",
                     "bär", "berries", "blåbär", "blueberries", "jordgubbar", "strawberries", "hallon", "raspberries",

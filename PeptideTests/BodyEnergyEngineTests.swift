@@ -38,16 +38,23 @@ final class BodyEnergyEngineTests: XCTestCase {
 
     func test_day_quietDay_drainsGentlyForMostOfTheDay() {
         let day = BodyEnergyEngine.day(inputs(hours: 10))
-        XCTAssertEqual(day.now, 64)
-        XCTAssertEqual(points(day, .awake), -16)
+        XCTAssertEqual(day.now, 60)
+        XCTAssertEqual(points(day, .awake), -20)
     }
 
     func test_awakeDrain_steepensLateInTheDay() {
         XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 6), BodyEnergyEngine.awakeDrainPerHour)
-        XCTAssertGreaterThan(BodyEnergyEngine.awakeDrain(hoursAwake: 14), BodyEnergyEngine.awakeDrainPerHour + 1.5)
+        XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 14), BodyEnergyEngine.awakeDrainPerHour)
+        XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 17), BodyEnergyEngine.awakeDrainPerHour + 2, accuracy: 0.001)
         XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 30), BodyEnergyEngine.maxAwakeDrainPerHour)
         // A quiet 16-hour day costs about 35 points.
-        XCTAssertEqual(BodyEnergyEngine.awakeCost(fromHours: 0, toHours: 16), 33.6, accuracy: 0.5)
+        XCTAssertEqual(BodyEnergyEngine.awakeCost(fromHours: 0, toHours: 16), 32.5, accuracy: 0.5)
+    }
+
+    func test_awakeDrain_steepensFromAnHourBeforeUsualBedtime() {
+        let given = inputs(hours: 1) { $0.bedtime = self.at(hours: 14) }
+        XCTAssertEqual(BodyEnergyEngine.lateDrainStart(given), 13, accuracy: 0.001)
+        XCTAssertEqual(BodyEnergyEngine.lateDrainStart(inputs(hours: 1)), BodyEnergyEngine.lateDrainFallbackHours)
     }
 
     func test_day_neverGoesBelowEmpty() {
@@ -402,7 +409,8 @@ final class BodyEnergyEngineTests: XCTestCase {
         let forecast = try XCTUnwrap(day.forecast)
         // The afternoon dip passes, so the forecast starts from without it.
         let carried = Double(day.now) - BodyEnergyEngine.rhythm(at: given.now, inputs: given)
-        XCTAssertEqual(forecast.value, carried - BodyEnergyEngine.awakeCost(fromHours: 8, toHours: 16), accuracy: 1)
+        let drain = BodyEnergyEngine.awakeCost(fromHours: 8, toHours: 16, lateAfter: BodyEnergyEngine.lateDrainStart(given))
+        XCTAssertEqual(forecast.value, carried - drain, accuracy: 1)
     }
 
     func test_forecast_afterBedtime_isNil() {

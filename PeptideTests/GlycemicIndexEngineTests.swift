@@ -10,7 +10,7 @@ final class GlycemicIndexEngineTests: XCTestCase {
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Basmatiris"), .medium)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Apelsinjuice"), .slow)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Vattenmelon"), .fast)
-        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Havregrynsgröt"), .medium)
+        XCTAssertEqual(GlycemicIndexEngine.speed(of: "Havregrynsgröt"), .slow)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Grekisk yoghurt"), .slow)
         XCTAssertEqual(GlycemicIndexEngine.speed(of: "Red lentils"), .slow)
     }
