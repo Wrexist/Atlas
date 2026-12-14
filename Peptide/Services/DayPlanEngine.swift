@@ -22,6 +22,18 @@ enum DayPlanEngine {
         /// until tomorrow, and the dive is the day's cardio. Set by
         /// `NowInputEngine.plan`, never by `plan(states:)`.
         case afterDive
+        /// A calisthenics-only user's session, named by the Train card's
+        /// headline step. Stored plans from before it decode unchanged.
+        case calisthenics(Skill)
+    }
+
+    /// The headline ladder's step and what today's session asks of it.
+    struct Skill: Codable, Equatable, Sendable {
+        let ladder: CalisthenicsLadder.ID
+        /// The step's exercise name, read when the plan is made: the
+        /// plan's titles are also written off the main actor.
+        let stepName: String
+        let prescription: SkillLadderEngine.Prescription
     }
 
     typealias Target = SessionBuilderEngine.Target
@@ -46,8 +58,37 @@ enum DayPlanEngine {
         return legTargets.contains(target)
     }
 
+    /// The step to plan around when the user trains calisthenics only.
+    /// Nil with calisthenics off, or alongside the gym, which keeps the
+    /// lift plan. `name` reads a step's exercise name.
+    static func calisthenics(
+        _ preferences: CalisthenicsPreferences?,
+        history: [WorkoutSession],
+        now: Date,
+        calendar: Calendar,
+        name: (String) -> String
+    ) -> Skill? {
+        guard let preferences, preferences.enabled, !preferences.withGym else { return nil }
+        let logs = CalisthenicsSessionEngine.logs(from: history)
+        let statuses = CalisthenicsSessionEngine.statuses(preferences, logs: logs, now: now, calendar: calendar)
+        // The session's opening step, so the row never names a skill the
+        // session leaves out today (paused for pain, or a lever trained
+        // yesterday). The headline when the session has none of them.
+        let session = CalisthenicsSessionEngine.routine(
+            statuses: statuses, logs: logs, lighterDay: false, deload: false, now: now, calendar: calendar)
+        let opening = session.exercises.sorted { $0.index < $1.index }.first.flatMap { slot in
+            statuses.first { $0.step.exerciseID == slot.exerciseID }
+        }
+        return (opening ?? CalisthenicsSessionEngine.headline(statuses, preferences: preferences)).map { lead in
+            Skill(ladder: lead.ladder, stepName: name(lead.step.exerciseID), prescription: lead.prescription)
+        }
+    }
+
     /// Nil with no training history: there's nothing to tell recovery
-    /// or the weekly gap from yet, and "Plan today's workout" stays.
+    /// or the weekly gap from yet, and "Plan today's workout" stays,
+    /// unless a calisthenics `skill` is given: its ladders already know
+    /// where to start. A calisthenics day takes the lift's place; when
+    /// every big muscle needs rest it's still the cardio day.
     /// Nil in a deload week too: the session builder already makes that
     /// week's workouts light, and a plan chasing the weekly sets would
     /// pull the other way. With an easy run to suggest, the cardio day is
@@ -65,13 +106,16 @@ enum DayPlanEngine {
         easyRun: RunPlanEngine.Suggestion? = nil,
         unit: MeasurementUnit = .metric,
         isDeload: Bool = false,
-        inCut: Bool = false
+        inCut: Bool = false,
+        skill: Skill? = nil
     ) -> Plan? {
-        guard hasHistory, !isDeload else { return nil }
+        guard !isDeload else { return nil }
+        guard hasHistory else { return skill.map(Plan.calisthenics) }
         guard let focus = SessionBuilderEngine.smartFocus(states: states, experience: experience, among: leadTargets) else {
             guard let run = easyRun else { return .easyCardio(minutes: easyCardioMinutes) }
             return .easyRun(km: run.km, paceSecondsPerKm: run.paceSecondsPerKm, unit: unit)
         }
+        if let skill { return .calisthenics(skill) }
         let done = states[focus]?.weeklySets ?? 0
         let left = MuscleVolumeTargets.remainingSets(done: done, experience: experience)
         // Up, as the builder counts done sets down: 5.4 left reads 6.

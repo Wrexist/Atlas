@@ -159,6 +159,15 @@ final class NowInputEngineTests: XCTestCase {
         XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan)
     }
 
+    func test_runOrRideToday_keepsACalisthenicsPlan() {
+        let plan = DayPlanEngine.Plan.calisthenics(DayPlanEngine.Skill(
+            ladder: .pull,
+            stepName: "Pull-up",
+            prescription: SkillLadderEngine.Prescription(sets: 3, perSet: 8, metric: .reps)
+        ))
+        XCTAssertEqual(NowInputEngine.plan(plan, cardioToday: true), plan)
+    }
+
     // MARK: - Dive day
 
     private func workout(_ activity: CardioActivity, endingAt hour: Int, dayOffset: Int = 0) -> ImportedCardioWorkout {

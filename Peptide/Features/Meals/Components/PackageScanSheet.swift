@@ -5,6 +5,9 @@ import SwiftUI
 /// stays what the scan saw on the plate.
 struct PackageScanSheet: View {
     @Binding var items: [EditableFoodItem]
+    /// The row whose own "Scan the package" opened this, for the first
+    /// package found.
+    var preferredTarget: UUID?
     @Environment(DataStore.self) private var dataStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -24,6 +27,9 @@ struct PackageScanSheet: View {
     @State private var typed = ""
     @State private var cameraFailed = false
     @State private var lookupTask: Task<Void, Never>?
+    @State private var usedPreferredTarget = false
+    /// Products at home with label values, best match first.
+    @State private var fridgePicks: [ScannedProduct] = []
 
     /// Accessibility sizes stack what sits side by side, so names wrap
     /// at word breaks instead of being squeezed beside a number.
@@ -45,6 +51,7 @@ struct PackageScanSheet: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     reader
+                    if phase == .scanning && !fridgePicks.isEmpty { fridgeList }
                     plateList
                 }
                 .padding(.horizontal, Spacing.screenPadding)
@@ -63,6 +70,7 @@ struct PackageScanSheet: View {
             }
         }
         .onDisappear { lookupTask?.cancel() }
+        .task(id: items.map(\.packageBarcode)) { refreshFridgePicks() }
     }
 
     // MARK: - Reader
@@ -242,6 +250,66 @@ struct PackageScanSheet: View {
             : Text("Keeps \(amount) g from the photo · \(kcal) kcal")
     }
 
+    // MARK: - Fridge
+
+    /// Packages already at home, one tap instead of a scan.
+    private var fridgeList: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("In your fridge")
+                .font(AppFont.headline)
+                .foregroundStyle(AppColor.textPrimary)
+            VStack(spacing: 0) {
+                ForEach(Array(fridgePicks.enumerated()), id: \.element.barcode) { index, product in
+                    if index > 0 { Divider().overlay(AppColor.glassBorder) }
+                    fridgeRow(product)
+                }
+            }
+            .padding(.horizontal, Spacing.md)
+            .glassSurface(cornerRadius: Spacing.cardCornerRadius)
+        }
+    }
+
+    private func fridgeRow(_ product: ScannedProduct) -> some View {
+        Button { found(product) } label: {
+            HStack(alignment: stacks ? .top : .center, spacing: Spacing.md) {
+                FoodThumbnail(product: product, size: 36)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(product.name)
+                        .font(AppFont.body)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(stacks ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                    per100Text(product)
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textTertiary)
+                        .monospacedDigit()
+                }
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(13, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, Spacing.sm)
+            .frame(minHeight: Spacing.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Uses this product's values")
+        .accessibilityIdentifier("package-scan-fridge")
+    }
+
+    private func refreshFridgePicks() {
+        #if DEBUG
+        PackageScanFixture.seedFridgeIfRequested()
+        #endif
+        let fridge = FridgeStore.shared
+        let inStock = Set(fridge.items.map(\.productID))
+        fridgePicks = PackageMatchEngine.fridgePicks(fridge.products.filter { inStock.contains($0.id) },
+                                                     in: items, now: Date())
+    }
+
     // MARK: - Plate
 
     private var plateList: some View {
@@ -278,7 +346,7 @@ struct PackageScanSheet: View {
                     .font(AppFont.body)
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(stacks ? nil : 2)
-                (fromPackage ? Text("From the package") : Text("Estimate from the photo"))
+                plateCaption(item)
                     .font(AppFont.caption2)
                     .foregroundStyle(fromPackage ? AppColor.success : AppColor.textTertiary)
                 if stacks { kcal }
@@ -294,6 +362,11 @@ struct PackageScanSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func plateCaption(_ item: EditableFoodItem) -> Text {
+        guard item.packageBarcode != nil else { return Text("Estimate from the photo") }
+        return item.packageFromMemory == true ? Text("Your package from last time") : Text("From the package")
+    }
+
     // MARK: - Actions
 
     private func rearm() {
@@ -306,6 +379,7 @@ struct PackageScanSheet: View {
     private func apply(_ product: ScannedProduct) {
         if let index = items.firstIndex(where: { $0.id == targetID }) {
             items[index].usePackage(product)
+            usedPreferredTarget = true
         } else {
             items.append(PackageMatchEngine.newItem(from: product))
         }
@@ -358,7 +432,11 @@ struct PackageScanSheet: View {
 
     private func found(_ product: ScannedProduct) {
         BarcodeHaptics.lookupSuccess()
-        targetID = PackageMatchEngine.bestMatch(for: product, in: items)
+        if let preferredTarget, !usedPreferredTarget, items.contains(where: { $0.id == preferredTarget }) {
+            targetID = preferredTarget
+        } else {
+            targetID = PackageMatchEngine.bestMatch(for: product, in: items)
+        }
         AppAnimation.with(AppAnimation.springSnappy) { phase = .found(product) }
     }
 }

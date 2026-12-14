@@ -40,7 +40,7 @@ struct WorkoutFocusView: View {
                         service.previousSessionSets(forExerciseID: exerciseID)
                     }
                     .padding(.top, Spacing.sm)
-                    WorkoutExerciseHero(exercise: exercise)
+                    WorkoutExerciseHero(exercise: exercise, loaded: entry.sets.contains { $0.weightKg > 0 })
                         .id(exercise?.id)
                         .transition(.opacity)
                         .frame(height: heroHeight(available: availableHeight))

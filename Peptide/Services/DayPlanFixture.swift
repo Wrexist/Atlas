@@ -19,6 +19,8 @@ import Foundation
 /// sheet asks whether everything was logged.
 /// `--day-done-fixture` leaves nothing today, so the done row names
 /// tomorrow's routine.
+/// `--calisthenics-day-fixture` leaves only a calisthenics-only user's
+/// plan row, for its step line and "Why?".
 /// `--builder-note-fixture` gives the first exercise a builder shows a
 /// saved machine setting.
 /// `--late-shift-fixture` works 14:00–22:00 today and 06:00–14:00
@@ -66,6 +68,10 @@ enum DayPlanFixture {
         isScreenshotRun(with: "--day-done-fixture")
     }
 
+    static var isCalisthenicsRequested: Bool {
+        isScreenshotRun(with: "--calisthenics-day-fixture")
+    }
+
     static var isBuilderNoteRequested: Bool {
         isScreenshotRun(with: "--builder-note-fixture")
     }
@@ -106,7 +112,9 @@ enum DayPlanFixture {
     static var pinnedMinute: Int? {
         if isCloseDayRequested { return NowActionEngine.closeDayMinute }
         if isCarryOverRequested { return 8 * 60 }
-        return isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested || isDiveRequested ? 12 * 60 : nil
+        let noon = isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested
+            || isDiveRequested || isCalisthenicsRequested
+        return noon ? 12 * 60 : nil
     }
 
     static func applied(to input: NowActionEngine.Input) -> NowActionEngine.Input {
@@ -164,6 +172,19 @@ enum DayPlanFixture {
     static var illnessRestDay: NowActionEngine.Input {
         var input = lighterDay
         input.lighterDay = .illnessRest([.restingHeartRate, .wristTemperature])
+        return input
+    }
+
+    /// Only a calisthenics-only user's plan row, opening on the tuck
+    /// front lever.
+    static var calisthenicsDay: NowActionEngine.Input {
+        var input = dayDone
+        input.isTrainingDay = true
+        input.dayPlan = .calisthenics(DayPlanEngine.Skill(
+            ladder: .frontLever,
+            stepName: "Tuck Front Lever",
+            prescription: SkillLadderEngine.Prescription(sets: 3, perSet: 15, metric: .seconds)
+        ))
         return input
     }
 

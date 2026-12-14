@@ -578,6 +578,7 @@ final class SwiftDataRepository {
         summaryStore.deleteAll()
         healthWeightStore.deleteAll()
         ScanCorrectionMemory.shared.eraseAll()
+        PackageMemory.shared.eraseAll()
         Task {
             await BarcodeScanHistory.shared.removeAll()
             await BarcodeProductCache.shared.clear()

@@ -42,6 +42,7 @@ enum DeviceLocalData {
         ExportService.shared.clearExports()
         AchievementService.shared.eraseAll()
         ScanCorrectionMemory.shared.eraseAll()
+        PackageMemory.shared.eraseAll()
         Task {
             await BarcodeScanHistory.shared.removeAll()
             await BarcodeProductCache.shared.clear()

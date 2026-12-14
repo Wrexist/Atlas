@@ -277,4 +277,39 @@ final class SkillLadderEngineTests: XCTestCase {
         XCTAssertEqual(eased.sets, 1)
         XCTAssertEqual(SkillLadderEngine.eased(.init(sets: 8, perSet: 3, metric: .seconds)).sets, 6)
     }
+
+    // MARK: - History
+
+    private func history(_ ladder: CalisthenicsLadder.ID, _ logs: [SkillLadderEngine.Log]) -> [SkillLadderEngine.Point] {
+        SkillLadderEngine.history(of: .ladder(ladder), logs: logs, since: day(-84))
+    }
+
+    func test_history_bestHoldPerSession_oldestFirstWithItsStep() {
+        let points = history(.frontLever, [
+            log("Advanced_Tuck_Front_Lever", holds([4, 6, 5]), daysAgo: 1),
+            log("Tuck_Front_Lever", holds([12, 15, 14]), daysAgo: 5),
+        ])
+        XCTAssertEqual(points, [
+            .init(date: day(-5), stepIndex: 0, best: 15),
+            .init(date: day(-1), stepIndex: 1, best: 6),
+        ])
+    }
+
+    func test_history_repStep_readsReps_andSkipsWarmups() {
+        var sets = reps([6, 7])
+        sets.append(SetEntry(index: 0, weightKg: 0, reps: 12, completed: true, isWarmup: true))
+        let points = history(.pull, [log("Pullups", sets, daysAgo: 2)])
+        XCTAssertEqual(points.map(\.best), [7])
+    }
+
+    func test_history_leavesOutOldSessionsSkipsAndOtherLadders() {
+        let skipped = [SetEntry(index: 1, weightKg: 0, reps: 0, completed: false)]
+        let points = history(.lSit, [
+            log("Tuck_L-Sit", holds([20, 20, 20]), daysAgo: 100),
+            log("Tuck_L-Sit", skipped, daysAgo: 3),
+            log("Pullups", reps([8, 8, 8]), daysAgo: 2),
+            log("Tuck_L-Sit", holds([22, 25, 20]), daysAgo: 1),
+        ])
+        XCTAssertEqual(points, [.init(date: day(-1), stepIndex: 0, best: 25)])
+    }
 }

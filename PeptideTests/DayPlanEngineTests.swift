@@ -156,4 +156,93 @@ final class DayPlanEngineTests: XCTestCase {
         )
         XCTAssertEqual(plan, .lift(.back, setsLeft: 6))
     }
+
+    // MARK: - Calisthenics
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private let now = Date(timeIntervalSince1970: 1_765_000_000)
+
+    private func skill(_ preferences: CalisthenicsPreferences?) -> DayPlanEngine.Skill? {
+        DayPlanEngine.calisthenics(preferences, history: [], now: now, calendar: utc, name: { $0 })
+    }
+
+    private var frontLever: CalisthenicsPreferences {
+        CalisthenicsPreferences(goals: [.frontLever])
+    }
+
+    func test_calisthenics_only_plansTheHeadlineStep() {
+        let plan = DayPlanEngine.plan(
+            states: states([.quads: state(fraction: 1, weeklySets: 4)]),
+            experience: .beginner,
+            hasHistory: true,
+            skill: skill(frontLever)
+        )
+        let expected = DayPlanEngine.Skill(
+            ladder: .frontLever,
+            stepName: "Tuck_Front_Lever",
+            prescription: SkillLadderEngine.Prescription(sets: 3, perSet: 15, metric: .seconds)
+        )
+        XCTAssertEqual(plan, .calisthenics(expected))
+    }
+
+    func test_calisthenics_withGym_keepsTheLift() {
+        var withGym = frontLever
+        withGym.withGym = true
+        XCTAssertNil(skill(withGym))
+        let plan = DayPlanEngine.plan(
+            states: states([.quads: state(fraction: 1, weeklySets: 4)]),
+            experience: .beginner,
+            hasHistory: true,
+            skill: skill(withGym)
+        )
+        XCTAssertEqual(plan, .lift(.quads, setsLeft: 6))
+    }
+
+    func test_calisthenics_disabled_keepsTheLift() {
+        var off = frontLever
+        off.enabled = false
+        XCTAssertNil(skill(off))
+        XCTAssertNil(skill(nil))
+    }
+
+    func test_calisthenics_deloadWeek_leavesTheDayUnplanned() {
+        let plan = DayPlanEngine.plan(
+            states: states([.quads: state(fraction: 1, weeklySets: 0)]),
+            experience: .beginner,
+            hasHistory: true,
+            isDeload: true,
+            skill: skill(frontLever)
+        )
+        XCTAssertNil(plan)
+    }
+
+    func test_calisthenics_everyBigMuscleResting_staysTheCardioDay() {
+        let resting = Dictionary(uniqueKeysWithValues: DayPlanEngine.leadTargets.map { ($0, state(fraction: 0.3)) })
+        let plan = DayPlanEngine.plan(states: states(resting), experience: .intermediate, hasHistory: true, skill: skill(frontLever))
+        XCTAssertEqual(plan, .easyCardio(minutes: DayPlanEngine.easyCardioMinutes))
+    }
+
+    func test_calisthenics_noHistory_stillPlansTheStartStep() {
+        let plan = DayPlanEngine.plan(states: states([:]), experience: .beginner, hasHistory: false, skill: skill(frontLever))
+        guard case .calisthenics(let planned)? = plan else { return XCTFail("Expected a calisthenics plan, got \(String(describing: plan))") }
+        XCTAssertEqual(planned.ladder, .frontLever)
+    }
+
+    func test_storedPlanFromBeforeCalisthenics_stillDecodes() throws {
+        let lift = Data(#"{"lift":{"_0":"chest","setsLeft":6,"inCut":false}}"#.utf8)
+        let cardio = Data(#"{"easyCardio":{"minutes":30}}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(DayPlanEngine.Plan.self, from: lift), .lift(.chest, setsLeft: 6))
+        XCTAssertEqual(try JSONDecoder().decode(DayPlanEngine.Plan.self, from: cardio), .easyCardio(minutes: 30))
+    }
+
+    func test_calisthenicsPlan_roundTrips() throws {
+        let plan = DayPlanEngine.Plan.calisthenics(try XCTUnwrap(skill(frontLever)))
+        let decoded = try JSONDecoder().decode(DayPlanEngine.Plan.self, from: JSONEncoder().encode(plan))
+        XCTAssertEqual(decoded, plan)
+    }
 }

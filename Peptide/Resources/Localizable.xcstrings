@@ -1,28 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Ticked off": {
-      "comment": "Toast after ticking off last night's carry-over note on Today's Now card, with Undo",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avbockad"
-          }
-        }
-      }
-    },
-    "Where you train": {
-      "comment": "Accessibility label for the session builder place menu at large text sizes",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Var du tränar"
-          }
-        }
-      }
-    },
     " +%lld more": {
       "localizations": {
         "sv": {
@@ -161,6 +139,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ är näst på tur i ditt schema: den kommer efter rutinen du tränade sist, så alla får sin tur."
+          }
+        }
+      }
+    },
+    "%@ is your next step, and the session puts skills first while you're fresh.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ är ditt nästa steg, och passet tar färdigheterna först medan du är pigg."
           }
         }
       }
@@ -487,6 +475,16 @@
         }
       }
     },
+    "%lld s": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        }
+      }
+    },
     "%lld steps": {
       "localizations": {
         "sv": {
@@ -613,12 +611,12 @@
         }
       }
     },
-    "Anything to take into tomorrow?": {
+    "Animated figure of %@": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Något att ta med till i morgon?"
+            "value": "Animerad figur av %@"
           }
         }
       }
@@ -743,6 +741,16 @@
         }
       }
     },
+    "Best set: first %@, latest %@, over %lld sessions.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bästa set: först %@, senast %@, under %lld pass."
+          }
+        }
+      }
+    },
     "Bodyweight skills, step by step: front lever, handstand, L-sit, more pull-ups.": {
       "localizations": {
         "sv": {
@@ -763,22 +771,23 @@
         }
       }
     },
+    "Calisthenics: %@": {
+      "comment": "Today Now card — today's plan is a calisthenics session. The value is the step it opens with, e.g. Tuck Front Lever.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calisthenics: %@"
+          }
+        }
+      }
+    },
     "Calisthenics only": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Bara calisthenics"
-          }
-        }
-      }
-    },
-    "Call the dentist": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ring tandläkaren"
           }
         }
       }
@@ -793,12 +802,12 @@
         }
       }
     },
-    "Closing the day asks for one thing to take into tomorrow. It shows first in Now that morning.": {
+    "Counts down %lld seconds, then the seconds you hold": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "När du avslutar dagen kan du skriva en sak att ta med till i morgon. Den visas först i Nu på morgonen."
+            "value": "Räknar ner %lld sekunder, sedan sekunderna du håller"
           }
         }
       }
@@ -813,32 +822,22 @@
         }
       }
     },
-    "Empty your head": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Töm huvudet"
-          }
-        }
-      }
-    },
-    "From last night. Tap when it's done.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Från igår kväll. Tryck när det är klart."
-          }
-        }
-      }
-    },
     "Front lever": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Front lever"
+          }
+        }
+      }
+    },
+    "Get ready": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör dig redo"
           }
         }
       }
@@ -863,16 +862,6 @@
         }
       }
     },
-    "It's the first thing in Now tomorrow morning.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det blir det första i Nu i morgon bitti."
-          }
-        }
-      }
-    },
     "L-sit": {
       "localizations": {
         "sv": {
@@ -883,22 +872,22 @@
         }
       }
     },
+    "Likely tomorrow: calisthenics.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troligen i morgon: calisthenics."
+          }
+        }
+      }
+    },
     "New step unlocked": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Nytt steg upplåst"
-          }
-        }
-      }
-    },
-    "Counts the seconds you hold": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Räknar sekunderna du håller"
           }
         }
       }
@@ -953,6 +942,16 @@
         }
       }
     },
+    "Next session: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nästa pass: %@"
+          }
+        }
+      }
+    },
     "Next to the gym": {
       "localizations": {
         "sv": {
@@ -963,32 +962,12 @@
         }
       }
     },
-    "No dose planned today, skipped": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen dos planerad idag, hoppas över"
-          }
-        }
-      }
-    },
     "Nordic curl": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Nordic curl"
-          }
-        }
-      }
-    },
-    "Not due today, skipped": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inte planerad idag, hoppas över"
           }
         }
       }
@@ -1079,6 +1058,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Armhävning"
+          }
+        }
+      }
+    },
+    "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended Routine, r/bodyweightfitness. Low 2016, Overcoming Gravity."
           }
         }
       }
@@ -1243,32 +1232,12 @@
         }
       }
     },
-    "Your medicine": {
+    "Your curve starts after two sessions.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din medicin"
-          }
-        }
-      }
-    },
-    "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägger till din medicin eller en vana som en del till av din minimidag. Stäng av en del ovan för att byta ut den."
-          }
-        }
-      }
-    },
-    "Your own part": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din egen del"
+            "value": "Din kurva börjar efter två pass."
           }
         }
       }
@@ -69170,6 +69139,168 @@
           "stringUnit": {
             "state": "translated",
             "value": "Förra gången kändes lätt: samma vikt, två reps mer."
+          }
+        }
+      }
+    },
+    "Your package from last time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din förpackning från förra gången"
+          }
+        }
+      }
+    },
+    "Scan the package": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanna förpackningen"
+          }
+        }
+      }
+    },
+    "Uses this product's values": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använder produktens värden"
+          }
+        }
+      }
+    },
+    "Ticked off": {
+      "comment": "Toast after ticking off last night's carry-over note on Today's Now card, with Undo",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbockad"
+          }
+        }
+      }
+    },
+    "Where you train": {
+      "comment": "Accessibility label for the session builder place menu at large text sizes",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var du tränar"
+          }
+        }
+      }
+    },
+    "Anything to take into tomorrow?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Något att ta med till i morgon?"
+          }
+        }
+      }
+    },
+    "Call the dentist": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring tandläkaren"
+          }
+        }
+      }
+    },
+    "Closing the day asks for one thing to take into tomorrow. It shows first in Now that morning.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du avslutar dagen kan du skriva en sak att ta med till i morgon. Den visas först i Nu på morgonen."
+          }
+        }
+      }
+    },
+    "Empty your head": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töm huvudet"
+          }
+        }
+      }
+    },
+    "From last night. Tap when it's done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från igår kväll. Tryck när det är klart."
+          }
+        }
+      }
+    },
+    "It's the first thing in Now tomorrow morning.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det blir det första i Nu i morgon bitti."
+          }
+        }
+      }
+    },
+    "No dose planned today, skipped": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen dos planerad idag, hoppas över"
+          }
+        }
+      }
+    },
+    "Not due today, skipped": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte planerad idag, hoppas över"
+          }
+        }
+      }
+    },
+    "Your medicine": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din medicin"
+          }
+        }
+      }
+    },
+    "Adds your medicine or a habit as one more part of your minimum day. Switch off a part above to swap it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till din medicin eller en vana som en del till av din minimidag. Stäng av en del ovan för att byta ut den."
+          }
+        }
+      }
+    },
+    "Your own part": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din egen del"
           }
         }
       }

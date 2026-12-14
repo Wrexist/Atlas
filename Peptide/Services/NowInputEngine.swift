@@ -265,15 +265,18 @@ enum NowInputEngine {
     }
 
     /// A cardio plan is spent once a run or ride is in Health today; a
-    /// lift isn't, so a morning jog still leaves the evening session. A
+    /// lift or calisthenics isn't, so a morning jog still leaves the
+    /// evening session. A
     /// dive today turns any plan into rest or an easy walk: hard effort
     /// soon after a dive is what dive medicine advises against, and the
     /// dive already was the day's cardio.
     static func plan(_ plan: DayPlanEngine.Plan?, cardioToday: Bool, divedToday: Bool = false) -> DayPlanEngine.Plan? {
         if divedToday { return .afterDive }
         guard cardioToday, let plan else { return plan }
-        if case .lift = plan { return plan }
-        return nil
+        switch plan {
+        case .lift, .calisthenics: return plan
+        case .easyCardio, .easyRun, .afterDive: return nil
+        }
     }
 
     /// Whether a dive in Health ended today, by `now`. Swimming and other
