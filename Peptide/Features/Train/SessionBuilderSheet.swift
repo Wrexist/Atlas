@@ -1113,6 +1113,7 @@ private extension LighterDayEngine.Reason {
         case .shortSleep: Text("Short night, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowRecovery: Text("Recovery is low today, so this one is \(minutes) minutes. Keep the loads easy.")
         case .lowEnergy:  Text("Low energy today, so this one is \(minutes) minutes. Keep the loads easy.")
+        case .highStress: Text("Stress has run high for days, so this one is \(minutes) minutes. Keep your usual weights.")
         case .illness:    Text("Your overnight readings are higher than usual, so this one is \(minutes) minutes. Keep the loads easy.")
         case .illnessRest: Text("Your overnight readings have been higher two nights in a row. Rest or walk today, or keep it to \(minutes) easy minutes.")
         }

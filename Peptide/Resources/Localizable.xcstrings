@@ -70422,6 +70422,76 @@
           }
         }
       }
+    },
+    "Stress has run high for days, so keep today's session short at your usual weights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressen har legat högt i flera dagar, så håll dagens pass kort med dina vanliga vikter."
+          }
+        }
+      }
+    },
+    "Stress has run high for days, so this one is %lld minutes. Keep your usual weights.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressen har legat högt i flera dagar, så det här passet är %lld minuter. Behåll dina vanliga vikter."
+          }
+        }
+      }
+    },
+    "You've felt stressed for days and your body shows it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har känt dig stressad i flera dagar och kroppen visar det."
+          }
+        }
+      }
+    },
+    "Stressful days: %lld min, usual weights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressiga dagar: %lld min, vanliga vikter"
+          }
+        }
+      }
+    },
+    "Stressful days: a shorter session today. You've felt stressed on several of the last days and your watch measured it too. Stress that lasts slows recovery from training, so %lld minutes at your usual weights keeps the progress without adding to the load.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressiga dagar: ett kortare pass idag. Du har känt dig stressad flera av de senaste dagarna och klockan har mätt det också. Stress som håller i sig gör att kroppen återhämtar sig långsammare efter träning, så %lld minuter med dina vanliga vikter håller kvar framstegen utan att lägga på mer belastning."
+          }
+        }
+      }
+    },
+    "You noted a tough day while your body stayed calm. Both count: the watch only sees what reaches your heart.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du skrev att dagen var tuff medan kroppen höll sig lugn. Båda räknas: klockan ser bara det som når hjärtat."
+          }
+        }
+      }
+    },
+    "Your body ran high while you felt fine. Stress can sit in the body before you notice it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen gick högt fast du mådde bra. Stress kan sitta i kroppen innan du märker den."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

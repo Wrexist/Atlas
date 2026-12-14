@@ -9,6 +9,9 @@ import SwiftUI
 /// stretches.
 struct StressDaySection: View {
     let day: StressEngine.Day
+    /// Today's check-in mood, 1–5. Felt and measured stress agree only
+    /// loosely, so they are set side by side, never blended.
+    var feltMood: Int?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsBreathing = false
@@ -168,9 +171,21 @@ struct StressDaySection: View {
             if let hrv = day.latestHRV, let normal = day.hrvMedian {
                 reason(icon: "waveform.path.ecg", text: Text("Latest HRV \(Int(hrv.rounded())) ms, your daytime normal \(Int(normal.rounded())) ms"))
             }
+            if let mismatch = StressEngine.mismatch(day, feltMood: feltMood) {
+                reason(icon: "person.fill.questionmark", text: Self.mismatchText(mismatch))
+            }
             if day.slots.contains(where: { $0.state == .recovering }) {
                 reason(icon: "figure.cooldown", text: Text("Shaded: settling after a workout"))
             }
+        }
+    }
+
+    private static func mismatchText(_ mismatch: StressEngine.Mismatch) -> Text {
+        switch mismatch {
+        case .feltStressedBodyCalm:
+            Text("You noted a tough day while your body stayed calm. Both count: the watch only sees what reaches your heart.")
+        case .bodyStressedFeltFine:
+            Text("Your body ran high while you felt fine. Stress can sit in the body before you notice it.")
         }
     }
 

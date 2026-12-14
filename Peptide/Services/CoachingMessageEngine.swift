@@ -210,6 +210,8 @@ enum CoachingMessageEngine {
             return String(localized: "Your shift ran late, so keep today's session short and easy.")
         case .lowEnergy:
             return String(localized: "Energy is low, so keep today's session short and easy.")
+        case .highStress:
+            return String(localized: "Stress has run high for days, so keep today's session short at your usual weights.")
         case .shortSleep, .lowRecovery, .illness:
             return String(localized: "Keep today's session short and easy, as planned.")
         case .illnessRest:
@@ -295,6 +297,8 @@ enum CoachingMessageEngine {
                 return String(localized: "Recovery is steady — a normal training day.")
             case .illnessRest:
                 return String(localized: "Rest or take an easy walk today, as planned.")
+            case .highStress:
+                return String(localized: "Stress has run high for days, so keep today's session short at your usual weights.")
             default:
                 return String(localized: "Recovery is steady — keep today's session short and easy.")
             }

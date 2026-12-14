@@ -295,6 +295,23 @@ enum StressEngine {
         return day(inputs)
     }
 
+    /// Felt and measured stress pointing opposite ways today.
+    enum Mismatch: Equatable, Sendable {
+        case feltStressedBodyCalm
+        case bodyStressedFeltFine
+    }
+
+    /// High for an hour or more today against a check-in mood of 4 or 5,
+    /// or a mood of 2 or less on a day that was mostly Calm or Rest with
+    /// no High at all.
+    static func mismatch(_ day: Day, feltMood: Int?) -> Mismatch? {
+        guard let feltMood, day.hasData else { return nil }
+        let high = day.minutes[.high] ?? 0
+        if feltMood >= 4, high >= 60 { return .bodyStressedFeltFine }
+        if feltMood <= 2, high == 0, let zone = day.mostlyZone, zone == .calm || zone == .rest { return .feltStressedBodyCalm }
+        return nil
+    }
+
     // MARK: Baseline
 
     /// The user's still heart rate over the last two weeks and daytime HRV

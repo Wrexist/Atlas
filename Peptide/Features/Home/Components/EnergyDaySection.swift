@@ -8,6 +8,8 @@ struct EnergyDaySection: View {
     let day: BodyEnergyEngine.Day
     /// Today's body stress, shown under the curve it drains.
     var stress: StressEngine.Day?
+    /// Today's check-in mood, 1–5, to set beside the measured stress.
+    var feltMood: Int?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -32,7 +34,7 @@ struct EnergyDaySection: View {
             .accessibilityElement(children: .combine)
 
             if let stress, stress.isWorthShowing {
-                StressDaySection(day: stress)
+                StressDaySection(day: stress, feltMood: feltMood)
             }
 
             if !day.factors.isEmpty {

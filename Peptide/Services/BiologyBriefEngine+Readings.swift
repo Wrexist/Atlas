@@ -112,6 +112,7 @@ extension BiologyBriefEngine {
         case .shortSleep:  "short night"
         case .lowRecovery: "low recovery"
         case .lowEnergy:   "low energy in today's check-in"
+        case .highStress:  "felt stressed most of the last days and the watch measured high stress"
         case .illness:     "resting heart rate, wrist temperature or breathing rate up together overnight"
         case .illnessRest: "resting heart rate, wrist temperature or breathing rate up together two nights in a row; rest or a walk suggested"
         }

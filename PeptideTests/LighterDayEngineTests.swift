@@ -248,4 +248,31 @@ final class LighterDayEngineTests: XCTestCase {
             yesterday: shift(10, 19), today: shift(6, 14), commuteMinutes: 0, asleepMinutes: 7 * 60
         ))
     }
+    // MARK: - Stress
+
+    private func stressReason(_ stress: LighterDayEngine.Stress, readiness: ReadinessEngine.Assessment = .unknown) -> LighterDayEngine.Reason? {
+        LighterDayEngine.reason(yesterday: nil, commuteMinutes: 0, asleepMinutes: nil, readiness: readiness, stress: stress)
+    }
+
+    func test_feltStressedThreeDaysAndHighYesterday_isHighStress() {
+        XCTAssertEqual(stressReason(.init(feltDays: 3, highMinutesYesterday: 75)), .highStress)
+    }
+
+    func test_feltStressAlone_isNotLighter() {
+        XCTAssertNil(stressReason(.init(feltDays: 5, highMinutesYesterday: 20)))
+        XCTAssertNil(stressReason(.init(feltDays: 5)))
+    }
+
+    func test_measuredStressAlone_isNotLighter() {
+        XCTAssertNil(stressReason(.init(feltDays: 2, highMinutesYesterday: 180)))
+    }
+
+    func test_veryStressedTodayWithLowHRV_isHighStress() {
+        let hrvDip = ReadinessEngine.Assessment(level: .normal, reason: .hrvBelowBaseline)
+        XCTAssertEqual(stressReason(.init(feltVeryStressedToday: true), readiness: hrvDip), .highStress)
+    }
+
+    func test_lowRecovery_winsOverStress() {
+        XCTAssertEqual(stressReason(.init(feltDays: 4, highMinutesYesterday: 90), readiness: lowHRV), .lowRecovery)
+    }
 }

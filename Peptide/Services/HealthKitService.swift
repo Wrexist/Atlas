@@ -1104,7 +1104,8 @@ final class HealthKitService {
                     date: sample.startDate,
                     kind: sample.kind == .dailyMood ? .daily : .momentary,
                     valence: sample.valence,
-                    labels: sample.labels.compactMap(Self.labelName)
+                    labels: sample.labels.compactMap(Self.labelName),
+                    feelsStressed: sample.labels.contains { Self.stressLabels.contains($0) }
                 )
             }
         } catch {
@@ -1112,6 +1113,8 @@ final class HealthKitService {
             return []
         }
     }
+
+    nonisolated private static let stressLabels: Set<HKStateOfMind.Label> = [.stressed, .anxious, .worried, .overwhelmed]
 
     /// The feelings people pick most often. Any other label is left out
     /// rather than shown under Apple's raw name.

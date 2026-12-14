@@ -198,4 +198,18 @@ final class StressEngineTests: XCTestCase {
         let starts = StressEngine.slotStarts(from: at(minutes: 2), to: at(minutes: 12))
         XCTAssertEqual(starts, [at(minutes: 0), at(minutes: 5), at(minutes: 10)])
     }
+
+    // MARK: - Felt vs measured
+
+    func test_mismatch_highHourButFeltFine_isBodyStressed() {
+        let result = day(minutes: 70) { $0.heartRate = buckets(75, from: 0, to: 70) }
+        XCTAssertEqual(StressEngine.mismatch(result, feltMood: 4), .bodyStressedFeltFine)
+        XCTAssertNil(StressEngine.mismatch(result, feltMood: 3))
+    }
+
+    func test_mismatch_calmDayButFeltBad_isFeltStressed() {
+        let result = day(minutes: 60) { $0.heartRate = buckets(60, from: 0, to: 60) }
+        XCTAssertEqual(StressEngine.mismatch(result, feltMood: 2), .feltStressedBodyCalm)
+        XCTAssertNil(StressEngine.mismatch(result, feltMood: nil))
+    }
 }

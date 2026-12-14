@@ -475,6 +475,8 @@ extension LighterDayEngine.Reason {
             String(localized: "Low recovery: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when HRV, resting heart rate or overnight vitals say recovery is low. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy today: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .highStress:
+            String(localized: "Stressful days: \(LighterDayEngine.sessionMinutes) min, usual weights", comment: "Today Now card — detail under Plan a short workout when felt and measured stress have been high for days. The value is minutes.")
         case .illness:
             String(localized: "Higher overnight readings: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when resting heart rate, wrist temperature or breathing rate rose together last night. The value is minutes.")
         case .illnessRest:

@@ -268,6 +268,8 @@ struct DayPlanSheet: View {
             String(localized: "Short night: a short, easy session today. Hard sets feel harder after little sleep, so \(minutes) minutes at easy loads keeps the habit and leaves the heavy work for a rested day.", comment: "Now card Why sheet — why a lighter workout after a short night. The value is minutes.")
         case .lowRecovery:
             String(localized: "Low recovery: a short, easy session today. Your HRV, resting heart rate or overnight vitals are off your usual, so \(minutes) minutes at easy loads keeps you moving while your body catches up.", comment: "Now card Why sheet — why a lighter workout when Health says recovery is low. The value is minutes.")
+        case .highStress:
+            String(localized: "Stressful days: a shorter session today. You've felt stressed on several of the last days and your watch measured it too. Stress that lasts slows recovery from training, so \(minutes) minutes at your usual weights keeps the progress without adding to the load.", comment: "Now card Why sheet — why a shorter workout after days of felt and measured stress. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy: a short, easy session today. Your check-in says energy is low, so \(minutes) minutes at easy loads keeps the habit without pushing through it.", comment: "Now card Why sheet — why a lighter workout after a low-energy check-in. The value is minutes.")
         case .illness(let signals):

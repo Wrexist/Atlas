@@ -11,6 +11,9 @@ import Foundation
 enum LighterDayEngine {
     enum Reason: Equatable, Sendable {
         case lateShift, shortSleep, lowRecovery, lowEnergy
+        /// Felt stressed most of the last days and the body shows it: a
+        /// shorter session at the usual weights.
+        case highStress
         /// At least two overnight signals up on the user's baseline
         /// (`IllnessWatchEngine`), named in `Signal.allCases` order.
         case illness([IllnessWatchEngine.Signal])
@@ -23,6 +26,25 @@ enum LighterDayEngine {
     /// Less sleep than this was a short night. Readiness's threshold, so
     /// the night that lowers the loads also shortens the session.
     static let shortSleepMinutes = Int(ReadinessEngine.shortSleepHours * 60)
+    /// Felt stress and measured stress, for `.highStress`. Felt stress
+    /// alone never lightens a day; neither does one tense afternoon.
+    struct Stress: Equatable, Sendable {
+        /// Days of the last `stressWindowDays` with a check-in mood of 2 or
+        /// less, or a stressed or anxious State of Mind in Health.
+        var feltDays = 0
+        /// Today's check-in mood is 1.
+        var feltVeryStressedToday = false
+        /// Minutes in High stress yesterday while still.
+        var highMinutesYesterday: Int?
+
+        static let none = Stress()
+    }
+
+    static let stressWindowDays = 5
+    static let feltStressDaysNeeded = 3
+    /// Yesterday's High minutes that back up felt stress.
+    static let highStressMinutesNeeded = 60
+
     /// The session length offered on a lighter day.
     static let sessionMinutes = 30
 
@@ -44,7 +66,8 @@ enum LighterDayEngine {
         asleepMinutes: Int?,
         feel: ReadinessEngine.Feel = .none,
         readiness: ReadinessEngine.Assessment = .unknown,
-        afterNightShift: Bool = false
+        afterNightShift: Bool = false,
+        stress: Stress = .none
     ) -> Reason? {
         if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute
             || WorkScheduleEngine.isShortRest(after: yesterday, before: today) {
@@ -62,6 +85,12 @@ enum LighterDayEngine {
         if readiness.mildSignal == true, ReadinessEngine.subjectiveSignals(feel) > 0 {
             return feel.isLowEnergy ? .lowEnergy : .lowRecovery
         }
+        // Stress that lasts over days slows recovery from training
+        // (Stults-Kolehmainen et al. 2014), so the session gets shorter,
+        // but the weights stay: one stressful day changes nothing.
+        let felt = stress.feltDays >= feltStressDaysNeeded || stress.feltVeryStressedToday
+        let body = (stress.highMinutesYesterday ?? 0) >= highStressMinutesNeeded || readiness.reason == .hrvBelowBaseline
+        if felt, body { return .highStress }
         return nil
     }
 

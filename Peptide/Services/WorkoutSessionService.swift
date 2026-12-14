@@ -1175,7 +1175,8 @@ final class WorkoutSessionService {
     var proposedAdjustment: ProgressionEngine.Adjustment? {
         ProgressionEngine.lightest([
             deload == nil ? nil : ProgressionEngine.Adjustment.deload,
-            lighterDay == nil ? nil : ProgressionEngine.Adjustment.lowRecovery,
+            // Stress shortens the session but keeps the weights.
+            lighterDay == nil || lighterDay == .highStress ? nil : ProgressionEngine.Adjustment.lowRecovery,
             returnRamp?.step.adjustment,
         ])
     }

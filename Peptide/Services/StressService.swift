@@ -13,6 +13,10 @@ final class StressService {
     private var baselineCache: (day: Date, task: Task<StressEngine.Baseline?, Never>)?
     /// The newest day read, for synchronous readers like the Now card.
     private(set) var latest: StressEngine.Day?
+    /// Yesterday's minutes in High, read once a day.
+    private var yesterday: (day: Date, highMinutes: Int?)?
+    /// Days with a stressed or anxious State of Mind in Health lately.
+    private var stressedMoodDays: Set<Date> = []
 
     private init() {}
 
@@ -41,7 +45,53 @@ final class StressService {
         inputs.sleep = Self.asleep(segments).filter { $0.start >= wake }
         let day = StressEngine.day(inputs)
         latest = day
+        await refreshHistory(now: now)
         return day
+    }
+
+    /// Felt and measured stress for `LighterDayEngine`, from what the last
+    /// refresh read. Felt days count a check-in mood of 2 or less or a
+    /// stressed State of Mind.
+    func lighterDayStress(checkIns: [OutcomeEntry], now: Date, calendar: Calendar) -> LighterDayEngine.Stress {
+        let today = calendar.startOfDay(for: now)
+        guard let windowStart = calendar.date(byAdding: .day, value: -(LighterDayEngine.stressWindowDays - 1), to: today) else { return .none }
+        let lowMoodDays = checkIns
+            .filter { $0.date >= windowStart && $0.mood <= 2 }
+            .map { calendar.startOfDay(for: $0.date) }
+        let felt = Set(lowMoodDays).union(stressedMoodDays.filter { $0 >= windowStart })
+        return LighterDayEngine.Stress(
+            feltDays: felt.count,
+            feltVeryStressedToday: checkIns.contains { calendar.isDate($0.date, inSameDayAs: now) && $0.mood <= 1 },
+            highMinutesYesterday: yesterday?.day == today ? yesterday?.highMinutes : nil
+        )
+    }
+
+    /// Recent stressed moods on every refresh; yesterday's High minutes once a day.
+    private func refreshHistory(now: Date) async {
+        let calendar = Calendar.current
+        let kit = HealthKitService.shared
+        let today = calendar.startOfDay(for: now)
+        let moods = await kit.statesOfMind(days: LighterDayEngine.stressWindowDays)
+        stressedMoodDays = Set(moods.filter(\.feelsStressed).map { calendar.startOfDay(for: $0.date) })
+        guard yesterday?.day != today, let start = calendar.date(byAdding: .day, value: -1, to: today) else { return }
+        async let baseline = baseline(now: now)
+        async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: start, to: today)
+        async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: start, to: today)
+        async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: start, to: today)
+        async let hrv = kit.hrvReadings(days: 2)
+        async let segments = kit.sleepSegments(nights: 2)
+        async let workouts = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
+
+        var inputs = StressEngine.Inputs(wake: start, now: today)
+        inputs.baseline = await baseline
+        inputs.heartRate = await heartRate
+        inputs.steps = await steps
+        inputs.activeEnergy = await energy
+        inputs.hrv = await hrv.filter { $0.date >= start && $0.date < today }
+        inputs.workouts = await workouts.map(Self.workout)
+        inputs.sleep = Self.asleep(await segments)
+        let day = StressEngine.day(inputs)
+        yesterday = (today, day.hasData ? day.minutes[.high] ?? 0 : nil)
     }
 
     /// Built from days before today, so today never shifts its own normal.
