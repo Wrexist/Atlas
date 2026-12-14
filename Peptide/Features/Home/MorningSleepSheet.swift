@@ -50,12 +50,13 @@ struct MorningSleepSheet: View {
             .padding(.bottom, Spacing.lg)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .accessibilityIdentifier("morning-sleep")
         .background(alignment: .top) { nightWash }
         .overlay(alignment: .topTrailing) {
             GlassIconButton(icon: "xmark", accessibilityLabel: "Close") { dismiss() }
+                .accessibilityIdentifier("morning-sleep-close")
                 .padding(Spacing.md)
         }
-        .accessibilityIdentifier("morning-sleep")
         .appSensoryFeedback(.success, trigger: chargedTrigger)
         .task { await charge() }
     }
@@ -201,7 +202,7 @@ struct MorningSleepSheet: View {
 
     @ViewBuilder
     private var pills: some View {
-        let sleep = GlancePill(text: Text("Sleep \(summary.sleepScore)"), tint: AppColor.ringSleepStart, sizeCap: .accessibility2)
+        let sleep = GlancePill(text: Text("Sleep score \(summary.sleepScore)"), tint: AppColor.ringSleepStart, sizeCap: .accessibility2)
         if let energy = summary.energy {
             HStack(spacing: Spacing.sm) {
                 GlancePill(text: Text("Energy \(energy)%"), tint: AppColor.ringRecoveryStart, sizeCap: .accessibility2)

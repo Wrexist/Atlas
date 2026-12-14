@@ -231,10 +231,7 @@ struct HeroMetricDetailSheet: View {
     }
 
     private var valueForRing: HeroMetricValue {
-        switch kind {
-        case .recovery:  snapshot.recovery
-        case .sleep:     snapshot.sleep
-        }
+        snapshot.value(for: kind)
     }
 
     private var supportingLine: String? {
@@ -245,7 +242,10 @@ struct HeroMetricDetailSheet: View {
                     ? String(localized: "Not enough recent data — wear your Apple Watch overnight to build a baseline.")
                     : String(localized: "Connect Apple Health to unlock Recovery.")
             }
-            return String(localized: "Composite of HRV, last night's sleep, and resting heart rate.")
+            guard let day = snapshot.energyDay else {
+                return String(localized: "Composite of HRV, last night's sleep, and resting heart rate.")
+            }
+            return String(localized: "Woke with \(day.start)% after a Recovery of HRV, sleep and resting heart rate.")
         case .sleep:
             guard let hours = context.lastSleepHours, hours > 0 else {
                 return String(localized: "No sleep data yet for last night.")
@@ -288,7 +288,7 @@ struct HeroMetricDetailSheet: View {
     private var explainerBody: String {
         switch kind {
         case .recovery:
-            return String(localized: "Recovery is a 0–100 read on whether your body is ready to push or rest. Higher HRV + adequate sleep + a steady resting heart rate all push the number up; a short night or a stress spike pull it down.")
+            return String(localized: "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and long gaps without food or water, and calm rest or a nap give some back.")
         case .sleep:
             return String(localized: "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day.")
         }
@@ -299,7 +299,11 @@ struct HeroMetricDetailSheet: View {
     @ViewBuilder
     private var detailContent: some View {
         switch kind {
-        case .recovery:  recoveryBreakdown
+        case .recovery:
+            if let day = snapshot.energyDay {
+                EnergyDaySection(day: day)
+            }
+            recoveryBreakdown
         case .sleep:
             // Three tiles of dashes read as broken; the line under the
             // ring already says there is no data yet.
@@ -319,7 +323,7 @@ struct HeroMetricDetailSheet: View {
 
     private var recoveryBreakdown: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            sectionHeader("What's driving it")
+            sectionHeader("What charged you this morning")
 
             if let components = context.recoveryComponents {
                 driverRow(.hrv, value: components.hrv)

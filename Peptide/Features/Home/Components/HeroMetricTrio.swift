@@ -245,7 +245,7 @@ enum HeroMetricKind: Hashable, CaseIterable {
 
     var label: LocalizedStringKey {
         switch self {
-        case .recovery:  "Recovery"
+        case .recovery:  "Energy"
         case .sleep:     "Sleep"
         }
     }
@@ -318,7 +318,7 @@ struct HeroMetricValue: Equatable, Sendable {
     func accessibilityLabel(for kind: HeroMetricKind) -> String {
         let name: String
         switch kind {
-        case .recovery:  name = String(localized: "Recovery")
+        case .recovery:  name = String(localized: "Energy")
         case .sleep:     name = String(localized: "Sleep")
         }
         guard isAvailable else { return String(localized: "\(name), no data") }
@@ -342,10 +342,21 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     /// reason — the sleep detail sheet shows "Slept N h" without a
     /// second HealthKit hop.
     let lastSleepHours: Double?
+    /// The body's energy through today: it wakes at the Recovery score and
+    /// drains or recharges from there. The first ring shows it, so it
+    /// reads the morning's Recovery at waking and falls through the day.
+    var energyDay: BodyEnergyEngine.Day?
+
+    /// The first ring: energy now, or the morning's Recovery before the
+    /// day's model has run.
+    var energy: HeroMetricValue {
+        guard let energyDay else { return recovery }
+        return .percent(Double(energyDay.now) / 100)
+    }
 
     func value(for kind: HeroMetricKind) -> HeroMetricValue {
         switch kind {
-        case .recovery: recovery
+        case .recovery: energy
         case .sleep: sleep
         }
     }
@@ -377,8 +388,19 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         sleep: .percent(0.86),
         healthConnected: true,
         recoveryComponents: .init(hrv: 0.82, sleep: 0.86, rhr: 0.66, strainSignals: [.respiratoryRate]),
-        lastSleepHours: 6.9
+        lastSleepHours: 6.9,
+        energyDay: BodyEnergyEngine.demo()
     )
+
+    /// What the app knows about today that moves energy: meals, water,
+    /// age for maximum heart rate, and a workout still running.
+    struct EnergyContext: Sendable {
+        var meals: [BodyEnergyEngine.Meal] = []
+        var calorieTarget: Int?
+        var waterShare: Double?
+        var age: Int?
+        var activeWorkoutStart: Date?
+    }
 
     /// Builds the snapshot. Recovery and Sleep pull from HealthKit via
     /// `RecoveryScoreEngine`. Safe to call from `.task` in HomeView —
@@ -386,7 +408,8 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     /// once, not three times.
     static func build(
         healthConnected: Bool,
-        sleepTargetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours
+        sleepTargetHours: Double = RecoveryScoreEngine.defaultSleepTargetHours,
+        energyContext: EnergyContext = EnergyContext()
     ) async -> HeroMetricSnapshot {
         guard healthConnected else {
             return HeroMetricSnapshot(
@@ -427,13 +450,56 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             return .percent(hours / sleepTargetHours)
         }()
 
+        var energyDay: BodyEnergyEngine.Day?
+        if let recoveryScore {
+            energyDay = await Self.energyDay(startEnergy: Double(recoveryScore.value), restingHeartRate: inputs.recentRHR, context: energyContext)
+        }
+
         return HeroMetricSnapshot(
             recovery: recoveryValue,
             sleep: sleepValue,
             healthConnected: true,
             recoveryComponents: recoveryScore?.components,
-            lastSleepHours: inputs.lastSleepHours
+            lastSleepHours: inputs.lastSleepHours,
+            energyDay: energyDay
         )
+    }
+
+    /// Runs today's energy from waking to now on Health's heart rate,
+    /// workouts and naps plus the app's own meals and water.
+    @MainActor private static func energyDay(startEnergy: Double, restingHeartRate: Double?, context: EnergyContext) async -> BodyEnergyEngine.Day {
+        let kit = HealthKitService.shared
+        let now = Date()
+        let segments = await kit.recentSleepSegments()
+        let night = SleepScoreEngine.lastNight(from: segments, now: now)
+        let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: .current)
+        async let heartRate = kit.workoutHeartRate(from: wake, to: now)
+        async let healthWorkouts = kit.trainingLoadWorkouts(since: wake)
+        async let latestResting = kit.latestRestingHeartRate()
+
+        var workouts = await healthWorkouts.map {
+            BodyEnergyEngine.Workout(start: $0.start, end: $0.start.addingTimeInterval($0.minutes * 60), effort: $0.effort)
+        }
+        if let start = context.activeWorkoutStart, start < now {
+            workouts.append(.init(start: max(start, wake), end: now, effort: nil))
+        }
+        let inputs = BodyEnergyEngine.Inputs(
+            wake: wake,
+            startEnergy: startEnergy,
+            now: now,
+            heartRate: await heartRate,
+            restingHeartRate: await latestResting ?? restingHeartRate,
+            maxHeartRate: BodyEnergyEngine.maxHeartRate(age: context.age),
+            workouts: workouts,
+            naps: segments
+                .filter { $0.stage != .awake && $0.start >= wake }
+                .map { DateInterval(start: $0.start, end: $0.end) },
+            meals: context.meals.filter { $0.date >= wake && $0.date <= now },
+            calorieTarget: context.calorieTarget,
+            waterShare: context.waterShare,
+            bedtime: night.map { $0.start.addingTimeInterval(86_400) }
+        )
+        return BodyEnergyEngine.day(inputs)
     }
 }
 

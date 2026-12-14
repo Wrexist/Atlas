@@ -1472,6 +1472,18 @@ final class ScreenshotTests: XCTestCase {
             capture(named: "morning-\(run.name)-02-night")
             sheet.swipeUp()
             capture(named: "morning-\(run.name)-03-end")
+            // Close it and open the live Energy ring underneath.
+            app.buttons["morning-sleep-close"].firstMatch.tap()
+            let ring = app.buttons["hero-ring-recovery"].firstMatch
+            if ring.waitForExistence(timeout: 10), findByScrolling(ring) {
+                ring.tap()
+                let energy = app.descendants(matching: .any)["energy-day"].firstMatch
+                if energy.waitForExistence(timeout: 10) {
+                    capture(named: "morning-\(run.name)-04-energy")
+                    app.swipeUp()
+                    capture(named: "morning-\(run.name)-05-energy-factors")
+                }
+            }
             app.terminate()
         }
     }

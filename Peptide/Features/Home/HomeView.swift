@@ -854,6 +854,8 @@ struct HomeView: View {
                 refreshDerived()
             }
             .onChange(of: NowInputReader.sourcesKey) { refreshDerived() }
+            // A meal, water or workout moves the energy ring right away.
+            .onChange(of: energyInputsKey) { Task { await refreshHeroSnapshot() } }
             // Refetch steps for a newly browsed day and once Health connects.
             // Today's count keeps moving while the screen stays open, so it
             // is re-read every few minutes; past days are final.
@@ -863,6 +865,8 @@ struct HomeView: View {
                     try? await Task.sleep(for: .seconds(StepGoalEngine.liveRefreshSeconds))
                     guard !Task.isCancelled, scenePhase == .active else { continue }
                     await refreshSteps(recentOnly: true)
+                    // Energy drains by the minute, so the ring follows.
+                    await refreshHeroSnapshot()
                 }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -2194,13 +2198,43 @@ struct HomeView: View {
             ? HeroMetricSnapshot.demo
             : await HeroMetricSnapshot.build(
                 healthConnected: dataStore.profile.healthConnected,
-                sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
+                sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
+                energyContext: energyContext
             )
         AppAnimation.with(AppAnimation.springSmooth) {
             heroSnapshot = snapshot
             isHeroLoading = false
         }
         await presentMorningSleepIfNew()
+    }
+
+    /// Today's meals, water and running workout, which move the energy ring.
+    private var energyContext: HeroMetricSnapshot.EnergyContext {
+        let profile = dataStore.profile
+        let since = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-6 * 3600)
+        let waterGoal = profile.checklistGoalsOrDefault.waterFluidOunces
+        return HeroMetricSnapshot.EnergyContext(
+            meals: profile.mealHistory
+                .filter { $0.date >= since }
+                .map { BodyEnergyEngine.Meal(date: $0.date, calories: $0.calories) },
+            calorieTarget: profile.nutritionTargets?.calories,
+            waterShare: waterGoal > 0 ? Double(dataStore.consumption().waterOz) / waterGoal : nil,
+            age: profile.bodyMetrics.age,
+            activeWorkoutStart: sessionService.activeSession?.startedAt
+        )
+    }
+
+    /// Changes when something the energy model reads from the app changes:
+    /// a meal logged or edited, water, or a workout starting or ending.
+    private var energyInputsKey: Int {
+        var hasher = Hasher()
+        for meal in energyContext.meals {
+            hasher.combine(meal.date)
+            hasher.combine(meal.calories)
+        }
+        hasher.combine(dataStore.consumption().waterOz)
+        hasher.combine(sessionService.activeSession?.id)
+        return hasher.finalize()
     }
 
     /// Greets the first open after a night's sleep with that night and the
@@ -2234,7 +2268,8 @@ struct HomeView: View {
         MorningSleepLedger.markShown(night)
         morningSummary = MorningSleepEngine.summary(
             night: night,
-            energy: heroSnapshot.recovery.isAvailable ? heroSnapshot.recovery.displayPercent : nil,
+            // The energy ring's own number, so the sheet and Today agree.
+            energy: heroSnapshot.energy.isAvailable ? heroSnapshot.energy.displayPercent : nil,
             targetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule)
         )
     }

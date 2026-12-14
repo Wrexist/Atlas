@@ -535,6 +535,16 @@
         }
       }
     },
+    "A heavy meal brings a slump that passes in a couple of hours.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tung måltid ger en dipp som går över på ett par timmar."
+          }
+        }
+      }
+    },
     "A routine you plan yourself always comes first. Turn this off in Settings → Training.": {
       "localizations": {
         "sv": {
@@ -591,6 +601,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lägg till livsmedel"
+          }
+        }
+      }
+    },
+    "After a big meal": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter en stor måltid"
           }
         }
       }
@@ -771,6 +791,16 @@
         }
       }
     },
+    "By effort, from your rating or heart rate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter ansträngning, från din bedömning eller pulsen."
+          }
+        }
+      }
+    },
     "Calisthenics": {
       "localizations": {
         "sv": {
@@ -787,6 +817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bara calisthenics"
+          }
+        }
+      }
+    },
+    "Calm rest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn vila"
           }
         }
       }
@@ -851,12 +891,42 @@
         }
       }
     },
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and long gaps without food or water, and calm rest or a nap give some back.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, förhöjd puls och långa stunder utan mat eller vatten. Lugn vila och tupplurar ger tillbaka en del."
+          }
+        }
+      }
+    },
+    "Every waking hour costs a little.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje vaken timme kostar lite."
+          }
+        }
+      }
+    },
     "Fell asleep": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Somnade"
+          }
+        }
+      }
+    },
+    "Fewer calories than this time of day needs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färre kalorier än vad tiden på dagen kräver."
           }
         }
       }
@@ -881,6 +951,16 @@
         }
       }
     },
+    "Heart rate near resting gives some back.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puls nära vilopulsen ger tillbaka lite."
+          }
+        }
+      }
+    },
     "Hollow body": {
       "localizations": {
         "sv": {
@@ -897,6 +977,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "L-sit"
+          }
+        }
+      }
+    },
+    "Little water": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite vatten"
+          }
+        }
+      }
+    },
+    "Moving around, stress or caffeine outside a workout.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rörelse, stress eller koffein utanför ett pass."
+          }
+        }
+      }
+    },
+    "Nap": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tupplur"
           }
         }
       }
@@ -1031,6 +1141,16 @@
         }
       }
     },
+    "Part": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Del"
+          }
+        }
+      }
+    },
     "Pick the skills to work towards. Pull-ups, dips, rows, push-ups and core are always in.": {
       "localizations": {
         "sv": {
@@ -1091,6 +1211,16 @@
         }
       }
     },
+    "Raised heart rate": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhöjd puls"
+          }
+        }
+      }
+    },
     "Resting a sore joint": {
       "localizations": {
         "sv": {
@@ -1141,12 +1271,12 @@
         }
       }
     },
-    "Sleep %lld": {
+    "Sleep after waking recharges.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sömn %lld"
+            "value": "Sömn efter att du vaknat laddar."
           }
         }
       }
@@ -1241,6 +1371,26 @@
         }
       }
     },
+    "Time awake": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaken tid"
+          }
+        }
+      }
+    },
+    "Too little food": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För lite mat"
+          }
+        }
+      }
+    },
     "Turn off calisthenics": {
       "localizations": {
         "sv": {
@@ -1271,12 +1421,42 @@
         }
       }
     },
+    "Well behind your water goal for the time of day.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Långt efter ditt vattenmål för tiden på dagen."
+          }
+        }
+      }
+    },
+    "What charged you this morning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här laddade dig i morse"
+          }
+        }
+      }
+    },
     "What do you want to reach?": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Vad vill du nå?"
+          }
+        }
+      }
+    },
+    "What moved it today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här påverkade idag"
           }
         }
       }
@@ -9365,6 +9545,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vaknade"
+          }
+        }
+      }
+    },
+    "Woke with": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaknade med"
+          }
+        }
+      }
+    },
+    "Woke with %lld%% after a Recovery of HRV, sleep and resting heart rate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaknade med %lld%% från återhämtningen: HRV, sömn och vilopuls."
           }
         }
       }
