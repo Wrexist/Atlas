@@ -498,8 +498,13 @@ struct RecipeDetailView: View {
 
     /// The servings cooked less the one eaten, when the switch is on, the
     /// question hasn't been asked this visit and the boxes could be shown.
+    /// Not for a dish of this week's prep or one already boxed: that
+    /// serving came out of boxes prep day makes or made.
     private var offeredLeftovers: Int? {
-        guard offersLeftovers, !hasOfferedLeftovers, WeeklyPrepStore.shared.recipes[recipe.id] != nil else { return nil }
+        let store = WeeklyPrepStore.shared
+        guard offersLeftovers, !hasOfferedLeftovers, store.recipes[recipe.id] != nil,
+              !store.plan().recipeIDs.contains(recipe.id),
+              !store.boxes.contains(where: { $0.recipeID == recipe.id }) else { return nil }
         return WeeklyPrepEngine.leftoverServings(cooked: servings)
     }
 
