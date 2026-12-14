@@ -233,4 +233,19 @@ final class LighterDayEngineTests: XCTestCase {
 
         XCTAssertEqual(reason(asleep: 4 * 60, readiness: readiness), .illness([.restingHeartRate, .wristTemperature]))
     }
+
+    // MARK: - Short rest between shifts
+
+    func test_underElevenHoursBetweenShifts_homeBeforeTen_isLateShift() {
+        let reason = LighterDayEngine.reason(
+            yesterday: shift(12, 21), today: shift(6, 14), commuteMinutes: 15, asleepMinutes: 7 * 60
+        )
+        XCTAssertEqual(reason, .lateShift)
+    }
+
+    func test_elevenHoursOrMoreBetweenShifts_isNotLighter() {
+        XCTAssertNil(LighterDayEngine.reason(
+            yesterday: shift(10, 19), today: shift(6, 14), commuteMinutes: 0, asleepMinutes: 7 * 60
+        ))
+    }
 }

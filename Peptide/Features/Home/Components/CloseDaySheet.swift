@@ -25,6 +25,9 @@ struct CloseDaySheet: View {
     let catchUp: SleepDebtBedtimeEngine.Adjustment?
     /// Tomorrow's work, which the workout, box and bedtime plan around.
     let tomorrowShift: WorkSchedule.Shift?
+    /// Tomorrow's wake on tonight's clock when under 11 h lie between
+    /// tonight's shift and tomorrow's (see `WorkScheduleEngine.shortRestWake`).
+    var shortRestWake: Int?
     /// Tomorrow in clock order: leaving, meals, the workout, home.
     let tomorrowPlan: [TomorrowPlanEngine.Item]
     let onSave: (EveningClose) -> Void
@@ -90,6 +93,9 @@ struct CloseDaySheet: View {
                     section("Bed tonight") { bedtimeChips }
                     if let catchUp, bedtime == catchUp.bedtime {
                         catchUpLine(catchUp)
+                    }
+                    if let wake = shortRestWake, wake > bedtime {
+                        shortRestLine(sleepMinutes: wake - bedtime)
                     }
                     Toggle(isOn: $remindsAtBedtime) {
                         Text("Remind me 30 min before")
@@ -302,6 +308,15 @@ struct CloseDaySheet: View {
             .foregroundStyle(AppColor.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("close-day-sleep-debt")
+    }
+
+    private func shortRestLine(sleepMinutes: Int) -> some View {
+        let sleep = Duration.seconds(sleepMinutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        return Text("Short rest between shifts: \(sleep) of sleep possible", comment: "Close-the-day line under the bedtime chips when under 11 hours lie between tonight's shift and tomorrow's, e.g. Short rest between shifts: 6 hr, 20 min of sleep possible")
+            .font(AppFont.footnote)
+            .foregroundStyle(AppColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("close-day-short-rest")
     }
 
     /// The last close's answers when there is one, else tomorrow's

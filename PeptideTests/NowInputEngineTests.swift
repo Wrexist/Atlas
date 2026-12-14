@@ -493,4 +493,22 @@ final class NowInputEngineTests: XCTestCase {
         input.commuteMinutes = 20
         XCTAssertEqual(NowInputEngine.input(input).longShiftLeaveMinute, 6 * 60 + 40)
     }
+
+    // MARK: - Evening close after a late shift
+
+    func test_closeDayMinute_noWorkOrDayShift_staysAtNine() {
+        XCTAssertEqual(NowInputEngine.closeDayMinute(after: []), NowActionEngine.closeDayMinute)
+        let day = WorkScheduleEngine.Block(start: 7 * 60 + 30, end: 17 * 60 + 30, pause: nil)
+        XCTAssertEqual(NowInputEngine.closeDayMinute(after: [day]), NowActionEngine.closeDayMinute)
+    }
+
+    func test_closeDayMinute_homeAt2215_isHalfAnHourLater() {
+        let evening = WorkScheduleEngine.Block(start: 13 * 60 + 45, end: 22 * 60 + 15, pause: nil)
+        XCTAssertEqual(NowInputEngine.closeDayMinute(after: [evening]), 22 * 60 + 45)
+    }
+
+    func test_closeDayMinute_shiftPastMidnight_isNotOfferedThisEvening() {
+        let evening = WorkScheduleEngine.Block(start: 16 * 60, end: 24 * 60 + 45, pause: nil)
+        XCTAssertGreaterThanOrEqual(NowInputEngine.closeDayMinute(after: [evening]), 24 * 60)
+    }
 }

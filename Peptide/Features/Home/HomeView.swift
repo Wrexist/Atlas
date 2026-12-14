@@ -1662,13 +1662,18 @@ struct HomeView: View {
                 ?? work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
         }
         let usualBedtime = plannedBedtime ?? EveningClose.stored().last?.bedtimeMinute ?? CloseDaySheet.usualBedtime
-        let bedtime = WorkScheduleEngine.bedtime(
+        let fullNight = WorkScheduleEngine.bedtime(
             before: sleepWork == nil ? nil : tomorrowShift,
             commute: work?.commuteMinutes ?? 0,
             latest: usualBedtime,
             sleep: sleepWork?.sleepNeed ?? WorkScheduleEngine.sleepMinutes,
             morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
         ) ?? usualBedtime
+        // Never while still at work or on the way home from tonight's shift.
+        let bedtime = WorkScheduleEngine.bedtime(
+            fullNight,
+            after: WorkScheduleEngine.blocks(on: calendar.startOfDay(for: now), schedule: sleepWork, calendar: calendar)
+        )
         // A short week moves it earlier too, but only from a bedtime the
         // user set or Atlas learned: one built on last night's pick would
         // ratchet earlier every evening.
@@ -1693,6 +1698,12 @@ struct HomeView: View {
             defaultBedtime: catchUp?.bedtime ?? bedtime,
             catchUp: catchUp,
             tomorrowShift: tomorrowShift,
+            shortRestWake: sleepWork.flatMap { work in
+                WorkScheduleEngine.shortRestWake(
+                    today: work.shift(on: now, calendar: calendar), tomorrow: tomorrowShift,
+                    commute: work.commuteMinutes, morning: work.morningNeed
+                )
+            },
             tomorrowPlan: TomorrowPlanEngine.items(
                 reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
                 schedule: work,

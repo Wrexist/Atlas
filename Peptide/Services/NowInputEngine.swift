@@ -51,6 +51,9 @@ enum NowInputEngine {
         /// A dive in Health that ended today, read only with the day plan
         /// on: no heavy lifting after it (see `plan`).
         var divedToday = false
+        /// Today's work, when bedtime plans around it: a late shift moves
+        /// the evening close past coming home.
+        var bedtimeWork: [WorkScheduleEngine.Block] = []
         /// The shift that starts today, and the travel to it.
         var todayShift: WorkSchedule.Shift?
         var commuteMinutes = 0
@@ -154,6 +157,7 @@ enum NowInputEngine {
             longShiftLeaveMinute: longShiftLeaveMinute(sources.todayShift, commute: sources.commuteMinutes),
             boxPacked: sources.boxPacked,
             needsClose: sources.tonight == nil,
+            closeFromMinute: closeDayMinute(after: sources.bedtimeWork),
             bedtimeMinute: bedtimeMinute(tonight: sources.tonight, plan: sources.plan),
             deloadAheadWeek: checklist.isTrainingDay ? sources.deloadAheadWeek : nil,
             milestoneDay: sources.milestoneDay,
@@ -218,6 +222,14 @@ enum NowInputEngine {
         // Never after lunch: a wake just before it eats breakfast first.
         let latest = max(shiftedWeighIn, lunch - NowActionEngine.leadMinutes)
         return (shiftedWeighIn, min(max(breakfast, shiftedWeighIn + gap), latest))
+    }
+
+    /// When the evening close is due: 21:00, or half an hour after coming
+    /// home from a shift that ends later (see
+    /// `WorkScheduleEngine.earliestBedtime`). Past midnight it isn't
+    /// offered that evening.
+    static func closeDayMinute(after tonight: [WorkScheduleEngine.Block]) -> Int {
+        max(NowActionEngine.closeDayMinute, WorkScheduleEngine.earliestBedtime(after: tonight) ?? 0)
     }
 
     /// When the user leaves for a shift of eight hours or more, break

@@ -367,4 +367,58 @@ final class WorkScheduleEngineTests: XCTestCase {
         XCTAssertEqual(ProfileMergeEngine.reconcile(primary, with: other).workSchedule, newer)
         XCTAssertEqual(ProfileMergeEngine.reconcile(other, with: primary).workSchedule, newer)
     }
+
+    // MARK: - Short rest between shifts
+
+    private func shortRestShift(_ start: Int, _ end: Int) -> WorkSchedule.Shift {
+        WorkSchedule.Shift(start: start, end: end, breakStart: nil, breakMinutes: 0)
+    }
+
+    func test_earliestBedtime_homeFromEveningShift_isHalfAnHourLaterOnTheQuarter() {
+        let tonight = [WorkScheduleEngine.Block(start: 13 * 60 + 40, end: 22 * 60 + 40, pause: nil)]
+        XCTAssertEqual(WorkScheduleEngine.earliestBedtime(after: tonight), 23 * 60 + 15)
+        XCTAssertEqual(WorkScheduleEngine.bedtime(22 * 60 + 30, after: tonight), 23 * 60 + 15)
+        XCTAssertEqual(WorkScheduleEngine.bedtime(23 * 60 + 30, after: tonight), 23 * 60 + 30)
+    }
+
+    func test_earliestBedtime_shiftPastMidnight_staysOnTonightsClock() {
+        // 16:00 to 00:30 with a 15 min commute: home 00:45, bed 01:15.
+        let blocks = WorkScheduleEngine.blocks(
+            today: shortRestShift(16 * 60, 30), yesterday: nil, commute: 15
+        )
+        XCTAssertEqual(WorkScheduleEngine.bedtime(23 * 60, after: blocks), 25 * 60 + 15)
+    }
+
+    func test_earliestBedtime_nightShiftOrNoWork_leavesBedtime() {
+        let night = WorkScheduleEngine.blocks(today: shortRestShift(22 * 60, 6 * 60), yesterday: nil, commute: 0)
+        XCTAssertEqual(WorkScheduleEngine.bedtime(23 * 60, after: night), 23 * 60)
+        XCTAssertEqual(WorkScheduleEngine.bedtime(23 * 60, after: []), 23 * 60)
+    }
+
+    func test_restMinutes_overMidnightShiftThenEarlyShift_isShort() {
+        let late = shortRestShift(16 * 60, 30)
+        let early = shortRestShift(7 * 60, 15 * 60)
+        XCTAssertEqual(WorkScheduleEngine.restMinutes(after: late, before: early), 6 * 60 + 30)
+        XCTAssertTrue(WorkScheduleEngine.isShortRest(after: late, before: early))
+    }
+
+    func test_isShortRest_elevenHoursOrDayOff_isNot() {
+        let evening = shortRestShift(14 * 60, 22 * 60)
+        XCTAssertFalse(WorkScheduleEngine.isShortRest(after: evening, before: shortRestShift(9 * 60, 17 * 60)))
+        XCTAssertFalse(WorkScheduleEngine.isShortRest(after: evening, before: nil))
+        XCTAssertFalse(WorkScheduleEngine.isShortRest(after: nil, before: shortRestShift(6 * 60, 14 * 60)))
+    }
+
+    func test_shortRestWake_eveningThenEarlyShift_isTomorrowsWakeOnTonightsClock() {
+        let wake = WorkScheduleEngine.shortRestWake(
+            today: shortRestShift(14 * 60, 22 * 60), tomorrow: shortRestShift(6 * 60, 14 * 60), commute: 30, morning: 60
+        )
+        XCTAssertEqual(wake, 24 * 60 + 4 * 60 + 30)
+    }
+
+    func test_shortRestWake_afterNightShift_isNil() {
+        XCTAssertNil(WorkScheduleEngine.shortRestWake(
+            today: shortRestShift(22 * 60, 6 * 60), tomorrow: shortRestShift(14 * 60, 22 * 60), commute: 0, morning: 60
+        ))
+    }
 }

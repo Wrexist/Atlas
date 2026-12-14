@@ -27,7 +27,9 @@ enum LighterDayEngine {
     static let sessionMinutes = 30
 
     /// `yesterday` is the shift worked the day before; a night shift
-    /// ends this morning, so it always counts. `asleepMinutes` is the
+    /// ends this morning, so it always counts. One that leaves under
+    /// 11 h before `today`'s shift counts too, home before 22:00 or not
+    /// (see `WorkScheduleEngine.isShortRest`). `asleepMinutes` is the
     /// night that ended today; zero means Health had no asleep data.
     /// `readiness` is today's assessment from Health; a low one counts
     /// alone, a mild sign only with at least one signal from `feel`.
@@ -37,13 +39,15 @@ enum LighterDayEngine {
     /// which already moved the night they would be read from.
     static func reason(
         yesterday: WorkSchedule.Shift?,
+        today: WorkSchedule.Shift? = nil,
         commuteMinutes: Int,
         asleepMinutes: Int?,
         feel: ReadinessEngine.Feel = .none,
         readiness: ReadinessEngine.Assessment = .unknown,
         afterNightShift: Bool = false
     ) -> Reason? {
-        if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute {
+        if let yesterday, yesterday.endOnStartDay + commuteMinutes > lateHomeMinute
+            || WorkScheduleEngine.isShortRest(after: yesterday, before: today) {
             return .lateShift
         }
         if let watch = IllnessWatchEngine.watch(readiness.illness, afterNightShift: afterNightShift) {

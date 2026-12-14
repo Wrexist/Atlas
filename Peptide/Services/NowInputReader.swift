@@ -61,6 +61,7 @@ enum NowInputReader {
             cardioToday: cardioToday,
             divedToday: (profile.trainingPreferences?.plansDay ?? true)
                 && NowInputEngine.divedToday(dataStore.recentDives, now: now, calendar: .current),
+            bedtimeWork: WorkScheduleEngine.blocks(on: now, schedule: profile.workSchedule?.planning(.bedtime), calendar: .current),
             todayShift: profile.workSchedule?.planning(.reminders)?.shift(on: now, calendar: .current),
             commuteMinutes: profile.workSchedule?.commuteMinutes ?? 0,
             boxPacked: PackedBox.isPacked(on: now),
@@ -409,11 +410,11 @@ enum NowInputReader {
     }
 
     /// Why today's workout should be short and light: yesterday's shift
-    /// ran late, last night was short, Health says recovery is low, or a
-    /// mild sign in Health that today's check-in or the last workouts'
-    /// effort backs up. The Now card, the session builder
-    /// and the workout's lowered loads all read it here. Nil when the user
-    /// turned "Adapt to recovery" off.
+    /// ran late or left under 11 h before today's, last night was short,
+    /// Health says recovery is low, or a mild sign in Health that today's
+    /// check-in or the last workouts' effort backs up. The Now card, the
+    /// session builder and the workout's lowered loads all read it here.
+    /// Nil when the user turned "Adapt to recovery" off.
     static func lighterDay(
         dataStore: DataStore,
         readiness: ReadinessEngine.Assessment? = nil,
@@ -427,6 +428,7 @@ enum NowInputReader {
         let night = dataStore.todayNight.flatMap { calendar.isDate($0.end, inSameDayAs: now) ? $0 : nil }
         return LighterDayEngine.reason(
             yesterday: work?.shift(on: yesterday, calendar: calendar),
+            today: work?.shift(on: now, calendar: calendar),
             commuteMinutes: work?.commuteMinutes ?? 0,
             asleepMinutes: night.map { Int($0.asleep / 60) },
             feel: ReadinessEngine.feel(

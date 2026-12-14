@@ -47,20 +47,25 @@ enum BedtimeReminderEngine {
 
     /// The evening's bedtime from Work & sleep: the user's own, else the
     /// learned one for the kind of day ahead, moved earlier for a full
-    /// night before tomorrow's shift. Nil while neither is known or Atlas
+    /// night before tomorrow's shift, but never before home from tonight's
+    /// shift plus half an hour. Nil while neither is known or Atlas
     /// doesn't plan bedtime around work.
     static func plannedBedtime(work: WorkSchedule?, evening: Date, calendar: Calendar) -> Int? {
         guard let work = work?.planning(.bedtime), let tomorrow = tomorrow(after: evening, calendar: calendar),
               let usual = work.bedtimeMinutes
                 ?? work.usualBedtime(beforeWorkday: WorkLearningEngine.isWorkday(tomorrow, schedule: work, calendar: calendar))
         else { return nil }
-        return WorkScheduleEngine.bedtime(
+        let fullNight = WorkScheduleEngine.bedtime(
             before: work.shift(on: tomorrow, calendar: calendar),
             commute: work.commuteMinutes,
             latest: usual,
             sleep: work.sleepNeed,
             morning: work.morningNeed
         ) ?? usual
+        return WorkScheduleEngine.bedtime(
+            fullNight,
+            after: WorkScheduleEngine.blocks(on: calendar.startOfDay(for: evening), schedule: work, calendar: calendar)
+        )
     }
 
     /// When the user gets up tomorrow: the shift's start, less the

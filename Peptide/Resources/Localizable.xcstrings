@@ -69041,6 +69041,17 @@
           }
         }
       }
+    },
+    "Short rest between shifts: %@ of sleep possible": {
+      "comment": "Close-the-day line under the bedtime chips when under 11 hours lie between tonight's shift and tomorrow's, e.g. Short rest between shifts: 6 hr, 20 min of sleep possible",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kort vila mellan skiften: %@ sömn möjlig"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

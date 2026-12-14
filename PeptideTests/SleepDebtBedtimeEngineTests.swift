@@ -106,9 +106,10 @@ final class SleepDebtBedtimeEngineTests: XCTestCase {
         XCTAssertEqual(adjustment?.bedtime, 24 * 60 + 15)
     }
 
-    func test_eveningShift_neverMovesBedIntoTheCommuteHome() {
-        // Home at 22:40 from a shift ending 22:10 with a half-hour commute.
-        let tonight = [WorkScheduleEngine.Block(start: 13 * 60 + 30, end: 22 * 60 + 40, pause: nil)]
+    func test_eveningShift_neverMovesBedWithinHalfAnHourOfHome() {
+        // Home at 22:10 from a shift ending 21:40 with a half-hour commute:
+        // bed no earlier than 22:40, up to the quarter hour.
+        let tonight = [WorkScheduleEngine.Block(start: 13 * 60, end: 22 * 60 + 10, pause: nil)]
         let adjustment = SleepDebtBedtimeEngine.adjusted(bedtime: 23 * 60, debt: 5 * 3600, tonight: tonight)
         XCTAssertEqual(adjustment?.bedtime, 22 * 60 + 45)
         XCTAssertEqual(adjustment?.minutesEarlier, 15)
@@ -116,6 +117,11 @@ final class SleepDebtBedtimeEngineTests: XCTestCase {
 
     func test_homeRightAtBedtime_keepsBedtime() {
         let tonight = [WorkScheduleEngine.Block(start: 14 * 60, end: 22 * 60 + 50, pause: nil)]
+        XCTAssertNil(SleepDebtBedtimeEngine.adjusted(bedtime: 23 * 60, debt: 5 * 3600, tonight: tonight))
+    }
+
+    func test_homeAt2240_keepsBedtime() {
+        let tonight = [WorkScheduleEngine.Block(start: 13 * 60 + 30, end: 22 * 60 + 40, pause: nil)]
         XCTAssertNil(SleepDebtBedtimeEngine.adjusted(bedtime: 23 * 60, debt: 5 * 3600, tonight: tonight))
     }
 

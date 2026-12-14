@@ -184,6 +184,9 @@ enum NowActionEngine {
         var boxPacked = false
         /// Tonight's evening close isn't done yet.
         var needsClose = false
+        /// When the close is due: `closeDayMinute`, or later once home
+        /// from tonight's shift (see `NowInputEngine.closeDayMinute`).
+        var closeFromMinute = NowActionEngine.closeDayMinute
         /// Tonight's bedtime from the close, unless already tapped away.
         var bedtimeMinute: Int?
         /// Next week's planned deload week, set only on this week's last
@@ -376,8 +379,11 @@ enum NowActionEngine {
             add(.water, planned: nil, dueFrom: .max)
         }
 
-        if input.needsClose, now >= closeDayMinute - workoutLeadMinutes {
-            add(.closeDay, planned: closeDayMinute, dueFrom: closeDayMinute)
+        // Moved past 21:00 by a late shift, it isn't shown before then:
+        // the hour ahead is still at work.
+        let closeFrom = input.closeFromMinute
+        if input.needsClose, now >= (closeFrom > closeDayMinute ? closeFrom : closeFrom - workoutLeadMinutes) {
+            add(.closeDay, planned: closeFrom, dueFrom: closeFrom)
         }
 
         if let bed = input.bedtimeMinute, now >= bed - bedtimeShowMinutes, now < bed + leadMinutes {

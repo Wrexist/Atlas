@@ -104,4 +104,31 @@ final class BedtimeReminderEngineTests: XCTestCase {
         XCTAssertTrue(BedtimeReminderScheduler.isStaleDelivery(deliveredAt: dec(14, 22), now: dec(15, 12)))
         XCTAssertFalse(BedtimeReminderScheduler.isStaleDelivery(deliveredAt: dec(14, 22), now: dec(14, 22, 30)))
     }
+
+    // MARK: - Late shift tonight
+
+    func test_eveningShiftTonight_bedtimeNeverBeforeHomePlusHalfAnHour() {
+        var schedule = work()
+        // Tuesday 14:00 to 22:00: home 22:15. A full night before
+        // Wednesday's 08:00 would ask for bed at 22:30.
+        schedule.weekly[3] = WorkSchedule.Shift(start: 14 * 60, end: 22 * 60, breakStart: nil, breakMinutes: 0)
+        XCTAssertEqual(BedtimeReminderEngine.plannedBedtime(work: schedule, evening: dec(15), calendar: calendar), 22 * 60 + 45)
+    }
+
+    func test_shiftPastMidnightTonight_bedtimeIsAfterMidnight() {
+        var schedule = work()
+        // Tuesday 16:00 to 00:30: home 00:45, so bed at 01:15.
+        schedule.weekly[3] = WorkSchedule.Shift(start: 16 * 60, end: 30, breakStart: nil, breakMinutes: 0)
+        XCTAssertEqual(BedtimeReminderEngine.plannedBedtime(work: schedule, evening: dec(15), calendar: calendar), 25 * 60 + 15)
+        let ring = plan(now: dec(15, 20), work: schedule)
+        XCTAssertEqual(ring?.bed, dec(16, 1, 15))
+        XCTAssertEqual(ring?.fireDate, dec(16, 0, 45))
+    }
+
+    func test_bedtimeNotPlannedAroundWork_noClamp() {
+        var schedule = work()
+        schedule.weekly[3] = WorkSchedule.Shift(start: 14 * 60, end: 22 * 60 + 30, breakStart: nil, breakMinutes: 0)
+        schedule.adapts.remove(.bedtime)
+        XCTAssertNil(BedtimeReminderEngine.plannedBedtime(work: schedule, evening: dec(15), calendar: calendar))
+    }
 }
