@@ -87,6 +87,19 @@ enum BedtimeReminderScheduler {
                 comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
             )
         }
+        // Before-bed habits this close ring here instead of on their own.
+        let habits = HabitAnchorEngine.bedtimeHabits(
+            dataStore.activeHabits, entries: dataStore.profile.habitEntries, ring: plan.fireDate,
+            work: dataStore.profile.workSchedule, calendar: calendar,
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        )
+        if !habits.isEmpty {
+            let names = habits.map(\.name).joined(separator: ", ")
+            content.body += "\n" + String(
+                localized: "Before bed: \(names)",
+                comment: "Second line of the bedtime reminder: the habits due before bed, e.g. Before bed: Floss, Charge watch"
+            )
+        }
         content.sound = .default
         NotificationUrgency.routine.apply(to: content)
         content.threadIdentifier = identifier
@@ -98,6 +111,20 @@ enum BedtimeReminderScheduler {
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         await add(identifier, content: content, trigger: trigger)
+    }
+
+    /// When tonight's reminder rings as `reconcile` plans it: nil while
+    /// switched off, with no bedtime, or held by a pause. The habit pass
+    /// reads it to leave out the before-bed habits this ring names.
+    static func plannedRing(work: WorkSchedule?, pause: RoutinePause?, now: Date, calendar: Calendar) -> Date? {
+        guard isEnabled,
+              let plan = BedtimeReminderEngine.plan(
+                now: now, work: work, calendar: calendar,
+                close: { EveningClose.closed(on: $0, calendar: calendar) }
+              ),
+              !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: pause, now: now))
+        else { return nil }
+        return plan.fireDate
     }
 
     /// "15 min more": rings once more, naming the night left if the user

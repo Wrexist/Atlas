@@ -3567,6 +3567,8 @@ final class DataStore {
         await NotificationService.shared.scheduleLifeReminders(profile.lifeReminders)
         // A habit ticked off cancels its put-off reminder too.
         await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
+        // The bedtime reminder names the before-bed habits still open.
+        await BedtimeReminderScheduler.reconcile(dataStore: self)
     }
 
     // MARK: - Persistence

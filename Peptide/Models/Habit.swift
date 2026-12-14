@@ -33,6 +33,11 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
     /// until the user has done the habit a few more days (see
     /// `HabitTimeEngine`). Nil for habits saved before it was kept.
     var reminderSetAt: Date?
+    /// Rings around the user's day instead of the clock: before bed,
+    /// after waking or after work (see `HabitAnchorEngine`). Nil for a
+    /// clock reminder. `reminderTime` stays set alongside it as the time
+    /// for a day the anchor can't place.
+    var reminderAnchor: HabitReminderAnchor?
     var category: HabitCategory
     let createdAt: Date
     /// List order. Smaller values sort first.
@@ -51,6 +56,7 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
         targetValue: Int? = nil,
         reminderTime: Date? = nil,
         reminderSetAt: Date? = nil,
+        reminderAnchor: HabitReminderAnchor? = nil,
         category: HabitCategory = .health,
         createdAt: Date = Date(),
         sortIndex: Int = 0,
@@ -64,6 +70,7 @@ struct Habit: Codable, Identifiable, Hashable, Sendable {
         self.targetValue = targetValue
         self.reminderTime = reminderTime
         self.reminderSetAt = reminderSetAt
+        self.reminderAnchor = reminderAnchor
         self.category = category
         self.createdAt = createdAt
         self.sortIndex = sortIndex
@@ -146,6 +153,77 @@ enum HabitSchedule: Codable, Hashable, Sendable {
                 .map { days.contains($0) } ?? false
         case .timesPerWeek:
             return true
+        }
+    }
+}
+
+/// A habit reminder tied to a moment of the user's day: some minutes
+/// before tonight's bedtime, after waking, or after the shift ends and
+/// the commute home. Which minute that is changes day by day, so
+/// `HabitAnchorEngine` places it per date.
+enum HabitReminderAnchor: Codable, Hashable, Sendable {
+    case beforeBed(minutes: Int)
+    case afterWake(minutes: Int)
+    case afterWork(minutes: Int)
+
+    enum Kind: String, CaseIterable, Identifiable, Sendable {
+        case beforeBed, afterWake, afterWork
+        var id: String { rawValue }
+    }
+
+    /// The offsets the editor offers.
+    static let offsetChoices = [15, 30, 45, 60]
+
+    init(_ kind: Kind, minutes: Int) {
+        switch kind {
+        case .beforeBed: self = .beforeBed(minutes: minutes)
+        case .afterWake: self = .afterWake(minutes: minutes)
+        case .afterWork: self = .afterWork(minutes: minutes)
+        }
+    }
+
+    /// A new anchor of `kind` at its usual offset.
+    static func standard(_ kind: Kind) -> HabitReminderAnchor {
+        switch kind {
+        case .beforeBed: return .beforeBed(minutes: 30)
+        case .afterWake: return .afterWake(minutes: 15)
+        case .afterWork: return .afterWork(minutes: 30)
+        }
+    }
+
+    var kind: Kind {
+        switch self {
+        case .beforeBed: return .beforeBed
+        case .afterWake: return .afterWake
+        case .afterWork: return .afterWork
+        }
+    }
+
+    var minutes: Int {
+        switch self {
+        case .beforeBed(let minutes), .afterWake(let minutes), .afterWork(let minutes):
+            return minutes
+        }
+    }
+
+    /// "Before bed": the anchor alone, for a habit's row.
+    var title: String {
+        switch kind {
+        case .beforeBed: return String(localized: "Before bed")
+        case .afterWake: return String(localized: "After waking")
+        case .afterWork: return String(localized: "After work")
+        }
+    }
+
+    /// "30 min before bed": the anchor with its offset.
+    var phrase: String {
+        switch self {
+        case .beforeBed(let minutes):
+            return String(localized: "\(minutes) min before bed", comment: "Habit reminder anchor, e.g. 30 min before bed")
+        case .afterWake(let minutes):
+            return String(localized: "\(minutes) min after waking", comment: "Habit reminder anchor, e.g. 15 min after waking")
+        case .afterWork(let minutes):
+            return String(localized: "\(minutes) min after work", comment: "Habit reminder anchor, e.g. 30 min after the shift ends and the commute home")
         }
     }
 }

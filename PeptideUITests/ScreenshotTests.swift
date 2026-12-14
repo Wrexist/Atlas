@@ -1855,7 +1855,7 @@ final class ScreenshotTests: XCTestCase {
             floss.tap()
             XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
             capture(named: "habit-editor-\(run.name)-01-top")
-            // The fixture's 21:45 is an exact time, so its wheel is open.
+            // The fixture reminds half an hour before bed, so its offsets show.
             app.swipeUp()
             capture(named: "habit-editor-\(run.name)-02-schedule-reminder")
 
@@ -1893,6 +1893,68 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "New habit didn't open the editor")
             app.typeText("Brush teeth")
             capture(named: "habit-editor-\(run.name)-07-new")
+            app.terminate()
+        }
+    }
+
+    /// Reminders tied to the day: the list row naming "Before bed", the
+    /// editor's anchor chips with their offsets and the "Tonight about"
+    /// line, then after waking and after work (the fixture has work hours).
+    func test_captureHabitAnchors() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "edit": "Redigera vana", "beforeBed": "Påminn mig före läggdags",
+              "afterWake": "Påminn mig när du vaknat", "afterWork": "Påminn mig efter jobbet",
+              "offset": "45 min före läggdags", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "edit": "Edit habit", "beforeBed": "Remind me before bed",
+              "afterWake": "Remind me after waking", "afterWork": "Remind me after work",
+              "offset": "45 min before bed", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "edit": "Edit habit", "beforeBed": "Remind me before bed",
+              "afterWake": "Remind me after waking", "afterWork": "Remind me after work",
+              "offset": "45 min before bed", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
+            XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
+            capture(named: "habit-anchors-\(run.name)-00-list")
+
+            floss.tap()
+            XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
+            let beforeBed = app.buttons[label("beforeBed")].firstMatch
+            reveal(beforeBed)
+            XCTAssertTrue(beforeBed.exists, "The anchor chips didn't show")
+            capture(named: "habit-anchors-\(run.name)-01-before-bed")
+
+            let offset = app.buttons[label("offset")].firstMatch
+            reveal(offset)
+            offset.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-02-offset")
+
+            let afterWake = app.buttons[label("afterWake")].firstMatch
+            reveal(afterWake)
+            afterWake.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-03-after-waking")
+
+            let afterWork = app.buttons[label("afterWork")].firstMatch
+            reveal(afterWork)
+            afterWork.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-04-after-work")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
             app.terminate()
         }
     }

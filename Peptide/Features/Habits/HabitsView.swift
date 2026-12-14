@@ -259,11 +259,11 @@ struct HabitsView: View {
                 Group {
                     switch target {
                     case .new:
-                        LifeReminderEditSheet(editing: nil) { reminder in
+                        LifeReminderEditSheet(editing: nil, beforeBed: beforeBedTonight) { reminder in
                             dataStore.addLifeReminder(reminder)
                         }
                     case .existing(let reminder):
-                        LifeReminderEditSheet(editing: reminder) { updated in
+                        LifeReminderEditSheet(editing: reminder, beforeBed: beforeBedTonight) { updated in
                             dataStore.updateLifeReminder(updated)
                         } onDelete: { id in
                             dataStore.deleteLifeReminder(id: id)
@@ -276,11 +276,11 @@ struct HabitsView: View {
                 Group {
                     switch target {
                     case .new:
-                        HabitEditSheet(editing: nil) { habit in
+                        HabitEditSheet(editing: nil, work: dataStore.profile.workSchedule) { habit in
                             dataStore.addHabit(habit)
                         } onDelete: { _ in }
                     case .existing(let habit):
-                        HabitEditSheet(editing: habit, history: history(for: habit)) { updated in
+                        HabitEditSheet(editing: habit, history: history(for: habit), work: dataStore.profile.workSchedule) { updated in
                             dataStore.updateHabit(updated)
                         } onDelete: { id in
                             dataStore.deleteHabit(id: id)
@@ -290,6 +290,15 @@ struct HabitsView: View {
                 .liquidGlassPresentation()
             }
         }
+    }
+
+    /// Tonight's "Before bed" for a reminder, when Work & sleep knows the bedtime.
+    private var beforeBedTonight: Date? {
+        let calendar = Calendar.current
+        return HabitAnchorEngine.beforeBedTonight(
+            work: dataStore.profile.workSchedule, now: Date(), calendar: calendar,
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        )
     }
 
     /// Takes one off today's count, with the same Undo toast as a tap.

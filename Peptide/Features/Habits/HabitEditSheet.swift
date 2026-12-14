@@ -17,6 +17,9 @@ struct HabitEditSheet: View {
     /// rows only carry today's check, so this is where the streaks and
     /// the half-year heatmap live.
     let history: History?
+    /// Work & sleep, which places a before-bed, after-waking or after-work
+    /// reminder. After work is offered only while work hours are on.
+    let work: WorkSchedule?
 
     struct History {
         let summary: HabitsService.Summary
@@ -41,6 +44,13 @@ struct HabitEditSheet: View {
     /// The reminder was set to a minute of its own rather than one of the
     /// three parts of the day, so the Exact chip holds it and its wheel shows.
     @State private var isExactReminder: Bool
+    /// Set when the reminder follows the day (bed, waking, work) rather
+    /// than the clock; `reminderTime` then holds the time for a day the
+    /// anchor can't place.
+    @State private var anchorKind: HabitReminderAnchor.Kind?
+    @State private var anchorMinutes: Int
+    /// When the chosen anchor next rings, worked out as it changes.
+    @State private var anchorPreview: HabitAnchorPreview? = nil
     @State private var category: HabitCategory
     @State private var showingDeleteConfirm: Bool = false
     @State private var notificationsDenied: Bool = false
@@ -68,11 +78,13 @@ struct HabitEditSheet: View {
     init(
         editing: Habit?,
         history: History? = nil,
+        work: WorkSchedule? = nil,
         onSave: @escaping (Habit) -> Void,
         onDelete: ((UUID) -> Void)? = nil
     ) {
         self.editing = editing
         self.history = history
+        self.work = work
         self.onSave = onSave
         self.onDelete = onDelete
 
@@ -112,7 +124,8 @@ struct HabitEditSheet: View {
             enableTarget: base.targetValue != nil,
             targetValue: min(max(base.targetValue ?? 8, range.lowerBound), range.upperBound),
             enableReminder: base.reminderTime != nil,
-            reminderTime: savedReminder ?? HabitReminderSlot.morning.time()
+            reminderTime: savedReminder ?? HabitReminderSlot.morning.time(),
+            anchor: base.reminderTime == nil ? nil : base.reminderAnchor
         )
         _initialForm = State(initialValue: form)
         _name = State(initialValue: form.name)
@@ -126,7 +139,9 @@ struct HabitEditSheet: View {
         _targetValue = State(initialValue: form.targetValue)
         _enableReminder = State(initialValue: form.enableReminder)
         _reminderTime = State(initialValue: form.reminderTime)
-        _isExactReminder = State(initialValue: clock.map { !HabitReminderSlot.isSlotTime(hour: $0.hour, minute: $0.minute) } ?? false)
+        _isExactReminder = State(initialValue: form.anchor == nil && clock.map { !HabitReminderSlot.isSlotTime(hour: $0.hour, minute: $0.minute) } ?? false)
+        _anchorKind = State(initialValue: form.anchor?.kind)
+        _anchorMinutes = State(initialValue: form.anchor?.minutes ?? 30)
     }
 
     /// Everything the form edits, so Cancel and a swipe-down can tell
@@ -143,6 +158,7 @@ struct HabitEditSheet: View {
         var targetValue: Int
         var enableReminder: Bool
         var reminderTime: Date
+        var anchor: HabitReminderAnchor?
 
         /// What the habit would save as: the other schedule's values and a
         /// target or reminder that's switched off don't count, and the
@@ -158,6 +174,7 @@ struct HabitEditSheet: View {
                 name, iconSymbol, tintHex, category, scheduleKind, schedule,
                 enableTarget ? targetValue : -1,
                 enableReminder ? (clock.hour ?? 0) * 60 + (clock.minute ?? 0) : -1,
+                AnyHashable(enableReminder ? anchor : nil),
             ]
         }
     }
@@ -178,7 +195,8 @@ struct HabitEditSheet: View {
             enableTarget: enableTarget,
             targetValue: targetValue,
             enableReminder: enableReminder,
-            reminderTime: reminderTime
+            reminderTime: reminderTime,
+            anchor: draftAnchor
         ).savedShape != initialForm.savedShape
     }
 
@@ -272,6 +290,12 @@ struct HabitEditSheet: View {
 
     private var tint: Color { HabitTintCatalog.color(for: tintHex) }
 
+    /// The anchor the form would save, while a reminder is on.
+    private var draftAnchor: HabitReminderAnchor? {
+        guard enableReminder, let anchorKind else { return nil }
+        return HabitReminderAnchor(anchorKind, minutes: anchorMinutes)
+    }
+
     /// The schedule the form would save, for the read-back line and commit.
     private var draftSchedule: HabitSchedule {
         switch scheduleKind {
@@ -330,11 +354,13 @@ struct HabitEditSheet: View {
         .appAnimation(AppAnimation.settle, value: tintHex)
     }
 
-    /// "Every day · Reminder 20:00 · Goal 8": what the habit will do,
-    /// updated as each choice changes.
+    /// "Every day · Reminder 20:00 · Goal 8", or "Every day · 30 min
+    /// before bed": what the habit will do, updated as each choice changes.
     private var readBack: String {
         var parts = [draftSchedule.displayName]
-        if enableReminder {
+        if enableReminder, let draftAnchor {
+            parts.append(draftAnchor.phrase)
+        } else if enableReminder {
             let time = reminderTime.formatted(date: .omitted, time: .shortened)
             parts.append(String(localized: "Reminder \(time)"))
         } else {
@@ -502,8 +528,9 @@ struct HabitEditSheet: View {
 
     // MARK: - Reminder
 
-    /// Three parts of the day, and an exact minute for the habits that
-    /// need one. Tapping the chosen chip again turns the reminder off.
+    /// Three parts of the day and an exact minute on the first row; on the
+    /// second, moments of the user's own day: before bed, after waking and
+    /// after work. Tapping the chosen chip again turns the reminder off.
     private var reminderSection: some View {
         section("Remind me") {
             // Four side by side no longer fit at accessibility sizes.
@@ -516,14 +543,16 @@ struct HabitEditSheet: View {
                         icon: slot.icon,
                         title: Text(slot.title),
                         accessibilityLabel: Text(slot.accessibilityLabel),
-                        isSelected: enableReminder && !isExactReminder && HabitReminderSlot(matching: reminderTime) == slot
+                        isSelected: enableReminder && !isExactReminder && anchorKind == nil
+                            && HabitReminderSlot(matching: reminderTime) == slot
                     ) { selected in
                         enableReminder = !selected
                         isExactReminder = false
+                        anchorKind = nil
                         if !selected { reminderTime = slot.time() }
                     }
                 }
-                let exactSelected = enableReminder && isExactReminder
+                let exactSelected = enableReminder && isExactReminder && anchorKind == nil
                 reminderChip(
                     icon: "clock",
                     title: exactSelected
@@ -534,9 +563,26 @@ struct HabitEditSheet: View {
                 ) { selected in
                     enableReminder = !selected
                     isExactReminder = !selected
+                    anchorKind = nil
                 }
             }
-            if enableReminder && isExactReminder {
+            chipLayout {
+                ForEach(anchorKinds) { kind in
+                    reminderChip(
+                        icon: kind.icon,
+                        title: Text(kind.chipTitle),
+                        accessibilityLabel: Text(kind.accessibilityLabel),
+                        isSelected: enableReminder && anchorKind == kind
+                    ) { selected in
+                        pickAnchor(selected ? nil : kind)
+                    }
+                }
+            }
+            if let draftAnchor {
+                settingCard { anchorOffsetPicker(draftAnchor) }
+                    .transition(Self.reveal)
+            }
+            if enableReminder && isExactReminder && anchorKind == nil {
                 settingCard {
                     DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
                         .datePickerStyle(.wheel)
@@ -557,6 +603,83 @@ struct HabitEditSheet: View {
         }
         .appAnimation(AppAnimation.springSnappy, value: enableReminder)
         .appAnimation(AppAnimation.springSnappy, value: isExactReminder)
+        .appAnimation(AppAnimation.springSnappy, value: anchorKind)
+        .onChange(of: draftAnchor, initial: true) { _, anchor in
+            anchorPreview = anchor.map { HabitAnchorPreview.make(for: $0, work: work, now: Date()) }
+        }
+    }
+
+    /// After work only while work hours are on, or when the habit already
+    /// uses it, so it can still be switched off.
+    private var anchorKinds: [HabitReminderAnchor.Kind] {
+        HabitReminderAnchor.Kind.allCases.filter { kind in
+            kind != .afterWork || work?.isEnabled == true || anchorKind == .afterWork
+        }
+    }
+
+    /// Picks an anchor, or with nil turns the reminder off. The time kept
+    /// for a day the anchor can't place is the part of the day it sits in.
+    private func pickAnchor(_ kind: HabitReminderAnchor.Kind?) {
+        guard let kind else {
+            enableReminder = false
+            anchorKind = nil
+            return
+        }
+        enableReminder = true
+        isExactReminder = false
+        anchorKind = kind
+        anchorMinutes = HabitReminderAnchor.standard(kind).minutes
+        reminderTime = kind.fallbackSlot.time()
+    }
+
+    /// How long before bed or after waking or work, one tap each, and
+    /// when that next lands.
+    private func anchorOffsetPicker(_ anchor: HabitReminderAnchor) -> some View {
+        VStack(spacing: Spacing.sm) {
+            HStack(spacing: Spacing.xs) {
+                ForEach(HabitReminderAnchor.offsetChoices, id: \.self) { minutes in
+                    pill(
+                        "\(minutes)",
+                        accessibilityLabel: Text(HabitReminderAnchor(anchor.kind, minutes: minutes).phrase),
+                        isSelected: anchorMinutes == minutes,
+                        isDisabled: false
+                    ) {
+                        anchorMinutes = minutes
+                    }
+                }
+            }
+            Text(anchor.phrase)
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+                .contentTransition(.numericText(value: Double(anchorMinutes)))
+                .appAnimation(AppAnimation.springSnappy, value: anchorMinutes)
+                .accessibilityHidden(true)
+            if let anchorPreview {
+                anchorPreviewRow(anchorPreview)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    /// "Tonight about 22:15", or why the anchor can't be placed yet and
+    /// the time it rings at until it can.
+    private func anchorPreviewRow(_ preview: HabitAnchorPreview) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Image(systemName: preview.isPlaced ? "clock" : "info.circle")
+                .font(AppFont.scaled(11, weight: .semibold))
+                .foregroundStyle(preview.isPlaced ? tint : AppColor.textTertiary)
+                .accessibilityHidden(true)
+            Text(preview.text(fallback: reminderTime))
+                .font(AppFont.caption)
+                .foregroundStyle(preview.isPlaced ? AppColor.textPrimary : AppColor.textSecondary)
+                .monospacedDigit()
+                .multilineTextAlignment(.leading)
+                .contentTransition(.numericText())
+                .appAnimation(AppAnimation.settle, value: preview)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, Spacing.xxs)
+        .accessibilityElement(children: .combine)
     }
 
     private func reminderChip(
@@ -923,6 +1046,7 @@ struct HabitEditSheet: View {
             schedule: draftSchedule,
             targetValue: enableTarget ? targetValue : nil,
             reminderTime: normalizedReminder,
+            reminderAnchor: draftAnchor,
             category: category,
             createdAt: editing?.createdAt ?? Date(),
             sortIndex: editing?.sortIndex ?? 0,
@@ -1027,6 +1151,85 @@ enum HabitReminderSlot: String, CaseIterable, Identifiable {
         case ..<11:  self = .morning
         case ..<17:  self = .afternoon
         default:     self = .evening
+        }
+    }
+}
+
+/// When a chosen anchor next rings, for the line under its offsets.
+struct HabitAnchorPreview: Equatable {
+    enum When: Equatable { case today, tonight, tomorrow }
+
+    /// Nil when neither today nor tomorrow can place it.
+    let when: When?
+    let date: Date?
+    let kind: HabitReminderAnchor.Kind
+
+    var isPlaced: Bool { date != nil }
+
+    /// Today's ring while it is still ahead, else tomorrow's.
+    static func make(for anchor: HabitReminderAnchor, work: WorkSchedule?, now: Date, calendar: Calendar = .current) -> HabitAnchorPreview {
+        let today = calendar.startOfDay(for: now)
+        let close: (Date) -> EveningClose? = { EveningClose.closed(on: $0, calendar: calendar) }
+        if let date = HabitAnchorEngine.fireDate(for: anchor, on: today, work: work, calendar: calendar, close: close), date > now {
+            return HabitAnchorPreview(when: anchor.kind == .beforeBed ? .tonight : .today, date: date, kind: anchor.kind)
+        }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
+           let date = HabitAnchorEngine.fireDate(for: anchor, on: tomorrow, work: work, calendar: calendar, close: close) {
+            return HabitAnchorPreview(when: .tomorrow, date: date, kind: anchor.kind)
+        }
+        return HabitAnchorPreview(when: nil, date: nil, kind: anchor.kind)
+    }
+
+    func text(fallback: Date) -> String {
+        guard let date, let when else {
+            let time = fallback.formatted(date: .omitted, time: .shortened)
+            switch kind {
+            case .beforeBed, .afterWake:
+                return String(localized: "Needs a bedtime in Work & sleep. Until then it rings at \(time).", comment: "Habit editor: a before-bed or after-waking reminder can't be placed yet; the value is the time it rings at meanwhile, e.g. 20:00")
+            case .afterWork:
+                return String(localized: "No shift today or tomorrow. On days off it rings at \(time).", comment: "Habit editor: an after-work reminder has no shift to follow; the value is the time it rings at on days off, e.g. 20:00")
+            }
+        }
+        let time = date.formatted(date: .omitted, time: .shortened)
+        switch when {
+        case .today:    return String(localized: "Today about \(time)", comment: "Habit editor: when an after-waking or after-work reminder rings today, e.g. Today about 17:45")
+        case .tonight:  return String(localized: "Tonight about \(time)", comment: "Habit editor: when a before-bed reminder rings tonight, e.g. Tonight about 22:15")
+        case .tomorrow: return String(localized: "Tomorrow about \(time)", comment: "Habit editor: when an anchored reminder next rings, tomorrow, e.g. Tomorrow about 07:00")
+        }
+    }
+}
+
+private extension HabitReminderAnchor.Kind {
+    var icon: String {
+        switch self {
+        case .beforeBed: return "moon.zzz"
+        case .afterWake: return "sunrise"
+        case .afterWork: return "briefcase"
+        }
+    }
+
+    var chipTitle: LocalizedStringKey {
+        switch self {
+        case .beforeBed: return "Before bed"
+        case .afterWake: return "After waking"
+        case .afterWork: return "After work"
+        }
+    }
+
+    var accessibilityLabel: LocalizedStringKey {
+        switch self {
+        case .beforeBed: return "Remind me before bed"
+        case .afterWake: return "Remind me after waking"
+        case .afterWork: return "Remind me after work"
+        }
+    }
+
+    /// The part of the day a reminder rings in when the anchor can't be
+    /// placed that day.
+    var fallbackSlot: HabitReminderSlot {
+        switch self {
+        case .afterWake: return .morning
+        case .beforeBed, .afterWork: return .evening
         }
     }
 }

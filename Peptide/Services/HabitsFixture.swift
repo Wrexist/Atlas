@@ -3,9 +3,10 @@ import Foundation
 
 /// Screenshot runs only. The demo seed has no habits, so the Habits tab
 /// and its editor would only ever be captured empty. `--habits-fixture`
-/// gives four habits with eight weeks of history: a daily one with an
-/// exact evening reminder, a countable one, one on weekdays and one a few
-/// times a week. Beside them, three reminders (see `lifeReminders`).
+/// gives four habits with eight weeks of history: a daily one reminded
+/// half an hour before bed, a countable one, one on weekdays and one a
+/// few times a week. Beside them, three reminders (see `lifeReminders`),
+/// and work hours with a bedtime so "before bed" has a time to show.
 enum HabitsFixture {
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains("--habits-fixture")
@@ -16,7 +17,8 @@ enum HabitsFixture {
         let start = calendar.date(byAdding: .day, value: -60, to: now) ?? now
         return [
             Habit(name: "Floss before bed", iconSymbol: "moon.zzz.fill", tintHex: 0x6B8AFF,
-                  reminderTime: Habit.reminderTime(hour: 21, minute: 45), category: .health,
+                  reminderTime: Habit.reminderTime(hour: 20, minute: 0), reminderAnchor: .beforeBed(minutes: 30),
+                  category: .health,
                   createdAt: start, sortIndex: 0),
             Habit(name: "Drink water", iconSymbol: "drop.fill", tintHex: 0x4CB8C4, targetValue: 8,
                   reminderTime: Habit.reminderTime(hour: 13, minute: 0), category: .health,
@@ -28,6 +30,16 @@ enum HabitsFixture {
                   schedule: .timesPerWeek(3), category: .learning,
                   createdAt: start, sortIndex: 3),
         ]
+    }
+
+    /// Monday to Friday, eight to five, a quarter of an hour away, in bed
+    /// by 22:30.
+    static func workSchedule(now: Date = Date()) -> WorkSchedule {
+        var schedule = WorkSchedule.starter(updatedAt: now)
+        schedule.isEnabled = true
+        schedule.commuteMinutes = 15
+        schedule.bedtimeMinutes = 22 * 60 + 30
+        return schedule
     }
 
     /// One of each kind of reminder: a one-off this evening, a sliding
