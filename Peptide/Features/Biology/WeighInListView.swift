@@ -15,7 +15,7 @@ struct WeighInListView: View {
         List {
             ForEach(entries) { entry in
                 row(entry)
-                    .listRowBackground(Color.clear)
+                    .editorListRow()
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button("Delete", systemImage: "trash", role: .destructive) {
                             pendingDelete = entry
@@ -23,8 +23,7 @@ struct WeighInListView: View {
                     }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(AppColor.background.ignoresSafeArea())
+        .editorListStyle()
         .overlay {
             if entries.isEmpty {
                 EmptyStateView(
@@ -54,16 +53,18 @@ struct WeighInListView: View {
     }
 
     private func row(_ entry: WeightEntry) -> some View {
-        HStack {
+        HStack(spacing: Spacing.md) {
+            IconTile("scalemass", size: 32)
             Text(entry.date.formatted(.dateTime.weekday(.abbreviated).day().month().year()))
-                .font(AppFont.scaled(16))
+                .font(AppFont.body)
                 .foregroundStyle(AppColor.textPrimary)
             Spacer(minLength: Spacing.md)
             Text(unit.weightLabel(entry.kg, fractionDigits: 1))
-                .font(AppFont.scaled(16, weight: .semibold))
+                .font(AppFont.body.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(AppColor.textPrimary)
         }
+        .padding(.vertical, Spacing.xxs)
         .accessibilityElement(children: .combine)
     }
 
