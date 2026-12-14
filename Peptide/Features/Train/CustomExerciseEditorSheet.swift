@@ -38,10 +38,9 @@ struct CustomExerciseEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            EditorPage {
-                EditorSection {
+            Form {
+                Section {
                     TextField("Exercise name", text: $name)
-                        .font(AppFont.body.weight(.semibold))
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .onSubmit { if canSave { commit() } }
@@ -52,44 +51,43 @@ struct CustomExerciseEditorSheet: View {
                         }
                 }
 
-                EditorSection {
-                    EditorLabeledRow("Primary muscle") {
-                        Picker("Primary muscle", selection: $primaryMuscle) {
-                            ForEach(MuscleGroup.customExerciseMuscles, id: \.self) { muscle in
-                                Text(MuscleGroup.displayName(forRawMuscle: muscle)).tag(muscle)
-                            }
+                Section("Primary muscle") {
+                    Picker("Primary muscle", selection: $primaryMuscle) {
+                        ForEach(MuscleGroup.customExerciseMuscles, id: \.self) { muscle in
+                            Text(MuscleGroup.displayName(forRawMuscle: muscle)).tag(muscle)
                         }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
                     }
-                    EditorLabeledRow("Equipment") {
-                        Picker("Equipment", selection: $equipment) {
-                            ForEach(EquipmentKind.allCases.filter { $0 != .other }) { kind in
-                                Label { Text(kind.displayName) } icon: { kind.glyph.image }
-                                    .tag(kind)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                    }
+                    .pickerStyle(.menu)
                 }
 
-                EditorSection("Supporting muscles (optional)") {
-                    // The primary muscle isn't offered: commit drops it, so
-                    // its chip would show selected and do nothing.
-                    FlowLayout(spacing: Spacing.chipSpacing) {
-                        ForEach(MuscleGroup.customExerciseMuscles.filter { $0 != primaryMuscle }, id: \.self) { muscle in
-                            GlassChip(verbatim: MuscleGroup.displayName(forRawMuscle: muscle),
-                                      isSelected: secondaryMuscles.contains(muscle)) {
-                                toggleSecondary(muscle)
-                            }
+                Section("Equipment") {
+                    Picker("Equipment", selection: $equipment) {
+                        ForEach(EquipmentKind.allCases.filter { $0 != .other }) { kind in
+                            Label { Text(kind.displayName) } icon: { kind.glyph.image }
+                                .tag(kind)
                         }
                     }
-                    .appAnimation(AppAnimation.quick, value: primaryMuscle)
+                    .pickerStyle(.menu)
+                }
+
+                Section("Supporting muscles (optional)") {
+                    // The primary muscle isn't offered: commit drops it, so
+                    // its switch would show on and do nothing.
+                    ForEach(MuscleGroup.customExerciseMuscles.filter { $0 != primaryMuscle }, id: \.self) { muscle in
+                        Toggle(MuscleGroup.displayName(forRawMuscle: muscle),
+                               isOn: Binding(
+                                get: { secondaryMuscles.contains(muscle) },
+                                set: { isOn in
+                                    if isOn { secondaryMuscles.insert(muscle) }
+                                    else { secondaryMuscles.remove(muscle) }
+                                }
+                               ))
+                    }
                 }
             }
             .navigationTitle("New exercise")
             .navigationBarTitleDisplayMode(.inline)
+            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     DiscardChangesCancelButton(hasChanges: hasChanges) { dismiss() }
@@ -103,11 +101,6 @@ struct CustomExerciseEditorSheet: View {
             .interactiveDismissDisabled(hasChanges)
             .onAppear { nameFocused = true }
         }
-    }
-
-    private func toggleSecondary(_ muscle: String) {
-        if secondaryMuscles.contains(muscle) { secondaryMuscles.remove(muscle) }
-        else { secondaryMuscles.insert(muscle) }
     }
 
     private func commit() {

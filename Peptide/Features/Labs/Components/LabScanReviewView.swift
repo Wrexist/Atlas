@@ -109,33 +109,34 @@ struct LabScanReviewView: View {
     }
 
     var body: some View {
-        EditorPage {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                EditorSection("Report") {
-                    EditorLabeledRow("Drawn on") {
-                        DatePicker("Drawn on", selection: $reportDate, in: ...Date(), displayedComponents: .date)
-                            .labelsHidden()
-                    }
-                    TextField("Lab / source (optional)", text: $source)
-                        .textInputAutocapitalization(.words)
-                }
+        Form {
+            Section {
+                DatePicker("Drawn on", selection: $reportDate, in: ...Date(), displayedComponents: .date)
+                TextField("Lab / source (optional)", text: $source)
+                    .textInputAutocapitalization(.words)
+            } header: {
+                Text("Report")
+            } footer: {
                 if dateWasRead {
-                    EditorFootnote(text: Text("Check the date — it's read from the report and applies to every result below."))
+                    Text("Check the date — it's read from the report and applies to every result below.")
                 } else if !reportDateEdited {
-                    EditorFootnote(text: Text("No draw date found on the report. Set the date the blood was taken."),
-                                   tint: AppColor.warning)
+                    Text("No draw date found on the report. Set the date the blood was taken.")
+                        .foregroundStyle(AppColor.warning)
                 }
             }
 
-            EditorSection(
-                verbatimTitle: Text("^[\(rows.count) result](inflect: true) found"),
-                footer: Text("Values are converted to the unit Atlas charts. Compare each one with your report before saving.")
-            ) {
+            Section {
                 ForEach($rows) { $row in
                     rowView($row)
                 }
+            } header: {
+                Text("^[\(rows.count) result](inflect: true) found")
+            } footer: {
+                Text("Values are converted to the unit Atlas charts. Compare each one with your report before saving.")
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .glassFormStyle()
         .onChange(of: reportDate) {
             reportDateEdited = true
             rows = rows.map { row in
@@ -167,7 +168,7 @@ struct LabScanReviewView: View {
         let value = parsedValue(for: current)
         let canInclude = current.panel != nil && value != nil
         let included = current.isIncluded && canInclude
-        return VStack(alignment: .leading, spacing: Spacing.md) {
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Button {
                     Haptics.selection()
@@ -176,7 +177,6 @@ struct LabScanReviewView: View {
                     Image(systemName: included ? "checkmark.circle.fill" : "circle")
                         .font(AppFont.scaled(20))
                         .foregroundStyle(included ? AppColor.accentPrimary : AppColor.textTertiary)
-                        .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
                 .minimumHitArea()
@@ -187,37 +187,28 @@ struct LabScanReviewView: View {
                 printed(current.marker)
             }
 
-            EditorLabeledRow("Marker") {
-                Picker("Marker", selection: panelBinding(row)) {
-                    Text("Not matched — skip").tag(LabPanel?.none)
-                    // Grouped like the manual editor's picker, so a long
-                    // catalog reads as a few short lists.
-                    ForEach(LabPanel.Category.allCases) { category in
-                        Section(category.displayName) {
-                            ForEach(LabPanel.allCases.filter { $0.category == category && $0 != .other }) { panel in
-                                Text(panel.displayName).tag(Optional(panel))
-                            }
+            Picker("Marker", selection: panelBinding(row)) {
+                Text("Not matched — skip").tag(LabPanel?.none)
+                // Grouped like the manual editor's picker, so a long
+                // catalog reads as a few short lists.
+                ForEach(LabPanel.Category.allCases) { category in
+                    Section(category.displayName) {
+                        ForEach(LabPanel.allCases.filter { $0.category == category && $0 != .other }) { panel in
+                            Text(panel.displayName).tag(Optional(panel))
                         }
                     }
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
             }
+            .pickerStyle(.menu)
 
             if let panel = current.panel {
-                EditorLabeledRow("Value") {
-                    EditorStepperField(
-                        text: valueTextBinding(row),
-                        unit: panel.canonicalUnit,
-                        step: LabEntryEditor.valueStep(for: value),
-                        range: 0...1_000_000,
-                        fractionDigits: 2,
-                        label: Text("Value")
-                    ) {
-                        TextField("0", text: valueTextBinding(row))
-                            .keyboardType(.decimalPad)
-                            .accessibilityLabel(Text("Value"))
-                    }
+                HStack {
+                    TextField("Value", text: valueTextBinding(row))
+                        .keyboardType(.decimalPad)
+                        .monospacedDigit()
+                    Text(panel.canonicalUnit)
+                        .font(AppFont.caption2)
+                        .foregroundStyle(AppColor.textSecondary)
                 }
                 if let note = warning(for: current, panel: panel, value: value) {
                     Label(note, systemImage: "exclamationmark.triangle.fill")
@@ -237,7 +228,7 @@ struct LabScanReviewView: View {
                     .foregroundStyle(AppColor.textSecondary)
             }
         }
-        .appAnimation(AppAnimation.quick, value: current.panel)
+        .padding(.vertical, Spacing.xs)
     }
 
     /// What the report printed: name, value and unit, and its range.

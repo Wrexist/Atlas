@@ -235,15 +235,16 @@ struct HealthJournalNoteSheet: View {
 
     var body: some View {
         NavigationStack {
-            EditorPage {
-                EditorSection(footer: Text("Stays on this device. Ask Atlas reads it only when you allow it.")) {
-                    EditorStackedRow("Note") {
-                        TextField("Sleep, stress, training, how your body feels…", text: $note, axis: .vertical)
-                            .lineLimit(4...10)
-                            .focused($focused)
-                    }
+            Form {
+                Section {
+                    TextField("Sleep, stress, training, how your body feels…", text: $note, axis: .vertical)
+                        .lineLimit(4...10)
+                        .focused($focused)
+                } footer: {
+                    Text("Stays on this device. Ask Atlas reads it only when you allow it.")
                 }
             }
+            .glassFormStyle()
             .navigationTitle(entry.day.formatted(.dateTime.weekday(.wide).day().month()))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -255,7 +256,6 @@ struct HealthJournalNoteSheet: View {
                         onSave(note)
                         dismiss()
                     }
-                    .fontWeight(.semibold)
                 }
             }
             .onAppear { focused = true }
@@ -357,8 +357,7 @@ struct HealthJournalHistorySheet: View {
                         journalRow(entry)
                     case .health(let day):
                         HealthMoodDayRow(day: day)
-                            .padding(.vertical, Spacing.xxs)
-                            .editorListRow()
+                            .listRowBackground(Color.clear)
                             .deleteDisabled(true)
                     }
                 }
@@ -369,7 +368,8 @@ struct HealthJournalHistorySheet: View {
                     })
                 }
             }
-            .editorListStyle()
+            .scrollContentBackground(.hidden)
+            .background(AppColor.background)
             .overlay(alignment: .top) {
                 SyncToast(
                     isShowing: $isUndoShowing,
@@ -412,9 +412,8 @@ struct HealthJournalHistorySheet: View {
                 }
             }
         }
-        .padding(.vertical, Spacing.xxs)
         .accessibilityElement(children: .combine)
-        .editorListRow()
+        .listRowBackground(Color.clear)
     }
 
     /// A swipe is easy to make by accident, and a journal day is the
