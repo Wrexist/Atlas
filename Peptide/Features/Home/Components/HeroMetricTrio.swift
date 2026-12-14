@@ -512,17 +512,17 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             return .percent(hours / sleepTargetHours)
         }()
 
+        let stressDay = await StressService.shared.today(extraWorkouts: Self.runningWorkout(energyContext))
         var energyDay: BodyEnergyEngine.Day?
         if let recoveryScore {
             energyDay = await Self.energyDay(
                 startEnergy: Double(recoveryScore.value),
                 restingHeartRate: inputs.recentRHR,
                 sleepTargetHours: sleepTargetHours,
+                stress: stressDay,
                 context: energyContext
             )
         }
-
-        let stressDay = await StressService.shared.today(extraWorkouts: Self.runningWorkout(energyContext))
 
         return HeroMetricSnapshot(
             recovery: recoveryValue,
@@ -548,6 +548,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         startEnergy: Double,
         restingHeartRate: Double?,
         sleepTargetHours: Double,
+        stress: StressEngine.Day,
         context: EnergyContext
     ) async -> BodyEnergyEngine.Day {
         let kit = HealthKitService.shared
@@ -571,7 +572,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         if let start = context.activeWorkoutStart, start < now {
             workouts.append(.init(start: max(start, wake), end: now, effort: nil))
         }
-        let inputs = BodyEnergyEngine.Inputs(
+        var inputs = BodyEnergyEngine.Inputs(
             wake: wake,
             startEnergy: startEnergy,
             now: now,
@@ -599,6 +600,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             daylightMinutes: await daylight.first { calendar.isDate($0.date, inSameDayAs: now) }?.value,
             personalOffset: context.personalOffset
         )
+        inputs.stress = stress.zonesBySlot
         return BodyEnergyEngine.day(inputs)
     }
 }

@@ -193,6 +193,11 @@ enum StressEngine {
             return hasData
         }
 
+        /// Each scored slot's zone by `StressEngine.key`, for the energy model.
+        var zonesBySlot: [Int: Zone] {
+            Dictionary(slots.compactMap { slot in slot.zone.map { (StressEngine.key(slot.start), $0) } }, uniquingKeysWith: { $1 })
+        }
+
         /// The zone the day spent most scored time in.
         var mostlyZone: Zone? {
             minutes.max { $0.value < $1.value || ($0.value == $1.value && $0.key.floor > $1.key.floor) }?.key

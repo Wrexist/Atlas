@@ -21,6 +21,8 @@ enum BodyEnergyEngine {
         /// Heart rate held past half its reserve outside a workout: hurried
         /// stairs, a run for the bus, stress. Easy walking doesn't count.
         case strain
+        /// Sitting still with stress in Raised or High (see `StressEngine`).
+        case stress
         /// Calm stretches near resting heart rate.
         case rest
         /// Sleep after waking.
@@ -86,6 +88,9 @@ enum BodyEnergyEngine {
         /// Points the user's check-ins have shown the model to run high
         /// (negative) or low (positive); see `EnergyCalibrationEngine`.
         var personalOffset: Double = 0
+        /// Stress zone of each still 5-minute slot, by `StressEngine.key`.
+        /// Movement and workouts aren't in it; they keep the heart-rate rules.
+        var stress: [Int: StressEngine.Zone] = [:]
     }
 
     struct Reading: Equatable, Sendable {
@@ -170,6 +175,11 @@ enum BodyEnergyEngine {
     /// Calm rest slows the awake drain but doesn't reverse it: only sleep
     /// clears sleep pressure.
     static let restChargePerHour = 1.0
+    /// Sitting still under stress tires: Raised and High drain on top of
+    /// time awake. Bevel's Energy Bank works the same way; the amounts are
+    /// a judgement call, High about doubling the hour's drain.
+    static let raisedStressPerHour = 1.5
+    static let highStressPerHour = 4.0
     static let napChargePerHour = 9.0
     /// A reading this old no longer describes the current step.
     static let heartRateMaxAge: TimeInterval = 15 * 60
@@ -287,7 +297,7 @@ enum BodyEnergyEngine {
         func at(_ hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
         let calm = stride(from: 0.0, to: 1.5, by: 1.0 / 12).map { HeartRateZoneEngine.Sample(date: at($0), bpm: 58) }
         let busy = stride(from: 4.0, to: 7.0, by: 1.0 / 12).map { HeartRateZoneEngine.Sample(date: at($0), bpm: 82) }
-        return day(Inputs(
+        var inputs = Inputs(
             wake: wake,
             startEnergy: 78,
             now: now,
@@ -305,7 +315,9 @@ enum BodyEnergyEngine {
             caffeine: [CaffeineEngine.Dose(date: at(0.6), milligrams: 80), CaffeineEngine.Dose(date: at(6.5), milligrams: 80)],
             sleepDebtHours: 4,
             daylightMinutes: 35
-        ))
+        )
+        inputs.stress = StressEngine.demo(now: now).zonesBySlot
+        return day(inputs)
     }
 
     static func day(_ given: Inputs) -> Day {
@@ -566,6 +578,20 @@ enum BodyEnergyEngine {
         var result: [(Factor, Double)] = [(.awake, -awakeDrain(hoursAwake: midpoint, lateAfter: lateDrainStart(inputs)) * minutes / 60)]
         let debt = sleepDebtDrain(inputs)
         if debt > 0 { result.append((.sleepDebt, -debt * minutes / 60)) }
+        let slot = StressEngine.key(window.lowerBound.addingTimeInterval(minutes * 30))
+        switch inputs.stress[slot] {
+        case .high:
+            result.append((.stress, -highStressPerHour * minutes / 60))
+            return result
+        case .raised:
+            result.append((.stress, -raisedStressPerHour * minutes / 60))
+            return result
+        case .rest:
+            result.append((.rest, restChargePerHour * minutes / 60))
+            return result
+        case .calm, nil:
+            break
+        }
         if let bpm, let resting = inputs.restingHeartRate {
             let threshold = resting + strainReserveShare * max(0, inputs.maxHeartRate - resting)
             if bpm > threshold {

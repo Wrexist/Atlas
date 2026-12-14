@@ -225,7 +225,8 @@ struct EnergyDaySection: View {
         switch factor {
         case .awake: "clock.fill"
         case .training: "figure.strengthtraining.traditional"
-        case .strain: "waveform.path.ecg"
+        case .strain: "figure.walk.motion"
+        case .stress: "waveform.path.ecg"
         case .rest: "leaf.fill"
         case .nap: "powersleep"
         case .hunger: "hourglass"
@@ -245,7 +246,8 @@ struct EnergyDaySection: View {
         switch factor {
         case .awake: "Time awake"
         case .training: "Training"
-        case .strain: "Raised heart rate"
+        case .strain: "Hard effort"
+        case .stress: "Stress"
         case .rest: "Calm rest"
         case .nap: "Nap"
         case .hunger: "Hunger"
@@ -265,7 +267,8 @@ struct EnergyDaySection: View {
         switch factor {
         case .awake: "Every waking hour costs a little."
         case .training: "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour."
-        case .strain: "Moving around or stress outside a workout."
+        case .strain: "Hurrying, stairs or carrying outside a workout."
+        case .stress: "Sitting still with your heart rate above your normal."
         case .rest: "Heart rate near resting slows the drain."
         case .nap: "Sleep after waking recharges."
         case .hunger: "Hours with an empty stomach drain you."
