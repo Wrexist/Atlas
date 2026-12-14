@@ -128,4 +128,16 @@ final class CalisthenicsSessionEngineTests: XCTestCase {
         let logs = CalisthenicsSessionEngine.logs(from: [finished, open])
         XCTAssertEqual(logs.map(\.exerciseID), ["Pullups"])
     }
+
+    func test_logs_sameExerciseTwiceInAWorkout_isOneAttempt() {
+        let set = SetEntry(index: 1, weightKg: 0, reps: 8, completed: true)
+        let session = WorkoutSession(startedAt: now, finishedAt: now, exercises: [
+            WorkoutExerciseEntry(exerciseID: "Pullups", index: 0, sets: [set]),
+            WorkoutExerciseEntry(exerciseID: "Pushups", index: 1, sets: [set]),
+            WorkoutExerciseEntry(exerciseID: "Pullups", index: 2, sets: [set, set]),
+        ])
+        let logs = CalisthenicsSessionEngine.logs(from: [session])
+        XCTAssertEqual(logs.map(\.exerciseID), ["Pullups", "Pushups"])
+        XCTAssertEqual(logs.first?.sets.count, 3)
+    }
 }

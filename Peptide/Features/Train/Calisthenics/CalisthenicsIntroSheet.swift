@@ -178,7 +178,7 @@ struct CalisthenicsIntroSheet: View {
     }
 
     private func levelCard(_ ladder: CalisthenicsLadder) -> some View {
-        let fromHistory = history.contains { ladder.stepIndex(of: $0.exerciseID) != nil }
+        let fromHistory = history.contains { SkillLadderEngine.isAttempt($0) && ladder.stepIndex(of: $0.exerciseID) != nil }
         let chosen = startSteps[ladder.id.rawValue]
         let shown = chosen ?? CalisthenicsPreferences.defaultStartStep(ladder.id)
         let step = ladder.steps[min(shown, ladder.steps.count - 1)]

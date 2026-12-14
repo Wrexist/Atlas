@@ -8,13 +8,21 @@ import Foundation
 enum CalisthenicsSessionEngine {
     typealias Status = SkillLadderEngine.Status
 
-    /// Every finished workout's exercises as ladder logs. The ladder
+    /// Every finished workout's exercises as ladder logs, one per exercise
+    /// per workout: an exercise in two slots is one attempt, so a single
+    /// workout can't count as the two sessions an unlock needs. The ladder
     /// engine ignores exercises that aren't on a ladder.
     static func logs(from sessions: [WorkoutSession]) -> [SkillLadderEngine.Log] {
         sessions
             .filter { $0.finishedAt != nil }
             .flatMap { session in
-                session.exercises.map { SkillLadderEngine.Log(date: session.startedAt, exerciseID: $0.exerciseID, sets: $0.sets) }
+                var order: [String] = []
+                var sets: [String: [SetEntry]] = [:]
+                for entry in session.exercises.sorted(by: { $0.index < $1.index }) {
+                    if sets[entry.exerciseID] == nil { order.append(entry.exerciseID) }
+                    sets[entry.exerciseID, default: []] += entry.sets
+                }
+                return order.map { SkillLadderEngine.Log(date: session.startedAt, exerciseID: $0, sets: sets[$0] ?? []) }
             }
     }
 
