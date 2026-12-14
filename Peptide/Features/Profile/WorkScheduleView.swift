@@ -21,6 +21,7 @@ struct WorkScheduleView: View {
     @AppStorage(SleepDebtBedtimeEngine.enabledKey) private var catchesUpSleep = true
     /// The same switch as the close sheet's "Remind me 30 min before".
     @AppStorage(BedtimeReminderScheduler.enabledKey) private var remindsAtBedtime = true
+    @AppStorage(RecoveryDriversEngine.lateEveningKey) private var lateEveningPatterns = true
 
     private struct RingDrag: Equatable {
         let handle: DayRingDragEngine.Handle
@@ -399,6 +400,14 @@ struct WorkScheduleView: View {
                 .onChange(of: remindsAtBedtime) {
                     Task { await BedtimeReminderScheduler.reconcile(dataStore: dataStore) }
                 }
+                Divider().overlay(AppColor.glassBorder)
+                SettingsToggleRow(
+                    icon: "waveform.path.ecg",
+                    title: "Late evenings in recovery patterns",
+                    subtitle: "Compare your overnight HRV after late workouts and late shifts",
+                    isOn: $lateEveningPatterns
+                )
+                .accessibilityIdentifier("work-late-evening-patterns")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

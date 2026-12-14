@@ -257,7 +257,7 @@ struct BiologyView: View {
             let isDemo = ScreenshotMode.shared.isEnabled
             let meals = dataStore.profile.mealHistory
             let result = isDemo ? LateMealSleepRow.demoResult : await LateMealSleepRow.load(meals: meals)
-            let patterns = isDemo ? RecoveryPatternsSection.demoResult : await RecoveryPatternsSection.load(meals: meals)
+            let patterns = isDemo ? RecoveryPatternsSection.demoResult : await RecoveryPatternsSection.load(meals: meals, workSchedule: dataStore.profile.workSchedule)
             guard !Task.isCancelled else { return }
             AppAnimation.with(AppAnimation.springSmooth) {
                 lateMeal = result

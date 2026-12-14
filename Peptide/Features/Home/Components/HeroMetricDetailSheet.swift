@@ -585,7 +585,7 @@ struct HeroMetricDetailSheet: View {
         guard kind == .recovery, snapshot.healthConnected else { return }
         let patterns = ScreenshotMode.shared.isEnabled
             ? RecoveryPatternsSection.demoResult
-            : await RecoveryPatternsSection.load(meals: dataStore.profile.mealHistory)
+            : await RecoveryPatternsSection.load(meals: dataStore.profile.mealHistory, workSchedule: dataStore.profile.workSchedule)
         AppAnimation.with(AppAnimation.springSmooth) { recoveryPatterns = patterns }
     }
 

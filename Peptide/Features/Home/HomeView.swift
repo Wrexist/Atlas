@@ -2296,7 +2296,7 @@ struct HomeView: View {
             ? await HealthKitService.shared.dailyHRV(days: 21)
             : []
         let bodyFacts = dataStore.profile.healthConnected
-            ? await WeeklyBodySection.load(weekContaining: dayInWeek, meals: dataStore.profile.mealHistory)
+            ? await WeeklyBodySection.load(weekContaining: dayInWeek, meals: dataStore.profile.mealHistory, workSchedule: dataStore.profile.workSchedule)
             : []
         guard let summary = try? await service.generate(
             profile: dataStore.profile,
@@ -2379,7 +2379,7 @@ struct HomeView: View {
             // Read at the same point, so "Your body this week" matches the
             // week the recap describes.
             let bodyFacts = dataStore.profile.healthConnected
-                ? await WeeklyBodySection.load(weekContaining: Date(), meals: dataStore.profile.mealHistory)
+                ? await WeeklyBodySection.load(weekContaining: Date(), meals: dataStore.profile.mealHistory, workSchedule: dataStore.profile.workSchedule)
                 : []
             let summary = try await WeeklySummaryService.shared.generate(
                 profile: dataStore.profile,
