@@ -70007,12 +70007,12 @@
         }
       }
     },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement and training load, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load and one recovery pattern.": {
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement, training load and stress, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load, stress and one recovery pattern.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse och träningsbelastning, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning och ett återhämtningsmönster."
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse, träningsbelastning och stress, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning, stress och ett återhämtningsmönster."
           }
         }
       }
@@ -70489,6 +70489,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kroppen gick högt fast du mådde bra. Stress kan sitta i kroppen innan du märker den."
+          }
+        }
+      }
+    },
+    "While you sit still, by day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du sitter still, per dag"
+          }
+        }
+      }
+    },
+    "Mostly %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest %@"
+          }
+        }
+      }
+    },
+    "What lines up with your stress": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det som hänger ihop med din stress"
+          }
+        }
+      }
+    },
+    "Workdays %lld, days off %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetsdagar %lld, lediga dagar %lld"
+          }
+        }
+      }
+    },
+    "After 7 h sleep or more %lld, after shorter nights %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter 7 h sömn eller mer %lld, efter kortare nätter %lld"
+          }
+        }
+      }
+    },
+    "Training days %lld, rest days %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsdagar %lld, vilodagar %lld"
+          }
+        }
+      }
+    },
+    "Average stress from 0 to 100 against your own normal. Patterns in your data, not causes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snittstress från 0 till 100 mot ditt eget normala. Mönster i din data, inte orsaker."
+          }
+        }
+      }
+    },
+    "Stress by day": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress per dag"
+          }
+        }
+      }
+    },
+    "Stress: %lld on average": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress: %lld i snitt"
+          }
+        }
+      }
+    },
+    "Higher than the week before (%lld)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre än veckan innan (%lld)"
+          }
+        }
+      }
+    },
+    "Lower than the week before (%lld)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägre än veckan innan (%lld)"
+          }
+        }
+      }
+    },
+    "About the same as the week before (%lld)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefär som veckan innan (%lld)"
           }
         }
       }

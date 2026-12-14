@@ -94,6 +94,61 @@ final class StressService {
         yesterday = (today, day.hasData ? day.minutes[.high] ?? 0 : nil)
     }
 
+    /// The last `StressTrendEngine.windowDays` full days, each scored
+    /// against today's baseline, with the days that followed a long night
+    /// and the days with a workout in Health. Work days come from the
+    /// caller's schedule.
+    func history(now: Date = .now) async -> (days: [StressTrendEngine.DaySummary], marks: StressTrendEngine.Marks) {
+        let kit = HealthKitService.shared
+        let calendar = Calendar.current
+        let end = calendar.startOfDay(for: now)
+        guard let start = calendar.date(byAdding: .day, value: -StressTrendEngine.windowDays, to: end) else { return ([], .init()) }
+        async let baseline = baseline(now: now)
+        async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: start, to: end)
+        async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: start, to: end)
+        async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: start, to: end)
+        async let hrv = kit.hrvReadings(days: StressTrendEngine.windowDays + 1)
+        async let segments = kit.sleepSegments(nights: StressTrendEngine.windowDays + 1)
+        async let loads = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
+
+        guard let base = await baseline else { return ([], .init()) }
+        let workouts = await loads.map(Self.workout)
+        let allSegments = await segments
+        var shared = StressEngine.Inputs(wake: start, now: end)
+        shared.baseline = base
+        shared.heartRate = await heartRate
+        shared.steps = await steps
+        shared.activeEnergy = await energy
+        shared.hrv = await hrv
+        shared.workouts = workouts
+        shared.sleep = Self.asleep(allSegments)
+
+        let template = shared
+        // A month of slots is real work; keep it off the main actor.
+        let days = await Task.detached(priority: .utility) {
+            var days: [StressTrendEngine.DaySummary] = []
+            var day = start
+            while day < end, let next = calendar.date(byAdding: .day, value: 1, to: day) {
+                var inputs = template
+                inputs.wake = day
+                inputs.now = next
+                if let summary = StressTrendEngine.daySummary(StressEngine.day(inputs), date: day) {
+                    days.append(summary)
+                }
+                day = next
+            }
+            return days
+        }.value
+        var marks = StressTrendEngine.Marks()
+        marks.trainingDays = Set(workouts.map { calendar.startOfDay(for: $0.start) })
+        marks.wellSlept = Set(
+            SleepScoreEngine.nights(from: allSegments, calendar: calendar)
+                .filter { $0.asleep >= StressTrendEngine.wellSleptHours * 3600 }
+                .map { calendar.startOfDay(for: $0.end) }
+        )
+        return (days, marks)
+    }
+
     /// Built from days before today, so today never shifts its own normal.
     func baseline(now: Date = .now) async -> StressEngine.Baseline? {
         let day = Calendar.current.startOfDay(for: now)

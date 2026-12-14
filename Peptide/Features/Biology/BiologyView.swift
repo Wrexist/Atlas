@@ -34,6 +34,7 @@ struct BiologyView: View {
     @State private var heartFitness: HeartFitnessEngine.Summary?
     @State private var movement: MovementEngine.Summary?
     @State private var trainingLoad: TrainingLoadEngine.Summary?
+    @State private var stressTrend: StressTrendEngine.Summary?
     @State private var lateMeal: LateMealSleepEngine.Result?
     @State private var recoveryPatterns: RecoveryDriversEngine.Result?
     @State private var healthMoods: [HealthMood] = []
@@ -113,6 +114,11 @@ struct BiologyView: View {
 
                     if let trainingLoad {
                         TrainingLoadSection(summary: trainingLoad)
+                            .transition(.opacity)
+                    }
+
+                    if let stressTrend {
+                        StressTrendSection(summary: stressTrend)
                             .transition(.opacity)
                     }
 
@@ -237,6 +243,9 @@ struct BiologyView: View {
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
+            let stress = isDemo
+                ? StressTrendSection.demoSummary
+                : await StressTrendSection.load(workSchedule: dataStore.profile.workSchedule)
             let moods = isDemo
                 ? HealthJournalCard.demoHealthMoods
                 : await HealthKitService.shared.statesOfMind(days: StateOfMindEngine.windowDays)
@@ -253,6 +262,7 @@ struct BiologyView: View {
                 heartFitness = heart
                 movement = moved
                 trainingLoad = load
+                stressTrend = stress
                 healthMoods = moods
                 latestWaist = waist
             }
@@ -580,6 +590,8 @@ struct BiologyView: View {
                         heart: heartFitness,
                         movement: movement,
                         trainingLoad: trainingLoad,
+                        stressTrend: stressTrend,
+                        stressToday: StressService.shared.latest,
                         lateMeal: lateMeal,
                         recoveryPatterns: recoveryPatterns,
                         today: todayReading,
