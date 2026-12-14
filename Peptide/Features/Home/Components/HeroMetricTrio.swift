@@ -51,6 +51,10 @@ struct HeroMetricTrio: View {
         VStack(spacing: Spacing.sm) {
             ringRowContainer
 
+            if !isLoading, let stress = snapshot.stressDay, stress.hasData {
+                stressLine(stress)
+            }
+
             if !isLoading {
                 if snapshot.needsHealthConnection {
                     healthConnectionFooter
@@ -189,6 +193,52 @@ struct HeroMetricTrio: View {
             celebrates: celebrates,
             number: number
         )
+    }
+
+    // MARK: - Stress
+
+    /// One line under the rings: stress now, or what most of today was.
+    /// It opens the Energy sheet, where stress sits under the curve it
+    /// drains. Accent only at High, so a calm day stays quiet.
+    private func stressLine(_ stress: StressEngine.Day) -> some View {
+        let isHigh = stress.current?.zone == .high
+        return Button {
+            onTapRing?(.recovery)
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "waveform.path.ecg")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(isHigh ? AppColor.accentPrimary : AppColor.textSecondary)
+                    .accessibilityHidden(true)
+                stressText(stress)
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(isHigh ? AppColor.textPrimary : AppColor.textSecondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(AppFont.scaled(11, weight: .semibold))
+                    .foregroundStyle(AppColor.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Spacing.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+        .minimumHitArea()
+        .accessibilityLabel(stressText(stress))
+        .accessibilityHint("Opens Energy")
+        .accessibilityIdentifier("hero-stress")
+    }
+
+    private func stressText(_ stress: StressEngine.Day) -> Text {
+        if let current = stress.current {
+            return Text("Stress now: \(StressDaySection.name(current.zone))")
+        }
+        if let zone = stress.mostlyZone {
+            return Text("Stress today: mostly \(StressDaySection.name(zone))")
+        }
+        return Text("Stress today")
     }
 
     // MARK: - Footer
@@ -346,6 +396,9 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     /// drains or recharges from there. The first ring shows it, so it
     /// reads the morning's Recovery at waking and falls through the day.
     var energyDay: BodyEnergyEngine.Day?
+    /// Today's body stress; nil without Health or before a watch has
+    /// sent any still heart rate.
+    var stressDay: StressEngine.Day?
 
     /// The first ring: energy now, or the morning's Recovery before the
     /// day's model has run.
@@ -389,11 +442,13 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         healthConnected: true,
         recoveryComponents: .init(hrv: 0.82, sleep: 0.86, rhr: 0.66, strainSignals: [.respiratoryRate]),
         lastSleepHours: 6.9,
-        energyDay: BodyEnergyEngine.demo()
+        energyDay: BodyEnergyEngine.demo(),
+        stressDay: StressEngine.demo()
     )
 
     /// What the app knows about today that moves energy: meals, water,
-    /// age for maximum heart rate, and a workout still running.
+    /// caffeine logged in the app, age for maximum heart rate, a workout
+    /// still running, and how check-ins have rated the model.
     struct EnergyContext: Sendable {
         var meals: [BodyEnergyEngine.Meal] = []
         /// The user has logged food lately, so an empty log means not eaten.
@@ -402,6 +457,11 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         var waterShare: Double?
         var age: Int?
         var activeWorkoutStart: Date?
+        /// Caffeine from supplements and from drinks logged in the app,
+        /// in that order; Health's own log is trusted between the two
+        /// when two of them hold the same cup.
+        var caffeine: [[CaffeineEngine.Dose]] = []
+        var personalOffset: Double = 0
     }
 
     /// Builds the snapshot. Recovery and Sleep pull from HealthKit via
@@ -452,9 +512,16 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             return .percent(hours / sleepTargetHours)
         }()
 
+        let stressDay = await StressService.shared.today(extraWorkouts: Self.runningWorkout(energyContext))
         var energyDay: BodyEnergyEngine.Day?
         if let recoveryScore {
-            energyDay = await Self.energyDay(startEnergy: Double(recoveryScore.value), restingHeartRate: inputs.recentRHR, context: energyContext)
+            energyDay = await Self.energyDay(
+                startEnergy: Double(recoveryScore.value),
+                restingHeartRate: inputs.recentRHR,
+                sleepTargetHours: sleepTargetHours,
+                stress: stressDay,
+                context: energyContext
+            )
         }
 
         return HeroMetricSnapshot(
@@ -463,21 +530,41 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             healthConnected: true,
             recoveryComponents: recoveryScore?.components,
             lastSleepHours: inputs.lastSleepHours,
-            energyDay: energyDay
+            energyDay: energyDay,
+            stressDay: stressDay
         )
     }
 
+    /// A workout running in Atlas that Health doesn't hold yet.
+    private static func runningWorkout(_ context: EnergyContext) -> [StressEngine.Workout] {
+        guard let start = context.activeWorkoutStart else { return [] }
+        return [StressEngine.Workout(start: start, end: .now, effort: nil)]
+    }
+
     /// Runs today's energy from waking to now on Health's heart rate,
-    /// workouts and naps plus the app's own meals and water.
-    @MainActor private static func energyDay(startEnergy: Double, restingHeartRate: Double?, context: EnergyContext) async -> BodyEnergyEngine.Day {
+    /// workouts, naps, nights, daylight and caffeine plus the app's own
+    /// meals, water and caffeine.
+    @MainActor private static func energyDay(
+        startEnergy: Double,
+        restingHeartRate: Double?,
+        sleepTargetHours: Double,
+        stress: StressEngine.Day,
+        context: EnergyContext
+    ) async -> BodyEnergyEngine.Day {
         let kit = HealthKitService.shared
         let now = Date()
+        let calendar = Calendar.current
         let segments = await kit.recentSleepSegments()
         let night = SleepScoreEngine.lastNight(from: segments, now: now)
-        let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: .current)
+        let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: calendar)
         async let heartRate = kit.workoutHeartRate(from: wake, to: now)
         async let healthWorkouts = kit.trainingLoadWorkouts(since: wake)
         async let latestResting = kit.latestRestingHeartRate()
+        // Caffeine from before waking is mostly gone, but a late cup
+        // still counts at bedtime.
+        async let healthCaffeine = kit.caffeineReadings(from: wake.addingTimeInterval(-12 * 3600), to: now)
+        async let daylight = kit.dailyDaylightMinutes(days: 1)
+        async let week = kit.sleepSegments(nights: 7)
 
         var workouts = await healthWorkouts.map {
             BodyEnergyEngine.Workout(start: $0.start, end: $0.start.addingTimeInterval($0.minutes * 60), effort: $0.effort)
@@ -485,7 +572,7 @@ struct HeroMetricSnapshot: Equatable, Sendable {
         if let start = context.activeWorkoutStart, start < now {
             workouts.append(.init(start: max(start, wake), end: now, effort: nil))
         }
-        let inputs = BodyEnergyEngine.Inputs(
+        var inputs = BodyEnergyEngine.Inputs(
             wake: wake,
             startEnergy: startEnergy,
             now: now,
@@ -493,16 +580,27 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             restingHeartRate: await latestResting ?? restingHeartRate,
             maxHeartRate: BodyEnergyEngine.maxHeartRate(age: context.age),
             workouts: workouts,
-            naps: segments
-                .filter { $0.stage != .awake && $0.start >= wake }
-                .map { DateInterval(start: $0.start, end: $0.end) },
+            naps: BodyEnergyEngine.napBouts(segments, from: wake, to: now),
             // A breakfast logged just before the watch saw waking still counts.
             meals: context.meals.filter { $0.date >= wake.addingTimeInterval(-2 * 3600) && $0.date <= now },
             tracksFood: context.tracksFood,
             calorieTarget: context.calorieTarget,
             waterShare: context.waterShare,
-            bedtime: night.map { $0.start.addingTimeInterval(86_400) }
+            bedtime: night.map { $0.start.addingTimeInterval(86_400) },
+            caffeine: CaffeineEngine.merged(
+                Array(context.caffeine.prefix(1))
+                    + [await healthCaffeine.map { CaffeineEngine.Dose(date: $0.date, milligrams: $0.value) }]
+                    + Array(context.caffeine.dropFirst())
+            ),
+            sleepDebtHours: BodyEnergyEngine.sleepDebtHours(
+                nights: SleepScoreEngine.nights(from: await week, calendar: calendar),
+                lastNight: night,
+                targetHours: sleepTargetHours
+            ),
+            daylightMinutes: await daylight.first { calendar.isDate($0.date, inSameDayAs: now) }?.value,
+            personalOffset: context.personalOffset
         )
+        inputs.stress = stress.zonesBySlot
         return BodyEnergyEngine.day(inputs)
     }
 }

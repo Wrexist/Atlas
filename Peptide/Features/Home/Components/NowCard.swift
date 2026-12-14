@@ -305,6 +305,8 @@ extension NowActionEngine.Kind {
         switch self {
         case .resumeWorkout:
             String(localized: "Resume your workout", comment: "Today Now card — a workout is in progress")
+        case .breathe:
+            String(localized: "Breathe slowly for a minute", comment: "Today Now card — stress has been high for a while")
         case .carryOver(let note):
             note
         case .eatNow:
@@ -404,6 +406,8 @@ extension NowActionEngine.Kind {
             String(localized: "About \(RunPlanEngine.paceLabel(secondsPerKm: pace, unit: .metric)) per km, your easy pace", comment: "Today Now card — detail under Easy run. The value is a running pace in minutes and seconds per kilometre, e.g. 5:30.")
         case .closeDay:
             String(localized: "Tomorrow's workout, box and bedtime in 30 seconds", comment: "Today Now card — detail under Close the day")
+        case .breathe:
+            String(localized: "Your body has been stressed for half an hour while still", comment: "Today Now card — detail under Breathe slowly")
         case .carryOver:
             String(localized: "From last night. Tap when it's done.", comment: "Today Now card — detail under the line the user wrote in last night's close; a tap ticks it off")
         case .bedtime:
@@ -449,6 +453,7 @@ extension NowActionEngine.Kind {
         case .protein:                  "fish.fill"
         case .water:                    "drop.fill"
         case .closeDay:                 "moon.zzz.fill"
+        case .breathe:                  "wind"
         case .bedtime:                  "bed.double.fill"
         case .deloadAhead:              "leaf.fill"
         case .milestone:                "flag.checkered"
@@ -470,6 +475,8 @@ extension LighterDayEngine.Reason {
             String(localized: "Low recovery: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when HRV, resting heart rate or overnight vitals say recovery is low. The value is minutes.")
         case .lowEnergy:
             String(localized: "Low energy today: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout. The value is minutes.")
+        case .highStress:
+            String(localized: "Stressful days: \(LighterDayEngine.sessionMinutes) min, usual weights", comment: "Today Now card — detail under Plan a short workout when felt and measured stress have been high for days. The value is minutes.")
         case .illness:
             String(localized: "Higher overnight readings: \(LighterDayEngine.sessionMinutes) min, lighter", comment: "Today Now card — detail under Plan a short workout, when resting heart rate, wrist temperature or breathing rate rose together last night. The value is minutes.")
         case .illnessRest:

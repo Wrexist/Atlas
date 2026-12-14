@@ -284,4 +284,23 @@ final class BiologyBriefEngineTests: XCTestCase {
         XCTAssertEqual(lines.count, 2)
         XCTAssertTrue(lines[1].contains("(sick)"), lines[1])
     }
+
+    func test_stressLines_trendNamesDaysAveragesAndComparisons() {
+        let days = (0..<14).map {
+            StressTrendEngine.DaySummary(date: Date(timeIntervalSince1970: Double($0) * 86_400), average: 40 + $0 % 2 * 10, highMinutes: 0)
+        }
+        let trend = StressTrendEngine.Summary(
+            days: days, average: 45,
+            comparisons: [.init(factor: .work, with: 50, without: 40)]
+        )
+        let lines = BiologyBriefEngine.stressLines(trend: trend, today: nil)
+        XCTAssertEqual(lines.count, 1)
+        XCTAssertTrue(lines[0].contains("not a diagnosis"))
+        XCTAssertTrue(lines[0].contains("average 45"))
+        XCTAssertTrue(lines[0].contains("workdays 50 vs days off 40"))
+    }
+
+    func test_stressLines_withoutData_isEmpty() {
+        XCTAssertEqual(BiologyBriefEngine.stressLines(trend: nil, today: nil), [])
+    }
 }

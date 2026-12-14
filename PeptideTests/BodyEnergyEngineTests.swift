@@ -6,12 +6,6 @@ final class BodyEnergyEngineTests: XCTestCase {
     /// 2025-10-11 06:00 UTC. Whole seconds, so nothing depends on rounding.
     private let wake = Date(timeIntervalSince1970: 1_760_162_400)
 
-    private let utc: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }()
-
     private func at(hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
 
     private func inputs(
@@ -20,7 +14,6 @@ final class BodyEnergyEngineTests: XCTestCase {
         configure: (inout BodyEnergyEngine.Inputs) -> Void = { _ in }
     ) -> BodyEnergyEngine.Inputs {
         var inputs = BodyEnergyEngine.Inputs(wake: wake, startEnergy: start, now: at(hours: hours))
-        inputs.calendar = utc
         configure(&inputs)
         return inputs
     }
@@ -39,13 +32,29 @@ final class BodyEnergyEngineTests: XCTestCase {
     func test_day_atWaking_isTheMorningCharge() {
         let day = BodyEnergyEngine.day(inputs(hours: 0))
         XCTAssertEqual(day.start, 80)
-        XCTAssertEqual(day.now, 80)
+        // Just awake, grogginess still weighs on the morning's charge.
+        XCTAssertEqual(day.now, 80 - Int(BodyEnergyEngine.wakeGrogginess))
     }
 
-    func test_day_quietDay_drainsAboutTwoPointsAnHour() {
+    func test_day_quietDay_drainsGentlyForMostOfTheDay() {
         let day = BodyEnergyEngine.day(inputs(hours: 10))
-        XCTAssertEqual(day.now, 58)
-        XCTAssertEqual(points(day, .awake), -22)
+        XCTAssertEqual(day.now, 60)
+        XCTAssertEqual(points(day, .awake), -20)
+    }
+
+    func test_awakeDrain_steepensLateInTheDay() {
+        XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 6), BodyEnergyEngine.awakeDrainPerHour)
+        XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 14), BodyEnergyEngine.awakeDrainPerHour)
+        XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 17), BodyEnergyEngine.awakeDrainPerHour + 2, accuracy: 0.001)
+        XCTAssertEqual(BodyEnergyEngine.awakeDrain(hoursAwake: 30), BodyEnergyEngine.maxAwakeDrainPerHour)
+        // A quiet 16-hour day costs about 35 points.
+        XCTAssertEqual(BodyEnergyEngine.awakeCost(fromHours: 0, toHours: 16), 32.5, accuracy: 0.5)
+    }
+
+    func test_awakeDrain_steepensFromAnHourBeforeUsualBedtime() {
+        let given = inputs(hours: 1) { $0.bedtime = self.at(hours: 14) }
+        XCTAssertEqual(BodyEnergyEngine.lateDrainStart(given), 13, accuracy: 0.001)
+        XCTAssertEqual(BodyEnergyEngine.lateDrainStart(inputs(hours: 1)), BodyEnergyEngine.lateDrainFallbackHours)
     }
 
     func test_day_neverGoesBelowEmpty() {
@@ -57,7 +66,7 @@ final class BodyEnergyEngineTests: XCTestCase {
     // MARK: - Training
 
     func test_day_hardHour_costsAboutTwentyPoints() {
-        let day = BodyEnergyEngine.day(inputs(hours: 3) {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
             $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: 7)]
         })
         XCTAssertEqual(points(day, .training), -21)
@@ -94,18 +103,113 @@ final class BodyEnergyEngineTests: XCTestCase {
     func test_day_raisedHeartRateOutsideAWorkout_drainsAsStrain() {
         let day = BodyEnergyEngine.day(inputs(hours: 2) {
             $0.restingHeartRate = 55
-            $0.heartRate = self.heartRate(100, from: 0, to: 2)
+            $0.heartRate = self.heartRate(150, from: 0, to: 2)
         })
         XCTAssertLessThan(points(day, .strain), 0)
     }
 
-    func test_day_calmRest_chargesFasterThanTheAwakeDrain() {
-        let day = BodyEnergyEngine.day(inputs(start: 50, hours: 2) {
+    func test_day_easyWalking_isNotStrain() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(95, from: 0, to: 2)
+        })
+        XCTAssertEqual(points(day, .strain), 0)
+        XCTAssertEqual(points(day, .rest), 0)
+    }
+
+    // MARK: - Stress
+
+    /// Every 5-minute slot between two times in one stress zone.
+    private func stress(_ zone: StressEngine.Zone, from: Double, to: Double) -> [Int: StressEngine.Zone] {
+        Dictionary(uniqueKeysWithValues: stride(from: from, to: to, by: 5.0 / 60).map { (StressEngine.key(at(hours: $0)), zone) })
+    }
+
+    func test_day_highStressWhileStill_drainsAsStress() {
+        let stressed = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(72, from: 0, to: 2)
+            $0.stress = self.stress(.high, from: 0, to: 2)
+        })
+        let calm = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(72, from: 0, to: 2)
+        })
+        XCTAssertEqual(points(stressed, .stress), -8)
+        XCTAssertEqual(points(stressed, .strain), 0)
+        XCTAssertLessThan(stressed.now, calm.now)
+    }
+
+    func test_day_raisedStress_drainsLessThanHigh() {
+        let raised = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.raised, from: 0, to: 2) })
+        let high = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.high, from: 0, to: 2) })
+        XCTAssertLessThan(points(raised, .stress), 0)
+        XCTAssertGreaterThan(points(raised, .stress), points(high, .stress))
+    }
+
+    func test_day_restStressZone_chargesAsRest() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) { $0.stress = self.stress(.rest, from: 0, to: 2) })
+        XCTAssertEqual(points(day, .rest), 2)
+    }
+
+    func test_day_calmStressZone_keepsTheHeartRateRules() {
+        let day = BodyEnergyEngine.day(inputs(hours: 2) {
             $0.restingHeartRate = 55
             $0.heartRate = self.heartRate(58, from: 0, to: 2)
+            $0.stress = self.stress(.calm, from: 0, to: 2)
         })
-        XCTAssertGreaterThan(day.now, 50)
         XCTAssertGreaterThan(points(day, .rest), 0)
+        XCTAssertEqual(points(day, .stress), 0)
+    }
+
+    func test_day_calmRest_slowsTheDrainButDoesNotReverseIt() {
+        let calm = BodyEnergyEngine.day(inputs(start: 50, hours: 4) {
+            $0.restingHeartRate = 55
+            $0.heartRate = self.heartRate(58, from: 0, to: 4)
+        })
+        let quiet = BodyEnergyEngine.day(inputs(start: 50, hours: 4))
+        XCTAssertGreaterThan(points(calm, .rest), 0)
+        XCTAssertGreaterThan(calm.now, quiet.now)
+        XCTAssertLessThan(calm.now, 50)
+    }
+
+    func test_day_lightWorkout_endsAboutWhereItStarted() throws {
+        let day = BodyEnergyEngine.day(inputs(hours: 2.25) {
+            $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: 3)]
+        })
+        let before = try XCTUnwrap(day.curve.first { $0.date == self.at(hours: 1) })
+        XCTAssertGreaterThanOrEqual(Double(day.now), before.value - 1)
+        XCTAssertGreaterThan(points(day, .training), -3)
+    }
+
+    func test_day_hardWorkout_partlyComesBackWithinHours() {
+        let workout = BodyEnergyEngine.Workout(start: at(hours: 1), end: at(hours: 2), effort: 8)
+        let justAfter = BodyEnergyEngine.day(inputs(hours: 2.25) { $0.workouts = [workout] })
+        let later = BodyEnergyEngine.day(inputs(hours: 6) { $0.workouts = [workout] })
+        XCTAssertLessThan(points(justAfter, .training), -20)
+        // Half of it returns, two hours a step: most of that by four hours on.
+        XCTAssertGreaterThan(points(later, .training), points(justAfter, .training) + 8)
+        XCTAssertLessThan(points(later, .training), points(justAfter, .training) / 2 + 2)
+    }
+
+    func test_napBouts_joinStagesAndKeepOneSource() {
+        func segment(_ from: Double, _ to: Double, _ source: String, _ stage: SleepScoreEngine.Stage = .core) -> SleepScoreEngine.Segment {
+            SleepScoreEngine.Segment(stage: stage, start: at(hours: from), end: at(hours: to), source: source)
+        }
+        let segments = [
+            segment(-1, 0, "watch"),
+            segment(6, 6.3, "watch"), segment(6.3, 6.6, "watch", .rem), segment(6.62, 7, "watch"),
+            segment(6, 6.5, "ring"),
+        ]
+        let bouts = BodyEnergyEngine.napBouts(segments, from: wake, to: at(hours: 8))
+        XCTAssertEqual(bouts, [DateInterval(start: at(hours: 6), end: at(hours: 7))])
+    }
+
+    func test_day_runningUnratedWorkout_hasNoAfterglow() {
+        let running = BodyEnergyEngine.day(inputs(hours: 2) {
+            $0.workouts = [.init(start: self.at(hours: 1), end: self.at(hours: 2), effort: nil)]
+        })
+        let cost = -Int(((BodyEnergyEngine.trainingBase + BodyEnergyEngine.trainingScale * pow(0.5, 1.5)) * 60).rounded())
+        XCTAssertEqual(points(running, .training), cost)
     }
 
     func test_day_staleHeartRate_countsNeitherWay() {
@@ -129,7 +233,16 @@ final class BodyEnergyEngineTests: XCTestCase {
         let day = BodyEnergyEngine.day(inputs(start: 98, hours: 3) {
             $0.naps = [DateInterval(start: self.wake, duration: 3 * 3600)]
         })
-        XCTAssertEqual(day.now, 100)
+        XCTAssertEqual(points(day, .nap), 2)
+        XCTAssertLessThanOrEqual(day.curve.map(\.value).max() ?? 0, 100)
+    }
+
+    func test_day_justAfterANap_isGroggy() {
+        let nap = DateInterval(start: at(hours: 6), duration: 3600)
+        let groggy = BodyEnergyEngine.day(inputs(start: 40, hours: 7) { $0.naps = [nap] })
+        let later = BodyEnergyEngine.day(inputs(start: 40, hours: 7.75) { $0.naps = [nap] })
+        XCTAssertLessThan(BodyEnergyEngine.rhythm(at: at(hours: 7), inputs: inputs(hours: 7) { $0.naps = [nap] }), -3)
+        XCTAssertGreaterThan(later.now, groggy.now)
     }
 
     // MARK: - Food and water
@@ -225,12 +338,123 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertEqual(points(early, .hydration), 0)
     }
 
+    // MARK: - Caffeine, sleep debt, daylight, body clock, check-ins
+
+    func test_day_coffee_liftsForAFewHours() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 3))
+        let coffee = BodyEnergyEngine.day(inputs(hours: 3) {
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 2), milligrams: 100)]
+        })
+        XCTAssertGreaterThan(points(coffee, .caffeine), 2)
+        XCTAssertEqual(Double(coffee.now - plain.now), Double(points(coffee, .caffeine)), accuracy: 1.5)
+    }
+
+    func test_day_caffeine_isLeftOutOfTheForecast() throws {
+        let plain = BodyEnergyEngine.day(inputs(hours: 3) { $0.bedtime = self.at(hours: 16) })
+        let coffee = BodyEnergyEngine.day(inputs(hours: 3) {
+            $0.bedtime = self.at(hours: 16)
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 2), milligrams: 100)]
+        })
+        XCTAssertEqual(try XCTUnwrap(coffee.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 0.01)
+    }
+
+    func test_day_lateEnergyDrink_warnsAtBedtime() {
+        let day = BodyEnergyEngine.day(inputs(hours: 10) {
+            $0.bedtime = self.at(hours: 16)
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 9.5), milligrams: 160)]
+        })
+        XCTAssertNotNil(day.caffeineAtBedtime)
+        XCTAssertNil(BodyEnergyEngine.day(inputs(hours: 10) { $0.bedtime = self.at(hours: 16) }).caffeineAtBedtime)
+    }
+
+    func test_day_sleepDebt_drainsFasterPastTheFreeHours() {
+        let rested = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 0.5 })
+        let short = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 6 })
+        XCTAssertEqual(points(rested, .sleepDebt), 0)
+        // (6 − 1) × 0.1 = 0.5 points an hour over ten hours.
+        XCTAssertEqual(points(short, .sleepDebt), -5)
+        XCTAssertLessThan(short.now, rested.now)
+    }
+
+    func test_day_sleepDebt_isCapped() {
+        let day = BodyEnergyEngine.day(inputs(hours: 10) { $0.sleepDebtHours = 40 })
+        XCTAssertEqual(points(day, .sleepDebt), -Int(BodyEnergyEngine.maxSleepDebtDrain * 10))
+    }
+
+    func test_day_daylight_addsAFewPointsAtMost() {
+        let some = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 20 })
+        let lots = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 300 })
+        XCTAssertEqual(points(some, .daylight), 1)
+        XCTAssertEqual(points(lots, .daylight), Int(BodyEnergyEngine.maxDaylight))
+    }
+
+    func test_day_daylight_isLeftOutOfTheForecast() throws {
+        let plain = BodyEnergyEngine.day(inputs(hours: 5) { $0.bedtime = self.at(hours: 16) })
+        let bright = BodyEnergyEngine.day(inputs(hours: 5) {
+            $0.bedtime = self.at(hours: 16)
+            $0.daylightMinutes = 60
+        })
+        XCTAssertEqual(bright.now, plain.now + Int(BodyEnergyEngine.maxDaylight))
+        XCTAssertEqual(try XCTUnwrap(bright.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 0.01)
+    }
+
+    func test_day_caffeineAfterBedtime_isNotWarnedAbout() {
+        let day = BodyEnergyEngine.day(inputs(hours: 17) {
+            $0.bedtime = self.at(hours: 16)
+            $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 15), milligrams: 200)]
+        })
+        XCTAssertNil(day.caffeineAtBedtime)
+    }
+
+    func test_rhythm_dipsEarlyAfternoonAndLiftsBeforeBed() {
+        let given = inputs(hours: 16) { $0.bedtime = self.at(hours: 16.5) }
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: at(hours: 7.5), inputs: given), -BodyEnergyEngine.afternoonDip, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: at(hours: 13.5), inputs: given), BodyEnergyEngine.eveningLift, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: at(hours: 4), inputs: given), 0, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.rhythm(at: wake, inputs: given), -BodyEnergyEngine.wakeGrogginess, accuracy: 0.01)
+    }
+
+    func test_day_personalOffset_shiftsTheDay() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 5))
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personalOffset = -8 })
+        XCTAssertEqual(points(tuned, .personal), -8)
+        XCTAssertEqual(tuned.now, plain.now - 8)
+        XCTAssertEqual(tuned.start, plain.start)
+    }
+
+    func test_calibration_readsTheModelWithoutItsOwnOffset() throws {
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personalOffset = -8 })
+        let plain = BodyEnergyEngine.day(inputs(hours: 5))
+        let modelled = try XCTUnwrap(EnergyCalibrationEngine.modelled(tuned, at: at(hours: 5)))
+        XCTAssertEqual(modelled, try XCTUnwrap(EnergyCalibrationEngine.modelled(plain, at: at(hours: 5))), accuracy: 0.001)
+        // The day so far, not this moment: above now on a draining day.
+        XCTAssertGreaterThan(modelled, Double(plain.now))
+    }
+
+    func test_sleepDebtHours_countsTheWeekBeforeLastNight() {
+        func night(endingDaysAgo days: Double, hours: Double) -> SleepScoreEngine.Night {
+            let end = wake.addingTimeInterval(-days * 86_400)
+            return SleepScoreEngine.Night(start: end.addingTimeInterval(-hours * 3600), end: end, deep: 0, core: hours * 3600, rem: 0, unspecified: 0, awake: 0)
+        }
+        let lastNight = night(endingDaysAgo: 0, hours: 5)
+        let nights = [lastNight, night(endingDaysAgo: 1, hours: 6), night(endingDaysAgo: 2, hours: 9), night(endingDaysAgo: 8, hours: 3)]
+        // Last night is in Recovery; a long night doesn't cancel a short
+        // one; a night over a week back no longer counts.
+        let debt = BodyEnergyEngine.sleepDebtHours(nights: nights, lastNight: lastNight, targetHours: 8)
+        XCTAssertEqual(debt, 2, accuracy: 0.01)
+        XCTAssertEqual(BodyEnergyEngine.sleepDebtHours(nights: nights, lastNight: nil, targetHours: 8), 0)
+    }
+
     // MARK: - Forecast and curve
 
     func test_forecast_drainsToBedtime() throws {
-        let day = BodyEnergyEngine.day(inputs(hours: 8) { $0.bedtime = self.at(hours: 16) })
+        let given = inputs(hours: 8) { $0.bedtime = self.at(hours: 16) }
+        let day = BodyEnergyEngine.day(given)
         let forecast = try XCTUnwrap(day.forecast)
-        XCTAssertEqual(forecast.value, Double(day.now) - 8 * BodyEnergyEngine.awakeDrainPerHour, accuracy: 1)
+        // The afternoon dip passes, so the forecast starts from without it.
+        let carried = Double(day.now) - BodyEnergyEngine.rhythm(at: given.now, inputs: given)
+        let drain = BodyEnergyEngine.awakeCost(fromHours: 8, toHours: 16, lateAfter: BodyEnergyEngine.lateDrainStart(given))
+        XCTAssertEqual(forecast.value, carried - drain, accuracy: 1)
     }
 
     func test_forecast_afterBedtime_isNil() {

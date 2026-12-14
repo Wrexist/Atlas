@@ -1655,6 +1655,38 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Stress: the line under Today's rings and the Stress section on the
+    /// Energy sheet, from the demo snapshot's working day.
+    func test_captureStressDay() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            captureCard("hero-trio", named: "stress-\(run.name)-01-trio")
+            let line = app.buttons["hero-stress"].firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 15), "stress line never appeared")
+            if findByScrolling(line) {
+                line.tap()
+                let stress = app.descendants(matching: .any)["stress-day"].firstMatch
+                if stress.waitForExistence(timeout: 10), findByScrolling(stress) {
+                    capture(named: "stress-\(run.name)-02-sheet")
+                    attach(stress.screenshot(), named: "stress-\(run.name)-03-section")
+                }
+            }
+            app.terminate()
+        }
+    }
+
     /// Batch A of the glance refresh: Today's Daily goals and Atlas Score,
     /// the Meals macro card, and Profile's level card, each brought
     /// mid-screen and captured as a card.

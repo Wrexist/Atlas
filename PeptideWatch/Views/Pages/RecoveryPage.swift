@@ -59,7 +59,7 @@ struct RecoveryPage: View {
         // Re-rendered each minute so the age, and whether the readings
         // are too old to pass as today's, keep up with the clock.
         TimelineView(.everyMinute) { context in
-            content(stale: vitals.isStale(at: context.date))
+            content(stale: vitals.isStale(at: context.date), now: context.date)
         }
         .navigationTitle("Recovery")
         .pageBackground(WatchPalette.heart)
@@ -81,7 +81,7 @@ struct RecoveryPage: View {
     /// Old readings lead with their age, at full weight, and the numbers
     /// below are dimmed, so all of them read as last measured rather
     /// than as this morning's.
-    private func content(stale: Bool) -> some View {
+    private func content(stale: Bool, now: Date) -> some View {
         let hero = self.hero(stale: stale)
         let chips = self.chips(for: hero, stale: stale)
         return ScrollView {
@@ -127,6 +127,13 @@ struct RecoveryPage: View {
                     .opacity(stale ? Self.staleOpacity : 1)
                     .entrance(1)
                 }
+                // Its own line: three capsules don't fit across a small watch.
+                if let stress = vitals.stress, stress.isFresh(at: now) {
+                    Label(String(localized: "Stress \(Self.zoneName(stress.zone))"), systemImage: "wind")
+                        .font(.system(.caption2, design: .rounded, weight: .semibold))
+                        .foregroundStyle(stress.zone == "high" ? WatchPalette.heart : .secondary)
+                        .entrance(1)
+                }
                 if !stale {
                     updatedLine
                         .font(.caption2)
@@ -136,6 +143,15 @@ struct RecoveryPage: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private static func zoneName(_ zone: String) -> String {
+        switch zone {
+        case "rest": String(localized: "Rest")
+        case "raised": String(localized: "Raised")
+        case "high": String(localized: "High")
+        default: String(localized: "Calm")
         }
     }
 

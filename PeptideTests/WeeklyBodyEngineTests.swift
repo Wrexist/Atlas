@@ -203,6 +203,40 @@ final class WeeklyBodyEngineTests: XCTestCase {
         XCTAssertEqual(fact(.recoveryPattern, in: .init(recoveryPatterns: higher)).map(\.direction), .up)
     }
 
+    // MARK: - Stress
+
+    private func stressDays(this: Int, before: Int, count: Int = 5) -> [StressTrendEngine.DaySummary] {
+        (0..<count).map { StressTrendEngine.DaySummary(date: day($0), average: this, highMinutes: 0) }
+            + (0..<count).map { StressTrendEngine.DaySummary(date: day(-($0 + 1)), average: before, highMinutes: 0) }
+    }
+
+    func test_stressHigherThanTheWeekBefore_isUp() {
+        let stress = fact(.stress, in: .init(stressDays: stressDays(this: 50, before: 40)))
+        XCTAssertEqual(stress?.direction, .up)
+        XCTAssertEqual(stress?.value, 50)
+        XCTAssertEqual(stress?.reference, 40)
+    }
+
+    func test_stressWithinFivePoints_isSteady() {
+        XCTAssertEqual(fact(.stress, in: .init(stressDays: stressDays(this: 44, before: 41)))?.direction, .steady)
+    }
+
+    func test_stressWithTwoDaysThisWeek_isLeftOut() {
+        XCTAssertNil(fact(.stress, in: .init(stressDays: stressDays(this: 50, before: 40, count: 2))))
+    }
+
+    func test_allSixKinds_dropsRestingHeartRateThenStress() {
+        let inputs = WeeklyBodyEngine.Inputs(
+            nights: nights(thisHours: 7.5, lastHours: 7),
+            hrv: vitals(value: 60, normal: 50),
+            restingHeartRate: vitals(value: 57, normal: 60),
+            trainingLoad: load(trend: .steady),
+            recoveryPatterns: pattern,
+            stressDays: stressDays(this: 50, before: 40)
+        )
+        XCTAssertEqual(facts(inputs).map(\.kind), [.sleep, .hrv, .trainingLoad, .recoveryPattern])
+    }
+
     // MARK: - Max four
 
     func test_allFiveKinds_returnsFourWithoutRestingHeartRate() {

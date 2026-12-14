@@ -245,6 +245,9 @@ function bodyLine(fact) {
     case 'trainingLoad':
       if (!(values = pair(0, 100_000))) return undefined;
       return `Training load (workout minutes × effort 1-10): ${Math.round(values[0])} vs the user's usual week of ${Math.round(values[1])} (${direction}).`;
+    case 'stress':
+      if (!(values = pair(0, 100))) return undefined;
+      return `Stress while sitting still (the app's 0-100 estimate from heart rate and HRV against the user's own normal, not a diagnosis): averaged ${Math.round(values[0])} a day vs ${Math.round(values[1])} the week before (${direction}).`;
     default:
       return undefined;
   }

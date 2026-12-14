@@ -47,8 +47,14 @@ enum StressEngine {
     static let minBaselineDays = 5
     static let minBaselineSlots = 150
     static let minHRVReadings = 5
+    /// Still slots a 3-hour block needs before it gets its own normal
+    /// (five hours across the 14 days).
+    static let minBlockSlots = 60
+    static let blockHours = 3
     /// The current level is shown only if the newest scored slot is this fresh.
     static let currentReach: TimeInterval = 30 * 60
+    /// High this long while still earns the Now card's breathing row.
+    static let sustainedHighMinutes = 30
 
     // MARK: Types
 
@@ -85,6 +91,16 @@ enum StressEngine {
         /// Distinct days and slots the heart-rate median came from.
         let days: Int
         let slots: Int
+        /// Still median per 3-hour block of the day (0 = 00–03), for
+        /// blocks with `minBlockSlots`. Heart rate runs higher in the
+        /// afternoon than the morning, so each slot is set against its
+        /// own time of day where there's enough history.
+        var byBlock: [Int: Double] = [:]
+
+        /// The still normal for a slot starting at `date`.
+        func stillHeartRate(at date: Date, calendar: Calendar) -> Double {
+            byBlock[StressEngine.block(date, calendar: calendar)] ?? stillHeartRate
+        }
 
         var isReady: Bool {
             days >= StressEngine.minBaselineDays && slots >= StressEngine.minBaselineSlots
@@ -153,6 +169,7 @@ enum StressEngine {
         /// Naps after waking.
         var sleep: [DateInterval] = []
         var baseline: Baseline?
+        var calendar: Calendar = .current
     }
 
     enum Status: Equatable, Sendable {
@@ -185,6 +202,35 @@ enum StressEngine {
 
         var scoredMinutes: Int { minutes.values.reduce(0, +) }
         var hasData: Bool { status == .ready && scoredMinutes > 0 }
+
+        /// Scored today, or learning from a watch that has started to
+        /// send still heart rate. A phone with no watch shows nothing.
+        var isWorthShowing: Bool {
+            if case .calibrating(let days) = status { return days > 0 }
+            return hasData
+        }
+
+        /// Each scored slot's zone by `StressEngine.key`, for the energy model.
+        var zonesBySlot: [Int: Zone] {
+            Dictionary(slots.compactMap { slot in slot.zone.map { (StressEngine.key(slot.start), $0) } }, uniquingKeysWith: { $1 })
+        }
+
+        /// The newest slot's start when the current reading closes an
+        /// unbroken High run of `sustainedHighMinutes` or more.
+        var sustainedHighSince: Date? {
+            guard let current, current.zone == .high else { return nil }
+            var run = 0
+            for slot in slots.reversed() where slot.state != .missing {
+                guard slot.zone == .high else { break }
+                run += Int(StressEngine.slotSeconds / 60)
+            }
+            return run >= StressEngine.sustainedHighMinutes ? current.at : nil
+        }
+
+        /// The zone the day spent most scored time in.
+        var mostlyZone: Zone? {
+            minutes.max { $0.value < $1.value || ($0.value == $1.value && $0.key.floor > $1.key.floor) }?.key
+        }
     }
 
     // MARK: Day
@@ -207,14 +253,15 @@ enum StressEngine {
         var lastScored: Date?
         for start in slotStarts(from: inputs.wake, to: inputs.now) {
             let bpm: Double
-            switch grid.filter(at: start, inputs: inputs, ceiling: baseline.stillHeartRate + activityCeilingBPM) {
+            let center = baseline.stillHeartRate(at: start, calendar: inputs.calendar)
+            switch grid.filter(at: start, inputs: inputs, ceiling: center + activityCeilingBPM) {
             case .skip(let state):
                 raw.append(Slot(start: start, state: state))
                 continue
             case .still(let still):
                 bpm = still
             }
-            let score = Self.score(bpm: bpm, hrv: nearest(daytimeHRV, to: start)?.value, baseline: baseline)
+            let score = Self.score(bpm: bpm, hrv: nearest(daytimeHRV, to: start)?.value, baseline: baseline, center: center)
             if let previous = smoothed, let last = lastScored, start.timeIntervalSince(last) <= 3 * slotSeconds {
                 smoothed = previous + smoothing * (score - previous)
             } else {
@@ -230,8 +277,8 @@ enum StressEngine {
 
     /// 0.7·(heart rate z) − 0.3·(HRV z), or heart rate alone without a
     /// nearby HRV reading.
-    static func score(bpm: Double, hrv: Double?, baseline: Baseline) -> Double {
-        let heartRateZ = (bpm - baseline.stillHeartRate) / baseline.heartRateScale
+    static func score(bpm: Double, hrv: Double?, baseline: Baseline, center: Double? = nil) -> Double {
+        let heartRateZ = (bpm - (center ?? baseline.stillHeartRate)) / baseline.heartRateScale
         guard let hrv, hrv > 0, let lnMedian = baseline.lnHRV, let lnScale = baseline.lnHRVScale else {
             return heartRateZ
         }
@@ -241,6 +288,44 @@ enum StressEngine {
 
     static func level(score: Double) -> Int {
         Int(min(100, max(0, (35 + 20 * score).rounded())))
+    }
+
+    /// A believable working day for screenshots: calm morning, a tense
+    /// late-morning stretch, a walk, a hard session and its afterglow.
+    static func demo(now: Date = .now) -> Day {
+        let wake = now.addingTimeInterval(-9 * 3600)
+        func at(_ hours: Double) -> Date { wake.addingTimeInterval(hours * 3600) }
+        func run(_ bpm: Double, _ from: Double, _ to: Double) -> [Bucket] {
+            stride(from: from, to: to, by: slotSeconds / 3600).map { Bucket(start: at($0), value: bpm) }
+        }
+        var inputs = Inputs(wake: wake, now: now)
+        inputs.baseline = Baseline(stillHeartRate: 62, heartRateScale: 5, lnHRV: log(48), lnHRVScale: 0.25, days: 14, slots: 1600)
+        inputs.heartRate = run(58, 0, 1.2) + run(63, 1.2, 2.5) + run(73, 2.5, 3.4) + run(67, 3.4, 4)
+            + run(92, 4, 4.5) + run(64, 4.5, 5) + run(120, 5, 6) + run(70, 6, 7.5) + run(61, 7.5, 9)
+        inputs.steps = run(600, 4, 4.5)
+        inputs.hrv = [
+            NightlyVitalsEngine.Reading(date: at(3), value: 31),
+            NightlyVitalsEngine.Reading(date: at(8.2), value: 55),
+        ]
+        inputs.workouts = [Workout(start: at(5), end: at(6), effort: 8)]
+        return day(inputs)
+    }
+
+    /// Felt and measured stress pointing opposite ways today.
+    enum Mismatch: Equatable, Sendable {
+        case feltStressedBodyCalm
+        case bodyStressedFeltFine
+    }
+
+    /// High for an hour or more today against a check-in mood of 4 or 5,
+    /// or a mood of 2 or less on a day that was mostly Calm or Rest with
+    /// no High at all.
+    static func mismatch(_ day: Day, feltMood: Int?) -> Mismatch? {
+        guard let feltMood, day.hasData else { return nil }
+        let high = day.minutes[.high] ?? 0
+        if feltMood >= 4, high >= 60 { return .bodyStressedFeltFine }
+        if feltMood <= 2, high == 0, let zone = day.mostlyZone, zone == .calm || zone == .rest { return .feltStressedBodyCalm }
+        return nil
     }
 
     // MARK: Baseline
@@ -274,6 +359,9 @@ enum StressEngine {
         let values = kept.map(\.value)
         guard let center = median(values), let spread = mad(values, around: center) else { return nil }
         let days = Set(kept.map { calendar.startOfDay(for: $0.start) }).count
+        let byBlock = Dictionary(grouping: kept) { block($0.start, calendar: calendar) }
+            .filter { $0.value.count >= minBlockSlots }
+            .compactMapValues { median($0.map(\.value)) }
 
         let daytime = hrv
             .filter { reading in reading.value > 0 && !sleep.contains { $0.contains(reading.date) } }
@@ -290,11 +378,16 @@ enum StressEngine {
             lnHRV: lnHRV,
             lnHRVScale: lnScale,
             days: days,
-            slots: kept.count
+            slots: kept.count,
+            byBlock: byBlock
         )
     }
 
     // MARK: Helpers
+
+    static func block(_ date: Date, calendar: Calendar) -> Int {
+        calendar.component(.hour, from: date) / blockHours
+    }
 
     /// Slot starts on the 5-minute grid from waking up to now.
     static func slotStarts(from wake: Date, to now: Date) -> [Date] {
@@ -370,7 +463,7 @@ enum StressEngine {
            inputs.now.timeIntervalSince(last.start) <= currentReach,
            let level = last.level, let zone = last.zone,
            let bpm = grid.heartRate[key(last.start)] {
-            current = Current(at: last.start, level: level, zone: zone, heartRateAbove: bpm - baseline.stillHeartRate)
+            current = Current(at: last.start, level: level, zone: zone, heartRateAbove: bpm - baseline.stillHeartRate(at: last.start, calendar: inputs.calendar))
         }
         return Day(
             status: .ready,
