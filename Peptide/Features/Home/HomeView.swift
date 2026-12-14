@@ -1740,8 +1740,16 @@ struct HomeView: View {
             showWhy(kind)
         case .workout(_, _?):
             // A lighter day opens the session builder, which offers the
-            // short length itself.
-            appState.pendingSessionBuilder = true
+            // short length itself. Calisthenics only starts its own
+            // session instead: it already drops the levers on a lighter day.
+            if let preferences = dataStore.profile.trainingPreferences?.calisthenics,
+               preferences.enabled, !preferences.withGym {
+                if sessionService.activeSession == nil {
+                    CalisthenicsStart.start(preferences, history: dataStore.finishedWorkoutHistory(), dataStore: dataStore)
+                }
+            } else {
+                appState.pendingSessionBuilder = true
+            }
             appState.selectedTab = .train
         case .dayPlan(.calisthenics):
             // Starts the session the Train card's Start would; "Why?"
