@@ -2060,6 +2060,39 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The three dishes rewritten after they tasted flat, in Swedish:
+    /// ingredients with seasonings, then the method.
+    func test_captureRewrittenRecipes() {
+        let dishes = [
+            ("prep-pork-tenderloin-gorgonzola-potatoes", "Fläskfilé med gorgonzolasås och potatis"),
+            ("prep-bacon-wrapped-cheese-chicken-potatoes", "Baconlindad ostfylld kycklingfilé med gräddsås och potatis"),
+            ("prep-cod-shrimp-brown-butter-potatoes", "Torskrygg med räkor, brynt smör och potatis"),
+        ]
+        for (index, dish) in dishes.enumerated() {
+            launch(appearance: "dark",
+                   extraArguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE", "--recipe-fixture", dish.0])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons["Måltider"]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            XCTAssertTrue(app.staticTexts[dish.1].firstMatch.waitForExistence(timeout: 10))
+            let top = app.windows.firstMatch.frame.minY + 120
+            let ingredients = app.staticTexts["Ingredienser"].firstMatch
+            XCTAssertTrue(findByScrolling(ingredients))
+            drag(by: top - ingredients.frame.minY)
+            capture(named: "rewritten-\(index)-00-ingredients")
+            let method = app.staticTexts["Gör så här"].firstMatch
+            XCTAssertTrue(findByScrolling(method))
+            drag(by: top - method.frame.minY)
+            capture(named: "rewritten-\(index)-01-method")
+            drag(by: -500)
+            capture(named: "rewritten-\(index)-02-method-end")
+            app.terminate()
+        }
+    }
+
     func test_captureRecipeSteps() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance, extraArguments: ["--recipe-fixture", "prep-meatballs-cream-sauce"])

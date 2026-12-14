@@ -87,6 +87,21 @@ final class RecipeBrowseEngineTests: XCTestCase {
         XCTAssertEqual(ids(RecipeQuery(sort: .fewestCalories), recipes), ["slow", "fast"])
     }
 
+    func test_simple_doesNotCountPantryStaples() {
+        let base = recipe("sauce", minutes: 30, ingredientCount: 7)
+        let staples = ["garlic", "butter", "chicken stock", "dijon mustard"].map {
+            LibraryRecipe.Ingredient(name: $0, nameSV: $0, grams: 5, pantryKey: $0)
+        }
+        let withStaples = LibraryRecipe(
+            id: base.id, name: base.name, nameSV: base.nameSV, category: base.category, mealPrep: base.mealPrep,
+            minutes: base.minutes, servings: base.servings, fridgeDays: base.fridgeDays, tags: base.tags,
+            ingredients: base.ingredients + staples, steps: base.steps, stepsSV: base.stepsSV,
+            calories: base.calories, proteinG: base.proteinG, carbsG: base.carbsG, fatG: base.fatG,
+            fiberG: base.fiberG, micros: base.micros, image: base.image
+        )
+        XCTAssertTrue(RecipeBrowseEngine.isSimple(withStaples))
+    }
+
     func test_simpleMealPrepShelf_isMainMealBoxesMostProteinFirst() {
         let recipes = [
             recipe("lean-box", mealPrep: true, protein: 35),
