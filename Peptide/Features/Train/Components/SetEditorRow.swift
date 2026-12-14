@@ -146,12 +146,12 @@ struct SetEditorRow: View {
             Menu {
                 setOptions
             } label: {
-                indexLabel.minimumHitArea()
+                markedIndex.minimumHitArea()
             }
             .accessibilityLabel(displayNumber.map { Text("Options for set \($0)") } ?? Text("Options for warm-up set"))
             .accessibilityValue(set.pain == true ? Text("Joint pain marked") : Text(verbatim: ""))
         } else {
-            indexLabel
+            markedIndex
         }
     }
 
@@ -174,16 +174,33 @@ struct SetEditorRow: View {
             .overlay(
                 Circle().stroke(AppColor.glassBorder, lineWidth: 0.5)
             )
-            .overlay(alignment: .topTrailing) {
-                if set.pain == true {
-                    Image(systemName: "bandage.fill")
-                        .symbolRenderingMode(.monochrome)
-                        .font(AppFont.badge)
-                        .foregroundStyle(AppColor.warning)
-                        .offset(x: Spacing.sm, y: -Spacing.sm)
-                        .accessibilityHidden(true)
-                }
+    }
+
+    /// The "Hurt a joint" badge sits on the number's corner; at
+    /// accessibility sizes it would cover the number, so it goes beside it.
+    @ViewBuilder
+    private var markedIndex: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: Spacing.xs) {
+                indexLabel
+                painBadge
             }
+        } else {
+            indexLabel.overlay(alignment: .topTrailing) {
+                painBadge.offset(x: Spacing.sm, y: -Spacing.sm)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var painBadge: some View {
+        if set.pain == true {
+            Image(systemName: "bandage.fill")
+                .symbolRenderingMode(.monochrome)
+                .font(AppFont.badge)
+                .foregroundStyle(AppColor.warning)
+                .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder
