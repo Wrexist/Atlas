@@ -21,6 +21,10 @@ import Foundation
 /// tomorrow's routine.
 /// `--builder-note-fixture` gives the first exercise a builder shows a
 /// saved machine setting.
+/// `--late-shift-fixture` works 14:00–22:00 today and 06:00–14:00
+/// tomorrow, so the close's bedtime starts after coming home and names
+/// the short rest between the shifts.
+/// `--carry-over-fixture` leaves only last night's note at 08:00.
 enum DayPlanFixture {
     static var isRequested: Bool {
         isScreenshotRun(with: "--day-plan-fixture")
@@ -68,15 +72,40 @@ enum DayPlanFixture {
 
     static let machineNote = "Seat 4, backrest 2"
 
+    static var isLateShiftRequested: Bool {
+        isScreenshotRun(with: "--late-shift-fixture")
+    }
+
+    static var isCarryOverRequested: Bool {
+        isScreenshotRun(with: "--carry-over-fixture")
+    }
+
+    static let carryOverNote = "Call the dentist"
+
+    /// A late shift tonight and an early one tomorrow: eight hours between.
+    static func lateShiftSchedule(now: Date = Date(), calendar: Calendar = .current) -> WorkSchedule {
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        var schedule = WorkSchedule.starter(updatedAt: now)
+        schedule.isEnabled = true
+        schedule.weekly = [:]
+        schedule.extraShifts = [
+            DayKey.dashed(now, calendar: calendar): WorkSchedule.Shift(start: 14 * 60, end: 22 * 60, breakStart: 18 * 60, breakMinutes: 30),
+            DayKey.dashed(tomorrow, calendar: calendar): WorkSchedule.Shift(start: 6 * 60, end: 14 * 60, breakStart: 10 * 60, breakMinutes: 30),
+        ]
+        return schedule
+    }
+
     static let tomorrow: TrainingWhyEngine.Tomorrow = .routine("Legs")
 
     /// The Now card's minute in a `--day-plan-fixture`, `--why-fixture`
     /// or either illness or the dive fixture run. The training row leaves at 22:00,
     /// so a run in the evening, in any time zone, would otherwise find no
     /// row to tap. A `--close-day-fixture` run sits at 21:00, when the
-    /// close row is due.
+    /// close row is due, and a `--carry-over-fixture` run at 08:00, while
+    /// last night's note shows.
     static var pinnedMinute: Int? {
         if isCloseDayRequested { return NowActionEngine.closeDayMinute }
+        if isCarryOverRequested { return 8 * 60 }
         return isRequested || isWhyRequested || isIllnessRequested || isIllnessRestRequested || isDiveRequested ? 12 * 60 : nil
     }
 
@@ -105,6 +134,13 @@ enum DayPlanFixture {
     static var closeDay: NowActionEngine.Input {
         var input = dayDone
         input.needsClose = true
+        return input
+    }
+
+    /// Only last night's note, on a morning with nothing else to do.
+    static var carryOverMorning: NowActionEngine.Input {
+        var input = dayDone
+        input.carryOver = carryOverNote
         return input
     }
 

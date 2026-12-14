@@ -84,6 +84,7 @@ final class ScreenshotMode {
         let seed = ScreenshotSeedData.build()
         var profile = seed.profile
         if WorkoutRecapFixture.isRequested { profile.bodyMetrics.unit = .imperial }
+        if DayPlanFixture.isLateShiftRequested { profile.workSchedule = DayPlanFixture.lateShiftSchedule() }
         dataStore.enterEphemeralMode(
             profile: profile,
             protocols: seed.protocols,

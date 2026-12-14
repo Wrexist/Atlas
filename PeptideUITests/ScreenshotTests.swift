@@ -712,6 +712,114 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Rest and recovery: the close after a late shift, last night's note
+    /// on the morning's Now card, the minimum day's own part, leftover
+    /// boxes after a serving, the next blood test and the Away kit.
+    func test_captureRestPackage() {
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("xxxl-dark", "dark", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture", "--late-shift-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Close the day'")).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let shortRest = app.staticTexts["close-day-short-rest"].firstMatch
+            XCTAssertTrue(shortRest.waitForExistence(timeout: 5), "No short-rest line between tonight's late shift and tomorrow's early one")
+            reveal(shortRest)
+            capture(named: "restpack-close-day-short-rest-\(run.name)")
+            // The field's footnote, so its header and the field show above it.
+            reveal(app.staticTexts["It's the first thing in Now tomorrow morning."].firstMatch)
+            capture(named: "restpack-close-day-carry-over-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--carry-over-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            // `DayPlanFixture.carryOverNote`, at the fixture's pinned 08:00.
+            let note = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Call the dentist'")).firstMatch
+            XCTAssertTrue(note.waitForExistence(timeout: 10), "No carry-over row on the morning's Now card")
+            scrollOnScreen(note)
+            XCTAssertTrue(note.label.contains("From last night"), "The carry-over row's detail doesn't say where it came from")
+            capture(named: "restpack-carry-over-row-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let minimum = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Minimum day'")).firstMatch
+            XCTAssertTrue(minimum.waitForExistence(timeout: 10), "No Minimum day tile on Today")
+            reveal(minimum)
+            minimum.tap()
+            let ownPart = app.staticTexts["Your own part"].firstMatch
+            XCTAssertTrue(ownPart.waitForExistence(timeout: 5), "No own part row with the demo's active protocols")
+            reveal(ownPart)
+            capture(named: "restpack-minimum-day-own-part-\(run.name)")
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your own part'")).firstMatch
+            if picker.waitForExistence(timeout: 3) {
+                picker.tap()
+                if app.buttons["Your medicine"].firstMatch.waitForExistence(timeout: 3) {
+                    capture(named: "restpack-minimum-day-own-part-menu-\(run.name)")
+                }
+            }
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--recipe-fixture", "prep-meatballs-cream-sauce"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            openRecipe(named: "Meatballs in cream sauce with potatoes")
+            let log = app.buttons["Log 1 serving"].firstMatch
+            XCTAssertTrue(log.waitForExistence(timeout: 5), "No Log 1 serving on the recipe")
+            log.tap()
+            // Four servings cooked, one eaten.
+            let offer = app.staticTexts["Save 3 as boxes?"].firstMatch
+            XCTAssertTrue(offer.waitForExistence(timeout: 5), "Logging a serving didn't offer the leftovers as boxes")
+            capture(named: "restpack-leftover-boxes-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let biology = app.tabBars.buttons["Biology"]
+            XCTAssertTrue(biology.waitForExistence(timeout: 10))
+            biology.tap()
+            app.dismissOverlaysIfNeeded()
+            let labs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Labs'")).firstMatch
+            reveal(labs)
+            labs.tap()
+            let nextTest = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Next blood test'")).firstMatch
+            XCTAssertTrue(nextTest.waitForExistence(timeout: 10), "No next blood test line under the demo's lab draws")
+            reveal(nextTest)
+            capture(named: "restpack-labs-next-test-\(run.name)")
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["-equipmentProfile.location.v1", "gym"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons["Train"]
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            app.dismissOverlaysIfNeeded()
+            discardLeftoverWorkout()
+            let plan = app.buttons["Plan a workout"].firstMatch
+            XCTAssertTrue(findByScrolling(plan))
+            plan.tap()
+            XCTAssertTrue(app.navigationBars["Plan a workout"].waitForExistence(timeout: 10))
+            let away = app.buttons["Away"].firstMatch
+            reveal(away)
+            capture(named: "restpack-kit-gym-\(run.name)")
+            away.tap()
+            XCTAssertTrue(away.isSelected, "Away didn't become the session builder's place")
+            capture(named: "restpack-kit-away-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// A fresh install's first screen. The saved-page key is pinned to 0
     /// so a page left over from another run cannot resume onboarding
     /// mid-flow.

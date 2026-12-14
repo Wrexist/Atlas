@@ -93,6 +93,7 @@ enum NowInputReader {
         if DayPlanFixture.isDiveRequested { return DayPlanFixture.diveDay }
         if DayPlanFixture.isCloseDayRequested { return DayPlanFixture.closeDay }
         if DayPlanFixture.isDayDoneRequested { return DayPlanFixture.dayDone }
+        if DayPlanFixture.isCarryOverRequested { return DayPlanFixture.carryOverMorning }
         #endif
         return result
     }
