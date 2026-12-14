@@ -28,6 +28,10 @@ struct CloseDaySheet: View {
     /// Tomorrow's wake on tonight's clock when under 11 h lie between
     /// tonight's shift and tomorrow's (see `WorkScheduleEngine.shortRestWake`).
     var shortRestWake: Int?
+    /// Home from tonight's shift plus half an hour, when bedtime plans
+    /// around work (see `WorkScheduleEngine.earliestBedtime`): no chip
+    /// before it, since bed can't come while still at work.
+    var earliestBedtime: Int?
     /// Tomorrow in clock order: leaving, meals, the workout, home.
     let tomorrowPlan: [TomorrowPlanEngine.Item]
     let onSave: (EveningClose) -> Void
@@ -57,10 +61,12 @@ struct CloseDaySheet: View {
     /// 21:00 to 00:30, every half hour: an early shift wants the early ones.
     static let bedtimes = Array(stride(from: 21 * 60, through: 24 * 60 + 30, by: 30))
 
-    /// The usual choices plus the suggested and last-picked bedtimes, so
-    /// a very early shift's suggestion (before 21:00) is offered as is.
+    /// The usual choices from coming home on, plus the suggested and
+    /// last-picked bedtimes, so a very early shift's suggestion (before
+    /// 21:00) is offered as is.
     private var bedtimeOptions: [Int] {
-        Array(Set(Self.bedtimes + [defaultBedtime] + [initial?.bedtimeMinute].compactMap { $0 })).sorted()
+        let usual = Self.bedtimes.filter { $0 >= earliestBedtime ?? .min }
+        return Array(Set(usual + [defaultBedtime] + [initial?.bedtimeMinute].compactMap { $0 })).sorted()
     }
 
     var body: some View {

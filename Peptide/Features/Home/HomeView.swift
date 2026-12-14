@@ -1670,10 +1670,8 @@ struct HomeView: View {
             morning: sleepWork?.morningNeed ?? WorkScheduleEngine.morningMinutes
         ) ?? usualBedtime
         // Never while still at work or on the way home from tonight's shift.
-        let bedtime = WorkScheduleEngine.bedtime(
-            fullNight,
-            after: WorkScheduleEngine.blocks(on: calendar.startOfDay(for: now), schedule: sleepWork, calendar: calendar)
-        )
+        let tonightWork = WorkScheduleEngine.blocks(on: calendar.startOfDay(for: now), schedule: sleepWork, calendar: calendar)
+        let bedtime = WorkScheduleEngine.bedtime(fullNight, after: tonightWork)
         // A short week moves it earlier too, but only from a bedtime the
         // user set or Atlas learned: one built on last night's pick would
         // ratchet earlier every evening.
@@ -1704,6 +1702,7 @@ struct HomeView: View {
                     commute: work.commuteMinutes, morning: work.morningNeed
                 )
             },
+            earliestBedtime: WorkScheduleEngine.earliestBedtime(after: tonightWork),
             tomorrowPlan: TomorrowPlanEngine.items(
                 reminders: DailyReminderSettings.load(training: dataStore.profile.trainingPreferences),
                 schedule: work,
