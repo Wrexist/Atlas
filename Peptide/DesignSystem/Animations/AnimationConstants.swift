@@ -47,6 +47,10 @@ enum AppAnimation {
     /// "This is live / working": an opacity, scale or beam that swings back
     /// and forth. Slow enough to read as ambient rather than urgent.
     static let breathe = Animation.easeInOut(duration: 1.4)
+    /// Slow breathing at six breaths a minute: four seconds in, six out
+    /// (`BreathingSessionView`).
+    static let breatheIn = Animation.easeInOut(duration: 4)
+    static let breatheOut = Animation.easeInOut(duration: 6)
     /// One rep of a calisthenics figure (`SkillMotionFigure`), top to
     /// bottom; autoreversed, so a full rep takes twice this.
     static let skillRep = Animation.easeInOut(duration: 1.3)

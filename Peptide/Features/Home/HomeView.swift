@@ -20,6 +20,7 @@ struct HomeView: View {
     @State private var closeDayPrompt: CloseDayPrompt?
     @State private var showProgramStart = false
     @State private var milestoneReview: MilestoneReviewSheet.Prompt?
+    @State private var showsBreathing = false
     @State private var showWorkHours = false
     /// Drives the calorie/macro targets editor presented from the
     /// Today overview card's "Set a calorie target" nudge — previously
@@ -631,6 +632,7 @@ struct HomeView: View {
                 }
                 .liquidGlassPresentation(detents: [.large])
             }
+            .sheet(isPresented: $showsBreathing) { BreathingSessionView() }
     }
 
     private var todayStack: some View {
@@ -1752,6 +1754,8 @@ struct HomeView: View {
         switch kind {
         case .resumeWorkout:
             appState.selectedTab = .train
+        case .breathe:
+            showsBreathing = true
         case .carryOver(let text):
             Haptics.success()
             CarryOverNote.markDone()

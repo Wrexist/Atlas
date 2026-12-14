@@ -85,6 +85,7 @@ enum NowInputReader {
             isPaused: pausedToday
         ))
         result.carryOver = CarryOverNote.text(on: now)
+        result.stressHighAt = StressService.shared.latest?.sustainedHighSince.map { NowActionEngine.minuteOfDay($0) }
         #if DEBUG
         if DayPlanFixture.isRequested { return DayPlanFixture.applied(to: result) }
         if DayPlanFixture.isWhyRequested { return DayPlanFixture.lighterDay }

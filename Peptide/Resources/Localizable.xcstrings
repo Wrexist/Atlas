@@ -70322,6 +70322,106 @@
           }
         }
       }
+    },
+    "Breathe slowly for a minute": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas lugnt en minut"
+          }
+        }
+      }
+    },
+    "Your body has been stressed for half an hour while still": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen har varit stressad en halvtimme i stillhet"
+          }
+        }
+      }
+    },
+    "Slow breathing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning"
+          }
+        }
+      }
+    },
+    "In for four seconds, out for six. Slow breathing like this calms the body and lifts HRV within a few minutes.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In i fyra sekunder, ut i sex. Lugn andning som den här lugnar kroppen och höjer HRV inom några minuter."
+          }
+        }
+      }
+    },
+    "Breathe for %lld minutes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas i %lld minuter"
+          }
+        }
+      }
+    },
+    "Breathe in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas in"
+          }
+        }
+      }
+    },
+    "Breathe out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas ut"
+          }
+        }
+      }
+    },
+    "%lld min of slow breathing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min lugn andning"
+          }
+        }
+      }
+    },
+    "Your stress updates the next time your watch reads your heart rate.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressen uppdateras nästa gång klockan mäter din puls."
+          }
+        }
+      }
+    },
+    "Slow breathing, 1 or 3 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning, 1 eller 3 min"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

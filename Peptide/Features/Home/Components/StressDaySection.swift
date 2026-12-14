@@ -11,6 +11,7 @@ struct StressDaySection: View {
     let day: StressEngine.Day
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var showsBreathing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -28,6 +29,7 @@ struct StressDaySection: View {
                         .frame(height: 110)
                         .accessibilityHidden(true)
                     reasons
+                    breatheButton
                 case .calibrating(let days):
                     calibrating(days: days)
                 }
@@ -38,9 +40,23 @@ struct StressDaySection: View {
             }
             .padding(Spacing.md)
             .glanceSurface(cornerRadius: Spacing.cardCornerRadius)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
         }
         .accessibilityIdentifier("stress-day")
+        .sheet(isPresented: $showsBreathing) { BreathingSessionView() }
+    }
+
+    /// Something to do about it, there and then.
+    private var breatheButton: some View {
+        Button { showsBreathing = true } label: {
+            Label("Slow breathing, 1 or 3 min", systemImage: "wind")
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(AppColor.accentPrimary)
+                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                .glassControl(.capsule)
+        }
+        .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+        .accessibilityIdentifier("stress-breathe")
     }
 
     // MARK: - Figures

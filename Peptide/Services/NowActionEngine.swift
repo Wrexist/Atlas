@@ -53,6 +53,9 @@ enum NowActionEngine {
         /// A habit whose time is now and isn't done today. A countable one
         /// needs a number, so it opens Habits rather than ticking off.
         case habit(id: UUID, name: String, isCountable: Bool)
+        /// The body has sat in High stress for half an hour: a minute of
+        /// slow breathing, there and then.
+        case breathe
 
         /// Breaks ties between actions at the same minute.
         fileprivate var rank: Int {
@@ -62,7 +65,7 @@ enum NowActionEngine {
             // other starts at 14:00.
             case .carryOver:     1
             case .eatNow:        1
-            case .beforeLeaving: 2
+            case .beforeLeaving, .breathe: 2
             case .weighIn:       3
             case .checkIn:       4
             case .meal:          5
@@ -210,6 +213,9 @@ enum NowActionEngine {
         /// Last night's "Empty your head" line for this morning; nil
         /// without one, once ticked off, or with the switch off.
         var carryOver: String?
+        /// Minute of the newest still reading when the body has been in
+        /// High stress for `StressEngine.sustainedHighMinutes`; nil otherwise.
+        var stressHighAt: Int?
     }
 
     /// Lead time before a planned minute at which an action counts as due.
@@ -223,6 +229,8 @@ enum NowActionEngine {
     /// Protein left below this isn't worth a row.
     static let proteinMinimumG = 15
     static let maxActions = 3
+    /// The breathing row stays this long after the High reading behind it.
+    static let breatheWindowMinutes = 30
     /// Last night's line shows from here, or from an earlier morning's
     /// weigh-in, until noon.
     static let carryOverStartMinute = 6 * 60
@@ -264,6 +272,8 @@ enum NowActionEngine {
 
         if input.workoutActive {
             add(.resumeWorkout, planned: nil, dueFrom: 0, sortMinute: -1)
+        } else if let high = input.stressHighAt, now >= high, now < high + breatheWindowMinutes {
+            add(.breathe, planned: nil, dueFrom: 0, sortMinute: now)
         }
 
         // The morning's first decision, already made last night.

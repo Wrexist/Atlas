@@ -106,6 +106,13 @@ final class StressEngineTests: XCTestCase {
         XCTAssertEqual(result.current?.heartRateAbove, 15)
     }
 
+    func test_sustainedHighSince_afterHalfAnHourOfHigh_isTheNewestSlot() {
+        let long = day(minutes: 35) { $0.heartRate = buckets(75, from: 0, to: 35) }
+        XCTAssertEqual(long.sustainedHighSince, at(minutes: 30))
+        let short = day(minutes: 20) { $0.heartRate = buckets(75, from: 0, to: 20) }
+        XCTAssertNil(short.sustainedHighSince)
+    }
+
     func test_day_singleHighSlot_readsRaised() {
         let result = day(minutes: 60) {
             $0.heartRate = buckets(60, from: 0, to: 30) + buckets(85, from: 30, to: 35) + buckets(60, from: 35, to: 60)

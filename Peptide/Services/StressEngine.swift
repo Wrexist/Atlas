@@ -49,6 +49,8 @@ enum StressEngine {
     static let minHRVReadings = 5
     /// The current level is shown only if the newest scored slot is this fresh.
     static let currentReach: TimeInterval = 30 * 60
+    /// High this long while still earns the Now card's breathing row.
+    static let sustainedHighMinutes = 30
 
     // MARK: Types
 
@@ -196,6 +198,18 @@ enum StressEngine {
         /// Each scored slot's zone by `StressEngine.key`, for the energy model.
         var zonesBySlot: [Int: Zone] {
             Dictionary(slots.compactMap { slot in slot.zone.map { (StressEngine.key(slot.start), $0) } }, uniquingKeysWith: { $1 })
+        }
+
+        /// The newest slot's start when the current reading closes an
+        /// unbroken High run of `sustainedHighMinutes` or more.
+        var sustainedHighSince: Date? {
+            guard let current, current.zone == .high else { return nil }
+            var run = 0
+            for slot in slots.reversed() where slot.state != .missing {
+                guard slot.zone == .high else { break }
+                run += Int(StressEngine.slotSeconds / 60)
+            }
+            return run >= StressEngine.sustainedHighMinutes ? current.at : nil
         }
 
         /// The zone the day spent most scored time in.

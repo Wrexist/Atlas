@@ -11,6 +11,8 @@ final class StressService {
     static let shared = StressService()
 
     private var baselineCache: (day: Date, task: Task<StressEngine.Baseline?, Never>)?
+    /// The newest day read, for synchronous readers like the Now card.
+    private(set) var latest: StressEngine.Day?
 
     private init() {}
 
@@ -37,7 +39,9 @@ final class StressService {
         inputs.hrv = await hrv.filter { $0.date >= wake }
         inputs.workouts = await workouts.map(Self.workout) + extraWorkouts
         inputs.sleep = Self.asleep(segments).filter { $0.start >= wake }
-        return StressEngine.day(inputs)
+        let day = StressEngine.day(inputs)
+        latest = day
+        return day
     }
 
     /// Built from days before today, so today never shifts its own normal.
