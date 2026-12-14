@@ -18,6 +18,9 @@ struct EnergyDaySection: View {
                 chart
                     .frame(height: 140)
                     .accessibilityHidden(true)
+                if let digesting = day.digesting {
+                    digestingRow(digesting)
+                }
             }
             .padding(Spacing.md)
             .glanceSurface(cornerRadius: Spacing.cardCornerRadius)
@@ -85,6 +88,21 @@ struct EnergyDaySection: View {
                 .foregroundStyle(AppColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+        }
+    }
+
+    /// Food still on its way into the blood, which keeps hunger off.
+    private func digestingRow(_ digesting: BodyEnergyEngine.Digesting) -> some View {
+        Label {
+            Text("Still digesting about \(digesting.calories) kcal, until \(digesting.until.formatted(date: .omitted, time: .shortened))")
+                .font(AppFont.caption2)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "fork.knife")
+                .font(AppFont.caption2)
+                .foregroundStyle(Self.tint)
+                .accessibilityHidden(true)
         }
     }
 
@@ -186,7 +204,9 @@ struct EnergyDaySection: View {
         case .strain: "waveform.path.ecg"
         case .rest: "leaf.fill"
         case .nap: "powersleep"
-        case .fuel: "fork.knife"
+        case .hunger: "hourglass"
+        case .food: "fork.knife"
+        case .sugar: "chart.line.downtrend.xyaxis"
         case .meal: "takeoutbag.and.cup.and.straw.fill"
         case .hydration: "drop.fill"
         }
@@ -199,7 +219,9 @@ struct EnergyDaySection: View {
         case .strain: "Raised heart rate"
         case .rest: "Calm rest"
         case .nap: "Nap"
-        case .fuel: "Too little food"
+        case .hunger: "Hunger"
+        case .food: "Food absorbed"
+        case .sugar: "Sugar dip"
         case .meal: "After a big meal"
         case .hydration: "Little water"
         }
@@ -212,8 +234,10 @@ struct EnergyDaySection: View {
         case .strain: "Moving around, stress or caffeine outside a workout."
         case .rest: "Heart rate near resting gives some back."
         case .nap: "Sleep after waking recharges."
-        case .fuel: "Fewer calories than this time of day needs."
-        case .meal: "A heavy meal brings a slump that passes in a couple of hours."
+        case .hunger: "Hours with an empty stomach drain you."
+        case .food: "Calories reaching the blood give back what hunger took."
+        case .sugar: "Lots of fast carbs can leave you low two to three hours later. Protein, fat and fibre soften it."
+        case .meal: "Large and fatty meals make you drowsy for a few hours, most after lunch."
         case .hydration: "Well behind your water goal for the time of day."
         }
     }

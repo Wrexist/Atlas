@@ -2263,12 +2263,19 @@ struct HomeView: View {
     /// Today's meals, water and running workout, which move the energy ring.
     private var energyContext: HeroMetricSnapshot.EnergyContext {
         let profile = dataStore.profile
-        let since = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-6 * 3600)
+        let now = Date()
+        let since = Calendar.current.startOfDay(for: now).addingTimeInterval(-6 * 3600)
         let waterGoal = profile.checklistGoalsOrDefault.waterFluidOunces
         return HeroMetricSnapshot.EnergyContext(
             meals: profile.mealHistory
                 .filter { $0.date >= since }
-                .map { BodyEnergyEngine.Meal(date: $0.date, calories: $0.calories) },
+                .map(Self.energyMeal),
+            // Someone who logs food: an empty stretch of today means not
+            // eaten. Judged over recent days, so logging a late first meal
+            // doesn't suddenly add the morning's hunger.
+            tracksFood: profile.mealHistory.contains {
+                $0.date >= now.addingTimeInterval(-3 * 86_400) && $0.calories >= Self.loggedFoodCalories
+            },
             calorieTarget: profile.nutritionTargets?.calories,
             waterShare: waterGoal > 0 ? Double(dataStore.consumption().waterOz) / waterGoal : nil,
             age: profile.bodyMetrics.age,
@@ -2276,14 +2283,25 @@ struct HomeView: View {
         )
     }
 
+    private static func energyMeal(_ entry: MealEntry) -> BodyEnergyEngine.Meal {
+        BodyEnergyEngine.Meal(
+            date: entry.date,
+            calories: entry.calories,
+            carbsG: Double(entry.carbsG),
+            proteinG: Double(entry.proteinG),
+            fatG: Double(entry.fatG),
+            fiberG: entry.fiberG,
+            isDrink: entry.components.map { !$0.isEmpty && $0.allSatisfy { $0.isDrink == true } } ?? false
+        )
+    }
+
+    private static let loggedFoodCalories = 50
+
     /// Changes when something the energy model reads from the app changes:
     /// a meal logged or edited, water, or a workout starting or ending.
     private var energyInputsKey: Int {
         var hasher = Hasher()
-        for meal in energyContext.meals {
-            hasher.combine(meal.date)
-            hasher.combine(meal.calories)
-        }
+        for meal in energyContext.meals { hasher.combine(meal) }
         hasher.combine(dataStore.consumption().waterOz)
         hasher.combine(sessionService.activeSession?.id)
         return hasher.finalize()

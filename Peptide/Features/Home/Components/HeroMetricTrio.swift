@@ -396,6 +396,8 @@ struct HeroMetricSnapshot: Equatable, Sendable {
     /// age for maximum heart rate, and a workout still running.
     struct EnergyContext: Sendable {
         var meals: [BodyEnergyEngine.Meal] = []
+        /// The user has logged food lately, so an empty log means not eaten.
+        var tracksFood = false
         var calorieTarget: Int?
         var waterShare: Double?
         var age: Int?
@@ -494,7 +496,9 @@ struct HeroMetricSnapshot: Equatable, Sendable {
             naps: segments
                 .filter { $0.stage != .awake && $0.start >= wake }
                 .map { DateInterval(start: $0.start, end: $0.end) },
-            meals: context.meals.filter { $0.date >= wake && $0.date <= now },
+            // A breakfast logged just before the watch saw waking still counts.
+            meals: context.meals.filter { $0.date >= wake.addingTimeInterval(-2 * 3600) && $0.date <= now },
+            tracksFood: context.tracksFood,
             calorieTarget: context.calorieTarget,
             waterShare: context.waterShare,
             bedtime: night.map { $0.start.addingTimeInterval(86_400) }

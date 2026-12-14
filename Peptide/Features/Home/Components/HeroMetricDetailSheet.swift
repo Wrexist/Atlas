@@ -288,7 +288,7 @@ struct HeroMetricDetailSheet: View {
     private var explainerBody: String {
         switch kind {
         case .recovery:
-            return String(localized: "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and long gaps without food or water, and calm rest or a nap give some back.")
+            return String(localized: "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate and hours on an empty stomach. Food follows its digestion: calories give back what hunger took as they are absorbed, lots of fast carbs can bring a dip a few hours later, and a big meal brings a drowsy spell. Calm rest or a nap give some back.")
         case .sleep:
             return String(localized: "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day.")
         }
