@@ -250,9 +250,10 @@ enum BodyEnergyEngine {
     static let severeIllnessDrainPerHour = 0.8
     /// A dip worth planning around: passing effects pulling at least
     /// `dipDepth` below where they are now, with at least
-    /// `dipBeyondRhythm` of that from something other than the body clock
-    /// (the afternoon low alone is every day's, not news), between half an
-    /// hour from now and two hours before bed. Withdrawal is left out: the
+    /// `dipBeyondRhythm` of that from a meal, sugar or alcohol (the
+    /// afternoon low alone is every day's, not news), between half an
+    /// hour from now and two hours before bed. Caffeine and withdrawal are
+    /// left out: a cup wearing off only takes back its own lift, and the
     /// heads-up shouldn't send a habit for another coffee.
     static let dipDepth = 4.0
     static let dipBeyondRhythm = 1.5
@@ -476,7 +477,7 @@ enum BodyEnergyEngine {
     }
 
     /// The point ahead where passing effects (a meal's dip or drowsy
-    /// spell, caffeine wearing off, alcohol, the afternoon low) pull
+    /// spell or alcohol, deepened by the afternoon low) pull
     /// hardest below where they are now, when that is deep enough and a
     /// meal, sugar or alcohol carries it, while there's still time to act
     /// on it. The
@@ -500,8 +501,8 @@ enum BodyEnergyEngine {
             (.meal, then.slump - passingNow.slump),
             (.alcohol, then.alcohol - passingNow.alcohol),
         ]
-        let beyondRhythm = drops.reduce(0) { $0 + min(0, $1.1) }
-        guard depth >= dipDepth, beyondRhythm <= -dipBeyondRhythm,
+        let carried = drops.reduce(0) { $0 + min(0, $1.1) }
+        guard depth >= dipDepth, carried <= -dipBeyondRhythm,
               let cause = drops.min(by: { $0.1 < $1.1 }), cause.1 < 0
         else { return nil }
         return Dip(date: bottom.date, depth: Int(depth.rounded()), cause: cause.0)

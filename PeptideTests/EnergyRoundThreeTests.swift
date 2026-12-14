@@ -207,6 +207,16 @@ final class EnergyRoundThreeTests: XCTestCase {
         }
     }
 
+    func test_dip_aSmallSnackUnderABigCoffeeIsNoDip() {
+        let day = BodyEnergyEngine.day(inputs(hours: 5) {
+            $0.bedtime = self.at(hours: 16.5)
+            $0.calorieTarget = 2500
+            $0.caffeine = [.init(date: self.at(hours: 4.5), milligrams: 200)]
+            $0.meals = [.init(date: self.at(hours: 4.8), calories: 180, carbsG: 5, proteinG: 25, fatG: 5)]
+        })
+        XCTAssertNil(day.dip)
+    }
+
     func test_dip_aLunchUnderACoffeeIsNamedForTheLunch() throws {
         let day = BodyEnergyEngine.day(inputs(hours: 5) {
             $0.bedtime = self.at(hours: 16.5)

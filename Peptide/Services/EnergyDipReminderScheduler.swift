@@ -2,8 +2,8 @@ import Foundation
 @preconcurrency import UserNotifications
 
 /// "Energy dip around 14:45", half an hour ahead of a dip the energy
-/// curve sees coming (see `BodyEnergyEngine.dip`): the afternoon low or a
-/// big meal's drowsy spell, with what helps and whether a coffee still
+/// curve sees coming (see `BodyEnergyEngine.dip`): a meal's, sugar's or
+/// alcohol's dip, with what helps and whether a coffee still
 /// fits before sleep. At most one a day, planned again on every energy
 /// refresh, so a changed dip moves it. One pending request, counted with
 /// the other schedulers' (`NotificationService.isOwnedByAnotherScheduler`).
