@@ -962,8 +962,10 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(next.waitForExistence(timeout: 10))
             capture(named: "cali-\(run.name)-02-goals")
             next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
             capture(named: "cali-\(run.name)-03-levels")
             next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
             capture(named: "cali-\(run.name)-04-layout")
             next.tap()
 

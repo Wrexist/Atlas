@@ -93,9 +93,6 @@ private struct SkillFigurePainter {
         for prop in pose.props {
             paintInFront(prop, in: &context)
         }
-        if pose.isHold {
-            paintHoldCue(in: &context)
-        }
     }
 
     // MARK: Body
@@ -300,20 +297,6 @@ private struct SkillFigurePainter {
         let face = path(corners)
         context.fill(face, with: .color(AppColor.skillPropFill))
         context.stroke(face, with: .color(AppColor.skillProp), lineWidth: max(1, Self.line * scale))
-    }
-
-    /// A small stopwatch arc in the top-right corner: this step is held.
-    private func paintHoldCue(in context: inout GraphicsContext) {
-        let span = joints.cameraSpan
-        let centre = map(CGPoint(x: left + span * 0.92, y: top - span * 0.08))
-        let radius = span * 0.035 * scale
-        let width = max(1, span * 0.011 * scale)
-        let dial = Path(ellipseIn: CGRect(x: Double(centre.x) - radius, y: Double(centre.y) - radius,
-                                          width: radius * 2, height: radius * 2))
-        context.stroke(dial, with: .color(AppColor.skillFloor), lineWidth: width)
-        var arc = Path()
-        arc.addArc(center: centre, radius: radius, startAngle: .degrees(-90), endAngle: .degrees(180), clockwise: false)
-        context.stroke(arc, with: .color(AppColor.skillProp), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 
     // MARK: Space
