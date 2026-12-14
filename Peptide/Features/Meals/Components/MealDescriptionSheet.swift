@@ -38,7 +38,7 @@ struct MealDescriptionSheet: View {
 
                 // The hint sits above the field so the keyboard never hides it.
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    Text("Add amounts if you can, like “a big bowl” or “200 g”.")
+                    Text("Add amounts if you can, like “a big bowl” or “200 g”.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
