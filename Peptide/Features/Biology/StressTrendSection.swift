@@ -132,6 +132,8 @@ private struct StressDayBars: View {
                     .frame(height: 1)
                     .offset(y: -height * Double(average) / 100)
                 }
+                // Fill the reader so bars stand on its bottom edge.
+                .frame(width: proxy.size.width, height: height, alignment: .bottom)
             }
             HStack {
                 if let first = days.first {

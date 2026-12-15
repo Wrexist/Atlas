@@ -135,7 +135,7 @@ struct StressDaySection: View {
         let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds)
         let bottom: Int = 0
         let top: Int = 100
-        let fill: Color = AppColor.track.opacity(0.6)
+        let fill: Color = AppColor.track.opacity(0.35)
         let mark: RectangleMark = RectangleMark(
             xStart: .value("Start", slot.start),
             xEnd: .value("End", end),
@@ -177,8 +177,9 @@ struct StressDaySection: View {
     }
 
     private static var xAxis: some AxisContent {
-        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-            AxisValueLabel(format: .dateTime.hour())
+        // Every third hour, two digits, so no label clips at the edge as "0" or "…".
+        AxisMarks(values: .stride(by: .hour, count: 3)) { _ in
+            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)), collisionResolution: .greedy)
                 .foregroundStyle(AppColor.textTertiary)
         }
     }
