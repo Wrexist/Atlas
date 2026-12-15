@@ -12,6 +12,9 @@ struct LifeReminderEditSheet: View {
     /// Half an hour before tonight's bedtime, offered as "Before bed"
     /// while Work & sleep knows it and it is still ahead.
     let beforeBed: Date?
+    /// A new reminder filled in from a template, so its title is already
+    /// there and the keyboard stays down.
+    let isPrefilled: Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -66,25 +69,30 @@ struct LifeReminderEditSheet: View {
         var rule: LifeReminderRepeat?
     }
 
+    /// `draft` fills in a new reminder, from a template; it is saved as a
+    /// new one with its own id.
     init(
         editing: LifeReminder?,
+        draft: LifeReminder? = nil,
         beforeBed: Date? = nil,
         onSave: @escaping (LifeReminder) -> Void,
         onDelete: ((UUID) -> Void)? = nil
     ) {
         self.editing = editing
         self.beforeBed = beforeBed
+        self.isPrefilled = editing == nil && draft != nil
         self.onSave = onSave
         self.onDelete = onDelete
 
         let calendar = Calendar.current
-        let due = editing?.dueAt ?? LifeReminderEngine.date(for: .inAnHour, now: Date(), calendar: calendar)
+        let source = editing ?? draft
+        let due = source?.dueAt ?? LifeReminderEngine.date(for: .inAnHour, now: Date(), calendar: calendar)
         let dueDay = calendar.component(.day, from: due)
         var kind = RepeatKind.never
         var everyDays = 7
         var weekday = HabitWeekday.from(date: due, calendar: calendar) ?? .monday
         var monthDay = dueDay > 28 ? LifeReminderRepeat.lastDayOfMonth : dueDay
-        switch editing?.repeatRule {
+        switch source?.repeatRule {
         case nil:
             break
         case .everyDays(let days):
@@ -98,16 +106,16 @@ struct LifeReminderEditSheet: View {
             monthDay = day
         }
         let form = FormState(
-            title: editing?.title ?? "",
-            iconSymbol: editing?.iconSymbol ?? LifeReminder.defaultIcon,
+            title: source?.title ?? "",
+            iconSymbol: source?.iconSymbol ?? LifeReminder.defaultIcon,
             dueAt: due,
-            rule: editing?.repeatRule
+            rule: source?.repeatRule
         )
         _initialForm = State(initialValue: form)
         _title = State(initialValue: form.title)
         _iconSymbol = State(initialValue: form.iconSymbol)
         _dueAt = State(initialValue: due)
-        _when = State(initialValue: editing == nil ? .quick(.inAnHour) : nil)
+        _when = State(initialValue: source == nil ? .quick(.inAnHour) : nil)
         _repeatKind = State(initialValue: kind)
         _everyDays = State(initialValue: everyDays)
         _weekday = State(initialValue: weekday)
@@ -173,7 +181,7 @@ struct LifeReminderEditSheet: View {
             }
             .interactiveDismissDisabled(hasChanges)
             .onAppear {
-                if editing == nil { titleFocused = true }
+                if editing == nil, !isPrefilled { titleFocused = true }
             }
             // Only reads the answer: the question itself waits for Save,
             // so opening the sheet never puts a system alert over it.
@@ -428,10 +436,19 @@ struct LifeReminderEditSheet: View {
         .appAnimation(AppAnimation.springSnappy, value: repeatKind)
     }
 
+    /// The usual intervals, plus a template's own longer one (a new
+    /// toothbrush head every 90 days) so it shows as chosen.
+    private var offeredDayChoices: [Int] {
+        guard case .everyDays(let days)? = initialForm.rule, !Self.dayChoices.contains(days) else {
+            return Self.dayChoices
+        }
+        return (Self.dayChoices + [days]).sorted()
+    }
+
     private var everyDaysPicker: some View {
         VStack(spacing: Spacing.sm) {
             HStack(spacing: Spacing.xs) {
-                ForEach(Self.dayChoices, id: \.self) { days in
+                ForEach(offeredDayChoices, id: \.self) { days in
                     pill(
                         "\(days)",
                         accessibilityLabel: Text("Every \(days) days"),

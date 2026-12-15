@@ -32,6 +32,7 @@ struct HabitsView: View {
     @State private var takenSuggestionID: String?
     @State private var showingSuggestionUndo = false
     @State private var suggestionUndoID = 0
+    @State private var showingTemplates = false
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
@@ -40,11 +41,14 @@ struct HabitsView: View {
         case existing(Habit)
         /// An existing habit opened at its reminder, from a suggestion.
         case reminder(Habit)
+        /// A new habit filled in from a template.
+        case template(Habit)
         var id: String {
             switch self {
             case .new: return "new"
             case .existing(let h): return h.id.uuidString
             case .reminder(let h): return "reminder-\(h.id.uuidString)"
+            case .template(let h): return "template-\(h.id.uuidString)"
             }
         }
     }
@@ -227,6 +231,11 @@ struct HabitsView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {
+                            showingTemplates = true
+                        } label: {
+                            Label("From templates", systemImage: "square.grid.2x2")
+                        }
+                        Button {
                             editing = .new
                         } label: {
                             Label("New habit", systemImage: "checkmark.circle")
@@ -248,6 +257,11 @@ struct HabitsView: View {
                     .accessibilityShowsLargeContentViewer()
                 }
                 ToolbarItem(placement: .topBarTrailing) { ProfileToolbarButton() }
+            }
+            .sheet(isPresented: $showingTemplates) {
+                TemplateGallerySheet(work: dataStore.profile.workSchedule, beforeBed: beforeBedTonight)
+                    .environment(dataStore)
+                    .liquidGlassPresentation()
             }
             .sheet(isPresented: $showProgress) {
                 AtlasProgressView()
@@ -319,6 +333,11 @@ struct HabitsView: View {
                             dataStore.updateHabit(updated)
                         } onDelete: { id in
                             dataStore.deleteHabit(id: id)
+                        }
+                    case .template(let habit):
+                        HabitEditSheet(editing: nil, draft: habit, work: dataStore.profile.workSchedule) { saved in
+                            dataStore.addHabit(saved)
+                            askForAlerts()
                         }
                     case .reminder(let habit):
                         HabitEditSheet(
@@ -717,12 +736,33 @@ struct HabitsView: View {
                 capsTextSize: false
             )
 
-            StarterHabitList(onPick: addStarter)
+            HabitTemplateList(onPick: addTemplate) {
+                showingTemplates = true
+            }
         }
     }
 
-    private func addStarter(_ template: HabitTemplate) {
-        Haptics.success()
-        dataStore.addHabit(template.makeHabit())
+    /// One without a reminder is added at once; one with a reminder opens
+    /// the editor so the user sees it before it is on.
+    private func addTemplate(_ template: HabitCatalogTemplate) {
+        guard let habit = template.makeHabit() else { return }
+        if template.opensEditor {
+            Haptics.selection()
+            editing = .template(habit)
+        } else {
+            Haptics.success()
+            dataStore.addHabit(habit)
+        }
+    }
+
+    /// A template's reminder is saved by the user, so the system may ask
+    /// now, and the plan is made again once it is allowed.
+    private func askForAlerts() {
+        guard !ScreenshotMode.shared.isEnabled else { return }
+        Task {
+            if await NotificationService.shared.requestAuthorization() {
+                await dataStore.rescheduleHabitReminders()
+            }
+        }
     }
 }
