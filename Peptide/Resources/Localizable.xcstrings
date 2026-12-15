@@ -71364,6 +71364,17 @@
           }
         }
       }
+    },
+    "%lld wins today": {
+      "comment": "Close-the-day line summing up today's wins, shown from 3 wins",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vinster idag"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

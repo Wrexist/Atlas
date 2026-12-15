@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The evening's 30-second close, opened from Today's Now card or the
-/// wins card: a look back at today's wins, then tomorrow's workout,
+/// wins card: a one-line look back at today's wins, then tomorrow's workout,
 /// tomorrow's prep box and tonight's bedtime, each one row of chips with
 /// the likely answer already picked. Closing with the defaults is one tap.
 struct CloseDaySheet: View {
@@ -86,12 +86,17 @@ struct CloseDaySheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                header
+                Text("Close the day")
+                    .font(AppFont.title3)
+                    .foregroundStyle(AppColor.textPrimary)
                 if !wins.isEmpty || asksOneGoodThing {
                     CloseDayWinsSection(wins: wins, asksOneGoodThing: asksOneGoodThing, goodThing: $goodThing)
                 }
-                if !shownPlan.isEmpty {
-                    timeline
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    planHeader
+                    if !shownPlan.isEmpty {
+                        timeline
+                    }
                 }
                 if !openHabits.isEmpty {
                     openHabitsSection
@@ -148,7 +153,8 @@ struct CloseDaySheet: View {
             }
             .padding(.horizontal, Spacing.screenPadding)
             .padding(.top, Spacing.xxl)
-            .padding(.bottom, Spacing.lg)
+            // Past the footer's fade, so the last row rests on solid ground.
+            .padding(.bottom, Spacing.xxl)
         }
         // Pinned, so the one-tap close shows at the medium detent too
         // instead of sitting below the fold.
@@ -165,7 +171,9 @@ struct CloseDaySheet: View {
         .onAppear(perform: pickDefaults)
         .onChange(of: dataStore.profile.routinePause) { _, _ in restIfTomorrowPaused() }
         .sheet(isPresented: $showsPause) { RoutinePauseSheet(startsTomorrow: true) }
-        .liquidGlassPresentation(detents: [.medium, .large])
+        // The good-thing field would push tomorrow's plan below a medium
+        // sheet's fold, so on its evenings the sheet opens full height.
+        .liquidGlassPresentation(detents: asksOneGoodThing ? [.large] : [.medium, .large])
     }
 
     private var openHabits: [Habit] {
@@ -320,11 +328,9 @@ struct CloseDaySheet: View {
         }
     }
 
-    private var header: some View {
+    /// Heads the planning half, below the look back at today.
+    private var planHeader: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Close the day")
-                .font(AppFont.title3)
-                .foregroundStyle(AppColor.textPrimary)
             Text("Decide tonight, and tomorrow starts without choices.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)

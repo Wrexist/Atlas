@@ -713,24 +713,36 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Today's wins with two wins the user added and the evening's Close
-    /// the day, then the close opening on those wins and "One good thing
-    /// today". `--wins-fixture` seeds the wins, pins the card at 21:00 and
+    /// the day, then the close opening on those wins in one line and "One
+    /// good thing today" with a win picked, in English and Swedish.
+    /// `--wins-fixture` seeds the wins, pins the card at 21:00 and
     /// asks for the one good thing whatever the weekday.
     func test_captureTodayWins() {
-        for appearance in ["light", "dark"] {
-            launch(appearance: appearance, extraArguments: ["--wins-fixture"])
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("light", "light", []),
+            ("dark", "dark", []),
+            ("sv-light", "light", swedish),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--wins-fixture"] + run.arguments)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
-            captureCard("wins-card", named: "today-wins-\(appearance)")
+            captureCard("wins-card", named: "today-wins-\(run.name)")
             let close = app.buttons["wins-close-day"].firstMatch
             reveal(close)
             close.tap()
             let wins = app.descendants(matching: .any)["close-day-wins"].firstMatch
             XCTAssertTrue(wins.waitForExistence(timeout: 5), "The close didn't open on today's wins")
-            capture(named: "today-wins-close-\(appearance)")
-            let goodThing = app.descendants(matching: .any)["close-day-good-thing"].firstMatch
-            reveal(goodThing)
-            capture(named: "today-wins-good-thing-\(appearance)")
+            capture(named: "today-wins-close-\(run.name)")
+            // A win picked as the good thing, so the capture shows the
+            // filled field and the selected chip.
+            let suggestion = app.buttons["close-day-good-thing-suggestion"].firstMatch
+            XCTAssertTrue(suggestion.waitForExistence(timeout: 5), "No suggestion chip under the good-thing field")
+            reveal(suggestion)
+            suggestion.tap()
+            XCTAssertTrue(suggestion.isSelected, "The tapped suggestion didn't show as picked")
+            capture(named: "today-wins-good-thing-\(run.name)")
             app.terminate()
         }
     }

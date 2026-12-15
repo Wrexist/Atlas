@@ -12,6 +12,7 @@ struct TodayWinsCard: View {
 
     @State private var store = WinsJournalStore.shared
     @State private var isAdding = false
+    @State private var addLabelHeight: CGFloat = 0
 
     private var wins: [WinsEngine.Win] {
         WinsEngine.wins(context, added: store.day(on: Date())?.added ?? [])
@@ -66,8 +67,12 @@ struct TodayWinsCard: View {
             Label("Add a win", systemImage: "plus")
                 .font(AppFont.subheadline.weight(.semibold))
                 .foregroundStyle(AppColor.accentPrimary)
-                .frame(minHeight: Spacing.minimumHitTarget)
-                .contentShape(.rect)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { addLabelHeight = $0 }
+                .minimumHitArea()
+                // The 44pt target overhangs the text instead of adding to
+                // the layout, so the list, this link and Close the day sit
+                // the card's one gap apart.
+                .padding(.vertical, -max(0, Spacing.minimumHitTarget - addLabelHeight) / 2)
         }
         .buttonStyle(.scalePress)
         .accessibilityIdentifier("wins-add")
@@ -106,6 +111,10 @@ struct WinsList: View {
     let wins: [WinsEngine.Win]
     var onRemove: ((WinsEngine.Win) -> Void)?
 
+    /// One icon column, so every title starts at the same x whatever the
+    /// symbol's own width.
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
+
     var body: some View {
         let hidden = wins.count - WinsEngine.visibleLimit
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -131,6 +140,7 @@ struct WinsList: View {
             Image(systemName: win.systemImage)
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.accentPrimary)
+                .frame(width: iconWidth)
         }
         .accessibilityElement(children: .combine)
         if let remove = removeAction(for: win) {
