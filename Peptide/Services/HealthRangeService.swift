@@ -113,6 +113,11 @@ enum HealthRangeService {
         let hrv: Sample?
         let rhr: Sample?
         let sleep: Sample?
+        /// Last night's watch vitals that sit outside the user's range;
+        /// empty on an ordinary morning.
+        var offBaseline: [NightlyVitalsEngine.Vital] = []
+
+        var isEmpty: Bool { hrv == nil && rhr == nil && sleep == nil && offBaseline.isEmpty }
     }
 
     /// Builds the snapshot. Each metric is pulled in parallel via
@@ -126,12 +131,25 @@ enum HealthRangeService {
     static let minSampleCount: Int = 7
 
     static func build() async -> Snapshot {
+        if ScreenshotMode.shared.isEnabled { return demoSnapshot }
         let kit = HealthKitService.shared
         async let hrv   = sample(from: kit.dailyHRV(days: windowDays),               direction: .higherIsBetter)
         async let rhr   = sample(from: kit.dailyRestingHeartRate(days: windowDays),  direction: .lowerIsBetter)
         async let sleep = sample(from: kit.dailySleepHours(days: windowDays),        direction: .higherIsBetter)
-        return await Snapshot(hrv: hrv, rhr: rhr, sleep: sleep)
+        async let vitals = kit.nightlyVitals()
+        return await Snapshot(
+            hrv: hrv, rhr: rhr, sleep: sleep,
+            offBaseline: OffBaselineVitalsEngine.shown(vitals)
+        )
     }
+
+    /// Screenshot mode: an ordinary morning with breathing rate a touch high.
+    static let demoSnapshot = Snapshot(
+        hrv: Sample(latest: 61, p10: 44, p25: 50, p75: 66, p90: 74, direction: .higherIsBetter),
+        rhr: Sample(latest: 52, p10: 48, p25: 50, p75: 55, p90: 58, direction: .lowerIsBetter),
+        sleep: Sample(latest: 7.4, p10: 6.2, p25: 6.8, p75: 7.9, p90: 8.4, direction: .higherIsBetter),
+        offBaseline: OffBaselineVitalsEngine.shown(NightlyVitalsSection.demoSummary)
+    )
 
     // MARK: - Internals
 

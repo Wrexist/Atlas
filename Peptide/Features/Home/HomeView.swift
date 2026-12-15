@@ -1449,7 +1449,7 @@ struct HomeView: View {
     /// grid) when there's not enough HealthKit history to render a
     /// meaningful range.
     private var healthMonitorSection: some View {
-        HealthMonitorGrid(snapshot: healthRange)
+        HealthMonitorGrid(snapshot: healthRange, unit: dataStore.profile.bodyMetrics.unit)
             .scrollReveal()
     }
 
@@ -1478,7 +1478,7 @@ struct HomeView: View {
             return String(localized: "Shows once you log a meal, check-in or workout")
         case .healthMonitor where !health:
             return String(localized: "Needs Apple Health")
-        case .healthMonitor where healthRange.hrv == nil && healthRange.rhr == nil && healthRange.sleep == nil:
+        case .healthMonitor where healthRange.isEmpty:
             return String(localized: "Shows after a week of Apple Health data")
         default:
             return nil
@@ -2507,7 +2507,7 @@ struct HomeView: View {
         // "Sync complete" only when the refresh brought something new.
         // Firing on any non-empty result announced a sync on every tab
         // return, and stacked on top of an achievement toast.
-        let hasData = healthRange.hrv != nil || healthRange.rhr != nil || healthRange.sleep != nil
+        let hasData = !healthRange.isEmpty
         defer { if hasData { hasLoadedHealthRange = true } }
         if hasData && hasLoadedHealthRange && healthRange != previous && achievementService.latestUnlock == nil {
             showSyncToast = true

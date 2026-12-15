@@ -71842,6 +71842,46 @@
           }
         }
       }
+    },
+    "breaths per minute": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "andetag per minut"
+          }
+        }
+      }
+    },
+    "degrees Celsius": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "grader Celsius"
+          }
+        }
+      }
+    },
+    "degrees Fahrenheit": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "grader Fahrenheit"
+          }
+        }
+      }
+    },
+    "percent": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "procent"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

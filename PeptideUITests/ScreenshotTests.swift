@@ -4077,4 +4077,33 @@ final class ScreenshotTests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Today's Health monitor on a morning breathing rate sits above the
+    /// user's range: the extra tile next to HRV, RHR and sleep. Swedish
+    /// dark and light, English dark and the largest accessibility size.
+    func test_captureHealthMonitor() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("sv-light", "light", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1.5)
+            let monitor = app.otherElements["health-monitor"]
+            var swipes = 0
+            while !(monitor.exists && monitor.isHittable) && swipes < 14 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(monitor.exists)
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "monitor-\(variant.name)-01-today")
+            app.terminate()
+        }
+    }
 }
