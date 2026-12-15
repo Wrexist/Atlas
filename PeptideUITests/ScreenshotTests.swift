@@ -2173,13 +2173,11 @@ final class ScreenshotTests: XCTestCase {
             // The grid is lazy: at large text Floss doesn't exist until
             // scrolled to, and a frame read mid-scroll can be a neighbour's.
             let floss = app.buttons["template-floss"].firstMatch
+            // Tap it where scrolling found it: a drag inside the sheet
+            // left its reported frame behind and the tap missed.
             XCTAssertTrue(findByScrolling(floss), "The gallery has no Floss")
-            let height = app.windows.firstMatch.frame.height
-            if floss.frame.maxY > height * 0.8 {
-                drag(by: -(floss.frame.maxY - height * 0.6))
-            }
-            Thread.sleep(forTimeInterval: 0.6)
             floss.tap()
+            let height = app.windows.firstMatch.frame.height
             XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Floss didn't open the editor")
             let beforeBed = app.buttons[label("beforeBed")].firstMatch
             revealByMargin(beforeBed)
