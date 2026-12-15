@@ -235,7 +235,8 @@ final class StressService {
             mindful: await mindful,
             calendar: calendar
         )
-        baseline?.usesRMSSD = usesRMSSD && baseline?.lnHRV != nil
+        let hasHRV = baseline?.lnHRV != nil
+        baseline?.usesRMSSD = usesRMSSD && hasHRV
         return baseline
     }
 
