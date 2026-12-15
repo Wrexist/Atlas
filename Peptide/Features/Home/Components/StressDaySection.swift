@@ -71,7 +71,7 @@ struct StressDaySection: View {
         } else {
             Button { showsBreathing = true } label: {
                 label
-                    .font(AppFont.caption.weight(.medium))
+                    .font(AppFont.footnote.weight(.medium))
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(minHeight: Spacing.minimumHitTarget, alignment: .leading)
             }
