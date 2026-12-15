@@ -162,6 +162,17 @@ jobs:
             "-only-testing:PeptideUITests/ScreenshotTests${TEST_FILTER:+/$TEST_FILTER}" \
             -resultBundlePath Screenshots.xcresult
 
+      - name: Collect app crash reports
+        # A capture that finds the home screen means the app died. Its
+        # crash report is the only way to see why from a cloud session,
+        # so copy the app's reports in as .txt (publish keeps .txt).
+        if: failure()
+        run: |
+          mkdir -p screenshots/crashes
+          find ~/Library/Logs/DiagnosticReports -type f \( -name 'Peptide*' -o -name 'Atlas*' -o -name 'Winday*' \) -mmin -90 2>/dev/null \
+            | while read -r f; do cp "$f" "screenshots/crashes/$(basename "$f").txt"; done
+          ls -la screenshots/crashes
+
       - name: Export screenshots from xcresult
         if: always()
         run: |
