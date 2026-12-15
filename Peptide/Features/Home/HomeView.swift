@@ -1412,6 +1412,7 @@ struct HomeView: View {
                 weekPlan: derived.weekPlan,
                 showsIfThen: showsIfThen(at: timeline.date),
                 offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute(at: timeline.date)),
+                nudge: dayNudge(at: timeline.date),
                 onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
             )
         }
@@ -1902,6 +1903,12 @@ struct HomeView: View {
             review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
             levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil
         )
+    }
+
+    /// "+8 to 70: a protein shake" in the evening of a day still open.
+    private func dayNudge(at date: Date) -> DayScoreEngine.Nudge? {
+        guard isViewingToday, EveningClose.closed(on: date) == nil else { return nil }
+        return DayScoreEngine.nudge(dayScoreInput(on: date, loggedEverything: nil), minuteOfDay: winsMinute(at: date))
     }
 
     /// Today's result as it stands, before the close's questions.

@@ -645,6 +645,50 @@
         }
       }
     },
+    "+%lld to %lld: a 10-minute walk": {
+      "comment": "Today's wins nudge in the evening, e.g. +6 to 70: a 10-minute walk",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: en promenad på 10 minuter"
+          }
+        }
+      }
+    },
+    "+%lld to %lld: a protein shake": {
+      "comment": "Today's wins nudge in the evening, e.g. +8 to 70: a protein shake",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: en proteinshake"
+          }
+        }
+      }
+    },
+    "+%lld to %lld: log dinner": {
+      "comment": "Today's wins nudge in the evening, e.g. +8 to 70: log dinner",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: logga middagen"
+          }
+        }
+      }
+    },
+    "+%lld to %lld: tick off a habit": {
+      "comment": "Today's wins nudge in the evening, e.g. +5 to 70: tick off a habit",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld till %lld: bocka av en vana"
+          }
+        }
+      }
+    },
     "+%lld vs your 7-day average": {
       "comment": "Day result chip, e.g. +8 vs your 7-day average",
       "localizations": {

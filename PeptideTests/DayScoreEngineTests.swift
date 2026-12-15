@@ -315,4 +315,96 @@ final class DayScoreEngineTests: XCTestCase {
 
         XCTAssertNil(DayScoreEngine.comparison(score: 50, earlier: lastWeek, lastWeek: lastWeek))
     }
+
+    // MARK: - Evening nudge
+
+    private let evening = 19 * 60
+
+    /// A workout, 60 of 150 g protein, two meals and two habits open: 67.
+    private var proteinShortDay: DayScoreEngine.Input {
+        var input = DayScoreEngine.Input()
+        input.workoutDone = true
+        input.proteinEatenG = 60
+        input.proteinTargetG = 150
+        input.mealsLogged = 2
+        input.habitsDue = 2
+        return input
+    }
+
+    func test_nudge_proteinShakeJustReachesSeventy_namesTheShake() {
+        XCTAssertEqual(score(proteinShortDay), 67)
+
+        let nudge = DayScoreEngine.nudge(proteinShortDay, minuteOfDay: evening)
+
+        XCTAssertEqual(nudge, DayScoreEngine.Nudge(points: 3, action: .proteinShake))
+        XCTAssertEqual(nudge?.line, "+3 to 70: a protein shake")
+    }
+
+    func test_nudge_beforeSix_isNil() {
+        XCTAssertNil(DayScoreEngine.nudge(proteinShortDay, minuteOfDay: 17 * 60 + 59))
+        XCTAssertNotNil(DayScoreEngine.nudge(proteinShortDay, minuteOfDay: 18 * 60))
+    }
+
+    func test_nudge_onlyStepsShort_namesAWalk() {
+        var input = DayScoreEngine.Input()
+        input.steps = 5_000
+        input.stepGoal = 10_000
+        input.proteinEatenG = 150
+        input.proteinTargetG = 150
+        input.mealsLogged = 2
+        input.caloriesEaten = 3_000
+        input.calorieTarget = 2_000
+        XCTAssertEqual(score(input), 67)
+
+        XCTAssertEqual(DayScoreEngine.nudge(input, minuteOfDay: evening), DayScoreEngine.Nudge(points: 3, action: .walk))
+    }
+
+    func test_nudge_oneMealLogged_namesDinner() {
+        var input = DayScoreEngine.Input()
+        input.steps = 6_500
+        input.stepGoal = 10_000
+        input.mealsLogged = 1
+        XCTAssertEqual(score(input), 61)
+
+        let nudge = DayScoreEngine.nudge(input, minuteOfDay: evening)
+
+        XCTAssertEqual(nudge, DayScoreEngine.Nudge(points: 9, action: .logDinner))
+        XCTAssertEqual(nudge?.line, "+9 to 70: log dinner")
+    }
+
+    func test_nudge_noSingleActionEnough_isNil() {
+        var input = DayScoreEngine.Input()
+        input.steps = 4_000
+        input.stepGoal = 10_000
+        input.proteinEatenG = 100
+        input.proteinTargetG = 150
+        input.mealsLogged = 2
+        XCTAssertEqual(score(input), 59)
+
+        XCTAssertNil(DayScoreEngine.nudge(input, minuteOfDay: evening))
+    }
+
+    func test_nudge_atSeventy_isNil() {
+        var input = proteinShortDay
+        input.habitsDone = 1
+        XCTAssertEqual(score(input), 73)
+
+        XCTAssertNil(DayScoreEngine.nudge(input, minuteOfDay: evening))
+    }
+
+    func test_nudge_belowFiftyFive_isNil() {
+        var input = proteinShortDay
+        input.proteinEatenG = 0
+        input.mealsLogged = 0
+        XCTAssertLessThan(score(input) ?? 0, 55)
+
+        XCTAssertNil(DayScoreEngine.nudge(input, minuteOfDay: evening))
+    }
+
+    func test_nudge_pausedDay_isNil() {
+        var input = proteinShortDay
+        input.isPaused = true
+
+        XCTAssertNil(DayScoreEngine.nudge(input, minuteOfDay: evening))
+    }
 }

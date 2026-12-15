@@ -187,6 +187,63 @@ enum DayScoreEngine {
         return Int((sleepStart.timeIntervalSince(planned) / 60).rounded())
     }
 
+    // MARK: - Evening nudge
+
+    /// One thing that still fits in the evening.
+    enum NudgeAction: CaseIterable, Sendable {
+        case logDinner, habit, proteinShake, walk
+    }
+
+    /// "+8 to 70: a protein shake".
+    struct Nudge: Equatable, Sendable {
+        /// Points from the live score to `nudgeTarget`.
+        let points: Int
+        let action: NudgeAction
+
+        var line: String {
+            let target = DayScoreEngine.nudgeTarget
+            switch action {
+            case .logDinner:
+                return String(localized: "+\(points) to \(target): log dinner", comment: "Today's wins nudge in the evening, e.g. +8 to 70: log dinner")
+            case .habit:
+                return String(localized: "+\(points) to \(target): tick off a habit", comment: "Today's wins nudge in the evening, e.g. +5 to 70: tick off a habit")
+            case .proteinShake:
+                return String(localized: "+\(points) to \(target): a protein shake", comment: "Today's wins nudge in the evening, e.g. +8 to 70: a protein shake")
+            case .walk:
+                return String(localized: "+\(points) to \(target): a 10-minute walk", comment: "Today's wins nudge in the evening, e.g. +6 to 70: a 10-minute walk")
+            }
+        }
+    }
+
+    /// The nudge shows from here.
+    static let nudgeFromMinute = 18 * 60
+    /// The score it lifts the day to: a strong day.
+    static let nudgeTarget = 70
+    /// Below this the gap is more than one evening action.
+    static let nudgeFloor = 55
+    /// About what a shake adds.
+    static let shakeProteinG = 25
+    /// About ten minutes of walking.
+    static let walkSteps = 1_000
+
+    /// The single action that lifts a 55 to 69 day to `nudgeTarget`, the one
+    /// that only just gets there; nil before `nudgeFromMinute`, outside
+    /// that range, or when no one action is enough.
+    static func nudge(_ input: Input, minuteOfDay: Int) -> Nudge? {
+        guard minuteOfDay >= nudgeFromMinute,
+              let score = result(input)?.score,
+              (nudgeFloor..<nudgeTarget).contains(score)
+        else { return nil }
+        let lifts = NudgeAction.allCases.compactMap { action -> (action: NudgeAction, score: Int)? in
+            guard let lifted = input.after(action), let liftedScore = result(lifted)?.score,
+                  liftedScore >= nudgeTarget
+            else { return nil }
+            return (action, liftedScore)
+        }
+        guard let smallest = lifts.min(by: { $0.score < $1.score }) else { return nil }
+        return Nudge(points: nudgeTarget - score, action: smallest.action)
+    }
+
     // MARK: - Comparison
 
     /// The one chip under the score. Only ever upward: a day below the
@@ -212,5 +269,29 @@ enum DayScoreEngine {
         let average = Double(lastWeek.reduce(0, +)) / Double(lastWeek.count)
         let above = score - Int(average.rounded())
         return above > 0 ? .aboveAverage(above) : nil
+    }
+}
+
+private extension DayScoreEngine.Input {
+    /// The day once `action` is done; nil when it adds nothing today.
+    func after(_ action: DayScoreEngine.NudgeAction) -> DayScoreEngine.Input? {
+        var lifted = self
+        switch action {
+        case .logDinner:
+            guard mealsLogged < DayScoreEngine.mealsForFullLogging else { return nil }
+            lifted.mealsLogged += 1
+        case .habit:
+            guard habitsDone < habitsDue else { return nil }
+            lifted.habitsDone += 1
+        case .proteinShake:
+            guard let target = proteinTargetG, proteinEatenG < target else { return nil }
+            lifted.proteinEatenG += DayScoreEngine.shakeProteinG
+        case .walk:
+            guard !workoutDone, !plannedRest, workoutPlanned || steps != nil,
+                  (steps ?? 0) < Double(stepGoal)
+            else { return nil }
+            lifted.steps = (steps ?? 0) + Double(DayScoreEngine.walkSteps)
+        }
+        return lifted
     }
 }

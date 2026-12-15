@@ -5,12 +5,16 @@ import SwiftUI
 /// count joins the header from three wins; an empty day names one small
 /// next step instead of a zero. A week with a plan from the check-in adds
 /// a quiet line counting it, and its if-then from the end of the workday.
+/// In the evening, a day one action short of a strong day names that
+/// action in one quiet line.
 struct TodayWinsCard: View {
     let context: WinsEngine.Context
     let weekPlan: WeeklyIntentionEngine.Progress?
     let showsIfThen: Bool
     /// True from 19:00, when "Close the day" joins the card.
     let offersClose: Bool
+    /// "+8 to 70: a protein shake" (see `DayScoreEngine.nudge`).
+    var nudge: DayScoreEngine.Nudge?
     let onCloseDay: () -> Void
 
     @State private var store = WinsJournalStore.shared
@@ -46,6 +50,9 @@ struct TodayWinsCard: View {
                 }
                 if let weekPlan {
                     WeekPlanLine(progress: weekPlan, showsIfThen: showsIfThen)
+                }
+                if let nudge {
+                    DayNudgeLine(nudge: nudge)
                 }
                 if isAdding {
                     AddWinField { text in add(text) }
@@ -145,6 +152,26 @@ private struct WeekPlanLine: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("wins-week-plan")
+    }
+}
+
+/// The one evening action that lifts the day to a strong day.
+private struct DayNudgeLine: View {
+    let nudge: DayScoreEngine.Nudge
+
+    var body: some View {
+        Label {
+            Text(verbatim: nudge.line)
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "arrow.up.right")
+                .font(AppFont.footnote)
+                .foregroundStyle(AppColor.accentPrimary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("wins-day-nudge")
     }
 }
 
