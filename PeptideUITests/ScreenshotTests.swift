@@ -1682,7 +1682,11 @@ final class ScreenshotTests: XCTestCase {
                 // The breathing link sits at the foot of the stress section:
                 // scroll to it so even XXXL text reaches the chart.
                 let breathe = app.buttons["stress-breathe"].firstMatch
-                if findByScrolling(breathe) {
+                // XXXL text makes the energy explainer above very long.
+                for _ in 0..<16 where !(breathe.exists && breathe.isHittable) {
+                    app.swipeUp()
+                }
+                if breathe.exists && breathe.isHittable {
                     Thread.sleep(forTimeInterval: 0.8)
                     capture(named: "stress-\(run.name)-03-sheet-0")
                     app.swipeDown()

@@ -193,14 +193,6 @@ private struct StressDayBars: View {
                     }
                     .stroke(AppColor.textSecondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .frame(height: 1)
-                    .overlay(alignment: .bottomTrailing) {
-                        Text("Avg \(average)")
-                            .font(AppFont.scaled(11))
-                            .foregroundStyle(AppColor.textTertiary)
-                            .monospacedDigit()
-                            .fixedSize()
-                            .padding(.bottom, Spacing.xxs)
-                    }
                     .offset(y: -height * Double(average) / top)
                 }
                 // Fill the reader so bars stand on its bottom edge.

@@ -71433,16 +71433,6 @@
         }
       }
     },
-    "Avg %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snitt %lld"
-          }
-        }
-      }
-    },
     "Left out for 90 min after a big meal: digesting lifts heart rate too": {
       "localizations": {
         "sv": {
