@@ -71,11 +71,10 @@ struct TrainOverviewView: View {
     @SceneStorage("train.overview.details") private var showsTrainingDetails = false
     @State private var showsMapInfo = false
     @State private var bodyFacing: BodyFacing = .both
-    @State private var showsSessionBuilder = false
-    /// The muscle Today's plan picked for the builder Today asked for;
-    /// nil when the user opened it here.
-    @State private var builderFocus: SessionBuilderEngine.Target?
-    @State private var builderMinutes: Int?
+    /// The open session builder: the muscle Today's plan or the fresh
+    /// card picked and the minutes Today asked for; nil fields when the
+    /// user opened it here.
+    @State private var builderRequest: BuilderRequest?
     /// The builder's routine, started once its sheet has finished dismissing.
     @State private var builtWorkout: (routine: Routine, linksRoutine: Bool)?
 
@@ -126,8 +125,7 @@ struct TrainOverviewView: View {
                     .sectionAppear(index: 1)
                 if let freshMuscles, sessionService.activeSession == nil {
                     FreshMusclesCard(summary: freshMuscles) { target in
-                        builderFocus = target
-                        showsSessionBuilder = true
+                        builderRequest = BuilderRequest(focus: target)
                     }
                     .sectionAppear(index: 1)
                 }
@@ -162,18 +160,18 @@ struct TrainOverviewView: View {
         .onChange(of: appState?.pendingSessionBuilder ?? false, initial: true) { _, pending in
             guard pending else { return }
             appState?.pendingSessionBuilder = false
-            builderFocus = appState?.pendingSessionBuilderFocus
-            builderMinutes = appState?.pendingSessionBuilderMinutes
+            builderRequest = BuilderRequest(
+                focus: appState?.pendingSessionBuilderFocus,
+                minutes: appState?.pendingSessionBuilderMinutes
+            )
             appState?.pendingSessionBuilderFocus = nil
             appState?.pendingSessionBuilderMinutes = nil
-            showsSessionBuilder = true
         }
-        .sheet(isPresented: $showsSessionBuilder, onDismiss: {
-            builderFocus = nil
-            builderMinutes = nil
-            startBuiltWorkout()
-        }) {
-            SessionBuilderSheet(initialFocus: builderFocus, initialMinutes: builderMinutes) { routine, linksRoutine in
+        // An item sheet, so the focus travels with the presentation: with
+        // a Bool the sheet could build before the focus state landed and
+        // open with no muscle picked.
+        .sheet(item: $builderRequest, onDismiss: startBuiltWorkout) { request in
+            SessionBuilderSheet(initialFocus: request.focus, initialMinutes: request.minutes) { routine, linksRoutine in
                 builtWorkout = (routine, linksRoutine)
             }
         }
@@ -323,7 +321,7 @@ struct TrainOverviewView: View {
     private var planWorkoutCTA: some View {
         PrimaryCTAButton(title: "Plan a workout", icon: "wand.and.stars", shape: .rounded) {
             Haptics.impact(.medium)
-            showsSessionBuilder = true
+            builderRequest = BuilderRequest()
         }
         .accessibilityIdentifier("train-build-workout")
     }
@@ -348,7 +346,7 @@ struct TrainOverviewView: View {
         if showsPlan {
             GlassButton(title: "Plan a workout", icon: "wand.and.stars", style: .secondary, fillsRow: true) {
                 Haptics.impact(.medium)
-                showsSessionBuilder = true
+                builderRequest = BuilderRequest()
             }
             .accessibilityIdentifier("train-build-workout")
         }
@@ -747,6 +745,12 @@ struct TrainOverviewView: View {
                 emptyWorkoutRow
             }
         }
+    }
+
+    struct BuilderRequest: Identifiable {
+        let id = UUID()
+        var focus: SessionBuilderEngine.Target?
+        var minutes: Int?
     }
 
     private var quickStartRoutines: [Routine] {
