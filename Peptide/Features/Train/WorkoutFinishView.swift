@@ -107,7 +107,7 @@ struct WorkoutFinishView: View {
                     // Below everything the recap reports: optional, and
                     // only right after the save.
                     if celebratesSave {
-                        RecapSavorRow(day: summary.session.startedAt)
+                        RecapSavorRow(day: summary.session.dayAnchor)
                     }
                     if store.metadataUnavailable {
                         Text("Exercise metadata is unavailable. Your saved sets are still shown.").font(AppFont.subheadline)

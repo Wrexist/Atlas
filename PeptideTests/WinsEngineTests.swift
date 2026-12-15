@@ -112,6 +112,16 @@ final class WinsEngineTests: XCTestCase {
         ))
     }
 
+    /// 25 October 2026 has 25 hours in Stockholm: 22:30 is still 22:30.
+    func test_inBedByPlan_daylightSavingDay_readsWallClockTime() {
+        let closedOn = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25))!
+        let asleep = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 22, minute: 40))!
+
+        XCTAssertTrue(WinsEngine.inBedByPlan(
+            closedOn: closedOn, plannedBedtime: 22 * 60 + 30, sleepStart: asleep, calendar: stockholm
+        ))
+    }
+
     func test_inBedByPlan_noPlanOrNoSleep_isNoWin() {
         XCTAssertFalse(WinsEngine.inBedByPlan(closedOn: nil, plannedBedtime: nil, sleepStart: date(15, 22), calendar: stockholm))
         XCTAssertFalse(WinsEngine.inBedByPlan(closedOn: date(15, 0), plannedBedtime: 1_350, sleepStart: nil, calendar: stockholm))
@@ -190,5 +200,14 @@ final class WinsEngineTests: XCTestCase {
         let wins = WinsEngine.wins(context)
 
         XCTAssertEqual(WinsEngine.goodThingSuggestions(wins), wins.prefix(3).map(\.title))
+    }
+
+    func test_goodThingSuggestions_repeatedTitle_showsOnce() {
+        var context = WinsEngine.Context()
+        context.workoutDone = true
+        context.waterTargetHit = true
+        let wins = WinsEngine.wins(context, added: [WinsDay.AddedWin(text: "Finished a workout")])
+
+        XCTAssertEqual(WinsEngine.goodThingSuggestions(wins), ["Finished a workout", "Reached your water goal"])
     }
 }

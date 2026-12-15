@@ -5,12 +5,7 @@ import Observation
 /// health journal: the user's own words about their day never sync.
 @MainActor @Observable
 final class WinsJournalStore {
-    static let shared: WinsJournalStore = {
-        #if DEBUG
-        if WinsFixture.isRequested { return WinsJournalStore(fileURL: nil, days: WinsFixture.days()) }
-        #endif
-        return WinsJournalStore()
-    }()
+    static let shared = WinsJournalStore()
 
     /// Newest first.
     private(set) var days: [WinsDay] = []
@@ -18,14 +13,16 @@ final class WinsJournalStore {
     @ObservationIgnored private let fileURL: URL?
 
     init(fileURL: URL? = WinsJournalStore.defaultFileURL) {
+        #if DEBUG
+        // A screenshot run's seeded days, held in memory only.
+        if WinsFixture.isRequested {
+            self.fileURL = nil
+            days = WinsFixture.days().sorted { $0.day > $1.day }
+            return
+        }
+        #endif
         self.fileURL = fileURL
         days = load()
-    }
-
-    /// Held in memory only: a screenshot run's seeded days.
-    private init(fileURL: URL?, days: [WinsDay]) {
-        self.fileURL = fileURL
-        self.days = days.sorted { $0.day > $1.day }
     }
 
     nonisolated static var defaultFileURL: URL? {
@@ -55,21 +52,16 @@ final class WinsJournalStore {
         update(on: date, calendar: calendar) { $0.savors = savor.map { [$0] } ?? [] }
     }
 
-    /// Done on the close: when, and the day's one good thing when it was
-    /// asked (nil leaves it as it is; blank clears it).
-    func close(oneGoodThing: String?, at date: Date = .now, calendar: Calendar = .current) {
-        update(on: date, calendar: calendar) { day in
-            if let oneGoodThing {
-                let trimmed = oneGoodThing.trimmingCharacters(in: .whitespacesAndNewlines)
-                day.oneGoodThing = trimmed.isEmpty ? nil : trimmed
-            }
-            day.closedAt = date
-        }
+    /// The close's "one good thing" for `date`'s day; blank clears it, so
+    /// a close that skips it leaves no record.
+    func setOneGoodThing(_ text: String, on date: Date = .now, calendar: Calendar = .current) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        update(on: date, calendar: calendar) { $0.oneGoodThing = trimmed.isEmpty ? nil : trimmed }
     }
 
     /// A backup's journal, merged by `DeviceLocalBackup`.
     func restore(_ restored: [WinsDay]) {
-        days = restored.sorted { $0.day > $1.day }
+        days = restored.filter { !$0.isEmpty }.sorted { $0.day > $1.day }
         persist()
     }
 

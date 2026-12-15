@@ -1379,11 +1379,15 @@ struct HomeView: View {
     /// header never sits alone when no goal date is set.
     @ViewBuilder
     private var momentumSection: some View {
-        TodayWinsCard(
-            context: derived.wins,
-            offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute),
-            onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
-        )
+        // Ticks each minute so "Close the day" joins at 19:00 even when
+        // nothing else redraws Today.
+        TimelineView(.everyMinute) { timeline in
+            TodayWinsCard(
+                context: derived.wins,
+                offersClose: WinsEngine.offersClose(minuteOfDay: winsMinute(at: timeline.date)),
+                onCloseDay: { closeDayPrompt = CloseDayPrompt(sheet: makeCloseDaySheet()) }
+            )
+        }
         .scrollReveal()
 
         if GoalCountdownCard.isShown(goalDate: dataStore.profile.goalDate) {
@@ -1655,11 +1659,11 @@ struct HomeView: View {
     }
 
     /// The wins card's clock; a `--wins-fixture` run sits at 21:00.
-    private var winsMinute: Int {
+    private func winsMinute(at date: Date) -> Int {
         #if DEBUG
         if WinsFixture.isRequested { return WinsFixture.pinnedMinute }
         #endif
-        return NowActionEngine.minuteOfDay(Date())
+        return NowActionEngine.minuteOfDay(date)
     }
 
     private func asksOneGoodThing(on date: Date, calendar: Calendar) -> Bool {

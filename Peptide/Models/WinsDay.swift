@@ -1,9 +1,9 @@
 import Foundation
 
 /// One day of the wins journal: the wins the user added, the evening's
-/// "one good thing", what felt best after a workout, and when the day was
-/// closed. A day only exists once the user wrote something into it, so a
-/// skipped close or prompt leaves no record.
+/// "one good thing", and what felt best after a workout. A day only exists
+/// once the user wrote something into it, so a skipped close or prompt
+/// leaves no record.
 struct WinsDay: Codable, Equatable, Identifiable, Sendable {
     struct AddedWin: Codable, Equatable, Identifiable, Sendable {
         let id: UUID
@@ -43,7 +43,6 @@ struct WinsDay: Codable, Equatable, Identifiable, Sendable {
     var added: [AddedWin] = []
     var oneGoodThing: String?
     var savors: [Savor] = []
-    var closedAt: Date?
 
     init(id: UUID = UUID(), day: Date, calendar: Calendar = .current) {
         self.id = id
@@ -53,14 +52,16 @@ struct WinsDay: Codable, Equatable, Identifiable, Sendable {
 
     /// Nothing left in it: the store drops such a day.
     var isEmpty: Bool {
-        added.isEmpty && (oneGoodThing ?? "").isEmpty && savors.isEmpty && closedAt == nil
+        added.isEmpty && (oneGoodThing ?? "").isEmpty && savors.isEmpty
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, day, dayKey, added, oneGoodThing, savors, closedAt
+        case id, day, dayKey, added, oneGoodThing, savors
     }
 
-    /// Missing-key tolerant, so a day written by a newer build still reads.
+    /// Missing-key tolerant, so a day written by a newer build still reads;
+    /// keys it doesn't know, such as an older build's `closedAt`, are
+    /// ignored.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -70,6 +71,5 @@ struct WinsDay: Codable, Equatable, Identifiable, Sendable {
         added = try c.decodeIfPresent([AddedWin].self, forKey: .added) ?? []
         oneGoodThing = try c.decodeIfPresent(String.self, forKey: .oneGoodThing)
         savors = (try? c.decodeIfPresent([Savor].self, forKey: .savors)) ?? []
-        closedAt = try c.decodeIfPresent(Date.self, forKey: .closedAt)
     }
 }

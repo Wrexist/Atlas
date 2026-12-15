@@ -143,9 +143,11 @@ enum WinsEngine {
         return weekday == 1 || weekday == 4 ? .oneGoodThing : nil
     }
 
-    /// Chips for "One good thing today", from today's wins.
+    /// Chips for "One good thing today", from today's wins. Titles are
+    /// unique, since an added win can repeat another's words.
     static func goodThingSuggestions(_ wins: [Win], limit: Int = 3) -> [String] {
-        Array(wins.prefix(limit).map(\.title))
+        var seen = Set<String>()
+        return Array(wins.map(\.title).filter { seen.insert($0).inserted }.prefix(limit))
     }
 
     // MARK: - Facts
@@ -162,10 +164,14 @@ enum WinsEngine {
 
     /// `plannedBedtime` is the close's minute after `closedOn`'s midnight
     /// (past 1440 is after midnight); `sleepStart` the night's first sleep.
+    /// Read as wall-clock time, so a daylight-saving day's plan holds.
     static func inBedByPlan(closedOn: Date?, plannedBedtime: Int?, sleepStart: Date?, calendar: Calendar) -> Bool {
         guard let closedOn, let plannedBedtime, let sleepStart else { return false }
-        let midnight = calendar.startOfDay(for: closedOn)
-        guard let planned = calendar.date(byAdding: .minute, value: plannedBedtime, to: midnight) else { return false }
+        let minutesPerDay = 24 * 60
+        let wall = plannedBedtime % minutesPerDay
+        guard let night = calendar.date(byAdding: .day, value: plannedBedtime / minutesPerDay, to: calendar.startOfDay(for: closedOn)),
+              let planned = calendar.date(bySettingHour: wall / 60, minute: wall % 60, second: 0, of: night)
+        else { return false }
         // A sleep start long before the plan is another night's.
         return sleepStart <= planned.addingTimeInterval(bedtimeGrace)
             && sleepStart >= planned.addingTimeInterval(-6 * 3600)

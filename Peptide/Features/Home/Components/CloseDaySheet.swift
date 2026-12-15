@@ -539,7 +539,9 @@ struct CloseDaySheet: View {
         if asksForCarryOver {
             CarryOverNote.save(carryOver, writtenAt: Date())
         }
-        WinsJournalStore.shared.close(oneGoodThing: asksOneGoodThing ? goodThing : nil, at: Date())
+        if asksOneGoodThing {
+            WinsJournalStore.shared.setOneGoodThing(goodThing, on: closedOn)
+        }
         onSave(EveningClose(
             closedOn: Calendar.current.startOfDay(for: closedOn),
             routineID: isRestDay ? nil : routineID,

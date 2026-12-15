@@ -68,31 +68,61 @@ final class WinsJournalStoreTests: XCTestCase {
         XCTAssertTrue(store.days.isEmpty)
     }
 
-    func test_close_withGoodThing_keepsItAndTheTime() {
+    func test_setOneGoodThing_keepsItTrimmed() {
         let store = WinsJournalStore(fileURL: fileURL)
-        store.close(oneGoodThing: " Dinner with Sara ", at: evening, calendar: stockholm)
+        store.setOneGoodThing(" Dinner with Sara ", on: evening, calendar: stockholm)
 
         let day = WinsJournalStore(fileURL: fileURL).day(on: evening, calendar: stockholm)
         XCTAssertEqual(day?.oneGoodThing, "Dinner with Sara")
-        XCTAssertEqual(day?.closedAt, evening)
     }
 
-    func test_close_notAsked_keepsAnEarlierGoodThing() {
+    func test_setOneGoodThing_blank_leavesNoDay() {
         let store = WinsJournalStore(fileURL: fileURL)
-        store.close(oneGoodThing: "Sunny walk", at: evening, calendar: stockholm)
-        store.close(oneGoodThing: nil, at: evening.addingTimeInterval(600), calendar: stockholm)
+        store.setOneGoodThing("Sunny walk", on: evening, calendar: stockholm)
+        store.setOneGoodThing("  ", on: evening, calendar: stockholm)
 
-        XCTAssertEqual(store.day(on: evening, calendar: stockholm)?.oneGoodThing, "Sunny walk")
+        XCTAssertTrue(WinsJournalStore(fileURL: fileURL).days.isEmpty)
+    }
+
+    /// The sheet saves to the day it was opened for, even past midnight.
+    func test_setOneGoodThing_onAnEarlierDay_writesThatDay() {
+        let store = WinsJournalStore(fileURL: fileURL)
+        let afterMidnight = evening.addingTimeInterval(7 * 3600)
+        store.setOneGoodThing("Long run", on: evening, calendar: stockholm)
+
+        XCTAssertEqual(store.day(on: evening, calendar: stockholm)?.oneGoodThing, "Long run")
+        XCTAssertNil(store.day(on: afterMidnight, calendar: stockholm))
     }
 
     func test_restore_persistsNewestFirst() {
-        let older = WinsDay(day: stockholm.startOfDay(for: evening).addingTimeInterval(-86_400), calendar: stockholm)
+        var older = WinsDay(day: stockholm.startOfDay(for: evening).addingTimeInterval(-86_400), calendar: stockholm)
+        older.savors = [.pump]
         var newer = WinsDay(day: stockholm.startOfDay(for: evening), calendar: stockholm)
         newer.oneGoodThing = "Long run"
 
         WinsJournalStore(fileURL: fileURL).restore([older, newer])
 
         XCTAssertEqual(WinsJournalStore(fileURL: fileURL).days.map(\.id), [newer.id, older.id])
+    }
+
+    func test_restore_emptyDay_isDropped() {
+        let empty = WinsDay(day: stockholm.startOfDay(for: evening), calendar: stockholm)
+
+        WinsJournalStore(fileURL: fileURL).restore([empty])
+
+        XCTAssertTrue(WinsJournalStore(fileURL: fileURL).days.isEmpty)
+    }
+
+    /// An older build's day, with `closedAt` and without the newer keys.
+    func test_decode_missingAndUnknownKeys_stillReads() throws {
+        let json = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","day":0,"oneGoodThing":"Sunny walk","closedAt":60}]"#
+
+        let day = try XCTUnwrap(JSONDecoder().decode([WinsDay].self, from: Data(json.utf8)).first)
+
+        XCTAssertEqual(day.oneGoodThing, "Sunny walk")
+        XCTAssertTrue(day.added.isEmpty)
+        XCTAssertTrue(day.savors.isEmpty)
+        XCTAssertEqual(day.dayKey, HealthJournalEntry.dayKey(for: Date(timeIntervalSinceReferenceDate: 0), calendar: .current))
     }
 
     func test_deleteAll_erasesTheFile() {

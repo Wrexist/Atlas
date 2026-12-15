@@ -58350,16 +58350,6 @@
         }
       }
     },
-    "Shows once you earn Atlas Score or set a goal date": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visas när du har samlat Atlas-poäng eller satt ett måldatum"
-          }
-        }
-      }
-    },
     "Shows once you log a meal, water or a check-in, or set a calorie target": {
       "localizations": {
         "sv": {
