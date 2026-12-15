@@ -4049,17 +4049,22 @@ final class DataStore {
                 awakeMinutes: Int((night.awake / 60).rounded())
             )
         }
+        let restingNow = await latestRHR
+        let hrvNow = await latestHRV
+        // Every async let is settled before this call: it runs its own
+        // Health reads.
+        let stress = await StressService.shared.today().current.map {
+            WatchStressSnapshot(level: $0.level, zone: $0.zone.rawValue, at: $0.at)
+        }
         let snapshot = WatchVitalsSnapshot(
             recoveryScore: recovery?.value,
-            restingHeartRate: await latestRHR.map { Int($0.rounded()) },
+            restingHeartRate: restingNow.map { Int($0.rounded()) },
             restingHeartRateBaseline: rhrBaseline.map { Int($0.rounded()) },
-            hrv: await latestHRV.map { Int($0.rounded()) },
+            hrv: hrvNow.map { Int($0.rounded()) },
             hrvBaseline: hrvBaseline.map { Int($0.rounded()) },
             sleep: sleep,
             measuredAt: Date(),
-            stress: await StressService.shared.today().current.map {
-                WatchStressSnapshot(level: $0.level, zone: $0.zone.rawValue, at: $0.at)
-            }
+            stress: stress
         )
         let hasAnything = snapshot.recoveryScore != nil
             || snapshot.restingHeartRate != nil
