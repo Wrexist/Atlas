@@ -129,7 +129,7 @@ struct LabScanReviewView: View {
 
             EditorSection(
                 verbatimTitle: Text("^[\(rows.count) result](inflect: true) found"),
-                footer: Text("Values are converted to the unit Atlas charts. Compare each one with your report before saving.")
+                footer: Text("Values are converted to the unit Winday charts. Compare each one with your report before saving.")
             ) {
                 ForEach($rows) { $row in
                     rowView($row)
@@ -267,7 +267,7 @@ struct LabScanReviewView: View {
     private func warning(for row: LabReportEngine.Row, panel: LabPanel, value: Double?) -> String? {
         if row.value == nil, (valueTexts[row.id] ?? "").isEmpty {
             let unit = row.marker.unit.nilIfEmpty ?? String(localized: "no unit")
-            return String(localized: "Atlas can't convert \(unit). Enter the value in \(panel.canonicalUnit).")
+            return String(localized: "Winday can't convert \(unit). Enter the value in \(panel.canonicalUnit).")
         }
         if let value, LabReportEngine.looksLikeUnitSlip(value, panel: panel, sex: sex) {
             return String(localized: "Far outside the usual range for \(panel.canonicalUnit). Check the unit.")

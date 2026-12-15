@@ -134,7 +134,7 @@ enum WeeklySummaryNotificationScheduler {
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
 
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Your week in Atlas")
+        content.title = String(localized: "Your week in Winday")
         content.body = notificationBody(for: profile)
         content.sound = .default
         NotificationUrgency.canWait.apply(to: content)

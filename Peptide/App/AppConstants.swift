@@ -6,7 +6,7 @@ enum AppConstants {
     /// storefront without the legacy app name.
     static let appStoreURL = URL(string: appStoreURLString) ?? URL.staticHTTPS("https://apps.apple.com")
     static let marketingHost = "peptidex.site"
-    static let watermarkText = String(localized: "Made with Atlas")
+    static let watermarkText = String(localized: "Made with Winday")
 
     private static let appStoreURLString = "https://apps.apple.com/app/id6762042210"
 }

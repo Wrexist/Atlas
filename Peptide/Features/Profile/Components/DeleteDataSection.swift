@@ -62,7 +62,7 @@ struct DeleteDataSection: View {
         .alert("Account deleted", isPresented: $needsManualAppleRevoke) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Your data is erased. To finish, remove Atlas in Settings → your name → Sign-In & Security → Sign in with Apple.")
+            Text("Your data is erased. To finish, remove Winday in Settings → your name → Sign-In & Security → Sign in with Apple.")
         }
         .alert("Delete all data?", isPresented: $isConfirmingDataErase) {
             Button("Delete all data", role: .destructive) {
@@ -139,7 +139,7 @@ struct DeleteDataSection: View {
     /// Erasing data doesn't cancel an App Store subscription.
     private var subscriptionNotice: String {
         guard StoreService.shared.hasAutoRenewingSubscription else { return "" }
-        return " " + String(localized: "Your Atlas Pro subscription is billed by Apple and keeps renewing until you cancel it in Settings → your name → Subscriptions.")
+        return " " + String(localized: "Your Winday Pro subscription is billed by Apple and keeps renewing until you cancel it in Settings → your name → Subscriptions.")
     }
 }
 

@@ -124,7 +124,7 @@ struct ShareCardSheet: View {
                     // "Hide compound names" choice the image itself honours.
                     ShareSheet(activityItems: [
                         renderedURL,
-                        String(localized: "Tracking my progress with Atlas"),
+                        String(localized: "Tracking my progress with Winday"),
                     ])
                 }
             }

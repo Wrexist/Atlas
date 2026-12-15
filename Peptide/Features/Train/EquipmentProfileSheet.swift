@@ -20,7 +20,7 @@ struct EquipmentProfileSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xxl) {
-                    Text("Atlas only plans exercises you can do with what's ticked here. Bodyweight work is always included.")
+                    Text("Winday only plans exercises you can do with what's ticked here. Bodyweight work is always included.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

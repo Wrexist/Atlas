@@ -127,6 +127,6 @@ enum FieldNoteMarkdown {
             }
             return block
         }
-        return "# Atlas notes (\(notes.count))\n\n" + blocks.joined(separator: "\n")
+        return "# Winday notes (\(notes.count))\n\n" + blocks.joined(separator: "\n")
     }
 }

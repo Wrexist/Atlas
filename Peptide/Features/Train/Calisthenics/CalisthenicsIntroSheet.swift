@@ -95,8 +95,8 @@ struct CalisthenicsIntroSheet: View {
     private var subtitle: String {
         switch page {
         case 0: String(localized: "Pick the skills to work towards. Pull-ups, dips, rows, push-ups and core are always in.")
-        case 1: String(localized: "Tap the hardest step you can do at its target. Not sure: the first session is your test, and Atlas moves you after it.")
-        default: String(localized: "Atlas builds each session from your steps, recovery and the week's training.")
+        case 1: String(localized: "Tap the hardest step you can do at its target. Not sure: the first session is your test, and Winday moves you after it.")
+        default: String(localized: "Winday builds each session from your steps, recovery and the week's training.")
         }
     }
 

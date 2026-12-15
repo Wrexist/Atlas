@@ -289,12 +289,12 @@ struct PeptideApp: App {
                 dataStore.resolveCloudAccountChange(removingLocalData: true)
             }
         } message: {
-            Text("Atlas data from the previous iCloud account is still on this iPhone. If you keep it, it syncs to the iCloud account you're signed in to now. Removing it doesn't touch the copy in the previous account's iCloud.")
+            Text("Winday data from the previous iCloud account is still on this iPhone. If you keep it, it syncs to the iCloud account you're signed in to now. Removing it doesn't touch the copy in the previous account's iCloud.")
         }
         .alert("App lock turned off", isPresented: $showLockReleasedNotice) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("This iPhone no longer has a passcode, so Atlas can't stay locked. Set a passcode in Settings, then turn the lock back on in Profile.")
+            Text("This iPhone no longer has a passcode, so Winday can't stay locked. Set a passcode in Settings, then turn the lock back on in Profile.")
         }
         .onChange(of: dataStore.isAwaitingCloudAccountDecision, initial: true) { _, awaiting in
             // An open sheet would keep the prompt from presenting; the

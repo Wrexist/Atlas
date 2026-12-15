@@ -138,7 +138,7 @@ struct TodayPage: View {
 
     /// Everything the capsule shows, not just the score.
     private func spokenScore(_ score: Int, level: Int?, earned: Int?) -> String {
-        var parts = [String(localized: "Atlas Score \(score)")]
+        var parts = [String(localized: "Winday Score \(score)")]
         if let level { parts.append(String(localized: "level \(level)")) }
         if let earned, earned > 0 { parts.append(String(localized: "\(earned) points today")) }
         return parts.joined(separator: ", ")
@@ -150,8 +150,8 @@ struct TodayPage: View {
         let data = store.watchData
         let neverSynced = data.lastUpdated == .distantPast
         let needsPhone = neverSynced || data.awaitsToday(at: .now)
-        let message: LocalizedStringKey = neverSynced ? "Open Atlas on your iPhone to sync."
-            : needsPhone ? "Open Atlas on your iPhone to load today."
+        let message: LocalizedStringKey = neverSynced ? "Open Winday on your iPhone to sync."
+            : needsPhone ? "Open Winday on your iPhone to load today."
             : "Nothing due today."
         return VStack(spacing: 8) {
             Image(systemName: needsPhone ? "iphone.and.arrow.forward" : "checkmark.circle.fill")

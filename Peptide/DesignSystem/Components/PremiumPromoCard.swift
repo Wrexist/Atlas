@@ -159,13 +159,13 @@ struct BrandGlyphMark: View {
         AppColor.background.ignoresSafeArea()
         VStack(spacing: Spacing.md) {
             PremiumPromoCard(
-                eyebrow: "ATLAS PRO",
+                eyebrow: "WINDAY PRO",
                 title: "View Your Biological Age",
                 subtitle: "Track how you're aging and discover which habits move your Bio Age.",
                 onTap: {}
             )
             PremiumPromoCard(
-                title: "Upgrade to Atlas Pro",
+                title: "Upgrade to Winday Pro",
                 subtitle: "Get more out of your data with AI insights and weekly summaries.",
                 onTap: {}
             )

@@ -194,7 +194,7 @@ struct WorkSleepSetupSheet: View {
             }
             if preview.bedtime != DayRingEngine.wrap(bedtime) {
                 Label {
-                    Text("Before a \(WorkScheduleEngine.clock(shift.start)) shift, Atlas moves bed to \(WorkScheduleEngine.clock(preview.bedtime)) so you still get a full night.")
+                    Text("Before a \(WorkScheduleEngine.clock(shift.start)) shift, Winday moves bed to \(WorkScheduleEngine.clock(preview.bedtime)) so you still get a full night.")
                 } icon: {
                     Image(systemName: "sparkles")
                         .foregroundStyle(AppColor.accentPrimary)

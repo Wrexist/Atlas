@@ -39,7 +39,7 @@ final class TrialReminderEngineTests: XCTestCase {
             chargeDate: date(8),
             locale: Locale(identifier: "en_US")
         )
-        XCTAssertTrue(body.hasPrefix("Your Atlas Pro trial ends in 2 days"))
+        XCTAssertTrue(body.hasPrefix("Your Winday Pro trial ends in 2 days"))
         XCTAssertTrue(body.contains("€9,99"))
         XCTAssertTrue(body.contains("Mar"))
         XCTAssertTrue(body.hasSuffix("unless you cancel in Settings."))

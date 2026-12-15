@@ -32,11 +32,11 @@ struct LogUsualMealIntent: AppIntent {
             )))
         case .noUsual(let category):
             return .result(dialog: IntentDialog(LocalizedStringResource(
-                "There's no usual \(category.displayName.localizedLowercase) yet. Log it in Atlas a few times first.",
+                "There's no usual \(category.displayName.localizedLowercase) yet. Log it in Winday a few times first.",
                 comment: "Siri response when no meal repeats often enough in this slot."
             )))
         case .saveFailed:
-            return .result(dialog: "The meal couldn't be saved. Open Atlas and retry.")
+            return .result(dialog: "The meal couldn't be saved. Open Winday and retry.")
         case .notMealTime:
             return .result(dialog: IntentDialog(LocalizedStringResource(
                 "It isn't breakfast, lunch or dinner time right now.",

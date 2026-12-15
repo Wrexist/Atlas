@@ -57,7 +57,7 @@ struct AIResearchView: View {
                 composer
             }
             .background(AppColor.background.ignoresSafeArea())
-            .navigationTitle("Ask Atlas")
+            .navigationTitle("Ask Winday")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -107,7 +107,7 @@ struct AIResearchView: View {
                     lastFailedPrompt = nil
                 }
             } message: {
-                Text(errorText ?? "Something went wrong reaching Ask Atlas. Check your connection and try again.")
+                Text(errorText ?? "Something went wrong reaching Ask Winday. Check your connection and try again.")
             }
         }
         .presentationSizing(.page)
@@ -205,7 +205,7 @@ struct AIResearchView: View {
         switch brief?.topic {
         case .nutrition:
             AIConsentSheet(
-                whatIsSent: "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Atlas fridge and when it goes off.",
+                whatIsSent: "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Winday fridge and when it goes off.",
                 grant: AIDataConsent.grantCoachSummary
             )
         case .biology:
@@ -231,9 +231,9 @@ struct AIResearchView: View {
         case .nutrition:
             "The coach sees your targets and plan, average intake and protein days from the last 7 days, your weight trend and estimated maintenance, and what is in your fridge — not your individual meals."
         case .biology:
-            "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
+            "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data."
         case nil:
-            "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Atlas's compound library before answering."
+            "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Winday's compound library before answering."
         }
     }
 

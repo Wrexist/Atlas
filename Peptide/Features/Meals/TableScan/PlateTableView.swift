@@ -505,7 +505,7 @@ struct TableShareCard: View {
                 Text(title)
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("\(calories) kcal · Atlas")
+                Text("\(calories) kcal · Winday")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
             }

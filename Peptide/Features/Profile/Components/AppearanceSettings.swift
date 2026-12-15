@@ -33,7 +33,7 @@ struct AppearanceSettings: View {
                     SettingsToggleRow(
                         icon: biometricService.biometryIcon,
                         title: "\(biometricService.biometryName) lock",
-                        subtitle: "Require \(biometricService.biometryName) to open Atlas.",
+                        subtitle: "Require \(biometricService.biometryName) to open Winday.",
                         isOn: $store.profile.biometricLockEnabled
                     )
                     .onChange(of: dataStore.profile.biometricLockEnabled) { _, enabled in

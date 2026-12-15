@@ -74,7 +74,7 @@ struct WeighInListView: View {
         let weight = unit.weightLabel(entry.kg, fractionDigits: 1)
         let day = entry.date.formatted(.dateTime.weekday(.wide).day().month())
         return HealthSyncSettings.isEnabled
-            ? String(localized: "\(weight) on \(day) is removed. If Atlas saved it to Apple Health, it goes there too.")
+            ? String(localized: "\(weight) on \(day) is removed. If Winday saved it to Apple Health, it goes there too.")
             : String(localized: "\(weight) on \(day) is removed.")
     }
 

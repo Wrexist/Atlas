@@ -105,7 +105,7 @@ struct WatchBiologicalAgeEntryView: View {
     /// Not synced, or synced with no estimate to show: locked, or the
     /// baseline is still building on the phone.
     private var emptyMessage: String {
-        entry.synced ? String(localized: "Not ready yet") : String(localized: "Open Atlas on iPhone")
+        entry.synced ? String(localized: "Not ready yet") : String(localized: "Open Winday on iPhone")
     }
 
     private var spoken: String {

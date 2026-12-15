@@ -21,7 +21,7 @@ struct LogWaterControl: ControlWidget {
             }
         }
         .displayName("Log water")
-        .description("Adds a glass of water to today without opening Atlas.")
+        .description("Adds a glass of water to today without opening Winday.")
     }
 }
 
@@ -40,7 +40,7 @@ struct LogUsualMealControl: ControlWidget {
             }
         }
         .displayName("Log my usual meal")
-        .description("Logs the breakfast, lunch or dinner you usually have now, without opening Atlas.")
+        .description("Logs the breakfast, lunch or dinner you usually have now, without opening Winday.")
     }
 }
 
@@ -59,7 +59,7 @@ struct SupplementsTakenControl: ControlWidget {
             }
         }
         .displayName("Supplements taken")
-        .description("Checks off the supplements due now, without opening Atlas.")
+        .description("Checks off the supplements due now, without opening Winday.")
     }
 }
 
@@ -82,7 +82,7 @@ struct HabitDoneControl: ControlWidget {
             }
         }
         .displayName("Habit done")
-        .description("Marks a habit you pick done for today, without opening Atlas.")
+        .description("Marks a habit you pick done for today, without opening Winday.")
         .promptsForUserConfiguration()
     }
 }
@@ -95,13 +95,13 @@ struct ScanMealControl: ControlWidget {
 
 struct StartWorkoutControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        QuickActionControlConfiguration.make(.startWorkout, description: "Starts a workout in Atlas.")
+        QuickActionControlConfiguration.make(.startWorkout, description: "Starts a workout in Winday.")
     }
 }
 
 struct LogWeightControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        QuickActionControlConfiguration.make(.logWeight, description: "Opens weight entry in Atlas.")
+        QuickActionControlConfiguration.make(.logWeight, description: "Opens weight entry in Winday.")
     }
 }
 

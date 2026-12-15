@@ -73,7 +73,7 @@ struct PrivacySummaryView: View {
                 PrivacyRow(row: .init(
                     icon: "sparkles",
                     title: "AI features ask first.",
-                    detail: "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap."
+                    detail: "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap."
                 ))
                 if aiConsentGranted {
                     GlassButton(title: "Turn off AI data sharing", style: .secondary, isFullWidth: true) {
@@ -83,7 +83,7 @@ struct PrivacySummaryView: View {
                     }
                     .transition(.opacity)
                 } else {
-                    Text("Off. Atlas asks before anything is sent.")
+                    Text("Off. Winday asks before anything is sent.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textTertiary)
                         .transition(.opacity)
@@ -115,17 +115,17 @@ struct PrivacySummaryView: View {
         .init(
             icon: "shield.checkered",
             title: "No ads. No trackers.",
-            detail: "Atlas embeds no advertising or cross-app tracking SDK, and never sells or shares your data."
+            detail: "Winday embeds no advertising or cross-app tracking SDK, and never sells or shares your data."
         ),
         .init(
             icon: "network.slash",
             title: "No user-data backend.",
-            detail: "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods, journal notes and Apple Health moods — to answer your request."
+            detail: "Winday runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods, journal notes and Apple Health moods — to answer your request."
         ),
         .init(
             icon: "ladybug.fill",
             title: "Crash reports are anonymous.",
-            detail: "If Atlas crashes or freezes, a technical report (app version, device model, where in the code) goes to the developer so it can be fixed. No health data, nothing linked to you. Turn it off in Settings."
+            detail: "If Winday crashes or freezes, a technical report (app version, device model, where in the code) goes to the developer so it can be fixed. No health data, nothing linked to you. Turn it off in Settings."
         ),
         .init(
             icon: "creditcard.fill",
@@ -145,12 +145,12 @@ struct PrivacySummaryView: View {
         .init(
             icon: "lock.fill",
             title: "App lock is a privacy screen.",
-            detail: "Face ID or Touch ID lock hides Atlas on launch. It doesn't add encryption beyond what iOS already gives your data."
+            detail: "Face ID or Touch ID lock hides Winday on launch. It doesn't add encryption beyond what iOS already gives your data."
         ),
         .init(
             icon: "square.and.arrow.up",
             title: "Your data is portable.",
-            detail: "Atlas Pro exports your full history as CSV, JSON, or PDF, so you are never locked in."
+            detail: "Winday Pro exports your full history as CSV, JSON, or PDF, so you are never locked in."
         ),
     ]
 }

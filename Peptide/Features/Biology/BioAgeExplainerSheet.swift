@@ -47,12 +47,12 @@ struct BioAgeExplainerSheet<Personal: View>: View {
                         Text("What it won't do")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
-                        Text("The estimate never drifts more than \(Int(BiologicalAgeEngine.maxDriftYears)) years from your chronological age, and Atlas won't show a number at all until it has at least \(BiologicalAgeEngine.minimumDays(forCoverage: 1) ?? BiologicalAgeEngine.windowDays) days of data and enough signals behind it. One good week shouldn't be able to claim a decade.")
+                        Text("The estimate never drifts more than \(Int(BiologicalAgeEngine.maxDriftYears)) years from your chronological age, and Winday won't show a number at all until it has at least \(BiologicalAgeEngine.minimumDays(forCoverage: 1) ?? BiologicalAgeEngine.windowDays) days of data and enough signals behind it. One good week shouldn't be able to claim a decade.")
                             .font(AppFont.subheadline)
                             .foregroundStyle(AppColor.textSecondary)
                     }
 
-                    Text("Atlas estimates based on your personal biometrics. It's a direction to watch, not a medical test, and not medical advice.")
+                    Text("Winday estimates based on your personal biometrics. It's a direction to watch, not a medical test, and not medical advice.")
                         .font(AppFont.scaled(11))
                         .foregroundStyle(AppColor.textTertiary)
                 }

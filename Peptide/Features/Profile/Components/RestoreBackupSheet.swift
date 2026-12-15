@@ -93,7 +93,7 @@ struct RestoreBackupSheet: View {
             HeroCard(
                 icon: "tray.and.arrow.down.fill",
                 title: "Restore from a backup",
-                subtitle: Text("Pick a JSON file you previously exported from Atlas. A safety copy of your current data is saved on this device first.")
+                subtitle: Text("Pick a JSON file you previously exported from Winday. A safety copy of your current data is saved on this device first.")
             )
             PrimaryCTAButton(title: "Pick a backup file", icon: "folder", shape: .rounded) {
                 showingFileImporter = true
@@ -340,7 +340,7 @@ struct RestoreBackupSheet: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 AppLog.persistence.error("Backup read failed: \(error.localizedDescription, privacy: .public)")
-                errorMessage = String(localized: "Couldn't read that file. Make sure it's an Atlas backup and try again.")
+                errorMessage = String(localized: "Couldn't read that file. Make sure it's a Winday backup and try again.")
                 phase = .failed
             }
         }

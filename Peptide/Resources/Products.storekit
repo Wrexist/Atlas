@@ -8,18 +8,18 @@
       "internalID" : "5B183092-E9C0-41BD-8D55-670A03624EA6",
       "localizations" : [
         {
-          "description" : "One-time purchase that unlocks Atlas Pro forever.",
-          "displayName" : "Atlas Pro Lifetime",
+          "description" : "One-time purchase that unlocks Winday Pro forever.",
+          "displayName" : "Winday Pro Lifetime",
           "locale" : "en_US"
         },
         {
-          "description" : "Engångsköp som låser upp Atlas Pro för alltid.",
-          "displayName" : "Atlas Pro Livstid",
+          "description" : "Engångsköp som låser upp Winday Pro för alltid.",
+          "displayName" : "Winday Pro Livstid",
           "locale" : "sv_SE"
         }
       ],
       "productID" : "com.peptidesai.app.pro.lifetime",
-      "referenceName" : "Atlas Pro Lifetime",
+      "referenceName" : "Winday Pro Lifetime",
       "type" : "NonConsumable"
     }
   ],
@@ -82,17 +82,17 @@
       "id" : "73E561C3-3E5C-4246-BA5E-C40ABB32278D",
       "localizations" : [
         {
-          "description" : "Atlas Pro subscription group.",
-          "displayName" : "Atlas Pro",
+          "description" : "Winday Pro subscription group.",
+          "displayName" : "Winday Pro",
           "locale" : "en_US"
         },
         {
-          "description" : "Atlas Pro prenumerationsgrupp.",
-          "displayName" : "Atlas Pro",
+          "description" : "Winday Pro prenumerationsgrupp.",
+          "displayName" : "Winday Pro",
           "locale" : "sv_SE"
         }
       ],
-      "name" : "Atlas Pro",
+      "name" : "Winday Pro",
       "subscriptions" : [
         {
           "adHocOffers" : [],
@@ -109,19 +109,19 @@
           },
           "localizations" : [
             {
-              "description" : "Unlock all Atlas Pro features, billed monthly.",
-              "displayName" : "Atlas Pro Monthly",
+              "description" : "Unlock all Winday Pro features, billed monthly.",
+              "displayName" : "Winday Pro Monthly",
               "locale" : "en_US"
             },
             {
-              "description" : "Lås upp alla Atlas Pro-funktioner, faktureras varje månad.",
-              "displayName" : "Atlas Pro Månad",
+              "description" : "Lås upp alla Winday Pro-funktioner, faktureras varje månad.",
+              "displayName" : "Winday Pro Månad",
               "locale" : "sv_SE"
             }
           ],
           "productID" : "com.peptidesai.app.pro.monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "Atlas Pro Monthly",
+          "referenceName" : "Winday Pro Monthly",
           "subscriptionGroupID" : "73E561C3-3E5C-4246-BA5E-C40ABB32278D",
           "type" : "RecurringSubscription"
         },
@@ -140,19 +140,19 @@
           },
           "localizations" : [
             {
-              "description" : "Unlock all Atlas Pro features, billed annually.",
-              "displayName" : "Atlas Pro Annual",
+              "description" : "Unlock all Winday Pro features, billed annually.",
+              "displayName" : "Winday Pro Annual",
               "locale" : "en_US"
             },
             {
-              "description" : "Lås upp alla Atlas Pro-funktioner, faktureras varje år.",
-              "displayName" : "Atlas Pro Årsvis",
+              "description" : "Lås upp alla Winday Pro-funktioner, faktureras varje år.",
+              "displayName" : "Winday Pro Årsvis",
               "locale" : "sv_SE"
             }
           ],
           "productID" : "com.peptidesai.app.pro.annual",
           "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Atlas Pro Annual",
+          "referenceName" : "Winday Pro Annual",
           "subscriptionGroupID" : "73E561C3-3E5C-4246-BA5E-C40ABB32278D",
           "type" : "RecurringSubscription"
         }

@@ -203,7 +203,7 @@ struct BiomarkerTile: View {
             return EmptyStep(icon: "plus.circle.fill", title: "Log a reading", hint: "Your trend starts with the first one", isAction: true)
         case .hrvBaseline, .rhrBaseline, .sleepBaseline, .stepsBaseline:
             guard healthConnected else {
-                return EmptyStep(icon: "heart.text.square", title: "Connect Apple Health", hint: "Atlas then reads this for you", isAction: false)
+                return EmptyStep(icon: "heart.text.square", title: "Connect Apple Health", hint: "Winday then reads this for you", isAction: false)
             }
             return EmptyStep(
                 icon: biomarker == .stepsBaseline ? "iphone" : "applewatch",

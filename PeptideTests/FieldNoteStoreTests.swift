@@ -97,7 +97,7 @@ final class FieldNoteStoreTests: XCTestCase {
 
         let markdown = FieldNoteMarkdown.render([older, newer], timeZone: utc)
 
-        XCTAssertTrue(markdown.hasPrefix("# Atlas notes (2)"))
+        XCTAssertTrue(markdown.hasPrefix("# Winday notes (2)"))
         XCTAssertTrue(markdown.contains("## 2026-12-01 13:00 · Meals · sheet\n\nNewer\n\nScreenshot: note-abc.jpg"))
         XCTAssertLessThan(
             try XCTUnwrap(markdown.range(of: "Newer")).lowerBound,

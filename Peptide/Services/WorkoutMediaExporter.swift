@@ -9,7 +9,7 @@ enum WorkoutMediaError: LocalizedError, Equatable {
         switch self {
         case .render: String(localized: "Could not create the image. Try again.")
         case .video: String(localized: "Could not create the video. Try again or share a Story image.")
-        case .photoPermission: String(localized: "Allow Atlas to add photos in Settings, or use Share to save the file elsewhere.")
+        case .photoPermission: String(localized: "Allow Winday to add photos in Settings, or use Share to save the file elsewhere.")
         }
     }
 }

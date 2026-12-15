@@ -144,7 +144,7 @@ struct TableScanFlow: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Allow Atlas to add photos in Settings to save your originals.")
+            Text("Allow Winday to add photos in Settings to save your originals.")
         }
         .sheet(isPresented: $showScanLimitPaywall) {
             PaywallView(source: .mealScanLimit)
@@ -206,7 +206,7 @@ struct TableScanFlow: View {
             case .starting:
                 ProgressView()
             case .denied:
-                cameraMessage("Camera access is off for Atlas. Turn it on in Settings, or import a photo.", settings: true)
+                cameraMessage("Camera access is off for Winday. Turn it on in Settings, or import a photo.", settings: true)
             case .unavailable:
                 cameraMessage("No camera here. Import a photo of the table instead.", settings: false)
             }
