@@ -71782,6 +71782,66 @@
           }
         }
       }
+    },
+    "Your last %lld logged days: about %@ kcal a day against what you burned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste %lld loggade dagar: runt %@ kcal per dag mot vad du förbrände."
+          }
+        }
+      }
+    },
+    "Your last %lld logged days: about %@ kcal a day, %@ less than planned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste %1$lld loggade dagar: runt %2$@ kcal per dag, %3$@ mindre än planerat."
+          }
+        }
+      }
+    },
+    "Your last %lld logged days: about %@ kcal a day, %@ more than planned.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste %1$lld loggade dagar: runt %2$@ kcal per dag, %3$@ mer än planerat."
+          }
+        }
+      }
+    },
+    "Your last %lld logged days: about %@ kcal a day, on plan.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste %lld loggade dagar: runt %@ kcal per dag, enligt plan."
+          }
+        }
+      }
+    },
+    "Opens your targets": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar dina mål"
+          }
+        }
+      }
+    },
+    "Your last %lld logged days: about %@ kcal a day against your estimated burn.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina senaste %lld loggade dagar: runt %@ kcal per dag mot din uppskattade förbränning."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

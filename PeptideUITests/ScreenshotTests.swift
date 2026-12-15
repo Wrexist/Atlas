@@ -2801,6 +2801,38 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The week's energy balance line under the day's macros on Meals,
+    /// from the seeded six past days; Swedish dark and light, English dark
+    /// and the largest accessibility size.
+    func test_captureEnergyBalance() {
+        let variants: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("sv-light", "light", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+        ]
+        for variant in variants {
+            launch(appearance: variant.appearance, extraArguments: variant.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons.element(boundBy: 2)
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            Thread.sleep(forTimeInterval: 1.5)
+            let line = app.buttons["meals-energy-balance"]
+            XCTAssertTrue(line.waitForExistence(timeout: 10))
+            if !line.isHittable { app.swipeUp() }
+            Thread.sleep(forTimeInterval: 1)
+            capture(named: "balance-\(variant.name)-01-meals")
+            line.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            capture(named: "balance-\(variant.name)-02-targets")
+            app.terminate()
+        }
+    }
+
     /// The Meals page top and its diary (amounts with piece counts, one
     /// picture tile, plain macro read-outs, the streak row) in Swedish
     /// dark, English light and the largest accessibility size.
