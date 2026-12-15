@@ -175,6 +175,9 @@ struct CloseDaySheet: View {
                 openHabitRow(habit)
             }
         }
+        // Contain, so the section's identifier doesn't replace the chips'
+        // own ones now that no scroll view sits between them.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("close-day-habits")
     }
 
