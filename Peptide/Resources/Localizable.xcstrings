@@ -70612,6 +70612,26 @@
           }
         }
       }
+    },
+    "Bottom": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botten"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Topp"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
