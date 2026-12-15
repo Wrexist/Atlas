@@ -184,19 +184,23 @@ enum NowInputReader {
         let inCut = isSteepCut(dataStore: dataStore)
         let skill = calisthenicsSkill(dataStore: dataStore, history: history, library: library, now: now)
         let injury: String = InjuryEngine.restingArea(dataStore.profile.routinePause, now: now, calendar: .current)?.rawValue ?? "-"
-        let basis: [String] = [
+        let skillKey: String = skill.map { "\($0.ladder.rawValue):\($0.stepName):\($0.prescription.sets)x\($0.prescription.perSet)" } ?? "-"
+        let lastFinish: String = history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-"
+        let readinessKey: String = readiness.map { "\($0)" } ?? "off"
+        let parts: [String] = [
             String(history.count),
-            history.compactMap(\.finishedAt).max().map { String($0.timeIntervalSinceReferenceDate) } ?? "-",
+            lastFinish,
             recentWorkFingerprint(history, day: day),
-            readiness.map { "\($0)" } ?? "off",
+            readinessKey,
             experienceRaw ?? "-",
             unit.rawValue,
             isDeload ? "deload" : "-",
             inCut ? "cut" : "-",
             legsTomorrow ? "legs-tomorrow" : "-",
             injury,
-            skill.map { "\($0.ladder.rawValue):\($0.stepName):\($0.prescription.sets)x\($0.prescription.perSet)" } ?? "-",
-        ].joined(separator: "|")
+            skillKey,
+        ]
+        let basis = parts.joined(separator: "|")
         // Health's runs land a moment after launch: until then a cached
         // lift or cardio plan holds rather than flicking, and a first plan
         // of the day waits for them. An easy run's distance and pace stay
