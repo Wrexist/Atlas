@@ -141,7 +141,7 @@ struct WeeklySummaryDetailView: View {
         Group {
             switch notice {
             case .offline:
-                Label("Couldn't reach Atlas — showing the offline summary", systemImage: "wifi.slash")
+                Label("Couldn't reach Winday — showing the offline summary", systemImage: "wifi.slash")
             case .notEnoughData:
                 Label("Not enough logged this week to refresh the recap", systemImage: "info.circle")
             }

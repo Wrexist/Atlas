@@ -335,7 +335,7 @@ struct TodayHabitsHero: View {
                         Text("Start a daily habit")
                             .font(AppFont.headline)
                             .foregroundStyle(AppColor.textPrimary)
-                        Text("Small wins, every day. Watch your streak — and your Atlas Score — climb.")
+                        Text("Small wins, every day. Watch your streak — and your Winday Score — climb.")
                             .font(AppFont.caption2)
                             .foregroundStyle(AppColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)

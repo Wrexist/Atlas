@@ -149,7 +149,7 @@ private extension NowEntry {
         if isMarkedDone { return "checkmark" }
         return isSensitive ? "checklist" : item?.systemImage ?? "sparkles"
     }
-    var title: String { item?.title ?? String(localized: "Open Atlas to plan today") }
+    var title: String { item?.title ?? String(localized: "Open Winday to plan today") }
     /// The inline family has no eyebrow to say "Done", so a marked item
     /// says it in the line itself rather than still reading as a to-do.
     var inlineTitle: String {

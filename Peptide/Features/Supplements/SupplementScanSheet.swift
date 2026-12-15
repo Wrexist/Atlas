@@ -71,7 +71,7 @@ struct SupplementScanSheet: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Turn on Camera access for Atlas in Settings to photograph a label. You can still pick a photo.")
+                Text("Turn on Camera access for Winday in Settings to photograph a label. You can still pick a photo.")
             }
         }
     }
@@ -108,7 +108,7 @@ struct SupplementScanSheet: View {
 
     private var chooser: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text("Scan the barcode to find the product, or photograph the label: Atlas reads the amount of each ingredient, and you check it before saving.")
+            Text("Scan the barcode to find the product, or photograph the label: Winday reads the amount of each ingredient, and you check it before saving.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

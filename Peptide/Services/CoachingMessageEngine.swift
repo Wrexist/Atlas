@@ -165,8 +165,8 @@ enum CoachingMessageEngine {
         CoachingMessage(
             icon: "sparkles",
             eyebrow: String(localized: "WELCOME"),
-            title: String(localized: "Welcome to Atlas"),
-            body: String(localized: "Log a workout, a meal, or a habit — Atlas learns your patterns as you go."),
+            title: String(localized: "Welcome to Winday"),
+            body: String(localized: "Log a workout, a meal, or a habit — Winday learns your patterns as you go."),
             tone: .welcome,
             kind: .welcome
         )

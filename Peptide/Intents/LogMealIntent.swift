@@ -42,12 +42,12 @@ struct LogMealIntent: AppIntent {
         case .notFound:
             return .result(dialog: IntentDialog(
                 LocalizedStringResource(
-                    "I couldn't find that food in your library. Save it in Atlas first.",
+                    "I couldn't find that food in your library. Save it in Winday first.",
                     comment: "Siri response when the food entity can't be resolved (e.g. it was deleted)."
                 )
             ))
         case .saveFailed:
-            return .result(dialog: "The meal couldn't be saved. Open Atlas and retry.")
+            return .result(dialog: "The meal couldn't be saved. Open Winday and retry.")
         case .logged(let name, let calories, let category):
             return .result(dialog: IntentDialog(
                 LocalizedStringResource(

@@ -1480,7 +1480,7 @@ struct HomeView: View {
         case .steps where !health || stepBuckets.isEmpty:
             return String(localized: "Needs step data from Apple Health")
         case .weeklyRecap where !StoreService.shared.canAccessAIFeatures:
-            return String(localized: "Needs Atlas Pro")
+            return String(localized: "Needs Winday Pro")
         case .weeklyRecap where !WeeklySummaryService.shared.isAvailable(profile: dataStore.profile):
             return String(localized: "Turn on Weekly recap in Profile")
         case .weeklyRecap where !shouldShowWeeklyRecapOnToday:

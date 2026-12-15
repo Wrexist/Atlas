@@ -17,7 +17,7 @@ struct HealthFactsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
-                    Text("Atlas uses this to flag supplements that don't suit you and to suggest ones that do. Skip anything you'd rather not say.")
+                    Text("Winday uses this to flag supplements that don't suit you and to suggest ones that do. Skip anything you'd rather not say.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -78,7 +78,7 @@ struct HealthFactsSheet: View {
                         .glassSurface(cornerRadius: Spacing.controlCornerRadius)
                     }
 
-                    Label("Stays on your devices and in your iCloud. It is never sent to Atlas's AI.", systemImage: "lock.fill")
+                    Label("Stays on your devices and in your iCloud. It is never sent to Winday's AI.", systemImage: "lock.fill")
                         .font(AppFont.caption2)
                         .foregroundStyle(AppColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

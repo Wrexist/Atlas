@@ -24,7 +24,7 @@ struct LockScreenView: View {
                 .offset(x: shakeOffset)
 
             VStack(spacing: Spacing.sm) {
-                Text("Atlas is locked")
+                Text("Winday is locked")
                     .font(AppFont.title)
                     .foregroundStyle(AppColor.textPrimary)
 

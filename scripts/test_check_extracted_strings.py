@@ -13,7 +13,7 @@ CATALOG = {
     "sourceLanguage": "en",
     "strings": {
         "Today": {"localizations": {"sv": {"stringUnit": {"state": "translated", "value": "Idag"}}}},
-        "Atlas": {"shouldTranslate": False},
+        "Winday": {"shouldTranslate": False},
     },
 }
 
@@ -27,7 +27,7 @@ class GapTests(unittest.TestCase):
         self.assertEqual(extracted.gaps({"Peptide": {"%lld", "%1$@ • %2$@"}}, {"Peptide": CATALOG}), [])
 
     def test_keyMarkedDoNotTranslate_isNotReported(self):
-        self.assertEqual(extracted.gaps({"Peptide": {"Atlas"}}, {"Peptide": CATALOG}), [])
+        self.assertEqual(extracted.gaps({"Peptide": {"Winday"}}, {"Peptide": CATALOG}), [])
 
     def test_translatedKey_isNotReported(self):
         self.assertEqual(extracted.gaps({"Peptide": {"Today"}}, {"Peptide": CATALOG}), [])

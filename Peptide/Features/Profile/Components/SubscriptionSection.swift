@@ -108,7 +108,7 @@ struct SubscriptionSection: View {
     private var billingRetryBanner: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Label {
-                Text("Your payment didn't go through. Update your payment method to keep Atlas Pro.")
+                Text("Your payment didn't go through. Update your payment method to keep Winday Pro.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -176,11 +176,11 @@ struct SubscriptionSection: View {
     private var planCaption: LocalizedStringKey {
         if storeService.hasLifetimeAccess {
             return hasLiveSubscription
-                ? "You own Atlas Pro for life. Your subscription still renews, so cancel it to stop being charged."
-                : "You own Atlas Pro for life. Nothing renews and there's nothing to cancel."
+                ? "You own Winday Pro for life. Your subscription still renews, so cancel it to stop being charged."
+                : "You own Winday Pro for life. Nothing renews and there's nothing to cancel."
         }
         if !storeService.isProUser {
-            return "Atlas Pro is paused until your payment goes through."
+            return "Winday Pro is paused until your payment goes through."
         }
         return "Change plan, or cancel anytime. Canceling keeps Pro active until the end of the period you've paid for."
     }

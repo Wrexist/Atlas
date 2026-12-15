@@ -165,7 +165,7 @@ private struct AllDoneLabel: View {
 
 private struct OutdatedLabel: View {
     var body: some View {
-        Text("Open Atlas to load today's doses.")
+        Text("Open Winday to load today's doses.")
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -460,7 +460,7 @@ private struct CircularProtocolView: View {
 
     /// "2/3" reads as "two slash three"; say what the gauge counts.
     private var accessibilityText: Text {
-        if entry.isOutdated { return Text("Open Atlas to update") }
+        if entry.isOutdated { return Text("Open Winday to update") }
         if entry.isRestDay { return Text("No doses today") }
         if !entry.hasProtocol { return Text("No protocol yet") }
         return entry.spokenDoseCount
@@ -477,7 +477,7 @@ private struct RectangularProtocolView: View {
                 .foregroundStyle(.secondary)
                 .widgetAccentable()
             if entry.isOutdated {
-                Text("Open Atlas to update")
+                Text("Open Winday to update")
                     .font(.headline)
             } else if entry.isRestDay {
                 Text("No doses today")
@@ -521,7 +521,7 @@ private struct InlineProtocolView: View {
 
     var body: some View {
         if entry.isOutdated {
-            Label("Open Atlas to update", systemImage: "checklist")
+            Label("Open Winday to update", systemImage: "checklist")
         } else if entry.isRestDay {
             Label("No doses today", systemImage: "checklist")
         } else if !entry.hasProtocol {

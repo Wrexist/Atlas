@@ -249,7 +249,7 @@ final class DataStore {
         } else if repo.isInoperable {
             // Never advise reinstalling: deleting the app erases any data
             // that hasn't reached iCloud yet.
-            self.lastError = String(localized: "Atlas can't open its storage. Restart the app; if this keeps happening, contact support before deleting the app.")
+            self.lastError = String(localized: "Winday can't open its storage. Restart the app; if this keeps happening, contact support before deleting the app.")
         } else if repo.isUsingFallbackStore {
             self.lastError = String(localized: "Storage unavailable — changes won't be saved between launches.")
         }
@@ -522,7 +522,7 @@ final class DataStore {
         pendingSaveTask?.cancel()
         pendingSaveTask = nil
         guard repo.resolveAccountChange(removingLocalData: removingLocalData) else {
-            lastError = String(localized: "Atlas couldn't remove the previous account's data. Restart Atlas to try again.")
+            lastError = String(localized: "Winday couldn't remove the previous account's data. Restart Winday to try again.")
             return
         }
         // Reload now rather than after the notification's Task hop, so no

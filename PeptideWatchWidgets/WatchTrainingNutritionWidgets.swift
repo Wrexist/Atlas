@@ -230,7 +230,7 @@ struct WatchWorkoutEntryView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 } else {
-                    Text("Open Atlas on iPhone")
+                    Text("Open Winday on iPhone")
                         .font(.headline)
                         .lineLimit(2)
                 }
@@ -252,7 +252,7 @@ struct WatchWorkoutEntryView: View {
         } else if entry.synced {
             Text("\(entry.training?.workoutsThisWeek ?? 0) days trained this week")
         } else {
-            Text("Open Atlas on iPhone")
+            Text("Open Winday on iPhone")
         }
     }
 
@@ -285,7 +285,7 @@ struct WatchWorkoutEntryView: View {
 
     private var spoken: String {
         guard let workout = entry.workout else {
-            guard entry.synced else { return String(localized: "Open Atlas on iPhone") }
+            guard entry.synced else { return String(localized: "Open Winday on iPhone") }
             return String(localized: "\(entry.training?.workoutsThisWeek ?? 0) days trained this week")
         }
         if workout.isPaused { return String(localized: "Workout paused") }
@@ -437,7 +437,7 @@ struct WatchNutritionEntryView: View {
                 Label("Nutrition", systemImage: "fork.knife")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(WatchPalette.calories)
-                Text(entry.synced ? LocalizedStringKey("Log a meal on iPhone") : "Open Atlas on iPhone")
+                Text(entry.synced ? LocalizedStringKey("Log a meal on iPhone") : "Open Winday on iPhone")
                     .font(.headline)
                     .lineLimit(2)
             }
@@ -463,13 +463,13 @@ struct WatchNutritionEntryView: View {
         if let nutrition = entry.nutrition {
             Text("\(nutrition.caloriesToday.formatted()) kcal · \(nutrition.proteinToday) g protein")
         } else {
-            Text("Atlas Nutrition")
+            Text("Winday Nutrition")
         }
     }
 
     private var spoken: String {
         guard let nutrition = entry.nutrition else {
-            return entry.synced ? String(localized: "No meals logged") : String(localized: "Open Atlas on iPhone")
+            return entry.synced ? String(localized: "No meals logged") : String(localized: "Open Winday on iPhone")
         }
         return String(localized: "\(nutrition.caloriesToday) calories, \(nutrition.proteinToday) grams protein")
     }

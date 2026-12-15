@@ -5,7 +5,7 @@ import SwiftUI
 /// grant permission. Pure presentation — does not interact with
 /// `UNUserNotificationCenter`.
 struct NotificationPreviewCard: View {
-    var appName: LocalizedStringKey = "Atlas"
+    var appName: LocalizedStringKey = "Winday"
     var title: LocalizedStringKey = "Leg day in 30 minutes"
     var subtitle: LocalizedStringKey = "Hit your second session of the week"
     var timestamp: LocalizedStringKey = "now"

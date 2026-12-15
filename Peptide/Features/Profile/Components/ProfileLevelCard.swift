@@ -22,7 +22,7 @@ struct ProfileLevelCard: View {
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.sm) {
-                    Text("Atlas Score")
+                    Text("Winday Score")
                         .font(AppFont.headline)
                         .foregroundStyle(AppColor.textPrimary)
                     AtlasTierBadge(tier: momentum.tier)
@@ -48,7 +48,7 @@ struct ProfileLevelCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("profile-level")
         .accessibilityLabel(String(
-            localized: "Atlas Score: level \(momentum.level), \(momentum.tier.name) tier, \(momentum.score) points. \(momentum.pointsToNextLevel) to the next level."
+            localized: "Winday Score: level \(momentum.level), \(momentum.tier.name) tier, \(momentum.score) points. \(momentum.pointsToNextLevel) to the next level."
         ))
     }
 }

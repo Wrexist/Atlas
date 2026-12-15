@@ -283,9 +283,9 @@ extension View {
 @MainActor
 enum DeepLinkRouter {
     /// `peptidex` is the legacy scheme every shipped widget and
-    /// notification uses; `atlas` is the product-named one for links
-    /// handed out in marketing and support replies.
-    static let schemes: Set<String> = ["peptidex", "atlas"]
+    /// notification uses; `atlas` is the former product-named one, kept
+    /// for links already handed out; `winday` is the current product name.
+    static let schemes: Set<String> = ["peptidex", "atlas", "winday"]
 
     @discardableResult
     static func route(_ url: URL, appState: AppState, isPro: Bool = false) -> Bool {

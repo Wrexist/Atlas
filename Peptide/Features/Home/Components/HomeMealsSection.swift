@@ -582,7 +582,7 @@ struct HomeMealsSection: View {
                 Text("Set your daily targets first")
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.")
+                Text("Tap Edit targets and Winday suggests calories and macros from your height, weight and age. You can change them any time.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -130,7 +130,7 @@ struct FridgeView: View {
         EmptyStateView(
             icon: "refrigerator",
             title: "Your fridge, kept track of",
-            message: "Scan the fridge or your shopping and Atlas keeps an eye on use-by dates and cooks from what you have."
+            message: "Scan the fridge or your shopping and Winday keeps an eye on use-by dates and cooks from what you have."
         )
     }
 

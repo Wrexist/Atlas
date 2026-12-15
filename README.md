@@ -155,7 +155,8 @@ Set them via a gitignored `Secrets.xcconfig` and reference via
 
 ## Naming
 
-The product is **Atlas**. The codebase carries legacy identifiers
+The product is **Winday** (renamed from Atlas on 2026-12-15). The
+codebase carries legacy identifiers
 that are frozen for install/subscriber compatibility and should not
 be renamed:
 
@@ -166,7 +167,9 @@ be renamed:
   `peptidex` / `peptidesai` prefixes — changing them breaks deep
   links and the widget/Watch handoff for installed users.
 
-Only user-facing copy and `CFBundleDisplayName` say "Atlas".
+Only user-facing copy and `CFBundleDisplayName` say "Winday". Code
+identifiers, the `atlas` URL scheme, `X-Atlas-*` headers and `atlas.*`
+storage keys keep the Atlas name.
 
 ## Dataset builder
 

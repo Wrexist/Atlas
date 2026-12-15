@@ -195,7 +195,7 @@ struct MealsContainerView: View {
                 Button(action: openCoach) {
                     PlanningToolTile(
                         icon: "sparkles",
-                        title: "Ask Atlas",
+                        title: "Ask Winday",
                         subtitle: "Review your week with AI",
                         badge: storeService.canAccessAIFeatures ? nil : Badge("Pro")
                     )
@@ -246,7 +246,7 @@ struct MealsContainerView: View {
         let atHome = FridgeBriefEngine.lines(
             items: fridge.items, products: fridge.productsByID, now: .now, calendar: .current
         )
-        let text = atHome.isEmpty ? week : ([week, "", "At home, from their Atlas fridge:"] + atHome).joined(separator: "\n")
+        let text = atHome.isEmpty ? week : ([week, "", "At home, from their Winday fridge:"] + atHome).joined(separator: "\n")
         return AIResearchService.Brief(topic: .nutrition, text: text)
     }
 }
@@ -311,7 +311,7 @@ private struct ShoppingListTile: View {
                     .foregroundStyle(AppColor.textPrimary)
                 Group {
                     if layout.isEmpty {
-                        Text("Fills from Weekly prep, recipes and Ask Atlas")
+                        Text("Fills from Weekly prep, recipes and Ask Winday")
                     } else if layout.toBuyCount == 0 {
                         Text("Nothing left to buy")
                     } else {

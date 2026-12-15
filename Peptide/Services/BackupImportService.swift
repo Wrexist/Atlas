@@ -59,9 +59,9 @@ enum BackupImportService {
             case .fileTooLarge(let bytes):
                 return String(localized: "This backup is unusually large (\(bytes / 1024 / 1024) MB) and was rejected to avoid accidentally importing a different app's export.")
             case .invalidJSON:
-                return String(localized: "Couldn't read that file. Make sure it's an Atlas backup and try again.")
+                return String(localized: "Couldn't read that file. Make sure it's a Winday backup and try again.")
             case .unsupportedVersion(let v):
-                return String(localized: "This backup was created by a version of Atlas that this build can't read (\(v)). Update the app and try again.")
+                return String(localized: "This backup was created by a version of Winday that this build can't read (\(v)). Update the app and try again.")
             case .decodeFailure, .bounds:
                 return String(localized: "This backup looks damaged, so nothing was imported. Try a different backup file.")
             case .applyFailed:

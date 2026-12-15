@@ -67,7 +67,7 @@ struct CardioWorkoutDetailSheet: View {
                     if let zones {
                         HeartRateZonesCard(summary: zones, maxHeartRate: maxHeartRate, isMaxFromAge: (age ?? 0) > 0)
                     }
-                    Text("The type only changes in Atlas. Edit or delete the workout itself in the Health app.")
+                    Text("The type only changes in Winday. Edit or delete the workout itself in the Health app.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
                 }
@@ -176,7 +176,7 @@ struct CardioWorkoutDetailSheet: View {
             .glassSurface(cornerRadius: Spacing.smallCornerRadius)
         }
         .accessibilityIdentifier("workout-type-menu")
-        .accessibilityHint("Changes what this workout is shown as in Atlas")
+        .accessibilityHint("Changes what this workout is shown as in Winday")
     }
 
     private func stat(_ stat: Stat) -> some View {

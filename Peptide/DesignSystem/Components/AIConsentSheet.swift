@@ -28,17 +28,17 @@ struct AIConsentSheet: View {
                         ConsentRow(icon: "arrow.up.doc", text: whatIsSent)
                         ConsentRow(
                             icon: "server.rack",
-                            text: "Goes to Claude, an AI model made by Anthropic, through Atlas's server."
+                            text: "Goes to Claude, an AI model made by Anthropic, through Winday's server."
                         )
                         ConsentRow(
                             icon: "checkmark.shield",
-                            text: "Used only to answer your request. Atlas holds no account for you and never sells your data."
+                            text: "Used only to answer your request. Winday holds no account for you and never sells your data."
                         )
                         // One grant covers every AI feature, so a sheet
                         // naming one feature's data must say so.
                         ConsentRow(
                             icon: "square.stack",
-                            text: "It also lets Atlas's other AI features, like Ask Atlas and meal photos, send what you give them without asking again."
+                            text: "It also lets Winday's other AI features, like Ask Winday and meal photos, send what you give them without asking again."
                         )
                         ConsentRow(
                             icon: "hand.raised",

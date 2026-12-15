@@ -54,7 +54,7 @@ struct BodyMeasurementEntrySheet: View {
             }
 
             if saveFailed {
-                Text("Atlas isn't allowed to write to Apple Health. Turn it on in Settings › Health › Data Access & Devices › Atlas.")
+                Text("Winday isn't allowed to write to Apple Health. Turn it on in Settings › Health › Data Access & Devices › Winday.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.warning)
                     .fixedSize(horizontal: false, vertical: true)

@@ -109,7 +109,7 @@ struct LabScanFlow: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Turn on Camera access for Atlas in Settings to photograph a report. You can still pick photos or a PDF.")
+            Text("Turn on Camera access for Winday in Settings to photograph a report. You can still pick photos or a PDF.")
         }
     }
 
@@ -124,7 +124,7 @@ struct LabScanFlow: View {
                     pageStrip
                 }
 
-                Text("Photograph each page of your blood test. Atlas reads every result and you check them before anything is saved.")
+                Text("Photograph each page of your blood test. Winday reads every result and you check them before anything is saved.")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)

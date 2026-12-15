@@ -140,7 +140,7 @@ private func clock(_ date: Date) -> String {
 }
 
 private func spokenSummary(_ entry: EnergyEntry) -> Text {
-    guard let value = entry.value else { return Text("Open Atlas to work out your energy") }
+    guard let value = entry.value else { return Text("Open Winday to work out your energy") }
     if let bedtime = entry.bedtime {
         return Text("Energy \(value) percent, about \(bedtime.value) percent at \(clock(bedtime.date))")
     }
@@ -176,7 +176,7 @@ struct SmallEnergyView: View {
             }
             Spacer(minLength: 0)
             if entry.value == nil {
-                Text("Open Atlas to work it out")
+                Text("Open Winday to work it out")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(WidgetPalette.quiet)
                     .lineLimit(2)

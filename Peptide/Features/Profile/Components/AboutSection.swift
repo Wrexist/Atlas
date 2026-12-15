@@ -87,7 +87,7 @@ struct AboutSection: View {
                             }
                             .accessibilityHidden(true)
 
-                        Text("Atlas")
+                        Text("Winday")
                             .font(AppFont.footnote)
                             .fontWeight(.semibold)
                             .foregroundStyle(AppColor.textSecondary)
@@ -121,7 +121,7 @@ struct MedicalDisclaimerSheet: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("Atlas is a tracking and educational tool. It is not a medical device, and it does not provide medical advice, diagnosis, or treatment.")
+                    Text("Winday is a tracking and educational tool. It is not a medical device, and it does not provide medical advice, diagnosis, or treatment.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

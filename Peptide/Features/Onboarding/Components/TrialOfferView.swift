@@ -220,7 +220,7 @@ struct TrialOfferView: View {
 
     private var headlineHero: String {
         if let days = trialDays { return String(localized: "\(days) days free") }
-        guard arePricesLoaded else { return "Atlas Pro" }
+        guard arePricesLoaded else { return "Winday Pro" }
         return selectedTier == .annual ? annualPrice : monthlyPrice
     }
 
@@ -676,8 +676,8 @@ struct TrialOfferView: View {
     private func planName(for tier: Tier) -> String {
         if let product = product(for: tier) { return product.displayName }
         switch tier {
-        case .annual:  return String(localized: "Atlas Pro Annual")
-        case .monthly: return String(localized: "Atlas Pro Monthly")
+        case .annual:  return String(localized: "Winday Pro Annual")
+        case .monthly: return String(localized: "Winday Pro Monthly")
         }
     }
 

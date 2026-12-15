@@ -101,16 +101,6 @@
         }
       }
     },
-    "%@, open Atlas on iPhone": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, öppna Atlas på iPhone"
-          }
-        }
-      }
-    },
     "%lld": {
       "localizations": {
         "sv": {
@@ -361,76 +351,6 @@
         }
       }
     },
-    "Atlas": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas"
-          }
-        }
-      }
-    },
-    "Atlas Lv %lld · %lld pts": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas nivå %lld · %lld p"
-          }
-        }
-      }
-    },
-    "Atlas Nutrition": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas Kost"
-          }
-        }
-      }
-    },
-    "Atlas Score": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas-poäng"
-          }
-        }
-      }
-    },
-    "Atlas Score %lld, level %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas-poäng %lld, nivå %lld"
-          }
-        }
-      }
-    },
-    "Atlas · %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas · %@"
-          }
-        }
-      }
-    },
-    "Atlas —": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas —"
-          }
-        }
-      }
-    },
     "Awake": {
       "localizations": {
         "sv": {
@@ -517,16 +437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kalorier och protein"
-          }
-        }
-      }
-    },
-    "Connect Apple Health in Atlas": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anslut Apple Hälsa i Atlas"
           }
         }
       }
@@ -891,26 +801,6 @@
         }
       }
     },
-    "Open Atlas on iPhone": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna Atlas på iPhone"
-          }
-        }
-      }
-    },
-    "Open Atlas on iPhone to load last night": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna Atlas på iPhone för att hämta nattens sömn"
-          }
-        }
-      }
-    },
     "Overdue": {
       "localizations": {
         "sv": {
@@ -1221,16 +1111,6 @@
         }
       }
     },
-    "Your Atlas Score, level and tier at a glance.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Din Atlas-poäng, nivå och klass med en blick."
-          }
-        }
-      }
-    },
     "Your Biological Age against your chronological age.": {
       "localizations": {
         "sv": {
@@ -1277,6 +1157,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "schemalagd idag"
+          }
+        }
+      }
+    },
+    "%@, open Winday on iPhone": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, öppna Winday på iPhone"
+          }
+        }
+      }
+    },
+    "Winday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday"
+          }
+        }
+      }
+    },
+    "Winday Lv %lld · %lld pts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday nivå %lld · %lld p"
+          }
+        }
+      }
+    },
+    "Winday Nutrition": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday Kost"
+          }
+        }
+      }
+    },
+    "Winday Score": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday-poäng"
+          }
+        }
+      }
+    },
+    "Winday Score %lld, level %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday-poäng %lld, nivå %lld"
+          }
+        }
+      }
+    },
+    "Winday · %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday · %@"
+          }
+        }
+      }
+    },
+    "Winday —": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winday —"
+          }
+        }
+      }
+    },
+    "Connect Apple Health in Winday": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anslut Apple Hälsa i Winday"
+          }
+        }
+      }
+    },
+    "Open Winday on iPhone": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Winday på iPhone"
+          }
+        }
+      }
+    },
+    "Your Winday Score, level and tier at a glance.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din Winday-poäng, nivå och klass med en blick."
+          }
+        }
+      }
+    },
+    "Open Winday on iPhone to load last night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna Winday på iPhone för att hämta nattens sömn"
           }
         }
       }
