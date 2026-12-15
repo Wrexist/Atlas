@@ -155,7 +155,7 @@ struct LabEntryEditor: View {
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
-                        .lineLimit(1)
+                        .editorMenuPicker()
                     }
                 }
 
