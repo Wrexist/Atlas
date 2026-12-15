@@ -660,7 +660,7 @@ struct HeroMetricDetailSheet: View {
         let detail: SleepDetailEngine.Detail?
         let vitals: NightlyVitalsEngine.Summary?
         if ScreenshotMode.shared.isEnabled {
-            let nights = SleepDetailEngine.demoNights(lastNightHours: context.lastSleepHours ?? 7, now: .now)
+            let nights = SleepDetailEngine.demoNights(lastNightHours: context.lastSleepHours ?? 7, now: .now, calendar: .current)
             detail = SleepDetailEngine.detail(nights: nights, targetHours: target, now: .now, calendar: .current)
             vitals = NightlyVitalsSection.demoSummary
         } else {

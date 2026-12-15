@@ -70,6 +70,9 @@ struct SleepDetailSection: View {
             figures
             chart
                 .frame(height: 150)
+                // Axis labels stop growing where 14 days stop fitting; the
+                // figures above carry the numbers at larger sizes.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityHidden(true)
             Text("Last \(detail.bars.count) nights from Apple Health")
                 .font(AppFont.caption2)
@@ -169,29 +172,46 @@ struct SleepDetailSection: View {
         return vitals?.vitals.filter { shown.contains($0.metric) }
     }
 
+    /// Name and note beside the value; at accessibility sizes the value
+    /// moves under the name so neither is cut off.
     private func vitalRow(_ vital: NightlyVitalsEngine.Vital) -> some View {
         let outlier = vital.status.isOutOfRange
-        return HStack(spacing: Spacing.md) {
-            Image(systemName: vital.metric.symbol)
-                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-                .foregroundStyle(outlier ? AppColor.warning : AppColor.textSecondary)
-                .frame(width: 32)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(vital.metric.name)
-                    .font(AppFont.subheadline)
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(vitalNote(vital))
-                    .font(AppFont.caption2)
-                    .foregroundStyle(outlier ? AppColor.warning : AppColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        let icon = Image(systemName: vital.metric.symbol)
+            .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
+            .foregroundStyle(outlier ? AppColor.warning : AppColor.textSecondary)
+            .frame(width: 32)
+            .accessibilityHidden(true)
+        let name = Text(vital.metric.name)
+            .font(AppFont.subheadline)
+            .foregroundStyle(AppColor.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+        let note = Text(vitalNote(vital))
+            .font(AppFont.caption2)
+            .foregroundStyle(outlier ? AppColor.warning : AppColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        let value = Text(VitalFormat.value(vital, unit: unit))
+            .font(AppFont.scaled(16, weight: .semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            .monospacedDigit()
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    name
+                    value.fixedSize(horizontal: false, vertical: true)
+                    note
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: Spacing.md) {
+                    icon
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        name
+                        note
+                    }
+                    Spacer(minLength: Spacing.sm)
+                    value.lineLimit(1)
+                }
             }
-            Spacer(minLength: Spacing.sm)
-            Text(VitalFormat.value(vital, unit: unit))
-                .font(AppFont.scaled(16, weight: .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .monospacedDigit()
-                .lineLimit(1)
         }
         .padding(.vertical, Spacing.sm)
         .accessibilityElement(children: .combine)

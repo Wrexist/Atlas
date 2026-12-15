@@ -64,17 +64,19 @@ enum SleepDetailEngine {
 
     // MARK: - Demo
 
-    /// Two weeks of uneven nights, the newest ending an hour ago with
-    /// `lastNightHours` asleep, for the screenshot simulator, which has no
-    /// Apple Watch. Anchored on `now` rather than on a clock time, so a
-    /// capture run in the small hours still has a last night.
-    static func demoNights(lastNightHours: Double, now: Date) -> [SleepScoreEngine.Night] {
+    /// Two weeks of uneven nights, the newest ending this morning at 06:45
+    /// with `lastNightHours` asleep, for the screenshot simulator, which has
+    /// no Apple Watch. A capture run before 07:45 ends the night an hour ago
+    /// instead, so it still has a last night.
+    static func demoNights(lastNightHours: Double, now: Date, calendar: Calendar) -> [SleepScoreEngine.Night] {
+        let morning = calendar.date(bySettingHour: 6, minute: 45, second: 0, of: now) ?? now
+        let lastEnd = min(morning, now.addingTimeInterval(-3600))
         let hours: [Double] = [7.4, 6.1, 7.9, 5.6, 6.8, 8.3, 7.1, 6.4, 7.6, 5.9, 6.9, 7.8, 6.2, lastNightHours]
         let wakeShift: [Double] = [0, 0.5, -0.25, 1.2, 0.3, -0.5, 0, 0.6, -0.2, 1.0, 0.4, -0.4, 0.7, 0]
         let awake: TimeInterval = 22 * 60
         return hours.indices.map { index in
             let daysAgo = Double(hours.count - 1 - index)
-            let end = now.addingTimeInterval(-3600 - daysAgo * 86_400 + wakeShift[index] * 3600)
+            let end = lastEnd.addingTimeInterval(-daysAgo * 86_400 + wakeShift[index] * 3600)
             let asleep = hours[index] * 3600
             return SleepScoreEngine.Night(
                 start: end.addingTimeInterval(-(asleep + awake)),

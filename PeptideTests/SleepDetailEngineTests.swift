@@ -71,11 +71,16 @@ final class SleepDetailEngineTests: XCTestCase {
 
     func test_demoNights_endBeforeNowWithLastNightHours() throws {
         let now = at(day: 20, hour: 2)
-        let nights = SleepDetailEngine.demoNights(lastNightHours: 6.5, now: now)
+        let nights = SleepDetailEngine.demoNights(lastNightHours: 6.5, now: now, calendar: utc)
         let last = try XCTUnwrap(nights.last)
         XCTAssertLessThan(last.end, now)
         XCTAssertEqual(last.asleep / 3600, 6.5, accuracy: 0.001)
         let detail = try XCTUnwrap(SleepDetailEngine.detail(nights: nights, targetHours: 8, now: now, calendar: utc))
         XCTAssertNotNil(detail.night)
+    }
+
+    func test_demoNights_afternoonCapture_endsThisMorning() throws {
+        let nights = SleepDetailEngine.demoNights(lastNightHours: 7, now: at(day: 20, hour: 17), calendar: utc)
+        XCTAssertEqual(try XCTUnwrap(nights.last).end, at(day: 20, hour: 6.75))
     }
 }
