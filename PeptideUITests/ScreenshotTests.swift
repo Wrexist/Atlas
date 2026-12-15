@@ -1899,13 +1899,14 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(tab.waitForExistence(timeout: 10))
             tab.tap()
             let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
-            XCTAssertTrue(floss.waitForExistence(timeout: 10), "The fixture's habits didn't load")
+            // The suggestion card above the rows can push the first one down.
+            XCTAssertTrue(findByScrolling(floss), "The fixture's habits didn't load")
             capture(named: "habit-editor-\(run.name)-00-list")
 
             floss.tap()
             XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
             capture(named: "habit-editor-\(run.name)-01-top")
-            // The fixture's 21:45 is an exact time, so its wheel is open.
+            // The fixture reminds half an hour before bed, so its offsets show.
             app.swipeUp()
             capture(named: "habit-editor-\(run.name)-02-schedule-reminder")
 
@@ -1943,6 +1944,172 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "New habit didn't open the editor")
             app.typeText("Brush teeth")
             capture(named: "habit-editor-\(run.name)-07-new")
+            app.terminate()
+        }
+    }
+
+    /// Reminders tied to the day: the list row naming "Before bed", the
+    /// editor's anchor chips with their offsets and the "Tonight about"
+    /// line, then after waking and after work (the fixture has work hours).
+    func test_captureHabitAnchors() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "edit": "Redigera vana", "beforeBed": "Påminn mig före läggdags",
+              "afterWake": "Påminn mig när du vaknat", "afterWork": "Påminn mig efter jobbet",
+              "offset": "45 min före läggdags", "cancel": "Avbryt"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "edit": "Edit habit", "beforeBed": "Remind me before bed",
+              "afterWake": "Remind me after waking", "afterWork": "Remind me after work",
+              "offset": "45 min before bed", "cancel": "Cancel"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "edit": "Edit habit", "beforeBed": "Remind me before bed",
+              "afterWake": "Remind me after waking", "afterWork": "Remind me after work",
+              "offset": "45 min before bed", "cancel": "Cancel"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let floss = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Floss before bed'")).firstMatch
+            // The suggestion card above the rows can push the first one down.
+            XCTAssertTrue(findByScrolling(floss), "The fixture's habits didn't load")
+            capture(named: "habit-anchors-\(run.name)-00-list")
+
+            floss.tap()
+            XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
+            let beforeBed = app.buttons[label("beforeBed")].firstMatch
+            revealByMargin(beforeBed)
+            XCTAssertTrue(beforeBed.exists, "The anchor chips didn't show")
+            capture(named: "habit-anchors-\(run.name)-01-before-bed")
+
+            let offset = app.buttons[label("offset")].firstMatch
+            revealByMargin(offset)
+            offset.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-02-offset")
+
+            let afterWake = app.buttons[label("afterWake")].firstMatch
+            revealByMargin(afterWake)
+            afterWake.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-03-after-waking")
+
+            let afterWork = app.buttons[label("afterWork")].firstMatch
+            revealByMargin(afterWork)
+            afterWork.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-anchors-\(run.name)-04-after-work")
+            closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+            app.terminate()
+        }
+    }
+
+    /// The one reminder suggestion above the habit rows: the fixture's
+    /// Stretch is done shortly before bed, so the card offers a before-bed
+    /// reminder; Yes takes it, the card leaves and the row names it.
+    func test_captureHabitSuggestion() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "beforeBed": "Före läggdags"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "beforeBed": "Before bed"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "beforeBed": "Before bed"]),
+        ]
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let card = app.descendants(matching: .any)["habit-suggestion"].firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "The fixture's suggestion didn't show")
+            capture(named: "habit-suggestion-\(run.name)-00-card")
+
+            let yes = app.buttons["habit-suggestion-yes"].firstMatch
+            reveal(yes)
+            yes.tap()
+            XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Yes didn't take the suggestion")
+            let stretch = app.buttons.matching(NSPredicate(
+                format: "label CONTAINS 'Stretch' AND label CONTAINS %@", label("beforeBed")
+            )).firstMatch
+            scrollToTop()
+            XCTAssertTrue(findByScrolling(stretch), "Stretch's row didn't name its new reminder")
+            capture(named: "habit-suggestion-\(run.name)-01-taken")
+            app.terminate()
+        }
+    }
+
+    /// Forgiving streaks: the list with Floss let go yesterday and water
+    /// done as the 2-minute version, a row's menu with the 2-minute
+    /// version and "Not today", the row let go, and Close the day asking
+    /// about the habits still open. Stretch is only due on weekdays, so a
+    /// weekend run opens Floss's menu, whose "Not today" is used up.
+    func test_captureHabitForgiving() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "short": "2-minutersversion", "notToday": "Inte idag"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "short": "2-minute version", "notToday": "Not today"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "short": "2-minute version", "notToday": "Not today"]),
+        ]
+        let isWeekend = Calendar.current.isDateInWeekend(Date())
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let name = isWeekend ? "Floss before bed" : "Stretch"
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(findByScrolling(row), "The fixture's habits didn't load")
+            capture(named: "habit-forgiving-\(run.name)-00-list")
+
+            row.press(forDuration: 1.0)
+            let short = app.buttons[label("short")].firstMatch
+            XCTAssertTrue(short.waitForExistence(timeout: 5), "The row's menu has no 2-minute version")
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-forgiving-\(run.name)-01-menu")
+            let notToday = app.buttons[label("notToday")].firstMatch
+            if !isWeekend {
+                XCTAssertTrue(notToday.exists, "The row's menu has no Not today")
+                notToday.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                capture(named: "habit-forgiving-\(run.name)-02-let-go")
+            } else {
+                // Close the menu without picking an item.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture", "--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(
+                format: "label CONTAINS 'Close the day' OR label CONTAINS 'Avsluta dagen'"
+            )).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let habits = app.descendants(matching: .any)["close-day-habits"].firstMatch
+            XCTAssertTrue(habits.waitForExistence(timeout: 5), "Close the day didn't list the habits still open")
+            reveal(app.buttons["close-day-habit-done"].firstMatch)
+            capture(named: "habit-forgiving-\(run.name)-03-close-day")
             app.terminate()
         }
     }
@@ -3481,6 +3648,28 @@ final class ScreenshotTests: XCTestCase {
 
     /// Scrolls a sheet up by dragging in its left margin, clear of
     /// wheels and other controls that would take a centred swipe.
+    /// `reveal` for sheets with an open time wheel: scrolls from the
+    /// side margin so the wheel never takes the swipe.
+    private func revealByMargin(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        for dy in [(0.75, 0.3), (0.3, 0.75)] {
+            for _ in 0..<8 where !element.isHittable {
+                let window = app.windows.firstMatch
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: dy.0))
+                    .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: dy.1)))
+            }
+        }
+        XCTAssertTrue(element.isHittable)
+        // Then lift it into the upper half, so what opens under it (offset
+        // pills, the tonight line) is in the shot and not under Save.
+        let height = app.windows.firstMatch.frame.height
+        for _ in 0..<6 where element.frame.midY > height * 0.4 {
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)))
+        }
+    }
+
     private func marginSwipeUp() {
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))

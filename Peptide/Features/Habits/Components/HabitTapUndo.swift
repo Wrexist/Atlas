@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The last tap on a countable habit ("Water 3/8"), kept so a toast can
-/// take an over-tap back. A yes/no habit needs none: a second tap
-/// un-ticks it.
+/// The last tap on a countable habit ("Water 3/8"), or a "Not today",
+/// kept so a toast can take it back. A yes/no habit's tick needs none: a
+/// second tap un-ticks it.
 struct HabitTapUndo: Equatable {
     let habitID: UUID
     let day: Date
@@ -11,6 +11,8 @@ struct HabitTapUndo: Equatable {
     let previous: Int
     let current: Int
     let target: Int
+    /// The day was let go with "Not today"; Undo brings it back.
+    var isSkip = false
 
     /// Records `tap` on `habit`, or nil when the tap changed nothing
     /// worth a toast.
@@ -31,6 +33,17 @@ struct HabitTapUndo: Equatable {
         // Callers pass a fresh Date() per tap; the day is what groups a run.
         return HabitTapUndo(habitID: habit.id, day: Calendar.current.startOfDay(for: day), name: habit.name,
                             previous: previous, current: current, target: target)
+    }
+
+    /// Lets `habit` go for `day` with "Not today", or nil when the
+    /// engine refused it.
+    @MainActor
+    static func recordSkip(_ habit: Habit, on day: Date, in store: DataStore) -> HabitTapUndo? {
+        let previous = store.habitCount(habitId: habit.id, on: day)
+        let target = HabitsService.summary(for: habit, entries: store.profile.habitEntries, on: day).todayTarget
+        guard store.skipHabit(habitId: habit.id, on: day) else { return nil }
+        return HabitTapUndo(habitID: habit.id, day: Calendar.current.startOfDay(for: day), name: habit.name,
+                            previous: previous, current: 0, target: target, isSkip: true)
     }
 }
 
@@ -58,7 +71,8 @@ struct HabitTapUndoToast: View {
                 // the first, so three over-taps take one Undo.
                 if isShowing, let shown, shown.habitID == tap.habitID, shown.day == tap.day {
                     self.shown = HabitTapUndo(habitID: tap.habitID, day: tap.day, name: tap.name,
-                                              previous: shown.previous, current: tap.current, target: tap.target)
+                                              previous: shown.previous, current: tap.current, target: tap.target,
+                                              isSkip: tap.isSkip)
                 } else {
                     shown = tap
                 }
@@ -70,6 +84,12 @@ struct HabitTapUndoToast: View {
 
     private var message: LocalizedStringResource {
         guard let shown else { return "" }
+        if shown.isSkip {
+            return LocalizedStringResource(
+                "Not today: \(shown.name)",
+                comment: "Toast after letting a habit go for today without breaking its streak, e.g. “Not today: Stretch”."
+            )
+        }
         return LocalizedStringResource(
             "\(shown.name) \(shown.current)/\(shown.target)",
             comment: "Toast after tapping a countable habit. Habit name, then today's count over its target, e.g. “Water 3/8”."
@@ -79,6 +99,12 @@ struct HabitTapUndoToast: View {
     /// "Water, 3 of 8": the chip's wording, which VoiceOver reads as a count.
     private var spokenMessage: LocalizedStringResource {
         guard let shown else { return "" }
+        if shown.isSkip {
+            return LocalizedStringResource(
+                "Not today: \(shown.name)",
+                comment: "Toast after letting a habit go for today without breaking its streak, e.g. “Not today: Stretch”."
+            )
+        }
         return LocalizedStringResource(
             "\(shown.name), \(shown.current) of \(shown.target)",
             comment: "VoiceOver for the toast after tapping a countable habit. Habit name, then today's count and its target, e.g. “Water, 3 of 8”."

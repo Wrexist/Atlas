@@ -87,6 +87,20 @@ enum BedtimeReminderScheduler {
                 comment: "Notification body before bedtime. The value is the bedtime, e.g. 22:30."
             )
         }
+        // Before-bed habits this close ring here instead of on their own.
+        let habits = HabitAnchorEngine.bedtimeHabits(
+            dataStore.activeHabits, entries: dataStore.profile.habitEntries, ring: plan.fireDate,
+            work: dataStore.profile.workSchedule, calendar: calendar,
+            heldUntil: PauseEngine.heldUntil(.habit, pause: dataStore.profile.routinePause, now: now),
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
+        )
+        if !habits.isEmpty {
+            let names = habits.map(\.name).joined(separator: ", ")
+            content.body += "\n" + String(
+                localized: "Before bed: \(names)",
+                comment: "Second line of the bedtime reminder: the habits due before bed, e.g. Before bed: Floss, Charge watch"
+            )
+        }
         content.sound = .default
         NotificationUrgency.routine.apply(to: content)
         content.threadIdentifier = identifier
@@ -98,6 +112,23 @@ enum BedtimeReminderScheduler {
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         await add(identifier, content: content, trigger: trigger)
+    }
+
+    /// When tonight's reminder rings as `reconcile` plans it: nil while
+    /// switched off, with no bedtime, or held by a pause. The habit pass
+    /// reads it to leave out the before-bed habits this ring names, so
+    /// it still counts a ring up to `HabitAnchorEngine.bedtimeFoldMinutes`
+    /// ago: a habit it already named must not ring again on its own.
+    static func plannedRing(work: WorkSchedule?, pause: RoutinePause?, now: Date, calendar: Calendar) -> Date? {
+        let since = now.addingTimeInterval(-TimeInterval(HabitAnchorEngine.bedtimeFoldMinutes * 60))
+        guard isEnabled,
+              let plan = BedtimeReminderEngine.plan(
+                now: since, work: work, calendar: calendar,
+                close: { EveningClose.closed(on: $0, calendar: calendar) }
+              ),
+              !PauseEngine.isHeld(plan.fireDate, until: PauseEngine.heldUntil(.daily, pause: pause, now: now))
+        else { return nil }
+        return plan.fireDate
     }
 
     /// "15 min more": rings once more, naming the night left if the user

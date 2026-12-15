@@ -506,7 +506,11 @@ final class NotificationService {
             heldUntil: PauseEngine.heldUntil(.habit, pause: profile?.routinePause, now: Date()),
             budget: profile.map {
                 ReminderBudgetPlanner.plan(profile: $0, habits: habits, entries: entries, settings: settings, calendar: calendar)
-            } ?? .off
+            } ?? .off,
+            bedtime: BedtimeReminderScheduler.plannedRing(
+                work: profile?.workSchedule, pause: profile?.routinePause, now: Date(), calendar: calendar
+            ),
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
         )
         for reminder in HabitReminderEngine.batched(planned) {
             let trigger = UNCalendarNotificationTrigger(

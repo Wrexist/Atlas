@@ -9,6 +9,9 @@ struct LifeReminderEditSheet: View {
     let editing: LifeReminder?
     let onSave: (LifeReminder) -> Void
     let onDelete: ((UUID) -> Void)?
+    /// Half an hour before tonight's bedtime, offered as "Before bed"
+    /// while Work & sleep knows it and it is still ahead.
+    let beforeBed: Date?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -37,6 +40,7 @@ struct LifeReminderEditSheet: View {
 
     enum WhenChoice: Hashable {
         case quick(LifeReminderEngine.QuickPick)
+        case beforeBed
         case pick
     }
 
@@ -64,10 +68,12 @@ struct LifeReminderEditSheet: View {
 
     init(
         editing: LifeReminder?,
+        beforeBed: Date? = nil,
         onSave: @escaping (LifeReminder) -> Void,
         onDelete: ((UUID) -> Void)? = nil
     ) {
         self.editing = editing
+        self.beforeBed = beforeBed
         self.onSave = onSave
         self.onDelete = onDelete
 
@@ -269,19 +275,13 @@ struct LifeReminderEditSheet: View {
                 .contentTransition(.numericText())
                 .appAnimation(AppAnimation.settle, value: effectiveDue)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            // Five side by side no longer fit at accessibility sizes.
-            let chipLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: Spacing.sm))
-                : AnyLayout(HStackLayout(spacing: Spacing.xs))
-            chipLayout {
-                ForEach(LifeReminderEngine.QuickPick.allCases) { pick in
-                    whenChip(icon: pick.icon, title: pick.title, isSelected: when == .quick(pick)) {
-                        when = .quick(pick)
-                        dueAt = LifeReminderEngine.date(for: pick, now: Date(), calendar: .current)
+            VStack(spacing: Spacing.sm) {
+                ForEach(whenRows.indices, id: \.self) { row in
+                    HStack(spacing: Spacing.xs) {
+                        ForEach(whenRows[row], id: \.self) { choice in
+                            whenChip(for: choice)
+                        }
                     }
-                }
-                whenChip(icon: "calendar", title: "Pick", isSelected: when == .pick) {
-                    when = when == .pick ? nil : .pick
                 }
             }
             if when == .pick {
@@ -298,6 +298,37 @@ struct LifeReminderEditSheet: View {
             }
         }
         .appAnimation(AppAnimation.springSnappy, value: when)
+    }
+
+    /// Five side by side, or two rows of three once "Before bed" joins
+    /// them; one a row at accessibility sizes.
+    private var whenRows: [[WhenChoice]] {
+        var choices = LifeReminderEngine.QuickPick.allCases.map(WhenChoice.quick)
+        if beforeBed != nil { choices.append(.beforeBed) }
+        choices.append(.pick)
+        if dynamicTypeSize.isAccessibilitySize { return choices.map { [$0] } }
+        guard choices.count > 5 else { return [choices] }
+        return [Array(choices.prefix(3)), Array(choices.dropFirst(3))]
+    }
+
+    @ViewBuilder
+    private func whenChip(for choice: WhenChoice) -> some View {
+        switch choice {
+        case .quick(let pick):
+            whenChip(icon: pick.icon, title: pick.title, isSelected: when == choice) {
+                when = choice
+                dueAt = LifeReminderEngine.date(for: pick, now: Date(), calendar: .current)
+            }
+        case .beforeBed:
+            whenChip(icon: "moon.zzz", title: "Before bed", isSelected: when == choice) {
+                when = choice
+                if let beforeBed { dueAt = beforeBed }
+            }
+        case .pick:
+            whenChip(icon: "calendar", title: "Pick", isSelected: when == choice) {
+                when = when == .pick ? nil : .pick
+            }
+        }
     }
 
     private func whenChip(

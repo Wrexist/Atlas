@@ -89,6 +89,7 @@ final class ScreenshotMode {
             profile.habits = HabitsFixture.habits()
             profile.habitEntries = HabitsFixture.entries(for: profile.habits)
             profile.lifeReminders = HabitsFixture.lifeReminders()
+            profile.workSchedule = HabitsFixture.workSchedule()
         }
         dataStore.enterEphemeralMode(
             profile: profile,

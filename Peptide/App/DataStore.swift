@@ -2399,7 +2399,7 @@ final class DataStore {
             .flatMap { DayKey.date(dashed: $0, calendar: calendar) }
         let newestPerHistory = [
             newest(profile.mealHistory.lazy.map(\.date)),
-            newest(profile.habitEntries.lazy.map(\.date)),
+            newest(profile.habitEntries.lazy.filter { $0.value > 0 }.map(\.date)),
             newest(profile.weightHistory.lazy.map(\.date)),
             newest(profile.outcomeHistory.lazy.map(\.date)),
             newest(entries.lazy.filter(\.completed).map { $0.actualTime ?? $0.date }),
@@ -2484,7 +2484,8 @@ final class DataStore {
             dosesPlanned: doses.count,
             dosesTaken: doses.filter(\.completed).count,
             habitDue: habit?.schedule.isDue(on: day, calendar: calendar) ?? false,
-            habitDone: habit.map { HabitReminderEngine.isDone($0, on: day, entries: profile.habitEntries, calendar: calendar) } ?? false
+            // Letting the habit go doesn't do the minimum day's part of it.
+            habitDone: habit.map { HabitsService.summary(for: $0, entries: profile.habitEntries, on: day, calendar: calendar).isCompletedToday } ?? false
         )
     }
 
@@ -3143,7 +3144,12 @@ final class DataStore {
         // Capture completion state BEFORE the mutation so the celebration
         // fires only on the not-complete → complete transition.
         let wasCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
-        let existingIdx = habitEntryIndex(habitId: habitId, day: day)
+        var existingIdx = habitEntryIndex(habitId: habitId, day: day)
+        // A tap on a day let go means it got done after all.
+        if let idx = existingIdx, profile.habitEntries[idx].isSkipped {
+            profile.habitEntries.remove(at: idx)
+            existingIdx = nil
+        }
         // A day already logged keeps the target it was logged against, so a
         // backfilled tick after a goal change can't reset or re-judge it.
         let target = existingIdx.map { HabitsService.entryTarget(profile.habitEntries[$0], habit: habit) }
@@ -3223,6 +3229,9 @@ final class DataStore {
         } else if let idx = existingIdx {
             profile.habitEntries[idx].value = value
             profile.habitEntries[idx].target = profile.habitEntries[idx].target ?? target
+            // A count set by hand is the full thing, and no longer let go.
+            profile.habitEntries[idx].skipped = nil
+            profile.habitEntries[idx].short = nil
             syncLoggedAt(at: idx)
         } else {
             profile.habitEntries.append(HabitEntry(habitId: habitId, date: day, value: value, target: restoredTarget ?? target))
@@ -3232,6 +3241,59 @@ final class DataStore {
         if let habit, celebrates {
             registerHabitCompletionCelebration(habit: habit, wasCompleted: wasCompleted, on: date)
         }
+        Task { await rescheduleHabitReminders() }
+    }
+
+    /// "Not today": lets the day go without breaking the streak, once in
+    /// any seven days (see `HabitSkipEngine`). False when it can't be.
+    @discardableResult
+    func skipHabit(habitId: UUID, on date: Date = Date()) -> Bool {
+        guard let habit = profile.habits.first(where: { $0.id == habitId }),
+              HabitSkipEngine.canSkip(habit, entries: profile.habitEntries, on: date)
+        else { return false }
+        let day = Calendar.current.startOfDay(for: date)
+        if let idx = habitEntryIndex(habitId: habitId, day: day) {
+            profile.habitEntries[idx].value = 0
+            profile.habitEntries[idx].skipped = true
+            profile.habitEntries[idx].short = nil
+            profile.habitEntries[idx].loggedAt = nil
+        } else {
+            profile.habitEntries.append(HabitEntry(
+                habitId: habitId, date: day, value: 0, target: habit.targetValue ?? 1, skipped: true
+            ))
+        }
+        save()
+        // A day let go rings no more today.
+        Task { await rescheduleHabitReminders() }
+        return true
+    }
+
+    /// Marks the day done in one step, at the full target: the evening
+    /// close's Done, and with `short` the 2-minute version, which counts
+    /// as done for the streak.
+    func completeHabit(habitId: UUID, on date: Date = Date(), short: Bool = false) {
+        guard let habit = profile.habits.first(where: { $0.id == habitId }) else { return }
+        let day = Calendar.current.startOfDay(for: date)
+        let wasCompleted = HabitsService.summary(for: habit, entries: profile.habitEntries, on: date).isCompletedToday
+        guard !wasCompleted else { return }
+        let doneAt = HabitEntry.completionTime(of: day, now: Date())
+        if let idx = habitEntryIndex(habitId: habitId, day: day) {
+            let target = profile.habitEntries[idx].isSkipped
+                ? habit.targetValue ?? 1
+                : HabitsService.entryTarget(profile.habitEntries[idx], habit: habit)
+            profile.habitEntries[idx].value = target
+            profile.habitEntries[idx].target = target
+            profile.habitEntries[idx].skipped = nil
+            profile.habitEntries[idx].short = short ? true : nil
+            profile.habitEntries[idx].loggedAt = doneAt
+        } else {
+            let target = habit.targetValue ?? 1
+            profile.habitEntries.append(HabitEntry(
+                habitId: habitId, date: day, value: target, target: target, loggedAt: doneAt, short: short ? true : nil
+            ))
+        }
+        save()
+        registerHabitCompletionCelebration(habit: habit, wasCompleted: wasCompleted, on: date)
         Task { await rescheduleHabitReminders() }
     }
 
@@ -3258,6 +3320,8 @@ final class DataStore {
             profile.habitEntries[first].value = profile.habitEntries[best].value
             profile.habitEntries[first].target = profile.habitEntries[best].target
             profile.habitEntries[first].loggedAt = profile.habitEntries[best].loggedAt ?? profile.habitEntries[first].loggedAt
+            profile.habitEntries[first].short = profile.habitEntries[best].short
+            profile.habitEntries[first].skipped = profile.habitEntries[best].skipped
         }
         for index in indices.dropFirst().reversed() {
             profile.habitEntries.remove(at: index)
@@ -3567,6 +3631,8 @@ final class DataStore {
         await NotificationService.shared.scheduleLifeReminders(profile.lifeReminders)
         // A habit ticked off cancels its put-off reminder too.
         await DailyReminderScheduler.withdrawFinishedPutOffs(dataStore: self, calendar: .current)
+        // The bedtime reminder names the before-bed habits still open.
+        await BedtimeReminderScheduler.reconcile(dataStore: self)
     }
 
     // MARK: - Persistence

@@ -70843,6 +70843,276 @@
         }
       }
     },
+    "%lld min before bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min före läggdags"
+          }
+        }
+      }
+    },
+    "%lld min after waking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min efter att du vaknat"
+          }
+        }
+      }
+    },
+    "%lld min after work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min efter jobbet"
+          }
+        }
+      }
+    },
+    "After waking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du vaknat"
+          }
+        }
+      }
+    },
+    "Remind me before bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig före läggdags"
+          }
+        }
+      }
+    },
+    "Remind me after waking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig när du vaknat"
+          }
+        }
+      }
+    },
+    "Remind me after work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig efter jobbet"
+          }
+        }
+      }
+    },
+    "Before bed: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före läggdags: %@"
+          }
+        }
+      }
+    },
+    "Needs a bedtime in Work & sleep. Until then it rings at %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behöver en läggdags under Jobb och sömn. Tills dess ringer den %@."
+          }
+        }
+      }
+    },
+    "No shift today or tomorrow. On days off it rings at %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget skift idag eller imorgon. Lediga dagar ringer den %@."
+          }
+        }
+      }
+    },
+    "Today about %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idag runt %@"
+          }
+        }
+      }
+    },
+    "Tonight about %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I kväll runt %@"
+          }
+        }
+      }
+    },
+    "Tomorrow about %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imorgon runt %@"
+          }
+        }
+      }
+    },
+    "You usually do %@ around %@. Remind you at %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra %@ runt %@. Påminna dig kl. %@?"
+          }
+        }
+      }
+    },
+    "You usually do %@ before bed. Remind you %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra %@ före läggdags. Påminna dig %@?"
+          }
+        }
+      }
+    },
+    "You usually do %@ around %@. Move the reminder from %@ to %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brukar göra %@ runt %@. Flytta påminnelsen från %@ till %@?"
+          }
+        }
+      }
+    },
+    "Want a nudge for %@? Pick a time that suits you.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vill du ha en påminnelse för %@? Välj en tid som passar dig."
+          }
+        }
+      }
+    },
+    "Don't ask again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga inte igen"
+          }
+        }
+      }
+    },
+    "Reminder on: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelse på: %@"
+          }
+        }
+      }
+    },
+    "Not today: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag: %@"
+          }
+        }
+      }
+    },
+    "Done today, 2-minute version": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar idag, 2-minutersversion"
+          }
+        }
+      }
+    },
+    "2-minute version": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2-minutersversion"
+          }
+        }
+      }
+    },
+    "Back on track today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka på banan idag"
+          }
+        }
+      }
+    },
+    "Undo Not today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ångra Inte idag"
+          }
+        }
+      }
+    },
+    "Already used this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redan använt den här veckan"
+          }
+        }
+      }
+    },
+    "Habits still open": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanor kvar idag"
+          }
+        }
+      }
+    },
+    "Not today is already used this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag är redan använt den här veckan"
+          }
+        }
+      }
+    },
     "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, stress while you sit still, hard effort outside workouts, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
       "localizations": {
         "sv": {
