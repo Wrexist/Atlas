@@ -1468,6 +1468,76 @@
           }
         }
       }
+    },
+    "Breathe": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas"
+          }
+        }
+      }
+    },
+    "In for 4, out for 6": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In på 4, ut på 6"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "Breathe in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas in"
+          }
+        }
+      }
+    },
+    "Breathe out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas ut"
+          }
+        }
+      }
+    },
+    "Done. A few slow minutes like this calm the body.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klart. Några lugna minuter som de här lugnar kroppen."
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -111,10 +111,10 @@ struct BreathingSessionView: View {
             Spacer(minLength: 0)
             closeButton("Stop")
         }
-        .task(id: startedAt) { await run(minutes: minutes) }
+        .task(id: startedAt) { await run(minutes: minutes, startedAt: startedAt) }
     }
 
-    private func run(minutes: Int) async {
+    private func run(minutes: Int, startedAt: Date) async {
         let breaths = minutes * 60 / (Self.inhaleSeconds + Self.exhaleSeconds)
         for _ in 0..<breaths {
             phase = .inhale
@@ -124,6 +124,7 @@ struct BreathingSessionView: View {
             AppAnimation.with(AppAnimation.breatheOut) { expanded = false }
             guard (try? await Task.sleep(for: .seconds(Self.exhaleSeconds))) != nil else { return }
         }
+        BreathingLog.record(DateInterval(start: startedAt, end: .now))
         AppAnimation.with(AppAnimation.springSmooth) { stage = .done(minutes: minutes) }
     }
 
@@ -143,7 +144,7 @@ struct BreathingSessionView: View {
                     .font(AppFont.scaled(24, weight: .bold))
                     .foregroundStyle(AppColor.textPrimary)
                     .multilineTextAlignment(.center)
-                Text("Your stress updates the next time your watch reads your heart rate.")
+                Text("Your heart rate before and after shows under Stress once your watch has read it.")
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)

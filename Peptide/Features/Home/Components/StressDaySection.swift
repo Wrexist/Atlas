@@ -145,6 +145,9 @@ struct StressDaySection: View {
                 Self.levelMark(slot)
             }
             Self.baselineMark
+            ForEach(day.breathing, id: \.interval.start) { session in
+                Self.breathingMark(session.interval.start)
+            }
             if let now = day.current?.at {
                 Self.nowMark(now)
             }
@@ -175,6 +178,17 @@ struct StressDaySection: View {
         RuleMark(y: .value("Floor", 0))
             .lineStyle(StrokeStyle(lineWidth: 0.5))
             .foregroundStyle(AppColor.track)
+    }
+
+    private static func breathingMark(_ start: Date) -> some ChartContent {
+        RuleMark(x: .value("Breathing", start))
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .foregroundStyle(AppColor.textSecondary)
+            .annotation(position: .top, spacing: 2) {
+                Image(systemName: "wind")
+                    .font(AppFont.caption2)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
     }
 
     private static func nowMark(_ now: Date) -> some ChartContent {
@@ -245,7 +259,12 @@ struct StressDaySection: View {
                 reason(icon: "clock", text: earlier)
             }
             if let hrv = day.latestHRV, let normal = day.hrvMedian {
-                reason(icon: "waveform.path.ecg", text: Text("Latest HRV \(Int(hrv.rounded())) ms, your daytime normal \(Int(normal.rounded())) ms"))
+                reason(icon: "waveform.path.ecg", text: day.hrvIsRMSSD
+                    ? Text("Latest HRV (RMSSD, beat to beat) \(Int(hrv.rounded())) ms, your daytime normal \(Int(normal.rounded())) ms")
+                    : Text("Latest HRV \(Int(hrv.rounded())) ms, your daytime normal \(Int(normal.rounded())) ms"))
+            }
+            ForEach(day.breathing.suffix(3), id: \.interval.start) { session in
+                reason(icon: "wind", text: Self.breathingText(session))
             }
             ForEach(day.explainedCauses, id: \.self) { cause in
                 reason(icon: Self.icon(cause), text: Self.explainedText(cause))
@@ -253,11 +272,27 @@ struct StressDaySection: View {
             if let mismatch = StressEngine.mismatch(day, feltMood: feltMood) {
                 reason(icon: "person.fill.questionmark", text: Self.mismatchText(mismatch))
             }
+            if let readings = day.stillReadings {
+                reason(icon: "chart.bar.xaxis", text: readings < Self.thinReadings
+                    ? Text("Only \(readings) heart-rate readings while still so far today, so this is a rough read")
+                    : Text("From \(readings) heart-rate readings while you sat still"))
+            }
             if day.slots.contains(where: { $0.state == .recovering }) {
                 reason(icon: "figure.cooldown", text: Text("Grey strip along the bottom: settling after a workout"))
             }
         }
     }
+
+    private static func breathingText(_ session: BreathingEffectEngine.Session) -> Text {
+        let time = session.interval.start.formatted(date: .omitted, time: .shortened)
+        if let before = session.before, let after = session.after {
+            return Text("Slow breathing at \(time): heart rate \(before) → \(after) bpm")
+        }
+        return Text("Slow breathing at \(time): heart rate after shows once your watch reads it")
+    }
+
+    /// Fewer still readings than this and the sheet says the read is rough.
+    static let thinReadings = 12
 
     private static func icon(_ cause: StressEngine.Cause) -> String {
         switch cause {

@@ -52,7 +52,10 @@ final class StressService {
         async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: wake, to: now)
         async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: wake, to: now)
         async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: wake, to: now)
-        async let hrv = kit.hrvReadings(days: 1)
+        async let sdnn = kit.hrvReadings(days: 1)
+        async let rmssd = kit.rmssdReadings(from: wake, to: now)
+        async let samples = kit.heartRateReadings(from: wake.addingTimeInterval(-StressEngine.slotSeconds), to: now)
+        async let mindful = kit.mindfulSessions(from: wake, to: now)
         async let workouts = kit.trainingLoadWorkouts(since: wake.addingTimeInterval(-StressEngine.hardAfterglow))
 
         var inputs = StressEngine.Inputs(wake: wake, now: now)
@@ -60,13 +63,25 @@ final class StressService {
         inputs.heartRate = await heartRate
         inputs.steps = await steps
         inputs.activeEnergy = await energy
-        inputs.hrv = await hrv.filter { $0.date >= wake }
+        let usesRMSSD = inputs.baseline?.usesRMSSD == true
+        let rmssdToday = await rmssd
+        let sdnnToday = await sdnn
+        inputs.hrv = usesRMSSD ? rmssdToday : sdnnToday.filter { $0.date >= wake }
+        let readings = await samples
+        inputs.readingCounts = Dictionary(readings.map { (StressEngine.key($0.date), 1) }, uniquingKeysWith: +)
+        let mindfulToday = await mindful
+        inputs.mindful = mindfulToday
         inputs.workouts = await workouts.map(Self.workout) + extraWorkouts
         inputs.sleep = Self.asleep(segments).filter { $0.start >= wake }
         if let explained = self.explained, Calendar.current.isDate(explained.day, inSameDayAs: now) {
             inputs.explained = explained.value
         }
-        let day = StressEngine.day(inputs)
+        var day = StressEngine.day(inputs)
+        // Atlas's own sessions, plus Breathe or other mindfulness apps that
+        // logged to Health, without counting one session twice.
+        let own = BreathingLog.sessions().filter { $0.start >= wake }
+        let others = mindfulToday.filter { session in !own.contains { $0.intersects(session) } }
+        day.breathing = BreathingEffectEngine.sessions((own + others).sorted { $0.start < $1.start }, readings: readings)
         newest = (now, day)
         await refreshHistory(now: now)
         return day
@@ -106,7 +121,8 @@ final class StressService {
         async let workouts = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
 
         var inputs = StressEngine.Inputs(wake: start, now: today)
-        inputs.baseline = await base
+        // Yesterday is read as SDNN, so an RMSSD normal drops its HRV part.
+        inputs.baseline = await base.map { $0.usesRMSSD ? $0.withoutHRV : $0 }
         inputs.heartRate = await heartRate
         inputs.steps = await steps
         inputs.activeEnergy = await energy
@@ -120,7 +136,8 @@ final class StressService {
     }
 
     /// The last `StressTrendEngine.windowDays` full days, each scored
-    /// against today's baseline, with the days that followed a long night
+    /// against the normal as it stood that day (today's when a day has
+    /// too little history before it), with the days that followed a long night
     /// and the days with a workout in Health. Work days come from the
     /// caller's schedule. Read once a day; Biology and the weekly recap
     /// share it.
@@ -138,14 +155,16 @@ final class StressService {
         let kit = HealthKitService.shared
         let calendar = Calendar.current
         let end = calendar.startOfDay(for: now)
-        guard let start = calendar.date(byAdding: .day, value: -StressTrendEngine.windowDays, to: end) else { return ([], .init()) }
+        guard let start = calendar.date(byAdding: .day, value: -StressTrendEngine.windowDays, to: end),
+              let readFrom = calendar.date(byAdding: .day, value: -StressEngine.heartRateBaselineDays, to: start)
+        else { return ([], .init()) }
         async let base = baseline(now: now)
-        async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: start, to: end)
-        async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: start, to: end)
-        async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: start, to: end)
-        async let hrv = kit.hrvReadings(days: StressTrendEngine.windowDays + 1)
-        async let segments = kit.sleepSegments(nights: StressTrendEngine.windowDays + 1)
-        async let loads = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
+        async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: readFrom, to: end)
+        async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: readFrom, to: end)
+        async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: readFrom, to: end)
+        async let hrv = kit.hrvReadings(days: StressTrendEngine.windowDays + StressEngine.hrvBaselineDays + 1)
+        async let segments = kit.sleepSegments(nights: StressTrendEngine.windowDays + StressEngine.hrvBaselineDays + 1)
+        async let loads = kit.trainingLoadWorkouts(since: readFrom.addingTimeInterval(-StressEngine.hardAfterglow))
 
         guard let baseline = await base else { return ([], .init()) }
         let all = StressHistoryInputs(
@@ -162,7 +181,7 @@ final class StressService {
             all.days(from: start, to: end, baseline: baseline, calendar: calendar)
         }.value
         var marks = StressTrendEngine.Marks()
-        marks.trainingDays = Set(all.workouts.map { calendar.startOfDay(for: $0.start) })
+        marks.trainingDays = Set(all.workouts.filter { $0.start >= start }.map { calendar.startOfDay(for: $0.start) })
         marks.wellSlept = Set(
             nights
                 .filter { $0.asleep >= StressTrendEngine.wellSleptHours * 3600 }
@@ -190,19 +209,30 @@ final class StressService {
         async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: start, to: end)
         async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: start, to: end)
         async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: start, to: end)
-        async let hrv = kit.hrvReadings(days: StressEngine.hrvBaselineDays + 1)
+        let hrvStart = calendar.date(byAdding: .day, value: -StressEngine.hrvBaselineDays, to: end) ?? start
+        async let sdnn = kit.hrvReadings(days: StressEngine.hrvBaselineDays + 1)
+        async let rmssd = kit.rmssdReadings(from: hrvStart, to: end)
+        async let mindful = kit.mindfulSessions(from: hrvStart, to: end)
         async let segments = kit.sleepSegments(nights: StressEngine.hrvBaselineDays + 1)
         async let workouts = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
 
-        return await StressEngine.baseline(
+        // RMSSD once the watch has left enough beat-to-beat series;
+        // Health's SDNN until then.
+        let beatToBeat = await rmssd
+        let usesRMSSD = beatToBeat.count >= StressEngine.minRMSSDReadings
+        let sdnnHistory = await sdnn
+        var baseline = await StressEngine.baseline(
             heartRate: heartRate,
             steps: steps,
             activeEnergy: energy,
-            hrv: hrv.filter { $0.date < end },
+            hrv: usesRMSSD ? beatToBeat : sdnnHistory.filter { $0.date < end },
             workouts: workouts.map(Self.workout),
             sleep: Self.asleep(segments),
+            mindful: await mindful,
             calendar: calendar
         )
+        baseline?.usesRMSSD = usesRMSSD && baseline?.lnHRV != nil
+        return baseline
     }
 
     private static let bpm = HKUnit.count().unitDivided(by: .minute())
@@ -236,12 +266,34 @@ private struct StressHistoryInputs: Sendable {
         var days: [StressTrendEngine.DaySummary] = []
         var day = start
         while day < end, let next = calendar.date(byAdding: .day, value: 1, to: day) {
-            if let summary = StressTrendEngine.daySummary(StressEngine.day(inputs(day, next, baseline, calendar)), date: day) {
+            // History scores HRV as SDNN; a fallback normal in RMSSD drops its HRV part.
+            let fallback = baseline.usesRMSSD ? baseline.withoutHRV : baseline
+            let normal = baselineBefore(day, calendar: calendar).flatMap { $0.isReady ? $0 : nil } ?? fallback
+            if let summary = StressTrendEngine.daySummary(StressEngine.day(inputs(day, next, normal, calendar)), date: day) {
                 days.append(summary)
             }
             day = next
         }
         return days
+    }
+
+    /// The normal as it stood on `day`: the same windows `StressService`
+    /// uses for today, ending the day before. Keeps a slow drift in heart
+    /// rate from tilting old days against new ones.
+    func baselineBefore(_ day: Date, calendar: Calendar) -> StressEngine.Baseline? {
+        guard let from = calendar.date(byAdding: .day, value: -StressEngine.heartRateBaselineDays, to: day),
+              let hrvFrom = calendar.date(byAdding: .day, value: -StressEngine.hrvBaselineDays, to: day)
+        else { return nil }
+        let inWindow: (StressEngine.Bucket) -> Bool = { $0.start >= from && $0.start < day }
+        return StressEngine.baseline(
+            heartRate: heartRate.filter(inWindow),
+            steps: steps.filter(inWindow),
+            activeEnergy: activeEnergy.filter(inWindow),
+            hrv: hrv.filter { $0.date >= hrvFrom && $0.date < day },
+            workouts: workouts.filter { $0.end > from.addingTimeInterval(-StressEngine.hardAfterglow) && $0.start < day },
+            sleep: sleep.filter { $0.end > hrvFrom && $0.start < day },
+            calendar: calendar
+        )
     }
 
     private func inputs(_ day: Date, _ next: Date, _ baseline: StressEngine.Baseline, _ calendar: Calendar) -> StressEngine.Inputs {

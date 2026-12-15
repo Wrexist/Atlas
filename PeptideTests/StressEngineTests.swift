@@ -296,4 +296,44 @@ final class StressEngineTests: XCTestCase {
         )
         XCTAssertEqual(baseline?.heartRateScale, StressEngine.minimumHeartRateScale)
     }
+
+    func test_rmssd_steadyAlternatingBeats_isTheSuccessiveDifference() throws {
+        // Intervals alternate 800 / 850 ms: every successive difference is 50 ms.
+        var time = 0.0
+        var beats = [StressEngine.Beat(time: 0, afterGap: false)]
+        for index in 0..<20 {
+            time += index.isMultiple(of: 2) ? 0.8 : 0.85
+            beats.append(StressEngine.Beat(time: time, afterGap: false))
+        }
+        XCTAssertEqual(try XCTUnwrap(StressEngine.rmssd(beats: beats)), 50, accuracy: 0.001)
+    }
+
+    func test_rmssd_tooFewBeats_isNil() {
+        let beats = (0..<5).map { StressEngine.Beat(time: Double($0) * 0.8, afterGap: false) }
+        XCTAssertNil(StressEngine.rmssd(beats: beats))
+    }
+
+    func test_day_singleReadingSlots_moveTheLevelLessThanFullOnes() {
+        let full = day(minutes: 30) {
+            $0.heartRate = buckets(60, from: 0, to: 15) + buckets(72, from: 15, to: 30)
+        }
+        let thin = day(minutes: 30) {
+            $0.heartRate = buckets(60, from: 0, to: 15) + buckets(72, from: 15, to: 30)
+            $0.readingCounts = Dictionary(uniqueKeysWithValues: stride(from: 0.0, to: 30, by: 5).map {
+                (StressEngine.key(self.at(minutes: $0)), $0 < 15 ? 3 : 1)
+            })
+        }
+        XCTAssertLessThan(thin.slots.last?.level ?? 0, full.slots.last?.level ?? 0)
+        XCTAssertEqual(thin.stillReadings, 12)
+        XCTAssertNil(full.stillReadings)
+    }
+
+    func test_day_hrvDuringMindfulSession_isLeftOut() {
+        let result = day(minutes: 30) {
+            $0.heartRate = buckets(60, from: 0, to: 30)
+            $0.hrv = [NightlyVitalsEngine.Reading(date: self.at(minutes: 20), value: 120)]
+            $0.mindful = [DateInterval(start: self.at(minutes: 15), duration: 600)]
+        }
+        XCTAssertNil(result.latestHRV)
+    }
 }

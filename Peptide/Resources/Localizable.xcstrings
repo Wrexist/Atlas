@@ -70543,16 +70543,6 @@
         }
       }
     },
-    "Your stress updates the next time your watch reads your heart rate.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stressen uppdateras nästa gång klockan mäter din puls."
-          }
-        }
-      }
-    },
     "Slow breathing, 1 or 3 min": {
       "localizations": {
         "sv": {
@@ -70939,6 +70929,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utelämnat medan alkoholen lämnar kroppen: den höjer också pulsen"
+          }
+        }
+      }
+    },
+    "Latest HRV (RMSSD, beat to beat) %lld ms, your daytime normal %lld ms": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senaste HRV (RMSSD, slag till slag) %lld ms, din normal dagtid %lld ms"
+          }
+        }
+      }
+    },
+    "Only %lld heart-rate readings while still so far today, so this is a rough read": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara %lld pulsvärden i vila hittills idag, så det här är en grov bedömning"
+          }
+        }
+      }
+    },
+    "From %lld heart-rate readings while you sat still": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från %lld pulsvärden medan du satt still"
+          }
+        }
+      }
+    },
+    "Slow breathing at %@: heart rate %lld → %lld bpm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning kl. %@: puls %lld → %lld slag/min"
+          }
+        }
+      }
+    },
+    "Slow breathing at %@: heart rate after shows once your watch reads it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn andning kl. %@: pulsen efteråt visas när klockan har mätt den"
+          }
+        }
+      }
+    },
+    "Your heart rate before and after shows under Stress once your watch has read it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsen före och efter visas under Stress när klockan har mätt den."
+          }
+        }
+      }
+    },
+    "Checking it against your moods: %lld of %lld days with both so far": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämförs med ditt mående: %lld av %lld dagar med båda hittills"
+          }
+        }
+      }
+    },
+    "Follows how you feel: over %lld days, stress ran higher on the days you logged a lower mood": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Följer hur du mår: under %lld dagar låg stressen högre de dagar du loggade sämre mående"
+          }
+        }
+      }
+    },
+    "Over %lld days it doesn't clearly follow the moods you log. Read it as one signal among others.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under %lld dagar följer den inte tydligt det mående du loggar. Läs den som en signal bland flera."
           }
         }
       }

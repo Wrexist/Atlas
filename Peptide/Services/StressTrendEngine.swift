@@ -41,6 +41,8 @@ enum StressTrendEngine {
         let average: Int
         /// Biggest difference first.
         let comparisons: [Comparison]
+        /// Whether the estimate follows the user's logged moods.
+        var calibration: StressCalibrationEngine.Result?
     }
 
     /// The days marked for each factor, as starts of days.

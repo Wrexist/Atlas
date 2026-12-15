@@ -243,12 +243,16 @@ struct BiologyView: View {
                 : await HeartFitnessSection.load(age: metrics.age, sex: metrics.sex)
             let moved = isDemo ? MovementSection.demoSummary : await MovementSection.load()
             let load = isDemo ? TrainingLoadSection.demoSummary : await TrainingLoadSection.load()
-            let stress = isDemo
-                ? StressTrendSection.demoSummary
-                : await StressTrendSection.load(workSchedule: dataStore.profile.workSchedule)
             let moods = isDemo
                 ? HealthJournalCard.demoHealthMoods
                 : await HealthKitService.shared.statesOfMind(days: StateOfMindEngine.windowDays)
+            let stress = isDemo
+                ? StressTrendSection.demoSummary
+                : await StressTrendSection.load(
+                    workSchedule: dataStore.profile.workSchedule,
+                    checkIns: dataStore.profile.outcomeHistory,
+                    moods: moods
+                )
             let waistStart = BodyCurveEngine.readingsStart(plan: dataStore.profile.program, now: Date(), calendar: .current)
             let waist: BodyCurveEngine.Reading? = isDemo ? nil : await HealthKitService.shared.bodyCurveReadings(.waist, since: waistStart)
                 .max { $0.date < $1.date }

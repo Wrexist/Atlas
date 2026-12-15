@@ -47,6 +47,8 @@ enum StressEngine {
     static let minBaselineDays = 5
     static let minBaselineSlots = 150
     static let minHRVReadings = 5
+    /// Beat-to-beat series a month needs before RMSSD replaces SDNN.
+    static let minRMSSDReadings = 20
     /// Still slots a 3-hour block needs before it gets its own normal
     /// (five hours across the 14 days).
     static let minBlockSlots = 60
@@ -104,6 +106,16 @@ enum StressEngine {
         /// afternoon than the morning, so each slot is set against its
         /// own time of day where there's enough history.
         var byBlock: [Int: Double] = [:]
+        /// The HRV normal is RMSSD from beat-to-beat series rather than
+        /// Health's SDNN; today's readings must be the same kind.
+        var usesRMSSD = false
+
+        /// The same normal with no HRV part, for days whose readings are
+        /// a different kind.
+        var withoutHRV: Baseline {
+            Baseline(stillHeartRate: stillHeartRate, heartRateScale: heartRateScale, lnHRV: nil, lnHRVScale: nil,
+                     days: days, slots: slots, byBlock: byBlock)
+        }
 
         /// The still normal for a slot starting at `date`.
         func stillHeartRate(at date: Date, calendar: Calendar) -> Double {
@@ -158,6 +170,13 @@ enum StressEngine {
         case meal, alcohol
     }
 
+    /// One beat in a heartbeat series: seconds since the series began, and
+    /// whether the watch lost track just before it.
+    struct Beat: Equatable, Sendable {
+        let time: Double
+        let afterGap: Bool
+    }
+
     /// A stretch when heart rate has another known cause.
     struct Explanation: Equatable, Sendable {
         let interval: DateInterval
@@ -194,6 +213,13 @@ enum StressEngine {
         var calendar: Calendar = .current
         /// Stretches to leave unscored (see `explanations`).
         var explained: [Explanation] = []
+        /// Heart-rate samples per slot by `key`. Empty means unknown and
+        /// every slot counts in full; a slot with a single reading moves
+        /// the smoothed level only half as far.
+        var readingCounts: [Int: Int] = [:]
+        /// Mindful sessions: HRV taken during one reflects the breathing,
+        /// not the day, so it's left out.
+        var mindful: [DateInterval] = []
     }
 
     enum Status: Equatable, Sendable {
@@ -223,6 +249,13 @@ enum StressEngine {
         /// Newest HRV reading today against the daytime median, ms.
         let latestHRV: Double?
         let hrvMedian: Double?
+        /// Heart-rate readings behind the scored slots; nil when unknown.
+        var stillReadings: Int?
+        /// HRV figures are RMSSD from beat-to-beat series, not Health's SDNN.
+        var hrvIsRMSSD = false
+        /// Slow-breathing sessions today with heart rate before and after
+        /// (set by `StressService`).
+        var breathing: [BreathingEffectEngine.Session] = []
 
         var scoredMinutes: Int { minutes.values.reduce(0, +) }
 
@@ -274,7 +307,7 @@ enum StressEngine {
         }
         let grid = Grid(inputs)
         let daytimeHRV = inputs.hrv.filter { reading in
-            !inputs.sleep.contains { $0.contains(reading.date) }
+            !inputs.sleep.contains { $0.contains(reading.date) } && !inputs.mindful.contains { $0.contains(reading.date) }
         }
 
         var raw: [Slot] = []
@@ -296,7 +329,8 @@ enum StressEngine {
             }
             let score = Self.score(bpm: bpm, hrv: nearest(daytimeHRV, to: start)?.value, baseline: baseline, center: center)
             if let previous = smoothed, let last = lastScored, start.timeIntervalSince(last) <= 3 * slotSeconds {
-                smoothed = previous + smoothing * (score - previous)
+                let thin = !inputs.readingCounts.isEmpty && (inputs.readingCounts[key(start)] ?? 0) < 2
+                smoothed = previous + (thin ? smoothing / 2 : smoothing) * (score - previous)
             } else {
                 smoothed = score
             }
@@ -341,7 +375,12 @@ enum StressEngine {
             NightlyVitalsEngine.Reading(date: at(8.2), value: 55),
         ]
         inputs.workouts = [Workout(start: at(5), end: at(6), effort: 8)]
-        return day(inputs)
+        var demo = day(inputs)
+        demo.breathing = [BreathingEffectEngine.Session(
+            interval: DateInterval(start: at(3.45), duration: 180), before: 77, after: 69
+        )]
+        demo.stillReadings = 84
+        return demo
     }
 
     /// Felt and measured stress pointing opposite ways today.
@@ -372,6 +411,7 @@ enum StressEngine {
         hrv: [NightlyVitalsEngine.Reading],
         workouts: [Workout],
         sleep: [DateInterval],
+        mindful: [DateInterval] = [],
         calendar: Calendar = .current
     ) -> Baseline? {
         var inputs = Inputs(wake: .distantPast, now: .distantPast)
@@ -401,7 +441,9 @@ enum StressEngine {
         guard let spread = mad(residuals, around: median(residuals) ?? 0) else { return nil }
 
         let daytime = hrv
-            .filter { reading in reading.value > 0 && !sleep.contains { $0.contains(reading.date) } }
+            .filter { reading in
+                reading.value > 0 && !sleep.contains { $0.contains(reading.date) } && !mindful.contains { $0.contains(reading.date) }
+            }
             .map { log($0.value) }
         var lnHRV: Double?
         var lnScale: Double?
@@ -418,6 +460,27 @@ enum StressEngine {
             slots: kept.count,
             byBlock: byBlock
         )
+    }
+
+    /// RMSSD in ms from beat times: the root mean square of successive
+    /// differences between beat-to-beat intervals, skipping any interval
+    /// that spans a gap. Nil with fewer than 10 usable differences.
+    static func rmssd(beats: [Beat]) -> Double? {
+        var intervals: [Double?] = []
+        for index in beats.indices.dropFirst() {
+            let beat = beats[index]
+            let interval = (beat.time - beats[index - 1].time) * 1000
+            // 300–2000 ms: 30–200 bpm; anything else is a missed or extra beat.
+            intervals.append(beat.afterGap || interval < 300 || interval > 2000 ? nil : interval)
+        }
+        var squares: [Double] = []
+        for index in intervals.indices.dropFirst() {
+            if let current = intervals[index], let previous = intervals[index - 1] {
+                squares.append(pow(current - previous, 2))
+            }
+        }
+        guard squares.count >= 10 else { return nil }
+        return sqrt(squares.reduce(0, +) / Double(squares.count))
     }
 
     // MARK: Explanations
@@ -534,7 +597,11 @@ enum StressEngine {
             minutes: minutes,
             longestHigh: longest,
             latestHRV: hrv.filter { $0.date <= inputs.now }.max { $0.date < $1.date }?.value,
-            hrvMedian: baseline.hrvMedian
+            hrvMedian: baseline.hrvMedian,
+            stillReadings: inputs.readingCounts.isEmpty ? nil : slots
+                .filter { $0.level != nil }
+                .reduce(0) { $0 + (inputs.readingCounts[key($1.start)] ?? 0) },
+            hrvIsRMSSD: baseline.usesRMSSD
         )
     }
 

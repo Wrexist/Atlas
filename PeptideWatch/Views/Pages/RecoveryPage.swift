@@ -134,6 +134,15 @@ struct RecoveryPage: View {
                         .foregroundStyle(stress.zone == "high" ? WatchPalette.heart : .secondary)
                         .entrance(1)
                 }
+                NavigationLink {
+                    WatchBreathingView()
+                } label: {
+                    Label("Breathe", systemImage: "wind")
+                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                }
+                .tint(WatchPalette.heart)
+                .padding(.top, 4)
+                .entrance(2)
                 if !stale {
                     updatedLine
                         .font(.caption2)

@@ -18,6 +18,20 @@ struct StressTrendSection: View {
                     if !summary.comparisons.isEmpty {
                         comparisons
                     }
+                    if let calibration = summary.calibration {
+                        Label {
+                            Self.calibrationText(calibration)
+                                .font(AppFont.scaled(13))
+                                .foregroundStyle(AppColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "person.fill.checkmark")
+                                .font(AppFont.scaled(13))
+                                .foregroundStyle(AppColor.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                     footnote
                 }
             }
@@ -82,6 +96,18 @@ struct StressTrendSection: View {
         }
     }
 
+    /// How far the estimate follows the moods you log.
+    static func calibrationText(_ result: StressCalibrationEngine.Result) -> Text {
+        switch result {
+        case .learning(let pairs):
+            Text("Checking it against your moods: \(pairs) of \(StressCalibrationEngine.minPairs) days with both so far")
+        case .agrees(let pairs):
+            Text("Follows how you feel: over \(pairs) days, stress ran higher on the days you logged a lower mood")
+        case .unclear(let pairs):
+            Text("Over \(pairs) days it doesn't clearly follow the moods you log. Read it as one signal among others.")
+        }
+    }
+
     private var footnote: some View {
         Text("Average stress from 0 to 100 against your own normal. Patterns in your data, not causes.")
             .font(AppFont.scaled(11))
@@ -91,15 +117,26 @@ struct StressTrendSection: View {
 
     // MARK: - Loading
 
-    static func load(workSchedule: WorkSchedule?, now: Date = .now) async -> StressTrendEngine.Summary? {
+    static func load(
+        workSchedule: WorkSchedule?,
+        checkIns: [OutcomeEntry],
+        moods: [HealthMood],
+        now: Date = .now
+    ) async -> StressTrendEngine.Summary? {
         var (days, marks) = await StressService.shared.history(now: now)
+        let calendar = Calendar.current
         if let workSchedule {
-            let calendar = Calendar.current
             marks.workdays = Set(days.map(\.date).filter {
                 WorkLearningEngine.isWorkday($0, schedule: workSchedule, calendar: calendar)
             })
         }
-        return StressTrendEngine.summary(days, marks: marks)
+        var summary = StressTrendEngine.summary(days, marks: marks)
+        summary?.calibration = StressCalibrationEngine.check(
+            days: days,
+            felt: StressCalibrationEngine.feltByDay(checkIns: checkIns, moods: moods, calendar: calendar),
+            calendar: calendar
+        )
+        return summary
     }
 
     /// A fortnight that runs higher on workdays, so the screenshot shows a
@@ -115,7 +152,9 @@ struct StressTrendSection: View {
             if level >= 44 { marks.workdays.insert(date) }
             return StressTrendEngine.DaySummary(date: date, average: level, highMinutes: level >= 55 ? 40 : 0)
         }
-        return StressTrendEngine.summary(days, marks: marks)
+        var summary = StressTrendEngine.summary(days, marks: marks)
+        summary?.calibration = .agrees(pairs: 18)
+        return summary
     }
 }
 

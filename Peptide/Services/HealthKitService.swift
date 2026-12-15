@@ -56,8 +56,10 @@ final class HealthKitService {
     /// last-night vitals), time in daylight (the sleep card's rhythm),
     /// heart rate recovery and walking heart rate (Heart and fitness),
     /// workout effort, rated and estimated (Training load), State of
-    /// Mind (moods logged in Health fill the journal's empty days), and
-    /// caffeine other apps log (the Energy ring).
+    /// Mind (moods logged in Health fill the journal's empty days),
+    /// caffeine other apps log (the Energy ring), and for stress the
+    /// beat-to-beat series behind each HRV reading (RMSSD) and mindful
+    /// sessions (their HRV readings are left out).
     /// Asking for a type we never query is an App Review liability and
     /// costs the user a permission row they get nothing for. Computed, not
     /// a `static let`, because `HKObjectType` is non-Sendable.
@@ -79,6 +81,8 @@ final class HealthKitService {
             HKQuantityType(.workoutEffortScore),
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
+            HKSeriesType.heartbeat(),
+            HKCategoryType(.mindfulSession),
             HKQuantityType(.dietaryCaffeine),
             HKQuantityType(.numberOfAlcoholicBeverages),
             // Read-only here so a smart scale's readings feed the body
@@ -1124,6 +1128,77 @@ final class HealthKitService {
         } catch {
             AppLog.healthKit.error("state of mind failed: \(error.localizedDescription, privacy: .private)")
             return []
+        }
+    }
+
+    /// Mindful sessions (Breathe, Mindfulness and other apps) in the window.
+    func mindfulSessions(from start: Date, to end: Date) async -> [DateInterval] {
+        guard isAvailable, start < end else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.mindfulSession), predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store)
+                .filter { $0.endDate > $0.startDate }
+                .map { DateInterval(start: $0.startDate, end: $0.endDate) }
+        } catch {
+            AppLog.healthKit.error("mindful sessions failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    /// Heart rate samples as the watch took them, oldest first. Used
+    /// around a breathing session, where 5-minute averages would blur
+    /// before and after together.
+    func heartRateReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        guard start < end else { return [] }
+        return await readings(type: .heartRate, unit: .count().unitDivided(by: .minute()), from: start, to: end)
+    }
+
+    /// RMSSD in ms from each beat-to-beat series Apple Watch records with
+    /// its HRV readings, dated by the series' end. RMSSD tracks the calming
+    /// (vagal) side better than the SDNN Health reports over a minute.
+    func rmssdReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        guard isAvailable, start < end else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.sample(type: HKSeriesType.heartbeat(), predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.endDate)]
+        )
+        let series: [HKHeartbeatSeriesSample]
+        do {
+            series = try await descriptor.result(for: store).compactMap { $0 as? HKHeartbeatSeriesSample }
+        } catch {
+            AppLog.healthKit.error("heartbeat series failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+        var result: [NightlyVitalsEngine.Reading] = []
+        for sample in series {
+            let beats = await Self.beats(in: sample, store: store)
+            if let rmssd = StressEngine.rmssd(beats: beats) {
+                result.append(NightlyVitalsEngine.Reading(date: sample.endDate, value: rmssd))
+            }
+        }
+        return result
+    }
+
+    /// Runs off the main actor: HealthKit calls the handler on its own
+    /// queue, once per beat.
+    nonisolated private static func beats(in sample: HKHeartbeatSeriesSample, store: HKHealthStore) async -> [StressEngine.Beat] {
+        final class Collector: @unchecked Sendable {
+            var beats: [StressEngine.Beat] = []
+        }
+        let collector = Collector()
+        return await withCheckedContinuation { continuation in
+            let query = HKHeartbeatSeriesQuery(heartbeatSeries: sample) { _, time, gap, done, error in
+                if error == nil {
+                    collector.beats.append(StressEngine.Beat(time: time, afterGap: gap))
+                }
+                if done || error != nil {
+                    continuation.resume(returning: collector.beats)
+                }
+            }
+            store.execute(query)
         }
     }
 
