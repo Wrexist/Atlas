@@ -1612,6 +1612,34 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The coaching card's morning paragraph under the At a glance trio,
+    /// in Swedish light/dark, English and at AX XXXL.
+    func test_captureMorningBrief() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let card = app.descendants(matching: .any)["coaching-card"].firstMatch
+            if findByScrolling(card) {
+                drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+                Thread.sleep(forTimeInterval: 0.8)
+                attach(card.screenshot(), named: "brief-\(run.name)-01-card")
+            }
+            capture(named: "brief-\(run.name)-02-today")
+            app.terminate()
+        }
+    }
+
     /// The morning sleep sheet: mid-charge, settled, and scrolled to the
     /// night card, in Swedish light/dark, English and at AX XXXL.
     func test_captureMorningSleep() {

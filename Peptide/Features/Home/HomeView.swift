@@ -1131,10 +1131,12 @@ struct HomeView: View {
             // cross-fades in rather than swapping text in place.
             CoachingCard(
                 message: reason.message,
-                rephrasedBody: derived.coachingFacts.flatMap { summaryService.text(for: $0) },
+                rephrasedBody: morningBrief(for: reason.message)
+                    ?? derived.coachingFacts.flatMap { summaryService.text(for: $0) },
                 onAction: isViewingToday ? { handleCoachingAction($0, proxy: proxy) } : nil
             )
                 .id(reason.message.title)
+                .accessibilityIdentifier("coaching-card")
                 .transition(.opacity.combined(with: .scale(0.98)))
                 .sectionAppear(index: appearIndex)
                 .task(id: derived.coachingFacts) {
@@ -2207,6 +2209,25 @@ struct HomeView: View {
         SkippedTraining.undo(on: Date())
         Haptics.impact(.light)
         Task { await DailyReminderScheduler.reconcile(dataStore: dataStore) }
+    }
+
+    /// The morning's paragraph tying last night to the card's advice, in
+    /// place of the advice alone. Only for the recovery and sleep messages:
+    /// a task card (habits due, connect Health) keeps its own line.
+    private func morningBrief(for message: CoachingMessageEngine.CoachingMessage) -> String? {
+        switch message.kind {
+        case .strongRecovery, .weakRecovery, .shortSleep, .onTrack: break
+        case .welcome, .connectHealth, .other, .catchUp, .habitsDue, .weeklyReview: return nil
+        }
+        // The capture runs at any hour, so it reads a demo morning.
+        let demo = ScreenshotMode.shared.isEnabled ? MorningBriefEngine.demoMorning(on: Date()) : nil
+        return MorningBriefEngine.paragraph(.init(
+            now: demo?.now ?? Date(),
+            lastNight: demo?.night ?? recentNights.last,
+            sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
+            recovery: heroSnapshot.recoveryComponents,
+            advice: message.body
+        ))
     }
 
     private func coachingFacts(for reason: PrimaryReasonEngine.Reason) -> OnDeviceSummaryEngine.Facts? {
