@@ -1,7 +1,7 @@
 import Foundation
 
 /// The stores that never sync, carried in an Atlas backup so the backup
-/// file is their portable copy: the health journal, fridge and pantry,
+/// file is their portable copy: the health and wins journals, fridge and pantry,
 /// weekly prep, the shopping list, equipment profiles, table moments
 /// and the daily reminder switches and times. Apple Health workout-type picks ride the synced profile instead.
 ///
@@ -27,6 +27,7 @@ struct DeviceLocalBackup: Codable, Sendable {
     var equipmentProfiles: [TrainingLocation: EquipmentProfile]?
     var tableMoments: [TableMoment]?
     var dailyReminders: DailyReminderSettings?
+    var winsJournal: [WinsDay]?
 
     /// What this device's stores hold now.
     @MainActor
@@ -48,7 +49,8 @@ struct DeviceLocalBackup: Codable, Sendable {
             trainingLocation: equipment.location,
             equipmentProfiles: equipment.profiles,
             tableMoments: TableMomentStore.shared.moments,
-            dailyReminders: DailyReminderSettings.stored()
+            dailyReminders: DailyReminderSettings.stored(),
+            winsJournal: WinsJournalStore.shared.days
         )
     }
 
@@ -58,6 +60,10 @@ struct DeviceLocalBackup: Codable, Sendable {
         if let healthJournal {
             let journal = HealthJournalStore.shared
             journal.restore(Self.merged(journal.entries, healthJournal, replacing: replacing, by: \.dayKey))
+        }
+        if let winsJournal {
+            let wins = WinsJournalStore.shared
+            wins.restore(Self.merged(wins.days, winsJournal, replacing: replacing, by: \.dayKey))
         }
         if fridgeProducts != nil || fridgeItems != nil {
             let fridge = FridgeStore.shared
@@ -148,5 +154,6 @@ extension DeviceLocalBackup {
         equipmentProfiles = try? c.decodeIfPresent([TrainingLocation: EquipmentProfile].self, forKey: .equipmentProfiles)
         tableMoments = try? c.decodeIfPresent([TableMoment].self, forKey: .tableMoments)
         dailyReminders = try? c.decodeIfPresent(DailyReminderSettings.self, forKey: .dailyReminders)
+        winsJournal = try? c.decodeIfPresent([WinsDay].self, forKey: .winsJournal)
     }
 }

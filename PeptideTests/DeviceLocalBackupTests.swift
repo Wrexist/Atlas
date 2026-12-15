@@ -68,7 +68,8 @@ final class DeviceLocalBackupTests: XCTestCase {
             prepBoxes: [batch],
             prepEatenBoxes: [UUID(): batch],
             trainingLocation: .home,
-            dailyReminders: lunchOn
+            dailyReminders: lunchOn,
+            winsJournal: [WinsDay(day: day, calendar: utc)]
         )
         let backup = AppBackup(exportDate: day, version: "2.0", protocols: [], entries: [], profile: .fresh, deviceLocal: local)
         let encoder = JSONEncoder()
@@ -84,6 +85,7 @@ final class DeviceLocalBackupTests: XCTestCase {
         XCTAssertEqual(decoded.prepEatenBoxes, local.prepEatenBoxes)
         XCTAssertEqual(decoded.trainingLocation, .home)
         XCTAssertEqual(decoded.dailyReminders, lunchOn)
+        XCTAssertEqual(decoded.winsJournal, local.winsJournal)
         XCTAssertNil(decoded.fridgeProducts)
     }
 
