@@ -124,7 +124,7 @@ struct CloseDaySheet: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    section("Bed tonight") { bedtimeChips }
+                    section("Bed tonight", focus: bedtime) { bedtimeChips }
                     if let catchUp, bedtime == catchUp.bedtime {
                         catchUpLine(catchUp)
                     }
@@ -399,16 +399,24 @@ struct CloseDaySheet: View {
         }
     }
 
-    private func section<Chips: View>(_ title: LocalizedStringKey, @ViewBuilder chips: () -> Chips) -> some View {
+    /// `focus` is the id of the chip to keep in view, so a long row never
+    /// hides the current choice off-screen.
+    private func section<Chips: View>(_ title: LocalizedStringKey, focus: Int? = nil, @ViewBuilder chips: () -> Chips) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(title)
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Spacing.chipSpacing) { chips() }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.chipSpacing) { chips() }
+                }
+                .scrollClipDisabled()
+                .onChange(of: focus, initial: true) { _, id in
+                    guard let id else { return }
+                    proxy.scrollTo(id, anchor: .center)
+                }
             }
-            .scrollClipDisabled()
         }
     }
 
@@ -473,6 +481,7 @@ struct CloseDaySheet: View {
             GlassChip(verbatim: Self.label(minute, on: closedOn), isSelected: bedtime == minute) {
                 bedtime = minute
             }
+            .id(minute)
         }
     }
 

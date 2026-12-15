@@ -13,6 +13,8 @@ struct TodayWinsCard: View {
     @State private var store = WinsJournalStore.shared
     @State private var isAdding = false
     @State private var addLabelHeight: CGFloat = 0
+    /// Matches `WinsList`'s icon column.
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
 
     private var wins: [WinsEngine.Win] {
         WinsEngine.wins(context, added: store.day(on: Date())?.added ?? [])
@@ -64,7 +66,14 @@ struct TodayWinsCard: View {
             Haptics.impact(.light)
             isAdding = true
         } label: {
-            Label("Add a win", systemImage: "plus")
+            Label {
+                Text("Add a win")
+            } icon: {
+                // Same icon column as the win rows, so every label shares
+                // one left edge.
+                Image(systemName: "plus")
+                    .frame(width: iconWidth)
+            }
                 .font(AppFont.subheadline.weight(.semibold))
                 .foregroundStyle(AppColor.accentPrimary)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { addLabelHeight = $0 }
