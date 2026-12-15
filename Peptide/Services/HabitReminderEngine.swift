@@ -164,7 +164,7 @@ enum HabitReminderEngine {
         close: (Date) -> EveningClose?
     ) -> [ReminderTriggerEngine.Trigger] {
         let horizonEnd = calendar.date(byAdding: .day, value: ReminderTriggerEngine.horizonDays, to: now) ?? now
-        return days.compactMap { day -> ReminderTriggerEngine.Trigger? in
+        let triggers = days.compactMap { day -> ReminderTriggerEngine.Trigger? in
             guard habit.schedule.isDue(on: day, calendar: calendar),
                   !isDone(habit, on: day, entries: entries, calendar: calendar)
             else { return nil }
@@ -189,6 +189,9 @@ enum HabitReminderEngine {
                 nextFireDate: fire
             )
         }
+        // Yesterday's after-midnight ring plus a week of evenings can come
+        // to one more than the horizon; keep the soonest.
+        return Array(triggers.prefix(ReminderTriggerEngine.horizonDays))
     }
 
     /// The anchor a trigger rings with: one at its exact minute. A habit
