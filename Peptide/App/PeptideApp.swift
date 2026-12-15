@@ -719,6 +719,8 @@ struct PeptideApp: App {
         // `--skill-figures-fixture` captures: the calisthenics figures over
         // everything, until the calisthenics mode gives them a home.
         .overlay { SkillFiguresGallery() }
+        // `-editorGallery <id>` captures: one edit sheet with sample values.
+        .background { EditorGalleryPresenter() }
         #endif
         .environment(appState)
         .environment(dataStore)

@@ -76,7 +76,11 @@ struct ReplaceScannedFoodSheet: View {
                         .listRowInsets(EdgeInsets(top: 0, leading: Spacing.xs, bottom: 0, trailing: Spacing.xs))
                 }
                 if !local.isEmpty {
-                    Section(smartQuery.text.isEmpty ? "Your foods" : "Best matches") { rows(local) }
+                    Section {
+                        rows(local)
+                    } header: {
+                        sectionHeader(smartQuery.text.isEmpty ? "Your foods" : "Best matches")
+                    }
                 }
                 if loading {
                     statusRow { ProgressView("Searching foods…") }
@@ -91,14 +95,22 @@ struct ReplaceScannedFoodSheet: View {
                         }
                     }
                 }
-                if !results.isEmpty { Section("Food database") { rows(results) } }
+                if !results.isEmpty {
+                    Section {
+                        rows(results)
+                    } header: {
+                        sectionHeader("Food database")
+                    }
+                }
                 if !loading && errorText == nil && results.isEmpty && local.isEmpty {
                     statusRow {
                         Text(query.count < 2 ? "Type at least two characters to search." : "No matches. Try another food name.")
                     }
                 }
             }
-            .glassFormStyle()
+            .editorListStyle()
+            .appAnimation(AppAnimation.quick, value: loading)
+            .appAnimation(AppAnimation.quick, value: selected?.barcode)
             .scrollDismissesKeyboard(.interactively)
             .searchable(text: $query, prompt: isAdding ? Text("Search foods") : Text("Find the correct food"))
             .navigationTitle(isAdding ? Text("Add food") : Text("Replace food"))
@@ -145,6 +157,11 @@ struct ReplaceScannedFoodSheet: View {
         }
     }
 
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
+        EditorSectionHeader(title: Text(title))
+            .textCase(nil)
+    }
+
     /// Loading, error and empty copy, centred in the list instead of
     /// sitting in a lone grey row.
     private func statusRow<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -161,7 +178,10 @@ struct ReplaceScannedFoodSheet: View {
     private func rows(_ products: [ScannedProduct]) -> some View {
         ForEach(products, id: \.barcode) { product in
             let isSelected = selected?.barcode == product.barcode
-            Button { selected = product } label: {
+            Button {
+                Haptics.selection()
+                selected = product
+            } label: {
                 HStack(spacing: Spacing.md) {
                     FoodThumbnail(product: product, size: 44)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -197,6 +217,7 @@ struct ReplaceScannedFoodSheet: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .editorListRow()
         }
     }
 

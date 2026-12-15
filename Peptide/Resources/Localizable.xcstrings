@@ -10443,16 +10443,6 @@
         }
       }
     },
-    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, stress while you sit still, hard effort outside workouts, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, stress när du sitter still, hård ansträngning utanför pass, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
-          }
-        }
-      }
-    },
     "Enter a value between %@ and %@.": {
       "localizations": {
         "sv": {
@@ -70007,16 +69997,6 @@
         }
       }
     },
-    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement, training load and stress, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load, stress and one recovery pattern.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse, träningsbelastning och stress, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning, stress och ett återhämtningsmönster."
-          }
-        }
-      }
-    },
     "After a late workout": {
       "localizations": {
         "sv": {
@@ -70139,6 +70119,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visar datumet under Labbvärden och påminner dig en vecka innan"
+          }
+        }
+      }
+    },
+    "Your daily mood and notes show up here.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt humör och dina anteckningar för varje dag visas här."
+          }
+        }
+      }
+    },
+    "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, stress while you sit still, hard effort outside workouts, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energin börjar varje morgon på din återhämtning: högre HRV, tillräcklig sömn och stabil vilopuls laddar den. Under dagen sjunker den med vaken tid, träning, stress när du sitter still, hård ansträngning utanför pass, timmar på tom mage och korta nätter tidigare i veckan. Maten följer matsmältningen och vad du åt: kalorierna ger tillbaka det hungern tog när de tas upp, snabba kolhydrater som vitt ris kan ge en dipp några timmar senare, och en stor måltid gör dig trött en stund. Koffein lyfter den några timmar, dagsljus lite, och dygnsrytmen ger en dipp tidigt på eftermiddagen. Lugn vila bromsar nedgången och en tupplur ger tillbaka en del. När du har checkat in en vecka anpassar den sig efter hur dina dagar känns."
+          }
+        }
+      }
+    },
+    "Your messages in this chat, plus a summary of your Biological Age: the estimate, its trend, and the signals behind it, such as HRV, resting heart rate, sleep, steps, cardio fitness and weight. It also includes your latest lab results with their reference ranges, your waist measurement, the day of your training period and your diet phase, summaries of your overnight vitals (breathing rate, blood oxygen, wrist temperature), sleep, daylight, heart rate, movement, training load and stress, patterns between your habits and recovery, and your last two weeks of check-in moods, health journal notes and Apple Health moods. Your weekly summary also sends how your week went for sleep, overnight HRV, resting heart rate, training load, stress and one recovery pattern.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av din biologiska ålder: uppskattningen, trenden och signalerna bakom den, som HRV, vilopuls, sömn, steg, kondition och vikt. Den innehåller också dina senaste labbvärden med referensintervall, ditt midjemått, vilken dag du är på i din träningsperiod och din kostfas, sammanfattningar av dina nattliga värden (andningsfrekvens, syremättnad, handledstemperatur), sömn, dagsljus, puls, rörelse, träningsbelastning och stress, mönster mellan dina vanor och din återhämtning, samt dina senaste två veckors incheckningshumör, dagboksanteckningar och humör från Apple Hälsa. Veckosammanfattningen skickar också hur veckan gick för sömn, HRV under natten, vilopuls, träningsbelastning, stress och ett återhämtningsmönster."
           }
         }
       }

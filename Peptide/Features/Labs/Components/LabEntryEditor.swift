@@ -107,6 +107,13 @@ struct LabEntryEditor: View {
         return parsed.flatMap { $0.isFinite ? $0 : nil }
     }
 
+    /// One nudge of the value field: a tenth of the value's own order of
+    /// magnitude, so 650 moves by 10 and 5.4 by 0.1 whatever the unit.
+    static func valueStep(for value: Double?) -> Double {
+        guard let value, value > 0 else { return 1 }
+        return max(pow(10, (log10(value)).rounded(.down) - 1), 0.01)
+    }
+
     private var canSave: Bool {
         guard let value = parsedValue, let canonical = canonicalValue else { return false }
         return value >= 0 && canonical.isFinite
@@ -134,100 +141,105 @@ struct LabEntryEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Panel") {
-                    Picker("Panel", selection: $panel) {
-                        ForEach(LabPanel.Category.allCases) { category in
-                            Section(category.displayName) {
-                                ForEach(pickablePanels(in: category)) { p in
-                                    Text(p.displayName).tag(p)
+            EditorPage {
+                EditorSection {
+                    EditorLabeledRow("Panel") {
+                        Picker("Panel", selection: $panel) {
+                            ForEach(LabPanel.Category.allCases) { category in
+                                Section(category.displayName) {
+                                    ForEach(pickablePanels(in: category)) { p in
+                                        Text(p.displayName).tag(p)
+                                    }
                                 }
                             }
                         }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        .lineLimit(1)
                     }
-                    .pickerStyle(.navigationLink)
                 }
 
-                Section {
-                    HStack {
-                        TextField("Value", text: $valueText)
-                            .keyboardType(.decimalPad)
-                            .monospacedDigit()
-                            .focused($valueFocused)
-                        if let siUnit = panel.siUnit {
-                            Picker("Unit", selection: $reportedInSI) {
-                                Text(panel.canonicalUnit).tag(false)
-                                Text(siUnit).tag(true)
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    EditorSection("Result") {
+                        EditorLabeledRow("Value") {
+                            EditorStepperField(
+                                text: $valueText,
+                                unit: panel.siUnit == nil ? panel.canonicalUnit : nil,
+                                step: Self.valueStep(for: parsedValue),
+                                range: 0...1_000_000,
+                                fractionDigits: 2,
+                                label: Text("Value")
+                            ) {
+                                TextField("0", text: $valueText)
+                                    .keyboardType(.decimalPad)
+                                    .focused($valueFocused)
+                                    .accessibilityLabel(Text("Value"))
                             }
-                            .pickerStyle(.segmented)
-                            .fixedSize()
-                        } else {
-                            Text(panel.canonicalUnit)
-                                .font(AppFont.caption2)
-                                .foregroundStyle(AppColor.textSecondary)
+                        }
+                        if let siUnit = panel.siUnit {
+                            EditorLabeledRow("Unit") {
+                                Picker("Unit", selection: $reportedInSI) {
+                                    Text(verbatim: panel.canonicalUnit).tag(false)
+                                    Text(verbatim: siUnit).tag(true)
+                                }
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
+                                .fixedSize()
+                            }
+                        }
+                        if showRangeWarning, let rangeWarning {
+                            HStack(spacing: Spacing.xs) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(AppFont.scaled(11))
+                                    .accessibilityHidden(true)
+                                Text(rangeWarning)
+                                    .font(AppFont.caption2)
+                            }
+                            .foregroundStyle(AppColor.warning)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                        // Future draw-dates would break the chart's
+                        // time-based axis (audit Biology MED 12). The
+                        // `in: ...Date()` bound caps the picker at
+                        // today.
+                        EditorLabeledRow("Drawn on") {
+                            DatePicker("Drawn on", selection: $drawDate, in: ...Date(), displayedComponents: .date)
+                                .labelsHidden()
                         }
                     }
-                    if showRangeWarning, let rangeWarning {
-                        HStack(spacing: Spacing.xs) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(AppFont.scaled(11))
-                                .accessibilityHidden(true)
-                            Text(rangeWarning)
-                                .font(AppFont.caption2)
-                        }
-                        .foregroundStyle(AppColor.warning)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    if let range = panel.typicalRange(for: sex) {
+                        EditorFootnote(text: Text(rangeFooter(range: range)))
                     }
-                    // Future draw-dates would break the chart's
-                    // time-based axis (audit Biology MED 12). The
-                    // `in: ...Date()` bound caps the picker at
-                    // today.
-                    DatePicker("Drawn on", selection: $drawDate, in: ...Date(), displayedComponents: .date)
-                } header: {
-                    Text("Result")
-                } footer: {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        if let range = panel.typicalRange(for: sex) {
-                            Text(rangeFooter(range: range))
-                        }
-                        if panel.siUnit == nil {
-                            Text("Reported in \(panel.canonicalUnit). Convert from your lab's unit before entering.")
-                        }
+                    if panel.siUnit == nil {
+                        EditorFootnote(text: Text("Reported in \(panel.canonicalUnit). Convert from your lab's unit before entering."))
                     }
                 }
 
-                Section {
+                EditorSection("Context", footer: Text("Add the lab name (e.g. Quest, Labcorp, your clinic) so multiple draws stay sortable.")) {
                     TextField("Lab / source (optional)", text: $source)
                         .textInputAutocapitalization(.words)
                     TextField("Notes (optional)", text: $note, axis: .vertical)
                         .lineLimit(2...5)
-                } header: {
-                    Text("Context")
-                } footer: {
-                    Text("Add the lab name (e.g. Quest, Labcorp, your clinic) so multiple draws stay sortable.")
                 }
 
                 if initial?.reportID != nil {
-                    Section {
+                    EditorSection(footer: Text("The scanned pages this value was read from.")) {
                         Button { showReport = true } label: {
                             Label("View original report", systemImage: "doc.text.magnifyingglass")
+                                .font(AppFont.body.weight(.semibold))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
-                    } footer: {
-                        Text("The scanned pages this value was read from.")
+                        .buttonStyle(ScalePressStyle())
                     }
                 }
 
                 if isEditing {
-                    Section {
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: {
-                            Label("Delete entry", systemImage: "trash")
-                        }
+                    EditorDeleteButton("Delete entry") {
+                        showDeleteConfirm = true
                     }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
             .appAnimation(AppAnimation.springSnappy, value: showRangeWarning)
             .task(id: valueText) {
                 // Debounce: judge the value once typing pauses.
@@ -253,13 +265,13 @@ struct LabEntryEditor: View {
             }
             .navigationTitle(isEditing ? "Edit lab" : "New lab")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: attemptSave)
+                        .fontWeight(.semibold)
                         .disabled(!canSave)
                 }
                 ToolbarItemGroup(placement: .keyboard) {

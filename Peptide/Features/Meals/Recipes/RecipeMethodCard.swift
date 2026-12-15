@@ -122,7 +122,9 @@ private struct RecipeStepRow: View {
                 // A ticked step keeps a timer that is still going or has
                 // rung, so its countdown and Stop don't vanish with the tick.
                 if !shownTimers.isEmpty {
-                    HStack(spacing: Spacing.sm) {
+                    // Wraps: a step can name four waits, and squeezed
+                    // chips broke "15 min" one letter per line.
+                    FlowLayout(spacing: Spacing.sm) {
                         ForEach(shownTimers, id: \.self) { index in
                             StepTimerChip(
                                 key: CookingTimers.Key(step: step.id, index: index),
@@ -273,6 +275,7 @@ struct StepTimerChip: View {
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.xs + Spacing.xxs)
             .background(wash, in: Capsule(style: .continuous))
+            .fixedSize()
             .minimumHitArea()
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.94))
