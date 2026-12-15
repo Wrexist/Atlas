@@ -107,9 +107,9 @@ enum WeeklyIntentionEngine {
         case .protein:
             String(localized: "Protein target \(wish.count) days", comment: "Weekly plan wish")
         case .bedtime:
-            String(localized: "In bed by \(clock(wish.bedtimeMinute, calendar: calendar)) \(wish.count) nights", comment: "Weekly plan wish")
+            String(localized: "\(wish.count) nights in bed by \(clock(wish.bedtimeMinute, calendar: calendar))", comment: "Weekly plan wish")
         case .steps:
-            String(localized: "Walk \(stepCount(wish.stepGoal)) steps \(wish.count) days", comment: "Weekly plan wish")
+            String(localized: "\(wish.count) days at \(stepCount(wish.stepGoal)) steps", comment: "Weekly plan wish")
         }
     }
 
@@ -218,10 +218,14 @@ enum WeeklyIntentionEngine {
     }
 
     /// True on the day the week's count reached the wish: today's win.
+    /// Last night's sleep counts for yesterday's evening but is won this
+    /// morning, so a bedtime wish compares against the week before that
+    /// evening.
     static func metToday(_ wish: Wish, facts: Facts, week: Range<Date>, now: Date, calendar: Calendar) -> Bool {
         let today = calendar.startOfDay(for: now)
         guard week.contains(today) else { return false }
-        let before = week.lowerBound..<today
+        let cutoff = wish.kind == .bedtime ? (calendar.date(byAdding: .day, value: -1, to: today) ?? today) : today
+        let before = week.lowerBound..<max(week.lowerBound, cutoff)
         let throughToday = done(wish, facts: facts, in: week, calendar: calendar)
         let beforeToday = before.isEmpty ? 0 : done(wish, facts: facts, in: before, calendar: calendar)
         return isMet(wish, done: throughToday) && !isMet(wish, done: beforeToday)
@@ -240,9 +244,9 @@ enum WeeklyIntentionEngine {
         case .protein:
             String(localized: "Protein target: \(shown) of \(wish.count) days", comment: "Weekly plan progress on Today")
         case .bedtime:
-            String(localized: "In bed by \(clock(wish.bedtimeMinute, calendar: calendar)): \(shown) of \(wish.count) nights", comment: "Weekly plan progress on Today")
+            String(localized: "\(shown) of \(wish.count) nights in bed by \(clock(wish.bedtimeMinute, calendar: calendar))", comment: "Weekly plan progress on Today")
         case .steps:
-            String(localized: "\(stepCount(wish.stepGoal)) steps: \(shown) of \(wish.count) days", comment: "Weekly plan progress on Today")
+            String(localized: "\(shown) of \(wish.count) days at \(stepCount(wish.stepGoal)) steps", comment: "Weekly plan progress on Today")
         }
     }
 
@@ -265,13 +269,15 @@ enum WeeklyIntentionEngine {
 
     /// Nights whose evening falls in `week` with sleep starting by the
     /// bedtime, within the wins card's grace. A sleep start after
-    /// midnight belongs to the evening before.
+    /// midnight belongs to the evening before; one long before the
+    /// bedtime, such as an afternoon nap, is no night's.
     static func nightsInBed(by minute: Int, sleepStarts: [Date], week: Range<Date>, calendar: Calendar) -> Int {
         let evenings = sleepStarts.compactMap { start -> Date? in
             let evening = calendar.startOfDay(for: start.addingTimeInterval(-12 * 3600))
             guard week.contains(evening),
                   let planned = calendar.date(byAdding: .minute, value: minute, to: evening),
-                  start <= planned.addingTimeInterval(WinsEngine.bedtimeGrace)
+                  start <= planned.addingTimeInterval(WinsEngine.bedtimeGrace),
+                  start >= planned.addingTimeInterval(-6 * 3600)
             else { return nil }
             return evening
         }
@@ -315,10 +321,6 @@ private extension WeeklyIntentionEngine {
             String(localized: "When my energy is low, I do a short 20-minute session."),
             String(localized: "When I feel low, I step outside and walk for 10 minutes first."),
         ]
-        case .lateEvenings: [
-            String(localized: "When I wake up on a training day, I put my gym bag by the door."),
-            String(localized: "When my lunch break starts, I book my session time for the day."),
-        ]
         }
     }
 
@@ -339,10 +341,6 @@ private extension WeeklyIntentionEngine {
         case .lowEnergyOrMood: [
             String(localized: "When my energy is low, I have a protein shake instead of skipping the meal."),
             String(localized: "When I make breakfast, I add a protein source first."),
-        ]
-        case .lateEvenings: [
-            String(localized: "When I get home late, I eat the protein part of dinner first."),
-            String(localized: "When I pack for the day, I put a protein snack in my bag."),
         ]
         }
     }
@@ -365,10 +363,6 @@ private extension WeeklyIntentionEngine {
             String(localized: "When I feel low in the evening, I make a cup of tea and dim the lights."),
             String(localized: "When my mind is busy at night, I write down one thing for tomorrow and turn off the light."),
         ]
-        case .lateEvenings: [
-            String(localized: "When dinner is done, I lay out tomorrow's clothes."),
-            String(localized: "When the bedtime reminder rings, I start my evening routine."),
-        ]
         }
     }
 
@@ -389,10 +383,6 @@ private extension WeeklyIntentionEngine {
         case .lowEnergyOrMood: [
             String(localized: "When my mood is low, I step outside for a 10-minute walk."),
             String(localized: "When my energy dips at work, I take the stairs."),
-        ]
-        case .lateEvenings: [
-            String(localized: "When my lunch break starts, I walk for the first 15 minutes."),
-            String(localized: "When I leave in the morning, I walk to a stop further away."),
         ]
         }
     }

@@ -130,9 +130,10 @@ enum WinsEngine {
         ]
     }
 
-    /// The count only once it says something.
+    /// The count only once it says something. The week's plan is left
+    /// out: on a workout day it is the same session counted twice.
     static func showsCount(_ wins: [Win]) -> Bool {
-        wins.count >= countThreshold
+        wins.filter { $0.kind != .weeklyPlan }.count >= countThreshold
     }
 
     /// The empty day's one small next step, from the day's plan.

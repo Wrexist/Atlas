@@ -31,7 +31,7 @@ final class WeeklyIntentionStoreTests: XCTestCase {
             weekKey: WeeklyIntentionEngine.weekKey(for: day, calendar: stockholm),
             weekStart: WeeklyIntentionEngine.week(containing: day, calendar: stockholm)!.lowerBound,
             wish: WeeklyIntention.Wish(kind: .sessions, count: count),
-            obstacle: .lateEvenings,
+            obstacle: .phoneScrolling,
             planIndex: 1,
             setAt: day
         )
@@ -44,7 +44,7 @@ final class WeeklyIntentionStoreTests: XCTestCase {
 
         XCTAssertEqual(reread, plan(4).withID(reread?.id))
         XCTAssertEqual(reread?.wish.count, 4)
-        XCTAssertEqual(reread?.obstacle, .lateEvenings)
+        XCTAssertEqual(reread?.obstacle, .phoneScrolling)
         XCTAssertEqual(reread?.planIndex, 1)
     }
 
@@ -82,6 +82,15 @@ final class WeeklyIntentionStoreTests: XCTestCase {
         store.restore(DeviceLocalBackup.merged(store.intentions, [plan(2), plan(3, weeksBack: 1)], replacing: false, by: \.weekKey))
 
         XCTAssertEqual(WeeklyIntentionStore(fileURL: fileURL).intentions.map(\.wish.count), [4, 3])
+    }
+
+    func test_restore_pastTheKeptWeeks_dropsTheOldest() {
+        let store = WeeklyIntentionStore(fileURL: fileURL)
+
+        store.restore((0...WeeklyIntentionStore.keptWeeks).map { plan(3, weeksBack: $0) })
+
+        XCTAssertEqual(WeeklyIntentionStore(fileURL: fileURL).intentions.count, WeeklyIntentionStore.keptWeeks)
+        XCTAssertEqual(store.intentions.first?.weekKey, "2026-W51")
     }
 }
 

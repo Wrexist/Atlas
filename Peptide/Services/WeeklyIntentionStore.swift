@@ -50,7 +50,7 @@ final class WeeklyIntentionStore {
 
     /// A backup's plans, merged by `DeviceLocalBackup`.
     func restore(_ restored: [WeeklyIntention]) {
-        intentions = restored.sorted { $0.weekStart > $1.weekStart }
+        intentions = Array(restored.sorted { $0.weekStart > $1.weekStart }.prefix(Self.keptWeeks))
         persist()
     }
 

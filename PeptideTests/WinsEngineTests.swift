@@ -28,12 +28,26 @@ final class WinsEngineTests: XCTestCase {
         context.proteinTargetHit = true
         context.personalRecordSet = true
         context.workoutDone = true
+        context.weeklyPlanMet = true
 
         let kinds = WinsEngine.wins(context).map(\.kind)
 
         XCTAssertEqual(kinds, [
-            .workout, .personalRecord, .protein, .calories, .water, .steps, .bedtime, .firstMeal, .habit(habitID),
+            .workout, .personalRecord, .protein, .calories, .water, .steps, .bedtime, .firstMeal, .weeklyPlan, .habit(habitID),
         ])
+    }
+
+    func test_wins_weeklyPlanMet_comesAfterTheDaysOwnWinsBeforeHabits() {
+        let habitID = UUID()
+        var context = WinsEngine.Context()
+        context.habitsDone = [.init(id: habitID, name: "Stretch", systemImage: "figure.cooldown")]
+        context.weeklyPlanMet = true
+        context.workoutDone = true
+
+        let wins = WinsEngine.wins(context)
+
+        XCTAssertEqual(wins.map(\.kind), [.workout, .weeklyPlan, .habit(habitID)])
+        XCTAssertEqual(wins[1].systemImage, "flag.checkered")
     }
 
     func test_wins_addedWins_comeFirstInTheOrderAdded() {
@@ -150,6 +164,15 @@ final class WinsEngineTests: XCTestCase {
         context.waterTargetHit = true
 
         XCTAssertTrue(WinsEngine.showsCount(WinsEngine.wins(context, added: [WinsDay.AddedWin(text: "Stretched")])))
+    }
+
+    func test_showsCount_weeklyPlanOnAWorkoutDay_isNotCountedTwice() {
+        var context = WinsEngine.Context()
+        context.workoutDone = true
+        context.waterTargetHit = true
+        context.weeklyPlanMet = true
+
+        XCTAssertFalse(WinsEngine.showsCount(WinsEngine.wins(context)))
     }
 
     // MARK: - Empty day

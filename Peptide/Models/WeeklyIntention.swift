@@ -21,7 +21,7 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
 
     /// The inner obstacle the user picked: what is in them, not around them.
     enum Obstacle: String, Codable, CaseIterable, Identifiable, Sendable {
-        case tooTired, notInMood, phoneScrolling, lowEnergyOrMood, lateEvenings
+        case tooTired, notInMood, phoneScrolling, lowEnergyOrMood
 
         var id: String { rawValue }
 
@@ -31,7 +31,6 @@ struct WeeklyIntention: Codable, Equatable, Identifiable, Sendable {
             case .notInMood: String(localized: "Not in the mood")
             case .phoneScrolling: String(localized: "Phone scrolling")
             case .lowEnergyOrMood: String(localized: "Low energy or mood")
-            case .lateEvenings: String(localized: "Late evenings")
             }
         }
     }

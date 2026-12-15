@@ -385,6 +385,8 @@ struct HomeView: View {
         // counts is read whole rather than cut at the fetch's start.
         let segments = await HealthKitService.shared.sleepSegments(nights: SleepInsightsEngine.debtWindow + 1)
         recentNights = SleepScoreEngine.nights(from: segments, calendar: .current)
+        // The bedtime win and the week plan's nights read these nights.
+        refreshDerived()
     }
 
     /// Rebuilds everything that depends on the clock rather than the store —

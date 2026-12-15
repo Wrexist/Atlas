@@ -185,6 +185,13 @@ final class WeeklyIntentionEngineTests: XCTestCase {
         XCTAssertEqual(WeeklyIntentionEngine.done(wish, facts: facts, in: week, calendar: stockholm), 2)
     }
 
+    func test_done_bedtime_afternoonNap_isNoNight() {
+        let wish = WeeklyIntention.Wish(kind: .bedtime, count: 5, bedtimeMinute: 23 * 60)
+        let facts = WeeklyIntentionEngine.Facts(sleepStarts: [date(16, hour: 14)])
+        let week = WeeklyIntentionEngine.week(containing: date(16), calendar: stockholm)!
+        XCTAssertEqual(WeeklyIntentionEngine.done(wish, facts: facts, in: week, calendar: stockholm), 0)
+    }
+
     func test_progressText_twoOfFourSessions_countsUp() {
         let text = WeeklyIntentionEngine.progressText(WeeklyIntention.Wish(kind: .sessions, count: 4), done: 2, calendar: stockholm)
         XCTAssertEqual(text, "2 of 4 sessions")
@@ -213,6 +220,23 @@ final class WeeklyIntentionEngineTests: XCTestCase {
         let plan = intention(WeeklyIntention.Wish(kind: .sessions, count: 2), weekOf: date(16))
         let facts = WeeklyIntentionEngine.Facts(workoutDates: [date(14), date(15)])
         let progress = WeeklyIntentionEngine.progress(plan, facts: facts, now: date(16, hour: 18), calendar: stockholm)
+        XCTAssertEqual(progress?.isMet, true)
+        XCTAssertEqual(progress?.metToday, false)
+    }
+
+    func test_progress_bedtimeReachedByLastNightsSleep_isTodaysWin() {
+        let plan = intention(WeeklyIntention.Wish(kind: .bedtime, count: 2, bedtimeMinute: 23 * 60), weekOf: date(16))
+        // Monday's evening, then Tuesday's: Tuesday's night ends Wednesday morning.
+        let facts = WeeklyIntentionEngine.Facts(sleepStarts: [date(14, hour: 22, minute: 45), date(15, hour: 22, minute: 50)])
+        let progress = WeeklyIntentionEngine.progress(plan, facts: facts, now: date(16, hour: 8), calendar: stockholm)
+        XCTAssertEqual(progress?.isMet, true)
+        XCTAssertEqual(progress?.metToday, true)
+    }
+
+    func test_progress_bedtimeReachedTheNightBefore_isNotTodaysWin() {
+        let plan = intention(WeeklyIntention.Wish(kind: .bedtime, count: 2, bedtimeMinute: 23 * 60), weekOf: date(16))
+        let facts = WeeklyIntentionEngine.Facts(sleepStarts: [date(14, hour: 22, minute: 45), date(15, hour: 22, minute: 50)])
+        let progress = WeeklyIntentionEngine.progress(plan, facts: facts, now: date(17, hour: 8), calendar: stockholm)
         XCTAssertEqual(progress?.isMet, true)
         XCTAssertEqual(progress?.metToday, false)
     }

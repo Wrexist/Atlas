@@ -30,7 +30,7 @@ extension DataStore {
             sessionsPerWeek: profile.trainingPreferences?.daysPerWeek,
             proteinTargetG: profile.nutritionTargets?.proteinG,
             bedtimeMinute: profile.workSchedule?.bedtimeMinutes ?? EveningClose.plan(for: now)?.bedtimeMinute,
-            stepGoal: profile.trainingPreferences?.stepGoal,
+            stepGoal: profile.trainingPreferences?.stepGoal ?? StepGoalEngine.defaultGoal,
             healthConnected: profile.healthConnected
         )
     }
