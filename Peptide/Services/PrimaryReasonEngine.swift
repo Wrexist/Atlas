@@ -108,8 +108,6 @@ enum PrimaryReasonEngine {
     // type-level doc comment on why these are re-walked rather than
     // re-derived.
     private static let strongRecoveryFloor = 75
-    private static let weakRecoveryCeiling = 40
-    private static let shortSleepCeiling: Double = 6.0
     private static let lateInDayHour = 18
 
     static func pick(context: Context) -> Reason {
@@ -135,14 +133,11 @@ enum PrimaryReasonEngine {
         }
 
         let isStrongRecovery = (cc.recoveryScore ?? Int.min) >= strongRecoveryFloor
-        let isWeakRecovery = (cc.recoveryScore ?? Int.max) <= weakRecoveryCeiling
-        let isShortSleep = cc.sleepHours.map { $0 > 0 && $0 < shortSleepCeiling } ?? false
 
-        // Tier: CRITICAL — a genuine rest/safety signal. `isStrongRecovery`
-        // is excluded from the short-sleep half exactly as
-        // CoachingMessageEngine's cascade does (its short-sleep branch is
-        // only reachable once strong AND weak recovery have both failed).
-        if isWeakRecovery || (!isStrongRecovery && isShortSleep) {
+        // Tier: CRITICAL — a genuine rest/safety signal: weak recovery, or
+        // a short night unless recovery is strong. The same predicate the
+        // cascade gates its morning line on.
+        if CoachingMessageEngine.hasSafetySignal(cc) {
             return Reason(message: coaching, priority: .critical)
         }
 

@@ -12,11 +12,9 @@ enum SelfCompassionEngine {
 
     /// What yesterday held, as the app already knows it.
     struct Yesterday: Equatable, Sendable {
-        /// A workout was on the plan: last night's close picked one, or it
-        /// was one of the user's training weekdays.
-        var workoutPlanned = false
-        /// A session in Atlas, a gym workout in Health, or a run or ride.
-        var workoutDone = false
+        /// Last night's close picked a workout and none happened, as
+        /// `missedPlannedWorkout` decides.
+        var workoutMissed = false
         /// Planned as rest, or let go with "Not today".
         var plannedRest = false
         /// A habit let go with "Not today".
@@ -24,6 +22,20 @@ enum SelfCompassionEngine {
         var proteinEatenG = 0
         var proteinTargetG: Int?
         var mealsLogged = 0
+    }
+
+    /// What Atlas and Health know about yesterday's workout.
+    struct WorkoutEvidence: Equatable, Sendable {
+        /// Last night's close: false picked training, true picked rest,
+        /// nil when no close was made. Only an explicit pick counts.
+        var closePlannedRest: Bool?
+        /// A routine pause covered the day.
+        var paused = false
+        /// A finished session in Atlas.
+        var trainedInAtlas = false
+        var healthConnected = false
+        /// The last Health read that worked, nil before the first one.
+        var healthRead: ExternalWorkoutRead?
     }
 
     enum Trigger: Equatable, Sendable {
@@ -52,9 +64,21 @@ enum SelfCompassionEngine {
               dismissedDay != DayKey.dashed(now, calendar: calendar),
               !yesterday.plannedRest, !yesterday.habitLetGo
         else { return nil }
-        if yesterday.workoutPlanned, !yesterday.workoutDone { return .workout }
+        if yesterday.workoutMissed { return .workout }
         if proteinClearlyShort(yesterday) { return .protein }
         return nil
+    }
+
+    /// Whether `yesterday` was picked for training and nothing happened.
+    /// Silent whenever it can't be sure: with Health connected the read
+    /// must be from today, so a Watch swim or a gym class logged in
+    /// another app has been seen.
+    static func missedPlannedWorkout(_ evidence: WorkoutEvidence, yesterday: Date, now: Date, calendar: Calendar) -> Bool {
+        guard evidence.closePlannedRest == false, !evidence.paused, !evidence.trainedInAtlas else { return false }
+        if evidence.healthConnected {
+            guard let read = evidence.healthRead, read.isFresh(now: now, calendar: calendar) else { return false }
+        }
+        return evidence.healthRead?.days.contains(calendar.startOfDay(for: yesterday)) != true
     }
 
     static func proteinClearlyShort(_ yesterday: Yesterday) -> Bool {
@@ -70,7 +94,7 @@ enum SelfCompassionEngine {
             CoachingMessageEngine.CoachingMessage(
                 icon: "leaf.fill",
                 eyebrow: String(localized: "COACHING"),
-                title: String(localized: "Yesterday's session didn't happen."),
+                title: String(localized: "Yesterday's session didn't fit."),
                 body: String(localized: "That happens in every training block. Smallest next step: today's plan as written, or a 10-minute walk."),
                 tone: .neutral,
                 kind: .selfCompassion

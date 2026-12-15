@@ -174,9 +174,11 @@ enum CoachingMessageEngine {
         return onTrackMessage(context: context)
     }
 
-    /// The branches the cascade reaches with weak recovery, or with a
-    /// short night when recovery isn't strong.
-    private static func hasSafetySignal(_ context: Context) -> Bool {
+    /// The critical rest/safety signal: the branches the cascade reaches
+    /// with weak recovery, or with a short night when recovery isn't
+    /// strong. `PrimaryReasonEngine`'s critical tier reads this too, so
+    /// the two can't drift apart.
+    static func hasSafetySignal(_ context: Context) -> Bool {
         let recovery = context.recoveryScore
         if let recovery, recovery <= weakRecoveryCeiling { return true }
         let isStrong = (recovery ?? Int.min) >= strongRecoveryFloor

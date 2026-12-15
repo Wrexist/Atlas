@@ -15,9 +15,12 @@ enum KindLineReader {
         #if DEBUG
         if KindFixture.isRequested { return .workout }
         #endif
-        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) else { return nil }
+        // Only the morning shows a line; skip the reads the rest of the day.
+        guard SelfCompassionEngine.isMorning(hour: calendar.component(.hour, from: now)),
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now))
+        else { return nil }
         return SelfCompassionEngine.trigger(
-            yesterday: day(yesterday, dataStore: dataStore, calendar: calendar, defaults: defaults),
+            yesterday: day(yesterday, dataStore: dataStore, now: now, calendar: calendar, defaults: defaults),
             now: now,
             calendar: calendar,
             dismissedDay: defaults.string(forKey: SelfCompassionEngine.dismissedDayKey)
@@ -34,15 +37,20 @@ enum KindLineReader {
         dataStore.profile.outcomeHistory.map { LowMoodSafetyEngine.MoodLog(date: $0.date, mood: $0.mood) }
     }
 
-    private static func day(_ day: Date, dataStore: DataStore, calendar: Calendar, defaults: UserDefaults) -> SelfCompassionEngine.Yesterday {
+    private static func day(_ day: Date, dataStore: DataStore, now: Date, calendar: Calendar, defaults: UserDefaults) -> SelfCompassionEngine.Yesterday {
         let profile = dataStore.profile
         let plannedRest = EveningClose.plannedRest(for: day, calendar: calendar, defaults: defaults)
+        let evidence = SelfCompassionEngine.WorkoutEvidence(
+            closePlannedRest: plannedRest,
+            paused: TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar),
+            trainedInAtlas: dataStore.hasTrained(on: day, calendar: calendar),
+            healthConnected: profile.healthConnected,
+            healthRead: dataStore.externalWorkoutRead
+        )
         var yesterday = SelfCompassionEngine.Yesterday()
         yesterday.plannedRest = plannedRest == true
-        yesterday.workoutPlanned = !TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar)
-            && (plannedRest == false || (plannedRest == nil && isPreferredTrainingDay(day, profile: profile, calendar: calendar)))
-        yesterday.workoutDone = dataStore.hasTrained(on: day, calendar: calendar)
-            || ((dataStore.recentRunsAndRides ?? []) + dataStore.recentDives).contains { calendar.isDate($0.end, inSameDayAs: day) }
+        yesterday.workoutMissed = SelfCompassionEngine.missedPlannedWorkout(evidence, yesterday: day, now: now, calendar: calendar)
+            && !weeklyTargetMet(through: day, dataStore: dataStore, calendar: calendar)
         yesterday.habitLetGo = profile.habitEntries.contains { $0.isSkipped && calendar.isDate($0.date, inSameDayAs: day) }
         yesterday.proteinEatenG = dataStore.consumption(for: day).proteinG
         yesterday.proteinTargetG = profile.nutritionTargets?.proteinG
@@ -50,11 +58,19 @@ enum KindLineReader {
         return yesterday
     }
 
-    /// Only weekdays the user picked count as planned without a close:
-    /// the weekly-target fallback can't say which day was meant.
-    private static func isPreferredTrainingDay(_ day: Date, profile: UserProfile, calendar: Calendar) -> Bool {
-        let weekday = calendar.component(.weekday, from: day)
-        guard profile.trainingPreferences?.preferredDays.contains(where: { $0.calendarWeekdayValue == weekday }) == true else { return false }
-        return WorkScheduleEngine.hasRoomToTrain(on: day, schedule: profile.workSchedule?.planning(.training), calendar: calendar)
+    /// Whether `day`'s week already had its target's worth of training
+    /// days by the end of it, in Atlas or in Health. A missed session in
+    /// a week that's already done isn't one to soften.
+    private static func weeklyTargetMet(through day: Date, dataStore: DataStore, calendar: Calendar) -> Bool {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: day),
+              let dayEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day))
+        else { return false }
+        let range = week.start..<min(week.end, dayEnd)
+        let atlas = SwiftDataRepository.shared.loadWorkoutSessions(startedBetween: range)
+            .filter { !$0.isActive }
+            .map(\.dayAnchor)
+        let health = Array(dataStore.externalWorkoutRead?.days ?? [])
+        let trained = TrainingWeekEngine.trainedDays(dates: atlas + health, in: range, calendar: calendar)
+        return trained >= TrainingPreferences.weeklyTargetDays(dataStore.profile.trainingPreferences)
     }
 }

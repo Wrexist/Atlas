@@ -6,22 +6,31 @@ import SwiftUI
 struct SupportResources: View {
     @Environment(\.openURL) private var openURL
 
-    private static let healthAdvice = URL.staticHTTPS("tel:1177")
-    private static let mindLine = URL.staticHTTPS("tel:90101")
+    private static let healthAdvice = URL(string: "tel:1177")
+    private static let mindLine = URL(string: "tel:90101")
+    private static let emergency = URL(string: "tel:112")
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             GlassButton(title: "Call 1177", icon: "phone.fill", style: .secondary, isFullWidth: true) {
-                openURL(Self.healthAdvice)
+                call(Self.healthAdvice)
             }
             GlassButton(title: "Mind Självmordslinjen 90101", icon: "phone.fill", style: .secondary, isFullWidth: true) {
-                openURL(Self.mindLine)
+                call(Self.mindLine)
             }
             Text("If it's acute, call 112.")
                 .font(AppFont.footnote)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            GlassButton(title: "Call 112", icon: "phone.fill", style: .secondary, isFullWidth: true) {
+                call(Self.emergency)
+            }
         }
+    }
+
+    private func call(_ url: URL?) {
+        guard let url else { return }
+        openURL(url)
     }
 }
 

@@ -617,7 +617,13 @@ final class HealthKitService {
     /// newest first. Atlas's own strength sessions are skipped so history
     /// doesn't list them twice.
     func externalWorkouts(days: Int) async -> [ImportedCardioWorkout] {
-        guard isAvailable, days > 0 else { return [] }
+        await externalWorkoutsIfRead(days: days) ?? []
+    }
+
+    /// `externalWorkouts`, but nil when Health couldn't be read, so a
+    /// caller can tell "no workouts" from "don't know".
+    func externalWorkoutsIfRead(days: Int) async -> [ImportedCardioWorkout]? {
+        guard isAvailable, days > 0 else { return nil }
         let end = Date()
         let start = Calendar.current.date(byAdding: .day, value: -days, to: end) ?? end
         let descriptor = HKSampleQueryDescriptor(
@@ -631,7 +637,7 @@ final class HealthKitService {
                 .map(Self.importedWorkout)
         } catch {
             AppLog.healthKit.error("externalWorkouts failed: \(error.localizedDescription, privacy: .private)")
-            return []
+            return nil
         }
     }
 

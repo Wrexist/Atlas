@@ -23,8 +23,10 @@ struct LowMoodSupportCard: View {
     }
 
     var body: some View {
-        Group {
-            // Its own top gap, so a hidden card leaves none behind.
+        // A stack, not a Group: a Group's modifiers go to its members, so
+        // with the card hidden the task below would never run. Its own top
+        // gap, so a hidden card leaves none behind.
+        VStack(spacing: 0) {
             if isShown { card.padding(.top, Spacing.md).transition(.contentAppear) }
         }
         .task(id: dataStore.profile.healthConnected) { await loadHealthMoods() }

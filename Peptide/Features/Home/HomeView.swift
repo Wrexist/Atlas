@@ -505,6 +505,15 @@ struct HomeView: View {
     /// Greeting, date row and the Now card. Split out of `body`, which
     /// is past what the type checker handles in one expression.
     @ViewBuilder
+    /// The low-mood card sits under the header, outside the sections:
+    /// hiding or folding Wellness must not hide where to turn.
+    private var todayTopAndSupport: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            todayTop
+            if isViewingToday { LowMoodSupportCard() }
+        }
+    }
+
     private var todayTop: some View {
         // Greeting and date, two lines of chrome before the
         // first card. The date row steps back through earlier
@@ -641,7 +650,7 @@ struct HomeView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.xxl) {
-                    todayTop
+                    todayTopAndSupport
 
                     if !heroParts.isEmpty {
                         TodayHeroCard(parts: heroParts)
@@ -1302,13 +1311,8 @@ struct HomeView: View {
     /// card: saving collapses the card, which would tear down a sheet
     /// the card hosted mid-dismiss.
     private var wellnessSection: some View {
-        // The support card stays out of the collapsible: a finished
-        // check-in folds the section away, and the card must not go with it.
-        VStack(spacing: 0) {
-            collapsible(.wellness) {
-                DailyCheckInCard(todayEntry: dataStore.outcome(), onTap: { showCheckIn = true })
-            }
-            if isViewingToday { LowMoodSupportCard() }
+        collapsible(.wellness) {
+            DailyCheckInCard(todayEntry: dataStore.outcome(), onTap: { showCheckIn = true })
         }
             .id(TodaySection.wellness)
             .scrollReveal()

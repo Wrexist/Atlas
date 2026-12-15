@@ -16,7 +16,7 @@ final class SelfCompassionEngineTests: XCTestCase {
 
     private var skippedSession: SelfCompassionEngine.Yesterday {
         var yesterday = SelfCompassionEngine.Yesterday()
-        yesterday.workoutPlanned = true
+        yesterday.workoutMissed = true
         return yesterday
     }
 
@@ -38,11 +38,6 @@ final class SelfCompassionEngineTests: XCTestCase {
         XCTAssertEqual(trigger(skippedSession, at: date(8)), .workout)
     }
 
-    func test_trigger_plannedSessionDone_isNone() {
-        var yesterday = skippedSession
-        yesterday.workoutDone = true
-        XCTAssertNil(trigger(yesterday, at: date(8)))
-    }
 
     func test_trigger_proteinClearlyShort_isProtein() {
         XCTAssertEqual(trigger(shortProtein, at: date(8)), .protein)
@@ -62,8 +57,79 @@ final class SelfCompassionEngineTests: XCTestCase {
 
     func test_trigger_bothShort_workoutComesFirst() {
         var yesterday = shortProtein
-        yesterday.workoutPlanned = true
+        yesterday.workoutMissed = true
         XCTAssertEqual(trigger(yesterday, at: date(8)), .workout)
+    }
+
+    // MARK: - Whether yesterday's session was missed
+
+    /// Last night's close picked training for 15 December; Health is
+    /// connected and read at 07:00 on the 16th with nothing in it.
+    private var pickedTraining: SelfCompassionEngine.WorkoutEvidence {
+        SelfCompassionEngine.WorkoutEvidence(
+            closePlannedRest: false,
+            healthConnected: true,
+            healthRead: ExternalWorkoutRead(days: [], at: date(7))
+        )
+    }
+
+    private func missed(_ evidence: SelfCompassionEngine.WorkoutEvidence) -> Bool {
+        SelfCompassionEngine.missedPlannedWorkout(evidence, yesterday: date(0, day: 15), now: date(8), calendar: stockholm)
+    }
+
+    func test_missed_explicitPlanAndFreshEmptyRead_isMissed() {
+        XCTAssertTrue(missed(pickedTraining))
+    }
+
+    func test_missed_healthConnectedButNeverRead_isSilent() {
+        var evidence = pickedTraining
+        evidence.healthRead = nil
+        XCTAssertFalse(missed(evidence))
+    }
+
+    func test_missed_readBeforeToday_isSilent() {
+        var evidence = pickedTraining
+        evidence.healthRead = ExternalWorkoutRead(days: [], at: date(22, day: 15))
+        XCTAssertFalse(missed(evidence))
+    }
+
+    func test_missed_readHoldsYesterday_isSilent() {
+        var evidence = pickedTraining
+        evidence.healthRead = ExternalWorkoutRead(days: [stockholm.startOfDay(for: date(18, day: 15))], at: date(7))
+        XCTAssertFalse(missed(evidence))
+    }
+
+    func test_missed_noClose_isSilent() {
+        var evidence = pickedTraining
+        evidence.closePlannedRest = nil
+        XCTAssertFalse(missed(evidence))
+    }
+
+    func test_missed_trainedInAtlas_isSilent() {
+        var evidence = pickedTraining
+        evidence.trainedInAtlas = true
+        XCTAssertFalse(missed(evidence))
+    }
+
+    func test_missed_withoutHealth_explicitPlan_isMissed() {
+        let evidence = SelfCompassionEngine.WorkoutEvidence(closePlannedRest: false)
+        XCTAssertTrue(missed(evidence))
+    }
+
+    func test_externalWorkoutRead_countsStartAndEndDays() {
+        let workout = ImportedCardioWorkout(
+            id: UUID(),
+            activity: .other,
+            start: date(23, day: 15),
+            end: date(1),
+            duration: 7200,
+            distanceMeters: nil,
+            activeKilocalories: nil,
+            averageHeartRate: nil,
+            sourceName: "Watch"
+        )
+        let read = ExternalWorkoutRead([workout], at: date(7), calendar: stockholm)
+        XCTAssertEqual(read.days, [stockholm.startOfDay(for: date(12, day: 15)), stockholm.startOfDay(for: date(12))])
     }
 
     // MARK: - Never after a day let go on purpose

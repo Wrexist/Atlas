@@ -864,6 +864,16 @@
         }
       }
     },
+    "Call 112": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring 112"
+          }
+        }
+      }
+    },
     "Change goals and levels": {
       "localizations": {
         "sv": {
@@ -1674,12 +1684,12 @@
         }
       }
     },
-    "Yesterday's session didn't happen.": {
+    "Yesterday's session didn't fit.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gårdagens pass blev inte av."
+            "value": "Gårdagens pass fick inte plats."
           }
         }
       }
