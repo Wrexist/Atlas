@@ -23,6 +23,9 @@ struct HabitEditSheet: View {
     /// Opens scrolled to Remind me, for a suggestion that asks the user
     /// to pick a time.
     let focusesReminder: Bool
+    /// A new habit filled in from a template, so its name is already
+    /// there and the keyboard stays down.
+    let isPrefilled: Bool
 
     struct History {
         let summary: HabitsService.Summary
@@ -78,8 +81,11 @@ struct HabitEditSheet: View {
         }
     }
 
+    /// `draft` fills in a new habit, from a template; it is saved as a
+    /// new one with its own id.
     init(
         editing: Habit?,
+        draft: Habit? = nil,
         history: History? = nil,
         work: WorkSchedule? = nil,
         focusesReminder: Bool = false,
@@ -90,10 +96,11 @@ struct HabitEditSheet: View {
         self.history = history
         self.work = work
         self.focusesReminder = focusesReminder
+        self.isPrefilled = editing == nil && draft != nil
         self.onSave = onSave
         self.onDelete = onDelete
 
-        let base = editing ?? Habit(
+        let base = editing ?? draft ?? Habit(
             name: "",
             iconSymbol: HabitIconCatalog.all.first ?? "checkmark.circle.fill",
             tintHex: HabitTintCatalog.all.first ?? 0x6B8AFF
@@ -265,7 +272,7 @@ struct HabitEditSheet: View {
             }
             .interactiveDismissDisabled(hasChanges)
             .onAppear {
-                if editing == nil { nameFocused = true }
+                if editing == nil, !isPrefilled { nameFocused = true }
             }
             .task {
                 if enableReminder {

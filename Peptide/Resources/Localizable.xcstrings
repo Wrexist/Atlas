@@ -71365,6 +71365,376 @@
         }
       }
     },
+    "Life admin": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vardagsärenden"
+          }
+        }
+      }
+    },
+    "Brush teeth in the morning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borsta tänderna på morgonen"
+          }
+        }
+      }
+    },
+    "Make the bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bädda sängen"
+          }
+        }
+      }
+    },
+    "Take vitamins": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta vitaminer"
+          }
+        }
+      }
+    },
+    "Stretch 5 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stretcha 5 min"
+          }
+        }
+      }
+    },
+    "Brush teeth at night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borsta tänderna på kvällen"
+          }
+        }
+      }
+    },
+    "Floss": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tandtråd"
+          }
+        }
+      }
+    },
+    "Charge your watch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladda klockan"
+          }
+        }
+      }
+    },
+    "Lay out tomorrow's clothes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg fram morgondagens kläder"
+          }
+        }
+      }
+    },
+    "Read 20 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs 20 min"
+          }
+        }
+      }
+    },
+    "Screens off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skärmar av"
+          }
+        }
+      }
+    },
+    "Change bed sheets": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byt sängkläder"
+          }
+        }
+      }
+    },
+    "Vacuum": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dammsug"
+          }
+        }
+      }
+    },
+    "Water the plants": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vattna blommorna"
+          }
+        }
+      }
+    },
+    "Take out the rubbish": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta ut soporna"
+          }
+        }
+      }
+    },
+    "Do the laundry": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvätta"
+          }
+        }
+      }
+    },
+    "Clean the bathroom": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Städa badrummet"
+          }
+        }
+      }
+    },
+    "Empty the dishwasher": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Töm diskmaskinen"
+          }
+        }
+      }
+    },
+    "Walk 10 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promenera 10 min"
+          }
+        }
+      }
+    },
+    "Meditate 10 min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meditera 10 min"
+          }
+        }
+      }
+    },
+    "Daylight in the morning": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagsljus på morgonen"
+          }
+        }
+      }
+    },
+    "New toothbrush head": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byt tandborsthuvud"
+          }
+        }
+      }
+    },
+    "Pay bills": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betala räkningar"
+          }
+        }
+      }
+    },
+    "Plan the week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planera veckan"
+          }
+        }
+      }
+    },
+    "Call family": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring familjen"
+          }
+        }
+      }
+    },
+    "Teeth": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tänder"
+          }
+        }
+      }
+    },
+    "Smartwatch": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smartklocka"
+          }
+        }
+      }
+    },
+    "Clothes": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kläder"
+          }
+        }
+      }
+    },
+    "Bathroom": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badrum"
+          }
+        }
+      }
+    },
+    "Dishwasher": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskmaskin"
+          }
+        }
+      }
+    },
+    "Templates": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mallar"
+          }
+        }
+      }
+    },
+    "From templates": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från mallar"
+          }
+        }
+      }
+    },
+    "See all templates": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa alla mallar"
+          }
+        }
+      }
+    },
+    "Added: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillagd: %@"
+          }
+        }
+      }
+    },
+    "Start with 3 to 5. You can add more later.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Börja med 3–5. Du kan lägga till fler sen."
+          }
+        }
+      }
+    },
+    "Opens it to check the reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar den så att du ser påminnelsen"
+          }
+        }
+      }
+    },
+    "Adds it to your habits": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till den bland dina vanor"
+          }
+        }
+      }
+    },
     "%lld wins today": {
       "comment": "Close-the-day line summing up today's wins, shown from 3 wins",
       "localizations": {
