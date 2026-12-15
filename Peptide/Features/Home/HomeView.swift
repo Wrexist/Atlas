@@ -1892,8 +1892,11 @@ struct HomeView: View {
         let lastWeek = journal.results(before: now, count: 7).compactMap { $0?.score }
         let comparison = DayScoreEngine.comparison(score: result.score, earlier: journal.scores(before: now), lastWeek: lastWeek)
         result.closedAt = now
+        let isNewComeback = journal.day(on: now)?.comebackPoints == nil
+            && DayScoreEngine.isComeback(today: now, lastClosed: journal.lastClosedDay(before: now), calendar: .current)
+        if isNewComeback { journal.setComeback(points: DayScoreEngine.comebackPoints, on: now) }
         journal.setDayResult(result, on: now)
-        let banked = dataStore.bankClosedDay()
+        let banked = dataStore.bankClosedDay(bonus: isNewComeback ? DayScoreEngine.comebackPoints : 0)
         let level = MomentumEngine.level(for: banked.after)
         let crossed = level > MomentumEngine.level(for: banked.before)
         let wins = WinsEngine.wins(derived.wins, added: journal.day(on: now)?.added ?? []).map(\.title)
@@ -1901,7 +1904,8 @@ struct HomeView: View {
             result: result,
             comparison: comparison,
             review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
-            levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil
+            levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil,
+            comebackPoints: journal.day(on: now)?.comebackPoints
         )
     }
 

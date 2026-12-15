@@ -407,4 +407,33 @@ final class DayScoreEngineTests: XCTestCase {
 
         XCTAssertNil(DayScoreEngine.nudge(input, minuteOfDay: evening))
     }
+
+    // MARK: - Comeback
+
+    private func day(_ day: Int, hour: Int = 21) -> Date {
+        stockholm.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+    }
+
+    func test_comeback_twoDaysWithoutClose_isComeback() {
+        XCTAssertTrue(DayScoreEngine.isComeback(today: day(15), lastClosed: day(12, hour: 22), calendar: stockholm))
+    }
+
+    func test_comeback_oneDayWithoutClose_isNot() {
+        XCTAssertFalse(DayScoreEngine.isComeback(today: day(15), lastClosed: day(13), calendar: stockholm))
+    }
+
+    func test_comeback_closedYesterday_isNot() {
+        XCTAssertFalse(DayScoreEngine.isComeback(today: day(15, hour: 0), lastClosed: day(14, hour: 23), calendar: stockholm))
+    }
+
+    func test_comeback_neverClosedBefore_isNot() {
+        XCTAssertFalse(DayScoreEngine.isComeback(today: day(15), lastClosed: nil, calendar: stockholm))
+    }
+
+    func test_comeback_acrossDaylightSavingChange_countsCalendarDays() {
+        let lastClosed = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 27, hour: 21))!
+        let today = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 30, hour: 21))!
+
+        XCTAssertTrue(DayScoreEngine.isComeback(today: today, lastClosed: lastClosed, calendar: stockholm))
+    }
 }

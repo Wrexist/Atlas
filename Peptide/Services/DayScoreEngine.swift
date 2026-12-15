@@ -244,6 +244,22 @@ enum DayScoreEngine {
         return Nudge(points: nudgeTarget - score, action: smallest.action)
     }
 
+    // MARK: - Comeback
+
+    /// Fixed, never variable: the same for every return.
+    static let comebackPoints = 10
+    /// Days in a row without a close before closing again is a comeback.
+    static let comebackGapDays = 2
+
+    /// A close after at least `comebackGapDays` days without one, by a user
+    /// who has closed a day before.
+    static func isComeback(today: Date, lastClosed: Date?, calendar: Calendar) -> Bool {
+        guard let lastClosed,
+              let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: lastClosed), to: calendar.startOfDay(for: today)).day
+        else { return false }
+        return days > comebackGapDays
+    }
+
     // MARK: - Comparison
 
     /// The one chip under the score. Only ever upward: a day below the

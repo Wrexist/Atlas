@@ -847,6 +847,17 @@
         }
       }
     },
+    "Comeback +%lld": {
+      "comment": "Day result chip when the day was closed again after a few days, e.g. Comeback +10",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comeback +%lld"
+          }
+        }
+      }
+    },
     "Feels doable?": {
       "localizations": {
         "sv": {

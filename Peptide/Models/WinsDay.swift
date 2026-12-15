@@ -46,6 +46,8 @@ struct WinsDay: Codable, Equatable, Identifiable, Sendable {
     var savors: [Savor] = []
     /// Set when the day was closed with a score.
     var dayResult: DayResult?
+    /// The comeback points this day's close earned, once.
+    var comebackPoints: Int?
 
     init(id: UUID = UUID(), day: Date, calendar: Calendar = .current) {
         self.id = id
@@ -55,11 +57,11 @@ struct WinsDay: Codable, Equatable, Identifiable, Sendable {
 
     /// Nothing left in it: the store drops such a day.
     var isEmpty: Bool {
-        added.isEmpty && (oneGoodThing ?? "").isEmpty && savors.isEmpty && dayResult == nil
+        added.isEmpty && (oneGoodThing ?? "").isEmpty && savors.isEmpty && dayResult == nil && comebackPoints == nil
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, day, dayKey, added, oneGoodThing, savors, dayResult
+        case id, day, dayKey, added, oneGoodThing, savors, dayResult, comebackPoints
     }
 
     /// Missing-key tolerant, so a day written by a newer build still reads;
@@ -76,5 +78,6 @@ struct WinsDay: Codable, Equatable, Identifiable, Sendable {
         savors = (try? c.decodeIfPresent([Savor].self, forKey: .savors)) ?? []
         // A result a newer build can't be read by this one drops alone.
         dayResult = try? c.decodeIfPresent(DayResult.self, forKey: .dayResult)
+        comebackPoints = try? c.decodeIfPresent(Int.self, forKey: .comebackPoints)
     }
 }
