@@ -369,8 +369,6 @@ struct HabitEditSheet: View {
                 tint: tint,
                 firstColumnStart: history.start
             )
-            // Month labels run together past XXL on a phone-width grid.
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)

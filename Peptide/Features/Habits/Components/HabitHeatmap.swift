@@ -27,6 +27,7 @@ struct HabitHeatmap: View {
     /// view's height follows from the content — month row plus a grid of
     /// exactly `7 · cell + 6 · spacing` — so nothing overflows the card.
     @State private var availableWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var cellSize: CGFloat {
         let count = CGFloat(max(1, columns.count))
@@ -48,7 +49,10 @@ struct HabitHeatmap: View {
                 if showsMonthLabels {
                     monthRow
                         .foregroundStyle(AppColor.textTertiary)
-                        .font(AppFont.badgeSmall)
+                        // Month names share columns a few points wide, so
+                        // past XXL they run into each other.
+                        .font(AppFont.scaled(AppFont.Scale.badge, weight: .semibold, relativeTo: .caption1,
+                                             in: min(dynamicTypeSize, .xxLarge)))
                 }
 
                 HStack(spacing: cellSpacing) {
