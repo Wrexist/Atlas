@@ -17,6 +17,18 @@ enum FreshMusclesEngine {
         let recovering: [Target]
     }
 
+    #if DEBUG
+    /// Screenshot runs with `--fresh-muscles-fixture`: a simulator has no
+    /// training history, so nothing is ever recovering and the card hides.
+    @MainActor static var fixture: Summary? {
+        guard ScreenshotMode.shared.isEnabled,
+              ProcessInfo.processInfo.arguments.contains("--fresh-muscles-fixture") else { return nil }
+        return Summary(fresh: [.back, .biceps, .hamstrings, .calves], recovering: [.chest, .shoulders, .triceps, .quads])
+    }
+    #else
+    static var fixture: Summary? { nil }
+    #endif
+
     /// The muscles a session is built around, in head-to-toe order.
     static let shown: [Target] = [
         .chest, .back, .shoulders, .biceps, .triceps, .abs, .glutes, .quads, .hamstrings, .calves,

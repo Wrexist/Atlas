@@ -4089,7 +4089,7 @@ final class ScreenshotTests: XCTestCase {
             ]),
         ]
         for run in runs {
-            launch(appearance: run.appearance, extraArguments: run.arguments)
+            launch(appearance: run.appearance, extraArguments: run.arguments + ["--fresh-muscles-fixture"])
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             app.dismissOverlaysIfNeeded()
             let train = app.tabBars.buttons.element(boundBy: 1)

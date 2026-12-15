@@ -494,7 +494,7 @@ struct TrainOverviewView: View {
             weekly: WeeklyMuscleHeatmap.frequencies(from: allSessions, library: library)
         )
         AppAnimation.with(AppAnimation.springSmooth) {
-            freshMuscles = FreshMusclesEngine.summary(states: states)
+            freshMuscles = FreshMusclesEngine.fixture ?? FreshMusclesEngine.summary(states: states)
         }
     }
 
