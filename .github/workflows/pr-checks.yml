@@ -271,7 +271,12 @@ jobs:
           # warns about files it recompiles, so an incremental build off
           # the restored cache would count the PR's files rather than the
           # project, and the ratchet would pass or fail on cache freshness.
-          # The later Release, test and coverage steps keep the cache.
+          # The later test and coverage steps keep the cache.
+          #
+          # ARCHS=arm64: a generic simulator destination otherwise compiles
+          # every file twice (arm64 and x86_64), and the warnings and
+          # extracted strings are identical per architecture. The two
+          # passes took ~16 of build-check's minutes (2026-12-15).
           set -o pipefail
           xcodebuild build \
             -project Peptide.xcodeproj \
@@ -279,6 +284,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
             -derivedDataPath "$RUNNER_TEMP/build-warnings" \
+            ARCHS=arm64 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -316,20 +322,6 @@ jobs:
         # Read from that build's own DerivedData, not the restored cache,
         # which holds main's strings and would miss this PR's new keys.
         run: python3 scripts/check-extracted-strings.py "$RUNNER_TEMP/build-warnings"
-
-      - name: Build app (Release)
-        # Debug alone never sees a symbol referenced outside its
-        # `#if DEBUG` guard or an optimizer-only failure. Those would
-        # otherwise surface first in the TestFlight lane.
-        run: |
-          xcodebuild build \
-            -project Peptide.xcodeproj \
-            -scheme Peptide \
-            -destination 'generic/platform=iOS' \
-            -configuration Release \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
 
       - name: Lint
         # `force_unwrapping` and `implicitly_unwrapped_optional` are
@@ -511,6 +503,44 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  # ───────────────────────────────────────────────────────── Release build
+  #
+  # Debug alone never sees a symbol referenced outside its `#if DEBUG`
+  # guard or an optimizer-only failure; those would otherwise surface
+  # first in the TestFlight lane. Its own job, in parallel with
+  # build-check: as a step there it took 14-43 minutes and pushed the
+  # serial job past its 75-minute ceiling (main 2aca264, 2026-12-15).
+  release-build:
+    needs: filter
+    if: >-
+      needs.filter.outputs.ios == 'true'
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: latest-stable
+
+      - name: Install XcodeGen
+        uses: ./.github/actions/setup-xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app (Release)
+        run: |
+          xcodebuild build \
+            -project Peptide.xcodeproj \
+            -scheme Peptide \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
   # ───────────────────────────────────────────────────────── Proxy job
   #
   # Lightweight syntax + lint pass for the standalone Vercel meal-scan
@@ -676,7 +706,7 @@ jobs:
   # "require status check" rule point at a single name (pr-checks)
   # regardless of which jobs ran or were filtered out.
   pr-checks:
-    needs: [filter, build-check, proxy-checks]
+    needs: [filter, build-check, release-build, proxy-checks]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -685,8 +715,10 @@ jobs:
           FILTER_RESULT="${{ needs.filter.result }}"
           BUILD_RESULT="${{ needs.build-check.result }}"
           PROXY_RESULT="${{ needs.proxy-checks.result }}"
+          RELEASE_RESULT="${{ needs.release-build.result }}"
           echo "filter:       $FILTER_RESULT"
           echo "build-check:  $BUILD_RESULT"
+          echo "release:      $RELEASE_RESULT"
           echo "proxy-checks: $PROXY_RESULT"
 
           # Pass if every job that *ran* succeeded. Jobs skipped by the
@@ -697,11 +729,11 @@ jobs:
             echo "::error::filter job did not succeed ($FILTER_RESULT)."
             exit 1
           fi
-          if [ "$BUILD_RESULT" = "failure" ] || [ "$PROXY_RESULT" = "failure" ]; then
+          if [ "$BUILD_RESULT" = "failure" ] || [ "$RELEASE_RESULT" = "failure" ] || [ "$PROXY_RESULT" = "failure" ]; then
             echo "::error::A required check failed."
             exit 1
           fi
-          if [ "$BUILD_RESULT" = "cancelled" ] || [ "$PROXY_RESULT" = "cancelled" ]; then
+          if [ "$BUILD_RESULT" = "cancelled" ] || [ "$RELEASE_RESULT" = "cancelled" ] || [ "$PROXY_RESULT" = "cancelled" ]; then
             echo "::error::A required check was cancelled."
             exit 1
           fi

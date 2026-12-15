@@ -71745,6 +71745,126 @@
           }
         }
       }
+    },
+    "While you slept": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medan du sov"
+          }
+        }
+      }
+    },
+    "Rhythm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rytm"
+          }
+        }
+      }
+    },
+    "Asleep of the time in bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sovit av tiden i sängen"
+          }
+        }
+      }
+    },
+    "Higher than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högre än vanligt"
+          }
+        }
+      }
+    },
+    "Lower than usual": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägre än vanligt"
+          }
+        }
+      }
+    },
+    "Usual %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanligt %@"
+          }
+        }
+      }
+    },
+    "Into this morning's Energy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In i morgonens energi"
+          }
+        }
+      }
+    },
+    "Sleep gave %lld of the %lld%% you woke with. HRV and resting heart rate gave the rest.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömnen gav %lld av de %lld %% du vaknade med. HRV och vilopuls gav resten."
+          }
+        }
+      }
+    },
+    "Energy starts at your morning Recovery and drains through the day. Food, caffeine, rest and daylight move it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energin börjar på morgonens återhämtning och sjunker under dagen. Mat, koffein, vila och dagsljus påverkar den."
+          }
+        }
+      }
+    },
+    "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day. Most deep sleep comes early in the night and most REM late, so a short night cuts REM first. Deep sleep restores the body, REM the mind. Going to bed and waking at the same times keeps your body clock steady, and a week of short nights adds up to a debt one long night doesn't pay back. Sleep is 40% of the Recovery score your Energy starts from each morning.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sömn är den enskilt största faktorn för återhämtning, träningsframsteg och hur du mår dagen efter. Den mesta djupsömnen kommer tidigt på natten och det mesta av REM sent, så en kort natt kapar REM först. Djupsömnen återställer kroppen, REM hjärnan. Att lägga sig och vakna på samma tider håller dygnsrytmen stadig, och en vecka av korta nätter blir en skuld som en lång natt inte betalar tillbaka. Sömnen är 40 % av återhämtningen som energin startar från varje morgon."
+          }
+        }
+      }
+    },
+    "Night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natt"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timmar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

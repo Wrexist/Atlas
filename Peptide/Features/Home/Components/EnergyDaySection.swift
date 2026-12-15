@@ -19,6 +19,9 @@ struct EnergyDaySection: View {
                 figures
                 chart
                     .frame(height: 140)
+                    // Hour labels stop growing where they stop fitting; the
+                    // figures above carry the numbers at larger sizes.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityHidden(true)
                 if let dip = day.dip {
                     noteRow(Self.dipText(dip), icon: "arrow.down.right")
