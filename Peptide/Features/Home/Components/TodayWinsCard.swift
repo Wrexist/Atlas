@@ -3,9 +3,12 @@ import SwiftUI
 /// Today's wins: what the user did today, in a short list, with one tap
 /// to add a win of their own and, in the evening, to close the day. The
 /// count joins the header from three wins; an empty day names one small
-/// next step instead of a zero.
+/// next step instead of a zero. A week with a plan from the check-in adds
+/// a quiet line counting it, and its if-then from the end of the workday.
 struct TodayWinsCard: View {
     let context: WinsEngine.Context
+    let weekPlan: WeeklyIntentionEngine.Progress?
+    let showsIfThen: Bool
     /// True from 19:00, when "Close the day" joins the card.
     let offersClose: Bool
     let onCloseDay: () -> Void
@@ -40,6 +43,9 @@ struct TodayWinsCard: View {
                         .accessibilityIdentifier("wins-empty")
                 } else {
                     WinsList(wins: wins, onRemove: remove)
+                }
+                if let weekPlan {
+                    WeekPlanLine(progress: weekPlan, showsIfThen: showsIfThen)
                 }
                 if isAdding {
                     AddWinField { text in add(text) }
@@ -111,6 +117,34 @@ struct TodayWinsCard: View {
     private func remove(_ win: WinsEngine.Win) {
         guard case .added(let id) = win.kind else { return }
         store.removeWin(id: id)
+    }
+}
+
+/// The week's plan, counted up: "2 of 4 sessions", then the if-then.
+private struct WeekPlanLine: View {
+    let progress: WeeklyIntentionEngine.Progress
+    let showsIfThen: Bool
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(verbatim: progress.text)
+                    .font(AppFont.footnote.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                if showsIfThen {
+                    Text(verbatim: progress.ifThen)
+                        .font(AppFont.footnote)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } icon: {
+            Image(systemName: progress.isMet ? "flag.checkered" : "flag")
+                .font(AppFont.footnote)
+                .foregroundStyle(progress.isMet ? AppColor.accentPrimary : AppColor.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("wins-week-plan")
     }
 }
 

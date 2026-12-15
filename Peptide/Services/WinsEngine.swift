@@ -18,6 +18,7 @@ enum WinsEngine {
         case steps
         case bedtime
         case firstMeal
+        case weeklyPlan
         case habit(UUID)
         case added(UUID)
     }
@@ -49,6 +50,8 @@ enum WinsEngine {
         /// when no bedtime was planned or Health has no sleep start.
         var inBedByPlan = false
         var firstMealLogged = false
+        /// True on the day the week's plan from the check-in was reached.
+        var weeklyPlanMet = false
         var habitsDone: [DoneHabit] = []
         /// True on a planned training day not yet trained, so the empty
         /// day suggests the workout instead of a walk.
@@ -103,6 +106,7 @@ enum WinsEngine {
         add(context.stepsTargetHit, .steps, String(localized: "Reached your step goal"), "figure.walk")
         add(context.inBedByPlan, .bedtime, String(localized: "Went to bed as planned"), "bed.double.fill")
         add(context.firstMealLogged, .firstMeal, String(localized: "Logged your first meal"), "square.and.pencil")
+        add(context.weeklyPlanMet, .weeklyPlan, String(localized: "Reached this week's plan"), "flag.checkered")
         for habit in context.habitsDone {
             add(true, .habit(habit.id), habit.name, habit.systemImage)
         }
@@ -126,9 +130,10 @@ enum WinsEngine {
         ]
     }
 
-    /// The count only once it says something.
+    /// The count only once it says something. The week's plan is left
+    /// out: on a workout day it is the same session counted twice.
     static func showsCount(_ wins: [Win]) -> Bool {
-        wins.count >= countThreshold
+        wins.filter { $0.kind != .weeklyPlan }.count >= countThreshold
     }
 
     /// The empty day's one small next step, from the day's plan.
