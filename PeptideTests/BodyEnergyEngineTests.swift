@@ -349,13 +349,13 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertEqual(Double(coffee.now - plain.now), Double(points(coffee, .caffeine)), accuracy: 1.5)
     }
 
-    func test_day_caffeine_isLeftOutOfTheForecast() throws {
+    func test_day_morningCoffee_isNearlyGoneByBedtime() throws {
         let plain = BodyEnergyEngine.day(inputs(hours: 3) { $0.bedtime = self.at(hours: 16) })
         let coffee = BodyEnergyEngine.day(inputs(hours: 3) {
             $0.bedtime = self.at(hours: 16)
             $0.caffeine = [CaffeineEngine.Dose(date: self.at(hours: 2), milligrams: 100)]
         })
-        XCTAssertEqual(try XCTUnwrap(coffee.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(coffee.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 1)
     }
 
     func test_day_lateEnergyDrink_warnsAtBedtime() {
@@ -381,18 +381,33 @@ final class BodyEnergyEngineTests: XCTestCase {
         XCTAssertEqual(points(day, .sleepDebt), -Int(BodyEnergyEngine.maxSleepDebtDrain * 10))
     }
 
+    private func daylight(_ minutes: Double, endingAt hours: Double) -> [BodyEnergyEngine.Reading] {
+        [BodyEnergyEngine.Reading(date: at(hours: hours), value: minutes)]
+    }
+
     func test_day_daylight_addsAFewPointsAtMost() {
-        let some = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 20 })
-        let lots = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylightMinutes = 300 })
+        let some = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylight = self.daylight(20, endingAt: 5) })
+        let lots = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylight = self.daylight(300, endingAt: 5) })
         XCTAssertEqual(points(some, .daylight), 1)
         XCTAssertEqual(points(lots, .daylight), Int(BodyEnergyEngine.maxDaylight))
+    }
+
+    func test_day_daylight_fadesOverTheHourAfter() throws {
+        let fresh = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylight = self.daylight(40, endingAt: 5) })
+        let earlier = BodyEnergyEngine.day(inputs(hours: 5) { $0.daylight = self.daylight(40, endingAt: 2) })
+        XCTAssertEqual(points(fresh, .daylight), 2)
+        XCTAssertEqual(points(earlier, .daylight), 0)
+        // The curve shows when it helped.
+        let walk = try XCTUnwrap(earlier.curve.first { $0.date == self.at(hours: 2) })
+        let plain = try XCTUnwrap(BodyEnergyEngine.day(inputs(hours: 5)).curve.first { $0.date == self.at(hours: 2) })
+        XCTAssertEqual(walk.value - plain.value, 2, accuracy: 0.01)
     }
 
     func test_day_daylight_isLeftOutOfTheForecast() throws {
         let plain = BodyEnergyEngine.day(inputs(hours: 5) { $0.bedtime = self.at(hours: 16) })
         let bright = BodyEnergyEngine.day(inputs(hours: 5) {
             $0.bedtime = self.at(hours: 16)
-            $0.daylightMinutes = 60
+            $0.daylight = self.daylight(60, endingAt: 5)
         })
         XCTAssertEqual(bright.now, plain.now + Int(BodyEnergyEngine.maxDaylight))
         XCTAssertEqual(try XCTUnwrap(bright.forecast).value, try XCTUnwrap(plain.forecast).value, accuracy: 0.01)
@@ -416,19 +431,27 @@ final class BodyEnergyEngineTests: XCTestCase {
 
     func test_day_personalOffset_shiftsTheDay() {
         let plain = BodyEnergyEngine.day(inputs(hours: 5))
-        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personalOffset = -8 })
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personal = .init(offset: -8) })
         XCTAssertEqual(points(tuned, .personal), -8)
         XCTAssertEqual(tuned.now, plain.now - 8)
         XCTAssertEqual(tuned.start, plain.start)
     }
 
-    func test_calibration_readsTheModelWithoutItsOwnOffset() throws {
-        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personalOffset = -8 })
+    func test_calibration_readsTheModelWithoutItsOwnFit() throws {
+        let fit = EnergyCalibrationEngine.Personal(offset: -8, slope: 1.2, pivot: 55)
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personal = fit })
         let plain = BodyEnergyEngine.day(inputs(hours: 5))
         let modelled = try XCTUnwrap(EnergyCalibrationEngine.modelled(tuned, at: at(hours: 5)))
-        XCTAssertEqual(modelled, try XCTUnwrap(EnergyCalibrationEngine.modelled(plain, at: at(hours: 5))), accuracy: 0.001)
-        // The day so far, not this moment: above now on a draining day.
-        XCTAssertGreaterThan(modelled, Double(plain.now))
+        // This moment, as the check-in asks about right now.
+        XCTAssertEqual(modelled, Double(plain.now), accuracy: 0.6)
+        XCTAssertEqual(modelled, try XCTUnwrap(EnergyCalibrationEngine.modelled(plain, at: at(hours: 5))), accuracy: 0.6)
+    }
+
+    func test_day_personalSlope_stretchesAroundThePivot() {
+        let plain = BodyEnergyEngine.day(inputs(hours: 5))
+        let tuned = BodyEnergyEngine.day(inputs(hours: 5) { $0.personal = .init(offset: 0, slope: 1.5, pivot: 50) })
+        let expected = Double(plain.now) + 0.5 * (Double(plain.now) - 50)
+        XCTAssertEqual(Double(tuned.now), expected, accuracy: 1.5)
     }
 
     func test_sleepDebtHours_countsTheWeekBeforeLastNight() {

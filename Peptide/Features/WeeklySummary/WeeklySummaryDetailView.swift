@@ -26,6 +26,8 @@ struct WeeklySummaryDetailView: View {
     var aiSharingEnabled = AIDataConsent.isGranted
     @State private var isRefreshing = false
     @State private var refreshNotice: RefreshNotice?
+    /// The week's biggest energy drains, read once from on-device history.
+    @State private var energyFact: WeeklyBodyEngine.Fact?
 
     /// What a refresh that didn't bring an AI recap says, under the title.
     private enum RefreshNotice {
@@ -46,7 +48,8 @@ struct WeeklySummaryDetailView: View {
                 }
                 statsGrid
                 bodyText
-                if let bodyFacts = summary.bodyFacts, !bodyFacts.isEmpty {
+                let bodyFacts = (summary.bodyFacts ?? []) + [energyFact].compactMap { $0 }
+                if !bodyFacts.isEmpty {
                     WeeklyBodySection(facts: bodyFacts)
                 }
                 metadataRow
@@ -60,6 +63,9 @@ struct WeeklySummaryDetailView: View {
         .background(AppColor.background)
         .navigationTitle("Weekly recap")
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: summary.weekStart) {
+            energyFact = WeeklyBodySection.energyFact(weekStart: summary.weekStart)
+        }
         .appAnimation(AppAnimation.springSnappy, value: refreshNotice)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

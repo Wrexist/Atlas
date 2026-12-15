@@ -55,6 +55,8 @@ enum WidgetPalette {
     static let lunch = dynamic(light: 0x7F6110, dark: 0xFAC733)
     static let dinner = dynamic(light: 0x5A5FCF, dark: 0x7A80EB)
     static let snack = dynamic(light: 0x2A7A47, dark: 0x5CC78C)
+    /// `AppColor.ringRecoveryStart`, the Today energy ring's colour.
+    static let energy = dynamic(light: 0x689417, dark: 0xE4F25A)
 
     /// The Apple Watch Activity ring colours, so the rings read as the
     /// Watch's at a glance. Deepened in light mode: the dark-mode green

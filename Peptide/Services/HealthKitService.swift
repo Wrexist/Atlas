@@ -80,6 +80,7 @@ final class HealthKitService {
             HKQuantityType(.estimatedWorkoutEffortScore),
             HKObjectType.stateOfMindType(),
             HKQuantityType(.dietaryCaffeine),
+            HKQuantityType(.numberOfAlcoholicBeverages),
             // Read-only here so a smart scale's readings feed the body
             // curves before the user logs one by hand; writing still asks
             // separately, the first time they save a measurement.
@@ -935,6 +936,18 @@ final class HealthKitService {
     /// Caffeine logged in Health by any app, in milligrams, oldest first.
     func caffeineReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
         await readings(type: .dietaryCaffeine, unit: .gramUnit(with: .milli), from: start, to: end)
+    }
+
+    /// Drinks logged in Health by any app, as a count of standard drinks
+    /// each, oldest first.
+    func alcoholReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .numberOfAlcoholicBeverages, unit: .count(), from: start, to: end)
+    }
+
+    /// Apple Watch's daylight samples, minutes each, dated by when each
+    /// ended, oldest first.
+    func daylightReadings(from start: Date, to end: Date) async -> [NightlyVitalsEngine.Reading] {
+        await readings(type: .timeInDaylight, unit: .minute(), from: start, to: end)
     }
 
     // MARK: - Movement

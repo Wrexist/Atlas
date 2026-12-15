@@ -218,7 +218,7 @@ private struct OutcomeLevelRow: View {
         }
         .padding(.vertical, Spacing.sm)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(dimension.displayName))
+        .accessibilityLabel(Text(name))
         .accessibilityValue(Text("\(Self.word(for: value)), \(value) of 5"))
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -227,6 +227,14 @@ private struct OutcomeLevelRow: View {
             @unknown default: break
             }
         }
+    }
+
+    /// Energy asks about right now, the moment the energy ring is
+    /// checked against; the other rows rate the day.
+    private var name: String {
+        dimension == .energy
+            ? String(localized: "Energy right now", comment: "Daily check-in row: how energetic the user feels at this moment")
+            : dimension.displayName
     }
 
     private var label: some View {
@@ -240,7 +248,7 @@ private struct OutcomeLevelRow: View {
                 .frame(width: AppFont.scaledValue(34), height: AppFont.scaledValue(34))
                 .background(AppColor.surfaceSecondary, in: Circle())
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(dimension.displayName)
+                Text(name)
                     .font(AppFont.headline)
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(1)

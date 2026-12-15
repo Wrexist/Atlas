@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// "Your body this week" under the weekly recap: up to four facts from
-/// `WeeklyBodyEngine`, each against the user's own usual. Information,
+/// `WeeklyBodyEngine`, each against the user's own usual, plus what
+/// drained energy most when this device has that week's energy. Information,
 /// never a verdict: every direction stays in neutral ink.
 struct WeeklyBodySection: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -79,6 +80,9 @@ struct WeeklyBodySection: View {
             case .lateHome: return String(localized: "After getting home late from work")
             case nil: return String(localized: "Recovery pattern")
             }
+        case .energy:
+            let names = (fact.drains ?? []).compactMap(BodyEnergyEngine.Factor.init(rawValue:)).map(EnergyDaySection.title)
+            return String(localized: "Drained your energy most: \(names.formatted(.list(type: .and)))")
         }
     }
 
@@ -120,6 +124,8 @@ struct WeeklyBodySection: View {
             return fact.value > 0
                 ? String(localized: "HRV tended to run \(percent) higher. A pattern, not proof.")
                 : String(localized: "HRV tended to run \(percent) lower. A pattern, not proof.")
+        case .energy:
+            return String(localized: "About \(Int(fact.value.rounded())) points on an average day, from the energy model")
         }
     }
 
@@ -131,6 +137,7 @@ struct WeeklyBodySection: View {
         case .trainingLoad: "figure.strengthtraining.traditional"
         case .stress: "wind"
         case .recoveryPattern: "point.3.connected.trianglepath.dotted"
+        case .energy: "bolt.fill"
         }
     }
 
@@ -190,5 +197,16 @@ struct WeeklyBodySection: View {
             weekIsOver: now >= week.end
         )
         return WeeklyBodyEngine.facts(inputs, weekStart: week.start, calendar: calendar)
+    }
+
+    /// What drained energy most in the week starting `weekStart`
+    /// (`yyyy-MM-dd`), from this device's energy history.
+    static func energyFact(weekStart: String) -> WeeklyBodyEngine.Fact? {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.firstWeekday = 2
+        guard let start = DayKey.date(dashed: weekStart, calendar: calendar),
+              let end = calendar.date(byAdding: .day, value: 7, to: start) else { return nil }
+        let days = EnergyHistory.days(EnergyHistory.days(), in: start..<end, calendar: calendar)
+        return WeeklyBodyEngine.energyFact(days, thisWeek: start..<end)
     }
 }

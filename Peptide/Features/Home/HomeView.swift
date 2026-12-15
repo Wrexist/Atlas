@@ -2261,7 +2261,12 @@ struct HomeView: View {
             heroSnapshot = snapshot
             isHeroLoading = false
         }
-        if !ScreenshotMode.shared.isEnabled { recordEnergyCheckIn(snapshot.energyDay) }
+        if !ScreenshotMode.shared.isEnabled {
+            recordEnergyCheckIn(snapshot.energyDay)
+            if let day = snapshot.energyDay { EnergyHistory.record(day, on: day.wake) }
+            EnergyWidgetPublisher.publish(snapshot.energyDay)
+            await EnergyDipReminderScheduler.reconcile(day: snapshot.energyDay, pause: dataStore.profile.routinePause)
+        }
         await presentMorningSleepIfNew()
     }
 
@@ -2280,20 +2285,27 @@ struct HomeView: View {
         ))
     }
 
-    /// `energyContext` with the offset the user's check-ins have taught it.
+    /// `energyContext` with the fit the user's check-ins have taught it.
     private var tunedEnergyContext: HeroMetricSnapshot.EnergyContext {
         var context = energyContext
-        context.personalOffset = EnergyCalibrationEngine.offset(EnergyCalibrationLedger.pairs())
+        context.personal = EnergyCalibrationEngine.personal(EnergyCalibrationLedger.pairs())
         return context
     }
 
-    /// Today's meals, water, caffeine and running workout, which move the
-    /// energy ring.
+    /// Today's meals, water, caffeine, alcohol and running workout, which
+    /// move the energy ring.
     private var energyContext: HeroMetricSnapshot.EnergyContext {
         let profile = dataStore.profile
         let now = Date()
-        let since = Calendar.current.startOfDay(for: now).addingTimeInterval(-6 * 3600)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let since = today.addingTimeInterval(-6 * 3600)
+        let weekAgo = calendar.date(byAdding: .day, value: -CaffeineEngine.habitDays, to: today) ?? today
         let waterGoal = profile.checklistGoalsOrDefault.waterFluidOunces
+        let drunk = dataStore.consumption().waterFluidOunces
+            + profile.mealHistory.filter { $0.date >= today }.reduce(0) { $0 + Self.uncreditedDrinkOunces($1) }
+        let work = profile.workSchedule?.planning(.training)
+        let dayBefore = calendar.date(byAdding: .day, value: -2, to: now) ?? now
         return HeroMetricSnapshot.EnergyContext(
             meals: profile.mealHistory
                 .filter { $0.date >= since }
@@ -2305,14 +2317,42 @@ struct HomeView: View {
                 $0.date >= now.addingTimeInterval(-3 * 86_400) && $0.calories >= Self.loggedFoodCalories
             },
             calorieTarget: profile.nutritionTargets?.calories,
-            waterShare: waterGoal > 0 ? Double(dataStore.consumption().waterOz) / waterGoal : nil,
+            waterShare: waterGoal > 0 ? drunk / waterGoal : nil,
             age: profile.bodyMetrics.age,
             activeWorkoutStart: sessionService.activeSession?.startedAt,
             caffeine: [
                 Self.supplementCaffeine(profile.supplements, now: now),
                 profile.mealHistory.filter { $0.date >= since }.flatMap(Self.drinkCaffeine),
-            ]
+            ],
+            caffeineWeek: profile.mealHistory.filter { $0.date >= weekAgo && $0.date < today }.flatMap(Self.drinkCaffeine),
+            alcohol: profile.mealHistory.filter { $0.date >= since }.flatMap(Self.drinkAlcohol),
+            afterNightShift: LighterDayEngine.isAfterNightShift(dayBefore: work?.shift(on: dayBefore, calendar: calendar))
         )
+    }
+
+    /// Fluid in drinks logged as food that the water count left out:
+    /// milk, juice, a latte or a sweet soda hydrate about as well as water
+    /// (Maughan et al. 2016, Am J Clin Nutr 103:717), but only drinks
+    /// near-free of calories go into the water goal. Alcohol isn't counted.
+    private static func uncreditedDrinkOunces(_ entry: MealEntry) -> Double {
+        let drinks = (entry.components ?? []).filter { $0.isDrink == true && AlcoholEngine.drink(named: $0.name) == nil }
+        let millilitres = drinks.reduce(0) { $0 + $1.grams }
+        return max(0, millilitres - (entry.waterMillilitres ?? 0)) / Self.millilitresPerOunce
+    }
+
+    private static let millilitresPerOunce = 29.5735
+
+    /// Beer, wine, spirits and cocktails in a logged meal, by the drink's
+    /// logged amount when it has one, else a usual serving.
+    private static func drinkAlcohol(_ entry: MealEntry) -> [AlcoholEngine.Dose] {
+        let named: [(name: String, millilitres: Double?)] = entry.components.map { components in
+            components.map { (name: $0.name, millilitres: $0.isDrink == true ? $0.grams : nil) }
+        } ?? [(name: entry.name, millilitres: nil)]
+        return named.compactMap { part in
+            AlcoholEngine.drink(named: part.name).map {
+                AlcoholEngine.Dose(date: entry.date, grams: AlcoholEngine.grams(in: $0, millilitres: part.millilitres))
+            }
+        }
     }
 
     private static func energyMeal(_ entry: MealEntry) -> BodyEnergyEngine.Meal {
@@ -2359,7 +2399,7 @@ struct HomeView: View {
         } ?? [(name: entry.name, millilitres: nil)]
         return named.compactMap { part in
             CaffeineEngine.drink(named: part.name).map {
-                CaffeineEngine.Dose(date: entry.date, milligrams: CaffeineEngine.milligrams(in: $0, millilitres: part.millilitres))
+                CaffeineEngine.Dose(date: entry.date, milligrams: CaffeineEngine.milligrams(in: $0, millilitres: part.millilitres, name: part.name))
             }
         }
     }
