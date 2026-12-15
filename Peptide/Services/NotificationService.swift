@@ -713,7 +713,7 @@ final class NotificationService {
         let interval = fireDate.timeIntervalSinceNow
         guard interval > 0 else { return }
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Atlas Pro trial", comment: "Trial-ending reminder title.")
+        content.title = String(localized: "Winday Pro trial", comment: "Trial-ending reminder title.")
         content.body = body
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)

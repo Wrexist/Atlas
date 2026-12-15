@@ -342,7 +342,7 @@ final class AdaptiveTDEEEngineTests: XCTestCase {
         let undo = try XCTUnwrap(changed(on: day(0), from: 2_000).undoingLastChange())
 
         XCTAssertEqual(undo.targets, targets(2_000))
-        XCTAssertEqual(undo.setting.followedTargets, targets(2_000), "Atlas keeps adapting from the restored targets")
+        XCTAssertEqual(undo.setting.followedTargets, targets(2_000), "Winday keeps adapting from the restored targets")
         XCTAssertNil(undo.setting.unacknowledgedChange, "The note closes after Undo")
         XCTAssertFalse(AdaptiveTDEEEngine.mayUpdateAutomatically(undo.setting, now: now, calendar: calendar),
                        "An undone change must not come straight back the same day")

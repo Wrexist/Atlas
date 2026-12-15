@@ -47,11 +47,11 @@ extension WhatsNewPage {
         WhatsNewPage(
             id: "v3_welcome",
             eyebrow: "What's new",
-            title: "Atlas is built around training",
+            title: "Winday is built around training",
             body: "Five tabs now cover your whole day: what to do today, how you train, what you eat, how you recover, and the habits that hold it together.",
             icon: "square.grid.2x2.fill",
             bullets: [
-                "Today: your day and Atlas Score at a glance",
+                "Today: your day and Winday Score at a glance",
                 "Train, Meals, and Biology each get a tab",
                 "Habits moves into its own tab",
             ]
@@ -72,7 +72,7 @@ extension WhatsNewPage {
             id: "v3_meals",
             eyebrow: "Meals",
             title: "Snap a photo, log the meal",
-            body: "Take a photo of your plate or pick one from your library. Atlas lists what it sees so you can adjust portions before anything is logged.",
+            body: "Take a photo of your plate or pick one from your library. Winday lists what it sees so you can adjust portions before anything is logged.",
             icon: "camera.fill",
             bullets: [
                 "Review each item and drop anything it got wrong",
@@ -84,7 +84,7 @@ extension WhatsNewPage {
             id: "v31_biology",
             eyebrow: "Biology",
             title: "Meet your Biological Age",
-            body: "Atlas estimates a Biological Age from your cardio fitness, HRV, resting heart rate, sleep, steps, and body composition. It's a direction to watch, not a medical test.",
+            body: "Winday estimates a Biological Age from your cardio fitness, HRV, resting heart rate, sleep, steps, and body composition. It's a direction to watch, not a medical test.",
             icon: "waveform.path.ecg.rectangle",
             bullets: [
                 "Biological Age dial with the signals behind it (Pro)",
@@ -106,9 +106,9 @@ extension WhatsNewPage {
         ),
         WhatsNewPage(
             id: "v3_atlas_score",
-            eyebrow: "Atlas Score",
+            eyebrow: "Winday Score",
             title: "A score you earn",
-            body: "Your Atlas Score grows only from what you actually log. Complete your habits and log your meals to bank points and level up.",
+            body: "Your Winday Score grows only from what you actually log. Complete your habits and log your meals to bank points and level up.",
             icon: "bolt.fill",
             bullets: [
                 "Levels come fast early and slow down later",

@@ -32,11 +32,11 @@ enum PaywallSource: String, CaseIterable, Identifiable, Sendable {
         case .performanceAge: return String(localized: "See your Biological Age")
         case .weeklyRecap:    return String(localized: "Get your weekly AI recap")
         case .export:         return String(localized: "Export your full history")
-        case .aiResearch:     return String(localized: "Ask Atlas anything about your health")
+        case .aiResearch:     return String(localized: "Ask Winday anything about your health")
         case .communityStack: return String(localized: "Use this as your protocol")
         case .mealScanLimit:  return String(localized: "Unlimited AI meal scans")
         case .labScan:        return String(localized: "Scan your lab reports")
-        case .winBack:        return String(localized: "Welcome back to Atlas Pro")
+        case .winBack:        return String(localized: "Welcome back to Winday Pro")
         case .profile, .deepLink, .generic: return nil
         }
     }

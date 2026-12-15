@@ -32,7 +32,7 @@ struct MinimumDaySheet: View {
                     .padding(.horizontal, Spacing.cardPadding)
                     .glassSurface(cornerRadius: Spacing.cardCornerRadius)
                     if !countsAnything(input) {
-                        Text("Pick at least one part that Atlas can check, or no day counts.")
+                        Text("Pick at least one part that Winday can check, or no day counts.")
                             .font(AppFont.footnote)
                             .foregroundStyle(AppColor.warning)
                             .fixedSize(horizontal: false, vertical: true)

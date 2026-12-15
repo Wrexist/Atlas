@@ -250,7 +250,7 @@ final class FastingStore {
             NotificationService.scheduleOneShot(
                 id: Self.reminderID,
                 title: String(localized: "Fast complete"),
-                body: String(localized: "You reached your \(Int(fast.targetHours))-hour fasting goal. End the fast in Atlas when you eat."),
+                body: String(localized: "You reached your \(Int(fast.targetHours))-hour fasting goal. End the fast in Winday when you eat."),
                 after: remaining,
                 // Meals holds the fasting card and its End button.
                 deeplink: "peptidex://meals",

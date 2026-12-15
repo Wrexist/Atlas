@@ -88,7 +88,7 @@ struct AtlasProgressView: View {
         let week = weekEarned(history)
 
         return VStack(alignment: .leading, spacing: Spacing.md) {
-            sectionHeader("Atlas Score", systemImage: "bolt.fill")
+            sectionHeader("Winday Score", systemImage: "bolt.fill")
 
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text("\(momentum.score)")

@@ -22,7 +22,7 @@ struct PeptideLibraryEntryCard: View {
             subtitle: subtitle,
             action: openLibrary
         )
-        .accessibilityHint("Opens the compound library, protocols, and Ask Atlas")
+        .accessibilityHint("Opens the compound library, protocols, and Ask Winday")
     }
 
     private func openLibrary() {
@@ -37,7 +37,7 @@ struct PeptideLibraryEntryCard: View {
 
     private var subtitle: Text {
         switch activeProtocols {
-        case 0: Text("Compounds, protocols and Ask Atlas")
+        case 0: Text("Compounds, protocols and Ask Winday")
         case 1: Text("1 active protocol")
         default: Text("\(activeProtocols) active protocols")
         }

@@ -717,7 +717,7 @@ struct HabitsView: View {
         GlassEntryRow(
             icon: "chart.line.uptrend.xyaxis",
             title: "Progress",
-            subtitle: Text("Streaks, consistency and your Atlas Score"),
+            subtitle: Text("Streaks, consistency and your Winday Score"),
             action: { showProgress = true }
         )
         .accessibilityHint("Opens your progress")

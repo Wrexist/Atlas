@@ -394,12 +394,12 @@
         }
       }
     },
-    "%@: %@. Watermark: Atlas.": {
+    "%@: %@. Watermark: Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: %@. Vattenstämpel: Atlas."
+            "value": "%@: %@. Vattenstämpel: Winday."
           }
         }
       }
@@ -713,12 +713,12 @@
         }
       }
     },
-    "Atlas builds each session from your steps, recovery and the week's training.": {
+    "Winday builds each session from your steps, recovery and the week's training.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas bygger varje pass från dina steg, din återhämtning och veckans träning."
+            "value": "Winday bygger varje pass från dina steg, din återhämtning och veckans träning."
           }
         }
       }
@@ -1364,22 +1364,22 @@
         }
       }
     },
+    "Tap the hardest step you can do at its target. Not sure: the first session is your test, and Winday moves you after it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på det svåraste steget du klarar med målet. Vet du inte blir första passet ditt test, och Winday flyttar dig efter det."
+          }
+        }
+      }
+    },
     "Stretched": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Stretchade"
-          }
-        }
-      }
-    },
-    "Tap the hardest step you can do at its target. Not sure: the first session is your test, and Atlas moves you after it.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tryck på det svåraste steget du klarar med målet. Vet du inte blir första passet ditt test, och Atlas flyttar dig efter det."
           }
         }
       }
@@ -2346,23 +2346,23 @@
         }
       }
     },
-    "That habit isn't in Atlas anymore.": {
+    "That habit isn't in Winday anymore.": {
       "comment": "When the habit picked for a control or Shortcut was deleted",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den vanan finns inte längre i Atlas."
+            "value": "Den vanan finns inte längre i Winday."
           }
         }
       }
     },
-    "There's no usual %@ yet. Log it in Atlas a few times first.": {
+    "There's no usual %@ yet. Log it in Winday a few times first.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det finns ingen vanlig %@ än. Logga den i Atlas några gånger först."
+            "value": "Det finns ingen vanlig %@ än. Logga den i Winday några gånger först."
           }
         }
       }
@@ -2457,12 +2457,12 @@
         }
       }
     },
-    "Watermark: Atlas.": {
+    "Watermark: Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vattenstämpel: Atlas."
+            "value": "Vattenstämpel: Winday."
           }
         }
       }
@@ -2627,13 +2627,13 @@
         }
       }
     },
-    "%@ is %@ from your last weigh-in. Open Atlas to check it and log it.": {
+    "%@ is %@ from your last weigh-in. Open Winday to check it and log it.": {
       "comment": "Notification body when a weigh-in reply differs a lot from the last weigh-in. The first value is the typed weight, the second the difference.",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ skiljer sig %@ från din senaste vägning. Öppna Atlas för att kontrollera den och logga den."
+            "value": "%@ skiljer sig %@ från din senaste vägning. Öppna Winday för att kontrollera den och logga den."
           }
         }
       }
@@ -3248,22 +3248,22 @@
         }
       }
     },
-    "%@ per month for the Atlas Pro Monthly subscription": {
+    "%@ per month for the Winday Pro Monthly subscription": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per månad för prenumerationen Atlas Pro Månad"
+            "value": "%@ per månad för prenumerationen Winday Pro Månad"
           }
         }
       }
     },
-    "%@ per year for the Atlas Pro Yearly subscription": {
+    "%@ per year for the Winday Pro Yearly subscription": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ per år för prenumerationen Atlas Pro År"
+            "value": "%@ per år för prenumerationen Winday Pro År"
           }
         }
       }
@@ -5800,12 +5800,12 @@
         }
       }
     },
-    "%lld kcal · Atlas": {
+    "%lld kcal · Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld kcal · Atlas"
+            "value": "%lld kcal · Winday"
           }
         }
       }
@@ -8097,12 +8097,12 @@
         }
       }
     },
-    ", Atlas Score level %lld, ^[%lld point](inflect: true)": {
+    ", Winday Score level %lld, ^[%lld point](inflect: true)": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": ", Atlas-poäng nivå %1$lld, %#@arg2@"
+            "value": ", Winday-poäng nivå %1$lld, %#@arg2@"
           },
           "substitutions": {
             "arg2": {
@@ -8602,12 +8602,12 @@
         }
       }
     },
-    "30 seconds. Helps Atlas spot what's working.": {
+    "30 seconds. Helps Winday spot what's working.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 sekunder. Hjälper Atlas att se vad som fungerar."
+            "value": "30 sekunder. Hjälper Winday att se vad som fungerar."
           }
         }
       }
@@ -9312,12 +9312,12 @@
         }
       }
     },
-    "Ask Atlas": {
+    "Ask Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas"
+            "value": "Fråga Winday"
           }
         }
       }
@@ -9392,12 +9392,12 @@
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend and the 30-day readings behind it — not your raw Health data.": {
+    "Winday sees your Biological Age, its 90-day trend and the 30-day readings behind it — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser din biologiska ålder, trenden de senaste 90 dagarna och 30-dagarsvärdena bakom den, inte din råa Hälsa-data."
+            "value": "Winday ser din biologiska ålder, trenden de senaste 90 dagarna och 30-dagarsvärdena bakom den, inte din råa Hälsa-data."
           }
         }
       }
@@ -10153,12 +10153,12 @@
         }
       }
     },
-    "Connect Apple Health so Atlas can read your heart rate, HRV and sleep.": {
+    "Connect Apple Health so Winday can read your heart rate, HRV and sleep.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anslut Apple Hälsa så att Atlas kan läsa av din puls, HRV och sömn."
+            "value": "Anslut Apple Hälsa så att Winday kan läsa av din puls, HRV och sömn."
           }
         }
       }
@@ -10835,12 +10835,12 @@
         }
       }
     },
-    "Enter the dose your clinician advised. Atlas does not recommend or calculate doses.": {
+    "Enter the dose your clinician advised. Winday does not recommend or calculate doses.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ange den dos din läkare har rekommenderat. Atlas rekommenderar eller beräknar inte doser."
+            "value": "Ange den dos din läkare har rekommenderat. Winday rekommenderar eller beräknar inte doser."
           }
         }
       }
@@ -10865,12 +10865,12 @@
         }
       }
     },
-    "Estimated per 100 mL by Atlas AI.": {
+    "Estimated per 100 mL by Winday AI.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uppskattat per 100 ml av Atlas AI."
+            "value": "Uppskattat per 100 ml av Winday AI."
           }
         }
       }
@@ -11477,12 +11477,12 @@
         }
       }
     },
-    "Let Atlas learn this": {
+    "Let Winday learn this": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låt Atlas lära sig det här"
+            "value": "Låt Winday lära sig det här"
           }
         }
       }
@@ -11608,12 +11608,12 @@
         }
       }
     },
-    "Logs today's body weight in the unit you use in Atlas.": {
+    "Logs today's body weight in the unit you use in Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loggar dagens kroppsvikt i den enhet du använder i Atlas."
+            "value": "Loggar dagens kroppsvikt i den enhet du använder i Winday."
           }
         }
       }
@@ -12049,12 +12049,12 @@
         }
       }
     },
-    "Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.": {
+    "Nothing yet. Winday needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inget än. Atlas behöver några nätter sömn från Apple Hälsa, och några dagar med måltider, vägningar eller pass."
+            "value": "Inget än. Winday behöver några nätter sömn från Apple Hälsa, och några dagar med måltider, vägningar eller pass."
           }
         }
       }
@@ -12179,12 +12179,12 @@
         }
       }
     },
-    "Opens Atlas and starts a workout from a routine, or an empty workout when none is picked.": {
+    "Opens Winday and starts a workout from a routine, or an empty workout when none is picked.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppnar Atlas och startar ett pass från en rutin, eller ett tomt pass om ingen väljs."
+            "value": "Öppnar Winday och startar ett pass från en rutin, eller ett tomt pass om ingen väljs."
           }
         }
       }
@@ -12199,12 +12199,12 @@
         }
       }
     },
-    "Opens Settings, where Atlas's Apple Health access is set": {
+    "Opens Settings, where Winday's Apple Health access is set": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppnar Inställningar, där Atlas åtkomst till Apple Hälsa ställs in"
+            "value": "Öppnar Inställningar, där Windays åtkomst till Apple Hälsa ställs in"
           }
         }
       }
@@ -13093,12 +13093,12 @@
         }
       }
     },
-    "What Atlas plans around work": {
+    "What Winday plans around work": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det här planerar Atlas runt jobbet"
+            "value": "Det här planerar Winday runt jobbet"
           }
         }
       }
@@ -13223,12 +13223,12 @@
         }
       }
     },
-    "Small wins, every day. Watch your streak — and your Atlas Score — climb.": {
+    "Small wins, every day. Watch your streak — and your Winday Score — climb.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Små vinster, varje dag. Se din svit – och din Atlas-poäng – klättra."
+            "value": "Små vinster, varje dag. Se din svit – och din Winday-poäng – klättra."
           }
         }
       }
@@ -13794,12 +13794,12 @@
         }
       }
     },
-    "Research chat, the diet coach, Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Turning sharing off also turns off the weekly recap.": {
+    "Research chat, the diet coach, Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Turning sharing off also turns off the weekly recap.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Researchchatten, kostcoachen, Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Stänger du av delningen stängs även veckosammanfattningen av."
+            "value": "Researchchatten, kostcoachen, Fråga Winday, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Windays server – bara när du använder dem och bara efter att du har tillåtit det. Stänger du av delningen stängs även veckosammanfattningen av."
           }
         }
       }
@@ -13975,12 +13975,12 @@
         }
       }
     },
-    "Stays on this device. Ask Atlas reads it only when you allow it.": {
+    "Stays on this device. Ask Winday reads it only when you allow it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stannar på den här enheten. Fråga Atlas läser den bara om du tillåter det."
+            "value": "Stannar på den här enheten. Fråga Winday läser den bara om du tillåter det."
           }
         }
       }
@@ -14045,12 +14045,12 @@
         }
       }
     },
-    "Today's weight, in kilograms or pounds as set in Atlas.": {
+    "Today's weight, in kilograms or pounds as set in Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagens vikt, i kilo eller pund enligt inställningen i Atlas."
+            "value": "Dagens vikt, i kilo eller pund enligt inställningen i Winday."
           }
         }
       }
@@ -14095,12 +14095,12 @@
         }
       }
     },
-    "Wear Apple Watch overnight. Atlas reads your heart rate, HRV and sleep.": {
+    "Wear Apple Watch overnight. Winday reads your heart rate, HRV and sleep.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bär Apple Watch över natten. Atlas läser av din puls, HRV och sömn."
+            "value": "Bär Apple Watch över natten. Winday läser av din puls, HRV och sömn."
           }
         }
       }
@@ -14793,12 +14793,12 @@
         }
       }
     },
-    "ATLAS": {
+    "WINDAY": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "ATLAS"
+            "value": "WINDAY"
           }
         }
       }
@@ -14823,52 +14823,52 @@
         }
       }
     },
-    "Atlas can't convert %@. Enter the value in %@.": {
+    "Winday can't convert %@. Enter the value in %@.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas kan inte konvertera %1$@. Ange värdet i %2$@."
+            "value": "Winday kan inte konvertera %1$@. Ange värdet i %2$@."
           }
         }
       }
     },
-    "Atlas can't see any Health data. Check that Atlas has read access in Settings › Health › Data Access & Devices › Atlas.": {
+    "Winday can't see any Health data. Check that Winday has read access in Settings › Health › Data Access & Devices › Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser ingen data från Hälsa. Kontrollera att Atlas har läsåtkomst i Inställningar › Hälsa › Dataåtkomst och enheter › Atlas."
+            "value": "Winday ser ingen data från Hälsa. Kontrollera att Winday har läsåtkomst i Inställningar › Hälsa › Dataåtkomst och enheter › Winday."
           }
         }
       }
     },
-    "Atlas couldn't remove the previous account's data. Restart Atlas to try again.": {
+    "Winday couldn't remove the previous account's data. Restart Winday to try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas kunde inte ta bort det tidigare kontots data. Starta om Atlas för att försöka igen."
+            "value": "Winday kunde inte ta bort det tidigare kontots data. Starta om Winday för att försöka igen."
           }
         }
       }
     },
-    "Atlas data from the previous iCloud account is still on this iPhone. If you keep it, it syncs to the iCloud account you're signed in to now. Removing it doesn't touch the copy in the previous account's iCloud.": {
+    "Winday data from the previous iCloud account is still on this iPhone. If you keep it, it syncs to the iCloud account you're signed in to now. Removing it doesn't touch the copy in the previous account's iCloud.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas-data från det tidigare iCloud-kontot finns kvar på den här iPhonen. Om du behåller den synkas den till det iCloud-konto du är inloggad på nu. Att ta bort den påverkar inte kopian i det tidigare kontots iCloud."
+            "value": "Winday-data från det tidigare iCloud-kontot finns kvar på den här iPhonen. Om du behåller den synkas den till det iCloud-konto du är inloggad på nu. Att ta bort den påverkar inte kopian i det tidigare kontots iCloud."
           }
         }
       }
     },
-    "ATLAS PRO": {
+    "WINDAY PRO": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "ATLAS PRO"
+            "value": "WINDAY PRO"
           }
         }
       }
@@ -15783,22 +15783,22 @@
         }
       }
     },
-    "Allow Atlas to add photos in Settings to save your originals.": {
+    "Allow Winday to add photos in Settings to save your originals.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tillåt Atlas att lägga till bilder i Inställningar för att spara dina original."
+            "value": "Tillåt Winday att lägga till bilder i Inställningar för att spara dina original."
           }
         }
       }
     },
-    "Allow Atlas to add photos in Settings, or use Share to save the file elsewhere.": {
+    "Allow Winday to add photos in Settings, or use Share to save the file elsewhere.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tillåt Atlas att lägga till bilder i Inställningar, eller använd Dela för att spara filen någon annanstans."
+            "value": "Tillåt Winday att lägga till bilder i Inställningar, eller använd Dela för att spara filen någon annanstans."
           }
         }
       }
@@ -16243,212 +16243,212 @@
         }
       }
     },
-    "Atlas": {
+    "Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas"
+            "value": "Winday"
           }
         }
       }
     },
-    "Atlas AI": {
+    "Winday AI": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas AI"
+            "value": "Winday AI"
           }
         }
       }
     },
-    "Atlas Editorial": {
+    "Winday Editorial": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas redaktion"
+            "value": "Winday redaktion"
           }
         }
       }
     },
-    "Atlas Pro": {
+    "Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro"
+            "value": "Winday Pro"
           }
         }
       }
     },
-    "Atlas Pro Monthly": {
+    "Winday Pro Monthly": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro Månad"
+            "value": "Winday Pro Månad"
           }
         }
       }
     },
-    "Atlas Pro exports your full history as CSV, JSON, or PDF, so you are never locked in.": {
+    "Winday Pro exports your full history as CSV, JSON, or PDF, so you are never locked in.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro exporterar hela din historik som CSV, JSON eller PDF, så att du aldrig är inlåst."
+            "value": "Winday Pro exporterar hela din historik som CSV, JSON eller PDF, så att du aldrig är inlåst."
           }
         }
       }
     },
-    "Atlas Pro trial": {
+    "Winday Pro trial": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro-provperiod"
+            "value": "Winday Pro-provperiod"
           }
         }
       }
     },
-    "Atlas Score": {
+    "Winday Score": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas-poäng"
+            "value": "Winday-poäng"
           }
         }
       }
     },
-    "Atlas Score: level %lld, %@ tier, ": {
+    "Winday Score: level %lld, %@ tier, ": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas-poäng: nivå %1$lld, klass %2$@, "
+            "value": "Winday-poäng: nivå %1$lld, klass %2$@, "
           }
         }
       }
     },
-    "Atlas can't open its storage. Restart the app; if this keeps happening, contact support before deleting the app.": {
+    "Winday can't open its storage. Restart the app; if this keeps happening, contact support before deleting the app.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas kan inte öppna sin lagring. Starta om appen; om det fortsätter, kontakta support innan du raderar appen."
+            "value": "Winday kan inte öppna sin lagring. Starta om appen; om det fortsätter, kontakta support innan du raderar appen."
           }
         }
       }
     },
-    "Atlas does **not** prescribe, recommend, or calculate doses for any supplement, medication, or training protocol.": {
+    "Winday does **not** prescribe, recommend, or calculate doses for any supplement, medication, or training protocol.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas **ordinerar, rekommenderar eller beräknar inte** doser för något kosttillskott, läkemedel eller träningsprotokoll."
+            "value": "Winday **ordinerar, rekommenderar eller beräknar inte** doser för något kosttillskott, läkemedel eller träningsprotokoll."
           }
         }
       }
     },
-    "Atlas embeds no advertising or cross-app tracking SDK, and never sells or shares your data.": {
+    "Winday embeds no advertising or cross-app tracking SDK, and never sells or shares your data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas innehåller ingen reklam eller SDK för spårning mellan appar, och säljer eller delar aldrig dina data."
+            "value": "Winday innehåller ingen reklam eller SDK för spårning mellan appar, och säljer eller delar aldrig dina data."
           }
         }
       }
     },
-    "Atlas estimates a Biological Age from your cardio fitness, HRV, resting heart rate, sleep, steps, and body composition. It's a direction to watch, not a medical test.": {
+    "Winday estimates a Biological Age from your cardio fitness, HRV, resting heart rate, sleep, steps, and body composition. It's a direction to watch, not a medical test.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas uppskattar en biologisk ålder utifrån din kondition, HRV, vilopuls, sömn, steg och kroppssammansättning. Den visar en riktning att hålla koll på – det är inte ett medicinskt test."
+            "value": "Winday uppskattar en biologisk ålder utifrån din kondition, HRV, vilopuls, sömn, steg och kroppssammansättning. Den visar en riktning att hålla koll på – det är inte ett medicinskt test."
           }
         }
       }
     },
-    "Atlas estimates based on your personal biometrics. It's a direction to watch, not a medical test, and not medical advice.": {
+    "Winday estimates based on your personal biometrics. It's a direction to watch, not a medical test, and not medical advice.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas uppskattar utifrån dina personliga biometriska data. Det visar en riktning att hålla koll på – inte ett medicinskt test och inte medicinsk rådgivning."
+            "value": "Winday uppskattar utifrån dina personliga biometriska data. Det visar en riktning att hålla koll på – inte ett medicinskt test och inte medicinsk rådgivning."
           }
         }
       }
     },
-    "Atlas estimates based on your personal biometrics. Not medical advice.": {
+    "Winday estimates based on your personal biometrics. Not medical advice.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas uppskattar utifrån dina personliga biometriska data. Inte medicinsk rådgivning."
+            "value": "Winday uppskattar utifrån dina personliga biometriska data. Inte medicinsk rådgivning."
           }
         }
       }
     },
-    "Atlas is a tracking and educational tool. It is not a medical device, and it does not provide medical advice, diagnosis, or treatment.": {
+    "Winday is a tracking and educational tool. It is not a medical device, and it does not provide medical advice, diagnosis, or treatment.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas är ett verktyg för uppföljning och utbildning. Det är inte en medicinteknisk produkt och ger inte medicinsk rådgivning, diagnos eller behandling."
+            "value": "Winday är ett verktyg för uppföljning och utbildning. Det är inte en medicinteknisk produkt och ger inte medicinsk rådgivning, diagnos eller behandling."
           }
         }
       }
     },
-    "Atlas is an educational and tracking tool — not a replacement for a clinician.": {
+    "Winday is an educational and tracking tool — not a replacement for a clinician.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas är ett verktyg för utbildning och uppföljning – inte en ersättning för en läkare."
+            "value": "Winday är ett verktyg för utbildning och uppföljning – inte en ersättning för en läkare."
           }
         }
       }
     },
-    "Atlas is built around training": {
+    "Winday is built around training": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas är byggt kring träning"
+            "value": "Winday är byggt kring träning"
           }
         }
       }
     },
-    "Atlas is locked": {
+    "Winday is locked": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas är låst"
+            "value": "Winday är låst"
           }
         }
       }
     },
-    "Atlas isn't allowed to write to Apple Health. Turn it on in Settings › Health › Data Access & Devices › Atlas.": {
+    "Winday isn't allowed to write to Apple Health. Turn it on in Settings › Health › Data Access & Devices › Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas får inte skriva till Apple Hälsa. Slå på det i Inställningar › Hälsa › Dataåtkomst och enheter › Atlas."
+            "value": "Winday får inte skriva till Apple Hälsa. Slå på det i Inställningar › Hälsa › Dataåtkomst och enheter › Winday."
           }
         }
       }
     },
-    "Atlas Score: level %lld, %@ tier, %lld points. %lld to the next level.": {
+    "Winday Score: level %lld, %@ tier, %lld points. %lld to the next level.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas-poäng: nivå %1$lld, klass %2$@, %3$lld poäng. %4$lld till nästa nivå."
+            "value": "Winday-poäng: nivå %1$lld, klass %2$@, %3$lld poäng. %4$lld till nästa nivå."
           }
         }
       }
@@ -16783,12 +16783,12 @@
         }
       }
     },
-    "If Atlas crashes or freezes, a technical report (app version, device model, where in the code) goes to the developer so it can be fixed. No health data, nothing linked to you. Turn it off in Settings.": {
+    "If Winday crashes or freezes, a technical report (app version, device model, where in the code) goes to the developer so it can be fixed. No health data, nothing linked to you. Turn it off in Settings.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Om Atlas kraschar eller fryser skickas en teknisk rapport (appversion, enhetsmodell, var i koden) till utvecklaren så att felet kan rättas. Inga hälsodata, inget som kopplas till dig. Stäng av det i Inställningar."
+            "value": "Om Winday kraschar eller fryser skickas en teknisk rapport (appversion, enhetsmodell, var i koden) till utvecklaren så att felet kan rättas. Inga hälsodata, inget som kopplas till dig. Stäng av det i Inställningar."
           }
         }
       }
@@ -17879,12 +17879,12 @@
         }
       }
     },
-    "Couldn't reach Atlas — showing the offline summary": {
+    "Couldn't reach Winday — showing the offline summary": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunde inte nå Atlas – visar offlinesammanfattningen"
+            "value": "Kunde inte nå Winday – visar offlinesammanfattningen"
           }
         }
       }
@@ -18100,12 +18100,12 @@
         }
       }
     },
-    "Camera access is off for Atlas. Turn it on in Settings, or import a photo.": {
+    "Camera access is off for Winday. Turn it on in Settings, or import a photo.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kameraåtkomst är avstängd för Atlas. Slå på den i Inställningar eller importera ett foto."
+            "value": "Kameraåtkomst är avstängd för Winday. Slå på den i Inställningar eller importera ett foto."
           }
         }
       }
@@ -19311,12 +19311,12 @@
         }
       }
     },
-    "Health is read-only by default. You can give Atlas permission to save nutrition to Health later in Profile.": {
+    "Health is read-only by default. You can give Winday permission to save nutrition to Health later in Profile.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hälsa är skrivskyddad som standard. Du kan senare ge Atlas tillåtelse att spara näringsdata i Hälsa under Profil."
+            "value": "Hälsa är skrivskyddad som standard. Du kan senare ge Winday tillåtelse att spara näringsdata i Hälsa under Profil."
           }
         }
       }
@@ -19523,12 +19523,12 @@
         }
       }
     },
-    "Log a workout, a meal, or a habit — Atlas learns your patterns as you go.": {
+    "Log a workout, a meal, or a habit — Winday learns your patterns as you go.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logga ett pass, en måltid eller en vana – Atlas lär sig dina mönster efter hand."
+            "value": "Logga ett pass, en måltid eller en vana – Winday lär sig dina mönster efter hand."
           }
         }
       }
@@ -19773,12 +19773,12 @@
         }
       }
     },
-    "Your Atlas Pro subscription is billed by Apple and keeps renewing until you cancel it in Settings → your name → Subscriptions.": {
+    "Your Winday Pro subscription is billed by Apple and keeps renewing until you cancel it in Settings → your name → Subscriptions.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din Atlas Pro-prenumeration debiteras av Apple och förnyas tills du avslutar den i Inställningar → ditt namn → Prenumerationer."
+            "value": "Din Winday Pro-prenumeration debiteras av Apple och förnyas tills du avslutar den i Inställningar → ditt namn → Prenumerationer."
           }
         }
       }
@@ -20857,12 +20857,12 @@
         }
       }
     },
-    "Couldn't read that file. Make sure it's an Atlas backup and try again.": {
+    "Couldn't read that file. Make sure it's a Winday backup and try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunde inte läsa filen. Kontrollera att det är en säkerhetskopia från Atlas och försök igen."
+            "value": "Kunde inte läsa filen. Kontrollera att det är en säkerhetskopia från Winday och försök igen."
           }
         }
       }
@@ -21077,12 +21077,12 @@
         }
       }
     },
-    "Couldn't connect to the meal scanner. Update Atlas to the latest version, or contact support if you're already up to date.": {
+    "Couldn't connect to the meal scanner. Update Winday to the latest version, or contact support if you're already up to date.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunde inte ansluta till måltidsskannern. Uppdatera Atlas till den senaste versionen, eller kontakta supporten om du redan har den."
+            "value": "Kunde inte ansluta till måltidsskannern. Uppdatera Winday till den senaste versionen, eller kontakta supporten om du redan har den."
           }
         }
       }
@@ -23177,12 +23177,12 @@
         }
       }
     },
-    "Educational summary of values reported in published research literature. Atlas does not recommend, prescribe, or calculate doses — always confirm anything you do with a qualified clinician.": {
+    "Educational summary of values reported in published research literature. Winday does not recommend, prescribe, or calculate doses — always confirm anything you do with a qualified clinician.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utbildande sammanfattning av värden som rapporterats i publicerad forskning. Atlas rekommenderar, ordinerar eller beräknar inte doser – stäm alltid av det du gör med en behörig läkare."
+            "value": "Utbildande sammanfattning av värden som rapporterats i publicerad forskning. Winday rekommenderar, ordinerar eller beräknar inte doser – stäm alltid av det du gör med en behörig läkare."
           }
         }
       }
@@ -23337,12 +23337,12 @@
         }
       }
     },
-    "Enter Atlas": {
+    "Enter Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gå in i Atlas"
+            "value": "Gå in i Winday"
           }
         }
       }
@@ -23397,12 +23397,12 @@
         }
       }
     },
-    "Enter the dose your clinician advised. The research range above is reference only — Atlas does not recommend or calculate doses.": {
+    "Enter the dose your clinician advised. The research range above is reference only — Winday does not recommend or calculate doses.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ange den dos din läkare har rekommenderat. Forskningsintervallet ovan är bara en referens – Atlas rekommenderar eller beräknar inte doser."
+            "value": "Ange den dos din läkare har rekommenderat. Forskningsintervallet ovan är bara en referens – Winday rekommenderar eller beräknar inte doser."
           }
         }
       }
@@ -23507,22 +23507,22 @@
         }
       }
     },
-    "Estimated per 100 g by Atlas AI.": {
+    "Estimated per 100 g by Winday AI.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uppskattat per 100 g av Atlas AI."
+            "value": "Uppskattat per 100 g av Winday AI."
           }
         }
       }
     },
-    "Estimated per serving by Atlas AI.": {
+    "Estimated per serving by Winday AI.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uppskattat per portion av Atlas AI."
+            "value": "Uppskattat per portion av Winday AI."
           }
         }
       }
@@ -24007,12 +24007,12 @@
         }
       }
     },
-    "Face ID or Touch ID lock hides Atlas on launch. It doesn't add encryption beyond what iOS already gives your data.": {
+    "Face ID or Touch ID lock hides Winday on launch. It doesn't add encryption beyond what iOS already gives your data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lås med Face ID eller Touch ID döljer Atlas när appen öppnas. Det lägger inte till någon kryptering utöver det iOS redan ger dina data."
+            "value": "Lås med Face ID eller Touch ID döljer Winday när appen öppnas. Det lägger inte till någon kryptering utöver det iOS redan ger dina data."
           }
         }
       }
@@ -24917,12 +24917,12 @@
         }
       }
     },
-    "Get Atlas Pro Monthly": {
+    "Get Winday Pro Monthly": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skaffa Atlas Pro Månad"
+            "value": "Skaffa Winday Pro Månad"
           }
         }
       }
@@ -25077,12 +25077,12 @@
         }
       }
     },
-    "Goes to Claude, an AI model made by Anthropic, through Atlas's server.": {
+    "Goes to Claude, an AI model made by Anthropic, through Winday's server.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skickas till Claude, en AI-modell från Anthropic, via Atlas server."
+            "value": "Skickas till Claude, en AI-modell från Anthropic, via Windays server."
           }
         }
       }
@@ -26137,12 +26137,12 @@
         }
       }
     },
-    "I couldn't find that food in your library. Save it in Atlas first.": {
+    "I couldn't find that food in your library. Save it in Winday first.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jag hittade inte livsmedlet i ditt bibliotek. Spara det i Atlas först."
+            "value": "Jag hittade inte livsmedlet i ditt bibliotek. Spara det i Winday först."
           }
         }
       }
@@ -27367,12 +27367,12 @@
         }
       }
     },
-    "Let Atlas read your overnight vitals, daylight, workout effort, moods and caffeine": {
+    "Let Winday read your overnight vitals, daylight, workout effort, moods and caffeine": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Låt Atlas läsa dina nattliga värden, dagsljus, ansträngning under pass, humör och koffein"
+            "value": "Låt Winday läsa dina nattliga värden, dagsljus, ansträngning under pass, humör och koffein"
           }
         }
       }
@@ -28417,12 +28417,12 @@
         }
       }
     },
-    "Long-press your home screen to add the Atlas widget for daily progress at a glance.": {
+    "Long-press your home screen to add the Winday widget for daily progress at a glance.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck länge på hemskärmen för att lägga till Atlas-widgeten och se dagens framsteg med en blick."
+            "value": "Tryck länge på hemskärmen för att lägga till Winday-widgeten och se dagens framsteg med en blick."
           }
         }
       }
@@ -28637,12 +28637,12 @@
         }
       }
     },
-    "Made with Atlas": {
+    "Made with Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skapad med Atlas"
+            "value": "Skapad med Winday"
           }
         }
       }
@@ -28667,12 +28667,12 @@
         }
       }
     },
-    "Make sure Atlas has access in Settings → Privacy & Security → Health → Atlas.": {
+    "Make sure Winday has access in Settings → Privacy & Security → Health → Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontrollera att Atlas har åtkomst under Inställningar → Integritet och säkerhet → Hälsa → Atlas."
+            "value": "Kontrollera att Winday har åtkomst under Inställningar → Integritet och säkerhet → Hälsa → Winday."
           }
         }
       }
@@ -28937,12 +28937,12 @@
         }
       }
     },
-    "Meal scanning isn't available in this version. Update Atlas from the App Store.": {
+    "Meal scanning isn't available in this version. Update Winday from the App Store.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Måltidsskanning är inte tillgänglig i den här versionen. Uppdatera Atlas från App Store."
+            "value": "Måltidsskanning är inte tillgänglig i den här versionen. Uppdatera Winday från App Store."
           }
         }
       }
@@ -30719,12 +30719,12 @@
         }
       }
     },
-    "No recent data. Start logging doses in Atlas.": {
+    "No recent data. Start logging doses in Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingen ny data. Börja logga doser i Atlas."
+            "value": "Ingen ny data. Börja logga doser i Winday."
           }
         }
       }
@@ -31129,12 +31129,12 @@
         }
       }
     },
-    "Notifications are off for Atlas. Turn them on in Settings.": {
+    "Notifications are off for Winday. Turn them on in Settings.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aviseringar är avstängda för Atlas. Slå på dem i Inställningar."
+            "value": "Aviseringar är avstängda för Winday. Slå på dem i Inställningar."
           }
         }
       }
@@ -31159,12 +31159,12 @@
         }
       }
     },
-    "Nutrition estimated by Atlas AI": {
+    "Nutrition estimated by Winday AI": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näringsvärde uppskattat av Atlas AI"
+            "value": "Näringsvärde uppskattat av Winday AI"
           }
         }
       }
@@ -31409,12 +31409,12 @@
         }
       }
     },
-    "Off. Atlas asks before anything is sent.": {
+    "Off. Winday asks before anything is sent.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Av. Atlas frågar innan något skickas."
+            "value": "Av. Winday frågar innan något skickas."
           }
         }
       }
@@ -31699,12 +31699,12 @@
         }
       }
     },
-    "Open Atlas": {
+    "Open Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Atlas"
+            "value": "Öppna Winday"
           }
         }
       }
@@ -31850,12 +31850,12 @@
         }
       }
     },
-    "Opens Atlas Pro": {
+    "Opens Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppnar Atlas Pro"
+            "value": "Öppnar Winday Pro"
           }
         }
       }
@@ -32301,12 +32301,12 @@
         }
       }
     },
-    "Optional. Add your weight, height, and age so Atlas can calculate your calorie and macro targets and your Biological Age.": {
+    "Optional. Add your weight, height, and age so Winday can calculate your calorie and macro targets and your Biological Age.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valfritt. Lägg till vikt, längd och ålder så att Atlas kan räkna ut dina kalori- och makromål och din biologiska ålder."
+            "value": "Valfritt. Lägg till vikt, längd och ålder så att Winday kan räkna ut dina kalori- och makromål och din biologiska ålder."
           }
         }
       }
@@ -32514,12 +32514,12 @@
         }
       }
     },
-    "Photograph each page of your blood test. Atlas reads every result and you check them before anything is saved.": {
+    "Photograph each page of your blood test. Winday reads every result and you check them before anything is saved.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fotografera varje sida av ditt blodprov. Atlas läser varje resultat och du kontrollerar dem innan något sparas."
+            "value": "Fotografera varje sida av ditt blodprov. Winday läser varje resultat och du kontrollerar dem innan något sparas."
           }
         }
       }
@@ -33015,12 +33015,12 @@
         }
       }
     },
-    "Pick a JSON file you previously exported from Atlas. A safety copy of your current data is saved on this device first.": {
+    "Pick a JSON file you previously exported from Winday. A safety copy of your current data is saved on this device first.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välj en JSON-fil som du tidigare har exporterat från Atlas. En säkerhetskopia av dina nuvarande data sparas först på enheten."
+            "value": "Välj en JSON-fil som du tidigare har exporterat från Winday. En säkerhetskopia av dina nuvarande data sparas först på enheten."
           }
         }
       }
@@ -34447,12 +34447,12 @@
         }
       }
     },
-    "Read from the package by Atlas AI": {
+    "Read from the package by Winday AI": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avläst från förpackningen av Atlas AI"
+            "value": "Avläst från förpackningen av Winday AI"
           }
         }
       }
@@ -35497,12 +35497,12 @@
         }
       }
     },
-    "Require %@ to open Atlas.": {
+    "Require %@ to open Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kräv %@ för att öppna Atlas."
+            "value": "Kräv %@ för att öppna Winday."
           }
         }
       }
@@ -35517,12 +35517,12 @@
         }
       }
     },
-    "Research chat, meal photo and text logging, package scans, Fill with AI and barcode price estimates send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it.": {
+    "Research chat, meal photo and text logging, package scans, Fill with AI and barcode price estimates send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Researchchatt, loggning av måltider med foto och text, förpackningsskanning, Fyll i med AI och prisuppskattningar för streckkoder skickar det du skickar in till Claude från Anthropic via Atlas server – bara när du använder dem, och bara efter att du har tillåtit det."
+            "value": "Researchchatt, loggning av måltider med foto och text, förpackningsskanning, Fyll i med AI och prisuppskattningar för streckkoder skickar det du skickar in till Claude från Anthropic via Windays server – bara när du använder dem, och bara efter att du har tillåtit det."
           }
         }
       }
@@ -37921,12 +37921,12 @@
         }
       }
     },
-    "Snap a photo of your meal or describe it — Atlas separates each food so you can fine-tune the portions before logging.": {
+    "Snap a photo of your meal or describe it — Winday separates each food so you can fine-tune the portions before logging.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fota din måltid eller beskriv den – Atlas delar upp varje livsmedel så att du kan finjustera portionerna innan du loggar."
+            "value": "Fota din måltid eller beskriv den – Winday delar upp varje livsmedel så att du kan finjustera portionerna innan du loggar."
           }
         }
       }
@@ -38725,12 +38725,12 @@
         }
       }
     },
-    "Streaks, consistency and your Atlas Score": {
+    "Streaks, consistency and your Winday Score": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sviter, kontinuitet och din Atlas-poäng"
+            "value": "Sviter, kontinuitet och din Winday-poäng"
           }
         }
       }
@@ -39186,13 +39186,13 @@
         }
       }
     },
-    "That recipe has missing foods or invalid portions — open Atlas to fix the ingredient list.": {
+    "That recipe has missing foods or invalid portions — open Winday to fix the ingredient list.": {
       "comment": "Siri response when a recipe has deleted foods or unloggable portions.",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Receptet har saknade livsmedel eller ogiltiga portioner – öppna Atlas för att rätta ingredienslistan."
+            "value": "Receptet har saknade livsmedel eller ogiltiga portioner – öppna Winday för att rätta ingredienslistan."
           }
         }
       }
@@ -39237,12 +39237,12 @@
         }
       }
     },
-    "This iPhone no longer has a passcode, so Atlas can't stay locked. Set a passcode in Settings, then turn the lock back on in Profile.": {
+    "This iPhone no longer has a passcode, so Winday can't stay locked. Set a passcode in Settings, then turn the lock back on in Profile.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den här iPhonen har inte längre någon lösenkod, så Atlas kan inte förbli låst. Ställ in en lösenkod i Inställningar och slå sedan på låset igen i Profil."
+            "value": "Den här iPhonen har inte längre någon lösenkod, så Winday kan inte förbli låst. Ställ in en lösenkod i Inställningar och slå sedan på låset igen i Profil."
           }
         }
       }
@@ -39367,12 +39367,12 @@
         }
       }
     },
-    "Take a photo of your plate or pick one from your library. Atlas lists what it sees so you can adjust portions before anything is logged.": {
+    "Take a photo of your plate or pick one from your library. Winday lists what it sees so you can adjust portions before anything is logged.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ta en bild av din tallrik eller välj en från biblioteket. Atlas listar vad den ser så att du kan justera portionerna innan något loggas."
+            "value": "Ta en bild av din tallrik eller välj en från biblioteket. Winday listar vad den ser så att du kan justera portionerna innan något loggas."
           }
         }
       }
@@ -39427,12 +39427,12 @@
         }
       }
     },
-    "Tap a dose card below — Atlas logs the actual time, not the scheduled one.": {
+    "Tap a dose card below — Winday logs the actual time, not the scheduled one.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck på ett doskort nedan – Atlas loggar den faktiska tiden, inte den schemalagda."
+            "value": "Tryck på ett doskort nedan – Winday loggar den faktiska tiden, inte den schemalagda."
           }
         }
       }
@@ -39677,12 +39677,12 @@
         }
       }
     },
-    "That recipe has missing foods, invalid portions, or no calories — open Atlas to fix the ingredient list.": {
+    "That recipe has missing foods, invalid portions, or no calories — open Winday to fix the ingredient list.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Receptet har saknade livsmedel, ogiltiga portioner eller inga kalorier – öppna Atlas för att rätta ingredienslistan."
+            "value": "Receptet har saknade livsmedel, ogiltiga portioner eller inga kalorier – öppna Winday för att rätta ingredienslistan."
           }
         }
       }
@@ -39857,12 +39857,12 @@
         }
       }
     },
-    "The estimate never drifts more than %lld years from your chronological age, and Atlas won't show a number at all until it has at least %lld days of data and enough signals behind it. One good week shouldn't be able to claim a decade.": {
+    "The estimate never drifts more than %lld years from your chronological age, and Winday won't show a number at all until it has at least %lld days of data and enough signals behind it. One good week shouldn't be able to claim a decade.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uppskattningen avviker aldrig mer än %#@arg1@ från din kronologiska ålder, och Atlas visar ingen siffra alls förrän den har minst %#@arg2@ med data och tillräckligt många signaler. En bra vecka ska inte kunna ge ett decennium."
+            "value": "Uppskattningen avviker aldrig mer än %#@arg1@ från din kronologiska ålder, och Winday visar ingen siffra alls förrän den har minst %#@arg2@ med data och tillräckligt många signaler. En bra vecka ska inte kunna ge ett decennium."
           },
           "substitutions": {
             "arg1": {
@@ -39910,7 +39910,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The estimate never drifts more than %#@years@ from your chronological age, and Atlas won't show a number at all until it has at least %#@days@ of data and enough signals behind it. One good week shouldn't be able to claim a decade."
+            "value": "The estimate never drifts more than %#@years@ from your chronological age, and Winday won't show a number at all until it has at least %#@days@ of data and enough signals behind it. One good week shouldn't be able to claim a decade."
           },
           "substitutions": {
             "years": {
@@ -39977,12 +39977,12 @@
         }
       }
     },
-    "The meal couldn't be saved. Open Atlas and retry.": {
+    "The meal couldn't be saved. Open Winday and retry.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Måltiden kunde inte sparas. Öppna Atlas och försök igen."
+            "value": "Måltiden kunde inte sparas. Öppna Winday och försök igen."
           }
         }
       }
@@ -40097,12 +40097,12 @@
         }
       }
     },
-    "This backup was created by a version of Atlas that this build can't read (%lld). Update the app and try again.": {
+    "This backup was created by a version of Winday that this build can't read (%lld). Update the app and try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Säkerhetskopian skapades av en version av Atlas som den här versionen inte kan läsa (%lld). Uppdatera appen och försök igen."
+            "value": "Säkerhetskopian skapades av en version av Winday som den här versionen inte kan läsa (%lld). Uppdatera appen och försök igen."
           }
         }
       }
@@ -40577,12 +40577,12 @@
         }
       }
     },
-    "Today: your day and Atlas Score at a glance": {
+    "Today: your day and Winday Score at a glance": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Idag: din dag och din Atlas-poäng med en blick"
+            "value": "Idag: din dag och din Winday-poäng med en blick"
           }
         }
       }
@@ -40667,12 +40667,12 @@
         }
       }
     },
-    "Total time asleep per night. Atlas's recovery score uses 8 hours as a default target.": {
+    "Total time asleep per night. Winday's recovery score uses 8 hours as a default target.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total sovtid per natt. Atlas återhämtningspoäng använder 8 timmar som standardmål."
+            "value": "Total sovtid per natt. Windays återhämtningspoäng använder 8 timmar som standardmål."
           }
         }
       }
@@ -40997,12 +40997,12 @@
         }
       }
     },
-    "Tracking my progress with Atlas": {
+    "Tracking my progress with Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jag följer mina framsteg med Atlas"
+            "value": "Jag följer mina framsteg med Winday"
           }
         }
       }
@@ -41439,32 +41439,32 @@
         }
       }
     },
-    "Turn on Camera access for Atlas in Settings to photograph a report. You can still pick photos or a PDF.": {
+    "Turn on Camera access for Winday in Settings to photograph a report. You can still pick photos or a PDF.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå på kameraåtkomst för Atlas i Inställningar för att fotografera en rapport. Du kan fortfarande välja bilder eller en PDF."
+            "value": "Slå på kameraåtkomst för Winday i Inställningar för att fotografera en rapport. Du kan fortfarande välja bilder eller en PDF."
           }
         }
       }
     },
-    "Turn on Camera access for Atlas in Settings to scan meals with your camera. You can still pick a photo from your library.": {
+    "Turn on Camera access for Winday in Settings to scan meals with your camera. You can still pick a photo from your library.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå på kameraåtkomst för Atlas i Inställningar för att skanna måltider med kameran. Du kan fortfarande välja ett foto från biblioteket."
+            "value": "Slå på kameraåtkomst för Winday i Inställningar för att skanna måltider med kameran. Du kan fortfarande välja ett foto från biblioteket."
           }
         }
       }
     },
-    "Turn on Camera access for Atlas in Settings to take a profile photo. You can also pick from your library.": {
+    "Turn on Camera access for Winday in Settings to take a profile photo. You can also pick from your library.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå på kameraåtkomst för Atlas i Inställningar för att ta en profilbild. Du kan också välja från biblioteket."
+            "value": "Slå på kameraåtkomst för Winday i Inställningar för att ta en profilbild. Du kan också välja från biblioteket."
           }
         }
       }
@@ -41499,12 +41499,12 @@
         }
       }
     },
-    "Type a food or product, or pick a photo of its label. Atlas fills in nutrition, a serving and a typical price — check them before saving.": {
+    "Type a food or product, or pick a photo of its label. Winday fills in nutrition, a serving and a typical price — check them before saving.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriv in ett livsmedel eller en produkt, eller välj ett foto av etiketten. Atlas fyller i näringsvärde, en portion och ett typiskt pris – kontrollera dem innan du sparar."
+            "value": "Skriv in ett livsmedel eller en produkt, eller välj ett foto av etiketten. Winday fyller i näringsvärde, en portion och ett typiskt pris – kontrollera dem innan du sparar."
           }
         }
       }
@@ -41799,32 +41799,32 @@
         }
       }
     },
-    "Unlock Atlas": {
+    "Unlock Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lås upp Atlas"
+            "value": "Lås upp Winday"
           }
         }
       }
     },
-    "Unlock Atlas Pro": {
+    "Unlock Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lås upp Atlas Pro"
+            "value": "Lås upp Winday Pro"
           }
         }
       }
     },
-    "Unlock Atlas Pro instantly — no card, no auto-renew": {
+    "Unlock Winday Pro instantly — no card, no auto-renew": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lås upp Atlas Pro direkt – inget kort, ingen automatisk förnyelse"
+            "value": "Lås upp Winday Pro direkt – inget kort, ingen automatisk förnyelse"
           }
         }
       }
@@ -41989,12 +41989,12 @@
         }
       }
     },
-    "Upgrade to Atlas Pro": {
+    "Upgrade to Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uppgradera till Atlas Pro"
+            "value": "Uppgradera till Winday Pro"
           }
         }
       }
@@ -42079,12 +42079,12 @@
         }
       }
     },
-    "Used only to answer your request. Atlas holds no account for you and never sells your data.": {
+    "Used only to answer your request. Winday holds no account for you and never sells your data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Används bara för att besvara din förfrågan. Atlas har inget konto för dig och säljer aldrig dina data."
+            "value": "Används bara för att besvara din förfrågan. Winday har inget konto för dig och säljer aldrig dina data."
           }
         }
       }
@@ -42139,12 +42139,12 @@
         }
       }
     },
-    "Values are converted to the unit Atlas charts. Compare each one with your report before saving.": {
+    "Values are converted to the unit Winday charts. Compare each one with your report before saving.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Värdena konverteras till den enhet Atlas visar i diagram. Jämför vart och ett med din rapport innan du sparar."
+            "value": "Värdena konverteras till den enhet Winday visar i diagram. Jämför vart och ett med din rapport innan du sparar."
           }
         }
       }
@@ -43061,42 +43061,42 @@
         }
       }
     },
-    "Welcome back to Atlas Pro": {
+    "Welcome back to Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välkommen tillbaka till Atlas Pro"
+            "value": "Välkommen tillbaka till Winday Pro"
           }
         }
       }
     },
-    "Welcome to\nAtlas.": {
+    "Welcome to\nWinday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välkommen till\nAtlas."
+            "value": "Välkommen till\nWinday."
           }
         }
       }
     },
-    "Welcome to Atlas": {
+    "Welcome to Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välkommen till Atlas"
+            "value": "Välkommen till Winday"
           }
         }
       }
     },
-    "Welcome to Atlas Pro": {
+    "Welcome to Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välkommen till Atlas Pro"
+            "value": "Välkommen till Winday Pro"
           }
         }
       }
@@ -43771,12 +43771,12 @@
         }
       }
     },
-    "You reached your %lld-hour fasting goal. End the fast in Atlas when you eat.": {
+    "You reached your %lld-hour fasting goal. End the fast in Winday when you eat.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du nådde ditt fastemål på %lld timmar. Avsluta fastan i Atlas när du äter."
+            "value": "Du nådde ditt fastemål på %lld timmar. Avsluta fastan i Winday när du äter."
           }
         }
       }
@@ -44033,12 +44033,12 @@
         }
       }
     },
-    "You own Atlas Pro for life. Nothing renews and there's nothing to cancel.": {
+    "You own Winday Pro for life. Nothing renews and there's nothing to cancel.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du äger Atlas Pro livet ut. Inget förnyas och det finns inget att avsluta."
+            "value": "Du äger Winday Pro livet ut. Inget förnyas och det finns inget att avsluta."
           }
         }
       }
@@ -44387,22 +44387,22 @@
         }
       }
     },
-    "Your Atlas Pro trial ends in 2 days — you'll be charged %@ on %@ unless you cancel in Settings.": {
+    "Your Winday Pro trial ends in 2 days — you'll be charged %@ on %@ unless you cancel in Settings.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din provperiod för Atlas Pro slutar om 2 dagar – du debiteras %@ den %@ om du inte avslutar i Inställningar."
+            "value": "Din provperiod för Winday Pro slutar om 2 dagar – du debiteras %@ den %@ om du inte avslutar i Inställningar."
           }
         }
       }
     },
-    "Your Atlas Score grows only from what you actually log. Complete your habits and log your meals to bank points and level up.": {
+    "Your Winday Score grows only from what you actually log. Complete your habits and log your meals to bank points and level up.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din Atlas-poäng växer bara av det du faktiskt loggar. Slutför dina vanor och logga dina måltider för att samla poäng och gå upp i nivå."
+            "value": "Din Winday-poäng växer bara av det du faktiskt loggar. Slutför dina vanor och logga dina måltider för att samla poäng och gå upp i nivå."
           }
         }
       }
@@ -44547,12 +44547,12 @@
         }
       }
     },
-    "Your data is erased. To finish, remove Atlas in Settings → your name → Sign-In & Security → Sign in with Apple.": {
+    "Your data is erased. To finish, remove Winday in Settings → your name → Sign-In & Security → Sign in with Apple.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dina data har raderats. För att slutföra, ta bort Atlas under Inställningar → ditt namn → Inloggning och säkerhet → Logga in med Apple."
+            "value": "Dina data har raderats. För att slutföra, ta bort Winday under Inställningar → ditt namn → Inloggning och säkerhet → Logga in med Apple."
           }
         }
       }
@@ -44727,12 +44727,12 @@
         }
       }
     },
-    "Your payment didn't go through. Update your payment method to keep Atlas Pro.": {
+    "Your payment didn't go through. Update your payment method to keep Winday Pro.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Betalningen gick inte igenom. Uppdatera betalningsmetoden för att behålla Atlas Pro."
+            "value": "Betalningen gick inte igenom. Uppdatera betalningsmetoden för att behålla Winday Pro."
           }
         }
       }
@@ -44827,22 +44827,22 @@
         }
       }
     },
-    "Your trend appears once Atlas has estimates from two different weeks.": {
+    "Your trend appears once Winday has estimates from two different weeks.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din trend visas när Atlas har uppskattningar från två olika veckor."
+            "value": "Din trend visas när Winday har uppskattningar från två olika veckor."
           }
         }
       }
     },
-    "Your week in Atlas": {
+    "Your week in Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din vecka i Atlas"
+            "value": "Din vecka i Winday"
           }
         }
       }
@@ -46981,12 +46981,12 @@
         }
       }
     },
-    "Couldn't read that weight. Open Atlas to log it.": {
+    "Couldn't read that weight. Open Winday to log it.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunde inte läsa vikten. Öppna Atlas för att logga den."
+            "value": "Kunde inte läsa vikten. Öppna Winday för att logga den."
           }
         }
       }
@@ -47081,22 +47081,22 @@
         }
       }
     },
-    "This needs Atlas Pro. If you've subscribed, restore your purchase and try again.": {
+    "This needs Winday Pro. If you've subscribed, restore your purchase and try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det här kräver Atlas Pro. Om du prenumererar, återställ ditt köp och försök igen."
+            "value": "Det här kräver Winday Pro. Om du prenumererar, återställ ditt köp och försök igen."
           }
         }
       }
     },
-    "Lab scanning is part of Atlas Pro. If you've subscribed, restore your purchase and try again, or enter the values by hand.": {
+    "Lab scanning is part of Winday Pro. If you've subscribed, restore your purchase and try again, or enter the values by hand.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Labbskanning ingår i Atlas Pro. Om du prenumererar, återställ ditt köp och försök igen, eller ange värdena för hand."
+            "value": "Labbskanning ingår i Winday Pro. Om du prenumererar, återställ ditt köp och försök igen, eller ange värdena för hand."
           }
         }
       }
@@ -50530,22 +50530,22 @@
         }
       }
     },
-    "Atlas reminds you the evening before, and puts what is about to go off first.": {
+    "Winday reminds you the evening before, and puts what is about to go off first.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas påminner kvällen innan och lägger det som snart går ut först."
+            "value": "Winday påminner kvällen innan och lägger det som snart går ut först."
           }
         }
       }
     },
-    "Atlas runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods, journal notes and Apple Health moods — to answer your request.": {
+    "Winday runs no server that stores your logs. AI features you invoke send only what they need — a meal photo, weekly averages, a nutrition or Biological Age summary with recent check-in moods, journal notes and Apple Health moods — to answer your request.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas har ingen server som lagrar dina loggar. AI-funktioner du använder skickar bara det som behövs – en måltidsbild, veckosnitt, en sammanfattning av kost eller biologisk ålder med humör från de senaste incheckningarna, dagboksanteckningar och humör från Apple Hälsa – för att besvara din förfrågan."
+            "value": "Winday har ingen server som lagrar dina loggar. AI-funktioner du använder skickar bara det som behövs – en måltidsbild, veckosnitt, en sammanfattning av kost eller biologisk ålder med humör från de senaste incheckningarna, dagboksanteckningar och humör från Apple Hälsa – för att besvara din förfrågan."
           }
         }
       }
@@ -51090,12 +51090,12 @@
         }
       }
     },
-    "Scan the fridge or your shopping and Atlas keeps an eye on use-by dates and cooks from what you have.": {
+    "Scan the fridge or your shopping and Winday keeps an eye on use-by dates and cooks from what you have.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skanna kylen eller dina inköp så håller Atlas koll på datumen och lagar mat av det du har."
+            "value": "Skanna kylen eller dina inköp så håller Winday koll på datumen och lagar mat av det du har."
           }
         }
       }
@@ -51652,12 +51652,12 @@
         }
       }
     },
-    "Atlas Pro Annual": {
+    "Winday Pro Annual": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro År"
+            "value": "Winday Pro År"
           }
         }
       }
@@ -51752,22 +51752,22 @@
         }
       }
     },
-    "You own Atlas Pro for life. Your subscription still renews, so cancel it to stop being charged.": {
+    "You own Winday Pro for life. Your subscription still renews, so cancel it to stop being charged.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du äger Atlas Pro livet ut. Din prenumeration förnyas fortfarande, så avsluta den för att slippa debiteras."
+            "value": "Du äger Winday Pro livet ut. Din prenumeration förnyas fortfarande, så avsluta den för att slippa debiteras."
           }
         }
       }
     },
-    "Atlas Pro is paused until your payment goes through.": {
+    "Winday Pro is paused until your payment goes through.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro är pausat tills din betalning har gått igenom."
+            "value": "Winday Pro är pausat tills din betalning har gått igenom."
           }
         }
       }
@@ -52600,12 +52600,12 @@
         }
       }
     },
-    "Tap or drag the bars. Takes 30 seconds, and shows Atlas what actually works for you.": {
+    "Tap or drag the bars. Takes 30 seconds, and shows Winday what actually works for you.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck eller dra över staplarna. Tar 30 sekunder och visar Atlas vad som faktiskt fungerar för dig."
+            "value": "Tryck eller dra över staplarna. Tar 30 sekunder och visar Winday vad som faktiskt fungerar för dig."
           }
         }
       }
@@ -52660,22 +52660,22 @@
         }
       }
     },
-    "Ask Atlas. Ask about a compound or a study and get answers with citations.": {
+    "Ask Winday. Ask about a compound or a study and get answers with citations.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas. Fråga om ett ämne eller en studie och få svar med källor."
+            "value": "Fråga Winday. Fråga om ett ämne eller en studie och få svar med källor."
           }
         }
       }
     },
-    "Opens Ask Atlas": {
+    "Opens Ask Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppnar Fråga Atlas"
+            "value": "Öppnar Fråga Winday"
           }
         }
       }
@@ -52730,72 +52730,72 @@
         }
       }
     },
-    "Ask Atlas isn't available right now. Update Atlas or try again later.": {
+    "Ask Winday isn't available right now. Update Winday or try again later.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas är inte tillgänglig just nu. Uppdatera Atlas eller försök igen senare."
+            "value": "Fråga Winday är inte tillgänglig just nu. Uppdatera Winday eller försök igen senare."
           }
         }
       }
     },
-    "Couldn't connect to Ask Atlas. Update Atlas to the latest version, or contact support if you're already up to date.": {
+    "Couldn't connect to Ask Winday. Update Winday to the latest version, or contact support if you're already up to date.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kunde inte ansluta till Fråga Atlas. Uppdatera Atlas till den senaste versionen, eller kontakta supporten om du redan har den."
+            "value": "Kunde inte ansluta till Fråga Winday. Uppdatera Winday till den senaste versionen, eller kontakta supporten om du redan har den."
           }
         }
       }
     },
-    "You're offline — Ask Atlas needs an internet connection. Reconnect and try again.": {
+    "You're offline — Ask Winday needs an internet connection. Reconnect and try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du är offline – Fråga Atlas kräver internetanslutning. Anslut igen och försök på nytt."
+            "value": "Du är offline – Fråga Winday kräver internetanslutning. Anslut igen och försök på nytt."
           }
         }
       }
     },
-    "Ask Atlas is temporarily offline. Try again in a few minutes.": {
+    "Ask Winday is temporarily offline. Try again in a few minutes.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas är tillfälligt offline. Försök igen om några minuter."
+            "value": "Fråga Winday är tillfälligt offline. Försök igen om några minuter."
           }
         }
       }
     },
-    "Something went wrong reaching Ask Atlas. Check your connection and try again.": {
+    "Something went wrong reaching Ask Winday. Check your connection and try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Något gick fel när Fråga Atlas skulle nås. Kontrollera anslutningen och försök igen."
+            "value": "Något gick fel när Fråga Winday skulle nås. Kontrollera anslutningen och försök igen."
           }
         }
       }
     },
-    "Ask Atlas anything about your health": {
+    "Ask Winday anything about your health": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas om allt kring din hälsa"
+            "value": "Fråga Winday om allt kring din hälsa"
           }
         }
       }
     },
-    "Open Ask Atlas": {
+    "Open Ask Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Fråga Atlas"
+            "value": "Öppna Fråga Winday"
           }
         }
       }
@@ -52950,22 +52950,22 @@
         }
       }
     },
-    "Changes what this workout is shown as in Atlas": {
+    "Changes what this workout is shown as in Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändrar vad passet visas som i Atlas"
+            "value": "Ändrar vad passet visas som i Winday"
           }
         }
       }
     },
-    "The type only changes in Atlas. Edit or delete the workout itself in the Health app.": {
+    "The type only changes in Winday. Edit or delete the workout itself in the Health app.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Typen ändras bara i Atlas. Ändra eller ta bort själva passet i appen Hälsa."
+            "value": "Typen ändras bara i Winday. Ändra eller ta bort själva passet i appen Hälsa."
           }
         }
       }
@@ -53262,12 +53262,12 @@
         }
       }
     },
-    "We couldn't find a match for “%@”. Let Atlas AI add it or scan its barcode.": {
+    "We couldn't find a match for “%@”. Let Winday AI add it or scan its barcode.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vi hittade ingen träff för ”%@”. Låt Atlas AI lägga till det eller skanna streckkoden."
+            "value": "Vi hittade ingen träff för ”%@”. Låt Winday AI lägga till det eller skanna streckkoden."
           }
         }
       }
@@ -53503,24 +53503,24 @@
         }
       }
     },
-    "Atlas Protocol Report": {
+    "Winday Protocol Report": {
       "comment": "PDF export title",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas protokollrapport"
+            "value": "Winday protokollrapport"
           }
         }
       }
     },
-    "Atlas User": {
+    "Winday User": {
       "comment": "PDF export — fallback when the profile has no name",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas-användare"
+            "value": "Winday-användare"
           }
         }
       }
@@ -53568,13 +53568,13 @@
         }
       }
     },
-    "Generated by Atlas  ·  %@": {
+    "Generated by Winday  ·  %@": {
       "comment": "PDF export footer — generation date and time",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skapad av Atlas  ·  %@"
+            "value": "Skapad av Winday  ·  %@"
           }
         }
       }
@@ -53782,12 +53782,12 @@
         }
       }
     },
-    "Needs Atlas Pro": {
+    "Needs Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kräver Atlas Pro"
+            "value": "Kräver Winday Pro"
           }
         }
       }
@@ -54154,12 +54154,12 @@
         }
       }
     },
-    "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Atlas's compound library before answering.": {
+    "Mention a compound by name and the assistant will pull half-life, dosage range, mechanism, and citations from Winday's compound library before answering.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nämn en substans vid namn så hämtar assistenten halveringstid, doseringsintervall, mekanism och källor från Atlas substansbibliotek innan den svarar."
+            "value": "Nämn en substans vid namn så hämtar assistenten halveringstid, doseringsintervall, mekanism och källor från Windays substansbibliotek innan den svarar."
           }
         }
       }
@@ -55338,12 +55338,12 @@
         }
       }
     },
-    "Streak: %@. Watermark: Atlas.": {
+    "Streak: %@. Watermark: Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Svit: %@. Vattenstämpel: Atlas."
+            "value": "Svit: %@. Vattenstämpel: Winday."
           }
         }
       }
@@ -55378,12 +55378,12 @@
         }
       }
     },
-    "We couldn't find a match for “%@”. Let Atlas AI add it, scan a barcode, or scan a meal photo.": {
+    "We couldn't find a match for “%@”. Let Winday AI add it, scan a barcode, or scan a meal photo.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vi hittade ingen träff för ”%@”. Låt Atlas AI lägga till det, skanna en streckkod eller skanna ett måltidsfoto."
+            "value": "Vi hittade ingen träff för ”%@”. Låt Winday AI lägga till det, skanna en streckkod eller skanna ett måltidsfoto."
           }
         }
       }
@@ -55658,12 +55658,12 @@
         }
       }
     },
-    "This backup was created by a version of Atlas that this build can't read (%@). Update the app and try again.": {
+    "This backup was created by a version of Winday that this build can't read (%@). Update the app and try again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den här säkerhetskopian skapades av en version av Atlas som den här versionen inte kan läsa (%@). Uppdatera appen och försök igen."
+            "value": "Den här säkerhetskopian skapades av en version av Winday som den här versionen inte kan läsa (%@). Uppdatera appen och försök igen."
           }
         }
       }
@@ -55698,12 +55698,12 @@
         }
       }
     },
-    "Atlas only plans exercises you can do with what's ticked here. Bodyweight work is always included.": {
+    "Winday only plans exercises you can do with what's ticked here. Bodyweight work is always included.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas planerar bara övningar du kan göra med det som är ibockat här. Kroppsviktsövningar finns alltid med."
+            "value": "Winday planerar bara övningar du kan göra med det som är ibockat här. Kroppsviktsövningar finns alltid med."
           }
         }
       }
@@ -56160,12 +56160,12 @@
         }
       }
     },
-    "Atlas then reads this for you": {
+    "Winday then reads this for you": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sedan läser Atlas in det åt dig"
+            "value": "Sedan läser Winday in det åt dig"
           }
         }
       }
@@ -56742,12 +56742,12 @@
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
+    "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
+            "value": "Winday ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
           }
         }
       }
@@ -57795,22 +57795,22 @@
         }
       }
     },
-    "Ask Atlas can't answer that one. Try asking it a different way.": {
+    "Ask Winday can't answer that one. Try asking it a different way.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas kan inte svara på det. Försök att fråga på ett annat sätt."
+            "value": "Fråga Winday kan inte svara på det. Försök att fråga på ett annat sätt."
           }
         }
       }
     },
-    "Compounds, protocols and Ask Atlas": {
+    "Compounds, protocols and Ask Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Substanser, protokoll och Fråga Atlas"
+            "value": "Substanser, protokoll och Fråga Winday"
           }
         }
       }
@@ -57877,12 +57877,12 @@
         }
       }
     },
-    "Opens the compound library, protocols, and Ask Atlas": {
+    "Opens the compound library, protocols, and Ask Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppnar substansbiblioteket, protokoll och Fråga Atlas"
+            "value": "Öppnar substansbiblioteket, protokoll och Fråga Winday"
           }
         }
       }
@@ -57898,12 +57898,12 @@
         }
       }
     },
-    "You've reached today's Ask Atlas limit. It resets tomorrow.": {
+    "You've reached today's Ask Winday limit. It resets tomorrow.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du har nått dagens gräns för Fråga Atlas. Den nollställs i morgon."
+            "value": "Du har nått dagens gräns för Fråga Winday. Den nollställs i morgon."
           }
         }
       }
@@ -58854,12 +58854,12 @@
         }
       }
     },
-    "Pick at least one part that Atlas can check, or no day counts.": {
+    "Pick at least one part that Winday can check, or no day counts.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Välj minst en del som Atlas kan kontrollera, annars räknas ingen dag."
+            "value": "Välj minst en del som Winday kan kontrollera, annars räknas ingen dag."
           }
         }
       }
@@ -59064,13 +59064,13 @@
         }
       }
     },
-    "%@ on %@ is removed. If Atlas saved it to Apple Health, it goes there too.": {
+    "%@ on %@ is removed. If Winday saved it to Apple Health, it goes there too.": {
       "comment": "Weight, then weekday and date.",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ från %2$@ tas bort. Om Atlas sparade den i Apple Hälsa försvinner den där också."
+            "value": "%1$@ från %2$@ tas bort. Om Winday sparade den i Apple Hälsa försvinner den där också."
           }
         }
       }
@@ -60627,12 +60627,12 @@
         }
       }
     },
-    "Before a %@ shift, Atlas suggests bed at %@ for a full night.": {
+    "Before a %@ shift, Winday suggests bed at %@ for a full night.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inför ett skift som börjar %1$@ föreslår Atlas läggdags %2$@ för en hel natt."
+            "value": "Inför ett skift som börjar %1$@ föreslår Winday läggdags %2$@ för en hel natt."
           }
         }
       }
@@ -60647,12 +60647,12 @@
         }
       }
     },
-    "Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.": {
+    "Three quick steps. Winday then moves reminders, workouts and bedtime around your shifts.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tre snabba steg. Sedan flyttar Atlas påminnelser, pass och läggdags runt dina skift."
+            "value": "Tre snabba steg. Sedan flyttar Winday påminnelser, pass och läggdags runt dina skift."
           }
         }
       }
@@ -60677,12 +60677,12 @@
         }
       }
     },
-    "Before an early shift Atlas suggests an earlier night.": {
+    "Before an early shift Winday suggests an earlier night.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inför ett tidigt skift föreslår Atlas en tidigare kväll."
+            "value": "Inför ett tidigt skift föreslår Winday en tidigare kväll."
           }
         }
       }
@@ -60737,12 +60737,12 @@
         }
       }
     },
-    "Before a %@ shift, Atlas moves bed to %@ so you still get a full night.": {
+    "Before a %@ shift, Winday moves bed to %@ so you still get a full night.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inför ett skift som börjar %1$@ flyttar Atlas läggdags till %2$@ så att du ändå får en hel natt."
+            "value": "Inför ett skift som börjar %1$@ flyttar Winday läggdags till %2$@ så att du ändå får en hel natt."
           }
         }
       }
@@ -61451,12 +61451,12 @@
         }
       }
     },
-    "Turn on Camera access for Atlas in Settings to photograph a label. You can still pick a photo.": {
+    "Turn on Camera access for Winday in Settings to photograph a label. You can still pick a photo.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå på kameraåtkomst för Atlas i Inställningar för att fotografera en etikett. Du kan fortfarande välja en bild."
+            "value": "Slå på kameraåtkomst för Winday i Inställningar för att fotografera en etikett. Du kan fortfarande välja en bild."
           }
         }
       }
@@ -61651,12 +61651,12 @@
         }
       }
     },
-    "Scan the barcode to find the product, or photograph the label: Atlas reads the amount of each ingredient, and you check it before saving.": {
+    "Scan the barcode to find the product, or photograph the label: Winday reads the amount of each ingredient, and you check it before saving.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Atlas läser av hur mycket av varje ingrediens den innehåller, och du kontrollerar uppgifterna innan du sparar."
+            "value": "Skanna streckkoden för att hitta produkten, eller fota etiketten: Winday läser av hur mycket av varje ingrediens den innehåller, och du kontrollerar uppgifterna innan du sparar."
           }
         }
       }
@@ -61711,12 +61711,12 @@
         }
       }
     },
-    "Atlas uses this to flag supplements that don't suit you and to suggest ones that do. Skip anything you'd rather not say.": {
+    "Winday uses this to flag supplements that don't suit you and to suggest ones that do. Skip anything you'd rather not say.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas använder det här för att markera tillskott som inte passar dig och föreslå sådana som gör det. Hoppa över det du inte vill svara på."
+            "value": "Winday använder det här för att markera tillskott som inte passar dig och föreslå sådana som gör det. Hoppa över det du inte vill svara på."
           }
         }
       }
@@ -62141,12 +62141,12 @@
         }
       }
     },
-    "Stays on your devices and in your iCloud. It is never sent to Atlas's AI.": {
+    "Stays on your devices and in your iCloud. It is never sent to Winday's AI.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stannar på dina enheter och i din iCloud. Det skickas aldrig till Atlas AI."
+            "value": "Stannar på dina enheter och i din iCloud. Det skickas aldrig till Windays AI."
           }
         }
       }
@@ -62949,12 +62949,12 @@
         }
       }
     },
-    "Fills from Weekly prep, recipes and Ask Atlas": {
+    "Fills from Weekly prep, recipes and Ask Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fylls från Matlådor, recept och Fråga Atlas"
+            "value": "Fylls från Matlådor, recept och Fråga Winday"
           }
         }
       }
@@ -63251,12 +63251,12 @@
         }
       }
     },
-    "Type below, or fill the list from Weekly prep, a recipe, Plan my day or Ask Atlas.": {
+    "Type below, or fill the list from Weekly prep, a recipe, Plan my day or Ask Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriv nedan, eller fyll listan från Matlådor, ett recept, Planera min dag eller Fråga Atlas."
+            "value": "Skriv nedan, eller fyll listan från Matlådor, ett recept, Planera min dag eller Fråga Winday."
           }
         }
       }
@@ -64001,22 +64001,22 @@
         }
       }
     },
-    "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Atlas fridge and when it goes off.": {
+    "Your messages in this chat, plus a 7-day nutrition summary: your targets, average intake, protein days and weight trend. It also includes what is in your Winday fridge and when it goes off.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend. Den innehåller också vad som finns i ditt kylskåp i Atlas och när det går ut."
+            "value": "Dina meddelanden i den här chatten, plus en sammanfattning av de senaste 7 dagarnas kost: dina mål, ditt genomsnittliga intag, proteindagar och vikttrend. Den innehåller också vad som finns i ditt kylskåp i Winday och när det går ut."
           }
         }
       }
     },
-    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+    "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
+            "value": "Fråga Winday, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Windays server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Winday från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
           }
         }
       }
@@ -64489,12 +64489,12 @@
         }
       }
     },
-    "Microphone or speech recognition is off for Atlas.": {
+    "Microphone or speech recognition is off for Winday.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon eller taligenkänning är avstängd för Atlas."
+            "value": "Mikrofon eller taligenkänning är avstängd för Winday."
           }
         }
       }
@@ -64950,12 +64950,12 @@
         }
       }
     },
-    "Tap Edit targets and Atlas suggests calories and macros from your height, weight and age. You can change them any time.": {
+    "Tap Edit targets and Winday suggests calories and macros from your height, weight and age. You can change them any time.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryck på Redigera mål så föreslår Atlas kalorier och makron utifrån din längd, vikt och ålder. Du kan ändra dem när du vill."
+            "value": "Tryck på Redigera mål så föreslår Winday kalorier och makron utifrån din längd, vikt och ålder. Du kan ändra dem när du vill."
           }
         }
       }
@@ -65624,13 +65624,13 @@
         }
       }
     },
-    "Couldn't find this dose. Open Atlas to log it.": {
+    "Couldn't find this dose. Open Winday to log it.": {
       "comment": "Notification body when 'Mark as taken' found no matching dose to log",
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hittade inte dosen. Öppna Atlas för att logga den."
+            "value": "Hittade inte dosen. Öppna Winday för att logga den."
           }
         }
       }
@@ -65775,12 +65775,12 @@
         }
       }
     },
-    "It also lets Atlas's other AI features, like Ask Atlas and meal photos, send what you give them without asking again.": {
+    "It also lets Winday's other AI features, like Ask Winday and meal photos, send what you give them without asking again.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det låter också Atlas andra AI-funktioner, som Fråga Atlas och matfoton, skicka det du ger dem utan att fråga igen."
+            "value": "Det låter också Windays andra AI-funktioner, som Fråga Winday och matfoton, skicka det du ger dem utan att fråga igen."
           }
         }
       }
@@ -66673,52 +66673,52 @@
         }
       }
     },
-    "Atlas 2.1 reorganises the whole app around the question you actually open it to answer: \"What do I do today?\"": {
+    "Winday 2.1 reorganises the whole app around the question you actually open it to answer: \"What do I do today?\"": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas 2.1 organiserar om hela appen kring frågan du faktiskt öppnar den för: ”Vad gör jag idag?”"
+            "value": "Winday 2.1 organiserar om hela appen kring frågan du faktiskt öppnar den för: ”Vad gör jag idag?”"
           }
         }
       }
     },
-    "Atlas Pro Yearly": {
+    "Winday Pro Yearly": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas Pro År"
+            "value": "Winday Pro År"
           }
         }
       }
     },
-    "Atlas builds your schedule, tracks every dose, and learns your patterns.": {
+    "Winday builds your schedule, tracks every dose, and learns your patterns.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas bygger ditt schema, följer varje dos och lär sig dina mönster."
+            "value": "Winday bygger ditt schema, följer varje dos och lär sig dina mönster."
           }
         }
       }
     },
-    "Atlas is Locked": {
+    "Winday is Locked": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas är låst"
+            "value": "Winday är låst"
           }
         }
       }
     },
-    "Atlas just got a lot bigger": {
+    "Winday just got a lot bigger": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas har blivit mycket större"
+            "value": "Winday har blivit mycket större"
           }
         }
       }
@@ -67163,12 +67163,12 @@
         }
       }
     },
-    "Direct line to the Atlas team": {
+    "Direct line to the Winday team": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Direktkontakt med Atlas-teamet"
+            "value": "Direktkontakt med Winday-teamet"
           }
         }
       }
@@ -67333,12 +67333,12 @@
         }
       }
     },
-    "Get Atlas Pro Yearly": {
+    "Get Winday Pro Yearly": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skaffa Atlas Pro År"
+            "value": "Skaffa Winday Pro År"
           }
         }
       }
@@ -68403,12 +68403,12 @@
         }
       }
     },
-    "Set logged. Atlas tracks weight, reps, RPE — and lights up the muscles you trained.": {
+    "Set logged. Winday tracks weight, reps, RPE — and lights up the muscles you trained.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setet har loggats. Atlas följer vikt, reps och RPE – och lyser upp musklerna du tränade."
+            "value": "Setet har loggats. Winday följer vikt, reps och RPE – och lyser upp musklerna du tränade."
           }
         }
       }
@@ -68613,22 +68613,22 @@
         }
       }
     },
-    "Submitting sends your application to Atlas for review, including:": {
+    "Submitting sends your application to Winday for review, including:": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "När du skickar in skickas din ansökan till Atlas för granskning, inklusive:"
+            "value": "När du skickar in skickas din ansökan till Winday för granskning, inklusive:"
           }
         }
       }
     },
-    "Submitting sends your application to Atlas for review.": {
+    "Submitting sends your application to Winday for review.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "När du skickar in skickas din ansökan till Atlas för granskning."
+            "value": "När du skickar in skickas din ansökan till Winday för granskning."
           }
         }
       }
@@ -68653,12 +68653,12 @@
         }
       }
     },
-    "Takes 30 seconds. Builds the correlation data that lets Atlas show you what's actually working.": {
+    "Takes 30 seconds. Builds the correlation data that lets Winday show you what's actually working.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tar 30 sekunder. Bygger korrelationsdatan som låter Atlas visa vad som faktiskt fungerar."
+            "value": "Tar 30 sekunder. Bygger korrelationsdatan som låter Winday visa vad som faktiskt fungerar."
           }
         }
       }
@@ -69133,22 +69133,22 @@
         }
       }
     },
-    "Where did you hear about Atlas?": {
+    "Where did you hear about Winday?": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Var hörde du talas om Atlas?"
+            "value": "Var hörde du talas om Winday?"
           }
         }
       }
     },
-    "With Atlas": {
+    "With Winday": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Med Atlas"
+            "value": "Med Winday"
           }
         }
       }
@@ -69695,22 +69695,22 @@
         }
       }
     },
-    "Goal & Atlas Score": {
+    "Goal & Winday Score": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mål och Atlas-poäng"
+            "value": "Mål och Winday-poäng"
           }
         }
       }
     },
-    "Included with Atlas Pro": {
+    "Included with Winday Pro": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ingår i Atlas Pro"
+            "value": "Ingår i Winday Pro"
           }
         }
       }
@@ -70359,22 +70359,22 @@
         }
       }
     },
-    "Ask Atlas, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Atlas's server — only when you use them, and only after you allow it. Ask Atlas from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
+    "Ask Winday, meal photo and text logging, package scans, Fill with AI, barcode price estimates and the weekly recap send what you submit to Claude, by Anthropic, through Winday's server — only when you use them, and only after you allow it. Ask Winday from Meals also sends a 7-day nutrition summary and what is in your fridge, and from Biology a summary of your Biological Age signals, latest lab results, waist, training period and diet phase with two weeks of check-in moods, journal notes and Apple Health moods. Turning sharing off also turns off the weekly recap.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fråga Atlas, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Atlas server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Atlas från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
+            "value": "Fråga Winday, loggning med matfoto och text, förpackningsskanning, Fyll i med AI, prisuppskattning via streckkod och veckosammanfattningen skickar det du skickar in till Claude, från Anthropic, via Windays server – bara när du använder dem och bara efter att du har tillåtit det. Fråga Winday från Måltider skickar även en sammanfattning av de senaste 7 dagarnas kost och vad som finns i ditt kylskåp, och från Biologi en sammanfattning av signalerna bakom din biologiska ålder, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas med två veckors humör från incheckningar, dagboksanteckningar och humör från Apple Hälsa. Stänger du av delningen stängs även veckosammanfattningen av."
           }
         }
       }
     },
-    "Atlas sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
+    "Winday sees your Biological Age, its 90-day trend, the 30-day readings behind it, summaries of your overnight vitals, sleep, heart and movement, your latest lab results, waist, training period and diet phase, today's plan, food so far and supplements, and your last two weeks of check-in moods, journal notes and Apple Health moods — not your raw Health data.": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atlas ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
+            "value": "Winday ser din biologiska ålder, dess trend över 90 dagar, 30-dagarsvärdena bakom den, sammanfattningar av dina nattvärden, din sömn, ditt hjärta och din rörelse, dina senaste labbvärden, ditt midjemått, din träningsperiod och din kostfas, dagens plan, maten hittills och dina tillskott samt ditt humör från incheckningarna, dina dagboksanteckningar och ditt humör från Apple Hälsa från de senaste två veckorna – inte dina råa hälsodata."
           }
         }
       }

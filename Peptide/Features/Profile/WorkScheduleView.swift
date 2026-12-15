@@ -58,7 +58,7 @@ struct WorkScheduleView: View {
                     section("Sleep") { sleepCard }
                     section("Repeats") { usualWeek }
                     section("Your day") { yourDay }
-                    section("What Atlas plans around work") { adapts }
+                    section("What Winday plans around work") { adapts }
                     section("Learned from you") {
                         // Read once per redraw: it decodes the reminder
                         // settings, and a ring drag redraws every frame.
@@ -121,7 +121,7 @@ struct WorkScheduleView: View {
                         .foregroundStyle(AppColor.textPrimary)
                     Text(wasSetUp
                          ? "Your shifts and bedtime are kept. Turn it back on to plan around them again."
-                         : "Three quick steps. Atlas then moves reminders, workouts and bedtime around your shifts.")
+                         : "Three quick steps. Winday then moves reminders, workouts and bedtime around your shifts.")
                         .font(AppFont.subheadline)
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -372,7 +372,7 @@ struct WorkScheduleView: View {
                 ChoiceRow(
                     icon: "moon.fill",
                     title: "Usually in bed",
-                    caption: "Before an early shift Atlas suggests an earlier night.",
+                    caption: "Before an early shift Winday suggests an earlier night.",
                     choices: Array(Set(WorkSchedule.bedtimeChoices + [schedule.bedtime(beforeWorkday: false)])).sorted(),
                     selected: schedule.bedtime(beforeWorkday: false),
                     label: Self.clockLabel
@@ -578,7 +578,7 @@ struct WorkScheduleView: View {
                     Haptics.selection()
                     save { $0.pinned.remove(value) }
                 } label: {
-                    Label("Let Atlas learn this", systemImage: "sparkles")
+                    Label("Let Winday learn this", systemImage: "sparkles")
                 }
                 .font(AppFont.chipText)
                 .foregroundStyle(AppColor.accentPrimary)
@@ -908,7 +908,7 @@ private struct LearnedFacts: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Spacing.xxs)
             } else if stillLearning.isEmpty {
-                Text("Nothing yet. Atlas needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.")
+                Text("Nothing yet. Winday needs a few nights of sleep from Apple Health, and a few days of meals, weigh-ins or workouts.")
                     .font(AppFont.footnote)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

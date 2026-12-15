@@ -121,7 +121,7 @@ struct ComplianceIntent: AppIntent {
         guard let percent else {
             return .result(value: 0, dialog: IntentDialog(
                 LocalizedStringResource(
-                    "No recent data. Start logging doses in Atlas.",
+                    "No recent data. Start logging doses in Winday.",
                     comment: "Siri response when no doses were scheduled in the last 7 days."
                 )
             ))

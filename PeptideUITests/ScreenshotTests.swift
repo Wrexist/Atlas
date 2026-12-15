@@ -3937,7 +3937,7 @@ final class ScreenshotTests: XCTestCase {
         guard closeButton.waitForExistence(timeout: 5) else {
             return reportSkippedPaywall("the paywall's Close button is missing")
         }
-        let planName = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Atlas Pro '")).firstMatch
+        let planName = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Winday Pro '")).firstMatch
         _ = planName.waitForExistence(timeout: 5)
         app.dismissOverlaysIfNeeded()
         capture(named: String(format: "%@-%02d-Paywall", prefix, slot))

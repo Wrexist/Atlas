@@ -270,7 +270,7 @@ struct BioAgeHeroSection: View {
     private func buildingStep(days: Int, requiredDays: Int?) -> some View {
         if let onConnectHealth {
             VStack(spacing: Spacing.md) {
-                setupText(String(localized: "Connect Apple Health so Atlas can read your heart rate, HRV and sleep."))
+                setupText(String(localized: "Connect Apple Health so Winday can read your heart rate, HRV and sleep."))
                 GlassButton(title: "Connect Apple Health", icon: "heart.fill", style: .primary, action: onConnectHealth)
                     .accessibilityHint("Asks for read access to Apple Health")
             }
@@ -278,7 +278,7 @@ struct BioAgeHeroSection: View {
             // Nothing has arrived: a day count would only count zeros, and
             // the one step left is making sure Atlas can read the data.
             VStack(spacing: Spacing.sm) {
-                setupText(String(localized: "Wear Apple Watch overnight. Atlas reads your heart rate, HRV and sleep."))
+                setupText(String(localized: "Wear Apple Watch overnight. Winday reads your heart rate, HRV and sleep."))
                 checkHealthAccessButton(style: .primary)
                     .padding(.top, Spacing.xs)
             }
@@ -311,7 +311,7 @@ struct BioAgeHeroSection: View {
 
     private func checkHealthAccessButton(style: GlassButtonStyle) -> some View {
         GlassButton(title: "Check Health access", icon: style == .primary ? "heart.text.square" : nil, style: style, action: openHealthSettings)
-            .accessibilityHint("Opens Settings, where Atlas's Apple Health access is set")
+            .accessibilityHint("Opens Settings, where Winday's Apple Health access is set")
     }
 
     private func openHealthSettings() {

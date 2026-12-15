@@ -261,7 +261,7 @@ struct FridgeItemEditor: View {
     }
 
     private var dateSection: some View {
-        EditorSection(footer: Text("Atlas reminds you the evening before, and puts what is about to go off first.")) {
+        EditorSection(footer: Text("Winday reminds you the evening before, and puts what is about to go off first.")) {
             Toggle(isOn: hasDateBinding) {
                 Text("Use-by date")
                     .font(AppFont.body)

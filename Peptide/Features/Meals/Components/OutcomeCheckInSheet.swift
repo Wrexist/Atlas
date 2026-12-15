@@ -74,7 +74,7 @@ struct OutcomeCheckInSheet: View {
                 .tracking(0.8)
                 .textCase(.uppercase)
                 .foregroundStyle(AppColor.accentLight)
-            Text("Tap or drag the bars. Takes 30 seconds, and shows Atlas what actually works for you.")
+            Text("Tap or drag the bars. Takes 30 seconds, and shows Winday what actually works for you.")
                 .font(AppFont.subheadline)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

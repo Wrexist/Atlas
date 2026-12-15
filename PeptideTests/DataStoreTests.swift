@@ -437,7 +437,7 @@ final class DataStoreTests: XCTestCase {
             startDate: Date(),
             status: .paused,
             notes: "",
-            authorName: "Atlas Editorial",
+            authorName: "Winday Editorial",
             authorHandle: "@atlas",
             forkedFromStackId: templateID,
             createdAt: createdAt
@@ -449,7 +449,7 @@ final class DataStoreTests: XCTestCase {
         let updated = store.protocols.first { $0.id == forked.id }
         XCTAssertEqual(updated?.peptides.count, 2)
         XCTAssertEqual(updated?.forkedFromStackId, templateID)
-        XCTAssertEqual(updated?.authorName, "Atlas Editorial")
+        XCTAssertEqual(updated?.authorName, "Winday Editorial")
         XCTAssertEqual(updated?.authorHandle, "@atlas")
         XCTAssertEqual(updated?.createdAt, createdAt)
     }
@@ -799,7 +799,7 @@ final class DataStoreTests: XCTestCase {
         store.handleAppActivation()
 
         XCTAssertGreaterThan(store.widgetUpdateCountForTesting, baseline,
-                             "A rest-day activation must restamp the widget or it keeps asking to open Atlas")
+                             "A rest-day activation must restamp the widget or it keeps asking to open Winday")
     }
 
     // MARK: - Atlas Score day boundary
@@ -1190,7 +1190,7 @@ final class DataStoreTests: XCTestCase {
         }
 
         XCTAssertFalse(store.hasUnsavedChanges,
-                       "A new day's Atlas Score ledger must be saved, or CloudKit import refreshes wait all session")
+                       "A new day's Winday Score ledger must be saved, or CloudKit import refreshes wait all session")
     }
 
     func test_identityChangeToAnEmptyStore_leavesNoUnsavedProfile() {
@@ -1247,7 +1247,7 @@ final class DataStoreTests: XCTestCase {
         for task in store.handleDayRollover() { await task.value }
 
         XCTAssertGreaterThan(NotificationService.shared.requestedCount, 0,
-                             "The refresh after midnight must refill reminders without Atlas being opened")
+                             "The refresh after midnight must refill reminders without Winday being opened")
     }
 
     func test_scheduledID_sameDoseSlot_isIdenticalOnEveryDevice() {

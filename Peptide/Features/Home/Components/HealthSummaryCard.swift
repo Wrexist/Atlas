@@ -77,7 +77,7 @@ struct HealthSummaryCard: View {
                 .font(AppFont.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColor.textPrimary)
-            Text("Make sure Atlas has access in Settings → Privacy & Security → Health → Atlas.")
+            Text("Make sure Winday has access in Settings → Privacy & Security → Health → Winday.")
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
                 .multilineTextAlignment(.center)

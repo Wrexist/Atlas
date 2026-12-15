@@ -678,7 +678,7 @@ struct OnboardingView: View {
                 )
                 .staggeredAppear(index: 0)
                 VStack(spacing: Spacing.md) {
-                    Text("Welcome to\nAtlas.")
+                    Text("Welcome to\nWinday.")
                         .font(AppFont.scaled(56, weight: .light, relativeTo: .largeTitle))
                         .foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.center)
@@ -1521,13 +1521,13 @@ struct OnboardingView: View {
                     .padding(.top, Spacing.xl)
                 OnboardingHeader(
                     title: "A quick safety note.",
-                    subtitle: "Atlas is an educational and tracking tool — not a replacement for a clinician."
+                    subtitle: "Winday is an educational and tracking tool — not a replacement for a clinician."
                 )
 
                 VStack(alignment: .leading, spacing: Spacing.md) {
                     disclaimerBullet(
                         icon: "xmark.shield.fill",
-                        text: String(localized: "Atlas does **not** prescribe, recommend, or calculate doses for any supplement, medication, or training protocol.")
+                        text: String(localized: "Winday does **not** prescribe, recommend, or calculate doses for any supplement, medication, or training protocol.")
                     )
                     disclaimerBullet(
                         icon: "person.crop.circle.badge.questionmark.fill",
@@ -1616,7 +1616,7 @@ struct OnboardingView: View {
                     action: requestHealth
                 )
 
-                Text("Health is read-only by default. You can give Atlas permission to save nutrition to Health later in Profile.")
+                Text("Health is read-only by default. You can give Winday permission to save nutrition to Health later in Profile.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textTertiary)
                     .multilineTextAlignment(.center)
@@ -1950,7 +1950,7 @@ private struct ThemePickerCover: View {
             arrival += 1
         }
         .pinnedFooter {
-            PrimaryCTAButton(title: "Enter Atlas") {
+            PrimaryCTAButton(title: "Enter Winday") {
                 Haptics.impact(.medium)
                 onContinue()
             }

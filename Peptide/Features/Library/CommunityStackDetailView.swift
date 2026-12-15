@@ -135,7 +135,7 @@ struct CommunityStackDetailView: View {
                     .font(AppFont.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColor.textPrimary)
-                Text(stack.authorHandle ?? stack.authorTitle.map { String(localized: String.LocalizationValue($0)) } ?? String(localized: "Atlas Editorial"))
+                Text(stack.authorHandle ?? stack.authorTitle.map { String(localized: String.LocalizationValue($0)) } ?? String(localized: "Winday Editorial"))
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -346,7 +346,7 @@ struct CommunityStackDetailView: View {
         CommunityStackDetailView(stack: CommunityStack(
             id: UUID(),
             name: "Wolverine Protocol",
-            authorName: "Atlas Editorial",
+            authorName: "Winday Editorial",
             authorHandle: nil,
             authorTitle: "Research summary, not a recommendation",
             description: "Two complementary mechanisms for tissue repair.",

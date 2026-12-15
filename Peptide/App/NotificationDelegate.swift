@@ -344,7 +344,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         await postNotice(
             id: "weigh-in-unread",
             title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
-            body: String(localized: "Couldn't read that weight. Open Atlas to log it.", comment: "Notification body when a weigh-in reply could not be read"),
+            body: String(localized: "Couldn't read that weight. Open Winday to log it.", comment: "Notification body when a weigh-in reply could not be read"),
             deeplink: QuickAction.logWeight.url?.absoluteString
         )
     }
@@ -356,7 +356,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         await postNotice(
             id: "dose-not-logged",
             title: String(localized: "Dose not logged", comment: "Notification title when 'Mark as taken' found no matching dose to log"),
-            body: String(localized: "Couldn't find this dose. Open Atlas to log it.", comment: "Notification body when 'Mark as taken' found no matching dose to log"),
+            body: String(localized: "Couldn't find this dose. Open Winday to log it.", comment: "Notification body when 'Mark as taken' found no matching dose to log"),
             deeplink: "peptidex://today"
         )
     }
@@ -368,7 +368,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             id: "weigh-in-unusual",
             title: String(localized: "Weight not saved", comment: "Notification title when a weigh-in reply could not be read"),
             body: String(
-                localized: "\(typed) is \(change) from your last weigh-in. Open Atlas to check it and log it.",
+                localized: "\(typed) is \(change) from your last weigh-in. Open Winday to check it and log it.",
                 comment: "Notification body when a weigh-in reply differs a lot from the last weigh-in. The first value is the typed weight, the second the difference."
             ),
             deeplink: QuickAction.logWeight.url?.absoluteString
@@ -458,7 +458,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             await postNotice(
                 id: "meal-repeat-empty",
                 title: String(localized: "Nothing to repeat", comment: "Notification title when 'Log my usual' found no meal to copy"),
-                body: String(localized: "There's no usual \(category.displayName.localizedLowercase) yet. Log it in Atlas a few times first."),
+                body: String(localized: "There's no usual \(category.displayName.localizedLowercase) yet. Log it in Winday a few times first."),
                 deeplink: QuickAction.scanMeal.url?.absoluteString
             )
         case .notMealTime:
@@ -471,7 +471,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         case .saveFailed:
             await postNotice(
                 id: "meal-repeat-empty",
-                title: String(localized: "The meal couldn't be saved. Open Atlas and retry."),
+                title: String(localized: "The meal couldn't be saved. Open Winday and retry."),
                 body: "",
                 deeplink: "peptidex://meals"
             )
@@ -531,7 +531,7 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         case .alreadyDone(let name):
             LocalizedStringResource("\(name) is already done today.", comment: "When a habit marked done from a control or Shortcut was already done. The value is the habit's name.")
         case .missing:
-            LocalizedStringResource("That habit isn't in Atlas anymore.", comment: "When the habit picked for a control or Shortcut was deleted")
+            LocalizedStringResource("That habit isn't in Winday anymore.", comment: "When the habit picked for a control or Shortcut was deleted")
         }
     }
 

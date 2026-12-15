@@ -24,7 +24,7 @@ struct DosageInfoSection: View {
                         .foregroundStyle(AppColor.textPrimary)
                 }
 
-                Text("Educational summary of values reported in published research literature. Atlas does not recommend, prescribe, or calculate doses — always confirm anything you do with a qualified clinician.")
+                Text("Educational summary of values reported in published research literature. Winday does not recommend, prescribe, or calculate doses — always confirm anything you do with a qualified clinician.")
                     .font(AppFont.caption2)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

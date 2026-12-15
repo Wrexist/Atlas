@@ -37,7 +37,7 @@ struct LogRecipeIntent: AppIntent {
 
         switch outcome {
         case .saveFailed:
-            return .result(dialog: "The meal couldn't be saved. Open Atlas and retry.")
+            return .result(dialog: "The meal couldn't be saved. Open Winday and retry.")
         case .notFound:
             return .result(dialog: IntentDialog(
                 LocalizedStringResource(
@@ -48,7 +48,7 @@ struct LogRecipeIntent: AppIntent {
         case .empty:
             return .result(dialog: IntentDialog(
                 LocalizedStringResource(
-                    "That recipe has missing foods or invalid portions — open Atlas to fix the ingredient list.",
+                    "That recipe has missing foods or invalid portions — open Winday to fix the ingredient list.",
                     comment: "Siri response when a recipe has deleted foods or unloggable portions."
                 )
             ))

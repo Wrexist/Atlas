@@ -147,7 +147,7 @@ struct PaywallView: View {
         HStack(spacing: Spacing.sm) {
             MilestoneArtwork(size: 40, style: .emblem)
             if showsTitle {
-                Text("Atlas Pro")
+                Text("Winday Pro")
                     .font(AppFont.scaled(26, weight: .medium, relativeTo: .title1))
                     .foregroundStyle(AppColor.textPrimary)
             }
@@ -232,7 +232,7 @@ struct PaywallView: View {
     }
 
     private var headlineHero: String {
-        guard let product = selectedProduct else { return String(localized: "Atlas Pro") }
+        guard let product = selectedProduct else { return String(localized: "Winday Pro") }
         if let days = storeService.redeemableTrialDays(for: product) {
             return days == 1 ? String(localized: "1 day free") : String(localized: "\(days) days free")
         }
@@ -935,7 +935,7 @@ struct PaywallView: View {
         } label: {
             VStack(spacing: Spacing.xxs) {
                 if didPurchase {
-                    Label("Welcome to Atlas Pro", systemImage: "checkmark.circle.fill")
+                    Label("Welcome to Winday Pro", systemImage: "checkmark.circle.fill")
                         .font(AppFont.scaled(16, weight: .bold))
                         .symbolEffect(.bounce, value: reduceMotion ? false : didPurchase)
                         .transition(.opacity)
@@ -972,7 +972,7 @@ struct PaywallView: View {
         if let days = storeService.redeemableTrialDays(for: product) {
             return String(localized: "Start my \(days)-day free trial")
         }
-        return String(localized: "Unlock Atlas Pro")
+        return String(localized: "Unlock Winday Pro")
     }
 
     /// The money line. Never promises a free trial the user can't redeem —

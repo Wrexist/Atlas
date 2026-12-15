@@ -16,6 +16,9 @@ database (208 entries) and protocol-tracking surfaces remain
 available for the advanced-user audience, but onboarding and the App
 Store framing lead with training / nutrition / recovery.
 
+The product name is now **Winday** (renamed from Atlas 2026-12-15); repo
+and code identifiers keep their Atlas / Peptide names.
+
 This file configures Claude Code for the codebase's conventions.
 
 ## Code Standards

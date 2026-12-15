@@ -292,7 +292,7 @@ struct PeptideListView: View {
                     .font(AppFont.scaled(16, weight: .semibold))
                     .foregroundStyle(AppColor.accentLight)
             }
-            .accessibilityLabel("Open Ask Atlas")
+            .accessibilityLabel("Open Ask Winday")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button {

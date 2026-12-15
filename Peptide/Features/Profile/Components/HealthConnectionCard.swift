@@ -108,7 +108,7 @@ struct HealthConnectionCard: View {
                             onChange: onToggleNutritionWrite
                         )
                         if writeAccessRefused {
-                            Text("Atlas isn't allowed to write to Apple Health. Turn it on in Settings › Health › Data Access & Devices › Atlas.")
+                            Text("Winday isn't allowed to write to Apple Health. Turn it on in Settings › Health › Data Access & Devices › Winday.")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -150,7 +150,7 @@ struct HealthConnectionCard: View {
 
     private var noVisibleDataNotice: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Atlas can't see any Health data. Check that Atlas has read access in Settings › Health › Data Access & Devices › Atlas.")
+            Text("Winday can't see any Health data. Check that Winday has read access in Settings › Health › Data Access & Devices › Winday.")
                 .font(AppFont.caption2)
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

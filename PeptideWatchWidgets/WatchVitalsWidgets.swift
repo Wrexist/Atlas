@@ -141,10 +141,10 @@ struct WatchRecoveryEntryView: View {
                     .foregroundStyle(.secondary)
             } else {
                 Text(!entry.synced
-                     ? String(localized: "Open Atlas on iPhone")
+                     ? String(localized: "Open Winday on iPhone")
                      : entry.healthConnected
                      ? String(localized: "No recovery data yet")
-                     : String(localized: "Connect Apple Health in Atlas"))
+                     : String(localized: "Connect Apple Health in Winday"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -250,9 +250,9 @@ struct WatchSleepEntryView: View {
     /// day (last night isn't loaded yet, not missing), or connected with
     /// no night recorded.
     private var emptyMessage: String {
-        !entry.synced ? String(localized: "Open Atlas on iPhone")
-            : !entry.healthConnected ? String(localized: "Connect Apple Health in Atlas")
-            : entry.vitals?.isStale(at: entry.date) == true ? String(localized: "Open Atlas on iPhone to load last night")
+        !entry.synced ? String(localized: "Open Winday on iPhone")
+            : !entry.healthConnected ? String(localized: "Connect Apple Health in Winday")
+            : entry.vitals?.isStale(at: entry.date) == true ? String(localized: "Open Winday on iPhone to load last night")
             : String(localized: "No sleep recorded last night")
     }
 
