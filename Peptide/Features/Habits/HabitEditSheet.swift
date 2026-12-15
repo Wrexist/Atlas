@@ -670,7 +670,7 @@ struct HabitEditSheet: View {
                 .foregroundStyle(preview.isPlaced ? tint : AppColor.textTertiary)
                 .accessibilityHidden(true)
             Text(preview.text(fallback: reminderTime))
-                .font(AppFont.caption)
+                .font(AppFont.footnote)
                 .foregroundStyle(preview.isPlaced ? AppColor.textPrimary : AppColor.textSecondary)
                 .monospacedDigit()
                 .multilineTextAlignment(.leading)
