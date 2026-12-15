@@ -70323,6 +70323,126 @@
         }
       }
     },
+    "How often": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hur ofta"
+          }
+        }
+      }
+    },
+    "Some days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vissa dagar"
+          }
+        }
+      }
+    },
+    "Exact": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exakt"
+          }
+        }
+      }
+    },
+    "Remind me at an exact time": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig en exakt tid"
+          }
+        }
+      }
+    },
+    "Tap the chosen time again to turn the reminder off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på vald tid igen för att stänga av påminnelsen."
+          }
+        }
+      }
+    },
+    "Count toward a number": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räkna mot ett antal"
+          }
+        }
+      }
+    },
+    "Off: one tap marks it done.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av: ett tryck bockar av den."
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utseende"
+          }
+        }
+      }
+    },
+    "Shows the icon and color choices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visar ikon- och färgvalen"
+          }
+        }
+      }
+    },
+    "Reminder %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelse %@"
+          }
+        }
+      }
+    },
+    "Goal %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mål %lld"
+          }
+        }
+      }
+    },
+    "No reminder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen påminnelse"
+          }
+        }
+      }
+    },
     "Your daily mood and notes show up here.": {
       "localizations": {
         "sv": {
