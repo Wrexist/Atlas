@@ -286,11 +286,12 @@ final class StressEngineTests: XCTestCase {
         // One part of the day sits at 55 and another at 70, each steady:
         // the spread around each block's own normal is zero, so the scale
         // stays at its floor instead of the ~11 bpm the swing would give.
-        let mornings = (0..<10).flatMap { dayIndex in
-            buckets(55, from: Double(dayIndex * 1440 + 6 * 60), to: Double(dayIndex * 1440 + 9 * 60))
-        }
-        let afternoons = (0..<10).flatMap { dayIndex in
-            buckets(70, from: Double(dayIndex * 1440 + 15 * 60), to: Double(dayIndex * 1440 + 18 * 60))
+        var mornings: [StressEngine.Bucket] = []
+        var afternoons: [StressEngine.Bucket] = []
+        for dayIndex in 0..<10 {
+            let dayStart = Double(dayIndex * 1440)
+            mornings += buckets(55, from: dayStart + 360, to: dayStart + 540)
+            afternoons += buckets(70, from: dayStart + 900, to: dayStart + 1080)
         }
         let baseline = StressEngine.baseline(
             heartRate: mornings + afternoons, steps: [], activeEnergy: [], hrv: [],
