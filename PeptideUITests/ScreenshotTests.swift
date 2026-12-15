@@ -747,6 +747,37 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The day's result after Close the day: the score page once a tap
+    /// skips its reveal to the end, then the review card below it, in
+    /// English dark and Swedish light. `--wins-fixture` pins the card at
+    /// 21:00 and seeds eight closed days before today to compare with.
+    func test_captureDayResult() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("dark", "dark", []),
+            ("sv-light", "light", swedish),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: ["--wins-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            tapRevealed(app.buttons["wins-close-day"].firstMatch)
+            let save = app.buttons["close-day-save"].firstMatch
+            XCTAssertTrue(save.waitForExistence(timeout: 5), "The close didn't open")
+            save.tap()
+            let result = app.descendants(matching: .any)["day-result"].firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 5), "Close the day didn't show the day's result")
+            result.tap()
+            XCTAssertTrue(app.buttons["day-result-done"].firstMatch.waitForExistence(timeout: 5), "The result has no Done")
+            capture(named: "day-result-\(run.name)")
+            let review = app.descendants(matching: .any)["day-result-review"].firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5), "The result has no review card")
+            reveal(review)
+            capture(named: "day-result-review-\(run.name)")
+            app.terminate()
+        }
+    }
+
     /// The week's plan in the weekly check-in: last week's plan offered to
     /// keep, then a new plan taken through its four taps (goal, doable,
     /// obstacle, if-then), and the plan's line on Today's wins card.

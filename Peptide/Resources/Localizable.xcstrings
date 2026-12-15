@@ -634,6 +634,28 @@
         }
       }
     },
+    "+%lld points · Level %lld": {
+      "comment": "Day result chip when closing the day crossed a Winday Score level, e.g. +48 points · Level 7",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld poäng · Nivå %lld"
+          }
+        }
+      }
+    },
+    "+%lld vs your 7-day average": {
+      "comment": "Day result chip, e.g. +8 vs your 7-day average",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld mot ditt 7-dagarssnitt"
+          }
+        }
+      }
+    },
     "7-day avg, %@ vs before": {
       "localizations": {
         "sv": {
@@ -760,12 +782,32 @@
         }
       }
     },
+    "Best this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bäst den här veckan"
+          }
+        }
+      }
+    },
     "Feels doable?": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Känns det görbart?"
+          }
+        }
+      }
+    },
+    "For tomorrow": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inför i morgon"
           }
         }
       }
@@ -847,6 +889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör vanorna lättare: koppla en till något du redan gör."
+          }
+        }
+      }
+    },
+    "Make it easier": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör det lättare"
           }
         }
       }
@@ -1034,6 +1086,27 @@
         }
       }
     },
+    "Today's result": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens resultat"
+          }
+        }
+      }
+    },
+    "Today's result: %lld of 100, %@": {
+      "comment": "VoiceOver summary of the day's result, e.g. Today's result: 72 of 100, Strong day",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagens resultat: %lld av 100, %@"
+          }
+        }
+      }
+    },
     "Too tired to start": {
       "localizations": {
         "sv": {
@@ -1050,6 +1123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toppdag"
+          }
+        }
+      }
+    },
+    "Went well": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gick bra"
           }
         }
       }
