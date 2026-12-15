@@ -2133,8 +2133,8 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// The template library: the add menu's first item, the gallery's top
-    /// with its 3-to-5 line, the Home group (the fixture's bed sheets show
-    /// as added), Floss opened in the editor with Before bed chosen, and
+    /// with its 3-to-5 line, Floss opened in the editor with Before bed
+    /// chosen, the Home group (the fixture's bed sheets show as added), and
     /// the empty Habits tab's featured templates.
     func test_captureHabitTemplates() {
         let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
@@ -2168,27 +2168,29 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.navigationBars[label("templates")].waitForExistence(timeout: 5), "From templates didn't open the library")
             capture(named: "habit-templates-\(run.name)-01-gallery")
 
-            let home = app.descendants(matching: .any)["template-group-home"].firstMatch
-            reveal(home)
-            let sheets = app.buttons["template-bed-sheets"].firstMatch
-            reveal(sheets)
-            capture(named: "habit-templates-\(run.name)-02-home")
-
+            // Evening comes before Home, so Floss is opened on the way
+            // down; coming back up leaves tiles under the title bar.
             let floss = app.buttons["template-floss"].firstMatch
             reveal(floss)
-            // Coming back up from Home, reveal stops with the tile under
-            // the gallery's title bar, which takes the tap; bring it down.
             let height = app.windows.firstMatch.frame.height
-            if floss.frame.minY < height * 0.3 {
-                drag(by: height * 0.4 - floss.frame.minY)
+            if floss.frame.maxY > height * 0.8 {
+                drag(by: -(floss.frame.maxY - height * 0.6))
             }
-            floss.tap()
+            floss.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Floss didn't open the editor")
             let beforeBed = app.buttons[label("beforeBed")].firstMatch
             reveal(beforeBed)
             XCTAssertTrue(beforeBed.isSelected, "Floss's editor didn't choose Before bed")
-            capture(named: "habit-templates-\(run.name)-03-floss")
+            capture(named: "habit-templates-\(run.name)-02-floss")
             closeSheet(label("cancel"))
+            let discard = app.buttons.matching(NSPredicate(format: "label IN {'Discard changes', 'Släng ändringar'}")).firstMatch
+            if discard.waitForExistence(timeout: 3) { discard.tap() }
+
+            let home = app.descendants(matching: .any)["template-group-home"].firstMatch
+            reveal(home)
+            let sheets = app.buttons["template-bed-sheets"].firstMatch
+            reveal(sheets)
+            capture(named: "habit-templates-\(run.name)-03-home")
             app.terminate()
 
             launch(appearance: run.appearance, extraArguments: run.arguments)
