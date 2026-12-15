@@ -71602,6 +71602,26 @@
           }
         }
       }
+    },
+    "Night": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natt"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timmar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
