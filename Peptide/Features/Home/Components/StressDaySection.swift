@@ -52,17 +52,36 @@ struct StressDaySection: View {
         .sheet(isPresented: $showsBreathing) { BreathingSessionView() }
     }
 
-    /// Something to do about it, there and then.
+    /// Something to do about it, there and then. A full button only while
+    /// stress is Raised or High; on a calm moment a quiet link, so the
+    /// sheet never pushes breathing at someone who is fine.
+    @ViewBuilder
     private var breatheButton: some View {
-        Button { showsBreathing = true } label: {
-            Label("Slow breathing, 1 or 3 min", systemImage: "wind")
-                .font(AppFont.subheadline.weight(.semibold))
-                .foregroundStyle(AppColor.accentPrimary)
-                .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
-                .glassControl(.capsule)
+        let label = Label("Slow breathing, 1 or 3 min", systemImage: "wind")
+        if isTense {
+            Button { showsBreathing = true } label: {
+                label
+                    .font(AppFont.subheadline.weight(.semibold))
+                    .foregroundStyle(AppColor.accentPrimary)
+                    .frame(maxWidth: .infinity, minHeight: Spacing.minimumHitTarget)
+                    .glassControl(.capsule)
+            }
+            .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+            .accessibilityIdentifier("stress-breathe")
+        } else {
+            Button { showsBreathing = true } label: {
+                label
+                    .font(AppFont.caption.weight(.medium))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(minHeight: Spacing.minimumHitTarget, alignment: .leading)
+            }
+            .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+            .accessibilityIdentifier("stress-breathe")
         }
-        .buttonStyle(ScalePressStyle(pressedScale: 0.96))
-        .accessibilityIdentifier("stress-breathe")
+    }
+
+    private var isTense: Bool {
+        day.current?.zone == .raised || day.current?.zone == .high
     }
 
     // MARK: - Figures
@@ -86,7 +105,7 @@ struct StressDaySection: View {
     private var figureItems: [(value: Text, label: Text, high: Bool)] {
         var items: [(Text, Text, Bool)] = []
         if let current = day.current {
-            items.append((Self.name(current.zone), Text("Now · \(current.level)"), current.zone == .high))
+            items.append((Self.name(current.zone), Text("Now, level \(current.level)"), current.zone == .high))
         }
         if let average = day.average {
             items.append((Text("\(average)"), Text("Average today"), false))
@@ -125,6 +144,10 @@ struct StressDaySection: View {
             ForEach(scoredSlots, id: \.start) { slot in
                 Self.levelMark(slot)
             }
+            Self.baselineMark
+            if let now = day.current?.at {
+                Self.nowMark(now)
+            }
         }
         .chartYScale(domain: 0...100)
         .chartYAxis { Self.yAxis }
@@ -134,8 +157,9 @@ struct StressDaySection: View {
     private static func recoveringMark(_ slot: StressEngine.Slot) -> some ChartContent {
         let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds)
         let bottom: Int = 0
-        let top: Int = 100
-        let fill: Color = AppColor.track.opacity(0.35)
+        // A low strip along the floor: it marks the time, never reads as a level.
+        let top: Int = recoveringStripTop
+        let fill: Color = AppColor.track.opacity(0.6)
         let mark: RectangleMark = RectangleMark(
             xStart: .value("Start", slot.start),
             xEnd: .value("End", end),
@@ -145,8 +169,22 @@ struct StressDaySection: View {
         return mark.foregroundStyle(fill)
     }
 
+    private static let recoveringStripTop = 6
+
+    private static var baselineMark: some ChartContent {
+        RuleMark(y: .value("Floor", 0))
+            .lineStyle(StrokeStyle(lineWidth: 0.5))
+            .foregroundStyle(AppColor.track)
+    }
+
+    private static func nowMark(_ now: Date) -> some ChartContent {
+        RuleMark(x: .value("Now", now))
+            .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+            .foregroundStyle(AppColor.textTertiary)
+    }
+
     private static func levelMark(_ slot: StressEngine.Slot) -> some ChartContent {
-        let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds * 0.8)
+        let end: Date = slot.start.addingTimeInterval(StressEngine.slotSeconds * 0.9)
         let level: Int = slot.level ?? 0
         let bottom: Int = 0
         let fill: Color = Self.color(slot.zone)
@@ -156,7 +194,7 @@ struct StressDaySection: View {
             yStart: .value("Bottom", bottom),
             yEnd: .value("Level", level)
         )
-        return mark.foregroundStyle(fill)
+        return mark.foregroundStyle(fill).cornerRadius(1)
     }
 
     private static var yAxis: some AxisContent {
@@ -177,9 +215,9 @@ struct StressDaySection: View {
     }
 
     private static var xAxis: some AxisContent {
-        // Every third hour, two digits, so no label clips at the edge as "0" or "…".
-        AxisMarks(values: .stride(by: .hour, count: 3)) { _ in
-            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)), collisionResolution: .greedy)
+        // Every second hour, two digits, so the span reads at a glance.
+        AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
+            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
                 .foregroundStyle(AppColor.textTertiary)
         }
     }
@@ -188,7 +226,7 @@ struct StressDaySection: View {
         switch zone {
         case .high: AppColor.accentPrimary
         case .raised: AppColor.accentPrimary.opacity(0.45)
-        case .calm, .rest, nil: AppColor.textTertiary.opacity(0.5)
+        case .calm, .rest, nil: AppColor.chartHistory
         }
     }
 
@@ -203,6 +241,9 @@ struct StressDaySection: View {
             if let current = day.current {
                 reason(icon: "heart.fill", text: heartRateText(current.heartRateAbove))
             }
+            if let earlier = earlierHighText {
+                reason(icon: "clock", text: earlier)
+            }
             if let hrv = day.latestHRV, let normal = day.hrvMedian {
                 reason(icon: "waveform.path.ecg", text: Text("Latest HRV \(Int(hrv.rounded())) ms, your daytime normal \(Int(normal.rounded())) ms"))
             }
@@ -210,7 +251,7 @@ struct StressDaySection: View {
                 reason(icon: "person.fill.questionmark", text: Self.mismatchText(mismatch))
             }
             if day.slots.contains(where: { $0.state == .recovering }) {
-                reason(icon: "figure.cooldown", text: Text("Shaded: settling after a workout"))
+                reason(icon: "figure.cooldown", text: Text("Grey strip along the bottom: settling after a workout"))
             }
         }
     }
@@ -220,8 +261,16 @@ struct StressDaySection: View {
         case .feltStressedBodyCalm:
             Text("You noted a tough day while your body stayed calm. Both count: the watch only sees what reaches your heart.")
         case .bodyStressedFeltFine:
-            Text("Your body ran high while you felt fine. Stress can sit in the body before you notice it.")
+            Text("Your body ran high while you felt fine. Body and feelings often disagree, and both are real.")
         }
+    }
+
+    /// Calm now after High earlier: say so in the past tense, so the sheet
+    /// never reads as calm and tense at once.
+    private var earlierHighText: Text? {
+        let high = day.minutes[.high] ?? 0
+        guard high > 0, !isTense else { return nil }
+        return Text("Earlier today: \(high) min in High while sitting still")
     }
 
     private func heartRateText(_ above: Double) -> Text {

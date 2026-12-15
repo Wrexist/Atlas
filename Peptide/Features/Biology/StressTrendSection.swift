@@ -11,10 +11,10 @@ struct StressTrendSection: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HomeSectionHeader(title: "Stress", subtitle: "While you sit still, by day", marked: true)
             GlassCard {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
                     headline
                     StressDayBars(days: summary.days, average: summary.average)
-                        .frame(height: 96)
+                        .frame(height: 72)
                     if !summary.comparisons.isEmpty {
                         comparisons
                     }
@@ -36,7 +36,7 @@ struct StressTrendSection: View {
                 .font(AppFont.scaled(24, weight: .light))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
-            Text("Mostly \(StressDaySection.name(StressEngine.Zone.of(level: summary.average)))")
+            Self.mostly(StressEngine.Zone.of(level: summary.average))
                 .font(AppFont.scaled(13))
                 .foregroundStyle(AppColor.textSecondary)
         }
@@ -58,11 +58,27 @@ struct StressTrendSection: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// "Mostly calm": the zone in sentence case, not as a title.
+    static func mostly(_ zone: StressEngine.Zone) -> Text {
+        switch zone {
+        case .rest: Text("Mostly at rest")
+        case .calm: Text("Mostly calm")
+        case .raised: Text("Mostly raised")
+        case .high: Text("Mostly high")
+        }
+    }
+
+    /// One sentence per comparison: how far apart, which way.
     static func line(_ comparison: StressTrendEngine.Comparison) -> LocalizedStringKey {
+        let gap = abs(comparison.with - comparison.without)
+        let higher = comparison.with > comparison.without
         switch comparison.factor {
-        case .work: "Workdays \(comparison.with), days off \(comparison.without)"
-        case .sleep: "After 7 h sleep or more \(comparison.with), after shorter nights \(comparison.without)"
-        case .training: "Training days \(comparison.with), rest days \(comparison.without)"
+        case .work:
+            return higher ? "Workdays run about \(gap) higher than days off" : "Workdays run about \(gap) lower than days off"
+        case .sleep:
+            return higher ? "After 7 h sleep or more, stress runs about \(gap) higher than after shorter nights" : "After 7 h sleep or more, stress runs about \(gap) lower than after shorter nights"
+        case .training:
+            return higher ? "Training days run about \(gap) higher than rest days" : "Training days run about \(gap) lower than rest days"
         }
     }
 
@@ -103,13 +119,21 @@ struct StressTrendSection: View {
     }
 }
 
-/// One slim bar per day with the period's average as a dashed line.
-/// Yesterday is the accent, earlier days a quiet ink.
+/// One slim bar per day with the period's average as a dashed line,
+/// scaled to the data so the bars fill the card. Accent only for a day
+/// with a real stretch of High; every other day is a quiet ink.
 private struct StressDayBars: View {
     let days: [StressTrendEngine.DaySummary]
     let average: Int
 
     private static let barWidth: CGFloat = 8
+    /// High minutes that earn a day the accent.
+    private static let highMinutesForAccent = 30
+
+    /// The top of the scale: just above the tallest day, never past 100.
+    private var top: Double {
+        Double(min(100, (days.map(\.average).max() ?? average) + 10))
+    }
 
     var body: some View {
         VStack(spacing: Spacing.xs) {
@@ -119,8 +143,8 @@ private struct StressDayBars: View {
                     HStack(alignment: .bottom, spacing: Spacing.xs) {
                         ForEach(days, id: \.date) { day in
                             Capsule()
-                                .fill(day.date == days.last?.date ? AppColor.accentPrimary : AppColor.chartHistory)
-                                .frame(width: Self.barWidth, height: max(Self.barWidth, height * Double(day.average) / 100))
+                                .fill(day.highMinutes >= Self.highMinutesForAccent ? AppColor.accentPrimary : AppColor.chartHistory)
+                                .frame(width: Self.barWidth, height: max(Self.barWidth, height * Double(day.average) / top))
                                 .frame(maxWidth: .infinity)
                         }
                     }
@@ -130,7 +154,15 @@ private struct StressDayBars: View {
                     }
                     .stroke(AppColor.textSecondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .frame(height: 1)
-                    .offset(y: -height * Double(average) / 100)
+                    .overlay(alignment: .bottomTrailing) {
+                        Text("Avg \(average)")
+                            .font(AppFont.scaled(11))
+                            .foregroundStyle(AppColor.textTertiary)
+                            .monospacedDigit()
+                            .fixedSize()
+                            .padding(.bottom, Spacing.xxs)
+                    }
+                    .offset(y: -height * Double(average) / top)
                 }
                 // Fill the reader so bars stand on its bottom edge.
                 .frame(width: proxy.size.width, height: height, alignment: .bottom)

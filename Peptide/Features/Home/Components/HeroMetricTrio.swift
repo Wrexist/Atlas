@@ -34,6 +34,7 @@ struct HeroMetricTrio: View {
     /// Width of the ring row, measured so the rings shrink to fit on
     /// small phones instead of clipping. Zero until first layout.
     @State private var rowWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let maxRingDiameter: CGFloat = 96
     private static let strokeRatio: CGFloat = 9 / 96
@@ -51,8 +52,8 @@ struct HeroMetricTrio: View {
         VStack(spacing: Spacing.sm) {
             ringRowContainer
 
-            if !isLoading, let stress = snapshot.stressDay, stress.hasData {
-                stressLine(stress)
+            if !isLoading, let stress = snapshot.stressDay, let text = Self.stressText(stress) {
+                stressLine(stress, text: text)
             }
 
             if !isLoading {
@@ -197,27 +198,30 @@ struct HeroMetricTrio: View {
 
     // MARK: - Stress
 
-    /// One line under the rings: stress now, or what most of today was.
-    /// It opens the Energy sheet, where stress sits under the curve it
-    /// drains. Accent only at High, so a calm day stays quiet.
-    private func stressLine(_ stress: StressEngine.Day) -> some View {
+    /// One line under the rings, only when stress is worth a look: Raised
+    /// or High now, or a real stretch of High earlier today. A calm day
+    /// shows nothing, so the line never turns into daily noise. It opens
+    /// the Energy sheet, where stress sits under the curve it drains.
+    /// Accent only at High.
+    private func stressLine(_ stress: StressEngine.Day, text: Text) -> some View {
         let isHigh = stress.current?.zone == .high
+        let size = min(dynamicTypeSize, .accessibility2)
         return Button {
             onTapRing?(.recovery)
         } label: {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: "waveform.path.ecg")
-                    .font(AppFont.scaled(11, weight: .semibold))
+                    .font(AppFont.scaled(11, weight: .semibold, in: size))
                     .foregroundStyle(isHigh ? AppColor.accentPrimary : AppColor.textSecondary)
                     .accessibilityHidden(true)
-                stressText(stress)
-                    .font(AppFont.scaled(11, weight: .semibold))
+                text
+                    .font(AppFont.scaled(11, weight: .semibold, in: size))
                     .foregroundStyle(isHigh ? AppColor.textPrimary : AppColor.textSecondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(AppFont.scaled(11, weight: .semibold))
+                    .font(AppFont.scaled(11, weight: .semibold, in: size))
                     .foregroundStyle(AppColor.textTertiary)
                     .accessibilityHidden(true)
             }
@@ -226,19 +230,26 @@ struct HeroMetricTrio: View {
         }
         .buttonStyle(ScalePressStyle(pressedScale: 0.96))
         .minimumHitArea()
-        .accessibilityLabel(stressText(stress))
+        // The hit area stays 44 pt; the text sits close under the rings.
+        .padding(.vertical, -Spacing.sm)
+        .accessibilityLabel(text)
         .accessibilityHint("Opens Energy")
         .accessibilityIdentifier("hero-stress")
     }
 
-    private func stressText(_ stress: StressEngine.Day) -> Text {
-        if let current = stress.current {
-            return Text("Stress now: \(StressDaySection.name(current.zone))")
+    /// Minutes of High that earn the line on an otherwise calm moment.
+    static let highMinutesWorthShowing = 15
+
+    static func stressText(_ stress: StressEngine.Day) -> Text? {
+        guard stress.hasData else { return nil }
+        if let current = stress.current, current.zone == .raised || current.zone == .high {
+            return Text("Stress: \(StressDaySection.name(current.zone))")
         }
-        if let zone = stress.mostlyZone {
-            return Text("Stress today: mostly \(StressDaySection.name(zone))")
+        let high = stress.minutes[.high] ?? 0
+        if high >= highMinutesWorthShowing {
+            return Text("Stress: \(high) min High today")
         }
-        return Text("Stress today")
+        return nil
     }
 
     // MARK: - Footer

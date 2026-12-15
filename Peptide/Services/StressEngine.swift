@@ -300,7 +300,7 @@ enum StressEngine {
         }
         var inputs = Inputs(wake: wake, now: now)
         inputs.baseline = Baseline(stillHeartRate: 62, heartRateScale: 5, lnHRV: log(48), lnHRVScale: 0.25, days: 14, slots: 1600)
-        inputs.heartRate = run(58, 0, 1.2) + run(63, 1.2, 2.5) + run(73, 2.5, 3.4) + run(67, 3.4, 4)
+        inputs.heartRate = run(58, 0, 1.2) + run(63, 1.2, 2.5) + run(78, 2.5, 3.4) + run(67, 3.4, 4)
             + run(92, 4, 4.5) + run(64, 4.5, 5) + run(120, 5, 6) + run(70, 6, 7.5) + run(61, 7.5, 9)
         inputs.steps = run(600, 4, 4.5)
         inputs.hrv = [

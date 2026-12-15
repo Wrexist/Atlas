@@ -70333,16 +70333,6 @@
         }
       }
     },
-    "Now · %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nu · %lld"
-          }
-        }
-      }
-    },
     "Average today": {
       "localizations": {
         "sv": {
@@ -70403,16 +70393,6 @@
         }
       }
     },
-    "Shaded: settling after a workout": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skuggat: återhämtning efter träning"
-          }
-        }
-      }
-    },
     "Heart rate while still %lld bpm above your normal": {
       "localizations": {
         "sv": {
@@ -70453,26 +70433,6 @@
         }
       }
     },
-    "Stress now: %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress just nu: %@"
-          }
-        }
-      }
-    },
-    "Stress today: mostly %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress idag: mest %@"
-          }
-        }
-      }
-    },
     "Opens Energy": {
       "localizations": {
         "sv": {
@@ -70499,16 +70459,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brådska, trappor eller bärande utanför pass."
-          }
-        }
-      }
-    },
-    "Sitting still with your heart rate above your normal.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du sitter still men pulsen ligger över din normal."
           }
         }
       }
@@ -70673,16 +70623,6 @@
         }
       }
     },
-    "Your body ran high while you felt fine. Stress can sit in the body before you notice it.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kroppen gick högt fast du mådde bra. Stress kan sitta i kroppen innan du märker den."
-          }
-        }
-      }
-    },
     "While you sit still, by day": {
       "localizations": {
         "sv": {
@@ -70693,52 +70633,12 @@
         }
       }
     },
-    "Mostly %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mest %@"
-          }
-        }
-      }
-    },
     "What lines up with your stress": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Det som hänger ihop med din stress"
-          }
-        }
-      }
-    },
-    "Workdays %lld, days off %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arbetsdagar %lld, lediga dagar %lld"
-          }
-        }
-      }
-    },
-    "After 7 h sleep or more %lld, after shorter nights %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Efter 7 h sömn eller mer %lld, efter kortare nätter %lld"
-          }
-        }
-      }
-    },
-    "Training days %lld, rest days %lld": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Träningsdagar %lld, vilodagar %lld"
           }
         }
       }
@@ -70829,6 +70729,196 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dina nattvärden steg i natt. Högre puls idag kan vara kroppen som kämpar mot något, inte stress."
+          }
+        }
+      }
+    },
+    "Stress: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress: %@"
+          }
+        }
+      }
+    },
+    "Stress: %lld min High today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress: %lld min Hög idag"
+          }
+        }
+      }
+    },
+    "Now, level %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu, nivå %lld"
+          }
+        }
+      }
+    },
+    "Floor": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Golv"
+          }
+        }
+      }
+    },
+    "Earlier today: %lld min in High while sitting still": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidigare idag: %lld min Hög medan du satt still"
+          }
+        }
+      }
+    },
+    "Grey strip along the bottom: settling after a workout": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grå rand längs botten: återhämtning efter träning"
+          }
+        }
+      }
+    },
+    "Your body ran high while you felt fine. Body and feelings often disagree, and both are real.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kroppen gick högt medan du mådde bra. Kropp och känsla säger ofta olika, och båda är på riktigt."
+          }
+        }
+      }
+    },
+    "Times today you sat still with your heart rate above your normal.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunder idag då du satt still med pulsen över din normal."
+          }
+        }
+      }
+    },
+    "Mostly at rest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest i vila"
+          }
+        }
+      }
+    },
+    "Mostly calm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest lugn"
+          }
+        }
+      }
+    },
+    "Mostly raised": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest förhöjd"
+          }
+        }
+      }
+    },
+    "Mostly high": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mest hög"
+          }
+        }
+      }
+    },
+    "Workdays run about %lld higher than days off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetsdagar ligger runt %lld högre än lediga dagar"
+          }
+        }
+      }
+    },
+    "Workdays run about %lld lower than days off": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetsdagar ligger runt %lld lägre än lediga dagar"
+          }
+        }
+      }
+    },
+    "After 7 h sleep or more, stress runs about %lld higher than after shorter nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter 7 h sömn eller mer ligger stressen runt %lld högre än efter kortare nätter"
+          }
+        }
+      }
+    },
+    "After 7 h sleep or more, stress runs about %lld lower than after shorter nights": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efter 7 h sömn eller mer ligger stressen runt %lld lägre än efter kortare nätter"
+          }
+        }
+      }
+    },
+    "Training days run about %lld higher than rest days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsdagar ligger runt %lld högre än vilodagar"
+          }
+        }
+      }
+    },
+    "Training days run about %lld lower than rest days": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningsdagar ligger runt %lld lägre än vilodagar"
+          }
+        }
+      }
+    },
+    "Avg %lld": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snitt %lld"
           }
         }
       }

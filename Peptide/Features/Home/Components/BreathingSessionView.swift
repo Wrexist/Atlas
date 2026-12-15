@@ -150,7 +150,7 @@ struct BreathingSessionView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            PrimaryCTAButton(title: "Done", icon: "checkmark") { dismiss() }
+            PrimaryCTAButton(title: "Done") { dismiss() }
         }
     }
 

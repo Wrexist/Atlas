@@ -306,7 +306,7 @@ struct EnergyDaySection: View {
         case .awake: "Every waking hour costs a little."
         case .training: "By effort, from your rating or heart rate. A light or moderate session also leaves a lift for about an hour."
         case .strain: "Hurrying, stairs or carrying outside a workout."
-        case .stress: "Sitting still with your heart rate above your normal."
+        case .stress: "Times today you sat still with your heart rate above your normal."
         case .rest: "Heart rate near resting slows the drain."
         case .nap: "Sleep after waking recharges."
         case .hunger: "Hours with an empty stomach drain you."
