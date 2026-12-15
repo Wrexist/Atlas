@@ -209,6 +209,7 @@ struct TrainOverviewView: View {
         // re-reads them so it agrees with the builder it opens.
         .onChange(of: sessionService.readiness.level) { _, _ in refreshFreshMuscles() }
         .onChange(of: dataStore.recentRunsAndRides?.count) { _, _ in refreshFreshMuscles() }
+        .onChange(of: dataStore.profile.routinePause) { _, _ in refreshFreshMuscles() }
         // A deload turned down in a workout that was then discarded bumps
         // no training revision.
         .onChange(of: sessionService.activeSession == nil) { _, _ in refreshPlannedDeload() }
@@ -487,8 +488,9 @@ struct TrainOverviewView: View {
             readiness: adapts ? sessionService.readiness.level : nil,
             cardio: dataStore.recentRunsAndRides ?? []
         )
+        let resting = InjuryEngine.restingTargets(dataStore.profile.routinePause, now: .now, calendar: .current)
         let states = SessionBuilderEngine.states(
-            recovery: recovery,
+            recovery: InjuryEngine.applying(resting, to: recovery),
             weekly: WeeklyMuscleHeatmap.frequencies(from: allSessions, library: library)
         )
         AppAnimation.with(AppAnimation.springSmooth) {
