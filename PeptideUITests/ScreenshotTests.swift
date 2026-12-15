@@ -1679,14 +1679,15 @@ final class ScreenshotTests: XCTestCase {
                 line.tap()
                 Thread.sleep(forTimeInterval: 2)
                 capture(named: "stress-\(run.name)-02-sheet")
-                let stress = app.descendants(matching: .any)["stress-day"].firstMatch
-                for step in 0..<3 {
-                    app.swipeUp()
+                // The breathing link sits at the foot of the stress section:
+                // scroll to it so even XXXL text reaches the chart.
+                let breathe = app.buttons["stress-breathe"].firstMatch
+                if findByScrolling(breathe) {
                     Thread.sleep(forTimeInterval: 0.8)
-                    capture(named: "stress-\(run.name)-03-sheet-\(step)")
-                }
-                if stress.exists {
-                    attach(stress.screenshot(), named: "stress-\(run.name)-04-section")
+                    capture(named: "stress-\(run.name)-03-sheet-0")
+                    app.swipeDown()
+                    Thread.sleep(forTimeInterval: 0.8)
+                    capture(named: "stress-\(run.name)-03-sheet-1")
                 }
                 closeSheet(run.arguments.isEmpty ? "Done" : "Klar")
             }
