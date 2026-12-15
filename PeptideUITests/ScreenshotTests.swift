@@ -2176,6 +2176,12 @@ final class ScreenshotTests: XCTestCase {
 
             let floss = app.buttons["template-floss"].firstMatch
             reveal(floss)
+            // Coming back up from Home, reveal stops with the tile under
+            // the gallery's title bar, which takes the tap; bring it down.
+            let height = app.windows.firstMatch.frame.height
+            if floss.frame.minY < height * 0.3 {
+                drag(by: height * 0.4 - floss.frame.minY)
+            }
             floss.tap()
             XCTAssertTrue(app.navigationBars[label("new")].waitForExistence(timeout: 5), "Floss didn't open the editor")
             let beforeBed = app.buttons[label("beforeBed")].firstMatch
