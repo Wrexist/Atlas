@@ -67,7 +67,7 @@ enum PrimaryReasonEngine {
             case .catchUp: true
             case .onTrack: hasProtocols
             case .welcome, .connectHealth, .other, .strongRecovery, .weakRecovery,
-                 .shortSleep, .habitsDue, .weeklyReview: false
+                 .shortSleep, .habitsDue, .weeklyReview, .selfCompassion, .sleepMood: false
             }
         }
     }
@@ -144,6 +144,14 @@ enum PrimaryReasonEngine {
         // only reachable once strong AND weak recovery have both failed).
         if isWeakRecovery || (!isStrongRecovery && isShortSleep) {
             return Reason(message: coaching, priority: .critical)
+        }
+
+        // Tier: HIGH-VALUE ACTION — the morning line about yesterday.
+        // CoachingMessageEngine only returns it once the safety tier above
+        // has passed. It is ahead of habits because it shows only in the
+        // morning, once a day, and habits are due on most mornings.
+        if coaching.kind == .selfCompassion {
+            return Reason(message: coaching, priority: .highValueAction)
         }
 
         // Tier: HIGH-VALUE ACTION — habits are due and none are done yet.

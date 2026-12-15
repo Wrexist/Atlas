@@ -17,7 +17,10 @@ import Foundation
 ///   2. No health connection → invite to connect
 ///   3. Strong recovery + protocols active → push-today nudge
 ///   4. Weak recovery → take-it-easy nudge
-///   5. Short sleep last night → recovery nudge
+///   5. Short sleep last night → recovery nudge; in the morning, the
+///      line that names low mood after it as physiology
+///   (A self-compassion line about yesterday comes after the weak-recovery
+///    and short-sleep safety lines and ahead of strong recovery.)
 ///   6. After-hours catch-up (adherence low, day winding down) → nudge to log
 ///   7. On-track default → encouragement tied to next dose
 enum CoachingMessageEngine {
@@ -39,12 +42,18 @@ enum CoachingMessageEngine {
 
         enum Kind: Equatable, Sendable {
             case welcome, connectHealth, onTrack, other,
-                 strongRecovery, weakRecovery, shortSleep, catchUp, habitsDue, weeklyReview
+                 strongRecovery, weakRecovery, shortSleep, catchUp, habitsDue, weeklyReview,
+                 /// The morning line after a day that didn't go to plan.
+                 selfCompassion,
+                 /// Short sleep, in the morning: low mood is physiology.
+                 sleepMood
         }
 
         /// What tapping the card does, for messages that ask for something.
         enum Action: Equatable, Sendable {
-            case connectHealth, scrollToHabits, scrollToDoses
+            case connectHealth, scrollToHabits, scrollToDoses,
+                 /// Puts the line away until tomorrow.
+                 dismissForToday
         }
 
         var action: Action? {
@@ -52,7 +61,9 @@ enum CoachingMessageEngine {
             case .connectHealth: return .connectHealth
             case .habitsDue: return .scrollToHabits
             case .catchUp: return .scrollToDoses
-            case .welcome, .onTrack, .other, .strongRecovery, .weakRecovery, .shortSleep, .weeklyReview: return nil
+            case .selfCompassion: return .dismissForToday
+            case .welcome, .onTrack, .other, .strongRecovery, .weakRecovery, .shortSleep, .weeklyReview,
+                 .sleepMood: return nil
             }
         }
 
@@ -83,6 +94,9 @@ enum CoachingMessageEngine {
         let isRestDay: Bool
         /// Why today's workout is short and light, as the Now card says.
         let lighterDay: LighterDayEngine.Reason?
+        /// This morning's line about yesterday, from
+        /// `SelfCompassionEngine.trigger`; nil outside the morning.
+        let selfCompassion: SelfCompassionEngine.Trigger?
 
         init(
             hasProtocols: Bool,
@@ -96,7 +110,8 @@ enum CoachingMessageEngine {
             hourOfDay: Int = 12,
             memberDays: Int? = nil,
             isRestDay: Bool = false,
-            lighterDay: LighterDayEngine.Reason? = nil
+            lighterDay: LighterDayEngine.Reason? = nil,
+            selfCompassion: SelfCompassionEngine.Trigger? = nil
         ) {
             self.hasProtocols = hasProtocols
             self.healthConnected = healthConnected
@@ -110,6 +125,7 @@ enum CoachingMessageEngine {
             self.memberDays = memberDays
             self.isRestDay = isRestDay
             self.lighterDay = lighterDay
+            self.selfCompassion = selfCompassion
         }
     }
 
@@ -134,6 +150,12 @@ enum CoachingMessageEngine {
         if !context.healthConnected {
             return connectHealthMessage(context: context)
         }
+        // Below the safety lines, above a good-news status: weak
+        // recovery and a short night (unless recovery is strong) still
+        // lead, as they always have.
+        if let trigger = context.selfCompassion, !hasSafetySignal(context) {
+            return SelfCompassionEngine.message(for: trigger)
+        }
         if let recovery = context.recoveryScore, recovery >= strongRecoveryFloor {
             return strongRecoveryMessage(context: context)
         }
@@ -141,12 +163,25 @@ enum CoachingMessageEngine {
             return weakRecoveryMessage(context: context, recovery: recovery)
         }
         if let sleep = context.sleepHours, sleep < shortSleepCeiling, sleep > 0 {
+            if SelfCompassionEngine.isMorning(hour: context.hourOfDay) {
+                return SelfCompassionEngine.shortSleepMessage(isRestDay: context.isRestDay)
+            }
             return shortSleepMessage(sleepHours: sleep, isRestDay: context.isRestDay)
         }
         if context.hourOfDay >= lateInDayHour, context.pendingDoseCount > 0 {
             return catchUpMessage(pending: context.pendingDoseCount)
         }
         return onTrackMessage(context: context)
+    }
+
+    /// The branches the cascade reaches with weak recovery, or with a
+    /// short night when recovery isn't strong.
+    private static func hasSafetySignal(_ context: Context) -> Bool {
+        let recovery = context.recoveryScore
+        if let recovery, recovery <= weakRecoveryCeiling { return true }
+        let isStrong = (recovery ?? Int.min) >= strongRecoveryFloor
+        let isShortSleep = context.sleepHours.map { $0 > 0 && $0 < shortSleepCeiling } ?? false
+        return isShortSleep && !isStrong
     }
 
     // MARK: - Messages
