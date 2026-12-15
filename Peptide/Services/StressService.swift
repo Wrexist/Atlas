@@ -48,25 +48,29 @@ final class StressService {
         let night = SleepScoreEngine.lastNight(from: segments, now: now)
         let wake = night?.end ?? BodyEnergyEngine.assumedWake(now: now, calendar: .current)
 
-        async let base = baseline(now: now)
+        let base = await baseline(now: now)
+        let usesRMSSD = base?.usesRMSSD == true
         async let heartRate = kit.stressBuckets(.heartRate, unit: Self.bpm, options: .discreteAverage, from: wake, to: now)
         async let steps = kit.stressBuckets(.stepCount, unit: .count(), options: .cumulativeSum, from: wake, to: now)
         async let energy = kit.stressBuckets(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, from: wake, to: now)
         async let sdnn = kit.hrvReadings(days: 1)
-        async let rmssd = kit.rmssdReadings(from: wake, to: now)
         async let samples = kit.heartRateReadings(from: wake.addingTimeInterval(-StressEngine.slotSeconds), to: now)
         async let mindful = kit.mindfulSessions(from: wake, to: now)
         async let workouts = kit.trainingLoadWorkouts(since: wake.addingTimeInterval(-StressEngine.hardAfterglow))
 
         var inputs = StressEngine.Inputs(wake: wake, now: now)
-        inputs.baseline = await base
+        inputs.baseline = base
         inputs.heartRate = await heartRate
         inputs.steps = await steps
         inputs.activeEnergy = await energy
-        let usesRMSSD = inputs.baseline?.usesRMSSD == true
-        let rmssdToday = await rmssd
+        // Beat-to-beat series cost one query each: read them only when the
+        // normal is RMSSD.
         let sdnnToday = await sdnn
-        inputs.hrv = usesRMSSD ? rmssdToday : sdnnToday.filter { $0.date >= wake }
+        if usesRMSSD {
+            inputs.hrv = await kit.rmssdReadings(from: wake, to: now)
+        } else {
+            inputs.hrv = sdnnToday.filter { $0.date >= wake }
+        }
         let readings = await samples
         inputs.readingCounts = Dictionary(readings.map { (StressEngine.key($0.date), 1) }, uniquingKeysWith: +)
         let mindfulToday = await mindful

@@ -242,12 +242,14 @@ final class StressEngineTests: XCTestCase {
         XCTAssertNil(StressEngine.mismatch(result, feltMood: nil))
     }
 
+    @MainActor
     func test_demo_hasAStretchOfHigh_soScreenshotsShowTheTodayLine() {
         let demo = StressEngine.demo(now: Date(timeIntervalSince1970: 1_797_300_000))
         XCTAssertGreaterThanOrEqual(demo.minutes[.high] ?? 0, HeroMetricTrio.highMinutesWorthShowing)
         XCTAssertNotNil(HeroMetricTrio.stressText(demo))
     }
 
+    @MainActor
     func test_todayLine_calmDayWithoutHigh_isHidden() {
         let result = day(minutes: 60) { $0.heartRate = buckets(60, from: 0, to: 60) }
         XCTAssertNil(HeroMetricTrio.stressText(result))
