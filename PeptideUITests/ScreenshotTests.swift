@@ -1933,7 +1933,9 @@ final class ScreenshotTests: XCTestCase {
             capture(named: "life-reminders-\(run.name)-01-menu")
             newReminder.tap()
             XCTAssertTrue(app.navigationBars[label("newReminder")].waitForExistence(timeout: 5), "New reminder didn't open the editor")
-            app.typeText("Water the plants")
+            // Return puts the keyboard away so the When and Repeat
+            // sections are in view, not hidden behind it.
+            app.typeText("Water the plants\n")
             capture(named: "life-reminders-\(run.name)-02-new")
 
             let interval = app.buttons[label("interval")].firstMatch

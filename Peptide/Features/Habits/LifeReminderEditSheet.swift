@@ -378,6 +378,8 @@ struct LifeReminderEditSheet: View {
                 selected: $repeatKind,
                 label: { $0.label }
             )
+            // Four segments overflow their pills at accessibility sizes.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             switch repeatKind {
             case .never:
                 EmptyView()
