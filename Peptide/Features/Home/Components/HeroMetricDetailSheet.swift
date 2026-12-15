@@ -53,6 +53,12 @@ struct HeroMetricDetailSheet: View {
     @State private var expanded = false
     /// Habits that line up with HRV, read when a Recovery sheet opens.
     @State private var recoveryPatterns: RecoveryDriversEngine.Result?
+    /// Two weeks of nights and last night's vitals, read when a Sleep
+    /// sheet opens.
+    @State private var sleepDetail: SleepDetailEngine.Detail?
+    @State private var sleepVitals: NightlyVitalsEngine.Summary?
+    /// The explainer opens on its summary; the full why is one tap away.
+    @State private var explainerExpanded = false
 
     private struct DriverDetailItem: Identifiable {
         let biomarker: Biomarker
@@ -69,8 +75,8 @@ struct HeroMetricDetailSheet: View {
                             connectHealth()
                         }
                     }
-                    explainer
                     detailContent
+                    explainer
                 }
                 .padding(Spacing.screenPadding)
                 .readableContentWidth()
@@ -105,6 +111,7 @@ struct HeroMetricDetailSheet: View {
             }
         }
         .task { await loadRecoveryPatterns() }
+        .task { await loadSleepDetail() }
         // Set(_:) rather than a literal: before the first measurement both
         // entries are .large, and a duplicate in a Set literal traps.
         .presentationDetents(Set([fittedDetent, .large]), selection: detentSelection)
@@ -256,6 +263,8 @@ struct HeroMetricDetailSheet: View {
 
     // MARK: - Explainer
 
+    /// Under the charts, not over them: a one-line summary, with the full
+    /// why behind "Read more" for the user who wants it.
     private var explainer: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: kind.explainerIcon)
@@ -271,10 +280,23 @@ struct HeroMetricDetailSheet: View {
                     .textCase(.uppercase)
                     .tracking(1.0)
                     .foregroundStyle(AppColor.textSecondary)
-                Text(explainerBody)
+                // The full text opens with the summary's point, so it
+                // takes the summary's place rather than repeating it.
+                Text(explainerExpanded ? explainerBody : explainerSummary)
                     .font(AppFont.subheadline)
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                Button {
+                    Haptics.selection()
+                    AppAnimation.with(AppAnimation.springSmooth) { explainerExpanded.toggle() }
+                } label: {
+                    Text(explainerExpanded ? LocalizedStringKey("Show less") : LocalizedStringKey("Read more"))
+                }
+                .font(AppFont.subheadline.weight(.semibold))
+                .foregroundStyle(ringTint)
+                .minimumHitArea()
+                .accessibilityIdentifier("hero-explainer-more")
             }
         }
         .padding(Spacing.lg)
@@ -282,7 +304,16 @@ struct HeroMetricDetailSheet: View {
         // The neutral card surface; the metric's colour stays on the
         // medallion so the sheet keeps one accent.
         .glassSurface(cornerRadius: Spacing.cardCornerRadius)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var explainerSummary: String {
+        switch kind {
+        case .recovery:
+            return String(localized: "Energy starts at your morning Recovery and drains through the day. Food, caffeine, rest and daylight move it.")
+        case .sleep:
+            return String(localized: "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day.")
+        }
     }
 
     private var explainerBody: String {
@@ -290,7 +321,7 @@ struct HeroMetricDetailSheet: View {
         case .recovery:
             return String(localized: "Energy starts each morning at your Recovery score: higher HRV, enough sleep and a steady resting heart rate charge it. Through the day it drains with time awake, training, a raised heart rate, hours on an empty stomach and short nights earlier in the week. Food follows its digestion and what you ate: calories give back what hunger took as they are absorbed, fast carbs like white rice can bring a dip a few hours later, and a big meal brings a drowsy spell. Caffeine lifts it for a few hours, daylight a little, and your body clock adds a dip in the early afternoon. Calm rest slows the drain and a nap gives some back. Once you have checked in for a week, it tunes itself to how your days feel.")
         case .sleep:
-            return String(localized: "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day.")
+            return String(localized: "Sleep is the single biggest lever for recovery, training progress, and how you feel the next day. Most deep sleep comes early in the night and most REM late, so a short night cuts REM first. Deep sleep restores the body, REM the mind. Going to bed and waking at the same times keeps your body clock steady, and a week of short nights adds up to a debt one long night doesn't pay back. Sleep is 40% of the Recovery score your Energy starts from each morning.")
         }
     }
 
@@ -305,9 +336,20 @@ struct HeroMetricDetailSheet: View {
             }
             recoveryBreakdown
         case .sleep:
-            // Three tiles of dashes read as broken; the line under the
-            // ring already says there is no data yet.
-            if let hours = context.lastSleepHours, hours > 0 { sleepDetail }
+            if let sleepDetail {
+                SleepDetailSection(
+                    detail: sleepDetail,
+                    targetHours: context.sleepTargetHours,
+                    vitals: sleepVitals,
+                    energyFromSleep: energyFromSleep,
+                    unit: dataStore.profile.bodyMetrics.unit
+                )
+                .transition(.contentAppear)
+            } else if let hours = context.lastSleepHours, hours > 0 {
+                // Three tiles of dashes read as broken; the line under the
+                // ring already says there is no data yet.
+                sleepTargetTiles
+            }
         }
     }
 
@@ -520,7 +562,24 @@ struct HeroMetricDetailSheet: View {
 
     // MARK: - Sleep detail
 
-    private var sleepDetail: some View {
+    /// Sleep's points in the Energy the user woke with. Only when all three
+    /// Recovery signals are in, so sleep's weight is its own rather than a
+    /// share of the others' redistributed.
+    private var energyFromSleep: (points: Int, start: Int)? {
+        guard let components = context.recoveryComponents,
+              let sleep = components.sleep, components.hrv != nil, components.rhr != nil,
+              let start = snapshot.energyDay?.start
+        else { return nil }
+        let penalty = min(
+            RecoveryScoreEngine.maxStrainPenalty,
+            RecoveryScoreEngine.strainPenaltyPerSignal * Double(components.strainSignals.count)
+        )
+        let points = Int((sleep * RecoveryScoreEngine.sleepWeight * (1 - penalty) * 100).rounded())
+        return (points, start)
+    }
+
+    /// Without Health nights to chart: the target and the gap to it.
+    private var sleepTargetTiles: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionHeader("Last night")
 
@@ -591,6 +650,30 @@ struct HeroMetricDetailSheet: View {
             ? RecoveryPatternsSection.demoResult
             : await RecoveryPatternsSection.load(meals: dataStore.profile.mealHistory, workSchedule: dataStore.profile.workSchedule)
         AppAnimation.with(AppAnimation.springSmooth) { recoveryPatterns = patterns }
+    }
+
+    /// The screenshot simulator has no Apple Watch nights, so the capture
+    /// charts demo nights ending in the hours the ring above shows.
+    private func loadSleepDetail() async {
+        guard kind == .sleep, snapshot.healthConnected else { return }
+        let target = context.sleepTargetHours
+        let detail: SleepDetailEngine.Detail?
+        let vitals: NightlyVitalsEngine.Summary?
+        if ScreenshotMode.shared.isEnabled {
+            let nights = SleepDetailEngine.demoNights(lastNightHours: context.lastSleepHours ?? 7, now: .now, calendar: .current)
+            detail = SleepDetailEngine.detail(nights: nights, targetHours: target, now: .now, calendar: .current)
+            vitals = NightlyVitalsSection.demoSummary
+        } else {
+            async let segments = HealthKitService.shared.sleepSegments(nights: SleepDetailEngine.chartDays)
+            async let nightly = HealthKitService.shared.nightlyVitals()
+            let nights = SleepScoreEngine.nights(from: await segments, calendar: .current)
+            detail = SleepDetailEngine.detail(nights: nights, targetHours: target, now: .now, calendar: .current)
+            vitals = await nightly
+        }
+        AppAnimation.with(AppAnimation.springSmooth) {
+            sleepDetail = detail
+            sleepVitals = vitals?.isLastNight == true ? vitals : nil
+        }
     }
 
     /// 90-day series for a driver's biomarker, on the same path the

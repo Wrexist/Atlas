@@ -119,7 +119,7 @@ enum RecoveryScoreEngine {
     // we actually have rather than penalised for missing data.
 
     private static let hrvWeight: Double   = 0.45
-    private static let sleepWeight: Double = 0.40
+    static let sleepWeight: Double = 0.40
     private static let rhrWeight: Double   = 0.15
 
     /// Below this fraction of baseline HRV, the score floor for HRV
