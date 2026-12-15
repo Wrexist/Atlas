@@ -220,9 +220,10 @@ struct FridgeItemEditor: View {
 
     private var productSection: some View {
         EditorSection("Product") {
-            TextField("Name (e.g. Milk)", text: $name)
-                .textInputAutocapitalization(.sentences)
-                .font(AppFont.body)
+            EditorStackedRow("Name") {
+                TextField("Name (e.g. Milk)", text: $name)
+                    .textInputAutocapitalization(.sentences)
+            }
             TextField("Brand (optional)", text: $brand)
                 .textInputAutocapitalization(.words)
                 .font(AppFont.body)

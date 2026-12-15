@@ -54,7 +54,6 @@ struct WeighInListView: View {
 
     private func row(_ entry: WeightEntry) -> some View {
         HStack(spacing: Spacing.md) {
-            IconTile("scalemass", size: 32)
             Text(entry.date.formatted(.dateTime.weekday(.abbreviated).day().month().year()))
                 .font(AppFont.body)
                 .foregroundStyle(AppColor.textPrimary)

@@ -186,9 +186,11 @@ struct CustomFoodEditorSheet: View {
                 aiFillSection
 
                 EditorSection("Identity", footer: Text("Portions in mL; light drinks also count as water.")) {
-                    TextField("Name (e.g. Mum's lasagna)", text: $name)
-                        .focused($focused, equals: .name)
-                        .textInputAutocapitalization(.words)
+                    EditorStackedRow("Name") {
+                        TextField("Name (e.g. Mum's lasagna)", text: $name)
+                            .focused($focused, equals: .name)
+                            .textInputAutocapitalization(.words)
+                    }
                     TextField("Brand or source (optional)", text: $brand)
                         .focused($focused, equals: .brand)
                         .textInputAutocapitalization(.words)

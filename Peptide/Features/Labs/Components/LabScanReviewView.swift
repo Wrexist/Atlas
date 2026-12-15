@@ -202,6 +202,7 @@ struct LabScanReviewView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .lineLimit(1)
             }
 
             if let panel = current.panel {

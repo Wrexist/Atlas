@@ -370,6 +370,17 @@ struct HealthJournalHistorySheet: View {
                 }
             }
             .editorListStyle()
+            .overlay {
+                if visible.isEmpty {
+                    EmptyStateView(
+                        icon: "book.closed",
+                        title: "No entries yet",
+                        message: "Your daily mood and notes show up here.",
+                        style: .compact
+                    )
+                    .padding(Spacing.screenPadding)
+                }
+            }
             .overlay(alignment: .top) {
                 SyncToast(
                     isShowing: $isUndoShowing,
