@@ -44,7 +44,7 @@ struct EnergyDaySection: View {
             .accessibilityElement(children: .combine)
 
             if let stress, stress.isWorthShowing {
-                StressDaySection(day: stress, feltMood: feltMood)
+                StressDaySection(day: stress, feltMood: feltMood, fightingIllness: day.illness != nil)
             }
 
             if !day.factors.isEmpty {

@@ -70822,6 +70822,16 @@
           }
         }
       }
+    },
+    "Your vitals rose last night. A higher heart rate today may be your body fighting something off, not stress.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dina nattvärden steg i natt. Högre puls idag kan vara kroppen som kämpar mot något, inte stress."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

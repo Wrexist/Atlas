@@ -12,6 +12,9 @@ struct StressDaySection: View {
     /// Today's check-in mood, 1–5. Felt and measured stress agree only
     /// loosely, so they are set side by side, never blended.
     var feltMood: Int?
+    /// Last night's vitals rose together (`IllnessWatchEngine`): a raised
+    /// heart rate today may be the body fighting something, not stress.
+    var fightingIllness = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsBreathing = false
@@ -193,6 +196,9 @@ struct StressDaySection: View {
     @ViewBuilder
     private var reasons: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
+            if fightingIllness {
+                reason(icon: "thermometer.medium", text: Text("Your vitals rose last night. A higher heart rate today may be your body fighting something off, not stress."))
+            }
             if let current = day.current {
                 reason(icon: "heart.fill", text: heartRateText(current.heartRateAbove))
             }
