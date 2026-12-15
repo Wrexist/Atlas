@@ -1677,11 +1677,24 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(line.waitForExistence(timeout: 15), "stress line never appeared")
             if findByScrolling(line) {
                 line.tap()
+                Thread.sleep(forTimeInterval: 2)
+                capture(named: "stress-\(run.name)-02-sheet")
                 let stress = app.descendants(matching: .any)["stress-day"].firstMatch
-                if stress.waitForExistence(timeout: 10), findByScrolling(stress) {
-                    capture(named: "stress-\(run.name)-02-sheet")
-                    attach(stress.screenshot(), named: "stress-\(run.name)-03-section")
+                for step in 0..<3 {
+                    app.swipeUp()
+                    Thread.sleep(forTimeInterval: 0.8)
+                    capture(named: "stress-\(run.name)-03-sheet-\(step)")
                 }
+                if stress.exists {
+                    attach(stress.screenshot(), named: "stress-\(run.name)-04-section")
+                }
+                closeSheet(run.arguments.isEmpty ? "Done" : "Klar")
+            }
+            let biology = app.tabBars.buttons[run.arguments.isEmpty ? "Biology" : "Biologi"]
+            if biology.waitForExistence(timeout: 10) {
+                biology.tap()
+                app.dismissOverlaysIfNeeded()
+                captureCard("stress-trend", named: "stress-\(run.name)-05-biology")
             }
             app.terminate()
         }
