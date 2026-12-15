@@ -3541,7 +3541,7 @@ final class DataStore {
             profile.momentumAwardedToday = 0
         }
 
-        let earnedToday = MomentumEngine.dailyPoints(momentumInputs())
+        let earnedToday = MomentumEngine.dailyPoints(momentumInputs(), closedDayScore: closedDayScore(on: today))
         guard earnedToday > profile.momentumAwardedToday else {
             recordMomentumHistory(on: today)
             return
@@ -3562,6 +3562,23 @@ final class DataStore {
             profile.atlasLevel = max(profile.atlasLevel, newLevel)
         }
         recordMomentumHistory(on: today)
+    }
+
+    /// Banks a just-closed day's result at once, so the result page can
+    /// tell whether it crossed a level. Idempotent: the day's ledger only
+    /// takes the increase. Returns the Winday Score before and after.
+    @discardableResult
+    func bankClosedDay() -> (before: Int, after: Int) {
+        let before = profile.atlasScore
+        accrueMomentumIfNeeded()
+        if profile.atlasScore != before { save() }
+        return (before, profile.atlasScore)
+    }
+
+    /// Today's result once the day was closed with a score.
+    private func closedDayScore(on day: Date) -> Int? {
+        guard let result = WinsJournalStore.shared.day(on: day)?.dayResult, result.closedAt != nil else { return nil }
+        return result.score
     }
 
     private func momentumInputs() -> MomentumEngine.Inputs {

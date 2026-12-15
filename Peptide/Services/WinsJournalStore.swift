@@ -59,6 +59,27 @@ final class WinsJournalStore {
         update(on: date, calendar: calendar) { $0.oneGoodThing = trimmed.isEmpty ? nil : trimmed }
     }
 
+    /// The result shown when `date`'s day was closed; a second close
+    /// the same evening replaces it.
+    func setDayResult(_ result: DayResult, on date: Date = .now, calendar: Calendar = .current) {
+        update(on: date, calendar: calendar) { $0.dayResult = result }
+    }
+
+    /// The results of the `count` days before `date`, yesterday first;
+    /// nil for a day not closed.
+    func results(before date: Date, count: Int, calendar: Calendar = .current) -> [DayResult?] {
+        (1...max(1, count)).map { offset in
+            calendar.date(byAdding: .day, value: -offset, to: date).flatMap { day(on: $0, calendar: calendar)?.dayResult }
+        }
+    }
+
+    /// Every closed day's score before `date`'s day.
+    func scores(before date: Date, calendar: Calendar = .current) -> [Int] {
+        let key = HealthJournalEntry.dayKey(for: date, calendar: calendar)
+        let start = calendar.startOfDay(for: date)
+        return days.filter { $0.dayKey != key && $0.day < start }.compactMap { $0.dayResult?.score }
+    }
+
     /// A backup's journal, merged by `DeviceLocalBackup`.
     func restore(_ restored: [WinsDay]) {
         days = restored.filter { !$0.isEmpty }.sorted { $0.day > $1.day }
