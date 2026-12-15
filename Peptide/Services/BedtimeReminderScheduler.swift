@@ -61,6 +61,10 @@ enum BedtimeReminderScheduler {
 
     static func reconcile(dataStore: DataStore) async {
         await withdrawStaleDeliveries(now: Date())
+        // A closed day's "Close the day" has nothing left to ask.
+        if EveningClose.closed(on: Date()) != nil {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [closeIdentifier])
+        }
         // Switched off, a put-off ring goes too.
         guard isEnabled else {
             cancel()
@@ -154,6 +158,8 @@ enum BedtimeReminderScheduler {
             )
         }
         if carriesClose {
+            // A tap opens the close, so the title names it.
+            content.title = String(localized: "Close the day")
             content.body = closeLine(on: now, calendar: calendar) + "\n" + content.body
         }
         // Before-bed habits this close ring here instead of on their own.

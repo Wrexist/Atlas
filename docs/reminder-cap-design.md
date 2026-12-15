@@ -20,7 +20,7 @@ today, counts them for a heavy realistic setup against iOS's limit of
 | 8 | Prep boxes to eat | `PrepBoxReminderScheduler` | Dated one-shot (18:00 the evening before) | 1 | none |
 | 9 | Fasting done / still fasting | `FastingStore` via `scheduleOneShot` | Time-interval one-shots | 2 | none |
 | 10 | Weekly recap | `WeeklySummaryNotificationScheduler` | Dated one-shot, Sunday 09:00 | 1 | none |
-| 11 | Bedtime wind-down, evening close | `BedtimeReminderScheduler` | Dated one-shots; the 21:30 close joins the wind-down when that rings by 22:30, else rings on its own as an `other` item the cap may move to an evening moment (or drop) | 1 to 2 | none |
+| 11 | Bedtime wind-down, evening close | `BedtimeReminderScheduler` | Dated one-shots; the 21:30 close joins the wind-down when that rings by 22:30, else rings on its own as an `other` item the cap may move to an evening moment (or drop). The close is planned in its own pass (`extra`), which the daily and habit passes don't see, so on an edge day it can sit one over the cap | 1 to 2 | none |
 | 12 | Rest timer, cooking timers, trial ending | `WorkoutSessionService`, `CookingTimers`, `NotificationService` | One-shots | 1 each while running | none |
 
 ## 2. Pending total in a heavy setup

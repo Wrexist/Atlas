@@ -853,7 +853,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comeback +%lld"
+            "value": "Tillbaka +%lld"
           }
         }
       }
@@ -60458,6 +60458,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Påminn mig 30 min innan"
+          }
+        }
+      }
+    },
+    "Also asks at %@ to close a day still open": {
+      "comment": "Caption under the close sheet's bedtime reminder toggle: the toggle also covers the evening close reminder. The value is its time, e.g. 21:30.",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar också kl. %@ om att avsluta en dag som är öppen"
           }
         }
       }
