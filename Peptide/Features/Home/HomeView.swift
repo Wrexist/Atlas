@@ -502,6 +502,15 @@ struct HomeView: View {
         ).isEmpty
     }
 
+    /// The low-mood card sits under the header, outside the sections:
+    /// hiding or folding Wellness must not hide where to turn.
+    private var todayTopAndSupport: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            todayTop
+            if isViewingToday { LowMoodSupportCard() }
+        }
+    }
+
     /// Greeting, date row and the Now card. Split out of `body`, which
     /// is past what the type checker handles in one expression.
     @ViewBuilder
@@ -641,7 +650,7 @@ struct HomeView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: Spacing.xxl) {
-                    todayTop
+                    todayTopAndSupport
 
                     if !heroParts.isEmpty {
                         TodayHeroCard(parts: heroParts)
@@ -1546,6 +1555,10 @@ struct HomeView: View {
         case .scrollToDoses:
             Haptics.impact(.light)
             show(.doses, proxy: proxy)
+        case .dismissForToday:
+            Haptics.selection()
+            KindLineReader.dismissSelfCompassion()
+            refreshDerived()
         }
     }
 
@@ -2195,11 +2208,12 @@ struct HomeView: View {
         let memberDays = Calendar.current
             .dateComponents([.day], from: dataStore.profile.memberSince, to: Date())
             .day ?? 0
+        let quiet = quietsHeroSignals
         return CoachingMessageEngine.Context(
             hasProtocols: !dataStore.protocols.isEmpty,
             healthConnected: dataStore.profile.healthConnected,
-            recoveryScore: heroSnapshot.recovery.isAvailable ? heroSnapshot.recovery.displayPercent : nil,
-            sleepHours: heroSnapshot.sleep.isAvailable ? heroSnapshot.lastSleepHours : nil,
+            recoveryScore: !quiet && heroSnapshot.recovery.isAvailable ? heroSnapshot.recovery.displayPercent : nil,
+            sleepHours: !quiet && heroSnapshot.sleep.isAvailable ? heroSnapshot.lastSleepHours : nil,
             adherenceRatio: stats.score,
             pendingDoseCount: stats.total - stats.completed,
             nextDoseAbbreviation: next?.peptide.abbreviation,
@@ -2209,8 +2223,19 @@ struct HomeView: View {
             // The same training day and lighter day the Now card plans
             // from; a dive today makes it a rest day too.
             isRestDay: (derived.checklist.map { !$0.isTrainingDay } ?? false) || derived.now?.dayPlan == .afterDive,
-            lighterDay: NowInputReader.lighterDay(dataStore: dataStore)
+            lighterDay: NowInputReader.lighterDay(dataStore: dataStore),
+            selfCompassion: KindLineReader.selfCompassion(dataStore: dataStore)
         )
+    }
+
+    /// A `--kind-fixture` run leaves recovery and sleep out of coaching, so
+    /// nothing outranks the kind line it captures.
+    private var quietsHeroSignals: Bool {
+        #if DEBUG
+        return KindFixture.isRequested
+        #else
+        return false
+        #endif
     }
 
     /// The welcome-back line's days, unless it is switched off or "Not

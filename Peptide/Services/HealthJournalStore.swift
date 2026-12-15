@@ -14,6 +14,14 @@ final class HealthJournalStore {
     @ObservationIgnored private let fileURL: URL?
 
     init(fileURL: URL? = HealthJournalStore.defaultFileURL) {
+        #if DEBUG
+        // A screenshot run's named feelings, held in memory only.
+        if KindFixture.isRequested {
+            self.fileURL = nil
+            entries = KindFixture.journal()
+            return
+        }
+        #endif
         self.fileURL = fileURL
         entries = load()
     }
@@ -40,6 +48,24 @@ final class HealthJournalStore {
         } else {
             let day = calendar.startOfDay(for: date)
             entries.append(HealthJournalEntry(day: day, mood: mood, note: trimmed, calendar: calendar))
+            entries.sort { $0.day > $1.day }
+        }
+        persist()
+    }
+
+    /// Keeps the feeling words named in `date`'s check-in. A day without
+    /// an entry gets one, with the check-in's mood and no note; clearing
+    /// the words leaves the rest of the day as it was.
+    func setFeelings(_ feelings: [Feeling], mood: HealthJournalEntry.Mood, on date: Date = .now, calendar: Calendar = .current) {
+        let key = HealthJournalEntry.dayKey(for: date, calendar: calendar)
+        let stored = feelings.isEmpty ? nil : feelings.map(\.rawValue)
+        if let index = entries.firstIndex(where: { $0.dayKey == key }) {
+            guard entries[index].feelings != stored else { return }
+            entries[index].feelings = stored
+        } else {
+            guard let stored else { return }
+            let day = calendar.startOfDay(for: date)
+            entries.append(HealthJournalEntry(day: day, mood: mood, feelings: stored, calendar: calendar))
             entries.sort { $0.day > $1.day }
         }
         persist()

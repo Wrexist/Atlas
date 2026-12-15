@@ -103,7 +103,9 @@ enum OnDeviceSummaryEngine {
     static func coaching(_ message: CoachingMessageEngine.CoachingMessage,
                          context: CoachingMessageEngine.Context,
                          now: Date = Date(), calendar: Calendar = .current) -> Facts? {
-        guard let body = message.body, message.tone != .welcome else { return nil }
+        // The kind lines are worded with care; a rewrite could lose that.
+        guard let body = message.body, message.tone != .welcome,
+              message.kind != .selfCompassion, message.kind != .sleepMood else { return nil }
         var lines = ["Headline already shown above your text: \(message.title)", "Recommendation: \(body)"]
         if let recovery = context.recoveryScore {
             lines.append("Recovery score today: \(recovery)%")

@@ -14,6 +14,7 @@ struct ProfileView: View {
     @State private var authService = AuthService.shared
     @State private var showProfileCustomization = false
     @State private var showProgress = false
+    @State private var showSupport = false
     /// Read in a task rather than in `body`: the count is a SwiftData
     /// fetch. Re-read whenever a workout is finished or deleted.
     @State private var workoutCount = 0
@@ -127,6 +128,17 @@ struct ProfileView: View {
                     }
                     .buttonStyle(.cardPress)
                     .scrollReveal()
+
+                    // Always here, whatever mood the logs show: where to
+                    // turn shouldn't depend on Atlas noticing first.
+                    Button {
+                        showSupport = true
+                    } label: {
+                        GlassEntryRowLabel(icon: "person.2.fill", title: "Need support?", surface: .card)
+                    }
+                    .buttonStyle(.cardPress)
+                    .accessibilityIdentifier("profile-support")
+                    .scrollReveal()
                 }
                 .padding(.horizontal, Spacing.screenPadding)
                 .padding(.bottom, Spacing.xxxxl)
@@ -174,6 +186,10 @@ struct ProfileView: View {
             .sheet(isPresented: $showProgress) {
                 AtlasProgressView()
                     .environment(dataStore)
+                    .liquidGlassPresentation()
+            }
+            .sheet(isPresented: $showSupport) {
+                SupportResourcesSheet()
                     .liquidGlassPresentation()
             }
         }

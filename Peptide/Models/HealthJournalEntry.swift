@@ -20,13 +20,24 @@ struct HealthJournalEntry: Codable, Equatable, Identifiable, Sendable {
     let dayKey: String
     var mood: Mood
     var note: String
+    /// Up to two `Feeling` words named in the day's check-in, by raw
+    /// value. Nil when none were named, and on entries written before.
+    var feelings: [String]?
 
-    init(id: UUID = UUID(), day: Date, mood: Mood, note: String = "", calendar: Calendar = .current) {
+    init(
+        id: UUID = UUID(),
+        day: Date,
+        mood: Mood,
+        note: String = "",
+        feelings: [String]? = nil,
+        calendar: Calendar = .current
+    ) {
         self.id = id
         self.day = day
         self.dayKey = Self.dayKey(for: day, calendar: calendar)
         self.mood = mood
         self.note = note
+        self.feelings = feelings
     }
 
     /// Year, month and day of `date` in `calendar`, zone-independent once
@@ -36,7 +47,7 @@ struct HealthJournalEntry: Codable, Equatable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, day, dayKey, mood, note
+        case id, day, dayKey, mood, note, feelings
     }
 
     /// Entries written before `dayKey` existed take it from `day` in the
@@ -49,6 +60,7 @@ struct HealthJournalEntry: Codable, Equatable, Identifiable, Sendable {
             ?? Self.dayKey(for: day, calendar: .current)
         mood = try container.decode(Mood.self, forKey: .mood)
         note = try container.decode(String.self, forKey: .note)
+        feelings = try container.decodeIfPresent([String].self, forKey: .feelings)
     }
 }
 

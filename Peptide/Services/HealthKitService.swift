@@ -617,7 +617,13 @@ final class HealthKitService {
     /// newest first. Atlas's own strength sessions are skipped so history
     /// doesn't list them twice.
     func externalWorkouts(days: Int) async -> [ImportedCardioWorkout] {
-        guard isAvailable, days > 0 else { return [] }
+        await externalWorkoutsIfRead(days: days) ?? []
+    }
+
+    /// `externalWorkouts`, but nil when Health couldn't be read, so a
+    /// caller can tell "no workouts" from "don't know".
+    func externalWorkoutsIfRead(days: Int) async -> [ImportedCardioWorkout]? {
+        guard isAvailable, days > 0 else { return nil }
         let end = Date()
         let start = Calendar.current.date(byAdding: .day, value: -days, to: end) ?? end
         let descriptor = HKSampleQueryDescriptor(
@@ -631,7 +637,7 @@ final class HealthKitService {
                 .map(Self.importedWorkout)
         } catch {
             AppLog.healthKit.error("externalWorkouts failed: \(error.localizedDescription, privacy: .private)")
-            return []
+            return nil
         }
     }
 
@@ -1127,32 +1133,33 @@ final class HealthKitService {
     }
 
     /// The feelings people pick most often. Any other label is left out
-    /// rather than shown under Apple's raw name.
+    /// rather than shown under Apple's raw name. The check-in's own
+    /// feeling words come from `Feeling`, so both read the same.
     nonisolated private static func labelName(_ label: HKStateOfMind.Label) -> String? {
         switch label {
         case .angry: String(localized: "Angry")
         case .annoyed: String(localized: "Annoyed")
         case .anxious: String(localized: "Anxious")
-        case .calm: String(localized: "Calm")
+        case .calm: Feeling.calm.title
         case .confident: String(localized: "Confident")
-        case .content: String(localized: "Content")
+        case .content: Feeling.content.title
         case .disappointed: String(localized: "Disappointed")
-        case .drained: String(localized: "Drained")
-        case .excited: String(localized: "Excited")
+        case .drained: Feeling.drained.title
+        case .excited: Feeling.excited.title
         case .frustrated: String(localized: "Frustrated")
-        case .grateful: String(localized: "Grateful")
+        case .grateful: Feeling.grateful.title
         case .happy: String(localized: "Happy")
         case .hopeful: String(localized: "Hopeful")
-        case .irritated: String(localized: "Irritated")
+        case .irritated: Feeling.irritated.title
         case .joyful: String(localized: "Joyful")
         case .lonely: String(localized: "Lonely")
         case .overwhelmed: String(localized: "Overwhelmed")
         case .peaceful: String(localized: "Peaceful")
         case .proud: String(localized: "Proud")
         case .relieved: String(localized: "Relieved")
-        case .sad: String(localized: "Sad")
+        case .sad: Feeling.sad.title
         case .satisfied: String(localized: "Satisfied")
-        case .stressed: String(localized: "Stressed")
+        case .stressed: Feeling.stressed.title
         case .worried: String(localized: "Worried")
         default: nil
         }
