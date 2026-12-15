@@ -1931,24 +1931,24 @@ final class ScreenshotTests: XCTestCase {
             floss.tap()
             XCTAssertTrue(app.navigationBars[label("edit")].waitForExistence(timeout: 5), "Tapping a habit didn't open its editor")
             let beforeBed = app.buttons[label("beforeBed")].firstMatch
-            reveal(beforeBed)
+            revealByMargin(beforeBed)
             XCTAssertTrue(beforeBed.exists, "The anchor chips didn't show")
             capture(named: "habit-anchors-\(run.name)-01-before-bed")
 
             let offset = app.buttons[label("offset")].firstMatch
-            reveal(offset)
+            revealByMargin(offset)
             offset.tap()
             Thread.sleep(forTimeInterval: 0.6)
             capture(named: "habit-anchors-\(run.name)-02-offset")
 
             let afterWake = app.buttons[label("afterWake")].firstMatch
-            reveal(afterWake)
+            revealByMargin(afterWake)
             afterWake.tap()
             Thread.sleep(forTimeInterval: 0.6)
             capture(named: "habit-anchors-\(run.name)-03-after-waking")
 
             let afterWork = app.buttons[label("afterWork")].firstMatch
-            reveal(afterWork)
+            revealByMargin(afterWork)
             afterWork.tap()
             Thread.sleep(forTimeInterval: 0.6)
             capture(named: "habit-anchors-\(run.name)-04-after-work")
@@ -3493,6 +3493,20 @@ final class ScreenshotTests: XCTestCase {
 
     /// Scrolls a sheet up by dragging in its left margin, clear of
     /// wheels and other controls that would take a centred swipe.
+    /// `reveal` for sheets with an open time wheel: scrolls from the
+    /// side margin so the wheel never takes the swipe.
+    private func revealByMargin(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        for dy in [(0.75, 0.3), (0.3, 0.75)] {
+            for _ in 0..<8 where !element.isHittable {
+                let window = app.windows.firstMatch
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: dy.0))
+                    .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: dy.1)))
+            }
+        }
+        XCTAssertTrue(element.isHittable)
+    }
+
     private func marginSwipeUp() {
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
