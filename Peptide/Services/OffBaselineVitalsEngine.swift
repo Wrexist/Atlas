@@ -18,7 +18,9 @@ enum OffBaselineVitalsEngine {
     /// The vital as a personal-range sample, so it reads like its
     /// neighbours: the normal range as the band, the night's value judged
     /// at the precision it is shown with. Wrist temperature is a shift
-    /// from the median, as everywhere else.
+    /// from the median, as everywhere else. No "early read" caption: the
+    /// vitals engine only judges a vital once it has a week of nights, and
+    /// a tile that appears only when something is off has no room to hedge.
     static func sample(_ vital: NightlyVitalsEngine.Vital) -> HealthRangeService.Sample? {
         guard let range = vital.range, let median = vital.median else { return nil }
         let isShift = vital.metric == .wristTemperature
@@ -34,9 +36,7 @@ enum OffBaselineVitalsEngine {
             p25: lower,
             p75: upper,
             p90: upper + margin,
-            direction: vital.metric.concern == .low ? .higherIsBetter : .lowerIsBetter,
-            confidence: vital.baselineNights >= NightlyVitalsEngine.baselineWindowNights
-                ? .establishedBaseline : .emergingBaseline
+            direction: vital.metric.concern == .low ? .higherIsBetter : .lowerIsBetter
         )
     }
 

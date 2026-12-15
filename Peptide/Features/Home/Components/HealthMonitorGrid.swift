@@ -66,10 +66,15 @@ struct HealthMonitorGrid: View {
         }
     }
 
-    /// Cells in rows of two. An odd last cell gets a row to itself and
-    /// spans the full width instead of leaving a half-width orphan.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Cells in rows of two, one per row at accessibility sizes where a
+    /// half-width tile breaks its label mid-word. An odd last cell gets a
+    /// row to itself and spans the full width instead of leaving a
+    /// half-width orphan.
     private var rows: [[Cell]] {
-        stride(from: 0, to: cells.count, by: 2).map { Array(cells[$0..<min($0 + 2, cells.count)]) }
+        let perRow = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        return stride(from: 0, to: cells.count, by: perRow).map { Array(cells[$0..<min($0 + perRow, cells.count)]) }
     }
 
     var body: some View {

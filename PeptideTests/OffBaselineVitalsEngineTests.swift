@@ -47,7 +47,6 @@ final class OffBaselineVitalsEngineTests: XCTestCase {
         XCTAssertEqual(sample?.latest, 15.9)
         XCTAssertEqual(sample?.status, .higher)
         XCTAssertEqual(sample?.direction, .lowerIsBetter)
-        XCTAssertEqual(sample?.confidence, .establishedBaseline)
     }
 
     func test_wristSample_isAShiftFromTheMedian() {
@@ -56,7 +55,6 @@ final class OffBaselineVitalsEngineTests: XCTestCase {
         XCTAssertEqual(sample?.p25 ?? 0, -0.4, accuracy: 0.0001)
         XCTAssertEqual(sample?.p75 ?? 0, 0.4, accuracy: 0.0001)
         XCTAssertEqual(sample?.status, .higher)
-        XCTAssertEqual(sample?.confidence, .emergingBaseline)
     }
 
     func test_lowOxygen_readsLower_andHigherIsBetter() {
