@@ -2967,6 +2967,7 @@ final class DataStore {
             HealthSyncSettings.setConnected(false)
             profile.healthConnected = false
             save()
+            EnergyWidgetPublisher.publish(nil)
             ActivityRingsPublisher.shared.stop()
             await refreshWatchVitals()
             return true

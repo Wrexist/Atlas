@@ -4,14 +4,14 @@ import Foundation
 /// Apple Health, each set against the user's own usual: time asleep
 /// against the week before, overnight HRV and resting heart rate against
 /// the 28-day normal, training load against the usual week, and one
-/// recovery pattern. Information only: a change smaller than the ordinary
+/// recovery pattern, and what drained energy most. Information only: a change smaller than the ordinary
 /// week-to-week wobble reads steady, and nothing here judges a value good
 /// or bad. Pure value-in / value-out so it tests without HealthKit.
 enum WeeklyBodyEngine {
 
     struct Fact: Codable, Hashable, Sendable {
         enum Kind: String, Codable, Hashable, Sendable {
-            case sleep, hrv, restingHeartRate, trainingLoad, recoveryPattern
+            case sleep, hrv, restingHeartRate, trainingLoad, recoveryPattern, energy
         }
 
         enum Direction: String, Codable, Hashable, Sendable {
@@ -28,6 +28,9 @@ enum WeeklyBodyEngine {
         let reference: Double?
         /// The habit a recovery pattern is about.
         var factor: RecoveryDriversEngine.Factor?
+        /// For energy, the one or two drains that cost most, biggest
+        /// first, as `BodyEnergyEngine.Factor` names.
+        var drains: [String]?
     }
 
     /// Already loaded from Apple Health; nights and vitals are keyed by
@@ -147,6 +150,46 @@ enum WeeklyBodyEngine {
             value: top.percent,
             reference: nil,
             factor: top.factor
+        )
+    }
+
+    /// Drains worth naming: a day costs at least this on average.
+    static let energyDrainPoints = 3.0
+    /// Always there or not a habit, so never "what drained you".
+    static let unnamedDrains: Set<BodyEnergyEngine.Factor> = [.awake, .personal, .rhythm]
+
+    /// The week's biggest energy drains besides the steady cost of being
+    /// awake: the average a day each cost over the days with a record, the
+    /// top one or two that cost enough to name. `value` is the biggest
+    /// one's average, as a positive number of points. Worked out from this
+    /// device's `EnergyHistory` where the recap is shown, never stored
+    /// with it, so it stays on the device.
+    static func energyFact(_ days: [Date: [String: Int]], thisWeek: Range<Date>) -> Fact? {
+        let week = days.filter { thisWeek.contains($0.key) }.map(\.value)
+        guard week.count >= minimumNightsPerWeek else { return nil }
+        var totals: [String: Int] = [:]
+        for day in week {
+            for (factor, points) in day where points < 0 {
+                guard let known = BodyEnergyEngine.Factor(rawValue: factor), !unnamedDrains.contains(known) else { continue }
+                totals[factor, default: 0] += points
+            }
+        }
+        let days = Double(week.count)
+        var averages: [(factor: String, points: Double)] = []
+        for (factor, total) in totals {
+            let points = -Double(total) / days
+            if points >= energyDrainPoints { averages.append((factor, points)) }
+        }
+        averages.sort { lhs, rhs in
+            lhs.points == rhs.points ? lhs.factor < rhs.factor : lhs.points > rhs.points
+        }
+        guard let top = averages.first else { return nil }
+        return Fact(
+            kind: .energy,
+            direction: .down,
+            value: top.points,
+            reference: nil,
+            drains: averages.prefix(2).map { $0.factor }
         )
     }
 

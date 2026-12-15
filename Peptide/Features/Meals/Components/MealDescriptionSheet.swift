@@ -27,31 +27,37 @@ struct MealDescriptionSheet: View {
         NavigationStack {
             // Dictate first: the field opens with the keyboard up, which
             // would cover a row below it at large text sizes.
-            Form {
-                Section {
-                    dictateRow
-                } footer: {
+            EditorPage {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    EditorSection {
+                        dictateRow
+                    }
                     dictationFooter
                 }
+                .appAnimation(AppAnimation.quick, value: dictation.state)
+
                 // The hint sits above the field so the keyboard never hides it.
-                Section {
-                    TextField(placeholder, text: $text, axis: .vertical)
-                        .lineLimit(3...8)
-                        .focused($focused)
-                        .submitLabel(.done)
-                        .accessibilityIdentifier("meal-description-field")
-                } header: {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text("Add amounts if you can, like “a big bowl” or “200 g”.")
                         .font(AppFont.footnote)
                         .foregroundStyle(AppColor.textSecondary)
-                        .textCase(nil)
-                } footer: {
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Spacing.xs)
+                    EditorSection {
+                        TextField(placeholder, text: $text, axis: .vertical)
+                            .lineLimit(3...8)
+                            .font(AppFont.body)
+                            .foregroundStyle(AppColor.textPrimary)
+                            .focused($focused)
+                            .submitLabel(.done)
+                            .accessibilityIdentifier("meal-description-field")
+                    }
                     lengthFooter
                 }
+                .appAnimation(AppAnimation.quick, value: isTooLong)
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -122,11 +128,10 @@ struct MealDescriptionSheet: View {
     @ViewBuilder
     private var lengthFooter: some View {
         if isTooLong {
-            Text("Too long to read in one go. Analyze part of it, then add the rest with Add more food.")
-                .foregroundStyle(AppColor.warning)
+            EditorFootnote(text: Text("Too long to read in one go. Analyze part of it, then add the rest with Add more food."),
+                           tint: AppColor.warning)
         } else if trimmed.count > Self.countFrom {
-            Text("\(trimmed.count) of \(Self.maxLength) characters")
-                .monospacedDigit()
+            EditorFootnote(text: Text("\(trimmed.count) of \(Self.maxLength) characters").monospacedDigit())
         }
     }
 
@@ -135,16 +140,18 @@ struct MealDescriptionSheet: View {
         switch dictation.state {
         case .denied:
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Microphone or speech recognition is off for Atlas.")
+                EditorFootnote(text: Text("Microphone or speech recognition is off for Atlas."))
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
                 }
                 .font(AppFont.footnote.weight(.semibold))
+                .padding(.horizontal, Spacing.xs)
+                .minimumHitArea()
             }
         case .unavailable:
-            Text("Dictation isn't available right now. The microphone on the keyboard works too.")
+            EditorFootnote(text: Text("Dictation isn't available right now. The microphone on the keyboard works too."))
         case .idle, .starting, .listening:
             EmptyView()
         }

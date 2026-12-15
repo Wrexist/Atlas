@@ -2130,6 +2130,42 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The three dishes rewritten after they tasted flat, in Swedish:
+    /// ingredients with seasonings, then the method.
+    func test_captureRewrittenRecipes() {
+        let dishes = [
+            ("prep-pork-tenderloin-gorgonzola-potatoes", "Fläskfilé med gorgonzolasås och potatis"),
+            ("prep-bacon-wrapped-cheese-chicken-potatoes", "Baconlindad ostfylld kycklingfilé med gräddsås och potatis"),
+            ("prep-cod-shrimp-brown-butter-potatoes", "Torskrygg med räkor, brynt smör och potatis"),
+        ]
+        for (index, dish) in dishes.enumerated() {
+            launch(appearance: "dark",
+                   extraArguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE", "--recipe-fixture", dish.0])
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let meals = app.tabBars.buttons["Måltider"]
+            XCTAssertTrue(meals.waitForExistence(timeout: 10))
+            meals.tap()
+            app.dismissOverlaysIfNeeded()
+            XCTAssertTrue(app.staticTexts[dish.1].firstMatch.waitForExistence(timeout: 10))
+            let top = app.windows.firstMatch.frame.minY + 120
+            // The card header is one combined element: "Ingredienser, Du
+            // har 0 av 15 ingredienser".
+            let ingredients = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH 'Ingredienser,'")).firstMatch
+            XCTAssertTrue(findByScrolling(ingredients) || findByScrollingBack(ingredients))
+            drag(by: top - ingredients.frame.minY)
+            capture(named: "rewritten-\(index)-00-ingredients")
+            let method = app.staticTexts["Gör så här"].firstMatch
+            XCTAssertTrue(findByScrolling(method))
+            drag(by: top - method.frame.minY)
+            capture(named: "rewritten-\(index)-01-method")
+            drag(by: -500)
+            capture(named: "rewritten-\(index)-02-method-end")
+            app.terminate()
+        }
+    }
+
     func test_captureRecipeSteps() {
         for appearance in ["dark", "light"] {
             launch(appearance: appearance, extraArguments: ["--recipe-fixture", "prep-meatballs-cream-sauce"])
@@ -2469,6 +2505,47 @@ final class ScreenshotTests: XCTestCase {
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1)
             capture(named: "food-pictures-\(variant.name)-03-more")
+            app.terminate()
+        }
+    }
+
+    /// Every edit sheet from `-editorGallery <id>`, top and scrolled. One
+    /// test per variant, so each fits a Screenshots run's time budget.
+    func test_captureEditorSheetsSwedishDark() {
+        captureEditorSheets(variant: "sv-dark", appearance: "dark",
+                            arguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"])
+    }
+
+    func test_captureEditorSheetsEnglishLight() {
+        captureEditorSheets(variant: "en-light", appearance: "light", arguments: [])
+    }
+
+    func test_captureEditorSheetsLargestText() {
+        captureEditorSheets(variant: "xxxl-dark", appearance: "dark",
+                            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    private func captureEditorSheets(variant: String, appearance: String, arguments: [String]) {
+        let ids = [
+            "custom-food", "edit-nutrition", "food-portion", "meal-description",
+            "recipe-editor", "recipe-component", "replace-food", "fridge-item",
+            "workout-saved", "custom-exercise", "journal-note", "journal-history",
+            "lab-entry", "lab-scan", "protocol-note", "edit-today",
+            "edit-biomarkers", "weigh-ins",
+        ]
+        for id in ids {
+            launch(appearance: appearance, extraArguments: ["-editorGallery", id] + arguments)
+            continueAfterFailure = true
+            _ = app.wait(for: .runningForeground, timeout: 15)
+            let sheet = app.descendants(matching: .any)["editor-gallery-\(id)"].firstMatch
+            if !sheet.waitForExistence(timeout: 8) {
+                app.dismissOverlaysIfNeeded()
+                _ = sheet.waitForExistence(timeout: 5)
+            }
+            capture(named: "editor-\(id)-\(variant)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            attach(app.screenshot(), named: "editor-\(id)-\(variant)-02-scrolled")
             app.terminate()
         }
     }
@@ -2993,6 +3070,14 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return true }
             app.swipeUp()
+        }
+        return element.exists && element.isHittable
+    }
+
+    private func findByScrollingBack(_ element: XCUIElement) -> Bool {
+        for _ in 0..<12 {
+            if element.exists && element.isHittable { return true }
+            app.swipeDown()
         }
         return element.exists && element.isHittable
     }
