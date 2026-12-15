@@ -402,14 +402,16 @@ struct CloseDaySheet: View {
     /// `focus` is the id of the chip to keep in view, so a long row never
     /// hides the current choice off-screen.
     private func section<Chips: View>(_ title: LocalizedStringKey, focus: Int? = nil, @ViewBuilder chips: () -> Chips) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
+        // Built here: ScrollViewReader's closure escapes, `chips` doesn't.
+        let row = HStack(spacing: Spacing.chipSpacing) { chips() }
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(title)
                 .font(AppFont.headline)
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Spacing.chipSpacing) { chips() }
+                    row
                 }
                 .scrollClipDisabled()
                 .onChange(of: focus, initial: true) { _, id in
