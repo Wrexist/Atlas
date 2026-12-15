@@ -502,9 +502,6 @@ struct HomeView: View {
         ).isEmpty
     }
 
-    /// Greeting, date row and the Now card. Split out of `body`, which
-    /// is past what the type checker handles in one expression.
-    @ViewBuilder
     /// The low-mood card sits under the header, outside the sections:
     /// hiding or folding Wellness must not hide where to turn.
     private var todayTopAndSupport: some View {
@@ -514,6 +511,9 @@ struct HomeView: View {
         }
     }
 
+    /// Greeting, date row and the Now card. Split out of `body`, which
+    /// is past what the type checker handles in one expression.
+    @ViewBuilder
     private var todayTop: some View {
         // Greeting and date, two lines of chrome before the
         // first card. The date row steps back through earlier
