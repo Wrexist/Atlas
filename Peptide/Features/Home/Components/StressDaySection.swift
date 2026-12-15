@@ -85,6 +85,7 @@ struct StressDaySection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(ScalePressStyle(pressedScale: 0.96))
+            .accessibilityLabel(Text("Slow breathing, 1 or 3 min"))
             .accessibilityIdentifier("stress-breathe")
         }
     }
