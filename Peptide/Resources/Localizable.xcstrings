@@ -838,16 +838,6 @@
         }
       }
     },
-    "Plan the week": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planera veckan"
-          }
-        }
-      }
-    },
     "Protein target %lld days": {
       "comment": "Weekly plan wish",
       "localizations": {
