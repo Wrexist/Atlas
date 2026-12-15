@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: ''
+  # One automatic build a night (03:00 UTC, 04:00 Stockholm), only when
+  # main has moved since the last upload. It ships the newest main commit
+  # whose PR Checks passed, so a merge still in CI never blocks it.
+  schedule:
+    - cron: '0 3 * * *'
 
 concurrency:
   group: ios-testflight-${{ github.ref }}
@@ -25,11 +30,15 @@ jobs:
     # tests) has already passed. Without this a dispatch could ship an
     # unreviewed branch or a red main.
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
     steps:
       - name: Require main with green PR Checks
+        id: pick
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -40,15 +49,50 @@ jobs:
           # Only main's own push or nightly run counts: a pull_request run
           # can pass with build-check skipped (draft or non-iOS scope),
           # and a fast-forward merge gives main that PR's head SHA.
-          PASSED=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pr-checks.yml/runs?head_sha=$GITHUB_SHA&status=success&branch=main" \
-            -q '[.workflow_runs[] | select(.event == "push" or .event == "schedule")] | length')
-          if [ "$PASSED" = "0" ]; then
-            echo "::error::PR Checks has not passed on $GITHUB_SHA. Wait for the main run to go green, then dispatch again."
-            exit 1
+          green() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pr-checks.yml/runs?head_sha=$1&status=success&branch=main" \
+              -q '[.workflow_runs[] | select(.event == "push" or .event == "schedule")] | length'
+          }
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            if [ "$(green "$GITHUB_SHA")" = "0" ]; then
+              echo "::error::PR Checks has not passed on $GITHUB_SHA. Wait for the main run to go green, then dispatch again."
+              exit 1
+            fi
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+
+          # Nightly: the newest of main's last 30 commits with a green run.
+          SHA=""
+          for c in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=30" -q '.[].sha'); do
+            if [ "$(green "$c")" != "0" ]; then SHA=$c; break; fi
+          done
+          if [ -z "$SHA" ]; then
+            echo "::warning::No recent main commit has green PR Checks; no nightly build."
+            echo "sha=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Skip when that commit adds nothing to the app since the last
+          # successful upload (a docs- or server-only day ships nothing).
+          # The `testflight-latest` tag marks the last uploaded commit (see
+          # the mark job); a run's head_sha can't, since a nightly builds
+          # an older green commit and a skipped night still "succeeds".
+          LAST=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/testflight-latest" -q '.object.sha' 2>/dev/null || true)
+          if [ -n "$LAST" ]; then
+            CHANGED=$(gh api "repos/$GITHUB_REPOSITORY/compare/$LAST...$SHA" -q '[.files[]?.filename | select(test("^(Peptide|PeptideWidgets|PeptideWatch|PeptideWatchWidgets|Shared|WatchShared|fastlane)/|^project\\.yml$"))] | length')
+            if [ "${CHANGED:-0}" = "0" ]; then
+              echo "No app changes between the last upload ($LAST) and $SHA; no nightly build."
+              echo "sha=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "$CHANGED app files changed since the last upload."
+          fi
+          echo "Nightly build of $SHA."
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
   build:
     needs: gate
+    if: needs.gate.outputs.sha != ''
     # Pin to macos-15 so TestFlight builds use the same runner image as
     # pr-checks. `macos-latest` drifts whenever GitHub rotates the
     # default image. Xcode itself is `latest-stable` in both workflows,
@@ -57,6 +101,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
 
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
@@ -390,3 +436,21 @@ jobs:
             exit 0
           fi
           npx --yes @sentry/cli@2.39.1 debug-files upload "$DSYM_ZIP"
+
+  mark:
+    # Moves `testflight-latest` to the commit just uploaded, so the next
+    # nightly knows what is already on TestFlight. Its own small job: the
+    # build job holds the signing secrets and keeps a read-only token.
+    needs: [gate, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Move the testflight-latest tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/testflight-latest" -f sha="$SHA" -F force=true \
+            || gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/testflight-latest -f sha="$SHA"

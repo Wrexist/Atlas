@@ -3932,6 +3932,8 @@ final class ScreenshotTests: XCTestCase {
             "-hasCompletedOnboarding", "NO",
             "-onboarding.lastPage.v2", String(onboardingPage),
             "-appDisplayMode", "dark",
+            // Unsigned test build: keeps CloudKit from killing the app.
+            "--unsigned-build",
         ]
         app.launch()
         app.dismissOverlaysIfNeeded()
