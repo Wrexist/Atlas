@@ -2230,7 +2230,8 @@ struct HomeView: View {
             lastNight: demo?.night ?? recentNights.last,
             sleepTargetHours: RecoveryScoreEngine.sleepTargetHours(dataStore.profile.workSchedule),
             recovery: heroSnapshot.recoveryComponents,
-            advice: message.body
+            advice: message.body,
+            advicePushes: message.kind == .strongRecovery
         ))
     }
 

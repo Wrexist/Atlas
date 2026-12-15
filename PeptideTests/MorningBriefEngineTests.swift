@@ -38,15 +38,35 @@ final class MorningBriefEngineTests: XCTestCase {
         now: Date,
         night: SleepScoreEngine.Night?,
         recovery: RecoveryScoreEngine.Components? = nil,
-        advice: String? = "Advice."
+        advice: String? = "Advice.",
+        pushes: Bool = false
     ) -> String? {
         MorningBriefEngine.paragraph(.init(
             now: now,
             lastNight: night,
             sleepTargetHours: 8,
             recovery: recovery,
-            advice: advice
+            advice: advice,
+            advicePushes: pushes
         ), calendar: calendar)
+    }
+
+    // MARK: - Push advice
+
+    func test_pushAdvice_afterShortNight_isSoftened() {
+        let text = paragraph(now: at(8), night: night(endingAt: at(7), asleepMinutes: 400), advice: "Go hard.", pushes: true)
+        XCTAssertFalse(text?.contains("Go hard.") ?? true)
+        XCTAssertTrue(text?.contains("ease off") ?? false)
+    }
+
+    func test_pushAdvice_afterFullNight_isKept() {
+        let text = paragraph(now: at(8), night: night(endingAt: at(7), asleepMinutes: 480), advice: "Go hard.", pushes: true)
+        XCTAssertTrue(text?.hasSuffix("Go hard.") ?? false)
+    }
+
+    func test_calmAdvice_afterShortNight_isKept() {
+        let text = paragraph(now: at(8), night: night(endingAt: at(7), asleepMinutes: 400), advice: "Rest up.")
+        XCTAssertTrue(text?.hasSuffix("Rest up.") ?? false)
     }
 
     // MARK: - Window

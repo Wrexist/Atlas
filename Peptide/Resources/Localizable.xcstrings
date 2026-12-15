@@ -71882,6 +71882,16 @@
           }
         }
       }
+    },
+    "Train as planned, but ease off if it feels heavier than usual.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träna som planerat, men dra ner om det känns tyngre än vanligt."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -18,6 +18,10 @@ enum MorningBriefEngine {
         let recovery: RecoveryScoreEngine.Components?
         /// The coaching card's own advice, kept as the paragraph's last line.
         let advice: String?
+        /// True when that advice says to push (high recovery). A short
+        /// night or an off reading then softens it, so the paragraph never
+        /// warns and urges in the same breath.
+        var advicePushes = false
     }
 
     /// The paragraph shows from waking until this long after it, and never
@@ -45,10 +49,15 @@ enum MorningBriefEngine {
         guard let night = input.lastNight, isMorning(after: night, now: input.now, calendar: calendar) else {
             return nil
         }
+        let body = bodySentence(input.recovery)
+        let caution = isShort(night, targetHours: input.sleepTargetHours) || (body != nil && body != strongSentence)
+        let advice = input.advicePushes && caution
+            ? String(localized: "Train as planned, but ease off if it feels heavier than usual.")
+            : input.advice
         let sentences = [sleepSentence(night, targetHours: input.sleepTargetHours),
                          stageSentence(night),
-                         bodySentence(input.recovery),
-                         input.advice].compactMap { $0 }
+                         body,
+                         advice].compactMap { $0 }
         return sentences.joined(separator: " ")
     }
 
@@ -61,6 +70,17 @@ enum MorningBriefEngine {
     }
 
     // MARK: - Sentences
+
+    /// An hour or more under the sleep goal.
+    static func isShort(_ night: SleepScoreEngine.Night, targetHours: Double) -> Bool {
+        targetHours > 0 && night.asleep <= targetHours * 3600 - shortNight
+    }
+
+    static let shortNight: TimeInterval = 3600
+
+    private static var strongSentence: String {
+        String(localized: "HRV is up and resting heart rate is low, strong signs of recovery.")
+    }
 
     static func sleepSentence(_ night: SleepScoreEngine.Night, targetHours: Double) -> String? {
         guard night.asleep > 0, targetHours > 0 else { return nil }
@@ -106,7 +126,7 @@ enum MorningBriefEngine {
             return String(localized: "Resting heart rate is above your normal.")
         }
         if let hrv = recovery.hrv, let rhr = recovery.rhr, hrv >= strongComponent, rhr >= strongComponent {
-            return String(localized: "HRV is up and resting heart rate is low, strong signs of recovery.")
+            return strongSentence
         }
         return nil
     }
