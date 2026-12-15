@@ -68,7 +68,8 @@ final class DeviceLocalBackupTests: XCTestCase {
             prepBoxes: [batch],
             prepEatenBoxes: [UUID(): batch],
             trainingLocation: .home,
-            dailyReminders: lunchOn
+            dailyReminders: lunchOn,
+            winsJournal: [WinsDay(day: day, calendar: utc)]
         )
         let backup = AppBackup(exportDate: day, version: "2.0", protocols: [], entries: [], profile: .fresh, deviceLocal: local)
         let encoder = JSONEncoder()
@@ -84,6 +85,7 @@ final class DeviceLocalBackupTests: XCTestCase {
         XCTAssertEqual(decoded.prepEatenBoxes, local.prepEatenBoxes)
         XCTAssertEqual(decoded.trainingLocation, .home)
         XCTAssertEqual(decoded.dailyReminders, lunchOn)
+        XCTAssertEqual(decoded.winsJournal, local.winsJournal)
         XCTAssertNil(decoded.fridgeProducts)
     }
 
@@ -139,5 +141,20 @@ final class DeviceLocalBackupTests: XCTestCase {
         store.restore([older, newer])
 
         XCTAssertEqual(HealthJournalStore(fileURL: fileURL).entries.map(\.id), [newer.id, older.id])
+    }
+
+    func test_winsJournalRestore_merge_keepsThisDevicesDayAndAddsTheBackupsOthers() {
+        let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("wins-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+        let store = WinsJournalStore(fileURL: fileURL)
+        store.setOneGoodThing("Mine", on: day, calendar: utc)
+        var theirsSameDay = WinsDay(day: day, calendar: utc)
+        theirsSameDay.oneGoodThing = "Backup"
+        var backupOnly = WinsDay(day: day.addingTimeInterval(-86_400), calendar: utc)
+        backupOnly.oneGoodThing = "Older"
+
+        store.restore(DeviceLocalBackup.merged(store.days, [theirsSameDay, backupOnly], replacing: false, by: \.dayKey))
+
+        XCTAssertEqual(WinsJournalStore(fileURL: fileURL).days.map(\.oneGoodThing), ["Mine", "Older"])
     }
 }
