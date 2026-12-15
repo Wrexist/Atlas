@@ -70142,6 +70142,16 @@
           }
         }
       }
+    },
+    "Your daily mood and notes show up here.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt humör och dina anteckningar för varje dag visas här."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

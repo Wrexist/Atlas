@@ -2439,6 +2439,47 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Every edit sheet from `-editorGallery <id>`, top and scrolled. One
+    /// test per variant, so each fits a Screenshots run's time budget.
+    func test_captureEditorSheetsSwedishDark() {
+        captureEditorSheets(variant: "sv-dark", appearance: "dark",
+                            arguments: ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"])
+    }
+
+    func test_captureEditorSheetsEnglishLight() {
+        captureEditorSheets(variant: "en-light", appearance: "light", arguments: [])
+    }
+
+    func test_captureEditorSheetsLargestText() {
+        captureEditorSheets(variant: "xxxl-dark", appearance: "dark",
+                            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    private func captureEditorSheets(variant: String, appearance: String, arguments: [String]) {
+        let ids = [
+            "custom-food", "edit-nutrition", "food-portion", "meal-description",
+            "recipe-editor", "recipe-component", "replace-food", "fridge-item",
+            "workout-saved", "custom-exercise", "journal-note", "journal-history",
+            "lab-entry", "lab-scan", "protocol-note", "edit-today",
+            "edit-biomarkers", "weigh-ins",
+        ]
+        for id in ids {
+            launch(appearance: appearance, extraArguments: ["-editorGallery", id] + arguments)
+            continueAfterFailure = true
+            _ = app.wait(for: .runningForeground, timeout: 15)
+            let sheet = app.descendants(matching: .any)["editor-gallery-\(id)"].firstMatch
+            if !sheet.waitForExistence(timeout: 8) {
+                app.dismissOverlaysIfNeeded()
+                _ = sheet.waitForExistence(timeout: 5)
+            }
+            capture(named: "editor-\(id)-\(variant)-01-top")
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            attach(app.screenshot(), named: "editor-\(id)-\(variant)-02-scrolled")
+            app.terminate()
+        }
+    }
+
     /// "Edit meal" on a three-food dinner from `--meal-editor-fixture`:
     /// the food rows, then one food weighed up and one removed, then the
     /// Add food search, in Swedish dark, English light and at the largest

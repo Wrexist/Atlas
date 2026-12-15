@@ -75,7 +75,7 @@ struct FridgeItemEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            EditorPage {
                 pictureSection
                 productSection
                 kitchenSection
@@ -83,10 +83,8 @@ struct FridgeItemEditor: View {
                 recipeSection
                 if let item { editActions(item) }
             }
-            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(isEditing ? "Edit item" : "Add to fridge")
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .appAnimation(AppAnimation.springSnappy, value: hasDate)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -94,6 +92,7 @@ struct FridgeItemEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEditing ? "Save" : "Add", action: save)
+                        .fontWeight(.semibold)
                         .disabled(trimmedName.isEmpty || isLifting)
                 }
             }
@@ -147,7 +146,7 @@ struct FridgeItemEditor: View {
     // MARK: - Sections
 
     private var pictureSection: some View {
-        Section {
+        EditorSection(footer: Text("A photo loses its background automatically. A barcode gives the exact product.")) {
             VStack(spacing: Spacing.md) {
                 ZStack {
                     if let sticker {
@@ -179,6 +178,7 @@ struct FridgeItemEditor: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
+                        .transition(.opacity)
                 }
 
                 HStack(spacing: Spacing.sm) {
@@ -191,9 +191,7 @@ struct FridgeItemEditor: View {
                 }
                 .disabled(isLifting || isReading)
             }
-            .padding(.vertical, Spacing.sm)
-        } footer: {
-            Text("A photo loses its background automatically. A barcode gives the exact product.")
+            .appAnimation(AppAnimation.quick, value: status)
         }
     }
 
@@ -221,41 +219,61 @@ struct FridgeItemEditor: View {
     }
 
     private var productSection: some View {
-        Section("Product") {
-            TextField("Name (e.g. Milk)", text: $name)
-                .textInputAutocapitalization(.sentences)
+        EditorSection("Product") {
+            EditorStackedRow("Name") {
+                TextField("Name (e.g. Milk)", text: $name)
+                    .textInputAutocapitalization(.sentences)
+            }
             TextField("Brand (optional)", text: $brand)
                 .textInputAutocapitalization(.words)
+                .font(AppFont.body)
             TextField("Amount (e.g. 1 l, 500 g)", text: $amount)
+                .font(AppFont.body)
         }
     }
 
     private var kitchenSection: some View {
-        Section("Kept in") {
+        EditorSection("Kept in") {
             GlassSegmentedControl(
                 options: FridgePlace.allCases,
                 selected: $place,
                 label: { $0.label },
                 icon: { $0.icon }
             )
-            Stepper(value: $count, in: 1...99) {
-                HStack {
-                    Text("How many")
-                    Spacer()
+            EditorLabeledRow("How many") {
+                EditorStepperField(text: countText, range: 1...99, label: Text("How many")) {
                     Text("\(count)")
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textSecondary)
+                        .contentTransition(.numericText())
                 }
             }
         }
     }
 
+    /// The count as text for the stepper; only whole numbers in range land.
+    private var countText: Binding<String> {
+        Binding(
+            get: { "\(count)" },
+            set: { text in
+                if let value = EditorNumber.parse(text, locale: locale).map({ Int($0) }),
+                   (1...99).contains(value) { count = value }
+            }
+        )
+    }
+
     private var dateSection: some View {
-        Section {
-            Toggle("Use-by date", isOn: hasDateBinding)
-                .tint(AppColor.accentPrimary)
+        EditorSection(footer: Text("Atlas reminds you the evening before, and puts what is about to go off first.")) {
+            Toggle(isOn: hasDateBinding) {
+                Text("Use-by date")
+                    .font(AppFont.body)
+                    .foregroundStyle(AppColor.textPrimary)
+            }
+            .tint(AppColor.accentPrimary)
             if hasDate {
-                DatePicker("Use by", selection: dateBinding, displayedComponents: .date)
+                EditorLabeledRow("Use by") {
+                    DatePicker("Use by", selection: dateBinding, displayedComponents: .date)
+                        .labelsHidden()
+                }
+                .transition(.opacity)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Spacing.sm) {
                         quickDate("Tomorrow", days: 1)
@@ -265,9 +283,8 @@ struct FridgeItemEditor: View {
                         quickDate("1 month", days: 30)
                     }
                 }
+                .transition(.opacity)
             }
-        } footer: {
-            Text("Atlas reminds you the evening before, and puts what is about to go off first.")
         }
     }
 
@@ -298,18 +315,20 @@ struct FridgeItemEditor: View {
     }
 
     private var recipeSection: some View {
-        Section {
-            Picker("Counts as", selection: keyBinding) {
-                Text("Nothing in recipes").tag(String?.none)
-                ForEach(ingredients, id: \.pantryKey) { ingredient in
-                    Text(ingredient.displayName(locale: locale)).tag(Optional(ingredient.pantryKey))
+        EditorSection(
+            "Recipes",
+            footer: Text("Recipes and the weekly shopping list count it as at home while it's in date.")
+        ) {
+            EditorLabeledRow("Counts as") {
+                Picker("Counts as", selection: keyBinding) {
+                    Text("Nothing in recipes").tag(String?.none)
+                    ForEach(ingredients, id: \.pantryKey) { ingredient in
+                        Text(ingredient.displayName(locale: locale)).tag(Optional(ingredient.pantryKey))
+                    }
                 }
+                .pickerStyle(.menu)
+                .labelsHidden()
             }
-            .pickerStyle(.navigationLink)
-        } header: {
-            Text("Recipes")
-        } footer: {
-            Text("Recipes and the weekly shopping list count it as at home while it's in date.")
         }
     }
 
@@ -318,24 +337,27 @@ struct FridgeItemEditor: View {
     }
 
     private func editActions(_ item: FridgeItem) -> some View {
-        Section {
+        EditorSection {
             Button {
                 onTakeOut(item, .used)
                 onClose()
             } label: {
-                Label(item.count > 1 ? "Used one" : "Used it up", systemImage: "fork.knife")
+                actionLabel(item.count > 1 ? "Used one" : "Used it up", systemImage: "fork.knife", tint: AppColor.textPrimary)
             }
+            .buttonStyle(ScalePressStyle())
             Button(role: .destructive) {
                 onTakeOut(item, .thrownOut)
                 onClose()
             } label: {
-                Label("Throw out", systemImage: "trash")
+                actionLabel("Throw out", systemImage: "trash", tint: AppColor.destructive)
             }
+            .buttonStyle(ScalePressStyle())
             Button(role: .destructive) {
                 confirmForget = true
             } label: {
-                Label("Forget this product", systemImage: "xmark.bin")
+                actionLabel("Forget this product", systemImage: "xmark.bin", tint: AppColor.destructive)
             }
+            .buttonStyle(ScalePressStyle())
             .confirmationDialog("Forget this product?", isPresented: $confirmForget, titleVisibility: .visible) {
                 Button("Forget", role: .destructive) {
                     store.forget(item.productID)
@@ -346,6 +368,14 @@ struct FridgeItemEditor: View {
                 Text("It leaves the fridge and your saved products.")
             }
         }
+    }
+
+    private func actionLabel(_ title: LocalizedStringKey, systemImage: String, tint: Color) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(AppFont.body.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
     }
 
     // MARK: - Filling

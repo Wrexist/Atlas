@@ -262,44 +262,35 @@ struct ProtocolNoteEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("What happened?", text: $noteBody, axis: .vertical)
-                        .focused($focused)
-                        .lineLimit(4...10)
-                        .textInputAutocapitalization(.sentences)
-                } header: {
-                    Text("Note")
-                } footer: {
-                    Text("Side effects, energy, mood, anything you want to remember. Visible only to you.")
+            EditorPage {
+                EditorSection(footer: Text("Side effects, energy, mood, anything you want to remember. Visible only to you.")) {
+                    EditorStackedRow("Note") {
+                        TextField("What happened?", text: $noteBody, axis: .vertical)
+                            .focused($focused)
+                            .lineLimit(4...10)
+                            .textInputAutocapitalization(.sentences)
+                    }
                 }
 
-                Section("When") {
-                    DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                EditorSection("When") {
+                    EditorLabeledRow("Date") {
+                        DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                            .labelsHidden()
+                    }
                 }
 
-                Section {
+                EditorSection("Mood (optional)", footer: Text("1 low, 5 great")) {
                     moodPicker
-                } header: {
-                    Text("Mood (optional)")
-                } footer: {
-                    Text("1 low, 5 great")
                 }
 
                 if isEditing {
-                    Section {
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: {
-                            Label("Delete note", systemImage: "trash")
-                        }
+                    EditorDeleteButton("Delete note") {
+                        showDeleteConfirm = true
                     }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(protocolName)
             .navigationBarTitleDisplayMode(.inline)
-            .glassFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
@@ -308,6 +299,7 @@ struct ProtocolNoteEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: commit)
+                        .fontWeight(.semibold)
                         .disabled(!canSave)
                 }
             }
@@ -357,21 +349,20 @@ struct ProtocolNoteEditorSheet: View {
             ForEach(1...5, id: \.self) { rating in
                 moodButton(rating: rating)
             }
-            // None / clear option — surfaces as a "no mood"
-            // affordance for users who don't want to commit to
-            // a number. Wider tap target than the digits since
-            // it's also the "deselect" path.
+            // Clears the mood for users who don't want to commit to a
+            // number.
             Button {
-                Haptics.impact(.light)
-                mood = nil
+                Haptics.selection()
+                AppAnimation.with(AppAnimation.quick) { mood = nil }
             } label: {
-                Image(systemName: "xmark.circle")
-                    .font(AppFont.scaled(16, weight: .semibold))
-                    .foregroundStyle(AppColor.textTertiary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
+                Image(systemName: "xmark")
+                    .font(AppFont.scaled(13, weight: .bold))
+                    .foregroundStyle(mood == nil ? AppColor.textTertiary : AppColor.textSecondary)
+                    .frame(width: Spacing.minimumHitTarget, height: Spacing.minimumHitTarget)
+                    .background(Circle().fill(AppColor.surfaceSecondary.opacity(0.6)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ScalePressStyle())
+            .disabled(mood == nil)
             .accessibilityLabel("Clear mood")
         }
     }
@@ -379,28 +370,21 @@ struct ProtocolNoteEditorSheet: View {
     private func moodButton(rating: Int) -> some View {
         let active = mood == rating
         return Button {
-            Haptics.impact(.light)
-            mood = rating
+            Haptics.selection()
+            AppAnimation.with(AppAnimation.quick) { mood = rating }
         } label: {
             Text("\(rating)")
-                .font(AppFont.scaled(16, weight: active ? .heavy : .semibold))
+                .font(AppFont.scaled(16, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(active ? AppColor.textPrimary : AppColor.textSecondary)
+                .foregroundStyle(active ? AppColor.onAccent : AppColor.textPrimary)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: 44)
+                .frame(minHeight: Spacing.minimumHitTarget)
                 .background {
-                    RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                        .fill(active ? AppColor.accentPrimary.opacity(0.25) : AppColor.surfaceSecondary.opacity(0.45))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Spacing.smallCornerRadius, style: .continuous)
-                                .strokeBorder(
-                                    active ? AppColor.accentPrimary.opacity(0.55) : AppColor.glassBorder,
-                                    lineWidth: 1
-                                )
-                        }
+                    Capsule().fill(active ? AppColor.accentFill : AppColor.surfaceSecondary.opacity(0.6))
                 }
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ScalePressStyle())
         .accessibilityLabel(moodAccessibilityLabel(rating))
         .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
     }
