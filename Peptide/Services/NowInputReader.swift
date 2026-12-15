@@ -20,7 +20,7 @@ enum NowInputReader {
         let box = prep.boxToEat(on: now, plan: plan).flatMap { prep.recipes[$0.recipeID]?.displayName(locale: .current) }
         let reminders = DailyReminderSettings.load(training: profile.trainingPreferences)
         // The rotation reads the whole history: only on a training day.
-        let routine = checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore) : nil
+        let routine = checklist.isTrainingDay ? todaysRoutine(planned: plan?.routineID, dataStore: dataStore, now: now) : nil
         let lighter = lighterDay(dataStore: dataStore, now: now)
         let cardioToday = ranOrRodeToday(dataStore: dataStore, now: now)
         let trainingSchedule = profile.workSchedule?.planning(.training)
@@ -193,6 +193,7 @@ enum NowInputReader {
             isDeload ? "deload" : "-",
             inCut ? "cut" : "-",
             legsTomorrow ? "legs-tomorrow" : "-",
+            InjuryEngine.restingArea(dataStore.profile.routinePause, now: now, calendar: .current)?.rawValue ?? "-",
             skill.map { "\($0.ladder.rawValue):\($0.stepName):\($0.prescription.sets)x\($0.prescription.perSet)" } ?? "-",
         ].joined(separator: "|")
         // Health's runs land a moment after launch: until then a cached
@@ -207,7 +208,7 @@ enum NowInputReader {
         }
         if runsKey == nil, dataStore.profile.healthConnected, cached?.day != day { return nil }
         let plan = DayPlanEngine.plan(
-            states: muscleStates(history: history, library: library, readiness: readiness, cardio: cardio ?? [], now: now),
+            states: muscleStates(history: history, library: library, readiness: readiness, cardio: cardio ?? [], pause: dataStore.profile.routinePause, now: now),
             experience: ProgramRequest.experience(fromRaw: experienceRaw),
             hasHistory: !history.isEmpty,
             easyRun: easyRun,
@@ -241,10 +242,14 @@ enum NowInputReader {
         library: ExerciseLibrary,
         readiness: ReadinessEngine.Level?,
         cardio: [ImportedCardioWorkout],
+        pause: RoutinePause?,
         now: Date
     ) -> [SessionBuilderEngine.Target: SessionBuilderEngine.State] {
         SessionBuilderEngine.states(
-            recovery: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, cardio: cardio, now: now),
+            recovery: InjuryEngine.applying(
+                InjuryEngine.restingTargets(pause, now: now, calendar: .current),
+                to: MuscleRecoveryEngine.recovery(from: history, library: library, readiness: readiness, cardio: cardio, now: now)
+            ),
             weekly: WeeklyMuscleHeatmap.frequencies(from: history, library: library, now: now)
         )
     }
@@ -281,7 +286,7 @@ enum NowInputReader {
         return TrainingWhyEngine.routineFit(
             trains: trains,
             isPlanned: shown.isPlanned,
-            states: muscleStates(history: history, library: library, readiness: readiness, cardio: dataStore.recentRunsAndRides ?? [], now: now),
+            states: muscleStates(history: history, library: library, readiness: readiness, cardio: dataStore.recentRunsAndRides ?? [], pause: dataStore.profile.routinePause, now: now),
             experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
             hasHistory: !history.isEmpty,
             isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: now),
@@ -315,7 +320,7 @@ enum NowInputReader {
             tomorrowIsTrainingDay: true,
             routine: tomorrowsRoutine(history: history, now: now)?.name,
             states: library.isLoaded
-                ? muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], now: ahead)
+                ? muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], pause: dataStore.profile.routinePause, now: ahead)
                 : [:],
             experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
             hasHistory: library.isLoaded && !history.isEmpty,
@@ -360,7 +365,7 @@ enum NowInputReader {
             Set(routine.exercises.compactMap { library.lookup(id: $0.exerciseID) }.flatMap(SessionBuilderEngine.targets(of:)))
         }
         let plan = routineTargets != nil ? nil : DayPlanEngine.plan(
-            states: muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], now: ahead),
+            states: muscleStates(history: history, library: library, readiness: nil, cardio: dataStore.recentRunsAndRides ?? [], pause: dataStore.profile.routinePause, now: ahead),
             experience: ProgramRequest.experience(fromRaw: UserDefaults.standard.string(forKey: "experienceLevel")),
             hasHistory: !history.isEmpty,
             isDeload: isDeloadWeek(dataStore: dataStore, history: history, now: ahead)
@@ -388,7 +393,8 @@ enum NowInputReader {
     /// paused, on the plan, and with room around work.
     private static func isTrainingDay(_ day: Date, dataStore: DataStore, calendar: Calendar) -> Bool {
         let profile = dataStore.profile
-        guard !TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar) else { return false }
+        guard !TodayChecklistEngine.isPaused(day, profile: profile, calendar: calendar)
+            || InjuryEngine.trainsAround(profile.routinePause) else { return false }
         return TodayChecklistEngine.isTrainingDay(
             preferences: profile.trainingPreferences,
             trainedToday: false,
@@ -528,12 +534,15 @@ enum NowInputReader {
     }
 
     /// The routine picked in last night's close when it can still be
-    /// started, else the rotation's next.
-    private static func todaysRoutine(planned id: UUID?, dataStore: DataStore) -> NowActionEngine.Routine? {
+    /// started, else the rotation's next; none when it leans on an injured
+    /// area, so the day's plan trains around it instead.
+    private static func todaysRoutine(planned id: UUID?, dataStore: DataStore, now: Date) -> NowActionEngine.Routine? {
         TrainOverviewView.todaysRoutine(
             planned: id,
             from: RoutineStore.shared.routines,
-            history: dataStore.finishedWorkoutHistory()
+            history: dataStore.finishedWorkoutHistory(),
+            pause: dataStore.profile.routinePause,
+            now: now
         )
         .map { NowActionEngine.Routine(id: $0.id, name: $0.name, isPlanned: $0.id == id) }
     }

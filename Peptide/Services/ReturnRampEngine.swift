@@ -67,7 +67,10 @@ enum ReturnRampEngine {
     /// sessions are done, so the loads come back over two sessions instead
     /// of all at once.
     static func afterIllness(pause: RoutinePause?, workoutDays: [Date], now: Date, calendar: Calendar) -> Ramp? {
-        guard let pause, pause.reason == .sick else { return nil }
+        // An injury with no area kept the user off like an illness; one
+        // placed on an area was trained around, and that area has its own
+        // carry-over week (`InjuryEngine`).
+        guard let pause, pause.reason == .sick || (pause.reason == .injured && pause.area == nil) else { return nil }
         let today = calendar.startOfDay(for: now)
         let firstSick = firstPausedDay(endingRunAt: calendar.startOfDay(for: pause.start), in: pause, calendar: calendar)
         // Ended early, the pause keeps today; otherwise it ends at midnight.

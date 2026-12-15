@@ -346,7 +346,7 @@ private struct PauseRemindersRow: View {
                             Text("Pause")
                                 .font(AppFont.subheadline)
                                 .foregroundStyle(AppColor.textPrimary)
-                            Text("Sick, travelling or off: reminders rest, doses keep ringing")
+                            Text("Sick, injured, travelling or off: reminders rest, doses keep ringing")
                                 .font(AppFont.caption2)
                                 .foregroundStyle(AppColor.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)

@@ -71622,6 +71622,116 @@
           }
         }
       }
+    },
+    "Ankle or foot": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotled eller fot"
+          }
+        }
+      }
+    },
+    "Arm or wrist": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arm eller handled"
+          }
+        }
+      }
+    },
+    "Back or neck": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rygg eller nacke"
+          }
+        }
+      }
+    },
+    "Hip or knee": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höft eller knä"
+          }
+        }
+      }
+    },
+    "Injured": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skadad"
+          }
+        }
+      }
+    },
+    "Pick an area to keep training the rest of your body. Without one, training rests too.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett område för att fortsätta träna resten av kroppen. Utan det vilar träningen också."
+          }
+        }
+      }
+    },
+    "Shoulder": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axel"
+          }
+        }
+      }
+    },
+    "Sick, injured, away or off? Reminders rest, and paused days count neither for nor against your minimum day or streaks. Dose reminders keep ringing.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk, skadad, bortrest eller ledig? Påminnelserna vilar, och pausade dagar räknas varken för eller emot din minimidag eller dina sviter. Dospåminnelserna fortsätter."
+          }
+        }
+      }
+    },
+    "Sick, injured, travelling or off: reminders rest, doses keep ringing": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjuk, skadad, på resa eller ledig: påminnelserna vilar, doserna fortsätter"
+          }
+        }
+      }
+    },
+    "Training goes on around it. The plan and the session builder leave it out until a week after you're back.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Träningen fortsätter runt det. Planen och passbyggaren hoppar över området tills en vecka efter att du är tillbaka."
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

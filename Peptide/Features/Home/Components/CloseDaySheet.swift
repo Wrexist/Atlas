@@ -519,7 +519,8 @@ struct CloseDaySheet: View {
     private func restIfTomorrowPaused() {
         let calendar = Calendar.current
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: closedOn)),
-              TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+              TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar),
+              !InjuryEngine.trainsAround(dataStore.profile.routinePause)
         else { return }
         isRestDay = true
     }

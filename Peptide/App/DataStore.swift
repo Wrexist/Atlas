@@ -2343,9 +2343,16 @@ final class DataStore {
     /// Pauses the routine reminders from now for `days` days (at most
     /// 14), from today or, with `startsTomorrow`, from tomorrow. Dose
     /// reminders keep ringing.
-    func startPause(_ reason: RoutinePause.Reason, days: Int, startsTomorrow: Bool = false, now: Date = Date()) {
+    func startPause(
+        _ reason: RoutinePause.Reason,
+        area: RoutinePause.InjuryArea? = nil,
+        days: Int,
+        startsTomorrow: Bool = false,
+        now: Date = Date()
+    ) {
         profile.routinePause = PauseEngine.start(
-            reason, days: days, startsTomorrow: startsTomorrow, now: now, previous: profile.routinePause, calendar: .current
+            reason, area: area, days: days, startsTomorrow: startsTomorrow, now: now,
+            previous: profile.routinePause, calendar: .current
         )
         pauseChanged()
     }

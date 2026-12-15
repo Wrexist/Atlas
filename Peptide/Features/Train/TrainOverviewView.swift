@@ -277,7 +277,7 @@ struct TrainOverviewView: View {
     @ViewBuilder
     private var startWorkoutButton: some View {
         if sessionService.activeSession == nil {
-            let nextRoutine = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)
+            let nextRoutine = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions, pause: dataStore.profile.routinePause)
             VStack(spacing: Spacing.sm) {
                 if let nextRoutine {
                     PrimaryCTAButton(title: "Start \(nextRoutine.name)", icon: "play.fill", shape: .rounded) {
@@ -346,14 +346,29 @@ struct TrainOverviewView: View {
         planned id: UUID?,
         from routines: [Routine],
         history: [WorkoutSession],
+        pause: RoutinePause? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> Routine? {
+        let routine: Routine?
         if let id, let planned = routines.first(where: { $0.id == id && !$0.exercises.isEmpty }),
            !history.contains(where: { $0.routineID == id && calendar.isDate($0.startedAt, inSameDayAs: now) }) {
-            return planned
+            routine = planned
+        } else {
+            routine = suggestedRoutine(from: routines, history: history, on: now, calendar: calendar)
         }
-        return suggestedRoutine(from: routines, history: history, on: now, calendar: calendar)
+        guard let routine, !hitsInjury(routine, pause: pause, now: now, calendar: calendar) else { return nil }
+        return routine
+    }
+
+    /// True when `routine` leans on an area an injury keeps resting, so no
+    /// surface offers it and the day's plan trains around the injury.
+    static func hitsInjury(_ routine: Routine, pause: RoutinePause?, now: Date, calendar: Calendar) -> Bool {
+        let resting = InjuryEngine.restingTargets(pause, now: now, calendar: calendar)
+        guard !resting.isEmpty else { return false }
+        let library = ExerciseLibrary.shared
+        let trains = Set(routine.exercises.compactMap { library.lookup(id: $0.exerciseID) }.flatMap(SessionBuilderEngine.targets(of:)))
+        return InjuryEngine.routineHitsInjury(trains: trains, resting: resting)
     }
 
     /// The routine usually trained on `day`'s weekday (see
@@ -697,7 +712,7 @@ struct TrainOverviewView: View {
 
     private var quickStartRoutines: [Routine] {
         // Without the routine the primary button already offers.
-        let suggested = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions)?.id
+        let suggested = Self.todaysRoutine(planned: plannedRoutineID, from: routineStore.routines, history: sessions, pause: dataStore.profile.routinePause)?.id
         let own = routineStore.routines.filter { !$0.exercises.isEmpty && $0.id != suggested }
         guard own.isEmpty else { return Array(own.prefix(Self.quickStartCount)) }
         return Self.starterRoutines

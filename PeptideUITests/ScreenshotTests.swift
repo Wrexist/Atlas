@@ -3966,4 +3966,45 @@ final class ScreenshotTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+
+    /// The pause sheet with "Injured" picked and an area chosen, in
+    /// Swedish light/dark, English and at AX XXXL.
+    func test_captureInjuryPause() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let profile = app.buttons["open-profile"].firstMatch
+            XCTAssertTrue(profile.waitForExistence(timeout: 10))
+            profile.tap()
+            let settings = app.buttons["open-settings"].firstMatch
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            settings.tap()
+            let row = app.buttons["settings-pause"].firstMatch
+            XCTAssertTrue(findByScrolling(row), "pause row not found")
+            row.tap()
+            Thread.sleep(forTimeInterval: 1.0)
+            capture(named: "injury-\(run.name)-00-sheet")
+            let injured = app.buttons.matching(NSPredicate(format: "label IN %@", ["Injured", "Skadad"])).firstMatch
+            XCTAssertTrue(injured.waitForExistence(timeout: 5))
+            injured.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "injury-\(run.name)-01-injured")
+            let knee = app.buttons["pause-area-hipKnee"].firstMatch
+            if findByScrolling(knee) { knee.tap() }
+            Thread.sleep(forTimeInterval: 0.8)
+            capture(named: "injury-\(run.name)-02-area")
+            app.terminate()
+        }
+    }
 }

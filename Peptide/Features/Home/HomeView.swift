@@ -1671,7 +1671,9 @@ struct HomeView: View {
         let work = dataStore.profile.workSchedule
         // A paused day, or one whose work leaves no room for a session,
         // starts as rest.
-        let trainingTomorrow = !TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+        let pausedTomorrow = TodayChecklistEngine.isPaused(tomorrow, profile: dataStore.profile, calendar: calendar)
+            && !InjuryEngine.trainsAround(dataStore.profile.routinePause)
+        let trainingTomorrow = !pausedTomorrow
             && TodayChecklistEngine.isTrainingDay(
             preferences: dataStore.profile.trainingPreferences,
             trainedToday: false,
@@ -1751,7 +1753,9 @@ struct HomeView: View {
     /// The routine suggested for `day`: the same pick, from the same
     /// cached history, as Train's start button.
     private func nextRoutine(on day: Date) -> Routine? {
-        TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
+        let routine = TrainOverviewView.suggestedRoutine(from: RoutineStore.shared.routines, history: dataStore.finishedWorkoutHistory(), on: day)
+        guard let routine, !TrainOverviewView.hitsInjury(routine, pause: dataStore.profile.routinePause, now: day, calendar: .current) else { return nil }
+        return routine
     }
 
     private func handleNowAction(_ kind: NowActionEngine.Kind) {
