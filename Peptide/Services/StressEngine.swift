@@ -65,6 +65,14 @@ enum StressEngine {
     /// two or more drinks for most of the next morning too.
     static let alcoholTailGrams: Double = 24
     static let alcoholTail: TimeInterval = 8 * 3600
+    /// How far before a day its drinks are looked for: an evening's
+    /// drinks still count the next morning.
+    static let alcoholLookback: TimeInterval = 18 * 3600
+    /// Heat raises heart rate while the body sheds it: a sauna by roughly
+    /// 30–50 bpm, a workout in hot weather well past its end.
+    static let heatTail: TimeInterval = 60 * 60
+    static let hotWorkoutCelsius: Double = 27
+    static let saunaWords = ["sauna", "bastu", "banya", "hammam", "steam room", "ångbastu"]
 
     // MARK: Types
 
@@ -167,7 +175,15 @@ enum StressEngine {
 
     /// Something other than stress that lifts a still heart rate.
     enum Cause: String, Sendable, CaseIterable {
-        case meal, alcohol
+        case meal, alcohol, heat
+    }
+
+    /// A workout as Health stored it, for spotting heat: who logged it, any
+    /// brand or title it carries, and the weather it was done in.
+    struct HeatCandidate: Equatable, Sendable {
+        let interval: DateInterval
+        let names: [String]
+        let celsius: Double?
     }
 
     /// One beat in a heartbeat series: seconds since the series began, and
@@ -505,6 +521,36 @@ enum StressEngine {
             }
         }
         return result
+    }
+
+    /// Sauna sessions (logged as a workout by a sauna app or titled so) and
+    /// workouts in hot weather lift heart rate for an hour after they end.
+    /// The session itself is already left out as a workout.
+    static func heatExplanations(_ candidates: [HeatCandidate]) -> [Explanation] {
+        candidates.compactMap { candidate in
+            let sauna = candidate.names.contains { name in
+                let lowered = name.lowercased()
+                return saunaWords.contains { lowered.contains($0) }
+            }
+            let hot = (candidate.celsius ?? -.infinity) >= hotWorkoutCelsius
+            guard sauna || hot else { return nil }
+            let interval = DateInterval(start: candidate.interval.start, end: candidate.interval.end.addingTimeInterval(heatTail))
+            return Explanation(interval: interval, cause: .heat)
+        }
+    }
+
+    /// Causes Health holds for `start` to `end`: heat, and drinks logged
+    /// in Health from 18 hours before. Meals logged in Atlas aren't in
+    /// Health, so past days are scored without them.
+    static func healthExplanations(
+        heat: [HeatCandidate],
+        drinks: [AlcoholEngine.Dose],
+        from start: Date,
+        to end: Date
+    ) -> [Explanation] {
+        let dayDrinks = drinks.filter { $0.date >= start.addingTimeInterval(-alcoholLookback) && $0.date < end }
+        let dayHeat = heat.filter { $0.interval.end > start.addingTimeInterval(-heatTail) && $0.interval.start < end }
+        return explanations(meals: [], alcohol: dayDrinks) + heatExplanations(dayHeat)
     }
 
     // MARK: Helpers

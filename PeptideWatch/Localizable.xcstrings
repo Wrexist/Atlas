@@ -163,6 +163,16 @@
         }
       }
     },
+    "%lld min": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
     "%lld of %lld calories": {
       "localizations": {
         "sv": {
@@ -447,12 +457,62 @@
         }
       }
     },
+    "Breathe": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas"
+          }
+        }
+      }
+    },
+    "Breathe in": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas in"
+          }
+        }
+      }
+    },
+    "Breathe out": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andas ut"
+          }
+        }
+      }
+    },
     "Bronze": {
       "localizations": {
         "sv": {
           "stringUnit": {
             "state": "translated",
             "value": "Brons"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugn"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng"
           }
         }
       }
@@ -503,6 +563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Släng pass"
+          }
+        }
+      }
+    },
+    "Done. Your phone shows your heart rate before and after.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klart. Telefonen visar pulsen före och efter."
           }
         }
       }
@@ -633,6 +703,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hög"
+          }
+        }
+      }
+    },
+    "In for 4, out for 6": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In på 4, ut på 6"
           }
         }
       }
@@ -989,6 +1069,16 @@
         }
       }
     },
+    "Raised": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förhöjd"
+          }
+        }
+      }
+    },
     "Recovery": {
       "localizations": {
         "sv": {
@@ -1045,6 +1135,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reps"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vila"
           }
         }
       }
@@ -1215,6 +1315,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Svit"
+          }
+        }
+      }
+    },
+    "Stress %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress %@"
           }
         }
       }
@@ -1425,116 +1535,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "tagen"
-          }
-        }
-      }
-    },
-    "Rest": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vila"
-          }
-        }
-      }
-    },
-    "Calm": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lugn"
-          }
-        }
-      }
-    },
-    "Raised": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Förhöjd"
-          }
-        }
-      }
-    },
-    "Stress %@": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress %@"
-          }
-        }
-      }
-    },
-    "Breathe": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andas"
-          }
-        }
-      }
-    },
-    "In for 4, out for 6": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In på 4, ut på 6"
-          }
-        }
-      }
-    },
-    "%lld min": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld min"
-          }
-        }
-      }
-    },
-    "Breathe in": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andas in"
-          }
-        }
-      }
-    },
-    "Breathe out": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andas ut"
-          }
-        }
-      }
-    },
-    "Done. A few slow minutes like this calm the body.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klart. Några lugna minuter som de här lugnar kroppen."
-          }
-        }
-      }
-    },
-    "Close": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stäng"
           }
         }
       }

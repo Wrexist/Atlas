@@ -1132,6 +1132,31 @@ final class HealthKitService {
     }
 
     /// Mindful sessions (Breathe, Mindfulness and other apps) in the window.
+    /// Workouts with what can mark them as heat: the logging app's name,
+    /// a brand, and the weather temperature Apple Watch stores on
+    /// outdoor sessions.
+    func heatCandidates(from start: Date, to end: Date) async -> [StressEngine.HeatCandidate] {
+        guard isAvailable, start < end else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: end))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        do {
+            return try await descriptor.result(for: store).map { workout in
+                let brand = workout.metadata?[HKMetadataKeyWorkoutBrandName] as? String
+                let weather = workout.metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity
+                return StressEngine.HeatCandidate(
+                    interval: DateInterval(start: workout.startDate, end: max(workout.endDate, workout.startDate)),
+                    names: [workout.sourceRevision.source.name, brand].compactMap { $0 },
+                    celsius: weather.flatMap { $0.is(compatibleWith: .degreeCelsius()) ? $0.doubleValue(for: .degreeCelsius()) : nil }
+                )
+            }
+        } catch {
+            AppLog.healthKit.error("heat workouts failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
     func mindfulSessions(from start: Date, to end: Date) async -> [DateInterval] {
         guard isAvailable, start < end else { return [] }
         let descriptor = HKSampleQueryDescriptor(

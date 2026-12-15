@@ -57,6 +57,8 @@ final class StressService {
         async let samples = kit.heartRateReadings(from: wake.addingTimeInterval(-StressEngine.slotSeconds), to: now)
         async let mindful = kit.mindfulSessions(from: wake, to: now)
         async let workouts = kit.trainingLoadWorkouts(since: wake.addingTimeInterval(-StressEngine.hardAfterglow))
+        async let heat = kit.heatCandidates(from: wake.addingTimeInterval(-StressEngine.heatTail), to: now)
+        async let drinks = kit.alcoholReadings(from: wake.addingTimeInterval(-StressEngine.alcoholLookback), to: now)
 
         var inputs = StressEngine.Inputs(wake: wake, now: now)
         inputs.baseline = base
@@ -80,6 +82,11 @@ final class StressService {
         if let explained = self.explained, Calendar.current.isDate(explained.day, inSameDayAs: now) {
             inputs.explained = explained.value
         }
+        // Heat, and drinks logged in Health by other apps; overlap with
+        // Atlas's own drinks only repeats the same left-out slots.
+        let heatToday = await heat
+        let drinksToday = Self.doses(await drinks)
+        inputs.explained += StressEngine.healthExplanations(heat: heatToday, drinks: drinksToday, from: wake, to: now)
         var day = StressEngine.day(inputs)
         // Atlas's own sessions, plus Breathe or other mindfulness apps that
         // logged to Health, without counting one session twice.
@@ -123,6 +130,8 @@ final class StressService {
         async let hrv = kit.hrvReadings(days: 2)
         async let segments = kit.sleepSegments(nights: 2)
         async let workouts = kit.trainingLoadWorkouts(since: start.addingTimeInterval(-StressEngine.hardAfterglow))
+        async let heat = kit.heatCandidates(from: start.addingTimeInterval(-StressEngine.heatTail), to: today)
+        async let drinks = kit.alcoholReadings(from: start.addingTimeInterval(-StressEngine.alcoholLookback), to: today)
 
         var inputs = StressEngine.Inputs(wake: start, now: today)
         // Yesterday is read as SDNN, so an RMSSD normal drops its HRV part.
@@ -133,6 +142,9 @@ final class StressService {
         inputs.hrv = await hrv.filter { $0.date >= start && $0.date < today }
         inputs.workouts = await workouts.map(Self.workout)
         inputs.sleep = Self.asleep(await segments)
+        let heatYesterday = await heat
+        let drinksYesterday = Self.doses(await drinks)
+        inputs.explained = StressEngine.healthExplanations(heat: heatYesterday, drinks: drinksYesterday, from: start, to: today)
         let day = StressEngine.day(inputs)
         // Without a baseline yet, try again on the next refresh.
         guard inputs.baseline != nil else { return }
@@ -169,6 +181,8 @@ final class StressService {
         async let hrv = kit.hrvReadings(days: StressTrendEngine.windowDays + StressEngine.hrvBaselineDays + 1)
         async let segments = kit.sleepSegments(nights: StressTrendEngine.windowDays + StressEngine.hrvBaselineDays + 1)
         async let loads = kit.trainingLoadWorkouts(since: readFrom.addingTimeInterval(-StressEngine.hardAfterglow))
+        async let heat = kit.heatCandidates(from: start.addingTimeInterval(-StressEngine.heatTail), to: end)
+        async let drinks = kit.alcoholReadings(from: start.addingTimeInterval(-StressEngine.alcoholLookback), to: end)
 
         guard let baseline = await base else { return ([], .init()) }
         let all = StressHistoryInputs(
@@ -177,7 +191,9 @@ final class StressService {
             activeEnergy: await energy,
             hrv: await hrv,
             workouts: await loads.map(Self.workout),
-            sleep: Self.asleep(await segments)
+            sleep: Self.asleep(await segments),
+            heat: await heat,
+            drinks: Self.doses(await drinks)
         )
         let nights = SleepScoreEngine.nights(from: await segments, calendar: calendar)
         // A month of slots is real work; keep it off the main actor.
@@ -246,6 +262,10 @@ final class StressService {
         StressEngine.Workout(start: load.start, end: load.start.addingTimeInterval(load.minutes * 60), effort: load.effort)
     }
 
+    private static func doses(_ drinks: [NightlyVitalsEngine.Reading]) -> [AlcoholEngine.Dose] {
+        drinks.map { AlcoholEngine.Dose(date: $0.date, grams: $0.value * AlcoholEngine.standardDrinkGrams) }
+    }
+
     private static func asleep(_ segments: [SleepScoreEngine.Segment]) -> [DateInterval] {
         segments
             .filter { $0.stage != .awake && $0.end > $0.start }
@@ -262,6 +282,8 @@ private struct StressHistoryInputs: Sendable {
     let hrv: [NightlyVitalsEngine.Reading]
     let workouts: [StressEngine.Workout]
     let sleep: [DateInterval]
+    let heat: [StressEngine.HeatCandidate]
+    let drinks: [AlcoholEngine.Dose]
 
     /// With no sleep recorded, the day is taken to start at 06:00 so a
     /// night in bed isn't scored as rest.
@@ -317,6 +339,7 @@ private struct StressHistoryInputs: Sendable {
         inputs.hrv = hrv.filter { $0.date >= wake && $0.date < next }
         inputs.workouts = workouts.filter { $0.end > wake.addingTimeInterval(-StressEngine.hardAfterglow) && $0.start < next }
         inputs.sleep = sleepToday
+        inputs.explained = StressEngine.healthExplanations(heat: heat, drinks: drinks, from: day, to: next)
         return inputs
     }
 }

@@ -516,4 +516,10 @@ enum WatchMessage {
     /// When the user tapped, as seconds since 1970. A queued command can
     /// arrive hours later; the phone logs it at the tap, not at delivery.
     static let issuedAtKey = "issuedAt"
+    /// Watch → phone: a finished breathing session, so the phone can
+    /// show heart rate before and after it on the Stress sheet. Carries
+    /// `breathingStartKey` and `breathingEndKey` as seconds since 1970.
+    static let breathing = "breathing"
+    static let breathingStartKey = "breathingStart"
+    static let breathingEndKey = "breathingEnd"
 }

@@ -71812,6 +71812,16 @@
           }
         }
       }
+    },
+    "Left out for an hour after sauna or heat: cooling down lifts heart rate too": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utelämnat en timme efter bastu eller värme: kroppen som svalnar höjer också pulsen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

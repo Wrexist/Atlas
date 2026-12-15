@@ -305,6 +305,7 @@ struct StressDaySection: View {
         switch cause {
         case .meal: "fork.knife"
         case .alcohol: "wineglass"
+        case .heat: "thermometer.sun"
         }
     }
 
@@ -312,6 +313,7 @@ struct StressDaySection: View {
         switch cause {
         case .meal: Text("Left out for 90 min after a big meal: digesting lifts heart rate too")
         case .alcohol: Text("Left out while alcohol clears: it lifts heart rate too")
+        case .heat: Text("Left out for an hour after sauna or heat: cooling down lifts heart rate too")
         }
     }
 

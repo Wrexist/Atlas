@@ -7,6 +7,7 @@ import WatchKit
 struct WatchBreathingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @EnvironmentObject private var store: WatchStore
 
     @State private var minutes: Int?
     @State private var inhaling = true
@@ -63,7 +64,7 @@ struct WatchBreathingView: View {
                 .font(.title2)
                 .foregroundStyle(WatchPalette.heart)
                 .accessibilityHidden(true)
-            Text("Done. A few slow minutes like this calm the body.")
+            Text("Done. Your phone shows your heart rate before and after.")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
             Button("Close") { dismiss() }
@@ -71,6 +72,7 @@ struct WatchBreathingView: View {
     }
 
     private func run(minutes: Int) async {
+        let start = Date()
         let breaths = minutes * 60 / (Self.inhaleSeconds + Self.exhaleSeconds)
         for _ in 0..<breaths {
             inhaling = true
@@ -83,6 +85,7 @@ struct WatchBreathingView: View {
             guard (try? await Task.sleep(for: .seconds(Self.exhaleSeconds))) != nil else { return }
         }
         WKInterfaceDevice.current().play(.success)
+        store.logBreathing(DateInterval(start: start, end: Date()))
         finished = true
     }
 }

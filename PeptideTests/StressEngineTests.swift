@@ -282,6 +282,48 @@ final class StressEngineTests: XCTestCase {
         XCTAssertEqual(two[0].cause, .alcohol)
     }
 
+    func test_heatExplanations_saunaOrHotWorkout_coverTheHourAfter() {
+        let sauna = StressEngine.HeatCandidate(
+            interval: DateInterval(start: at(minutes: 60), end: at(minutes: 80)),
+            names: ["Sauna Timer"], celsius: nil
+        )
+        let hotRun = StressEngine.HeatCandidate(
+            interval: DateInterval(start: at(minutes: 120), end: at(minutes: 150)),
+            names: ["Apple Watch"], celsius: 31
+        )
+        let coolRun = StressEngine.HeatCandidate(
+            interval: DateInterval(start: at(minutes: 200), end: at(minutes: 230)),
+            names: ["Apple Watch"], celsius: 12
+        )
+        let explained = StressEngine.heatExplanations([sauna, hotRun, coolRun])
+        XCTAssertEqual(explained.count, 2)
+        XCTAssertTrue(explained.allSatisfy { $0.cause == .heat })
+        XCTAssertEqual(explained[0].interval.end, at(minutes: 140))
+        XCTAssertEqual(explained[1].interval.end, at(minutes: 210))
+    }
+
+    func test_heatExplanations_matchSwedishNameIgnoringCase() {
+        let bastu = StressEngine.HeatCandidate(
+            interval: DateInterval(start: wake, duration: 900), names: ["Kvällsbastu"], celsius: nil
+        )
+        XCTAssertEqual(StressEngine.heatExplanations([bastu]).count, 1)
+    }
+
+    func test_healthExplanations_onlyUseThatDaysDrinksAndHeat() {
+        let dayStart = wake
+        let dayEnd = wake.addingTimeInterval(86_400)
+        let lastWeek = AlcoholEngine.Dose(date: dayStart.addingTimeInterval(-5 * 86_400), grams: 36)
+        let lastNight = AlcoholEngine.Dose(date: dayStart.addingTimeInterval(-4 * 3600), grams: 36)
+        let oldSauna = StressEngine.HeatCandidate(
+            interval: DateInterval(start: dayStart.addingTimeInterval(-3 * 86_400), duration: 900), names: ["Sauna"], celsius: nil
+        )
+        let explained = StressEngine.healthExplanations(
+            heat: [oldSauna], drinks: [lastWeek, lastNight], from: dayStart, to: dayEnd
+        )
+        XCTAssertEqual(explained.map(\.cause), [.alcohol])
+        XCTAssertEqual(explained.first?.interval.start, lastNight.date)
+    }
+
     func test_baseline_scaleIgnoresTheTimeOfDaySwing() {
         // One part of the day sits at 55 and another at 70, each steady:
         // the spread around each block's own normal is zero, so the scale
