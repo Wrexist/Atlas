@@ -4,8 +4,16 @@ import Foundation
 /// toggles (meal prep, simple, quick, high protein) and a sort order. Pure,
 /// so the library view only holds a `RecipeQuery` and renders the result.
 enum RecipeBrowseEngine {
-    /// At most this many ingredients counts as "simple".
+    /// At most this many ingredients to buy counts as "simple".
     static let simpleIngredientLimit = 7
+    /// What a Swedish kitchen already has: oil, butter, onion, garlic,
+    /// stock, mustard. They make a dish taste right without making it
+    /// harder to shop for or cook, so "simple" doesn't count them.
+    static let pantryStaples: Set<String> = [
+        "garlic", "onion", "yellow onion", "shallot", "rapeseed oil", "olive oil", "butter", "lemon",
+        "tomato paste", "dijon mustard", "soy sauce", "vinegar", "honey", "sugar", "flour", "cornstarch",
+        "chicken stock", "beef stock", "vegetable stock", "fish stock", "veal fond", "chicken fond",
+    ]
     /// At most this many minutes counts as "quick".
     static let quickMinuteLimit = 30
     /// A simple recipe also fits in about half an hour.
@@ -29,7 +37,8 @@ enum RecipeBrowseEngine {
     }
 
     static func isSimple(_ recipe: LibraryRecipe) -> Bool {
-        recipe.ingredients.count <= simpleIngredientLimit && recipe.minutes <= simpleMinuteLimit
+        recipe.ingredients.filter { !pantryStaples.contains($0.pantryKey) }.count <= simpleIngredientLimit
+            && recipe.minutes <= simpleMinuteLimit
     }
 
     /// Stable: ties keep library order, so the grid does not reshuffle.
