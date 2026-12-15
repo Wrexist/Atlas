@@ -44,6 +44,8 @@ struct TrainOverviewView: View {
     /// Working sets per muscle since Monday, for the sets-vs-target line
     /// under the map. Memoised with `frequencies`.
     @State private var weeklySets: [SessionBuilderEngine.Target: Int] = [:]
+    /// "Fresh today": recovered muscles and the ones still recovering.
+    @State private var freshMuscles: FreshMusclesEngine.Summary?
     @AppStorage("experienceLevel") private var storedExperience = "beginner"
     /// The day the cached engine output was built for, so a tab left open
     /// across midnight (or a Monday) rebuilds instead of showing yesterday.
@@ -122,6 +124,13 @@ struct TrainOverviewView: View {
                 }
                 startWorkoutButton
                     .sectionAppear(index: 1)
+                if let freshMuscles, sessionService.activeSession == nil {
+                    FreshMusclesCard(summary: freshMuscles) { target in
+                        builderFocus = target
+                        showsSessionBuilder = true
+                    }
+                    .sectionAppear(index: 1)
+                }
                 CalisthenicsTrainSection(history: allSessions)
                     .sectionAppear(index: 1)
                 recentWorkoutsCard
@@ -187,12 +196,19 @@ struct TrainOverviewView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in refreshIfDayChanged() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshIfDayChanged() }
+            if phase == .active {
+                refreshIfDayChanged()
+                refreshFreshMuscles()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .eveningCloseDidChange)) { _ in
             plannedRoutineID = EveningClose.plan(for: .now)?.routineID
         }
         .onChange(of: dataStore.profile.program) { _, _ in refreshPlannedDeload() }
+        // Readiness and Health's runs land a moment after launch; the card
+        // re-reads them so it agrees with the builder it opens.
+        .onChange(of: sessionService.readiness.level) { _, _ in refreshFreshMuscles() }
+        .onChange(of: dataStore.recentRunsAndRides?.count) { _, _ in refreshFreshMuscles() }
         // A deload turned down in a workout that was then discarded bumps
         // no training revision.
         .onChange(of: sessionService.activeSession == nil) { _, _ in refreshPlannedDeload() }
@@ -454,9 +470,30 @@ struct TrainOverviewView: View {
         trainingContextCaption = Self.trainingContextCaption(for: sessions)
         weekSummary = TrainWeekSummary.make(from: sessions, calendar: .current)
         weeklySets = WeeklySetTargetEngine.weeklySets(from: sessions, library: library)
+        refreshFreshMuscles()
         refreshPlannedDeload()
         plannedRoutineID = EveningClose.plan(for: .now)?.routineID
         refreshedDay = Calendar.current.startOfDay(for: .now)
+    }
+
+    /// Read as the session builder reads it, so a chip opens a builder that
+    /// agrees the muscle is fresh. Muscles recover by the hour, so this
+    /// also runs each time the app comes forward.
+    private func refreshFreshMuscles() {
+        let adapts = dataStore.profile.trainingPreferences?.adaptsToRecovery ?? true
+        let recovery = MuscleRecoveryEngine.recovery(
+            from: allSessions,
+            library: library,
+            readiness: adapts ? sessionService.readiness.level : nil,
+            cardio: dataStore.recentRunsAndRides ?? []
+        )
+        let states = SessionBuilderEngine.states(
+            recovery: recovery,
+            weekly: WeeklyMuscleHeatmap.frequencies(from: allSessions, library: library)
+        )
+        AppAnimation.with(AppAnimation.springSmooth) {
+            freshMuscles = FreshMusclesEngine.summary(states: states)
+        }
     }
 
     private func refreshIfDayChanged() {

@@ -4007,4 +4007,42 @@ final class ScreenshotTests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Train's "Fresh today" card, and the builder a chip opens, in
+    /// Swedish light/dark, English and at AX XXXL.
+    func test_captureFreshMuscles() {
+        let swedish = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+        let runs: [(name: String, appearance: String, arguments: [String])] = [
+            ("sv-dark", "dark", swedish),
+            ("sv-light", "light", swedish),
+            ("en-dark", "dark", []),
+            ("sv-xxxl", "dark", swedish + [
+                "-UIPreferredContentSizeCategoryName",
+                "UICTContentSizeCategoryAccessibilityXXXL",
+            ]),
+        ]
+        for run in runs {
+            launch(appearance: run.appearance, extraArguments: run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let train = app.tabBars.buttons.element(boundBy: 1)
+            XCTAssertTrue(train.waitForExistence(timeout: 10))
+            train.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            capture(named: "fresh-\(run.name)-00-train")
+            let card = app.descendants(matching: .any)["fresh-muscles"].firstMatch
+            if findByScrolling(card) {
+                drag(by: app.windows.firstMatch.frame.midY - card.frame.midY)
+                Thread.sleep(forTimeInterval: 0.8)
+                capture(named: "fresh-\(run.name)-01-card")
+                let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fresh-'")).firstMatch
+                if chip.exists {
+                    chip.tap()
+                    Thread.sleep(forTimeInterval: 1.5)
+                    capture(named: "fresh-\(run.name)-02-builder")
+                }
+            }
+            app.terminate()
+        }
+    }
 }

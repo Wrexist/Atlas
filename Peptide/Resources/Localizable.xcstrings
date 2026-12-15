@@ -71732,6 +71732,56 @@
           }
         }
       }
+    },
+    "Builds a session around this muscle": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bygger ett pass kring den här muskeln"
+          }
+        }
+      }
+    },
+    "Everything is still recovering. A walk or easy cardio fits today.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allt återhämtar sig fortfarande. En promenad eller lugn kondition passar idag."
+          }
+        }
+      }
+    },
+    "Fresh today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pigga idag"
+          }
+        }
+      }
+    },
+    "Still recovering: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återhämtar sig: %@"
+          }
+        }
+      }
+    },
+    "Tap one to build a session around it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på en för att bygga ett pass kring den."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
