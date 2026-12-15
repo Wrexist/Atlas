@@ -92,8 +92,11 @@ enum DayScoreEngine {
         var caloriesEaten = 0
         var calorieTarget: Int?
         var mealsLogged = 0
-        /// "Is today's log complete?" answered yes at the close.
-        var loggedEverything = false
+        /// "Is today's log complete?" as answered at the close; nil when
+        /// it wasn't asked or answered. A no leaves the food parts out:
+        /// a log the user says is missing meals can't judge the day's
+        /// protein or calories.
+        var loggedEverything: Bool?
         /// Minutes past the planned bedtime that Health saw sleep start;
         /// negative is early. Nil without a planned bedtime or a sleep start.
         var bedtimeMinutesLate: Int?
@@ -135,14 +138,17 @@ enum DayScoreEngine {
         case .move:
             return moveCredit(input)
         case .protein:
+            guard input.loggedEverything != false else { return nil }
             return share(input.proteinEatenG, of: input.proteinTargetG)
         case .bedtime:
             return input.bedtimeMinutesLate.map { bedtimeCredit(minutesLate: $0) }
         case .calories:
-            guard input.caloriesEaten > 0 else { return nil }
+            guard input.loggedEverything != false, input.caloriesEaten > 0 else { return nil }
             return calorieCredit(eaten: input.caloriesEaten, target: input.calorieTarget)
         case .logging:
-            return input.loggedEverything ? 1 : Double(input.mealsLogged) / Double(mealsForFullLogging)
+            // "Logged everything" on a day with no meals is no log at all.
+            if input.loggedEverything == true, input.mealsLogged > 0 { return 1 }
+            return min(1, Double(input.mealsLogged) / Double(mealsForFullLogging))
         case .habits:
             return share(input.habitsDone + input.dosesDone, of: input.habitsDue + input.dosesDue)
         }

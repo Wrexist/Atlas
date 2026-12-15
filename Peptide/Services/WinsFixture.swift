@@ -6,6 +6,8 @@ import Foundation
 /// card's clock to 21:00 so "Close the day" is on it, and asks for the
 /// one good thing whatever the weekday. The eight days before today carry
 /// a closed result each, so the day's result has a week to compare with.
+/// Today's own result scores from the demo seed's meals, workout and
+/// targets (`ScreenshotSeedData`), which a unit test holds to a number.
 /// Held in memory: nothing is written.
 enum WinsFixture {
     static var isRequested: Bool {

@@ -68,8 +68,9 @@ final class WinsJournalStore {
     /// The results of the `count` days before `date`, yesterday first;
     /// nil for a day not closed.
     func results(before date: Date, count: Int, calendar: Calendar = .current) -> [DayResult?] {
-        (1...max(1, count)).map { offset in
-            calendar.date(byAdding: .day, value: -offset, to: date).flatMap { day(on: $0, calendar: calendar)?.dayResult }
+        let start = calendar.startOfDay(for: date)
+        return (1...max(1, count)).map { offset in
+            calendar.date(byAdding: .day, value: -offset, to: start).flatMap { day(on: $0, calendar: calendar)?.dayResult }
         }
     }
 

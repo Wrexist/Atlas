@@ -113,6 +113,15 @@ final class DayReviewEngineTests: XCTestCase {
         XCTAssertNil(review.grow)
     }
 
+    func test_compassion_firstClosedDayIsLow_keepsGrow() {
+        let today = day(30, [.move: 0, .protein: 0.6])
+
+        let review = DayReviewEngine.review(today: today, previous: [nil, nil, nil], wins: [], tomorrow: tomorrow)
+
+        XCTAssertNil(review.compassion)
+        XCTAssertNotNil(review.grow)
+    }
+
     func test_compassion_lowDayAfterAGoodOne_keepsGrow() {
         let today = day(30, [.move: 0, .protein: 0.6])
 

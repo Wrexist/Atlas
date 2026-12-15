@@ -39,9 +39,10 @@ struct CloseDaySheet: View {
     var wins: [WinsEngine.Win] = []
     /// "One good thing today" on its two evenings a week.
     var asksOneGoodThing = false
-    /// Scores the closed day from tonight's picks and whether the log was
-    /// complete; nil (a paused or empty day) closes the sheet as before.
-    var dayResult: ((DayReviewEngine.Tomorrow, Bool) -> DayResultView.Model?)?
+    /// Scores the closed day from tonight's picks and the answer to "is
+    /// the log complete?" (nil when unanswered); nil (a paused or empty
+    /// day) closes the sheet as before.
+    var dayResult: ((DayReviewEngine.Tomorrow, Bool?) -> DayResultView.Model?)?
     let onSave: (EveningClose) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -587,7 +588,7 @@ struct CloseDaySheet: View {
             boxBatchID: boxID,
             bedtimeMinute: bedtime
         ))
-        if let model = dayResult?(tomorrowPicks, loggedEverything == true) {
+        if let model = dayResult?(tomorrowPicks, loggedEverything) {
             AppAnimation.with(AppAnimation.step) { result = model }
         } else {
             Haptics.success()

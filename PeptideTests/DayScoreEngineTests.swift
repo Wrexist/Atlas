@@ -172,6 +172,55 @@ final class DayScoreEngineTests: XCTestCase {
         XCTAssertNil(DayScoreEngine.credit(.calories, input))
     }
 
+    // MARK: - Logging
+
+    func test_logging_everythingLoggedWithNoMeals_isNoCredit() {
+        var input = DayScoreEngine.Input()
+        input.loggedEverything = true
+
+        XCTAssertEqual(DayScoreEngine.credit(.logging, input), 0)
+        XCTAssertNil(DayScoreEngine.result(input))
+    }
+
+    func test_result_restDayWithNothingLogged_cannotBeATopDay() {
+        var input = DayScoreEngine.Input()
+        input.plannedRest = true
+        input.loggedEverything = true
+
+        let result = DayScoreEngine.result(input)
+
+        XCTAssertEqual(result?.score, 75)
+        XCTAssertNotEqual(result?.band, .top)
+    }
+
+    func test_logging_moreMealsThanNeeded_capsAtOne() {
+        var input = DayScoreEngine.Input()
+        input.mealsLogged = 5
+
+        XCTAssertEqual(DayScoreEngine.credit(.logging, input), 1)
+    }
+
+    func test_result_logMarkedIncomplete_leavesProteinAndCaloriesOut() {
+        var input = fullDay
+        input.proteinEatenG = 20
+        input.caloriesEaten = 600
+        input.loggedEverything = false
+
+        let result = DayScoreEngine.result(input)
+
+        XCTAssertNil(result?.credit(.protein))
+        XCTAssertNil(result?.credit(.calories))
+        XCTAssertEqual(result?.score, 100)
+    }
+
+    func test_result_logCompleteUnanswered_keepsProteinAndCalories() {
+        var input = fullDay
+        input.loggedEverything = nil
+
+        XCTAssertEqual(DayScoreEngine.result(input)?.credit(.protein), 1)
+        XCTAssertEqual(DayScoreEngine.result(input)?.credit(.calories), 1)
+    }
+
     // MARK: - No number
 
     func test_result_pausedDay_hasNoScore() {
@@ -192,6 +241,28 @@ final class DayScoreEngineTests: XCTestCase {
 
         XCTAssertNil(DayScoreEngine.result(input))
     }
+
+    #if DEBUG
+    /// `test_captureDayResult` closes today on the screenshot seed, so
+    /// the seed's today has to score.
+    func test_result_screenshotSeedsToday_hasAScore() {
+        let now = Date()
+        let calendar = Calendar.current
+        let profile = ScreenshotSeedData.build(referenceDate: now).profile
+        let consumption = LifestyleDataLogic.consumption(in: profile, for: now)
+        var input = DayScoreEngine.Input()
+        input.workoutDone = profile.workoutHistory.contains { calendar.isDate($0.date, inSameDayAs: now) }
+        input.proteinEatenG = consumption.proteinG
+        input.proteinTargetG = profile.nutritionTargets?.proteinG
+        input.caloriesEaten = consumption.caloriesKcal
+        input.calorieTarget = profile.nutritionTargets?.calories
+        input.mealsLogged = profile.mealHistory.filter { calendar.isDate($0.date, inSameDayAs: now) }.count
+
+        XCTAssertTrue(input.workoutDone)
+        XCTAssertGreaterThan(input.mealsLogged, 0)
+        XCTAssertNotNil(DayScoreEngine.result(input))
+    }
+    #endif
 
     // MARK: - Bands
 

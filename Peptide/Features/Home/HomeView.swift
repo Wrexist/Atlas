@@ -1873,7 +1873,7 @@ struct HomeView: View {
     /// Scores the day just closed, keeps the result in the wins journal
     /// and banks its points. Nil on a paused or empty day, which closes as
     /// before.
-    private func recordDayResult(tomorrow: DayReviewEngine.Tomorrow, loggedEverything: Bool) -> DayResultView.Model? {
+    private func recordDayResult(tomorrow: DayReviewEngine.Tomorrow, loggedEverything: Bool?) -> DayResultView.Model? {
         let now = Date()
         guard var result = DayScoreEngine.result(dayScoreInput(on: now, loggedEverything: loggedEverything)) else { return nil }
         let journal = WinsJournalStore.shared
@@ -1890,13 +1890,13 @@ struct HomeView: View {
             result: result,
             comparison: comparison,
             review: DayReviewEngine.review(today: result, previous: previous, wins: wins, tomorrow: tomorrow),
-            levelUp: crossed ? DayResultView.LevelUp(points: banked.after - banked.before, level: level) : nil
+            levelUp: crossed ? DayResultView.LevelUp(points: banked.closeAdded, level: level) : nil
         )
     }
 
     /// The day's facts for its result, read fresh so habits answered in
     /// the close count.
-    private func dayScoreInput(on day: Date, loggedEverything: Bool) -> DayScoreEngine.Input {
+    private func dayScoreInput(on day: Date, loggedEverything: Bool?) -> DayScoreEngine.Input {
         let calendar = Calendar.current
         let profile = dataStore.profile
         let consumption = dataStore.consumption(for: day)

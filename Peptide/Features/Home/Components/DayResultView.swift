@@ -32,7 +32,9 @@ struct DayResultView: View {
     @State private var lit = 0
     @State private var landed = false
     @State private var finished = false
-    @State private var played = false
+    /// Bumped by a skip, so the ring is redrawn at its end rather than
+    /// left to finish an animation already under way.
+    @State private var ringDraw = 0
 
     private static let diameter: CGFloat = 168
     private static let stroke: CGFloat = 14
@@ -72,6 +74,7 @@ struct DayResultView: View {
                 .padding(.bottom, Spacing.md)
         }
         .overlay { confetti }
+        .onAppear(perform: showEndForReduceMotion)
         .task { await play() }
     }
 
@@ -86,7 +89,9 @@ struct DayResultView: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .opacity(landed ? 1 : 0)
                 .scaleEffect(landed ? 1 : 0.96)
-            partChips
+            if !parts.isEmpty {
+                partChips
+            }
             if finished {
                 chips
                     .transition(.contentAppear)
@@ -103,12 +108,15 @@ struct DayResultView: View {
     private var ring: some View {
         ZStack {
             Circle().stroke(RaisedRingFinish.groove(AppColor.track, strokeWidth: Self.stroke), lineWidth: Self.stroke)
-            Circle()
-                .trim(from: 0, to: fill)
-                .stroke(AppColor.accentPrimary, style: StrokeStyle(lineWidth: Self.stroke, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .appShadow(AppShadow.ringRaise)
-            RaisedRingFinish(progress: fill, diameter: Self.diameter, strokeWidth: Self.stroke, tipColor: AppColor.accentPrimary)
+            Group {
+                Circle()
+                    .trim(from: 0, to: fill)
+                    .stroke(AppColor.accentPrimary, style: StrokeStyle(lineWidth: Self.stroke, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .appShadow(AppShadow.ringRaise)
+                RaisedRingFinish(progress: fill, diameter: Self.diameter, strokeWidth: Self.stroke, tipColor: AppColor.accentPrimary)
+            }
+            .id(ringDraw)
             // The ring is a fixed size, so its number stops growing before
             // it reaches the stroke.
             Text(shown, format: .number)
@@ -143,11 +151,7 @@ struct DayResultView: View {
                 DayResultChip(title: Self.title(comparison), systemImage: Self.symbol(comparison), isLit: true)
             }
             if let levelUp = model.levelUp {
-                DayResultChip(
-                    title: String(localized: "+\(levelUp.points) points · Level \(levelUp.level)", comment: "Day result chip when closing the day crossed a Winday Score level, e.g. +48 points · Level 7"),
-                    systemImage: "arrow.up.circle.fill",
-                    isLit: true
-                )
+                DayResultChip(title: Self.levelUpTitle(levelUp), systemImage: "arrow.up.circle.fill", isLit: true)
             }
         }
     }
@@ -164,7 +168,13 @@ struct DayResultView: View {
 
     private var accessibilitySummary: String {
         let summary = String(localized: "Today's result: \(model.result.score) of 100, \(model.result.band.title)", comment: "VoiceOver summary of the day's result, e.g. Today's result: 72 of 100, Strong day")
-        return ([summary] + [model.comparison.map(Self.title)].compactMap { $0 }).joined(separator: ", ")
+        return ([summary] + [model.comparison.map(Self.title), model.levelUp.map(Self.levelUpTitle)].compactMap { $0 }).joined(separator: ", ")
+    }
+
+    /// The close's own points, when it added any, and the level reached.
+    private static func levelUpTitle(_ levelUp: LevelUp) -> String {
+        guard levelUp.points > 0 else { return String(localized: "Level \(levelUp.level) reached") }
+        return String(localized: "+\(levelUp.points) points · Level \(levelUp.level)", comment: "Day result chip when closing the day crossed a Winday Score level, e.g. +48 points · Level 7")
     }
 
     static func title(_ comparison: DayScoreEngine.Comparison) -> String {
@@ -191,18 +201,14 @@ struct DayResultView: View {
 
     // MARK: - Sequence
 
+    /// Picks up where it was if the task restarts mid-reveal.
     private func play() async {
-        guard !played else { return }
-        played = true
-        guard !reduceMotion else {
-            showEnd()
-            landHaptic()
-            return
-        }
+        guard !finished else { return }
         AppAnimation.with(AppAnimation.draw) { fill = target }
-        // The land takes one haptic when it's a success, so the parts get one fewer.
-        let partHaptics = model.result.score >= Self.successFrom ? Self.maxHaptics - 1 : Self.maxHaptics
-        for step in 1...Self.ticks {
+        // The land always takes one haptic, so the parts get the rest.
+        let partHaptics = Self.maxHaptics - 1
+        let ticksDone = shown * Self.ticks / max(1, model.result.score)
+        for step in stride(from: ticksDone + 1, through: Self.ticks, by: 1) {
             try? await Task.sleep(for: Self.tick)
             guard !finished, !Task.isCancelled else { return }
             shown = model.result.score * step / Self.ticks
@@ -211,13 +217,23 @@ struct DayResultView: View {
                 if index < partHaptics { Haptics.selection() }
             }
         }
-        try? await Task.sleep(for: Self.landPause)
-        guard !finished, !Task.isCancelled else { return }
-        AppAnimation.with(AppAnimation.springBouncy) { landed = true }
-        landHaptic()
+        if !landed {
+            try? await Task.sleep(for: Self.landPause)
+            guard !finished, !Task.isCancelled else { return }
+            AppAnimation.with(AppAnimation.springBouncy) { landed = true }
+            landHaptic()
+        }
         try? await Task.sleep(for: Self.chipPause)
         guard !finished, !Task.isCancelled else { return }
         AppAnimation.with(AppAnimation.settle) { finished = true }
+    }
+
+    /// Reduce Motion starts at the end, set before the first frame so the
+    /// ring is never seen empty.
+    private func showEndForReduceMotion() {
+        guard reduceMotion, !finished else { return }
+        showEnd()
+        landHaptic()
     }
 
     /// Any tap jumps to the end; the land's haptic plays if it hadn't yet.
@@ -226,7 +242,10 @@ struct DayResultView: View {
         let landsNow = !landed
         var transaction = Transaction()
         transaction.disablesAnimations = true
-        withTransaction(transaction) { showEnd() }
+        withTransaction(transaction) {
+            ringDraw += 1
+            showEnd()
+        }
         if landsNow { landHaptic() }
     }
 

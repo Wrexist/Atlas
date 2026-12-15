@@ -127,11 +127,11 @@ enum DayReviewEngine {
 
     // MARK: - Compassion
 
-    /// Today hard, and yesterday hard or not closed.
+    /// Today hard, and yesterday hard or not closed. A first closed day
+    /// has nothing to follow, so it gets the usual line.
     static func needsCompassion(today: DayResult, previous: [DayResult?]) -> Bool {
-        guard today.score < lowScore else { return false }
-        guard let yesterday = previous.first else { return true }
-        return (yesterday?.score ?? 0) < lowScore
+        guard today.score < lowScore, previous.contains(where: { $0 != nil }) else { return false }
+        return (previous.first.flatMap { $0 }?.score ?? 0) < lowScore
     }
 
     static var compassionLine: String {
