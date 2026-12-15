@@ -334,7 +334,26 @@ struct EditorDeleteButton: View {
     }
 }
 
+/// Keeps a trailing menu picker's selection on one line. An `HStack`
+/// splits its width between the title and the picker, so a two-word
+/// selection wraps even with room to spare; at accessibility sizes the
+/// row stacks and the picker gets the full width instead.
+private struct EditorMenuPicker: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content
+            .lineLimit(1)
+            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+    }
+}
+
 extension View {
+    /// One-line trailing menu picker inside an `EditorLabeledRow`.
+    func editorMenuPicker() -> some View {
+        modifier(EditorMenuPicker())
+    }
+
     /// The app's look for a `List` editor that needs swipe actions or
     /// drag-to-reorder, which a scroll view can't give: the page backdrop,
     /// section spacing that matches `EditorPage`, and the accent on every
