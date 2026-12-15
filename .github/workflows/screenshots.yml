@@ -214,7 +214,10 @@ jobs:
             *) echo "::error::publish_branch must start with screenshots/ (got '$BRANCH')"; exit 1 ;;
           esac
           cd out
-          find . -type f ! -name '*.png' ! -name 'manifest.json' -delete
+          # Debug descriptions (.txt) stay: they hold the element tree at
+          # a failed wait, the only clue a cloud session gets to why a
+          # capture failed. Recordings and UI snapshots are dropped.
+          find . -type f ! -name '*.png' ! -name '*.txt' ! -name 'manifest.json' -delete
           git init -q -b "$BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
