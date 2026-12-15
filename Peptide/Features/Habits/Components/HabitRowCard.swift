@@ -146,13 +146,15 @@ struct HabitRowCard: View {
         String(localized: "\(summary.totalCompletedDays) days total")
     }
 
-    /// "3/8 · Daily · 5 day streak" — today's count for a countable habit,
-    /// the schedule as plain text instead of a tinted badge, the week's
+    /// "3/8 · Daily · Before bed · 5 day streak" — today's count for a
+    /// countable habit, the schedule as plain text instead of a tinted
+    /// badge, a reminder tied to the day rather than the clock, the week's
     /// progress or off-day, and the streak only once there is one.
     private var detailLine: String {
         var parts: [String] = []
         if habit.isCountable { parts.append("\(summary.todayValue)/\(summary.todayTarget)") }
         parts.append(habit.schedule.displayName)
+        if habit.reminderTime != nil, let anchor = habit.reminderAnchor { parts.append(anchor.title) }
         if let dueStatus { parts.append(dueStatus) }
         if summary.currentStreak > 0 { parts.append(streakLabel) }
         return parts.joined(separator: " · ")

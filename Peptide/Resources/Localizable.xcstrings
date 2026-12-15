@@ -70862,6 +70862,136 @@
           }
         }
       }
+    },
+    "%lld min before bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min före läggdags"
+          }
+        }
+      }
+    },
+    "%lld min after waking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min efter att du vaknat"
+          }
+        }
+      }
+    },
+    "%lld min after work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min efter jobbet"
+          }
+        }
+      }
+    },
+    "After waking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När du vaknat"
+          }
+        }
+      }
+    },
+    "Remind me before bed": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig före läggdags"
+          }
+        }
+      }
+    },
+    "Remind me after waking": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig när du vaknat"
+          }
+        }
+      }
+    },
+    "Remind me after work": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminn mig efter jobbet"
+          }
+        }
+      }
+    },
+    "Before bed: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Före läggdags: %@"
+          }
+        }
+      }
+    },
+    "Needs a bedtime in Work & sleep. Until then it rings at %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behöver en läggdags under Jobb och sömn. Tills dess ringer den %@."
+          }
+        }
+      }
+    },
+    "No shift today or tomorrow. On days off it rings at %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget skift idag eller imorgon. Lediga dagar ringer den %@."
+          }
+        }
+      }
+    },
+    "Today about %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idag runt %@"
+          }
+        }
+      }
+    },
+    "Tonight about %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I kväll runt %@"
+          }
+        }
+      }
+    },
+    "Tomorrow about %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imorgon runt %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

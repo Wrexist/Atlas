@@ -31,7 +31,9 @@ enum ReminderBudgetPlanner {
         )
         let habitReminders = HabitReminderEngine.plan(
             habits: habits, entries: entries, now: now, calendar: calendar,
-            occupied: doseSlots, anchors: anchors, limit: .max, work: work
+            occupied: doseSlots, anchors: anchors, limit: .max, work: work,
+            bedtime: BedtimeReminderScheduler.plannedRing(work: work, pause: profile.routinePause, now: now, calendar: calendar),
+            close: { EveningClose.closed(on: $0, calendar: calendar) }
         )
 
         let dailyItems = daily.flatMap {

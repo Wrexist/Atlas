@@ -113,10 +113,12 @@ struct CloseDaySheet: View {
                     }
                     .tint(AppColor.accentPrimary)
                     .accessibilityIdentifier("close-day-bedtime-reminder")
-                    // Off takes tonight's reminder away at once; on
-                    // plans it when the day is closed.
+                    // Off takes tonight's reminder away at once; either
+                    // way the before-bed habits it named ring again on
+                    // their own, or fold back into it.
                     .onChange(of: remindsAtBedtime) { _, isOn in
                         if !isOn { BedtimeReminderScheduler.cancel() }
+                        Task { await dataStore.rescheduleHabitReminders() }
                     }
                 }
                 if asksForCarryOver {

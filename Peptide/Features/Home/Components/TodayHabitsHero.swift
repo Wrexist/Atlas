@@ -127,7 +127,7 @@ struct TodayHabitsHero: View {
         }
         .appAnimation(AppAnimation.springSmooth, value: dataStore.activeHabits.isEmpty)
         .sheet(isPresented: $addingNew) {
-            HabitEditSheet(editing: nil) { habit in
+            HabitEditSheet(editing: nil, work: dataStore.profile.workSchedule) { habit in
                 dataStore.addHabit(habit)
             } onDelete: { _ in }
                 .liquidGlassPresentation()
