@@ -615,6 +615,10 @@ struct UserProfile: Codable, Sendable {
     /// `habits` so a heavy log (years of daily entries) doesn't bloat
     /// the habit array's diffing cost.
     var habitEntries: [HabitEntry]
+    /// One-off and repeating reminders for the rest of life (change the
+    /// bed sheets, pay the bills). Not habits: no streaks, no score.
+    /// Travels in the habits column; older profiles decode to empty.
+    var lifeReminders: [LifeReminder]
     /// Cumulative lifetime "Atlas Score" — earned only from real logged
     /// behavior (see `MomentumEngine`). Ratcheted upward by
     /// `DataStore.accrueMomentumIfNeeded`; never decreases. CloudKit-
@@ -716,6 +720,7 @@ struct UserProfile: Codable, Sendable {
         goalDateUpdatedAt: Date? = nil,
         habits: [Habit] = [],
         habitEntries: [HabitEntry] = [],
+        lifeReminders: [LifeReminder] = [],
         atlasScore: Int = 0,
         atlasLevel: Int = 1,
         momentumAwardedToday: Int = 0,
@@ -773,6 +778,7 @@ struct UserProfile: Codable, Sendable {
         self.goalDateUpdatedAt = goalDateUpdatedAt
         self.habits = habits
         self.habitEntries = habitEntries
+        self.lifeReminders = lifeReminders
         self.atlasScore = atlasScore
         self.atlasLevel = atlasLevel
         self.momentumAwardedToday = momentumAwardedToday
@@ -842,6 +848,7 @@ struct UserProfile: Codable, Sendable {
         goalDateUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .goalDateUpdatedAt)
         habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         habitEntries = try container.decodeIfPresent([HabitEntry].self, forKey: .habitEntries) ?? []
+        lifeReminders = (try? container.decodeIfPresent([LifeReminder].self, forKey: .lifeReminders)) ?? []
         atlasScore = try container.decodeIfPresent(Int.self, forKey: .atlasScore) ?? 0
         atlasLevel = try container.decodeIfPresent(Int.self, forKey: .atlasLevel) ?? 1
         momentumAwardedToday = try container.decodeIfPresent(Int.self, forKey: .momentumAwardedToday) ?? 0

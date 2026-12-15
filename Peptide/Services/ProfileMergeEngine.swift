@@ -39,6 +39,7 @@ enum ProfileMergeEngine {
         merged.outcomeHistory = mergeOutcomes(primary.outcomeHistory, other.outcomeHistory)
         merged.habits = union(primary.habits, other.habits)
         merged.habitEntries = mergeHabitEntries(primary.habitEntries, other.habitEntries)
+        merged.lifeReminders = mergeLifeReminders(primary.lifeReminders, other.lifeReminders)
         merged.workoutHistory = union(primary.workoutHistory, other.workoutHistory)
         merged.customFoods = union(primary.customFoods, other.customFoods)
         merged.recipes = union(primary.recipes, other.recipes)
@@ -404,7 +405,7 @@ enum ProfileMergeEngine {
 
     private static var recordLists: [RecordList] {
         [
-            .of(\.habits), .of(\.habitEntries), .of(\.weightHistory), .of(\.labHistory),
+            .of(\.habits), .of(\.habitEntries), .of(\.lifeReminders), .of(\.weightHistory), .of(\.labHistory),
             .of(\.outcomeHistory), .of(\.customFoods), .of(\.recipes), .of(\.protocolNotes),
             .of(\.workoutHistory), .of(\.customPeptides), .supplements,
         ]
@@ -550,6 +551,18 @@ enum ProfileMergeEngine {
             }
         }
         return merged.sorted { $0.date < $1.date }
+    }
+
+    /// Unioned by id like habits, but a reminder both copies hold keeps
+    /// the later edit: ticking it off moves its due date, and the copy
+    /// that still rings for the old date must not win.
+    static func mergeLifeReminders(_ primary: [LifeReminder], _ other: [LifeReminder]) -> [LifeReminder] {
+        let otherByID = Dictionary(other.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let kept = primary.map { mine in
+            guard let theirs = otherByID[mine.id], theirs.updatedAt > mine.updatedAt else { return mine }
+            return theirs
+        }
+        return union(kept, other)
     }
 
     private static func union<T: Identifiable>(_ primary: [T], _ other: [T]) -> [T] {

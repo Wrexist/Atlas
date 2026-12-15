@@ -5,7 +5,7 @@ import Foundation
 /// and its editor would only ever be captured empty. `--habits-fixture`
 /// gives four habits with eight weeks of history: a daily one with an
 /// exact evening reminder, a countable one, one on weekdays and one a few
-/// times a week.
+/// times a week. Beside them, three reminders (see `lifeReminders`).
 enum HabitsFixture {
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains("--habits-fixture")
@@ -27,6 +27,24 @@ enum HabitsFixture {
             Habit(name: "Read 20 pages", iconSymbol: "book.fill", tintHex: 0xD4A844,
                   schedule: .timesPerWeek(3), category: .learning,
                   createdAt: start, sortIndex: 3),
+        ]
+    }
+
+    /// One of each kind of reminder: a one-off this evening, a sliding
+    /// repeat a few days out and a monthly bill a day overdue.
+    static func lifeReminders(now: Date = Date(), calendar: Calendar = .current) -> [LifeReminder] {
+        let today = calendar.startOfDay(for: now)
+        func day(_ offset: Int, hour: Int, minute: Int = 0) -> Date {
+            let date = calendar.date(byAdding: .day, value: offset, to: today) ?? today
+            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: date) ?? date
+        }
+        let billDay = day(-1, hour: 9)
+        return [
+            LifeReminder(title: "Pick up parcel", iconSymbol: "cart.fill", dueAt: day(0, hour: 18, minute: 30)),
+            LifeReminder(title: "Change bed sheets", iconSymbol: "bed.double.fill", dueAt: day(3, hour: 10),
+                         repeatRule: .everyDays(14)),
+            LifeReminder(title: "Pay bills", iconSymbol: "creditcard.fill", dueAt: billDay,
+                         repeatRule: .monthly(day: calendar.component(.day, from: billDay))),
         ]
     }
 

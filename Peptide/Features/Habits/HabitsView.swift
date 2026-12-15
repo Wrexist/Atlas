@@ -19,6 +19,12 @@ struct HabitsView: View {
     @State private var showProgress = false
     @State private var pendingDelete: Habit?
     @State private var lastHabitTap: HabitTapUndo?
+    @State private var editingReminder: ReminderEditTarget?
+    @State private var pendingReminderDelete: LifeReminder?
+    /// The reminder as it was before its last tick, for the Undo toast.
+    @State private var lastCompletedReminder: LifeReminder?
+    @State private var showingReminderUndo = false
+    @State private var reminderUndoID = 0
 
     /// One state for both the "add" sheet and the "edit existing" sheet.
     /// Single source of truth so the same sheet binding works for both.
@@ -32,6 +38,19 @@ struct HabitsView: View {
             }
         }
     }
+
+    enum ReminderEditTarget: Identifiable {
+        case new
+        case existing(LifeReminder)
+        var id: String {
+            switch self {
+            case .new: return "new"
+            case .existing(let reminder): return reminder.id.uuidString
+            }
+        }
+    }
+
+    private var reminders: [LifeReminder] { dataStore.openLifeReminders }
 
     private struct Row: Identifiable {
         let habit: Habit
@@ -75,6 +94,7 @@ struct HabitsView: View {
                         // false "no habits" message.
                         emptyState
                             .padding(.top, Spacing.lg)
+                        remindersSection
                     } else {
                         // Held until the rows land: built from the empty
                         // first frame, the ring would go 0 to 1 and replay
@@ -125,6 +145,7 @@ struct HabitsView: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                             .staggeredAppear(index: index)
                         }
+                        remindersSection
                         // Below the rows: checking a habit off is what this
                         // tab is opened for, so nothing sits between the
                         // summary and the first check button.
@@ -132,6 +153,7 @@ struct HabitsView: View {
                     }
                 }
                 .appAnimation(AppAnimation.springSnappy, value: visibleRows.map(\.id))
+                .appAnimation(AppAnimation.springSnappy, value: reminders.map(\.id))
                 // The first-habit swap from the empty state slides in
                 // rather than popping.
                 .appAnimation(AppAnimation.springSmooth, value: habits.isEmpty)
@@ -159,28 +181,36 @@ struct HabitsView: View {
                 day = Calendar.current.startOfDay(for: .now)
             }
             .habitTapUndoToast($lastHabitTap)
+            .overlay(alignment: .top) { reminderUndoToast }
             .pageBackground()
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
             .solidTopScrollEdge()
             .toolbar {
-                // The empty state carries its own create button; a second
-                // "+" above it would be two doors to one room.
-                if !habits.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
+                // Shown with the empty state too: its button only makes
+                // habits, and this is the way to a reminder.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
                         Button {
                             editing = .new
                         } label: {
-                            // Weight and cap match the profile glyph beside it:
-                            // the toolbar doesn't grow past xxxLarge, so neither
-                            // does the plus; the large content viewer covers the rest.
-                            Image(systemName: "plus")
-                                .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
-                                .foregroundStyle(AppColor.textPrimary)
+                            Label("New habit", systemImage: "checkmark.circle")
                         }
-                        .accessibilityLabel("Add habit")
-                        .accessibilityShowsLargeContentViewer()
+                        Button {
+                            editingReminder = .new
+                        } label: {
+                            Label("New reminder", systemImage: "bell")
+                        }
+                    } label: {
+                        // Weight and cap match the profile glyph beside it:
+                        // the toolbar doesn't grow past xxxLarge, so neither
+                        // does the plus; the large content viewer covers the rest.
+                        Image(systemName: "plus")
+                            .font(AppFont.scaled(16, weight: .semibold, in: min(dynamicTypeSize, .xxxLarge)))
+                            .foregroundStyle(AppColor.textPrimary)
                     }
+                    .accessibilityLabel("Add")
+                    .accessibilityShowsLargeContentViewer()
                 }
                 ToolbarItem(placement: .topBarTrailing) { ProfileToolbarButton() }
             }
@@ -207,6 +237,40 @@ struct HabitsView: View {
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
                 Text("Removes the habit and its streak from your list. This can't be undone.")
+            }
+            .confirmationDialog(
+                "Delete this reminder?",
+                isPresented: Binding(
+                    get: { pendingReminderDelete != nil },
+                    set: { if !$0 { pendingReminderDelete = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingReminderDelete
+            ) { reminder in
+                Button("Delete", role: .destructive) {
+                    Haptics.warning()
+                    AppAnimation.with(AppAnimation.springSnappy) {
+                        dataStore.deleteLifeReminder(id: reminder.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .sheet(item: $editingReminder) { target in
+                Group {
+                    switch target {
+                    case .new:
+                        LifeReminderEditSheet(editing: nil) { reminder in
+                            dataStore.addLifeReminder(reminder)
+                        }
+                    case .existing(let reminder):
+                        LifeReminderEditSheet(editing: reminder) { updated in
+                            dataStore.updateLifeReminder(updated)
+                        } onDelete: { id in
+                            dataStore.deleteLifeReminder(id: id)
+                        }
+                    }
+                }
+                .liquidGlassPresentation()
             }
             .sheet(item: $editing) { target in
                 Group {
@@ -358,6 +422,84 @@ struct HabitsView: View {
             ? Text(", ^[\(best) day](inflect: true) streak")
             : bestWeeks > 0 ? Text(", ^[\(bestWeeks) week](inflect: true) streak") : Text(verbatim: "")
         return today + streak
+    }
+
+    // MARK: - Reminders
+
+    /// The user's own reminders under their habits, soonest first. Hidden
+    /// until there is one, so the tab stays a habit list for everyone else.
+    @ViewBuilder
+    private var remindersSection: some View {
+        if !reminders.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                Text("Reminders")
+                    .font(AppFont.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Spacing.sm)
+                // Re-read each minute so "Today" turns "Overdue" without a tap.
+                TimelineView(.everyMinute) { context in
+                    VStack(spacing: Spacing.md) {
+                        ForEach(reminders) { reminder in
+                            reminderRow(reminder, now: context.date)
+                        }
+                    }
+                }
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+
+    private func reminderRow(_ reminder: LifeReminder, now: Date) -> some View {
+        LifeReminderRow(
+            reminder: reminder,
+            now: now,
+            onComplete: { complete(reminder) },
+            onTap: { editingReminder = .existing(reminder) }
+        )
+        .contextMenu {
+            Button {
+                editingReminder = .existing(reminder)
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                pendingReminderDelete = reminder
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .move(edge: .top)),
+            removal: .opacity.combined(with: .scale(scale: 0.96))
+        ))
+    }
+
+    private func complete(_ reminder: LifeReminder) {
+        Haptics.success()
+        guard let previous = dataStore.completeLifeReminder(id: reminder.id) else { return }
+        lastCompletedReminder = previous
+        reminderUndoID += 1
+        showingReminderUndo = true
+    }
+
+    /// "Done: Pay bills · Undo", which puts the reminder back as it was.
+    private var reminderUndoToast: some View {
+        SyncToast(
+            isShowing: $showingReminderUndo,
+            message: LocalizedStringResource("Done: \(lastCompletedReminder?.title ?? "")"),
+            autoDismissAfter: AppAnimation.logSuccessAutoCloseDelay,
+            action: .init(label: "Undo") {
+                guard let previous = lastCompletedReminder else { return }
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.updateLifeReminder(previous)
+                }
+                lastCompletedReminder = nil
+            },
+            presentationID: reminderUndoID
+        )
+        .padding(.top, Spacing.sm)
     }
 
     private var progressLink: some View {
