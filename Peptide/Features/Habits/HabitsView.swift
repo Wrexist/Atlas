@@ -68,6 +68,10 @@ struct HabitsView: View {
         let weekly: (count: Int, target: Int)?
         let columns: [[HabitsService.HeatmapStatus?]]
         let heatmapStart: Date?
+        /// "Not today" is on offer: due, open, and no skip this week.
+        let canSkip: Bool
+        /// A skip earlier in the rolling week holds "Not today" back.
+        let skipUsed: Bool
         var id: UUID { habit.id }
     }
 
@@ -144,6 +148,7 @@ struct HabitsView: View {
                                 }
                             )
                             .contextMenu {
+                                forgivingActions(row)
                                 if row.habit.isCountable && row.summary.todayValue > 0 {
                                     Button {
                                         removeOne(row.habit)
@@ -340,6 +345,52 @@ struct HabitsView: View {
         )
     }
 
+    /// The 2-minute version and "Not today" for a habit still open today,
+    /// or the way back from a day let go.
+    @ViewBuilder
+    private func forgivingActions(_ row: Row) -> some View {
+        if row.summary.isSkippedToday {
+            Button {
+                Haptics.impact(.light)
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.setHabitEntry(habitId: row.habit.id, date: Date(), value: 0)
+                }
+            } label: {
+                Label("Undo Not today", systemImage: "arrow.uturn.backward")
+            }
+        } else if !row.summary.isCompletedToday && row.summary.isDueToday {
+            // The completion haptic comes from DataStore's celebration.
+            Button {
+                AppAnimation.with(AppAnimation.springSnappy) {
+                    dataStore.completeHabit(habitId: row.habit.id, on: Date(), short: true)
+                }
+            } label: {
+                Label("2-minute version", systemImage: "timer")
+            }
+            if row.canSkip {
+                Button {
+                    skipToday(row.habit)
+                } label: {
+                    Label("Not today", systemImage: "moon.zzz")
+                }
+            } else if row.skipUsed {
+                Button {} label: {
+                    Label("Already used this week", systemImage: "moon.zzz")
+                }
+                .disabled(true)
+            }
+        }
+    }
+
+    /// Lets the habit go for today without breaking its streak, with an
+    /// Undo toast.
+    private func skipToday(_ habit: Habit) {
+        Haptics.selection()
+        AppAnimation.with(AppAnimation.springSnappy) {
+            lastHabitTap = HabitTapUndo.recordSkip(habit, on: Date(), in: dataStore)
+        }
+    }
+
     /// Takes one off today's count, with the same Undo toast as a tap.
     private func removeOne(_ habit: Habit) {
         let today = Date()
@@ -378,7 +429,11 @@ struct HabitsView: View {
                 pausedDayKeys: dataStore.pausedDayKeys, dayCount: 182
             )
             let columns = HabitsService.heatmapColumns(from: days)
-            return Row(habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date)
+            return Row(
+                habit: habit, summary: summary, weekly: weekly, columns: columns, heatmapStart: days.first?.date,
+                canSkip: HabitSkipEngine.canSkip(habit, entries: entries, on: day),
+                skipUsed: HabitSkipEngine.skippedInWindow(habit, entries: entries, endingOn: day)
+            )
         }
         // Rows land a transaction after the toggle that changed them, so the
         // stats only roll and the heatmap only fades if this one animates.

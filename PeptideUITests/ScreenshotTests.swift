@@ -2000,6 +2000,70 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Forgiving streaks: the list with Floss let go yesterday and water
+    /// done as the 2-minute version, a row's menu with the 2-minute
+    /// version and "Not today", the row let go, and Close the day asking
+    /// about the habits still open. Stretch is only due on weekdays, so a
+    /// weekend run opens Floss's menu, whose "Not today" is used up.
+    func test_captureHabitForgiving() {
+        let runs: [(name: String, appearance: String, arguments: [String], labels: [String: String])] = [
+            ("sv-dark", "dark", ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"],
+             ["habits": "Vanor", "short": "2-minutersversion", "notToday": "Inte idag"]),
+            ("en-light", "light", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+             ["habits": "Habits", "short": "2-minute version", "notToday": "Not today"]),
+            ("xxxl-dark", "dark", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+             ["habits": "Habits", "short": "2-minute version", "notToday": "Not today"]),
+        ]
+        let isWeekend = Calendar.current.isDateInWeekend(Date())
+        for run in runs {
+            let label = { (key: String) in run.labels[key] ?? key }
+            launch(appearance: run.appearance, extraArguments: ["--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let tab = app.tabBars.buttons[label("habits")]
+            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+            tab.tap()
+            let name = isWeekend ? "Floss before bed" : "Stretch"
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(findByScrolling(row), "The fixture's habits didn't load")
+            capture(named: "habit-forgiving-\(run.name)-00-list")
+
+            row.press(forDuration: 1.0)
+            let short = app.buttons[label("short")].firstMatch
+            XCTAssertTrue(short.waitForExistence(timeout: 5), "The row's menu has no 2-minute version")
+            Thread.sleep(forTimeInterval: 0.6)
+            capture(named: "habit-forgiving-\(run.name)-01-menu")
+            let notToday = app.buttons[label("notToday")].firstMatch
+            if !isWeekend {
+                XCTAssertTrue(notToday.exists, "The row's menu has no Not today")
+                notToday.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                capture(named: "habit-forgiving-\(run.name)-02-let-go")
+            } else {
+                // Close the menu without picking an item.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            app.terminate()
+
+            launch(appearance: run.appearance, extraArguments: ["--close-day-fixture", "--habits-fixture"] + run.arguments)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            app.dismissOverlaysIfNeeded()
+            let close = app.buttons.matching(NSPredicate(
+                format: "label CONTAINS 'Close the day' OR label CONTAINS 'Avsluta dagen'"
+            )).firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "No Close the day row at the fixture's pinned 21:00")
+            reveal(close)
+            close.tap()
+            let habits = app.descendants(matching: .any)["close-day-habits"].firstMatch
+            XCTAssertTrue(habits.waitForExistence(timeout: 5), "Close the day didn't list the habits still open")
+            reveal(app.buttons["close-day-habit-done"].firstMatch)
+            capture(named: "habit-forgiving-\(run.name)-03-close-day")
+            app.terminate()
+        }
+    }
+
     /// Reminders under the habits: the list with its section, the add
     /// menu, a new reminder with each repeat, and an existing one.
     func test_captureLifeReminders() {

@@ -71052,6 +71052,86 @@
           }
         }
       }
+    },
+    "Not today: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag: %@"
+          }
+        }
+      }
+    },
+    "Done today, 2-minute version": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klar idag, 2-minutersversion"
+          }
+        }
+      }
+    },
+    "2-minute version": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2-minutersversion"
+          }
+        }
+      }
+    },
+    "Back on track today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillbaka på banan idag"
+          }
+        }
+      }
+    },
+    "Undo Not today": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ångra Inte idag"
+          }
+        }
+      }
+    },
+    "Already used this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redan använt den här veckan"
+          }
+        }
+      }
+    },
+    "Habits still open": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vanor kvar idag"
+          }
+        }
+      }
+    },
+    "Not today is already used this week": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte idag är redan använt den här veckan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

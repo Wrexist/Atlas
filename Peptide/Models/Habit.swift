@@ -323,6 +323,13 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
     /// it. Nil for a day logged afterwards and for entries saved before
     /// times were kept.
     var loggedAt: Date?
+    /// "Not today": a day let go on purpose. Its value stays 0 and it
+    /// neither counts as done nor breaks the streak, as a paused day for
+    /// this habit only. Nil on entries from builds without it.
+    var skipped: Bool?
+    /// Done as the 2-minute version: counts as done, shown lighter in
+    /// the heatmap. Nil on entries from builds without it.
+    var short: Bool?
 
     init(
         id: UUID = UUID(),
@@ -332,6 +339,8 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
         target: Int? = nil,
         notes: String? = nil,
         loggedAt: Date? = nil,
+        skipped: Bool? = nil,
+        short: Bool? = nil,
         calendar: Calendar = .current
     ) {
         self.id = id
@@ -345,7 +354,12 @@ struct HabitEntry: Codable, Identifiable, Hashable, Sendable {
         self.target = target
         self.notes = notes
         self.loggedAt = loggedAt
+        self.skipped = skipped
+        self.short = short
     }
+
+    var isSkipped: Bool { skipped == true }
+    var isShort: Bool { short == true }
 
     /// `now` when the habit was done on its own day, nil for a day
     /// logged afterwards.
